@@ -27,8 +27,19 @@ internal static class ImagePageLayout
 	/// <param name="orientation">The job's orientation: <see cref="PageOrientation.PrinterDefault"/> follows the
 	/// image's shape.</param>
 	/// <param name="scaling">How to size it.</param>
+	/// <param name="printerMargins">The printer's margins for the paper, kept clear where they are larger than
+	/// <see cref="Margin"/>, or <see langword="null"/> if not known (ADR 0061).</param>
+	/// <param name="borderless">Whether the job prints to the edge, so fitting fills the whole paper.</param>
 	/// <returns>The page and where the image goes on it.</returns>
-	public static ImagePlacement Place(PageImage image, MediaSize paper, PageOrientation orientation, ScalingMode scaling)
+	public static ImagePlacement Place
+	(
+		PageImage       image,
+		MediaSize       paper,
+		PageOrientation orientation,
+		ScalingMode     scaling,
+		PageMargins?    printerMargins = null,
+		bool            borderless = false
+	)
 	{
 		ArgumentNullException.ThrowIfNull(image);
 		ArgumentNullException.ThrowIfNull(paper);
@@ -59,9 +70,13 @@ internal static class ImagePageLayout
 		double pageWidth = landscape ? longSide : shortSide;
 		double pageHeight = landscape ? shortSide : longSide;
 
-		// The margin never takes more than a tenth of the paper, however small it is
-		double margin = Math.Min(ImagePageLayout.Margin, Math.Min(pageWidth, pageHeight) / 10);
-		double fit = Math.Min((pageWidth - (2 * margin)) / width, (pageHeight - (2 * margin)) / height);
+		// Its own margin never takes more than a tenth of the paper, however small it is; the printer's, which it
+		// can't print in, are kept whatever they take; and a borderless job keeps none (ADR 0061)
+		double own = Math.Min(ImagePageLayout.Margin, Math.Min(pageWidth, pageHeight) / 10);
+		(double printerAcross, double printerDown) = PrinterMarginsLayout.ToPoints(printerMargins, landscape);
+		double across = borderless ? 0 : Math.Max(own, printerAcross);
+		double down = borderless ? 0 : Math.Max(own, printerDown);
+		double fit = Math.Min(Math.Max(0, pageWidth - (2 * across)) / width, Math.Max(0, pageHeight - (2 * down)) / height);
 
 		double scale = scaling switch
 		{

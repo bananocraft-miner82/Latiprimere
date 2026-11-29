@@ -16,6 +16,8 @@ internal static class IppPrinterQueries
 	/// <param name="printerUri">The printer's URI.</param>
 	/// <param name="requestedAttributes">The attributes to read.</param>
 	/// <param name="cancellationToken">A token to cancel the operation.</param>
+	/// <param name="largeAnswer">Whether the answer may hold more attributes than others, as
+	/// <c>media-col-database</c> does (ADR 0061).</param>
 	/// <returns>The attributes, or <see langword="null"/> if there is no printer at that URI.</returns>
 	/// <exception cref="PrintException">The printer could not be reached or rejected the request.</exception>
 	internal static async Task<PrinterDescriptionAttributes?> GetAttributesAsync
@@ -23,7 +25,8 @@ internal static class IppPrinterQueries
 		IppPrintContext   context,
 		Uri               printerUri,
 		string[]          requestedAttributes,
-		CancellationToken cancellationToken
+		CancellationToken cancellationToken,
+		bool              largeAnswer = false
 	)
 	{
 		GetPrinterAttributesRequest request = new GetPrinterAttributesRequest
@@ -38,9 +41,11 @@ internal static class IppPrinterQueries
 
 		try
 		{
-			GetPrinterAttributesResponse response = await context.Client
-				.GetPrinterAttributesAsync(request, cancellationToken)
-				.ConfigureAwait(false);
+			Task<GetPrinterAttributesResponse> sent = largeAnswer
+				? context.Client.GetLargePrinterAttributesAsync(request, cancellationToken)
+				: context.Client.GetPrinterAttributesAsync(request, cancellationToken);
+
+			GetPrinterAttributesResponse response = await sent.ConfigureAwait(false);
 
 			return response.PrinterAttributes;
 		}

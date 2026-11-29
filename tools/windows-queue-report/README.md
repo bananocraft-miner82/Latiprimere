@@ -12,9 +12,10 @@ It writes one JSON file, `printer-queue-report.json` by default, with this for e
 - `Get-Printer`, `Get-PrinterPort` and `Get-PrinterDriver`, with every property;
 - the queue's spooler registry key, and its port's key under its port monitor;
 - the queue's Plug and Play device, and the other devices of the same physical printer, with every device property;
-- the port monitors installed, and the Windows version.
+- the port monitors installed, and the Windows version;
+- each paper the driver lists, with its size and its unprintable margins on each side, in millimetres, read as Latiprimere's `GetPrintableAreaAsync` reads one ([ADR 0061](../../docs/decisions/0061-printable-area-and-borderless-printing.md)).
 
-It takes about 15 seconds.
+It takes about 15 seconds, and longer for drivers that are slow to give each paper's margins: about 8 seconds more for Microsoft Print to PDF.
 
 ## Why
 

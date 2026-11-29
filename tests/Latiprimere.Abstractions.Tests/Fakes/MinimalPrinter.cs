@@ -28,11 +28,14 @@ internal sealed class MinimalPrinter : IPrinter
 		throw new NotImplementedException();
 	}
 
-	/// <summary>Not used.</summary>
+	/// <summary>Gets or sets the capabilities <see cref="GetCapabilitiesAsync"/> gives.</summary>
+	public PrinterCapabilities Capabilities { get; set; } = new PrinterCapabilities();
+
+	/// <summary>Gives <see cref="Capabilities"/>.</summary>
 	/// <param name="cancellationToken">The token.</param>
-	/// <returns>Never returns.</returns>
+	/// <returns>The capabilities.</returns>
 	public Task<PrinterCapabilities> GetCapabilitiesAsync(CancellationToken cancellationToken = default)
 	{
-		throw new NotImplementedException();
+		return Task.FromResult(this.Capabilities);
 	}
 }

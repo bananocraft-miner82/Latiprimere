@@ -57,14 +57,17 @@ internal static class IppJobTemplateMapper
 			attributes.PrintColorMode = new IppValue<PrintColorMode>(colorMode.Value);
 		}
 
-		// Paper: media-source and media-type exist only inside media-col, and media and media-col can't both be sent,
-		// so a tray or a type takes the size into media-col with it, as does a custom size, whose name a printer may
-		// not know; a listed size alone goes as the simpler media keyword
+		// Paper: media-source, media-type and the margins exist only inside media-col, and media and media-col can't
+		// both be sent, so a tray, a type or borderless printing takes the size into media-col with it, as does a
+		// custom size, whose name a printer may not know; a listed size alone goes as the simpler media keyword
 		bool isCustomSize = options.MediaSize?.Name.StartsWith(IppJobTemplateMapper.CustomSizePrefix, StringComparison.Ordinal) == true;
 
-		if (options.InputTray is not null || options.MediaType is not null || isCustomSize)
+		if (options.InputTray is not null || options.MediaType is not null || isCustomSize || options.Borderless)
 		{
-			attributes.MediaCol = new IppValue<MediaCol>(IppJobTemplateMapper.ToMediaCol(options.InputTray, options.MediaSize, options.MediaType));
+			attributes.MediaCol = new IppValue<MediaCol>
+			(
+				IppJobTemplateMapper.ToMediaCol(options.InputTray, options.MediaSize, options.MediaType, options.Borderless)
+			);
 		}
 		else if (options.MediaSize is not null)
 		{
@@ -211,14 +214,23 @@ internal static class IppJobTemplateMapper
 	/// <param name="tray">The tray, whose ID is a <c>media-source</c> keyword, or <see langword="null"/>.</param>
 	/// <param name="size">The paper size, or <see langword="null"/> to leave it to the printer.</param>
 	/// <param name="type">The kind of paper, whose ID is a <c>media-type</c> keyword, or <see langword="null"/>.</param>
+	/// <param name="borderless">Whether to print to the edge, with all four margins at zero (ADR 0061).</param>
 	/// <returns>The collection.</returns>
 	/// <remarks>
 	/// The size goes as <c>media-size</c> dimensions rather than <c>media-size-name</c>: IPP Everywhere requires
 	/// printers to support the dimensions, but not the name.
 	/// </remarks>
-	internal static MediaCol ToMediaCol(InputTray? tray, MediaSize? size, MediaType? type = null)
+	internal static MediaCol ToMediaCol(InputTray? tray, MediaSize? size, MediaType? type = null, bool borderless = false)
 	{
 		MediaCol mediaCol = new MediaCol();
+
+		if (borderless)
+		{
+			mediaCol.MediaTopMargin    = new IppValue<int>(0);
+			mediaCol.MediaBottomMargin = new IppValue<int>(0);
+			mediaCol.MediaLeftMargin   = new IppValue<int>(0);
+			mediaCol.MediaRightMargin  = new IppValue<int>(0);
+		}
 
 		if (tray is not null)
 		{

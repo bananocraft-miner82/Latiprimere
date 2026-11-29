@@ -65,7 +65,13 @@ Inspect results with, for example, `docker exec latiprimere-cups ls /output` or 
 
 ## Configuration notes
 
-- `cupsd.conf` keeps the stock CUPS job policy so authentication behaves like a default installation.
+- `cupsd.conf` keeps the stock CUPS job policy so authentication behaves like a default installation, except that anyone may cancel a job on the queues using the default policy.
+- That exception works round a crash in Debian's `cups-daemon` 2.4.2-3+deb12u10, a security update for Bookworm: cupsd crashes when it checks a `Require user` rule for a `requesting-user-name` that has no account in the container. Latiprimere sends the host's user name, which never has one there, so cancelling a job took cupsd down, and every CUPS test after it failed. 2.4.2-3+deb12u9 didn't crash. Print-Job has no such rule, so printing is unaffected. Restore `Require user @OWNER @SYSTEM` on Cancel-Job once a later Debian update fixes it. To check one, in a container built from that version:
+
+  ```bash
+  lp -h 127.0.0.1 -U nosuchuser -d Raw /etc/hostname   # Create-Job and Send-Document: Send-Document has the rule
+  pidof cupsd                                          # prints nothing if cupsd crashed
+  ```
 - The `Secure` queue uses an extra `authenticated` policy: printing needs a valid user (`AuthType Basic`, checked by PAM against the container's accounts) and `Encryption Required`, which stock CUPS applies to authenticated requests from other machines. Over plain HTTP, CUPS answers 426 before it asks for the password. TLS works on port 631 itself, with a self-signed certificate that CUPS creates when it first needs one, so it changes with every container. `latiprimere` / `test-password` is a throwaway account in a container published on `127.0.0.1` only. See [ADR 0020](../../docs/decisions/0020-cups-authentication.md).
 - `ServerAlias *` is needed because requests arrive through Docker's network from a non-local address while naming `localhost`; CUPS otherwise rejects them with HTTP 400 (DNS-rebinding protection).
 - The `capture` backend exists because CUPS writes nothing for raw jobs on a `file:` device: with no filters to run, the output file is never opened. Its device URI names the output folder: `capture:/` means `/output`.

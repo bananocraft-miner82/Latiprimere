@@ -29,7 +29,9 @@ public interface IPrinter
 	/// <returns>The submitted job, which can be used to follow its progress.</returns>
 	/// <exception cref="ArgumentNullException"><paramref name="content"/> or <paramref name="options"/> is <see
 	/// langword="null"/>.</exception>
-	/// <exception cref="NotSupportedException">The printer cannot accept documents in the content's format.</exception>
+	/// <exception cref="NotSupportedException">The printer can't print the content as asked: it can't accept documents
+	/// in the content's format, or can't apply a setting of <paramref name="options"/>, such as
+	/// <see cref="PrintOptions.Borderless"/> on a size it can't print to the edge.</exception>
 	/// <exception cref="PrintException">The print system rejected or failed to accept the job.</exception>
 	Task<IPrintJob> SubmitAsync(PrintContent content, PrintOptions options, CancellationToken cancellationToken = default);
 
@@ -121,6 +123,40 @@ public interface IPrinter
 	}
 
 	/// <summary>
+	/// Reads where on one paper size the printer can print, and whether it can print it to the edge.
+	/// </summary>
+	/// <param name="size">The paper size: one of the printer's <see cref="PrinterCapabilities.MediaSizes"/>, or a
+	/// custom size.</param>
+	/// <param name="cancellationToken">A token to cancel the request.</param>
+	/// <returns>The size's printable area, or <see langword="null"/> if the printer doesn't say, or doesn't take the
+	/// size.</returns>
+	/// <exception cref="ArgumentNullException"><paramref name="size"/> is <see langword="null"/>.</exception>
+	/// <exception cref="PrintException">The print system or printer couldn't be asked.</exception>
+	/// <remarks>
+	/// <para>
+	/// CUPS queues and network printers answer from <see cref="PrinterCapabilities.PrintableAreas"/>, so a custom size
+	/// gives <see langword="null"/>. A Windows queue asks its driver for the one size, which its capabilities don't
+	/// list, and answers for custom sizes inside the driver's range too. It answers for the driver even when
+	/// <c>WindowsOptions.PrintPdfOverIpp</c> sends PDF jobs to the queue's IPP printer, which
+	/// decides for itself whether those can be borderless.
+	/// </para>
+	/// <para>
+	/// The default implementation reads the capabilities and finds the size with
+	/// <see cref="PrinterCapabilities.FindPrintableArea"/>. A class of your own that wraps another printer should
+	/// forward this, as the catalog's printers do: the default answers <see langword="null"/> for every size on
+	/// Windows, whose capabilities list no printable areas.
+	/// </para>
+	/// </remarks>
+	async Task<PrintableArea?> GetPrintableAreaAsync(MediaSize size, CancellationToken cancellationToken = default)
+	{
+		ArgumentNullException.ThrowIfNull(size);
+
+		PrinterCapabilities capabilities = await this.GetCapabilitiesAsync(cancellationToken).ConfigureAwait(false);
+
+		return capabilities.FindPrintableArea(size);
+	}
+
+	/// <summary>
 	/// Asks the printer to make itself known, so it can be told from others nearby: it flashes, beeps, shows a message
 	/// or speaks, as it does by default.
 	/// </summary>
@@ -206,7 +242,8 @@ public interface IPrinter
 					| PrintOptionKinds.Quality
 					| PrintOptionKinds.Finishings
 					| PrintOptionKinds.OutputBin
-					| PrintOptionKinds.MediaType;
+					| PrintOptionKinds.MediaType
+					| PrintOptionKinds.Borderless;
 		}
 	}
 

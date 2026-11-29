@@ -59,6 +59,11 @@ public sealed class WindowsOptions
 	/// until the printer is back. Finding a WSD queue's printer listens on the network for up to two seconds at its
 	/// first PDF job; a printer not found isn't searched for again for five minutes.
 	/// </para>
+	/// <para>
+	/// A borderless PDF sent this way is checked against the IPP printer, which may print sizes to the edge that the
+	/// driver can't, or not print some that it can. <see cref="IPrinter.GetPrintableAreaAsync"/> answers for the driver,
+	/// which is right for every other job, and for PDFs when the printer can't be reached.
+	/// </para>
 	/// </remarks>
 	public bool PrintPdfOverIpp { get; set; }
 

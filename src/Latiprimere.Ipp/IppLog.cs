@@ -42,6 +42,26 @@ internal static partial class IppLog
 	internal static partial void ValidationSkipped(ILogger logger, Uri printerUri, Exception exception);
 
 	/// <summary>
+	/// Logs that a printer's <c>media-col-database</c> couldn't be read, so its margins come from the four
+	/// <c>media-*-margin-supported</c> attributes, one answer for every size (ADR 0061).
+	/// </summary>
+	/// <param name="logger">The logger.</param>
+	/// <param name="printerUri">The printer.</param>
+	/// <param name="exception">Why it couldn't be read.</param>
+	[LoggerMessage(Level = LogLevel.Warning, Message = "The margins for each paper size at {PrinterUri} couldn't be read, as its answer was too large or unreadable, so its general margins are used for every size, and may offer borderless printing on sizes that can't have it.")]
+	internal static partial void PaperMarginsDatabaseUnreadable(ILogger logger, Uri printerUri, Exception exception);
+
+	/// <summary>
+	/// Logs that a printer's margins couldn't be read for a document laid out here, so the layout keeps its own
+	/// (ADR 0061).
+	/// </summary>
+	/// <param name="logger">The logger.</param>
+	/// <param name="printerUri">The printer.</param>
+	/// <param name="exception">Why.</param>
+	[LoggerMessage(Level = LogLevel.Debug, Message = "The margins of {PrinterUri} couldn't be read, so a document laid out here keeps its own.")]
+	internal static partial void LayoutMarginsUnavailable(ILogger logger, Uri printerUri, Exception exception);
+
+	/// <summary>
 	/// Logs that a PDF is sent as raster to a printer that can't take PDF (ADR 0035).
 	/// </summary>
 	/// <param name="logger">The logger.</param>

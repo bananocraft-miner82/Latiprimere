@@ -158,6 +158,18 @@ public sealed record PrintOptions
 	public MediaType? MediaType { get; init; }
 
 	/// <summary>
+	/// Gets a value indicating whether to print to the edge of the paper, with no margins. <see langword="false"/> by
+	/// default.
+	/// </summary>
+	/// <remarks>
+	/// It applies to the paper the job prints on: <see cref="MediaSize"/>, or the printer's default. Check
+	/// <see cref="PrintableArea.CanPrintBorderless"/> first, through <see cref="IPrinter.GetPrintableAreaAsync"/>: a
+	/// printer that says it can't print the size to the edge refuses the job with
+	/// <see cref="NotSupportedException"/>, before anything is sent. One that doesn't say is sent the job, and decides.
+	/// </remarks>
+	public bool Borderless { get; init; }
+
+	/// <summary>
 	/// Gets whether to print on one or both sides of the paper.
 	/// </summary>
 	public DuplexMode Duplex { get; init; } = DuplexMode.PrinterDefault;

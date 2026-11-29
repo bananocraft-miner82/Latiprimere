@@ -119,7 +119,8 @@ public sealed class CatalogPrinterTests
 			Quality       = PrintQuality.High,
 			Finishings    = [Finishing.StapleTopLeft],
 			OutputBin     = new OutputBin { Id = "face-down", Name = "Face down" },
-			MediaType     = new MediaType { Id = "labels", Name = "Labels" }
+			MediaType     = new MediaType { Id = "labels", Name = "Labels" },
+			Borderless    = true
 		};
 
 		// Act
@@ -149,6 +150,23 @@ public sealed class CatalogPrinterTests
 		// Assert
 		Assert.Same(details, read);
 		Assert.Equal(["Here"], adapterPrinter.IdentifyMessages);
+	}
+
+	[Fact]
+	public async Task GivenPrinterFromTheCatalogWhenASizesPrintableAreaIsReadThenThePrintSystemsPrinterIsAsked()
+	{
+		// Arrange
+		MediaSize a4 = new MediaSize { Name = "iso_a4_210x297mm", DisplayName = "A4", WidthMillimeters = 210, HeightMillimeters = 297 };
+		PrintableArea area = new PrintableArea { Size = a4, Margins = PageMargins.None, CanPrintBorderless = true };
+		FakePrinter adapterPrinter = new FakePrinter(new PrinterInfoBuilder().WithId("office").Build()) { PrintableArea = area };
+		IPrinter printer = await CatalogPrinterTests.CreateCatalog(adapterPrinter).GetPrinterAsync("office", TestContext.Current.CancellationToken);
+
+		// Act
+		PrintableArea? read = await printer.GetPrintableAreaAsync(a4, TestContext.Current.CancellationToken);
+
+		// Assert
+		Assert.Same(area, read);
+		Assert.Equal([a4], adapterPrinter.PrintableAreaSizes);
 	}
 
 	[Fact]

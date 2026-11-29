@@ -22,7 +22,7 @@ internal sealed class TestPageWriter
 	internal const double ContentWidth = 468;
 
 	/// <summary>The height of the column, in points.</summary>
-	internal const double ContentHeight = 484;
+	internal const double ContentHeight = 496;
 
 	/// <summary>The space round the column when the paper has room for it, in points: three quarters of an inch.</summary>
 	internal const double Margin = 54;
@@ -236,10 +236,33 @@ internal sealed class TestPageWriter
 		this.WriteFact("Print system", facts.PrintSystem);
 		this.WriteFact("Address", facts.Address);
 		this.WriteFact("Paper", paperText);
+		this.WriteFact("Margins", TestPageWriter.DescribeMargins(facts.PaperArea));
 		this.WriteFact("Printed", facts.PrintedAt.UtcDateTime.ToString("yyyy-MM-dd HH:mm:ss 'UTC'", CultureInfo.InvariantCulture));
 		this.WriteFact("Latiprimere", TestPageWriter.ReadVersion());
 
 		this.cursor += TestPageWriter.SectionGap;
+	}
+
+	/// <summary>
+	/// Describes the margins the printer reports for the paper, top, bottom, left and right.
+	/// </summary>
+	/// <param name="area">The paper's printable area, or <see langword="null"/>.</param>
+	/// <returns>The description, or <see langword="null"/> if the printer doesn't say.</returns>
+	private static string? DescribeMargins(PrintableArea? area)
+	{
+		if (area is null)
+		{
+			return null;
+		}
+
+		PageMargins margins = area.Margins;
+		string text = string.Create
+		(
+			CultureInfo.InvariantCulture,
+			$"top {margins.TopMillimeters:0.##}, bottom {margins.BottomMillimeters:0.##}, left {margins.LeftMillimeters:0.##}, right {margins.RightMillimeters:0.##} mm"
+		);
+
+		return area.CanPrintBorderless ? text + ", or borderless" : text;
 	}
 
 	/// <summary>

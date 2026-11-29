@@ -1,1 +1,41 @@
 #nullable enable
+Latiprimere.IPrinter.GetPrintableAreaAsync(Latiprimere.MediaSize! size, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Latiprimere.PrintableArea?>!
+Latiprimere.PageMargins
+Latiprimere.PageMargins.<Clone>$() -> Latiprimere.PageMargins!
+Latiprimere.PageMargins.BottomMillimeters.get -> double
+Latiprimere.PageMargins.BottomMillimeters.init -> void
+Latiprimere.PageMargins.Equals(Latiprimere.PageMargins? other) -> bool
+Latiprimere.PageMargins.LeftMillimeters.get -> double
+Latiprimere.PageMargins.LeftMillimeters.init -> void
+Latiprimere.PageMargins.PageMargins() -> void
+Latiprimere.PageMargins.RightMillimeters.get -> double
+Latiprimere.PageMargins.RightMillimeters.init -> void
+Latiprimere.PageMargins.TopMillimeters.get -> double
+Latiprimere.PageMargins.TopMillimeters.init -> void
+Latiprimere.PrintableArea
+Latiprimere.PrintableArea.<Clone>$() -> Latiprimere.PrintableArea!
+Latiprimere.PrintableArea.CanPrintBorderless.get -> bool
+Latiprimere.PrintableArea.CanPrintBorderless.init -> void
+Latiprimere.PrintableArea.Equals(Latiprimere.PrintableArea? other) -> bool
+Latiprimere.PrintableArea.Margins.get -> Latiprimere.PageMargins!
+Latiprimere.PrintableArea.Margins.init -> void
+Latiprimere.PrintableArea.PrintableArea() -> void
+Latiprimere.PrintableArea.Size.get -> Latiprimere.MediaSize!
+Latiprimere.PrintableArea.Size.init -> void
+Latiprimere.PrinterCapabilities.FindPrintableArea(Latiprimere.MediaSize! size) -> Latiprimere.PrintableArea?
+Latiprimere.PrinterCapabilities.PrintableAreas.get -> System.Collections.Generic.IReadOnlyList<Latiprimere.PrintableArea!>!
+Latiprimere.PrinterCapabilities.PrintableAreas.init -> void
+Latiprimere.PrintOptionKinds.Borderless = 65536 -> Latiprimere.PrintOptionKinds
+Latiprimere.PrintOptions.Borderless.get -> bool
+Latiprimere.PrintOptions.Borderless.init -> void
+override Latiprimere.PageMargins.Equals(object? obj) -> bool
+override Latiprimere.PageMargins.GetHashCode() -> int
+override Latiprimere.PageMargins.ToString() -> string!
+override Latiprimere.PrintableArea.Equals(object? obj) -> bool
+override Latiprimere.PrintableArea.GetHashCode() -> int
+override Latiprimere.PrintableArea.ToString() -> string!
+static Latiprimere.PageMargins.operator !=(Latiprimere.PageMargins? left, Latiprimere.PageMargins? right) -> bool
+static Latiprimere.PageMargins.operator ==(Latiprimere.PageMargins? left, Latiprimere.PageMargins? right) -> bool
+static Latiprimere.PrintableArea.operator !=(Latiprimere.PrintableArea? left, Latiprimere.PrintableArea? right) -> bool
+static Latiprimere.PrintableArea.operator ==(Latiprimere.PrintableArea? left, Latiprimere.PrintableArea? right) -> bool
+static readonly Latiprimere.PageMargins.None -> Latiprimere.PageMargins!

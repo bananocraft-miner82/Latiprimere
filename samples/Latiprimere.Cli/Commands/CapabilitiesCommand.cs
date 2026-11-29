@@ -94,6 +94,12 @@ internal static class CapabilitiesCommand
 
 		CapabilitiesCommand.WriteLine
 		(
+			CliMessages.CapabilityPrintableAreas,
+			capabilities.PrintableAreas.Select(CapabilitiesCommand.FormatPrintableArea)
+		);
+
+		CapabilitiesCommand.WriteLine
+		(
 			CliMessages.CapabilityMediaTypes,
 			capabilities.MediaTypes.Select(type => CliMessages.FormatNamedValue(type.Name, type.Id))
 		);
@@ -205,6 +211,25 @@ internal static class CapabilitiesCommand
 		return range.IsRoll
 			? CliMessages.FormatRollSizeValue(bounds[0], bounds[1], bounds[2], bounds[3])
 			: CliMessages.FormatCustomSizeValue(bounds[0], bounds[1], bounds[2], bounds[3]);
+	}
+
+	/// <summary>
+	/// Describes a paper size's margins, top, bottom, left and right, and whether it can print to the edge.
+	/// </summary>
+	/// <param name="area">The printable area.</param>
+	/// <returns>The description.</returns>
+	private static string FormatPrintableArea(PrintableArea area)
+	{
+		string margins = CliMessages.FormatPrintableAreaValue
+		(
+			area.Size.DisplayName,
+			CapabilitiesCommand.FormatMillimetres(area.Margins.TopMillimeters),
+			CapabilitiesCommand.FormatMillimetres(area.Margins.BottomMillimeters),
+			CapabilitiesCommand.FormatMillimetres(area.Margins.LeftMillimeters),
+			CapabilitiesCommand.FormatMillimetres(area.Margins.RightMillimeters)
+		);
+
+		return area.CanPrintBorderless ? margins + CliMessages.BorderlessSuffix : margins;
 	}
 
 	/// <summary>

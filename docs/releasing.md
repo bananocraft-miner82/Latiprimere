@@ -129,6 +129,11 @@ Each check prints only when you say so (decision D9: about ten sheets in all). R
   dotnet run --project samples/Latiprimere.Examples -f net11.0 -- test-page "<the HP's ID>"
   ```
 
+- [ ] **Margins and a borderless photo on the HP** ([ADR 0061](decisions/0061-printable-area-and-borderless-printing.md)), over IPP and through its Windows queue sent over IPP, each sheet only when you say:
+  - the CLI's `caps` lists borderless on 11 of its sizes, and not on envelopes, as checked on 2026-11-29;
+  - a photo on 10x15 cm paper, `Borderless` and `Fill`, prints to all four edges;
+  - a borderless A4 prints to the edge over IPP, and is refused with `NotSupportedException` through the Windows queue when its driver prints it, as Microsoft's PCL3 class driver offers no borderless printing;
+  - the test page's `Margins` line against where its edge lines print.
 - [ ] **A Mac** (P3-8): the manual checks against a CUPS queue and a printer over direct IPP, and the Phase 0 checklists for [Spike 1](manual-tests/spike-1-macos.md) and [Spike 4](manual-tests/spike-4-network.md). Record them in [manual-tests](manual-tests/README.md).
 - [ ] **CI is green** on all three runners, the CUPS integration tests among them.
 

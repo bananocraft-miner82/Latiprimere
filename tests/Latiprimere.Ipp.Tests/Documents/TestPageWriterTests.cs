@@ -195,6 +195,36 @@ public sealed partial class TestPageWriterTests
 		Assert.True(page.CountDark(36, 36, 1119, 1612) > 1000);
 	}
 
+	[Fact]
+	public void GivenThePapersPrintableAreaWhenItsTestPageIsWrittenThenItSaysTheMargins()
+	{
+		// Arrange
+		PageMargins margins = new PageMargins { TopMillimeters = 3.3, BottomMillimeters = 16, LeftMillimeters = 3.3, RightMillimeters = 3.3 };
+		TestPageFacts facts = TestPageWriterTests.CreateFacts(TestPageWriterTests.A4) with
+		{
+			PaperArea = new PrintableArea { Size = TestPageWriterTests.A4, Margins = margins, CanPrintBorderless = true }
+		};
+
+		// Act
+		using MemoryStream pdf = TestPageWriter.Write(facts);
+
+		// Assert
+		Assert.Contains("Margins        top 3.3, bottom 16, left 3.3, right 3.3 mm, or borderless", TestPageWriterTests.ReadText(pdf));
+	}
+
+	[Fact]
+	public void GivenNoPrintableAreaWhenItsTestPageIsWrittenThenTheMarginsArentReported()
+	{
+		// Arrange
+		TestPageFacts facts = TestPageWriterTests.CreateFacts(TestPageWriterTests.A4);
+
+		// Act
+		using MemoryStream pdf = TestPageWriter.Write(facts);
+
+		// Assert
+		Assert.Contains(TestPageWriterTests.ReadText(pdf), line => line.StartsWith("Margins        ", StringComparison.Ordinal) && !line.Contains("mm", StringComparison.Ordinal));
+	}
+
 	/// <summary>
 	/// Makes the facts of a network printer, on the paper given.
 	/// </summary>

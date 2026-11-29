@@ -13,7 +13,8 @@
 	  - the queue's spooler registry key, and its port's key under the port monitor;
 	  - the queue's Plug and Play device, and every device in the same container (the physical printer), with every
 	    device property, which is where Windows may keep the printer's IPP address;
-	  - the port monitors installed, and the Windows version.
+	  - the port monitors installed, and the Windows version;
+	  - each paper the driver lists, with its size and unprintable margins, as Latiprimere reads them (ADR 0061).
 
 	The report is written as JSON. It needs no administrator rights.
 
@@ -223,6 +224,123 @@ if ($PrinterName)
 # Print queues appear as Plug and Play devices of class PrintQueue, named after the queue
 $queueDevices = @(Get-PnpDevice -Class PrintQueue -ErrorAction SilentlyContinue)
 
+# Each paper the driver lists, with its size and its unprintable margins, read as Latiprimere reads one size's: the
+# paper set in the driver's default DEVMODE, portrait, checked by the driver, then an information context (ADR 0061).
+# Slow on some drivers, about 150 ms a paper on Microsoft Print to PDF, which is why Latiprimere reads one when asked.
+Add-Type -TypeDefinition @'
+using System;
+using System.Collections.Generic;
+using System.Runtime.InteropServices;
+using System.Text;
+
+public static class QueueReportPapers
+{
+	[DllImport("winspool.drv", CharSet = CharSet.Unicode, SetLastError = true)]
+	static extern bool OpenPrinter(string name, out IntPtr handle, IntPtr defaults);
+	[DllImport("winspool.drv", SetLastError = true)]
+	static extern bool ClosePrinter(IntPtr handle);
+	[DllImport("winspool.drv", CharSet = CharSet.Unicode, SetLastError = true)]
+	static extern int DocumentProperties(IntPtr hwnd, IntPtr printer, string name, byte[] output, byte[] input, int mode);
+	[DllImport("winspool.drv", CharSet = CharSet.Unicode, SetLastError = true)]
+	static extern int DeviceCapabilities(string device, string port, short capability, byte[] output, IntPtr devmode);
+	[DllImport("gdi32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+	static extern IntPtr CreateIC(string driver, string device, string output, byte[] devmode);
+	[DllImport("gdi32.dll")]
+	static extern bool DeleteDC(IntPtr dc);
+	[DllImport("gdi32.dll")]
+	static extern int GetDeviceCaps(IntPtr dc, int index);
+
+	public static List<object[]> Read(string printer)
+	{
+		List<object[]> papers = new List<object[]>();
+		IntPtr handle;
+
+		if (!OpenPrinter(printer, out handle, IntPtr.Zero))
+		{
+			throw new InvalidOperationException("OpenPrinter failed: " + Marshal.GetLastWin32Error());
+		}
+
+		try
+		{
+			int size = DocumentProperties(IntPtr.Zero, handle, printer, null, null, 0);
+			byte[] defaults = new byte[size];
+			DocumentProperties(IntPtr.Zero, handle, printer, defaults, null, 2);
+
+			int count = DeviceCapabilities(printer, null, 2, null, IntPtr.Zero);
+			if (count <= 0) return papers;
+			byte[] ids = new byte[count * 2];
+			byte[] sizes = new byte[count * 8];
+			byte[] names = new byte[count * 128];
+			DeviceCapabilities(printer, null, 2, ids, IntPtr.Zero);
+			DeviceCapabilities(printer, null, 3, sizes, IntPtr.Zero);
+			DeviceCapabilities(printer, null, 16, names, IntPtr.Zero);
+
+			for (int i = 0; i < count; i++)
+			{
+				short id = BitConverter.ToInt16(ids, i * 2);
+				string name = Encoding.Unicode.GetString(names, i * 128, 128).TrimEnd('\0');
+				double width = BitConverter.ToInt32(sizes, i * 8) / 10.0, height = BitConverter.ToInt32(sizes, i * 8 + 4) / 10.0;
+
+				// The paper and portrait (DM_ORIENTATION, DM_PAPERSIZE), without a length or width of its own
+				byte[] requested = (byte[])defaults.Clone();
+				int fields = (BitConverter.ToInt32(requested, 72) | 0x1 | 0x2) & ~(0x4 | 0x8);
+				Buffer.BlockCopy(BitConverter.GetBytes(fields), 0, requested, 72, 4);
+				Buffer.BlockCopy(BitConverter.GetBytes((short)1), 0, requested, 76, 2);
+				Buffer.BlockCopy(BitConverter.GetBytes(id), 0, requested, 78, 2);
+				byte[] validated = new byte[size];
+				DocumentProperties(IntPtr.Zero, handle, printer, validated, requested, 2 | 8);
+
+				IntPtr dc = CreateIC("WINSPOOL", printer, null, validated);
+				if (dc == IntPtr.Zero)
+				{
+					papers.Add(new object[] { id, name, width, height, null, null, null, null });
+					continue;
+				}
+
+				double dpiX = GetDeviceCaps(dc, 88), dpiY = GetDeviceCaps(dc, 90);
+				int physicalWidth = GetDeviceCaps(dc, 110), physicalHeight = GetDeviceCaps(dc, 111);
+				int offsetX = GetDeviceCaps(dc, 112), offsetY = GetDeviceCaps(dc, 113);
+				int printableWidth = GetDeviceCaps(dc, 8), printableHeight = GetDeviceCaps(dc, 10);
+				DeleteDC(dc);
+
+				papers.Add(new object[]
+				{
+					id, name, width, height,
+					Math.Round(offsetY / dpiY * 25.4, 2),
+					Math.Round((physicalHeight - printableHeight - offsetY) / dpiY * 25.4, 2),
+					Math.Round(offsetX / dpiX * 25.4, 2),
+					Math.Round((physicalWidth - printableWidth - offsetX) / dpiX * 25.4, 2)
+				});
+			}
+		}
+		finally
+		{
+			ClosePrinter(handle);
+		}
+
+		return papers;
+	}
+}
+'@
+
+function Get-PaperMargins
+{
+	param([string] $Name)
+
+	@([QueueReportPapers]::Read($Name) | ForEach-Object {
+		[ordered]@{
+			Id                = $_[0]
+			Name              = $_[1]
+			WidthMillimeters  = $_[2]
+			HeightMillimeters = $_[3]
+			TopMillimeters    = $_[4]
+			BottomMillimeters = $_[5]
+			LeftMillimeters   = $_[6]
+			RightMillimeters  = $_[7]
+		}
+	})
+}
+
 # Reads one queue in full
 function Get-QueueReport
 {
@@ -244,6 +362,19 @@ function Get-QueueReport
 	catch
 	{
 		$fullError = $_.Exception.Message
+	}
+
+	# Read apart, as a driver that can't be asked shouldn't lose the rest of the queue's report
+	$papers = $null
+	$papersError = $null
+
+	try
+	{
+		$papers = Get-PaperMargins $Printer.Name
+	}
+	catch
+	{
+		$papersError = $_.Exception.Message
 	}
 
 	$port = Get-PrinterPort -Name $Printer.PortName -ErrorAction SilentlyContinue
@@ -280,6 +411,8 @@ function Get-QueueReport
 		PortRegistry     = $portKey
 		QueueDevice      = $deviceReport
 		ContainerDevices = Get-ContainerDevices $containerId $(if ($queueDevice) { $queueDevice.InstanceId } else { '' })
+		Papers           = $papers
+		PapersReadError  = $papersError
 	}
 }
 

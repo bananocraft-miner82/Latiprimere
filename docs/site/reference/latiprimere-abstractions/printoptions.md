@@ -24,6 +24,16 @@ public PrintOptions()
 
 ## Properties
 
+### Borderless
+
+```csharp
+public bool Borderless { get; init; }
+```
+
+Gets a value indicating whether to print to the edge of the paper, with no margins. `false` by default.
+
+It applies to the paper the job prints on: [PrintOptions.MediaSize](/docs/reference/latiprimere-abstractions/printoptions/#mediasize), or the printer's default. Check [PrintableArea.CanPrintBorderless](/docs/reference/latiprimere-abstractions/printablearea/#canprintborderless) first, through [IPrinter.GetPrintableAreaAsync](/docs/reference/latiprimere-abstractions/iprinter/#getprintableareaasync): a printer that says it can't print the size to the edge refuses the job with [NotSupportedException](https://learn.microsoft.com/dotnet/api/system.notsupportedexception), before anything is sent. One that doesn't say is sent the job, and decides.
+
 ### Collate
 
 ```csharp

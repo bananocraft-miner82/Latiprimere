@@ -27,4 +27,22 @@ internal sealed class FakeGdiPrinter : IGdiPrinter
 
 		return this.NextJobId;
 	}
+
+	/// <summary>Gets or sets the margins <see cref="ReadMargins"/> gives.</summary>
+	public PageMargins? Margins { get; set; } = new PageMargins { TopMillimeters = 3.3, BottomMillimeters = 16, LeftMillimeters = 3.3, RightMillimeters = 3.3 };
+
+	/// <summary>Gets the papers whose margins were read: the paper ID and custom size asked for.</summary>
+	public List<(short? PaperId, (short Width, short Length)? CustomPaper)> MarginReads { get; } = [];
+
+	/// <summary>Records the paper and returns <see cref="Margins"/>.</summary>
+	/// <param name="printerName">Not used.</param>
+	/// <param name="paperId">The paper.</param>
+	/// <param name="customPaper">The custom size.</param>
+	/// <returns>The margins.</returns>
+	public PageMargins? ReadMargins(string printerName, short? paperId, (short Width, short Length)? customPaper)
+	{
+		this.MarginReads.Add((paperId, customPaper));
+
+		return this.Margins;
+	}
 }

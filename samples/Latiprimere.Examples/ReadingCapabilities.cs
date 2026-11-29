@@ -67,4 +67,26 @@ internal static class ReadingCapabilities
 
 		return new PrintOptions { MediaSize = a4, ColorMode = colorMode };
 	}
+
+	/// <summary>
+	/// Chooses how to print a photo: to the edge of the paper where the printer can, and otherwise fitted within what
+	/// it can print.
+	/// </summary>
+	/// <param name="printer">The printer.</param>
+	/// <param name="photoPaper">The paper, one of the printer's sizes.</param>
+	/// <returns>The options to print with.</returns>
+	public static async Task<PrintOptions> ChoosePhotoOptionsAsync(IPrinter printer, MediaSize photoPaper)
+	{
+		// Where the printer can print on this paper; null if it doesn't say
+		PrintableArea? area = await printer.GetPrintableAreaAsync(photoPaper);
+
+		if (area?.CanPrintBorderless == true)
+		{
+			// Covers the paper, cutting off what overhangs, and the printer prints it to the edge
+			return new PrintOptions { MediaSize = photoPaper, Borderless = true, Scaling = ScalingMode.Fill };
+		}
+
+		// Fitted within the printer's margins, or 5 mm where they are smaller
+		return new PrintOptions { MediaSize = photoPaper, Scaling = ScalingMode.Fit };
+	}
 }

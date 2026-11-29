@@ -14,6 +14,68 @@ Newest entries first. Each entry records what was done, what was learned, and wh
 
 ---
 
+## 2026-11-29: Printable area and borderless printing, planned
+
+**Planned** (owner: "Pick the next item from the to-do list and let's put together a plan for it"): plan.md's tier 1, item 3, since items 1 and 2 were built in P4-10 and the P4-7 sign-off waits on the HP and the Mac. Recorded in [ADR 0061](decisions/0061-printable-area-and-borderless-printing.md), proposed. The owner agreed its four decisions:
+- **margins per paper size,** in `PrinterCapabilities.PrintableAreas`, with `PrintOptions.Borderless`;
+- **Windows reads them with the capabilities,** one information context a paper, timed first on Microsoft Print to PDF and the HP's driver;
+- **borderless the printer can't do is refused,** not ignored;
+- **into 1.0,** with the other pull requests into `main` before the completed licence. Built on `feature/printable-area-borderless-printing`.
+
+ADR 0061 accepted (owner: "Accept ADR 0061").
+
+**Timed** reading every paper's margins on Windows, the build's first step: over the one-second limit on Microsoft Print to PDF (8.0 s for 54 papers) and the Canon TS7500i (1.2 s for 30), under it on the HP (0.8 s for 22). Neither `ResetDC` nor Print Capabilities a paper brings Print to PDF under it. One paper costs at most about 190 ms. Recorded in ADR 0061, "Outcome of the Windows timing".
+
+**Learned**
+- SharpIppNext 5.0.3 already models `media-col-database` and the four `media-*-margin-supported` attributes, so IPP needs no raw reading.
+- The cost is the driver's: Microsoft Print to PDF, a v4 driver, takes about 150 ms an information context, whichever way it is asked.
+- Only the Canon's Print Capabilities list `psk:PageBorderless`, and reading them takes under 80 ms.
+
+**Chosen** (owner: "One size when asked"): `IPrinter.GetPrintableAreaAsync`, which Windows answers with one information context; ADR 0061 amended.
+
+**Built so far** (uncommitted, on `feature/printable-area-borderless-printing`):
+- **Abstractions:** `PageMargins`, `PrintableArea`, `PrinterCapabilities.PrintableAreas` and `FindPrintableArea`, `IPrinter.GetPrintableAreaAsync` with a default that reads the capabilities, `PrintOptions.Borderless` and `PrintOptionKinds.Borderless`. The catalog's printer forwards the member and refuses `Borderless` where it isn't applied.
+- **IPP and CUPS:** `IppPrintableAreaMapper`, from `media-col-database` or `media-*-margin-supported`; borderless `media-col` with zero margins; a size the printer says can't be borderless refused before anything is sent; the margins read in a request of their own.
+- **The CLI sample's `caps`** shows each paper's margins.
+
+**Found** on the HP over IPP, reading only: its `media-col-database` has 260 entries, past SharpIppNext's limit of 5,000 attributes, so with it in the capabilities request the capabilities couldn't be read at all. The general `media-*-margin-supported` would offer borderless on all 24 sizes; the database offers it on 11.
+
+**Chosen** (owner: "Own request, higher cap"): the database in a request of its own, through a client allowed 100,000 attributes, with SharpIppNext's 10 MiB limit on bytes unchanged; the general margins if even that fails. ADR 0061 amended, with the HP's results.
+
+**Checked:** on the HP, the capabilities now list borderless on the same 11 sizes. Validate-Job takes a borderless A4, and answers a borderless DL envelope with `successful-ok-ignored-or-substituted-attributes`.
+
+**Then built:**
+- **Windows:** `GetPrintableAreaAsync` opens one information context for the size (`CreateICW`, through `IGdiPrinter.ReadMargins`); borderless goes as `psk:PageBorderless` in the merged Print Ticket where the driver offers it, needs nothing on a paper without margins, and is refused otherwise. `psk:PageBorderless` is no longer listed as a vendor option. The internal `PrintableArea` struct is now `DeviceGeometry`.
+- **Latiprimere's own layouts:** images and text keep the printer's margins where they are larger than their own, the larger of each opposite pair, so a page turned either way stays inside them; a borderless `Fit` image fills the paper; the test page says the paper's margins. Margins that can't be read leave the layouts as they were, and are logged.
+- **Docs:** the capabilities and options guides, an example, the changelog, the regenerated API reference, and the HP's checks in the sign-off.
+
+**Checked** on this machine's queues: Microsoft Print to PDF gives no margins, so borderless; the HP's class driver 3.3 mm, 16 mm at the bottom, no borderless, and a borderless A4 is refused naming the size; the Canon 3 to 5 mm with borderless, offered for every size, as Windows' Print Capabilities offer it for the printer. One size takes 80 to 490 ms. A borderless PDF to Print to PDF's file printed.
+
+**Tests:** 3,898 in all on this Windows machine, none failing and 282 skipped, the integration tests whose printers it doesn't have. Not run: the CUPS container, as Docker Desktop isn't running; the Linux and macOS builds, the mDNS job and the Native AOT checks, which CI runs.
+
+**Then** (owner: "Yes, harness next"):
+- **Harness scenarios:**
+  - `ipp.capabilities.printable-areas`: A4 in two trays gets the larger margin on each side, 4 x 6 inches with and without margins can be borderless, a size given no margins has no area, and the margins are always asked for apart from the capabilities;
+  - `ipp.submission.borderless`: `media-col` arrives with the size and four zero margins, and a borderless A4 is refused before anything is sent;
+  - `ipp.capabilities.large-media-col-database`: 400 entries, about 8,400 attributes, are read over the wire;
+  - `windows.output.borderless`: Microsoft Print to PDF gives A4 no margins, and a borderless PDF to it comes out;
+  - `cups.capabilities.printable-areas`: the Virtual-IPP queue lists areas, and records which sizes can be borderless.
+
+  The first four pass here. The CUPS one needs the container.
+- **The scripted printer's profile** takes a `media-col-database` (`FakePrinterProfile.SetMediaColDatabase`), written as SharpIppNext reads collections.
+- **`windows-queue-report`** records each paper's size and margins. Its results on this machine's HP and Microsoft Print to PDF queues match `GetPrintableAreaAsync`'s.
+- **Tests:** 3,908 in all, none failing and 292 skipped, the ten more being the new scenarios in the xUnit host, which skips them as it does every scenario.
+
+**Learned:** the captured `ippeveprinter` profile the scripted printer serves has `media-col-ready` and `media-col-default`, but not the `media-col-database` its capture asked for. The text capture beside it has the database, with no borderless entry.
+
+**API review** (owner: "The API review"): [api-review-printable-area.md](api-review-printable-area.md), as for Phase 4's. The shape held. Its six decisions accepted (owner: "Accept all"), recorded in [ADR 0062](decisions/0062-api-review-printable-area.md):
+- the names stay, and `Borderless` stays in the default `AppliedOptions`, as P4-10's options went in before 1.0;
+- docs only: `SubmitAsync`'s `NotSupportedException` covers settings a printer can't apply; `PrintableArea.Size` for custom sizes; printer classes that wrap another forward `GetPrintableAreaAsync`; the guide's advice for landscape, with no helper; and a borderless PDF sent over IPP from a Windows queue is checked against the IPP printer, while `GetPrintableAreaAsync` answers for the driver;
+- margins per tray, margins for custom sizes, custom sizes matched by dimensions over IPP, and `PrintableAreas` on Windows when asked for, after 1.0.
+
+**Next**
+- The CUPS container: `cups.capabilities.printable-areas`, and whether its queues choose a borderless size when sent zero margins (ADR 0061, "CUPS"). Needs Docker Desktop running.
+
 ## 2026-11-29: A second security review, of the source
 
 **Checked** (owner: "analyse it and compare it to the codebase ... Propose a plan for any changes first"). An outside review of the source raised two medium findings. Both held, each smaller than reported. Recorded in [ADR 0060](decisions/0060-announced-names-and-pdf-memory.md), accepted (owner: "Accept it"):

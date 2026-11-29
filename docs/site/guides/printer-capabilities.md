@@ -46,6 +46,7 @@ Most copies:   1
 | `Orientations`                       | `Portrait`, `Landscape`                              |
 | `InputTrays`                         | Paper sources, as `InputTray` (an `Id` and a `Name`) |
 | `CustomMediaSizes`                   | Ranges of custom or roll sizes, as `MediaSizeRange`  |
+| `PrintableAreas`                     | Each paper size's margins, and whether it can be printed to the edge, as `PrintableArea`: see below |
 | `MediaTypes`                         | Kinds of paper, as `MediaType` (an `Id` and a `Name`) |
 | `PrintQualities`, `DefaultPrintQuality` | `Draft`, `Normal`, `High`                         |
 | `Finishings`                         | Staples, holes and folds, as `Finishing`             |
@@ -109,6 +110,36 @@ How each print system carries them out:
 - **CUPS and network printers** get them as IPP job attributes. A printer that can't do one may print on something close instead, or refuse the job with a `PrintException`. A PDF sent to a network printer as raster, because it can't take PDF, is also rendered at that paper size and in that colour.
 - **Windows** checks a size or tray against the driver's own lists, and refuses one the driver doesn't list with `NotSupportedException` before anything is queued, since the driver would otherwise print on its default paper without saying so. Monochrome pages are made grey before the driver gets them, as some drivers, Microsoft Print to PDF among them, ignore the setting.
 - **Raw jobs** don't use them: the data is sent unchanged, so the printer's own language chooses paper and colour. See [Labels and receipts](/docs/guides/labels-and-receipts/).
+
+## Where the printer can print, and borderless printing
+
+Most printers can't print right to the edge of the paper. `IPrinter.GetPrintableAreaAsync(size)` gives one size's `PrintableArea`: its `Margins`, in millimetres, as `PageMargins`, and `CanPrintBorderless`, whether `PrintOptions.Borderless` can print it to the edge. It is `null` when the printer doesn't say. This prints a photo to the edge where the printer can, and fits it within the margins where it can't:
+
+```csharp
+static async Task<PrintOptions> ChoosePhotoOptionsAsync(IPrinter printer, MediaSize photoPaper)
+{
+	// Where the printer can print on this paper; null if it doesn't say
+	PrintableArea? area = await printer.GetPrintableAreaAsync(photoPaper);
+
+	if (area?.CanPrintBorderless == true)
+	{
+		// Covers the paper, cutting off what overhangs, and the printer prints it to the edge
+		return new PrintOptions { MediaSize = photoPaper, Borderless = true, Scaling = ScalingMode.Fill };
+	}
+
+	// Fitted within the printer's margins, or 5 mm where they are smaller
+	return new PrintOptions { MediaSize = photoPaper, Scaling = ScalingMode.Fit };
+}
+```
+
+Margins are given with the paper in portrait, as a `MediaSize`'s width and height are. For a landscape page, keep the larger of each opposite pair clear, top and bottom, and left and right, as Latiprimere's own layouts do: which way a printer turns the page differs between printers, so the top margin may end up on either side. Where a printer gives different margins for different trays or kinds of paper, they are the largest on each side, so what fits inside them prints whichever is used.
+
+How each print system says:
+
+- **CUPS and network printers** list every size's area in `PrinterCapabilities.PrintableAreas` too, from IPP's `media-col-database`, so `FindPrintableArea(size)` finds one there. A printer whose list can't be read gives its general margins for every size, which may offer borderless printing on sizes, such as envelopes, that can't have it; a warning is logged when that happens.
+- **Windows** asks the driver for the one size, as reading every paper takes seconds on some drivers, so `PrintableAreas` is empty there. A driver offers borderless printing through its Print Capabilities for the printer as a whole, not for each size, and a paper it prints to the edge anyway, such as Microsoft Print to PDF's, can be borderless too. With `WindowsOptions.PrintPdfOverIpp`, a borderless PDF sent to the queue's IPP printer is checked against that printer, which may differ from the driver, while `GetPrintableAreaAsync` answers for the driver.
+
+A borderless job for a size the printer says can't be printed to the edge is refused with `NotSupportedException`, before anything is sent: some printers would quietly print it with margins instead. A printer that doesn't say is sent the job, and decides. Images, text and test pages Latiprimere lays out itself keep the printer's margins clear where they are larger than their own.
 
 ## Vendor options: everything else the printer offers
 

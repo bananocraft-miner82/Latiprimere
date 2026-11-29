@@ -20,6 +20,10 @@ internal sealed record TestPageFacts
 	/// <summary>Gets the paper the page is laid out on.</summary>
 	public required MediaSize Paper { get; init; }
 
+	/// <summary>Gets where the printer says it can print on the paper, to compare with where the edge lines print;
+	/// or <see langword="null"/> if it doesn't say (ADR 0061).</summary>
+	public PrintableArea? PaperArea { get; init; }
+
 	/// <summary>Gets when the page was made.</summary>
 	public required DateTimeOffset PrintedAt { get; init; }
 }

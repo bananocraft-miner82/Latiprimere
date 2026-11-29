@@ -27,6 +27,35 @@ internal static partial class WindowsLog
 	internal static partial void PrintCapabilitiesUnreadable(ILogger logger, string printerName, Exception exception);
 
 	/// <summary>
+	/// Logs that a driver gave no information context for a paper, so its printable area isn't known (ADR 0061).
+	/// </summary>
+	/// <param name="logger">The logger.</param>
+	/// <param name="printerName">The printer.</param>
+	/// <param name="mediaSizeName">The paper's PWG name.</param>
+	[LoggerMessage(Level = LogLevel.Information, Message = "The driver of '{PrinterName}' couldn't be asked for the margins of {MediaSizeName}, so its printable area isn't known.")]
+	internal static partial void PrintableAreaUnreadable(ILogger logger, string printerName, string mediaSizeName);
+
+	/// <summary>
+	/// Logs that a driver's Print Capabilities couldn't be read, so it is taken not to offer borderless printing
+	/// (ADR 0061).
+	/// </summary>
+	/// <param name="logger">The logger.</param>
+	/// <param name="printerName">The printer.</param>
+	/// <param name="exception">Why.</param>
+	[LoggerMessage(Level = LogLevel.Information, Message = "The Print Capabilities of '{PrinterName}' couldn't be read, so it is taken not to offer borderless printing.")]
+	internal static partial void BorderlessCapabilitiesUnavailable(ILogger logger, string printerName, Exception exception);
+
+	/// <summary>
+	/// Logs that a driver couldn't be asked for a paper's margins for an image or text laid out here, so the layout
+	/// keeps its own (ADR 0061).
+	/// </summary>
+	/// <param name="logger">The logger.</param>
+	/// <param name="printerName">The printer.</param>
+	/// <param name="exception">Why.</param>
+	[LoggerMessage(Level = LogLevel.Debug, Message = "The driver of '{PrinterName}' couldn't be asked for the paper's margins, so an image or text laid out here keeps its own.")]
+	internal static partial void LayoutMarginsUnavailable(ILogger logger, string printerName, Exception exception);
+
+	/// <summary>
 	/// Logs that a WSD queue's printer was found over mDNS by the UUID its port records, and its PDF jobs go to it
 	/// over IPP (ADR 0036).
 	/// </summary>

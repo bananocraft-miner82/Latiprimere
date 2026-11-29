@@ -41,6 +41,8 @@ internal sealed class WindowsPrinter : IWindowsPrinter
 
 	private static readonly MediaSize A4 = PwgMediaNames.ToMediaSize("iso_a4_210x297mm")!;       // Images' paper in metric regions
 	private static readonly MediaSize Letter = PwgMediaNames.ToMediaSize("na_letter_8.5x11in")!; // And elsewhere
+	private const string PageBorderlessFeature = "psk:PageBorderless"; // Print Schema's borderless feature (ADR 0061)
+	private const string BorderlessOption = "psk:Borderless";          // And its option to print to the edge
 
 	private readonly WindowsPrintContext context; // Spooler, GDI and rasteriser
 	private readonly string printerName;          // The spooler's name for the printer
@@ -94,7 +96,8 @@ internal sealed class WindowsPrinter : IWindowsPrinter
 					| PrintOptionKinds.PageRanges
 					| PrintOptionKinds.Collate
 					| PrintOptionKinds.Quality
-					| PrintOptionKinds.MediaType;
+					| PrintOptionKinds.MediaType
+					| PrintOptionKinds.Borderless;
 		}
 	}
 
@@ -289,6 +292,20 @@ internal sealed class WindowsPrinter : IWindowsPrinter
 
 	/// <inheritdoc/>
 	/// <remarks>
+	/// Read from the driver, one information context for the size, as a job's paper is chosen: a size the driver
+	/// lists, or a custom size inside its range. The capabilities don't list them, as reading every paper takes
+	/// seconds on some drivers (ADR 0061). A queue whose jobs go to its IPP printer still answers for its driver.
+	/// </remarks>
+	public Task<PrintableArea?> GetPrintableAreaAsync(MediaSize size, CancellationToken cancellationToken = default)
+	{
+		ArgumentNullException.ThrowIfNull(size);
+
+		// The driver's calls block, so run them off the caller's thread
+		return Task.Run(() => this.ReadPrintableArea(size), cancellationToken);
+	}
+
+	/// <inheritdoc/>
+	/// <remarks>
 	/// The spooler has none of these, so they come from the queue's IPP printer, with
 	/// <see cref="WindowsOptions.PrintPdfOverIpp"/> on. Without it, or when that printer can't be reached, the details
 	/// have only the printer's ID (ADR 0059).
@@ -343,6 +360,9 @@ internal sealed class WindowsPrinter : IWindowsPrinter
 		MediaSize paper = options.MediaSize
 						  ?? await Task.Run(this.FindDefaultPaper, cancellationToken).ConfigureAwait(false);
 
+		// What the driver says it can print on the paper, which the edge lines check; the page is printed without it
+		PrintableArea? area = await this.ReadTestPageAreaAsync(paper, cancellationToken).ConfigureAwait(false);
+
 		TestPageFacts facts = new TestPageFacts
 		{
 			Printer      = this.Info,
@@ -350,6 +370,7 @@ internal sealed class WindowsPrinter : IWindowsPrinter
 			Address      = this.DescribeQueue(),
 			Capabilities = capabilities,
 			Paper        = paper,
+			PaperArea    = area,
 			PrintedAt    = this.context.TimeProvider.GetUtcNow()
 		};
 
@@ -909,6 +930,12 @@ internal sealed class WindowsPrinter : IWindowsPrinter
 				// Also before, so a feature or option the printer lacks fails without rendering anything
 				List<byte[]> tickets = this.CreatePrintTickets(options, vendorSettings);
 
+				// And borderless printing, which a driver offers only through its Print Capabilities (ADR 0061)
+				if (options.Borderless)
+				{
+					this.AddBorderlessTicket(tickets, options, vendorSettings, paper);
+				}
+
 				using IRasterDocument document = rasterizer.Open(content.Content, new PdfOpenOptions { Password = content.Password });
 
 				// Only the pages chosen; ranges that leave none fail before anything is spooled (ADR 0056)
@@ -978,7 +1005,12 @@ internal sealed class WindowsPrinter : IWindowsPrinter
 		// Reading the driver's default paper and the document both block, so run them off the caller's thread
 		(MemoryStream pdf, bool landscape) = await Task.Run
 		(
-			() => DocumentConverter.ToPdf(content, options.MediaSize ?? this.FindDefaultPaper(), options),
+			() =>
+			{
+				MediaSize paper = options.MediaSize ?? this.FindDefaultPaper();
+
+				return DocumentConverter.ToPdf(content, paper, options, this.ReadLayoutMargins(paper));
+			},
 			cancellationToken
 		).ConfigureAwait(false);
 
@@ -997,6 +1029,111 @@ internal sealed class WindowsPrinter : IWindowsPrinter
 	}
 
 	/// <summary>
+	/// Reads the test page's paper's printable area, as far as the driver gives it.
+	/// </summary>
+	/// <param name="paper">The paper.</param>
+	/// <param name="cancellationToken">A token to cancel the read.</param>
+	/// <returns>The area, or <see langword="null"/> if the driver couldn't be asked, which is logged.</returns>
+	private async Task<PrintableArea?> ReadTestPageAreaAsync(MediaSize paper, CancellationToken cancellationToken)
+	{
+		try
+		{
+			return await this.GetPrintableAreaAsync(paper, cancellationToken).ConfigureAwait(false);
+		}
+		catch (PrintException exception)
+		{
+			WindowsLog.LayoutMarginsUnavailable(this.context.Logger, this.printerName, exception);
+
+			return null;
+		}
+	}
+
+	/// <summary>
+	/// Reads one size's printable area from the driver.
+	/// </summary>
+	/// <param name="size">The size.</param>
+	/// <returns>The area, or <see langword="null"/> if the driver doesn't take the size or its margins can't be
+	/// read.</returns>
+	/// <exception cref="PrintException">The printer can no longer be found, or its driver couldn't be asked.</exception>
+	private PrintableArea? ReadPrintableArea(MediaSize size)
+	{
+		WindowsCapabilitiesRecord record = this.context.Spool.GetCapabilities(this.printerName, includePrintSchema: false)
+			?? throw new PrintException(ExceptionMessages.FormatPrinterNoLongerAvailable(this.printerName));
+
+		(PageMargins? margins, bool isListed) = this.ReadMargins(record, size);
+
+		if (margins is null)
+		{
+			return null;
+		}
+
+		bool borderless = margins == PageMargins.None || this.ReadBorderlessCapabilities(null, []) is not null;
+
+		// The size as the driver lists it, with its own display name, where it does
+		MediaSize listed = !isListed
+			? size
+			: WindowsCapabilitiesMapper.ToCapabilities(record).MediaSizes.FirstOrDefault(paper => string.Equals(paper.Name, size.Name, StringComparison.Ordinal)) ?? size;
+
+		return new PrintableArea { Size = listed, Margins = margins, CanPrintBorderless = borderless };
+	}
+
+	/// <summary>
+	/// Reads one size's margins from the driver, its paper chosen as a job's is.
+	/// </summary>
+	/// <param name="record">The driver's capabilities.</param>
+	/// <param name="size">The size.</param>
+	/// <returns>The margins, or <see langword="null"/> if the driver doesn't take the size or gave no information
+	/// context for it, which is logged; and whether the driver lists the size, rather than taking it as a custom
+	/// one.</returns>
+	/// <exception cref="PrintException">The driver couldn't be asked.</exception>
+	private (PageMargins? Margins, bool IsListed) ReadMargins(WindowsCapabilitiesRecord record, MediaSize size)
+	{
+		short? paperId = WindowsCapabilitiesMapper.FindPaperId(record, size.Name);
+		(short Width, short Length)? customPaper = null;
+
+		if (paperId is null)
+		{
+			if (WindowsCapabilitiesMapper.ToCustomRange(record)?.Contains(size) != true)
+			{
+				return (null, false);
+			}
+
+			customPaper = ((short)Math.Round(size.WidthMillimeters * 10), (short)Math.Round(size.HeightMillimeters * 10));
+		}
+
+		PageMargins? margins = this.context.Gdi.ReadMargins(this.printerName, paperId, customPaper);
+
+		if (margins is null)
+		{
+			WindowsLog.PrintableAreaUnreadable(this.context.Logger, this.printerName, size.Name);
+		}
+
+		return (margins, paperId is not null);
+	}
+
+	/// <summary>
+	/// Reads the margins an image or text laid out here keeps clear, as far as the driver gives them (ADR 0061).
+	/// </summary>
+	/// <param name="paper">The paper the document goes on.</param>
+	/// <returns>The margins, or <see langword="null"/> if the driver gives none or couldn't be asked, which is
+	/// logged: the layout keeps its own then, as before.</returns>
+	private PageMargins? ReadLayoutMargins(MediaSize paper)
+	{
+		try
+		{
+			WindowsCapabilitiesRecord? record = this.context.Spool.GetCapabilities(this.printerName, includePrintSchema: false);
+
+			return record is null ? null : this.ReadMargins(record, paper).Margins;
+		}
+		catch (PrintException exception)
+		{
+			WindowsLog.LayoutMarginsUnavailable(this.context.Logger, this.printerName, exception);
+
+			return null;
+		}
+	}
+
+	/// <summary>
 	/// Finds the paper an image or text goes on when the job chooses none: the driver's default, or, if it gives none, A4 or
 	/// US Letter as the region uses.
 	/// </summary>
@@ -1009,6 +1146,91 @@ internal sealed class WindowsPrinter : IWindowsPrinter
 
 		return WindowsCapabilitiesMapper.ToCapabilities(record).DefaultMediaSize
 			?? (RegionInfo.CurrentRegion.IsMetric ? WindowsPrinter.A4 : WindowsPrinter.Letter);
+	}
+
+	/// <summary>
+	/// Adds the Print Ticket that asks the driver to print to the edge, where its Print Capabilities offer
+	/// <c>psk:PageBorderless</c>; a paper the driver prints to the edge anyway needs none (ADR 0061).
+	/// </summary>
+	/// <param name="tickets">The job's tickets so far, to which it is added last.</param>
+	/// <param name="options">The job's options.</param>
+	/// <param name="vendorSettings">The job's <c>windows:</c> vendor options.</param>
+	/// <param name="paper">The paper chosen for the job.</param>
+	/// <exception cref="NotSupportedException">The driver offers no borderless printing, and keeps margins on the
+	/// paper.</exception>
+	/// <exception cref="PrintException">The driver's Print Capabilities couldn't be read.</exception>
+	private void AddBorderlessTicket(List<byte[]> tickets, PrintOptions options, WindowsVendorSettings vendorSettings, PaperChoice paper)
+	{
+		PrintCapabilitiesDocument? document = this.ReadBorderlessCapabilities(vendorSettings.DevMode, tickets);
+
+		if (document is not null)
+		{
+			// Checked as a vendor option is, but for the typed option's own sake, which mustn't refuse itself
+			Dictionary<string, string> feature = new Dictionary<string, string>(StringComparer.Ordinal)
+			{
+				[PrintCapabilitiesDocument.FeaturePrefix + WindowsPrinter.PageBorderlessFeature] = WindowsPrinter.BorderlessOption
+			};
+
+			tickets.Add(document.CreateTicket(this.printerName, feature, options with { Borderless = false })!);
+
+			return;
+		}
+
+		PageMargins? margins = this.context.Gdi.ReadMargins(this.printerName, paper.PaperId, paper.CustomPaper);
+
+		if (margins is not null && margins != PageMargins.None)
+		{
+			MediaSize size = options.MediaSize ?? this.FindDefaultPaper();
+			string message = ExceptionMessages.FormatBorderlessNotSupported(this.printerName, size.DisplayName, size.Name);
+
+			throw new NotSupportedException(message);
+		}
+	}
+
+	/// <summary>
+	/// Reads the driver's Print Capabilities, if they offer borderless printing.
+	/// </summary>
+	/// <param name="devMode">A saved DEVMODE to start from, or <see langword="null"/> for the driver's defaults.</param>
+	/// <param name="tickets">Print Tickets merged onto it.</param>
+	/// <returns>The document, or <see langword="null"/> if it doesn't offer <c>psk:PageBorderless</c>, or a driver
+	/// without Print Ticket support has none, which is logged.</returns>
+	private PrintCapabilitiesDocument? ReadBorderlessCapabilities(byte[]? devMode, List<byte[]> tickets)
+	{
+		try
+		{
+			PrintCapabilitiesDocument document = this.ReadPrintCapabilities(devMode, tickets);
+
+			return document.HasOption(WindowsPrinter.PageBorderlessFeature, WindowsPrinter.BorderlessOption) ? document : null;
+		}
+		catch (PrintException exception)
+		{
+			WindowsLog.BorderlessCapabilitiesUnavailable(this.context.Logger, this.printerName, exception);
+
+			return null;
+		}
+	}
+
+	/// <summary>
+	/// Reads the driver's Print Capabilities for the settings a job starts from.
+	/// </summary>
+	/// <param name="devMode">A saved DEVMODE to start from, or <see langword="null"/> for the driver's defaults.</param>
+	/// <param name="tickets">Print Tickets merged onto it.</param>
+	/// <returns>The document.</returns>
+	/// <exception cref="PrintException">They couldn't be read.</exception>
+	private PrintCapabilitiesDocument ReadPrintCapabilities(byte[]? devMode, List<byte[]> tickets)
+	{
+		byte[] capabilities = this.context.Spool.GetPrintCapabilities(this.printerName, devMode, tickets.ToArray());
+
+		try
+		{
+			return PrintCapabilitiesDocument.Parse(capabilities);
+		}
+		catch (XmlException exception)
+		{
+			string message = ExceptionMessages.FormatPrintCapabilitiesUnreadable(this.printerName, exception.Message);
+
+			throw new PrintException(message, exception);
+		}
 	}
 
 	/// <summary>
@@ -1037,19 +1259,7 @@ internal sealed class WindowsPrinter : IWindowsPrinter
 		}
 
 		// For the settings the job starts from, so an option a saved DEVMODE rules in or out is judged as printed
-		byte[] capabilities = this.context.Spool.GetPrintCapabilities(this.printerName, vendorSettings.DevMode, tickets.ToArray());
-		PrintCapabilitiesDocument document;
-
-		try
-		{
-			document = PrintCapabilitiesDocument.Parse(capabilities);
-		}
-		catch (XmlException exception)
-		{
-			string message = ExceptionMessages.FormatPrintCapabilitiesUnreadable(this.printerName, exception.Message);
-
-			throw new PrintException(message, exception);
-		}
+		PrintCapabilitiesDocument document = this.ReadPrintCapabilities(vendorSettings.DevMode, tickets);
 
 		byte[]? featureTicket = document.CreateTicket(this.printerName, vendorSettings.Features, options);
 

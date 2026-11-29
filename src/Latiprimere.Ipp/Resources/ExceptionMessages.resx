@@ -309,4 +309,8 @@
 		<value>The printer at {0} can't be asked to identify itself: it doesn't take IPP's Identify-Printer.</value>
 		<comment>{0} is the printer's URI.</comment>
 	</data>
+	<data name="BorderlessNotSupportedByPrinter" xml:space="preserve">
+		<value>The printer at {0} can't print {1} ({2}) to the edge: it reports margins for that size and no borderless printing. Print without PrintOptions.Borderless, or choose a size whose printable area can be borderless.</value>
+		<comment>{0} is the printer's URI, {1} the size's display name, such as A4, {2} its PWG name, such as iso_a4_210x297mm.</comment>
+	</data>
 </root>

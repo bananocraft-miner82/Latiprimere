@@ -1,0 +1,269 @@
+using Latiprimere.Ipp.Mapping;
+using Latiprimere.Ipp.Testing.Builders;
+using Latiprimere.Ipp.Testing.Fakes;
+using Latiprimere.Ipp.Tests.Mapping;
+using SharpIpp.Models.Requests;
+using SharpIpp.Protocol.Models;
+using Xunit;
+
+namespace Latiprimere.Ipp.Tests;
+
+/// <summary>
+/// Borderless jobs and one size's printable area on IPP printers and CUPS queues (ADR 0061).
+/// </summary>
+public sealed class IppPrinterBorderlessTests
+{
+	private static readonly Uri PrinterUri = new Uri("ipp://office.local:631/ipp/print");
+
+	private static readonly Latiprimere.MediaSize A4 = PwgMediaNames.ToMediaSize("iso_a4_210x297mm")!;
+
+	private static readonly Latiprimere.MediaSize Photo = PwgMediaNames.ToMediaSize("na_index-4x6_4x6in")!;
+
+	[Fact]
+	public async Task GivenASizeThePrinterCantPrintToTheEdgeWhenSubmittedBorderlessThenThrowsNotSupportedNamingItBeforeSending()
+	{
+		// Arrange: A4 only with margins
+		FakeIppClient client = IppPrinterBorderlessTests.CreateClient();
+		IppPrinter printer = IppPrinterBorderlessTests.CreatePrinter(client);
+		using MemoryStream document = new MemoryStream([0x25, 0x50, 0x44, 0x46]);
+		PrintOptions options = new PrintOptions { MediaSize = IppPrinterBorderlessTests.A4, Borderless = true };
+
+		// Act
+		Func<Task> submit = () => printer.SubmitAsync(PrintContent.FromPdf(document), options, TestContext.Current.CancellationToken);
+
+		// Assert
+		NotSupportedException exception = await Assert.ThrowsAsync<NotSupportedException>(submit);
+		Assert.Contains("iso_a4_210x297mm", exception.Message, StringComparison.Ordinal);
+		Assert.Contains("Borderless", exception.Message, StringComparison.Ordinal);
+		Assert.Null(client.LastPrintJobRequest);
+		Assert.Empty(client.ValidateJobRequests);
+	}
+
+	[Fact]
+	public async Task GivenASizeThePrinterCanPrintToTheEdgeWhenSubmittedBorderlessThenMediaColHasZeroMargins()
+	{
+		// Arrange
+		FakeIppClient client = IppPrinterBorderlessTests.CreateClient();
+		IppPrinter printer = IppPrinterBorderlessTests.CreatePrinter(client);
+		using MemoryStream document = new MemoryStream([0x25, 0x50, 0x44, 0x46]);
+		PrintOptions options = new PrintOptions { MediaSize = IppPrinterBorderlessTests.Photo, Borderless = true };
+
+		// Act
+		await printer.SubmitAsync(PrintContent.FromPdf(document), options, TestContext.Current.CancellationToken);
+
+		// Assert
+		PrintJobRequest request = Assert.IsType<PrintJobRequest>(client.LastPrintJobRequest);
+		MediaCol mediaCol = Assert.NotNull(request.JobTemplateAttributes?.MediaCol).Value;
+		Assert.Equal(10160, mediaCol.MediaSize?.Value.XDimension?.Value.Lower);
+		Assert.Equal(0, mediaCol.MediaTopMargin?.Value);
+		Assert.Equal(0, mediaCol.MediaRightMargin?.Value);
+	}
+
+	[Fact]
+	public async Task GivenNoSizeWhenSubmittedBorderlessThenThePrintersDefaultPaperGoesWithTheMargins()
+	{
+		// Arrange
+		FakeIppClient client = IppPrinterBorderlessTests.CreateClient();
+		client.SetAttributeList(IppPrinterBorderlessTests.PrinterUri, [new IppAttribute(Tag.Keyword, "media-default", "na_index-4x6_4x6in")]);
+		IppPrinter printer = IppPrinterBorderlessTests.CreatePrinter(client);
+		using MemoryStream document = new MemoryStream([0x25, 0x50, 0x44, 0x46]);
+
+		// Act
+		await printer.SubmitAsync(PrintContent.FromPdf(document), new PrintOptions { Borderless = true }, TestContext.Current.CancellationToken);
+
+		// Assert
+		PrintJobRequest request = Assert.IsType<PrintJobRequest>(client.LastPrintJobRequest);
+		MediaCol mediaCol = Assert.NotNull(request.JobTemplateAttributes?.MediaCol).Value;
+		Assert.Equal(15240, mediaCol.MediaSize?.Value.YDimension?.Value.Lower);
+		Assert.Equal(0, mediaCol.MediaBottomMargin?.Value);
+	}
+
+	[Fact]
+	public async Task GivenADefaultPaperWithoutASizeWhenSubmittedBorderlessThenTheMarginsGoAlone()
+	{
+		// Arrange: a roll's name gives no size, so the printer is left to use its own
+		FakeIppClient client = IppPrinterBorderlessTests.CreateClient();
+		client.SetAttributeList(IppPrinterBorderlessTests.PrinterUri, [new IppAttribute(Tag.Keyword, "media-default", "roll_current")]);
+		IppPrinter printer = IppPrinterBorderlessTests.CreatePrinter(client);
+		using MemoryStream document = new MemoryStream([0x25, 0x50, 0x44, 0x46]);
+
+		// Act
+		await printer.SubmitAsync(PrintContent.FromPdf(document), new PrintOptions { Borderless = true }, TestContext.Current.CancellationToken);
+
+		// Assert
+		PrintJobRequest request = Assert.IsType<PrintJobRequest>(client.LastPrintJobRequest);
+		MediaCol mediaCol = Assert.NotNull(request.JobTemplateAttributes?.MediaCol).Value;
+		Assert.Null(mediaCol.MediaSize);
+		Assert.Equal(0, mediaCol.MediaLeftMargin?.Value);
+	}
+
+	[Fact]
+	public async Task GivenAPrinterThatDoesntSayWhenSubmittedBorderlessThenTheJobIsSentForItToDecide()
+	{
+		// Arrange: no media-col-database, nor margins
+		FakeIppClient client = new FakeIppClient();
+		client.AddPrinter(IppPrinterBorderlessTests.PrinterUri, new PrinterDescriptionAttributes());
+		IppPrinter printer = IppPrinterBorderlessTests.CreatePrinter(client);
+		using MemoryStream document = new MemoryStream([0x25, 0x50, 0x44, 0x46]);
+		PrintOptions options = new PrintOptions { MediaSize = IppPrinterBorderlessTests.A4, Borderless = true };
+
+		// Act
+		await printer.SubmitAsync(PrintContent.FromPdf(document), options, TestContext.Current.CancellationToken);
+
+		// Assert
+		PrintJobRequest request = Assert.IsType<PrintJobRequest>(client.LastPrintJobRequest);
+		Assert.Equal(0, request.JobTemplateAttributes?.MediaCol?.Value.MediaTopMargin?.Value);
+	}
+
+	[Fact]
+	public async Task GivenTwoBorderlessJobsWhenSubmittedThenThePrintersMarginsAreReadOnce()
+	{
+		// Arrange
+		FakeIppClient client = IppPrinterBorderlessTests.CreateClient();
+		IppPrinter printer = IppPrinterBorderlessTests.CreatePrinter(client);
+		PrintOptions options = new PrintOptions { MediaSize = IppPrinterBorderlessTests.Photo, Borderless = true };
+
+		// Act
+		for (int job = 0; job < 2; job++)
+		{
+			using MemoryStream document = new MemoryStream([0x25, 0x50, 0x44, 0x46]);
+			await printer.SubmitAsync(PrintContent.FromPdf(document), options, TestContext.Current.CancellationToken);
+		}
+
+		// Assert: in a request of its own, allowed a large answer, and not among the others
+		GetPrinterAttributesRequest request = Assert.Single(client.LargeAttributesRequests);
+		Assert.Contains("media-col-database", request.OperationAttributes?.RequestedAttributes?.Value ?? []);
+		Assert.DoesNotContain
+		(
+			client.GetPrinterAttributesRequests,
+			other => other.OperationAttributes?.RequestedAttributes?.Value?.Contains("media-col-database") == true
+		);
+	}
+
+	[Fact]
+	public async Task GivenADatabaseWhenCapabilitiesAreReadThenTheyListTheAreasOfTheListedSizesFromARequestOfItsOwn()
+	{
+		// Arrange
+		FakeIppClient client = IppPrinterBorderlessTests.CreateClient();
+		IppPrinter printer = IppPrinterBorderlessTests.CreatePrinter(client);
+
+		// Act
+		PrinterCapabilities capabilities = await printer.GetCapabilitiesAsync(TestContext.Current.CancellationToken);
+
+		// Assert
+		Assert.Equal(2, capabilities.PrintableAreas.Count);
+		Assert.Same(capabilities.MediaSizes[0], capabilities.PrintableAreas[0].Size);
+		Assert.False(capabilities.FindPrintableArea(IppPrinterBorderlessTests.A4)?.CanPrintBorderless);
+		Assert.True(capabilities.FindPrintableArea(IppPrinterBorderlessTests.Photo)?.CanPrintBorderless);
+		Assert.Single(client.LargeAttributesRequests);
+		Assert.DoesNotContain
+		(
+			client.GetPrinterAttributesRequests,
+			other => other.OperationAttributes?.RequestedAttributes?.Value?.Contains("media-col-database") == true
+		);
+	}
+
+	[Fact]
+	public async Task GivenADatabaseTooLargeEvenSoWhenCapabilitiesAreReadThenTheGeneralMarginsAreUsed()
+	{
+		// Arrange: the answer fails to parse partway, as SharpIppNext gives one past its limits
+		FakeIppClient client = IppPrinterBorderlessTests.CreateClient
+		(
+			attributes =>
+			{
+				attributes.MediaTopMarginSupported    = new IppValue<int[]>([0, 296]);
+				attributes.MediaBottomMarginSupported = new IppValue<int[]>([0, 296]);
+				attributes.MediaLeftMarginSupported   = new IppValue<int[]>([0, 296]);
+				attributes.MediaRightMarginSupported  = new IppValue<int[]>([0, 296]);
+			}
+		);
+
+		client.LargeAttributesFailureToThrow = new PrintException
+		(
+			"Unreadable.",
+			new SharpIpp.Exceptions.IppResponseException("Failed to parse ipp response.", new ArgumentException("Maximum attribute limit of 100000 exceeded."), null!)
+		);
+
+		IppPrinter printer = IppPrinterBorderlessTests.CreatePrinter(client);
+
+		// Act
+		PrinterCapabilities capabilities = await printer.GetCapabilitiesAsync(TestContext.Current.CancellationToken);
+
+		// Assert: the capabilities are still read, after asking for the general margins alone (the fake answers
+		// every request with all it has, so which margins the areas came from is the mapper's tests' to show)
+		Assert.NotEmpty(capabilities.PrintableAreas);
+		Assert.Contains
+		(
+			client.GetPrinterAttributesRequests,
+			request => request.OperationAttributes?.RequestedAttributes?.Value is ["media-top-margin-supported", ..]
+		);
+	}
+
+	[Fact]
+	public async Task GivenAPrinterThatCantBeReachedForItsMarginsWhenCapabilitiesAreReadThenThrowsPrintException()
+	{
+		// Arrange: not an unreadable answer, so not one to fall back from
+		FakeIppClient client = IppPrinterBorderlessTests.CreateClient();
+		client.LargeAttributesFailureToThrow = new PrintException("Could not connect.", new HttpRequestException(HttpRequestError.ConnectionError, "Connection refused."));
+		IppPrinter printer = IppPrinterBorderlessTests.CreatePrinter(client);
+
+		// Act
+		Func<Task> read = () => printer.GetCapabilitiesAsync(TestContext.Current.CancellationToken);
+
+		// Assert
+		await Assert.ThrowsAsync<PrintException>(read);
+	}
+
+	[Fact]
+	public async Task GivenAPrinterWithADatabaseWhenASizesAreaIsReadThenItComesFromItsCapabilities()
+	{
+		// Arrange
+		FakeIppClient client = IppPrinterBorderlessTests.CreateClient();
+		IPrinter printer = IppPrinterBorderlessTests.CreatePrinter(client);
+
+		// Act
+		PrintableArea? photo = await printer.GetPrintableAreaAsync(IppPrinterBorderlessTests.Photo, TestContext.Current.CancellationToken);
+		PrintableArea? custom = await printer.GetPrintableAreaAsync(Latiprimere.MediaSize.Custom(50, 30), TestContext.Current.CancellationToken);
+
+		// Assert
+		Assert.NotNull(photo);
+		Assert.True(photo.CanPrintBorderless);
+		Assert.Null(custom);
+	}
+
+	/// <summary>
+	/// Makes a client whose printer lists A4 with margins, and 4x6 inches with and without.
+	/// </summary>
+	/// <param name="change">Changes the printer's attributes before they are added, or <see langword="null"/>.</param>
+	/// <returns>The client.</returns>
+	private static FakeIppClient CreateClient(Action<PrinterDescriptionAttributes>? change = null)
+	{
+		PrinterDescriptionAttributes attributes = IppPrintableAreaMapperTests.WithDatabase
+		(
+			IppPrintableAreaMapperTests.Entry(21000, 29700, top: 423, bottom: 423, left: 423, right: 423),
+			IppPrintableAreaMapperTests.Entry(10160, 15240, top: 0, bottom: 0, left: 0, right: 0),
+			IppPrintableAreaMapperTests.Entry(10160, 15240, top: 330, bottom: 330, left: 330, right: 330)
+		);
+
+		attributes.MediaSupported = new IppValue<Media[]>([new Media("iso_a4_210x297mm", true), new Media("na_index-4x6_4x6in", true)]);
+		change?.Invoke(attributes);
+
+		FakeIppClient client = new FakeIppClient();
+		client.AddPrinter(IppPrinterBorderlessTests.PrinterUri, attributes);
+
+		return client;
+	}
+
+	/// <summary>
+	/// Creates the printer under test.
+	/// </summary>
+	/// <param name="client">The client.</param>
+	/// <returns>The printer.</returns>
+	private static IppPrinter CreatePrinter(FakeIppClient client)
+	{
+		IppPrintContext context = new IppPrintContextBuilder().WithClient(client).Build();
+		PrinterInfo info = new PrinterInfo { Id = "ipp:office", Name = "Office" };
+
+		return new IppPrinter(context, IppPrinterBorderlessTests.PrinterUri, info, supportedFormats: null);
+	}
+}

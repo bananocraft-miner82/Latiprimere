@@ -201,4 +201,8 @@
 		<value>The Windows spooler can't ask '{0}' to identify itself. It can be asked over IPP, with WindowsOptions.PrintPdfOverIpp on, when the queue's IPP printer is known: by its URI in WindowsOptions.IppPrinterUris, or found by the UUID of its WSD port.</value>
 		<comment>{0} is the queue's name.</comment>
 	</data>
+	<data name="BorderlessNotSupported" xml:space="preserve">
+		<value>The printer '{0}' can't print {1} ({2}) to the edge: its driver keeps margins on that paper and offers no borderless printing in its Print Capabilities. Print without PrintOptions.Borderless, or choose a size whose printable area can be borderless.</value>
+		<comment>{0} is the printer; {1} the size's display name, such as A4; {2} its PWG name.</comment>
+	</data>
 </root>
