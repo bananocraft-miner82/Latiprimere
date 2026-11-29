@@ -185,6 +185,17 @@ fingerprints, checked against each printer's own web page, in LATIPRIMERE_IPP_FI
 	<data name="CapabilityCustomSizes" xml:space="preserve">
 		<value>Custom sizes:</value>
 	</data>
+	<data name="CapabilityPrintableAreas" xml:space="preserve">
+		<value>Margins:</value>
+	</data>
+	<data name="PrintableAreaValue" xml:space="preserve">
+		<value>{0} {1}/{2}/{3}/{4} mm</value>
+		<comment>{0} is the paper's display name, {1} to {4} its top, bottom, left and right margins, in millimetres.</comment>
+	</data>
+	<data name="BorderlessSuffix" xml:space="preserve">
+		<value> (or borderless)</value>
+		<comment>After a paper's margins, when it can also print to the edge. Starts with a space.</comment>
+	</data>
 	<data name="CapabilityMediaTypes" xml:space="preserve">
 		<value>Media types:</value>
 	</data>

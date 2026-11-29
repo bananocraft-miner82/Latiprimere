@@ -29,8 +29,16 @@ internal sealed class SharpIppClientAdapter : IIppClient, IDisposable
 	/// </summary>
 	internal static readonly TimeSpan DefaultResponseTimeout = TimeSpan.FromSeconds(100);
 
+	/// <summary>
+	/// The most attributes an answer to <see cref="GetLargePrinterAttributesAsync"/> may hold: twenty times
+	/// SharpIppNext's 5,000, as a home inkjet's <c>media-col-database</c> already passes that. Its limit on bytes,
+	/// 10 MiB, still bounds what is read (ADR 0061).
+	/// </summary>
+	internal const int LargeAnswerAttributes = 100_000;
+
 	private readonly HttpClient httpClient;   // The HTTP connection, owned by this adapter
 	private readonly SharpIppClient client;   // SharpIppNext client sending over httpClient
+	private readonly SharpIppClient largeClient; // The same, allowed more attributes in an answer (ADR 0061)
 	private readonly bool sendsCredentials;   // Whether httpClient adds a user name and password to requests
 	private readonly TimeSpan responseTimeout; // The limit on requests other than Print-Job
 
@@ -81,6 +89,11 @@ internal sealed class SharpIppClientAdapter : IIppClient, IDisposable
 
 		this.httpClient = httpClient;
 		this.client = new SharpIppClient(httpClient);
+		this.largeClient = new SharpIppClient
+		(
+			httpClient,
+			new IppProtocol { MaxMessageAttributesCount = SharpIppClientAdapter.LargeAnswerAttributes }
+		);
 		this.sendsCredentials = sendsCredentials;
 		this.responseTimeout = responseTimeout;
 	}
@@ -124,6 +137,22 @@ internal sealed class SharpIppClientAdapter : IIppClient, IDisposable
 		(
 			request.OperationAttributes?.PrinterUri,
 			token => this.client.GetPrinterAttributesAsync(request, token),
+			isUpload: false,
+			cancellationToken
+		);
+	}
+
+	/// <inheritdoc/>
+	public Task<GetPrinterAttributesResponse> GetLargePrinterAttributesAsync
+	(
+		GetPrinterAttributesRequest request,
+		CancellationToken cancellationToken
+	)
+	{
+		return this.SendAsync
+		(
+			request.OperationAttributes?.PrinterUri,
+			token => this.largeClient.GetPrinterAttributesAsync(request, token),
 			isUpload: false,
 			cancellationToken
 		);
@@ -369,6 +398,7 @@ internal sealed class SharpIppClientAdapter : IIppClient, IDisposable
 	{
 		// SharpIppNext doesn't dispose an HTTP client it was given, so the adapter does
 		this.client.Dispose();
+		this.largeClient.Dispose();
 		this.httpClient.Dispose();
 	}
 

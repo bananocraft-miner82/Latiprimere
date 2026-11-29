@@ -22,21 +22,23 @@ internal static class DocumentConverter
 	/// <param name="content">The document.</param>
 	/// <param name="paper">The paper.</param>
 	/// <param name="options">The job's options.</param>
+	/// <param name="printerMargins">The printer's margins for the paper, which the layout keeps clear, or
+	/// <see langword="null"/> if not known (ADR 0061).</param>
 	/// <returns>The PDF, from its start, and whether its page or pages are landscape. The caller disposes the
 	/// stream.</returns>
 	/// <exception cref="ArgumentException">The content isn't an image or text.</exception>
 	/// <exception cref="PrintException">An image can't be read.</exception>
 	/// <exception cref="NotSupportedException">Text has a character that can't be shown.</exception>
-	public static (MemoryStream Pdf, bool IsLandscape) ToPdf(PrintContent content, MediaSize paper, PrintOptions options)
+	public static (MemoryStream Pdf, bool IsLandscape) ToPdf(PrintContent content, MediaSize paper, PrintOptions options, PageMargins? printerMargins = null)
 	{
 		ArgumentNullException.ThrowIfNull(content);
 
 		if (content.Format == DocumentFormat.Text)
 		{
-			return TextDocumentConverter.ToPdf(content, paper, options);
+			return TextDocumentConverter.ToPdf(content, paper, options, printerMargins);
 		}
 
-		(MemoryStream pdf, ImagePlacement placement) = ImageDocumentConverter.ToPdf(content, paper, options);
+		(MemoryStream pdf, ImagePlacement placement) = ImageDocumentConverter.ToPdf(content, paper, options, printerMargins);
 
 		return (pdf, placement.IsLandscape);
 	}

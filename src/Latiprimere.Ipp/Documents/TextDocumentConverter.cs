@@ -20,11 +20,14 @@ internal static class TextDocumentConverter
 	/// overrides the encoding.</param>
 	/// <param name="paper">The paper.</param>
 	/// <param name="options">The job's options: <see cref="PageOrientation.Landscape"/> turns the pages.</param>
+	/// <param name="printerMargins">The printer's margins for the paper, kept clear where they are larger than half an
+	/// inch, or <see langword="null"/> if not known (ADR 0061). Borderless printing doesn't change them: text at the
+	/// paper's edge isn't wanted.</param>
 	/// <returns>The PDF, from its start, and whether its pages are landscape. The caller disposes the stream.</returns>
 	/// <exception cref="ArgumentException">The content isn't text.</exception>
 	/// <exception cref="NotSupportedException">A character isn't one Courier shows without an embedded font, or is a
 	/// control character other than tab, line breaks and form feed.</exception>
-	public static (MemoryStream Pdf, bool IsLandscape) ToPdf(PrintContent content, MediaSize paper, PrintOptions options)
+	public static (MemoryStream Pdf, bool IsLandscape) ToPdf(PrintContent content, MediaSize paper, PrintOptions options, PageMargins? printerMargins = null)
 	{
 		ArgumentNullException.ThrowIfNull(content);
 		ArgumentNullException.ThrowIfNull(paper);
@@ -44,7 +47,16 @@ internal static class TextDocumentConverter
 		{
 			using (PdfDocumentWriter writer = new PdfDocumentWriter(pdf))
 			{
-				TextPageWriter pages = new TextPageWriter(writer, landscape ? longSide : shortSide, landscape ? shortSide : longSide);
+				(double across, double down) = PrinterMarginsLayout.ToPoints(printerMargins, landscape);
+
+				TextPageWriter pages = new TextPageWriter
+				(
+					writer,
+					landscape ? longSide : shortSide,
+					landscape ? shortSide : longSide,
+					Math.Max(TextPageWriter.Margin, across),
+					Math.Max(TextPageWriter.Margin, down)
+				);
 
 				using (StreamReader reader = new StreamReader(content.Content, content.TextEncoding ?? Encoding.UTF8, detectEncodingFromByteOrderMarks: true, leaveOpen: true))
 				{

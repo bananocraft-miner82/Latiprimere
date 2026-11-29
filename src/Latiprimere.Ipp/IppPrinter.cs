@@ -28,6 +28,9 @@ internal sealed class IppPrinter : IPrinter
 	private readonly Lock defaultPaperLock = new Lock();          // Guards the two fields below
 	private MediaSize? defaultPaper;                              // The printer's default paper, once read
 	private long defaultPaperReadAt;                              // When, from the context's clock
+	private readonly Lock paperMarginsLock = new Lock();          // Guards the two fields below
+	private PrinterDescriptionAttributes? paperMargins;           // The printer's margins for its papers, once read
+	private long paperMarginsReadAt;                              // When, from the context's clock
 
 	private readonly IppPrintContext context;                     // Client and settings shared with the print system
 	private readonly Uri printerUri;                              // The printer's IPP URI
@@ -99,6 +102,25 @@ internal sealed class IppPrinter : IPrinter
 		ArgumentNullException.ThrowIfNull(content);
 		ArgumentNullException.ThrowIfNull(options);
 
+		// A borderless job is checked once, here, and goes with its paper, as media-col needs a size (ADR 0061)
+		if (options.Borderless)
+		{
+			options = await this.PrepareBorderlessAsync(options, cancellationToken).ConfigureAwait(false);
+		}
+
+		return await this.SubmitCoreAsync(content, options, cancellationToken).ConfigureAwait(false);
+	}
+
+	/// <summary>
+	/// Submits a document whose options have been checked.
+	/// </summary>
+	/// <param name="content">The document.</param>
+	/// <param name="options">How to print it.</param>
+	/// <param name="cancellationToken">A token to cancel the submission.</param>
+	/// <returns>The job.</returns>
+	private async Task<IPrintJob> SubmitCoreAsync(PrintContent content, PrintOptions options, CancellationToken cancellationToken)
+	{
+
 		// IPP has no way to print to a client-side file, and silently printing on paper instead would be worse
 		if (options.OutputFile is not null)
 		{
@@ -116,7 +138,8 @@ internal sealed class IppPrinter : IPrinter
 		if (!this.TakesAsItIs(content.Format))
 		{
 			MediaSize paper = await this.ChooseConvertedPaperAsync(content.Format, options, cancellationToken).ConfigureAwait(false);
-			(MemoryStream pdf, bool landscape) = DocumentConverter.ToPdf(content, paper, options);
+			PageMargins? margins = await this.ReadLayoutMarginsAsync(paper, cancellationToken).ConfigureAwait(false);
+			(MemoryStream pdf, bool landscape) = DocumentConverter.ToPdf(content, paper, options, margins);
 
 			using (pdf)
 			{
@@ -125,7 +148,7 @@ internal sealed class IppPrinter : IPrinter
 				// The page is laid out already: the printer, or the raster renderer, turns it to fit the paper
 				PrintOptions pdfOptions = options with { Orientation = PageOrientation.PrinterDefault, Scaling = ScalingMode.PrinterDefault };
 
-				return await this.SubmitAsync(PrintContent.FromPdf(pdf), pdfOptions, cancellationToken).ConfigureAwait(false);
+				return await this.SubmitCoreAsync(PrintContent.FromPdf(pdf), pdfOptions, cancellationToken).ConfigureAwait(false);
 			}
 		}
 
@@ -134,7 +157,7 @@ internal sealed class IppPrinter : IPrinter
 		{
 			using Utf8TextStream utf8 = new Utf8TextStream(content.Content, content.TextEncoding ?? System.Text.Encoding.UTF8);
 
-			return await this.SubmitAsync(PrintContent.FromText(utf8, Utf8TextStream.Encoding), options, cancellationToken).ConfigureAwait(false);
+			return await this.SubmitCoreAsync(PrintContent.FromText(utf8, Utf8TextStream.Encoding), options, cancellationToken).ConfigureAwait(false);
 		}
 
 		// A PDF to a printer that can't take PDF goes as raster, when it takes a raster format (ADR 0035)
@@ -310,10 +333,17 @@ internal sealed class IppPrinter : IPrinter
 			throw IppResponseErrors.CreateUnreadable(this.printerUri, exception);
 		}
 
-		// Afterwards, not at the same time: some printers take one connection at a time (ADR 0032)
+		// Afterwards, not at the same time: some printers take one connection at a time (ADR 0032). The margins are
+		// asked for apart, as media-col-database can be too large for the request above (ADR 0061)
 		IReadOnlyList<VendorOption> vendorOptions = await this.ReadVendorOptionsAsync(cancellationToken).ConfigureAwait(false);
+		PrinterDescriptionAttributes margins = await this.ReadPaperMarginsAsync(fresh: true, cancellationToken).ConfigureAwait(false);
 
-		return capabilities with { DocumentFormats = this.ListDocumentFormats(), VendorOptions = vendorOptions };
+		return capabilities with
+		{
+			DocumentFormats = this.ListDocumentFormats(),
+			VendorOptions   = vendorOptions,
+			PrintableAreas  = this.ToPrintableAreas(margins, capabilities.MediaSizes)
+		};
 	}
 
 	/// <inheritdoc/>
@@ -390,6 +420,7 @@ internal sealed class IppPrinter : IPrinter
 			Address      = IppPrinter.WithoutCredentials(this.printerUri),
 			Capabilities = capabilities,
 			Paper        = paper,
+			PaperArea    = capabilities.FindPrintableArea(paper),
 			PrintedAt    = this.context.TimeProvider.GetUtcNow()
 		};
 
@@ -587,13 +618,27 @@ internal sealed class IppPrinter : IPrinter
 			return options.MediaSize;
 		}
 
+		(MediaSize? paper, string? name) = await this.ReadDefaultPaperAsync(cancellationToken).ConfigureAwait(false);
+
+		return paper ?? throw new NotSupportedException(ExceptionMessages.FormatRasterMediaUnknown(name ?? string.Empty));
+	}
+
+	/// <summary>
+	/// Reads the printer's default paper, from <c>media-default</c>.
+	/// </summary>
+	/// <param name="cancellationToken">A token to cancel the request.</param>
+	/// <returns>The paper, or <see langword="null"/> when its name doesn't give its size; and the name, or
+	/// <see langword="null"/> when the printer reports none.</returns>
+	/// <exception cref="PrintException">The printer couldn't be asked.</exception>
+	private async Task<(MediaSize? Paper, string? Name)> ReadDefaultPaperAsync(CancellationToken cancellationToken)
+	{
 		// Kept a few minutes, so a run of jobs asks once, yet paper changed at the printer is seen soon
 		lock (this.defaultPaperLock)
 		{
 			if (this.defaultPaper is not null
 				&& this.context.TimeProvider.GetElapsedTime(this.defaultPaperReadAt) < IppPrinter.DefaultPaperLifetime)
 			{
-				return this.defaultPaper;
+				return (this.defaultPaper, this.defaultPaper.Name);
 			}
 		}
 
@@ -607,16 +652,174 @@ internal sealed class IppPrinter : IPrinter
 			.Select(attribute => attribute.Value as string)
 			.FirstOrDefault();
 
-		MediaSize paper = (name is null ? null : PwgMediaNames.ToMediaSize(name))
-			?? throw new NotSupportedException(ExceptionMessages.FormatRasterMediaUnknown(name ?? string.Empty));
+		MediaSize? paper = name is null ? null : PwgMediaNames.ToMediaSize(name);
 
-		lock (this.defaultPaperLock)
+		if (paper is not null)
 		{
-			this.defaultPaper = paper;
-			this.defaultPaperReadAt = this.context.TimeProvider.GetTimestamp();
+			lock (this.defaultPaperLock)
+			{
+				this.defaultPaper = paper;
+				this.defaultPaperReadAt = this.context.TimeProvider.GetTimestamp();
+			}
 		}
 
-		return paper;
+		return (paper, name);
+	}
+
+	/// <summary>
+	/// Reads where the printer can print on one paper size (ADR 0061).
+	/// </summary>
+	/// <param name="paper">The paper size, listed or custom.</param>
+	/// <param name="cancellationToken">A token to cancel the request.</param>
+	/// <returns>The size's printable area, or <see langword="null"/> if the printer doesn't give one.</returns>
+	/// <exception cref="PrintException">The printer couldn't be asked, or its answer couldn't be read.</exception>
+	private async Task<PrintableArea?> ReadPrintableAreaAsync(MediaSize paper, CancellationToken cancellationToken)
+	{
+		PrinterDescriptionAttributes attributes = await this.ReadPaperMarginsAsync(fresh: false, cancellationToken).ConfigureAwait(false);
+
+		return this.ToPrintableAreas(attributes, [paper]).FirstOrDefault();
+	}
+
+	/// <summary>
+	/// Reads the margins a document laid out here keeps clear, as far as the printer gives them (ADR 0061).
+	/// </summary>
+	/// <param name="paper">The paper the document goes on.</param>
+	/// <param name="cancellationToken">A token to cancel the request.</param>
+	/// <returns>The margins, or <see langword="null"/> if the printer gives none or they couldn't be read, which is
+	/// logged: the layout keeps its own then, as before.</returns>
+	private async Task<PageMargins?> ReadLayoutMarginsAsync(MediaSize paper, CancellationToken cancellationToken)
+	{
+		try
+		{
+			PrintableArea? area = await this.ReadPrintableAreaAsync(paper, cancellationToken).ConfigureAwait(false);
+
+			return area?.Margins;
+		}
+		catch (PrintException exception)
+		{
+			IppLog.LayoutMarginsUnavailable(this.context.Logger, this.printerUri, exception);
+
+			return null;
+		}
+	}
+
+	/// <summary>
+	/// Makes the printable areas of some sizes from the printer's margin attributes.
+	/// </summary>
+	/// <param name="attributes">The attributes, from <see cref="ReadPaperMarginsAsync"/>.</param>
+	/// <param name="sizes">The sizes.</param>
+	/// <returns>The areas.</returns>
+	/// <exception cref="PrintException">The attributes couldn't be read.</exception>
+	private List<PrintableArea> ToPrintableAreas(PrinterDescriptionAttributes attributes, IReadOnlyList<MediaSize> sizes)
+	{
+		try
+		{
+			return IppPrintableAreaMapper.ToPrintableAreas(attributes, sizes);
+		}
+		catch (Exception exception) when (IppResponseErrors.IsUnreadableData(exception))
+		{
+			throw IppResponseErrors.CreateUnreadable(this.printerUri, exception);
+		}
+	}
+
+	/// <summary>
+	/// Reads the printer's margins for its paper sizes: <c>media-col-database</c> in a request of its own, allowed a
+	/// larger answer, and the general <c>media-*-margin-supported</c> alone if even that can't be read (ADR 0061).
+	/// </summary>
+	/// <param name="fresh">Whether to ask the printer even if the margins were read a few minutes ago.</param>
+	/// <param name="cancellationToken">A token to cancel the request.</param>
+	/// <returns>The attributes.</returns>
+	/// <exception cref="PrintException">The printer couldn't be asked.</exception>
+	private async Task<PrinterDescriptionAttributes> ReadPaperMarginsAsync(bool fresh, CancellationToken cancellationToken)
+	{
+		// Kept as the default paper is: a printer's database can run to hundreds of entries
+		lock (this.paperMarginsLock)
+		{
+			if (!fresh
+				&& this.paperMargins is not null
+				&& this.context.TimeProvider.GetElapsedTime(this.paperMarginsReadAt) < IppPrinter.DefaultPaperLifetime)
+			{
+				return this.paperMargins;
+			}
+		}
+
+		PrinterDescriptionAttributes? attributes;
+
+		try
+		{
+			attributes = await IppPrinterQueries
+				.GetAttributesAsync(this.context, this.printerUri, IppRequestedAttributes.PrintableAreaAttributes, cancellationToken, largeAnswer: true)
+				.ConfigureAwait(false);
+		}
+		catch (PrintException exception) when (IppPrinter.IsUnreadableAnswer(exception))
+		{
+			// Too large even so, or not IPP as it should be: the printer's general margins are better than none
+			IppLog.PaperMarginsDatabaseUnreadable(this.context.Logger, this.printerUri, exception);
+
+			attributes = await IppPrinterQueries
+				.GetAttributesAsync(this.context, this.printerUri, IppRequestedAttributes.MarginsSupportedAttributes, cancellationToken)
+				.ConfigureAwait(false);
+		}
+
+		attributes = attributes ?? throw new PrintException(ExceptionMessages.FormatPrinterNoLongerAvailable(this.printerUri));
+
+		lock (this.paperMarginsLock)
+		{
+			this.paperMargins = attributes;
+			this.paperMarginsReadAt = this.context.TimeProvider.GetTimestamp();
+		}
+
+		return attributes;
+	}
+
+	/// <summary>
+	/// Decides whether a failed request failed because its answer couldn't be read, as when it is larger than
+	/// SharpIppNext allows, rather than because the printer couldn't be reached or refused it.
+	/// </summary>
+	/// <param name="exception">The failure.</param>
+	/// <returns>Whether the answer was unreadable.</returns>
+	private static bool IsUnreadableAnswer(PrintException exception)
+	{
+		return exception.InnerException is SharpIpp.Exceptions.IppResponseException { InnerException: not null and not HttpRequestException };
+	}
+
+	/// <summary>
+	/// Checks a borderless job against its paper's printable area, and gives the job its paper, as
+	/// <c>media-col</c>'s margins mean nothing without a size (ADR 0061).
+	/// </summary>
+	/// <param name="options">The job's options, with <see cref="PrintOptions.Borderless"/> set.</param>
+	/// <param name="cancellationToken">A token to cancel reading the printer's paper.</param>
+	/// <returns>The options, with the printer's default paper when they choose none and it is known.</returns>
+	/// <exception cref="NotSupportedException">The printer says it can't print the paper to the edge.</exception>
+	/// <exception cref="PrintException">The printer couldn't be asked.</exception>
+	/// <remarks>
+	/// A printer that doesn't say is sent the job, and decides, through Validate-Job where it takes it. A default
+	/// paper whose name doesn't give its size goes with the margins alone, so the printer uses its own.
+	/// </remarks>
+	private async Task<PrintOptions> PrepareBorderlessAsync(PrintOptions options, CancellationToken cancellationToken)
+	{
+		MediaSize? paper = options.MediaSize ?? (await this.ReadDefaultPaperAsync(cancellationToken).ConfigureAwait(false)).Paper;
+
+		if (paper is null)
+		{
+			return options;
+		}
+
+		PrintableArea? area = await this.ReadPrintableAreaAsync(paper, cancellationToken).ConfigureAwait(false);
+
+		if (area is not null && !area.CanPrintBorderless)
+		{
+			string message = ExceptionMessages.FormatBorderlessNotSupportedByPrinter
+			(
+				IppPrinter.WithoutCredentials(this.printerUri),
+				paper.DisplayName,
+				paper.Name
+			);
+
+			throw new NotSupportedException(message);
+		}
+
+		return options with { MediaSize = paper };
 	}
 
 	/// <summary>

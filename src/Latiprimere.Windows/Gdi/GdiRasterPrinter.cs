@@ -74,6 +74,76 @@ internal sealed unsafe class GdiRasterPrinter : IGdiPrinter
 		}
 	}
 
+	/// <inheritdoc/>
+	public PageMargins? ReadMargins(string printerName, short? paperId, (short Width, short Length)? customPaper)
+	{
+		ArgumentNullException.ThrowIfNull(printerName);
+
+		using SafePrinterHandle printerHandle = PrinterHandles.Open(printerName);
+		int size = WinSpoolNative.DocumentProperties(IntPtr.Zero, printerHandle, printerName, null, null, 0);
+		SpoolerErrors.ThrowIfFailed(size > 0, nameof(WinSpoolNative.DocumentProperties), printerName);
+
+		// The paper set as a job's is, in portrait, and checked by the driver, which may adjust it
+		byte[] requested = GdiRasterPrinter.ReadDefaultDevMode(printerHandle, printerName, size);
+		byte[] validated = new byte[size];
+
+		fixed (byte* requestedData = requested)
+		fixed (byte* validatedData = validated)
+		{
+			DevMode* requestedMode = (DevMode*)requestedData;
+			DevModeEditor.Apply(ref *requestedMode, PrintOptions.Default, paperId, binId: null, isFirstPageLandscape: false, customPaper);
+
+			int result = WinSpoolNative.DocumentProperties
+			(
+				IntPtr.Zero, printerHandle, printerName, (DevMode*)validatedData, requestedMode,
+				DevModeConstants.ModeInBuffer | DevModeConstants.ModeOutBuffer
+			);
+
+			SpoolerErrors.ThrowIfFailed(result > 0, nameof(WinSpoolNative.DocumentProperties), printerName);
+
+			using SafeDeviceContextHandle context = GdiNative.CreateIC(GdiConstants.PrinterDriverName, printerName, IntPtr.Zero, (DevMode*)validatedData);
+
+			if (context.IsInvalid)
+			{
+				return null;
+			}
+
+			DeviceGeometry geometry = GdiRasterPrinter.ReadDeviceGeometry(context);
+			int printableWidth = GdiNative.GetDeviceCaps(context, GdiConstants.HorizontalResolution);
+			int printableHeight = GdiNative.GetDeviceCaps(context, GdiConstants.VerticalResolution);
+
+			return GdiRasterPrinter.ToMargins(geometry, printableWidth, printableHeight);
+		}
+	}
+
+	/// <summary>
+	/// Works out the margins on each side from a paper's geometry: the offsets give the left and top, and what is
+	/// left of the paper beyond the printable area gives the right and bottom.
+	/// </summary>
+	/// <param name="geometry">The paper's geometry, in device pixels.</param>
+	/// <param name="printableWidth">The printable width, in device pixels (<c>HORZRES</c>).</param>
+	/// <param name="printableHeight">The printable height, in device pixels (<c>VERTRES</c>).</param>
+	/// <returns>The margins in millimetres, or <see langword="null"/> for a driver that reports no resolution.</returns>
+	internal static PageMargins? ToMargins(DeviceGeometry geometry, int printableWidth, int printableHeight)
+	{
+		if (geometry.DpiX <= 0 || geometry.DpiY <= 0)
+		{
+			return null;
+		}
+
+		const double millimetresPerInch = 25.4;
+		double toMillimetresX = millimetresPerInch / geometry.DpiX;
+		double toMillimetresY = millimetresPerInch / geometry.DpiY;
+
+		return new PageMargins
+		{
+			TopMillimeters    = Math.Max(0, geometry.OffsetY) * toMillimetresY,
+			BottomMillimeters = Math.Max(0, geometry.PaperHeight - printableHeight - geometry.OffsetY) * toMillimetresY,
+			LeftMillimeters   = Math.Max(0, geometry.OffsetX) * toMillimetresX,
+			RightMillimeters  = Math.Max(0, geometry.PaperWidth - printableWidth - geometry.OffsetX) * toMillimetresX
+		};
+	}
+
 	/// <summary>
 	/// Runs the job on an open device context, abandoning it if anything fails.
 	/// </summary>
@@ -84,7 +154,7 @@ internal sealed unsafe class GdiRasterPrinter : IGdiPrinter
 	/// <returns>The spooler's job ID.</returns>
 	private int PrintJob(SafeDeviceContextHandle deviceContext, GdiPrintRequest request, int copies, CancellationToken cancellationToken)
 	{
-		PrintableArea area = GdiRasterPrinter.ReadPrintableArea(deviceContext);
+		DeviceGeometry area = GdiRasterPrinter.ReadDeviceGeometry(deviceContext);
 		int jobId = GdiRasterPrinter.StartDocument(deviceContext, request);
 
 		try
@@ -139,7 +209,7 @@ internal sealed unsafe class GdiRasterPrinter : IGdiPrinter
 	/// <param name="pageIndex">The zero-based page index.</param>
 	/// <param name="area">The printer's geometry.</param>
 	/// <param name="buffer">The reusable band buffer.</param>
-	private void PrintPage(SafeDeviceContextHandle deviceContext, GdiPrintRequest request, int pageIndex, PrintableArea area, BandBuffer buffer)
+	private void PrintPage(SafeDeviceContextHandle deviceContext, GdiPrintRequest request, int pageIndex, DeviceGeometry area, BandBuffer buffer)
 	{
 		SpoolerErrors.ThrowIfFailed
 		(
@@ -252,9 +322,9 @@ internal sealed unsafe class GdiRasterPrinter : IGdiPrinter
 	/// </summary>
 	/// <param name="deviceContext">The printer device context.</param>
 	/// <returns>The geometry.</returns>
-	private static PrintableArea ReadPrintableArea(SafeDeviceContextHandle deviceContext)
+	private static DeviceGeometry ReadDeviceGeometry(SafeDeviceContextHandle deviceContext)
 	{
-		return new PrintableArea
+		return new DeviceGeometry
 		(
 			GdiNative.GetDeviceCaps(deviceContext, GdiConstants.LogicalPixelsX),
 			GdiNative.GetDeviceCaps(deviceContext, GdiConstants.LogicalPixelsY),

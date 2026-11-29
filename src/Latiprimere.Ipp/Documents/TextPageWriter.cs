@@ -21,6 +21,8 @@ internal sealed class TextPageWriter
 	private readonly PdfDocumentWriter pdf;   // Where the pages go, not owned
 	private readonly double pageWidth;        // The page's width in points
 	private readonly double pageHeight;       // Its height
+	private readonly double marginAcross;     // The margin on the left and right, in points
+	private readonly double marginDown;       // The margin at the top and bottom, in points
 	private bool pageOpen;                    // Whether a page is started and not yet ended
 	private int row;                          // The next line's row on the open page
 	private bool endedByFormFeed;             // Whether the last page to end was ended by a form feed
@@ -32,14 +34,30 @@ internal sealed class TextPageWriter
 	/// <param name="pageWidth">The page's width in points.</param>
 	/// <param name="pageHeight">Its height in points.</param>
 	public TextPageWriter(PdfDocumentWriter pdf, double pageWidth, double pageHeight)
+		: this(pdf, pageWidth, pageHeight, TextPageWriter.Margin, TextPageWriter.Margin)
+	{
+	}
+
+	/// <summary>
+	/// Initialises a new instance of the <see cref="TextPageWriter"/> class with margins of its own, as when the
+	/// printer keeps more than half an inch clear (ADR 0061).
+	/// </summary>
+	/// <param name="pdf">Where the pages go. It isn't completed or disposed here.</param>
+	/// <param name="pageWidth">The page's width in points.</param>
+	/// <param name="pageHeight">Its height in points.</param>
+	/// <param name="marginAcross">The margin on the left and right, in points.</param>
+	/// <param name="marginDown">The margin at the top and bottom, in points.</param>
+	public TextPageWriter(PdfDocumentWriter pdf, double pageWidth, double pageHeight, double marginAcross, double marginDown)
 	{
 		ArgumentNullException.ThrowIfNull(pdf);
 
 		this.pdf = pdf;
 		this.pageWidth = pageWidth;
 		this.pageHeight = pageHeight;
-		this.Columns = Math.Max(1, (int)((pageWidth - (2 * TextPageWriter.Margin)) / TextPageWriter.CharacterWidth));
-		this.Rows = Math.Max(1, (int)((pageHeight - (2 * TextPageWriter.Margin)) / TextPageWriter.LineHeight));
+		this.marginAcross = marginAcross;
+		this.marginDown = marginDown;
+		this.Columns = Math.Max(1, (int)((pageWidth - (2 * marginAcross)) / TextPageWriter.CharacterWidth));
+		this.Rows = Math.Max(1, (int)((pageHeight - (2 * marginDown)) / TextPageWriter.LineHeight));
 	}
 
 	/// <summary>Gets the characters that fit across a line.</summary>
@@ -71,8 +89,8 @@ internal sealed class TextPageWriter
 
 		if (text.Length > 0)
 		{
-			double baseline = this.pageHeight - TextPageWriter.Margin - TextPageWriter.FontSize - (this.row * TextPageWriter.LineHeight);
-			this.pdf.DrawText(text, TextPageWriter.Margin, baseline, TextPageWriter.FontSize);
+			double baseline = this.pageHeight - this.marginDown - TextPageWriter.FontSize - (this.row * TextPageWriter.LineHeight);
+			this.pdf.DrawText(text, this.marginAcross, baseline, TextPageWriter.FontSize);
 		}
 
 		this.row++;

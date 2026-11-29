@@ -7,7 +7,7 @@ namespace Latiprimere.Windows.Tests.Gdi;
 public sealed class PageLayoutTests
 {
 	/// <summary>A4 paper at 600 DPI with quarter-inch margins, like Microsoft Print to PDF.</summary>
-	private static readonly PrintableArea A4At600Dpi = new PrintableArea(600, 600, 4960, 7016, 150, 150);
+	private static readonly DeviceGeometry A4At600Dpi = new DeviceGeometry(600, 600, 4960, 7016, 150, 150);
 
 	/// <summary>An A4 page in points.</summary>
 	private static readonly PageSize A4Page = new PageSize(595, 842);
@@ -16,7 +16,7 @@ public sealed class PageLayoutTests
 	public void GivenA4PageOnA4PaperWhenFitThenActualSizeAlignedWithPaperEdges()
 	{
 		// Arrange
-		PrintableArea area = PageLayoutTests.A4At600Dpi;
+		DeviceGeometry area = PageLayoutTests.A4At600Dpi;
 
 		// Act
 		PageLayout layout = PageLayout.Fit(PageLayoutTests.A4Page, area, GdiRenderSettings.UnlimitedRenderDpi);

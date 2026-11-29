@@ -13,4 +13,11 @@ internal sealed class UnavailableGdiPrinter : IGdiPrinter
 	{
 		throw new PlatformNotSupportedException(ExceptionMessages.WindowsOnly);
 	}
+
+	/// <inheritdoc/>
+	/// <exception cref="PlatformNotSupportedException">Always.</exception>
+	public PageMargins? ReadMargins(string printerName, short? paperId, (short Width, short Length)? customPaper)
+	{
+		throw new PlatformNotSupportedException(ExceptionMessages.WindowsOnly);
+	}
 }

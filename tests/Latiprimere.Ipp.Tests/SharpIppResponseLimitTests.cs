@@ -61,12 +61,27 @@ public sealed class SharpIppResponseLimitTests
 		Assert.InRange(answer.BytesRead, 1, 64 * 1024);
 	}
 
+	[Fact]
+	public async Task GivenAnswerThatNeverEndsWhenAskedForALargeAnswerThenReadsPastTheUsualLimitButStopsWithinItsBytes()
+	{
+		// Arrange: a media-col-database may hold more attributes than other answers, but no more bytes (ADR 0061)
+		EndlessIppResponseStream answer = new EndlessIppResponseStream(SharpIppResponseLimitTests.EndlessLength, EndlessIppResponseShape.MoreAttributes, 1000);
+
+		// Act
+		Exception? exception = await SharpIppResponseLimitTests.QueryAsync(answer, largeAnswer: true);
+
+		// Assert: past the 5,000 attributes others stop at, and within SharpIppNext's 10 MiB
+		Assert.IsType<PrintException>(exception);
+		Assert.InRange(answer.BytesRead, SharpIppResponseLimitTests.MaxBytesRead, 12L * 1024 * 1024);
+	}
+
 	/// <summary>
 	/// Asks a printer that gives an answer for its name, through SharpIppNext as Latiprimere uses it.
 	/// </summary>
 	/// <param name="answer">The printer's answer.</param>
+	/// <param name="largeAnswer">Whether to ask as for <c>media-col-database</c>, allowed more attributes.</param>
 	/// <returns>What the query threw, if anything.</returns>
-	private static async Task<Exception?> QueryAsync(Stream answer)
+	private static async Task<Exception?> QueryAsync(Stream answer, bool largeAnswer = false)
 	{
 		DelegateHttpMessageHandler printer = new DelegateHttpMessageHandler((request, cancellationToken) =>
 		{
@@ -86,7 +101,8 @@ public sealed class SharpIppResponseLimitTests
 				context,
 				SharpIppResponseLimitTests.PrinterUri,
 				["printer-name"],
-				TestContext.Current.CancellationToken
+				TestContext.Current.CancellationToken,
+				largeAnswer
 			)
 		);
 	}

@@ -95,6 +95,7 @@ internal sealed class PrintCapabilitiesDocument
 		["JobInputBin"] = nameof(PrintOptions.InputTray),
 		["DocumentInputBin"] = nameof(PrintOptions.InputTray),
 		["PageInputBin"] = nameof(PrintOptions.InputTray),
+		["PageBorderless"] = nameof(PrintOptions.Borderless),
 	};
 
 	private readonly XElement root;                                 // The PrintCapabilities element
@@ -181,10 +182,24 @@ internal sealed class PrintCapabilitiesDocument
 			nameof(PrintOptions.Duplex) => options?.Duplex is not null and not DuplexMode.PrinterDefault,
 			nameof(PrintOptions.InputTray) => options?.InputTray is not null,
 			nameof(PrintOptions.MediaSize) => options?.MediaSize is not null,
+			nameof(PrintOptions.Borderless) => options?.Borderless == true,
 			_ => false,
 		};
 
 		return property is null ? null : (property, isSet);
+	}
+
+	/// <summary>
+	/// Checks whether a feature offers an option that isn't ruled out, as <c>psk:PageBorderless</c> offers
+	/// <c>psk:Borderless</c> (ADR 0061).
+	/// </summary>
+	/// <param name="featureName">The feature, such as <c>psk:PageBorderless</c>.</param>
+	/// <param name="optionName">The option, such as <c>psk:Borderless</c>.</param>
+	/// <returns>Whether the driver offers it.</returns>
+	internal bool HasOption(string featureName, string optionName)
+	{
+		return this.features.TryGetValue(featureName, out XElement? feature)
+			&& this.ReadOptions(feature).Any(option => !option.IsUnavailable && string.Equals(option.Choice.Value, optionName, StringComparison.Ordinal));
 	}
 
 	/// <summary>

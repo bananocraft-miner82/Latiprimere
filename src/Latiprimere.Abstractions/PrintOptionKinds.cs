@@ -64,4 +64,7 @@ public enum PrintOptionKinds : long
 
 	/// <summary><see cref="PrintOptions.MediaType"/>.</summary>
 	MediaType = 1 << 15,
+
+	/// <summary><see cref="PrintOptions.Borderless"/>.</summary>
+	Borderless = 1 << 16,
 }

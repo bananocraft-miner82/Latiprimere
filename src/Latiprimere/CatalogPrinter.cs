@@ -84,6 +84,12 @@ internal sealed class CatalogPrinter : IPrinter
 	}
 
 	/// <inheritdoc/>
+	public Task<PrintableArea?> GetPrintableAreaAsync(MediaSize size, CancellationToken cancellationToken = default)
+	{
+		return this.printer.GetPrintableAreaAsync(size, cancellationToken);
+	}
+
+	/// <inheritdoc/>
 	public Task IdentifyAsync(string? message = null, CancellationToken cancellationToken = default)
 	{
 		return this.printer.IdentifyAsync(message, cancellationToken);
@@ -149,6 +155,7 @@ internal sealed class CatalogPrinter : IPrinter
 		set |= options.Finishings.Count > 0 ? PrintOptionKinds.Finishings : PrintOptionKinds.None;
 		set |= options.OutputBin is not null ? PrintOptionKinds.OutputBin : PrintOptionKinds.None;
 		set |= options.MediaType is not null ? PrintOptionKinds.MediaType : PrintOptionKinds.None;
+		set |= options.Borderless ? PrintOptionKinds.Borderless : PrintOptionKinds.None;
 
 		return set;
 	}

@@ -24,7 +24,7 @@ internal readonly record struct PageLayout(int X, int Y, int Width, int Height, 
 	/// <param name="maxRenderDpi">The highest resolution to render at; GDI scales the result up to the
 	/// device's.</param>
 	/// <returns>The layout.</returns>
-	internal static PageLayout Fit(PageSize page, PrintableArea area, int maxRenderDpi)
+	internal static PageLayout Fit(PageSize page, DeviceGeometry area, int maxRenderDpi)
 	{
 		// The page's size at the printer's resolution
 		double pageWidth = page.WidthPoints / PageSize.PointsPerInch * area.DpiX;

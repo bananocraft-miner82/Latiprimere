@@ -8,10 +8,15 @@ Each release is a heading in the form `## <version> - <yyyy-mm-dd>`, with `###` 
 
 ### Added
 
+- **Where a printer can print, and borderless printing:** `IPrinter.GetPrintableAreaAsync(size)` gives a paper size's margins as `PageMargins`, and whether it can be printed to the edge, as `PrintableArea`. CUPS queues and network printers also list every size's in `PrinterCapabilities.PrintableAreas`, found with `FindPrintableArea(size)`; Windows asks the driver for one size at a time. `PrintOptions.Borderless` prints to the edge, and a size the printer says can't be is refused with `NotSupportedException` before anything is sent. It is an `IPrinter` member with a default implementation, which reads the capabilities, so printers of your own keep compiling. A printer of your own now reports `Borderless` among its `AppliedOptions` by default, as it does every other setting; override `AppliedOptions` if it can't print to the edge, and forward `GetPrintableAreaAsync` if it wraps another printer ([ADR 0061](docs/decisions/0061-printable-area-and-borderless-printing.md), [ADR 0062](docs/decisions/0062-api-review-printable-area.md)).
+- **The CLI sample's `caps`** shows each paper size's margins.
 - **A limit on the memory PDFs open at once hold together:** `PdfiumOptions.MaxOpenDocumentBytes`, off by default. A PDF that would take the total past it is refused at once with `PrintException`, before PDFium reads it, so a web application can ask the client to try again ([ADR 0060](docs/decisions/0060-announced-names-and-pdf-memory.md)).
 
 ### Changed
 
+- **Images, text and test pages Latiprimere lays out keep the printer's margins clear,** where the printer gives them and they are larger than the layout's own: 5 mm for images fitted to the paper, half an inch for text. A borderless image fitted to the paper fills all of it. The test page also says the margins the printer reports for its paper ([ADR 0061](docs/decisions/0061-printable-area-and-borderless-printing.md)).
+- **Reading capabilities over IPP takes one request more,** for the margins, whose answer may hold more values than others, as a printer's list of paper sizes for each tray and kind of paper can, though no more bytes ([ADR 0061](docs/decisions/0061-printable-area-and-borderless-printing.md)).
+- **On Windows, a driver's `psk:PageBorderless` is no longer a vendor option,** as `PrintOptions.Borderless` sets it; setting both is refused with `ArgumentException`, as for the other typed options.
 - **PDFs over 512 MiB are refused by default,** rather than over 2 GB. Set `PdfiumOptions.MaxDocumentBytes` to print larger ones, up to 2,147,483,647 bytes. The refusal now names the setting ([ADR 0060](docs/decisions/0060-announced-names-and-pdf-memory.md)).
 
 ### Fixed

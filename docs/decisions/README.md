@@ -66,6 +66,8 @@ Statuses: **Proposed** → **Accepted** / **Rejected**, or later **Superseded by
 | [0058](0058-hardening-after-security-review.md) | Hardening after an outside security review: IPPS without forced fallback, announced addresses, PDFium limits, pinned actions | Accepted |
 | [0059](0059-identify-test-page-and-printer-details.md) | Identifying a printer, a test page, and the printer's details | Accepted |
 | [0060](0060-announced-names-and-pdf-memory.md) | Announced host names, and the memory PDFs may hold | Accepted |
+| [0061](0061-printable-area-and-borderless-printing.md) | Printable area and borderless printing | Accepted |
+| [0062](0062-api-review-printable-area.md) | Public API review of printable area and borderless printing | Accepted |
 
 ## Template
 

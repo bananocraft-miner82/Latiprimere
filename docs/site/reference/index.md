@@ -30,10 +30,12 @@ The interfaces, records, enums and exceptions every package shares, in the `Lati
 - [MediaSizeRange](/docs/reference/latiprimere-abstractions/mediasizerange/): The sizes of paper a printer takes beyond its listed sizes: custom sheets, or lengths cut from a roll, such as a receipt or label printer's.
 - [MediaType](/docs/reference/latiprimere-abstractions/mediatype/): A kind of paper or other medium to print on, such as plain paper, labels or glossy photo paper, as the printer reports it.
 - [OutputBin](/docs/reference/latiprimere-abstractions/outputbin/): Where a printer delivers the printed sheets, such as its top tray or a mailbox, as the printer reports it.
+- [PageMargins](/docs/reference/latiprimere-abstractions/pagemargins/): How far in from each edge of the paper a printer starts printing.
 - [PageOrientation](/docs/reference/latiprimere-abstractions/pageorientation/): Enumerates the orientations in which pages can be printed.
 - [PageRange](/docs/reference/latiprimere-abstractions/pagerange/): A run of pages to print, counted from 1, both ends included, as [PrintOptions.PageRanges](/docs/reference/latiprimere-abstractions/printoptions/#pageranges) takes them. One page is a range whose first and last are the same: `new PageRange(3, 3)`.
 - [PageSize](/docs/reference/latiprimere-abstractions/pagesize/): The size of a document page.
 - [PdfOpenOptions](/docs/reference/latiprimere-abstractions/pdfopenoptions/): Describes how a PDF is opened for rasterising.
+- [PrintableArea](/docs/reference/latiprimere-abstractions/printablearea/): Where on one paper size a printer can print, and whether it can print to the edge.
 - [PrintAuthenticationException](/docs/reference/latiprimere-abstractions/printauthenticationexception/): The exception thrown when a print system needs a user name and password for a request, or doesn't accept the ones it was given.
 - [PrintCertificateException](/docs/reference/latiprimere-abstractions/printcertificateexception/): The exception thrown when a printer's certificate isn't trusted, so no encrypted connection to it was made.
 - [PrintContent](/docs/reference/latiprimere-abstractions/printcontent/): Represents a document to be printed: its data and its format.
