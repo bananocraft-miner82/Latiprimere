@@ -14,6 +14,29 @@ Newest entries first. Each entry records what was done, what was learned, and wh
 
 ---
 
+## 2026-11-29: A second security review, of the source
+
+**Checked** (owner: "analyse it and compare it to the codebase ... Propose a plan for any changes first"). An outside review of the source raised two medium findings. Both held, each smaller than reported. Recorded in [ADR 0060](decisions/0060-announced-names-and-pdf-memory.md), accepted (owner: "Accept it"):
+- **Host names outside `.local`:** an announcement with no addresses fell back to its host name, and a name in another domain was resolved by unicast DNS without the address rules, so it could reach loopback or a cloud metadata service. The harm is a blind IPP POST; metadata services want headers IPP doesn't send. DNS rebinding of `.local` names was already covered, as the connector checks each resolution before connecting.
+- **PDF memory:** documents of up to 2 GB, any number open at once. The review's 20–50 MB default is too low for printing.
+
+**Done** (owner: "Make it a 512MB default", accepting the plan):
+- **Discovery:** `DnsSdServiceMapper.ChooseHost` uses an announced name only if it is a `.local` name. No option, as ADR 0058 left the address rules fixed.
+- **PDFium:**
+  - `PdfiumOptions.DefaultMaxDocumentBytes` is 512 MiB;
+  - new `MaxOpenDocumentBytes`, off by default, bounds what one rasteriser's open documents hold together, refusing at once rather than waiting (`PdfiumMemoryBudget`);
+  - the refusals name their settings.
+- **Docs:** the changelog, ADR 0060, the network printer page, the web app guide and the regenerated API reference.
+- **Tests:** 3,796 in all on this Windows machine, none failing and 282 skipped, the integration tests whose printers it doesn't have. The new ones cover names outside `.local`, the budget's arithmetic and threads, refusal and release on every path including the finaliser's, and the new defaults. Not run here: the Linux and macOS builds, the mDNS job and the Native AOT checks, which CI runs.
+
+**Learned**
+- **A small PDF reserves 64 KiB,** the starting buffer, as that is what is allocated even for a seekable stream shorter than it.
+- `dotnet list package --vulnerable --include-transitive` still reports nothing for any project.
+
+**Next**
+- Owner: review and commit.
+- Later, as before: render PDFs in a separate process; fuzz the IPP, DNS-SD and PDF readers.
+
 ## 2026-11-25: Fixes from the macOS manual run
 
 **Found** in the owner's manual run on a Mac through CUPS: with two copies two-sided, the front of each sheet lost the first letter of every line; with landscape, the page's top and bottom were cut off. The rest printed as asked.

@@ -56,6 +56,10 @@ internal static class PrinterAddressRules
 	/// Checks whether a host from an announcement, or in a URI, could be a printer's on the network: an address that
 	/// <see cref="CanBePrinter"/> allows, or a name other than <c>localhost</c>.
 	/// </summary>
+	/// <remarks>
+	/// A name passes whatever it resolves to, so an announced name must also be a <c>.local</c> one
+	/// (<see cref="IsMulticastDnsName"/>), whose addresses are checked when it is resolved to connect (ADR 0060).
+	/// </remarks>
 	/// <param name="host">The host, with or without the brackets of an IPv6 address.</param>
 	/// <returns>Whether a printer found on the network may be reached there.</returns>
 	internal static bool CanBePrinterHost(string host)

@@ -280,6 +280,54 @@ public sealed class PdfiumDocumentTests
 	}
 
 	[Fact]
+	public void GivenABudgetAndPdfiumLockHeldElsewhereWhenReleasedWithoutWaitingThenTheBudgetIsGivenBackOnceFreed()
+	{
+		// Arrange — as a finaliser finds it: another thread holds the lock, so the release is left for later
+		CancellationToken cancellationToken = TestContext.Current.CancellationToken;
+		PdfiumMemoryBudget budget = new PdfiumMemoryBudget(1L << 30);
+		using FileStream content = TestDocuments.Open(TestDocuments.MixedOnePage);
+		PdfiumDocument document = (PdfiumDocument)PdfiumRasterizer.Open(content, int.MaxValue, budget: budget);
+		using ManualResetEventSlim isHeld = new ManualResetEventSlim();
+		using ManualResetEventSlim mayRelease = new ManualResetEventSlim();
+
+		Thread holder = new Thread(() =>
+		{
+			lock (PdfiumLibrary.Lock)
+			{
+				isHeld.Set();
+				mayRelease.Wait(TimeSpan.FromSeconds(30), cancellationToken);
+			}
+		});
+
+		holder.Start();
+		isHeld.Wait(TimeSpan.FromSeconds(30), cancellationToken);
+		long heldWhileQueued;
+
+		try
+		{
+			// Act
+			_ = document.ReleaseWithoutWaiting();
+			heldWhileQueued = budget.Held;
+		}
+		finally
+		{
+			mayRelease.Set();
+			holder.Join();
+		}
+
+		// The next PDFium call frees what was left
+		using (IRasterDocument next = PdfiumDocumentTests.OpenOnePage())
+		{
+			_ = next.GetPageSize(0);
+		}
+
+		// Assert — still counted while the bytes were held, given back once they were freed; what was allocated is
+		// counted, the PDF and one byte or the 64 KiB starting buffer if that's larger
+		Assert.Equal(Math.Max(content.Length + 1, 64 * 1024), heldWhileQueued);
+		Assert.Equal(0, budget.Held);
+	}
+
+	[Fact]
 	public void GivenGreyBandWhenRenderBandThenItIsTheColourRenderingInGrey()
 	{
 		// Arrange

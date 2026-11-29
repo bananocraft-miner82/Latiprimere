@@ -1,1 +1,3 @@
 #nullable enable
+Latiprimere.Rendering.Pdfium.PdfiumOptions.MaxOpenDocumentBytes.get -> long?
+Latiprimere.Rendering.Pdfium.PdfiumOptions.MaxOpenDocumentBytes.set -> void

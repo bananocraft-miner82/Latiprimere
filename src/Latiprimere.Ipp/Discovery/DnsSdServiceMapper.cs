@@ -161,8 +161,8 @@ internal static class DnsSdServiceMapper
 
 	/// <summary>
 	/// Chooses the host to put in the printer URI: an IPv4 address if there is one, then an IPv6 address that isn't
-	/// link-local, because either works on every platform without mDNS name resolution; otherwise the announced host
-	/// name, such as <c>printer.local</c>.
+	/// link-local, because either works on every platform without mDNS name resolution; otherwise the announced
+	/// <c>.local</c> host name, such as <c>printer.local</c>.
 	/// </summary>
 	/// <param name="service">The announcement.</param>
 	/// <returns>The host, with an IPv6 address in brackets as a URI has it; or <see langword="null"/> if there is
@@ -177,6 +177,12 @@ internal static class DnsSdServiceMapper
 	/// Addresses no printer on the network has, such as loopback or a cloud metadata service's, are never used, nor
 	/// is the name <c>localhost</c> (<see cref="Connections.PrinterAddressRules"/>, ADR 0058). An announcement that
 	/// gives only such addresses gives no host, rather than its name, which could resolve to the same.
+	/// </para>
+	/// <para>
+	/// The name is used only if it is a <c>.local</c> name, as a printer announced over multicast DNS has. The
+	/// connector holds a <c>.local</c> name's addresses to the same rules every time it resolves one, so its owner
+	/// can't point it elsewhere later; a name in any other domain would be resolved by unicast DNS without that check,
+	/// to an address such as <c>127.0.0.1</c> or <c>169.254.169.254</c> (ADR 0060).
 	/// </para>
 	/// </remarks>
 	private static string? ChooseHost(DnsSdService service)
@@ -209,7 +215,13 @@ internal static class DnsSdServiceMapper
 
 		string? hostname = string.IsNullOrWhiteSpace(service.Hostname) ? null : service.Hostname.TrimEnd('.');
 
-		return hostname is not null && PrinterAddressRules.CanBePrinterHost(hostname) ? hostname : null;
+		// Only a .local name, whose addresses are held to the rules each time it is resolved to connect. Any other
+		// name would be resolved by unicast DNS, unchecked, to whatever its owner chose (ADR 0060)
+		return hostname is not null
+			   && PrinterAddressRules.IsMulticastDnsName(hostname)
+			   && PrinterAddressRules.CanBePrinterHost(hostname)
+			? hostname
+			: null;
 	}
 
 	/// <summary>

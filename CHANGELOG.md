@@ -4,6 +4,20 @@ What changed in each release of Latiprimere, newest first. All the packages shar
 
 Each release is a heading in the form `## <version> - <yyyy-mm-dd>`, with `###` sections such as Added, Changed, Fixed, Removed and Known limitations. Work not yet released goes under `## Unreleased`, which the website doesn't show.
 
+## Unreleased
+
+### Added
+
+- **A limit on the memory PDFs open at once hold together:** `PdfiumOptions.MaxOpenDocumentBytes`, off by default. A PDF that would take the total past it is refused at once with `PrintException`, before PDFium reads it, so a web application can ask the client to try again ([ADR 0060](docs/decisions/0060-announced-names-and-pdf-memory.md)).
+
+### Changed
+
+- **PDFs over 512 MiB are refused by default,** rather than over 2 GB. Set `PdfiumOptions.MaxDocumentBytes` to print larger ones, up to 2,147,483,647 bytes. The refusal now names the setting ([ADR 0060](docs/decisions/0060-announced-names-and-pdf-memory.md)).
+
+### Fixed
+
+- **A printer announced without addresses, at a host name outside `.local`, is skipped.** Ordinary DNS could resolve such a name to this computer's loopback address or a cloud metadata service, which announced addresses are kept from since 11.0.11-preview. Printers announced over mDNS are at `.local` names, which are still used, and checked every time they are looked up ([ADR 0060](docs/decisions/0060-announced-names-and-pdf-memory.md)).
+
 ## 11.0.12-preview - 2026-11-25
 
 ### Added

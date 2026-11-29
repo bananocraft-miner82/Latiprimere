@@ -16,7 +16,7 @@ Rasterises PDF documents with PDFium.
 
 PDFium is not thread-safe, so all PDFium work in the process is serialised: documents can be used from several threads, but only one renders at a time.
 
-PDFium parses each PDF in native code. For PDFs from anyone, limit what one can take with [PdfiumOptions](/docs/reference/latiprimere-rendering-pdfium/pdfiumoptions/): its size, and how long a page may render for.
+PDFium parses each PDF in native code. For PDFs from anyone, limit what one can take with [PdfiumOptions](/docs/reference/latiprimere-rendering-pdfium/pdfiumoptions/): its size, how long a page may render for, and what the PDFs open at once may hold together.
 
 ## Constructors
 
@@ -62,4 +62,4 @@ The opened document. Dispose it when finished.
 **Exceptions**
 
 - [ArgumentNullException](https://learn.microsoft.com/dotnet/api/system.argumentnullexception): `content` is `null`.
-- [PrintException](/docs/reference/latiprimere-abstractions/printexception/): The document is longer than [PdfiumOptions.MaxDocumentBytes](/docs/reference/latiprimere-rendering-pdfium/pdfiumoptions/#maxdocumentbytes), or PDFium can't open it.
+- [PrintException](/docs/reference/latiprimere-abstractions/printexception/): The document is longer than [PdfiumOptions.MaxDocumentBytes](/docs/reference/latiprimere-rendering-pdfium/pdfiumoptions/#maxdocumentbytes), would take the documents open at once past [PdfiumOptions.MaxOpenDocumentBytes](/docs/reference/latiprimere-rendering-pdfium/pdfiumoptions/#maxopendocumentbytes), or PDFium can't open it.

@@ -15,15 +15,17 @@ namespace Latiprimere.Rendering.Pdfium;
 /// </para>
 /// <para>
 /// PDFium parses each PDF in native code. For PDFs from anyone, limit what one can take with
-/// <see cref="PdfiumOptions"/>: its size, and how long a page may render for.
+/// <see cref="PdfiumOptions"/>: its size, how long a page may render for, and what the PDFs open at once may hold
+/// together.
 /// </para>
 /// </remarks>
 public sealed unsafe class PdfiumRasterizer : IPdfRasterizer
 {
 	private const int InitialBufferBytes = 64 * 1024; // For streams whose length isn't known
 
-	private readonly int maxDocumentBytes;  // The longest document opened
-	private readonly TimeSpan renderTimeout; // The longest a band may render for, or infinite
+	private readonly int maxDocumentBytes;       // The longest document opened
+	private readonly PdfiumMemoryBudget? budget; // The most the open documents may hold together, or no limit
+	private readonly TimeSpan renderTimeout;      // The longest a band may render for, or infinite
 
 	/// <summary>
 	/// Initialises a new instance of the <see cref="PdfiumRasterizer"/> class with the default limits.
@@ -43,15 +45,29 @@ public sealed unsafe class PdfiumRasterizer : IPdfRasterizer
 		ArgumentNullException.ThrowIfNull(options);
 
 		this.maxDocumentBytes = options.MaxDocumentBytes;
+		this.budget = options.MaxOpenDocumentBytes is long limit ? new PdfiumMemoryBudget(limit) : null;
 		this.renderTimeout = options.RenderTimeout;
 	}
 
+	/// <summary>
+	/// Gets the budget for the memory the open documents hold, or <see langword="null"/> if there is no limit, for
+	/// tests.
+	/// </summary>
+	internal PdfiumMemoryBudget? Budget
+	{
+		get
+		{
+			return this.budget;
+		}
+	}
+
 	/// <inheritdoc/>
-	/// <exception cref="PrintException">The document is longer than <see cref="PdfiumOptions.MaxDocumentBytes"/>, or
-	/// PDFium can't open it.</exception>
+	/// <exception cref="PrintException">The document is longer than <see cref="PdfiumOptions.MaxDocumentBytes"/>,
+	/// would take the documents open at once past <see cref="PdfiumOptions.MaxOpenDocumentBytes"/>, or PDFium can't
+	/// open it.</exception>
 	public IRasterDocument Open(Stream content, PdfOpenOptions? options = null)
 	{
-		return PdfiumRasterizer.Open(content, this.maxDocumentBytes, options?.Password, this.renderTimeout);
+		return PdfiumRasterizer.Open(content, this.maxDocumentBytes, options?.Password, this.renderTimeout, this.budget);
 	}
 
 	/// <summary>
@@ -62,15 +78,26 @@ public sealed unsafe class PdfiumRasterizer : IPdfRasterizer
 	/// <param name="password">The document's password, or <see langword="null"/>.</param>
 	/// <param name="renderTimeout">The longest a band may render for, or <see langword="null"/> for the
 	/// default.</param>
+	/// <param name="budget">The budget to reserve the document's memory from, or <see langword="null"/> for no
+	/// limit.</param>
 	/// <returns>The open document. The caller disposes it.</returns>
-	/// <exception cref="PrintException">The document is too large, or PDFium can't open it.</exception>
-	/// <remarks>Tests pass a small limit, as reaching 2 GB isn't practical.</remarks>
-	internal static IRasterDocument Open(Stream content, int maxDocumentBytes, string? password = null, TimeSpan? renderTimeout = null)
+	/// <exception cref="PrintException">The document is too large, would go past the budget, or PDFium can't open
+	/// it.</exception>
+	/// <remarks>Tests pass a small limit, as reaching the default isn't practical.</remarks>
+	internal static IRasterDocument Open
+	(
+		Stream              content,
+		int                 maxDocumentBytes,
+		string?             password = null,
+		TimeSpan?           renderTimeout = null,
+		PdfiumMemoryBudget? budget = null
+	)
 	{
 		ArgumentNullException.ThrowIfNull(content);
 
-		// PDFium reads the document from memory until it is closed, so copy it somewhere that won't move
-		(IntPtr data, int length) = PdfiumRasterizer.CopyToNativeMemory(content, maxDocumentBytes);
+		// PDFium reads the document from memory until it is closed, so copy it somewhere that won't move. That is done
+		// before taking the lock, so a slow stream doesn't hold up every other document's rendering
+		(IntPtr data, int length, long reserved) = PdfiumRasterizer.CopyToNativeMemory(content, maxDocumentBytes, budget);
 
 		try
 		{
@@ -87,14 +114,17 @@ public sealed unsafe class PdfiumRasterizer : IPdfRasterizer
 
 				return new PdfiumDocument(document, data, PdfiumNative.GetPageCount(document))
 				{
-					RenderTimeout = renderTimeout ?? PdfiumOptions.DefaultRenderTimeout
+					RenderTimeout = renderTimeout ?? PdfiumOptions.DefaultRenderTimeout,
+					Budget        = budget,
+					ReservedBytes = reserved
 				};
 			}
 		}
 		catch
 		{
-			// The document never took ownership of the bytes
+			// The document never took ownership of the bytes, or their reservation
 			NativeMemory.Free((void*)data);
+			budget?.Release(reserved);
 
 			throw;
 		}
@@ -105,14 +135,22 @@ public sealed unsafe class PdfiumRasterizer : IPdfRasterizer
 	/// </summary>
 	/// <param name="content">The stream.</param>
 	/// <param name="maxDocumentBytes">The longest document accepted, in bytes.</param>
-	/// <returns>The memory and its length. The caller must free it with <see
-	/// cref="NativeMemory.Free(void*)"/>.</returns>
-	/// <exception cref="PrintException">The document is longer than <paramref name="maxDocumentBytes"/>.</exception>
+	/// <param name="budget">The budget to reserve the memory from, or <see langword="null"/> for no limit.</param>
+	/// <returns>The memory, its length, and the bytes reserved from <paramref name="budget"/> for it. The caller must
+	/// free it with <see cref="NativeMemory.Free(void*)"/>, then release the reservation.</returns>
+	/// <exception cref="PrintException">The document is longer than <paramref name="maxDocumentBytes"/>, or the
+	/// budget can't hold it.</exception>
 	/// <remarks>
+	/// <para>
 	/// The data is read straight into native memory, so the document is held once, not also in a managed buffer.
 	/// A seekable stream's remaining length sizes the buffer at once; otherwise it starts small and doubles.
+	/// </para>
+	/// <para>
+	/// Each allocation is reserved from the budget first, so a document is refused before memory past the budget is
+	/// taken. What is reserved is what is allocated, which for a stream of unknown length can be up to twice its data.
+	/// </para>
 	/// </remarks>
-	private static (IntPtr Data, int Length) CopyToNativeMemory(Stream content, int maxDocumentBytes)
+	private static (IntPtr Data, int Length, long Reserved) CopyToNativeMemory(Stream content, int maxDocumentBytes, PdfiumMemoryBudget? budget)
 	{
 		long expected = content.CanSeek ? Math.Max(0, content.Length - content.Position) : 0;
 
@@ -123,7 +161,21 @@ public sealed unsafe class PdfiumRasterizer : IPdfRasterizer
 
 		// One byte more than a seekable stream's data, so reaching the end needs no second allocation
 		nuint capacity = (nuint)Math.Max(expected + 1, PdfiumRasterizer.InitialBufferBytes);
-		byte* data = (byte*)NativeMemory.Alloc(capacity);
+		PdfiumRasterizer.Reserve(budget, (long)capacity);
+		long reserved = (long)capacity;
+		byte* data;
+
+		try
+		{
+			data = (byte*)NativeMemory.Alloc(capacity);
+		}
+		catch
+		{
+			budget?.Release(reserved);
+
+			throw;
+		}
+
 		long length = 0;
 
 		try
@@ -138,8 +190,11 @@ public sealed unsafe class PdfiumRasterizer : IPdfRasterizer
 						throw PdfiumRasterizer.CreateTooLargeException(maxDocumentBytes);
 					}
 
-					// Realloc leaves the old block intact if it fails, so the catch below still frees it
+					// Realloc leaves the old block intact if it fails, so the catch below still frees it, and releases
+					// the growth reserved for it with the rest
 					nuint grown = (nuint)Math.Min((long)capacity * 2, maxDocumentBytes + 1L);
+					PdfiumRasterizer.Reserve(budget, (long)(grown - capacity));
+					reserved += (long)(grown - capacity);
 					data = (byte*)NativeMemory.Realloc(data, grown);
 					capacity = grown;
 				}
@@ -160,13 +215,30 @@ public sealed unsafe class PdfiumRasterizer : IPdfRasterizer
 				throw PdfiumRasterizer.CreateTooLargeException(maxDocumentBytes);
 			}
 
-			return ((IntPtr)data, (int)length);
+			return ((IntPtr)data, (int)length, reserved);
 		}
 		catch
 		{
 			NativeMemory.Free(data);
+			budget?.Release(reserved);
 
 			throw;
+		}
+	}
+
+	/// <summary>
+	/// Reserves bytes from a budget, if there is one.
+	/// </summary>
+	/// <param name="budget">The budget, or <see langword="null"/> for no limit.</param>
+	/// <param name="bytes">The bytes about to be allocated.</param>
+	/// <exception cref="PrintException">The budget can't hold them.</exception>
+	private static void Reserve(PdfiumMemoryBudget? budget, long bytes)
+	{
+		if (budget is not null && !budget.TryReserve(bytes))
+		{
+			string limit = budget.Limit.ToString("N0", CultureInfo.CurrentCulture);
+
+			throw new PrintException(ExceptionMessages.FormatPdfMemoryBudgetExceeded(limit));
 		}
 	}
 

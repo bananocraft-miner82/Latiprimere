@@ -65,6 +65,7 @@ Statuses: **Proposed** → **Accepted** / **Rejected**, or later **Superseded by
 | [0057](0057-api-review-phase-4.md) | Public API review of Phase 4's additions | Accepted |
 | [0058](0058-hardening-after-security-review.md) | Hardening after an outside security review: IPPS without forced fallback, announced addresses, PDFium limits, pinned actions | Accepted |
 | [0059](0059-identify-test-page-and-printer-details.md) | Identifying a printer, a test page, and the printer's details | Accepted |
+| [0060](0060-announced-names-and-pdf-memory.md) | Announced host names, and the memory PDFs may hold | Accepted |
 
 ## Template
 
