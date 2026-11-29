@@ -281,6 +281,111 @@ public sealed class PdfiumRasterizerTests
 		Assert.Throws<ArgumentNullException>(open);
 	}
 
+	[Fact]
+	public void GivenABudgetForOnePdfWhenASecondIsOpenedThenItIsRefusedUntilTheFirstIsDisposed()
+	{
+		// Arrange — a seekable stream reserves what it is allocated, its length and one byte or the starting buffer
+		// if that's larger, so the budget holds exactly one document
+		using FileStream first = TestDocuments.Open(TestDocuments.MixedOnePage);
+		using FileStream second = TestDocuments.Open(TestDocuments.MixedOnePage);
+		long reservedForOne = Math.Max(first.Length + 1, PdfiumRasterizerTests.StartingBufferBytes);
+		PdfiumRasterizer rasterizer = new PdfiumRasterizer(new PdfiumOptions { MaxOpenDocumentBytes = reservedForOne });
+		IRasterDocument opened = rasterizer.Open(first);
+
+		// Act
+		Func<IRasterDocument> openSecond = () => rasterizer.Open(second);
+		PrintException refused = Assert.Throws<PrintException>(openSecond);
+		long heldWhileRefused = rasterizer.Budget!.Held; // Not null: MaxOpenDocumentBytes is set above
+		long positionWhileRefused = second.Position;
+		opened.Dispose();
+		using IRasterDocument reopened = rasterizer.Open(second);
+
+		// Assert — refused at once, naming the setting, without disturbing the first; the second opens once it's gone
+		Assert.Contains(nameof(PdfiumOptions.MaxOpenDocumentBytes), refused.Message, StringComparison.Ordinal);
+		Assert.Equal(reservedForOne, heldWhileRefused);
+		Assert.Equal(0, positionWhileRefused);
+		Assert.Equal(1, reopened.PageCount);
+	}
+
+	[Fact]
+	public void GivenABudgetWhenEveryDocumentIsDisposedThenNothingIsHeld()
+	{
+		// Arrange
+		using FileStream first = TestDocuments.Open(TestDocuments.MixedOnePage);
+		using FileStream second = TestDocuments.Open(TestDocuments.MixedHundredPages);
+		PdfiumRasterizer rasterizer = new PdfiumRasterizer(new PdfiumOptions { MaxOpenDocumentBytes = 1L << 30 });
+
+		// Act
+		using (rasterizer.Open(first))
+		using (rasterizer.Open(second))
+		{
+		}
+
+		// Assert
+		Assert.Equal(0, rasterizer.Budget!.Held); // Not null: MaxOpenDocumentBytes is set above
+	}
+
+	[Fact]
+	public void GivenABudgetSmallerThanAStreamThatCantSeekWhenOpenThenItIsRefusedAsTheBufferGrows()
+	{
+		// Arrange — fits the starting buffer, but not the buffer once it has doubled to take the rest
+		byte[] pdf = PdfiumRasterizerTests.ReadPaddedOnePagePdf(PdfiumRasterizerTests.StartingBufferBytes * 2);
+		using ForwardOnlyStream content = new ForwardOnlyStream(pdf);
+		PdfiumMemoryBudget budget = new PdfiumMemoryBudget(PdfiumRasterizerTests.StartingBufferBytes * 2);
+
+		// Act
+		Func<IRasterDocument> open = () => PdfiumRasterizer.Open(content, int.MaxValue, budget: budget);
+
+		// Assert — refused, and the starting buffer's reservation given back
+		PrintException exception = Assert.Throws<PrintException>(open);
+		Assert.Contains(nameof(PdfiumOptions.MaxOpenDocumentBytes), exception.Message, StringComparison.Ordinal);
+		Assert.Equal(0, budget.Held);
+	}
+
+	[Fact]
+	public void GivenABudgetWhenTheStreamFailsPartwayThenItsReservationIsGivenBack()
+	{
+		// Arrange — fails after the buffer has grown, so there are two reservations to give back
+		byte[] pdf = PdfiumRasterizerTests.ReadPaddedOnePagePdf(PdfiumRasterizerTests.StartingBufferBytes * 2);
+		using FailingStream content = new FailingStream(pdf);
+		PdfiumMemoryBudget budget = new PdfiumMemoryBudget(1L << 30);
+
+		// Act
+		Func<IRasterDocument> open = () => PdfiumRasterizer.Open(content, int.MaxValue, budget: budget);
+
+		// Assert
+		Assert.Throws<IOException>(open);
+		Assert.Equal(0, budget.Held);
+	}
+
+	[Fact]
+	public void GivenABudgetWhenBytesThatAreNotPdfAreOpenedThenTheirReservationIsGivenBack()
+	{
+		// Arrange
+		using MemoryStream content = new MemoryStream("This is not a PDF."u8.ToArray());
+		PdfiumMemoryBudget budget = new PdfiumMemoryBudget(1L << 30);
+
+		// Act
+		Func<IRasterDocument> open = () => PdfiumRasterizer.Open(content, int.MaxValue, budget: budget);
+
+		// Assert — PDFium refused them after they were read, and they were freed
+		Assert.Throws<PrintException>(open);
+		Assert.Equal(0, budget.Held);
+	}
+
+	[Fact]
+	public void GivenNoBudgetInTheOptionsWhenRasteriserIsMadeThenOpenDocumentsAreNotLimited()
+	{
+		// Arrange
+		PdfiumOptions options = new PdfiumOptions();
+
+		// Act
+		PdfiumRasterizer rasterizer = new PdfiumRasterizer(options);
+
+		// Assert
+		Assert.Null(rasterizer.Budget);
+	}
+
 	/// <summary>
 	/// Reads the one-page test PDF, padded with line breaks after its end to the given length if it is shorter.
 	/// </summary>

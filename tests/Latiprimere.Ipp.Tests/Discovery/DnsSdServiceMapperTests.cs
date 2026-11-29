@@ -308,6 +308,50 @@ public sealed class DnsSdServiceMapperTests
 		Assert.Null(printer);
 	}
 
+	[Theory]
+	[InlineData("metadata.google.internal.")]
+	[InlineData("localtest.me.")]
+	[InlineData("printer.example.com.")]
+	[InlineData("office-laser")]
+	public void GivenAnnouncementOfANameOutsideLocalWithoutAddressesWhenMappedThenSkipsIt(string hostname)
+	{
+		// Arrange — a name unicast DNS would resolve, unchecked, to whatever its owner chose, such as 127.0.0.1 or
+		// 169.254.169.254 (provided by InlineData above); anyone on the network can announce it
+		DnsSdService service = new DnsSdService
+		{
+			Instance    = "Office Laser",
+			ServiceType = "_ipp._tcp",
+			Hostname    = hostname,
+			Port        = 631
+		};
+
+		// Act
+		DiscoveredIppPrinter? printer = DnsSdServiceMapper.ToDiscoveredPrinter(service);
+
+		// Assert
+		Assert.Null(printer);
+	}
+
+	[Fact]
+	public void GivenAnnouncementOfANameOutsideLocalWithAPrintersAddressWhenMappedThenUsesTheAddress()
+	{
+		// Arrange — the name is never needed while there is an address a printer may have
+		DnsSdService service = new DnsSdService
+		{
+			Instance    = "Office Laser",
+			ServiceType = "_ipp._tcp",
+			Hostname    = "printer.example.com.",
+			Port        = 631,
+			Addresses   = new[] { IPAddress.Parse("192.168.1.20") }
+		};
+
+		// Act
+		DiscoveredIppPrinter? printer = DnsSdServiceMapper.ToDiscoveredPrinter(service);
+
+		// Assert
+		Assert.Equal(new Uri("ipp://192.168.1.20:631/ipp/print"), printer?.PrinterUri);
+	}
+
 	[Fact]
 	public void GivenAnnouncementWithOnlyALinkLocalIpv6AddressWhenMappedThenStillUsesItsName()
 	{

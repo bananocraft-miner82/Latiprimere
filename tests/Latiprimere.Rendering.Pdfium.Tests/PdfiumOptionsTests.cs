@@ -12,11 +12,41 @@ public sealed class PdfiumOptionsTests
 
 		// Act
 		int maxDocumentBytes = options.MaxDocumentBytes;
+		long? maxOpenDocumentBytes = options.MaxOpenDocumentBytes;
 		TimeSpan renderTimeout = options.RenderTimeout;
 
-		// Assert
-		Assert.Equal(int.MaxValue, maxDocumentBytes);
+		// Assert — 512 MiB a document, with no limit on documents open together
+		Assert.Equal(512 * 1024 * 1024, maxDocumentBytes);
+		Assert.Null(maxOpenDocumentBytes);
 		Assert.Equal(TimeSpan.FromMinutes(2), renderTimeout);
+	}
+
+	[Theory]
+	[InlineData(0L)]
+	[InlineData(-1L)]
+	public void GivenOpenDocumentLimitThatIsntPositiveWhenSetThenThrowsArgumentOutOfRangeException(long value)
+	{
+		// Arrange — value provided by InlineData above
+		PdfiumOptions options = new PdfiumOptions();
+
+		// Act
+		Action set = () => options.MaxOpenDocumentBytes = value;
+
+		// Assert
+		Assert.Throws<ArgumentOutOfRangeException>(set);
+	}
+
+	[Fact]
+	public void GivenOpenDocumentLimitSetThenClearedWhenReadThenThereIsNoLimit()
+	{
+		// Arrange
+		PdfiumOptions options = new PdfiumOptions { MaxOpenDocumentBytes = 1024 };
+
+		// Act
+		options.MaxOpenDocumentBytes = null;
+
+		// Assert
+		Assert.Null(options.MaxOpenDocumentBytes);
 	}
 
 	[Theory]

@@ -17,8 +17,12 @@
 		<comment>{0} is the PDFium error code.</comment>
 	</data>
 	<data name="PdfTooLarge" xml:space="preserve">
-		<value>The PDF is larger than {0} bytes, the most Latiprimere can render.</value>
-		<comment>{0} is the limit in bytes, about 2 GB, formatted with digit grouping.</comment>
+		<value>The PDF is larger than {0} bytes, the most this application renders. PdfiumOptions.MaxDocumentBytes sets the limit.</value>
+		<comment>{0} is the limit in bytes, formatted with digit grouping.</comment>
+	</data>
+	<data name="PdfMemoryBudgetExceeded" xml:space="preserve">
+		<value>Opening the PDF would take the PDFs open at once past {0} bytes, so it was refused; try again when fewer are printing. PdfiumOptions.MaxOpenDocumentBytes sets the limit.</value>
+		<comment>{0} is the limit in bytes, formatted with digit grouping.</comment>
 	</data>
 	<data name="PdfPasswordProtected" xml:space="preserve">
 		<value>The PDF is password-protected. Print it with PrintContent.FromPdf(stream, password).</value>

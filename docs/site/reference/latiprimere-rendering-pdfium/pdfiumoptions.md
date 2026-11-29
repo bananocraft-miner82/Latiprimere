@@ -28,9 +28,25 @@ public PdfiumOptions()
 public int MaxDocumentBytes { get; set; }
 ```
 
-Gets or sets the longest PDF opened, in bytes. Defaults to [PdfiumOptions.DefaultMaxDocumentBytes](/docs/reference/latiprimere-rendering-pdfium/pdfiumoptions/#defaultmaxdocumentbytes).
+Gets or sets the longest PDF opened, in bytes, up to [Int32.MaxValue](https://learn.microsoft.com/dotnet/api/system.int32.maxvalue). Defaults to [PdfiumOptions.DefaultMaxDocumentBytes](/docs/reference/latiprimere-rendering-pdfium/pdfiumoptions/#defaultmaxdocumentbytes), 512 MiB.
 
-The whole PDF is held in memory while it is open, so a lower limit bounds what one document can take. A longer one is refused with a [PrintException](/docs/reference/latiprimere-abstractions/printexception/) before more than the limit is read, and before PDFium sees any of it.
+The whole PDF is held in memory while it is open, so a lower limit bounds what one document can take. A longer one is refused with a [PrintException](/docs/reference/latiprimere-abstractions/printexception/) before more than the limit is read, and before PDFium sees any of it. To bound what several documents open at once take together, set [PdfiumOptions.MaxOpenDocumentBytes](/docs/reference/latiprimere-rendering-pdfium/pdfiumoptions/#maxopendocumentbytes) too.
+
+**Exceptions**
+
+- [ArgumentOutOfRangeException](https://learn.microsoft.com/dotnet/api/system.argumentoutofrangeexception): The value is zero or negative.
+
+### MaxOpenDocumentBytes
+
+```csharp
+public long? MaxOpenDocumentBytes { get; set; }
+```
+
+Gets or sets the most memory, in bytes, that the PDFs open at once from one rasteriser may hold together, or `null` for no limit. Defaults to `null`.
+
+Each open PDF holds its whole content in memory until it is disposed, which for a print job is when the job has been sent. [PdfiumOptions.MaxDocumentBytes](/docs/reference/latiprimere-rendering-pdfium/pdfiumoptions/#maxdocumentbytes) bounds one document; this bounds them all, for an application that prints several PDFs from anyone at the same time. A PDF that would take the total past the limit is refused with a [PrintException](/docs/reference/latiprimere-abstractions/printexception/) as it is read, before PDFium sees any of it, rather than waiting, so a web application can answer at once and the request can be tried again.
+
+The limit belongs to the rasteriser made from these options. `AddLatiprimerePdfium` registers one for the whole application.
 
 **Exceptions**
 
@@ -60,7 +76,7 @@ PDFium checks the time between the steps of drawing a page, so a single step tha
 public static readonly int DefaultMaxDocumentBytes
 ```
 
-The default longest PDF opened: 2,147,483,647 bytes, about 2 GB, the most PDFium can read from memory here.
+The default longest PDF opened: 536,870,912 bytes, 512 MiB. That is room for large scans and drawings, while bounding what one PDF can take; up to [Int32.MaxValue](https://learn.microsoft.com/dotnet/api/system.int32.maxvalue) bytes, about 2 GB, can be allowed.
 
 ### DefaultRenderTimeout
 
