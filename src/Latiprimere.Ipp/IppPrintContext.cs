@@ -51,6 +51,16 @@ internal sealed record IppPrintContext
 	/// <summary>Gets the raster formats a PDF may be rendered into, in the order they're tried (ADR 0046).</summary>
 	public IReadOnlyList<Raster.RasterFormat> RasterFormats { get; init; } = Raster.RasterJobPlanner.DefaultFormatOrder;
 
+	/// <summary>Gets whether every request is protected whatever its printer URI's scheme: sent over TLS, as to a
+	/// CUPS server with encryption on, or through the local scheduler's socket, never on the network. Otherwise only
+	/// requests to an <c>ipps://</c> URI are.</summary>
+	public bool ProtectsEveryRequest { get; init; }
+
+	/// <summary>Gets whether a PDF's password may go to a printer as <c>document-password</c> over a connection that
+	/// isn't protected, where anyone watching the network could read it. When not, such a PDF is rendered here with
+	/// its password and sent as raster instead, if the printer takes raster.</summary>
+	public bool AllowsDocumentPasswordOverPlainIpp { get; init; }
+
 	/// <summary>Gets where to log what the caller isn't told, such as vendor options that couldn't be read.</summary>
 	public ILogger Logger { get; init; } = NullLogger.Instance;
 

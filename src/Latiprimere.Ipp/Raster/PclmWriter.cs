@@ -110,6 +110,12 @@ internal sealed class PclmWriter : RasterWriter, IDisposable
 			throw new ArgumentException(ExceptionMessages.PclmNotOneBit, nameof(header));
 		}
 
+		// Its strips are drawn at one resolution for both ways
+		if (header.Dpi != header.DpiDown)
+		{
+			throw new ArgumentException(ExceptionMessages.FormatRasterResolutionNotSymmetric("PCLm", header.Dpi, header.DpiDown), nameof(header));
+		}
+
 		this.EndPage();
 
 		this.page = header;

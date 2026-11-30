@@ -15,4 +15,16 @@ internal interface IGdiPrinter
 	/// <exception cref="PrintException">GDI or the spooler failed; see <see cref="Mapping.WindowsErrorMapper"/>.</exception>
 	/// <exception cref="OperationCanceledException">Spooling was cancelled.</exception>
 	int PrintRasterDocument(GdiPrintRequest request, CancellationToken cancellationToken);
+
+	/// <summary>
+	/// Reads the unprintable margins of one paper, in portrait, from an information context set to it (ADR 0061).
+	/// Blocks.
+	/// </summary>
+	/// <param name="printerName">The printer.</param>
+	/// <param name="paperId">The driver's paper, a DMPAPER_* number; or <see langword="null"/> for a custom size or
+	/// the driver's default.</param>
+	/// <param name="customPaper">A custom size, in tenths of a millimetre; or <see langword="null"/>.</param>
+	/// <returns>The margins, or <see langword="null"/> if the information context couldn't be opened.</returns>
+	/// <exception cref="PrintException">The printer can't be opened, or its driver refuses the settings.</exception>
+	PageMargins? ReadMargins(string printerName, short? paperId, (short Width, short Length)? customPaper);
 }

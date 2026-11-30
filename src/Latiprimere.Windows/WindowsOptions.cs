@@ -59,6 +59,11 @@ public sealed class WindowsOptions
 	/// until the printer is back. Finding a WSD queue's printer listens on the network for up to two seconds at its
 	/// first PDF job; a printer not found isn't searched for again for five minutes.
 	/// </para>
+	/// <para>
+	/// A borderless PDF sent this way is checked against the IPP printer, which may print sizes to the edge that the
+	/// driver can't, or not print some that it can. <see cref="IPrinter.GetPrintableAreaAsync"/> answers for the driver,
+	/// which is right for every other job, and for PDFs when the printer can't be reached.
+	/// </para>
 	/// </remarks>
 	public bool PrintPdfOverIpp { get; set; }
 
@@ -142,6 +147,18 @@ public sealed class WindowsOptions
 	/// <see cref="IppCredentials"/> are.
 	/// </summary>
 	public IDictionary<Uri, NetworkCredential> IppPrinterCredentials { get; } = new Dictionary<Uri, NetworkCredential>();
+
+	/// <summary>
+	/// Gets or sets a value indicating whether <see cref="PrintPdfOverIpp"/> may send a password-protected PDF's
+	/// password to a printer reached over plain IPP. Defaults to <see langword="false"/>.
+	/// </summary>
+	/// <remarks>
+	/// A printer that lists <c>document-password-supported</c> can be sent a PDF with its password. Over plain IPP
+	/// anyone able to watch the network could read the password, so by default the PDF is rendered here and sent as
+	/// raster instead, if the printer takes raster; otherwise it prints through the Windows queue. Over IPPS the
+	/// password is always sent. Set this only for a network you trust: the password goes as clear text.
+	/// </remarks>
+	public bool IppAllowDocumentPasswordOverPlainIpp { get; set; }
 
 	/// <summary>
 	/// Gets the raster formats <see cref="PrintPdfOverIpp"/> may render a PDF into for a printer that can't take PDF,

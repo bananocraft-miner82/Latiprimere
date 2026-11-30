@@ -302,6 +302,7 @@ public sealed class WindowsPrintSystemTests
 	[InlineData("no-user")]
 	[InlineData("colon")]
 	[InlineData("printer-uri")]
+	[InlineData("password-in-uri")]
 	public void GivenPdfOverIppWithSecuritySettingIppCantUseWhenCreateThenThrowsArgumentExceptionNamingWindowsOptions(string mistake)
 	{
 		// Arrange — a fingerprint too short, credentials without a user name or with a colon in it, or a printer's
@@ -321,6 +322,10 @@ public sealed class WindowsPrintSystemTests
 
 			case "colon":
 				options.IppCredentials = new NetworkCredential("ann:admin", "secret");
+				break;
+
+			case "password-in-uri":
+				options.IppPrinterUris["Office"] = new Uri("ipp://ann:S3cret@10.0.0.9/ipp/print");
 				break;
 
 			default:

@@ -35,3 +35,4 @@ A value is added for each setting a later version adds to [PrintOptions](/docs/r
 - **`Finishings`** (`8192`): [PrintOptions.Finishings](/docs/reference/latiprimere-abstractions/printoptions/#finishings).
 - **`OutputBin`** (`16384`): [PrintOptions.OutputBin](/docs/reference/latiprimere-abstractions/printoptions/#outputbin).
 - **`MediaType`** (`32768`): [PrintOptions.MediaType](/docs/reference/latiprimere-abstractions/printoptions/#mediatype).
+- **`Borderless`** (`65536`): [PrintOptions.Borderless](/docs/reference/latiprimere-abstractions/printoptions/#borderless).

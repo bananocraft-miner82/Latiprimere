@@ -42,16 +42,75 @@ internal static partial class IppLog
 	internal static partial void ValidationSkipped(ILogger logger, Uri printerUri, Exception exception);
 
 	/// <summary>
+	/// Logs that a printer's <c>media-col-database</c> couldn't be read, so its margins come from the four
+	/// <c>media-*-margin-supported</c> attributes, one answer for every size (ADR 0061).
+	/// </summary>
+	/// <param name="logger">The logger.</param>
+	/// <param name="printerUri">The printer.</param>
+	/// <param name="exception">Why it couldn't be read.</param>
+	[LoggerMessage(Level = LogLevel.Warning, Message = "The margins for each paper size at {PrinterUri} couldn't be read, as it refused the request or its answer was too large or unreadable, so its general margins are used for every size, and may offer borderless printing on sizes that can't have it.")]
+	internal static partial void PaperMarginsDatabaseUnreadable(ILogger logger, Uri printerUri, Exception exception);
+
+	/// <summary>
+	/// Logs that a printer refused even the request for its general margins, so it is taken not to say where it
+	/// prints, and isn't asked again for a few minutes (ADR 0061).
+	/// </summary>
+	/// <param name="logger">The logger.</param>
+	/// <param name="printerUri">The printer.</param>
+	/// <param name="exception">What it answered.</param>
+	[LoggerMessage(Level = LogLevel.Warning, Message = "{PrinterUri} refused the request for its margins, so no printable areas are known for it.")]
+	internal static partial void PaperMarginsRefused(ILogger logger, Uri printerUri, Exception exception);
+
+	/// <summary>
+	/// Logs that a printer's margins couldn't be read for its capabilities, which list no printable areas then
+	/// (ADR 0061).
+	/// </summary>
+	/// <param name="logger">The logger.</param>
+	/// <param name="printerUri">The printer.</param>
+	/// <param name="exception">Why.</param>
+	[LoggerMessage(Level = LogLevel.Warning, Message = "The margins of {PrinterUri} couldn't be read, so its capabilities list no printable areas.")]
+	internal static partial void PaperMarginsUnavailable(ILogger logger, Uri printerUri, Exception exception);
+
+	/// <summary>
+	/// Logs that a printer gives margins for a paper size that leave no room on it, which are ignored, so the size
+	/// has no printable area (ADR 0061).
+	/// </summary>
+	/// <param name="logger">The logger.</param>
+	/// <param name="printerUri">The printer.</param>
+	/// <param name="mediaSizeName">The size's PWG name.</param>
+	[LoggerMessage(Level = LogLevel.Information, Message = "{PrinterUri} gives margins for {MediaSizeName} that leave no room on the paper, so they are ignored.")]
+	internal static partial void ImplausibleMargins(ILogger logger, Uri printerUri, string mediaSizeName);
+
+	/// <summary>
+	/// Logs that a printer's margins couldn't be read for a document laid out here, so the layout keeps its own
+	/// (ADR 0061).
+	/// </summary>
+	/// <param name="logger">The logger.</param>
+	/// <param name="printerUri">The printer.</param>
+	/// <param name="exception">Why.</param>
+	[LoggerMessage(Level = LogLevel.Debug, Message = "The margins of {PrinterUri} couldn't be read, so a document laid out here keeps its own.")]
+	internal static partial void LayoutMarginsUnavailable(ILogger logger, Uri printerUri, Exception exception);
+
+	/// <summary>
 	/// Logs that a PDF is sent as raster to a printer that can't take PDF (ADR 0035).
 	/// </summary>
 	/// <param name="logger">The logger.</param>
 	/// <param name="printerUri">The printer.</param>
 	/// <param name="mimeType">The raster format's MIME type.</param>
 	/// <param name="colorSpace">The colour space.</param>
-	/// <param name="dpi">The resolution.</param>
+	/// <param name="dpi">The resolution, such as 600, or 600x1200 where it differs across and down.</param>
 	/// <param name="gzip">Whether the upload is gzipped.</param>
 	[LoggerMessage(Level = LogLevel.Debug, Message = "{PrinterUri} doesn't take PDF, so the PDF is sent as {MimeType}, {ColorSpace} at {Dpi} dpi, gzipped: {Gzip}.")]
-	internal static partial void PrintingAsRaster(ILogger logger, Uri printerUri, string mimeType, RasterColorSpace colorSpace, int dpi, bool gzip);
+	internal static partial void PrintingAsRaster(ILogger logger, Uri printerUri, string mimeType, RasterColorSpace colorSpace, RasterResolution dpi, bool gzip);
+
+	/// <summary>
+	/// Logs that a password-protected PDF is sent as raster, rather than with its password, as the connection to the
+	/// printer isn't protected.
+	/// </summary>
+	/// <param name="logger">The logger.</param>
+	/// <param name="printerUri">The printer.</param>
+	[LoggerMessage(Level = LogLevel.Information, Message = "{PrinterUri} takes a PDF's password, but isn't reached over IPPS, so the password-protected PDF is rendered here and sent as raster instead.")]
+	internal static partial void PasswordWithheldOverPlainIpp(ILogger logger, Uri printerUri);
 
 	/// <summary>
 	/// Logs that an image or text is sent as a PDF Latiprimere laid out, as the printer can't take it itself (ADR 0047,
@@ -84,6 +143,14 @@ internal static partial class IppLog
 	/// <param name="count">How many printers it remembers.</param>
 	[LoggerMessage(Level = LogLevel.Debug, Message = "Read {Count} remembered printer addresses from {Path}.")]
 	internal static partial void AddressStoreLoaded(ILogger logger, string path, int count);
+
+	/// <summary>
+	/// Logs that searching the network for printers failed, so only the configured printers are listed.
+	/// </summary>
+	/// <param name="logger">The logger.</param>
+	/// <param name="exception">Why.</param>
+	[LoggerMessage(Level = LogLevel.Warning, Message = "Searching the network for printers failed, so only the configured printers are listed.")]
+	internal static partial void DiscoveryFailed(ILogger logger, Exception exception);
 
 	/// <summary>
 	/// Logs that the address store doesn't exist yet, so nothing is remembered (ADR 0038).

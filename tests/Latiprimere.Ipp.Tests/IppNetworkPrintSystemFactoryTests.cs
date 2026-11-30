@@ -1,3 +1,4 @@
+using System.Net;
 using System.Net.Security;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
@@ -52,6 +53,43 @@ public sealed class IppNetworkPrintSystemFactoryTests
 
 		// Assert
 		Assert.Throws<ArgumentException>(create);
+	}
+
+	[Theory]
+	[InlineData("PrinterUris")]
+	[InlineData("PrinterCredentials")]
+	[InlineData("PrinterCertificateFingerprints")]
+	public void GivenAPrinterUriWithAPasswordInItWhenCreateThenThrowsArgumentExceptionWithoutThePassword(string option)
+	{
+		// Arrange — a user name and password in a URI, which would never be sent, in each option keyed by URI
+		// (provided by InlineData above)
+		IppNetworkOptions options = new IppNetworkOptions { EnableDiscovery = false };
+		Uri uri = new Uri("ipp://ann:S3cret@192.168.1.20/ipp/print");
+
+		switch (option)
+		{
+			case "PrinterUris":
+				options.PrinterUris.Add(uri);
+				break;
+
+			case "PrinterCredentials":
+				options.PrinterCredentials[uri] = new NetworkCredential("ann", "S3cret");
+				break;
+
+			default:
+				options.PrinterCertificateFingerprints[uri] = new string('A', 64);
+				break;
+		}
+
+		// Act
+		Action create = () => IppNetworkPrintSystemFactory.Create(options).Dispose();
+
+		// Assert — named without the password, and the same check dependency injection makes
+		ArgumentException exception = Assert.Throws<ArgumentException>(create);
+		Assert.Contains("ipp://192.168.1.20/ipp/print", exception.Message, StringComparison.Ordinal);
+		Assert.Contains("IppNetworkOptions." + option, exception.Message, StringComparison.Ordinal);
+		Assert.DoesNotContain("S3cret", exception.Message, StringComparison.Ordinal);
+		Assert.Throws<ArgumentException>(() => IppNetworkPrintSystemFactory.ValidateOptions(options));
 	}
 
 	[Fact]

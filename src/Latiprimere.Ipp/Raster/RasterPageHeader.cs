@@ -5,14 +5,31 @@ namespace Latiprimere.Ipp.Raster;
 /// </summary>
 internal sealed record RasterPageHeader
 {
+	private int? dpiDown; // Backs DpiDown; null for the same as Dpi
+
 	/// <summary>Gets the page's width in pixels: the paper's width at the resolution.</summary>
 	public required int Width { get; init; }
 
 	/// <summary>Gets the page's height in pixels.</summary>
 	public required int Height { get; init; }
 
-	/// <summary>Gets the resolution, the same across and down, in dots per inch.</summary>
+	/// <summary>Gets the resolution across the page, in dots per inch; and down it too, unless
+	/// <see cref="DpiDown"/> says otherwise.</summary>
 	public required int Dpi { get; init; }
+
+	/// <summary>Gets the resolution down the page, in lines per inch: <see cref="Dpi"/> unless set.</summary>
+	public int DpiDown
+	{
+		get
+		{
+			return this.dpiDown ?? this.Dpi;
+		}
+
+		init
+		{
+			this.dpiDown = value;
+		}
+	}
 
 	/// <summary>Gets the pixels' colour space.</summary>
 	public required RasterColorSpace ColorSpace { get; init; }

@@ -42,6 +42,23 @@ internal interface IIppClient
 	Task<GetPrinterAttributesResponse> GetPrinterAttributesAsync(GetPrinterAttributesRequest request, CancellationToken cancellationToken);
 
 	/// <summary>
+	/// Sends a Get-Printer-Attributes request whose answer may hold more attributes than others are allowed, as
+	/// <c>media-col-database</c> does, though no more bytes (ADR 0061).
+	/// </summary>
+	/// <param name="request">The request.</param>
+	/// <param name="cancellationToken">A token to cancel the operation.</param>
+	/// <returns>The response.</returns>
+	/// <exception cref="PrintException">The request failed or was rejected, or its answer was still too
+	/// large.</exception>
+	/// <remarks>
+	/// The default implementation sends it as <see cref="GetPrinterAttributesAsync"/> does.
+	/// </remarks>
+	Task<GetPrinterAttributesResponse> GetLargePrinterAttributesAsync(GetPrinterAttributesRequest request, CancellationToken cancellationToken)
+	{
+		return this.GetPrinterAttributesAsync(request, cancellationToken);
+	}
+
+	/// <summary>
 	/// Sends a Get-Printer-Attributes request and returns every printer attribute as it was encoded, with its tag:
 	/// including those the typed response leaves out, such as vendor and job template attributes (ADR 0032).
 	/// </summary>

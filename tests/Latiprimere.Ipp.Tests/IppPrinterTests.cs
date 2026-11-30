@@ -637,6 +637,29 @@ public sealed class IppPrinterTests
 	}
 
 	[Fact]
+	public async Task GivenPrinterBusyTwiceWhenTextSubmittedThenResendsTheWholeTextReEncodedEachTime()
+	{
+		// Arrange — text with a byte order mark, re-encoded as UTF-8 without one as it is sent, from a stream that
+		// can seek, so it can be read again
+		FakeIppClient client = new FakeIppClient { BusyPrintJobCount = 2, PrintJobId = 8 };
+		IppPrinter printer = IppPrinterTests.CreateRetryingPrinter(client, TimeSpan.FromMinutes(1));
+		using MemoryStream document = new MemoryStream([.. System.Text.Encoding.Unicode.GetPreamble(), .. System.Text.Encoding.Unicode.GetBytes("Grüße")]);
+
+		// Act
+		IPrintJob job = await printer.SubmitAsync
+		(
+			PrintContent.FromText(document, System.Text.Encoding.Unicode),
+			PrintOptions.Default,
+			TestContext.Current.CancellationToken
+		);
+
+		// Assert — every attempt carries the whole text, without a byte order mark
+		Assert.Equal("8", job.Id);
+		Assert.Equal(3, client.ReceivedDocuments.Count);
+		Assert.All(client.ReceivedDocuments, received => Assert.Equal("Grüße"u8.ToArray(), received));
+	}
+
+	[Fact]
 	public async Task GivenNoBusyRetryWhenPrinterBusyThenThrowsAfterOneAttempt()
 	{
 		// Arrange

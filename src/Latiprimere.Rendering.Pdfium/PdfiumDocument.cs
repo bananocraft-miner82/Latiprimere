@@ -51,6 +51,17 @@ internal sealed unsafe class PdfiumDocument : IRasterDocument
 	/// </summary>
 	internal TimeSpan RenderTimeout { get; init; } = PdfiumOptions.DefaultRenderTimeout;
 
+	/// <summary>
+	/// Gets the budget the PDF bytes were reserved from, or <see langword="null"/> if there is none
+	/// (<see cref="PdfiumOptions.MaxOpenDocumentBytes"/>, ADR 0060).
+	/// </summary>
+	internal PdfiumMemoryBudget? Budget { get; init; }
+
+	/// <summary>
+	/// Gets the bytes reserved from <see cref="Budget"/> for the PDF, released once they are freed.
+	/// </summary>
+	internal long ReservedBytes { get; init; }
+
 	/// <inheritdoc/>
 	public PageSize GetPageSize(int pageIndex)
 	{
@@ -326,8 +337,17 @@ internal sealed unsafe class PdfiumDocument : IRasterDocument
 		// PDFium may read the bytes until the document is closed, so free them last
 		if (isClosed)
 		{
-			NativeMemory.Free((void*)this.data);
+			this.FreeData();
 		}
+	}
+
+	/// <summary>
+	/// Frees the PDF bytes and gives their reservation back to the budget. Call once, after closing the document.
+	/// </summary>
+	private void FreeData()
+	{
+		NativeMemory.Free((void*)this.data);
+		this.Budget?.Release(this.ReservedBytes);
 	}
 
 	/// <summary>
@@ -354,7 +374,7 @@ internal sealed unsafe class PdfiumDocument : IRasterDocument
 
 			if (isClosed)
 			{
-				NativeMemory.Free((void*)this.data);
+				this.FreeData();
 			}
 
 			return true;
@@ -362,7 +382,7 @@ internal sealed unsafe class PdfiumDocument : IRasterDocument
 
 		if (!this.isDisposed)
 		{
-			PdfiumLibrary.QueueRelease(this.document, this.loadedPage, this.data);
+			PdfiumLibrary.QueueRelease(this.document, this.loadedPage, this.data, this.Budget, this.ReservedBytes);
 			this.document = IntPtr.Zero;
 			this.loadedPage = IntPtr.Zero;
 			this.loadedPageIndex = -1;

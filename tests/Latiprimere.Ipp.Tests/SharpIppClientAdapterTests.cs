@@ -275,6 +275,96 @@ public sealed class SharpIppClientAdapterTests
 	}
 
 	[Fact]
+	public async Task GivenPrinterThatStopsPartwayThroughItsAnswerWhenPrintJobSentThenThrowsPrintExceptionAboutTheAnswer()
+	{
+		// Arrange — over real TCP, a printer that reads the request, sends the answer's headers, then nothing more.
+		// Print-Job has no response timeout, so only the stall guard can end it
+		using TcpListener printer = new TcpListener(IPAddress.Loopback, 0);
+		printer.Start();
+
+		using CancellationTokenSource guard = SharpIppClientAdapterTests.CreateGuard();
+		Task answering = SharpIppClientAdapterTests.AnswerHeadersOnlyAsync(printer, guard.Token);
+
+		using SharpIppClientAdapter client = SharpIppClientAdapterTests.CreateStallGuardedClient(TimeSpan.FromSeconds(1));
+		using Stream document = new MemoryStream(new byte[1024]);
+		PrintJobRequest request = SharpIppClientAdapterTests.CreatePrintJobRequest(printer, document);
+
+		// Act
+		Func<Task> send = () => client.PrintJobAsync(request, IppVendorAttributes.None, guard.Token);
+
+		// Assert
+		PrintException exception = await Assert.ThrowsAsync<PrintException>(send);
+		Assert.Contains("did not answer within 1 seconds", exception.Message, StringComparison.Ordinal);
+		IppTransferStalledException stall = Assert.IsType<IppTransferStalledException>(exception.InnerException);
+		Assert.True(stall.IsAwaitingResponse);
+		Assert.False(guard.IsCancellationRequested);
+
+		await guard.CancelAsync();
+		await SharpIppClientAdapterTests.IgnoreCancellationAsync(answering);
+	}
+
+	[Fact]
+	public async Task GivenCallerCancelsWhileTheAnswerIsReadWhenPrintJobSentThenThrowsOperationCanceledException()
+	{
+		// Arrange — the answer stops after its headers, and the caller gives up long before the stall timeout
+		using TcpListener printer = new TcpListener(IPAddress.Loopback, 0);
+		printer.Start();
+
+		using CancellationTokenSource guard = SharpIppClientAdapterTests.CreateGuard();
+		Task answering = SharpIppClientAdapterTests.AnswerHeadersOnlyAsync(printer, guard.Token);
+
+		using SharpIppClientAdapter client = SharpIppClientAdapterTests.CreateStallGuardedClient(TimeSpan.FromHours(1));
+		using Stream document = new MemoryStream(new byte[1024]);
+		PrintJobRequest request = SharpIppClientAdapterTests.CreatePrintJobRequest(printer, document);
+		using CancellationTokenSource caller = CancellationTokenSource.CreateLinkedTokenSource(guard.Token);
+		caller.CancelAfter(TimeSpan.FromSeconds(1));
+
+		// Act
+		Func<Task> send = () => client.PrintJobAsync(request, IppVendorAttributes.None, caller.Token);
+
+		// Assert — a cancellation, not an answer that couldn't be read
+		OperationCanceledException exception = await Assert.ThrowsAnyAsync<OperationCanceledException>(send);
+		Assert.Equal(caller.Token, exception.CancellationToken);
+		Assert.False(guard.IsCancellationRequested);
+
+		await guard.CancelAsync();
+		await SharpIppClientAdapterTests.IgnoreCancellationAsync(answering);
+	}
+
+	[Fact]
+	public async Task GivenAnswerThatStopsAfterItsHeadersWhenAttributesAskedThenThrowsPrintExceptionAboutTheTimeout()
+	{
+		// Arrange — no stall guard, as for CUPS, so the response timeout ends the wait for the body
+		using TcpListener printer = new TcpListener(IPAddress.Loopback, 0);
+		printer.Start();
+
+		using CancellationTokenSource guard = SharpIppClientAdapterTests.CreateGuard();
+		Task answering = SharpIppClientAdapterTests.AnswerHeadersOnlyAsync(printer, guard.Token);
+
+		HttpClient httpClient = IppHttpClientFactory.CreateForTcp(TimeSpan.FromSeconds(10));
+		using SharpIppClientAdapter client = new SharpIppClientAdapter(httpClient, sendsCredentials: false, TimeSpan.FromSeconds(1));
+		int port = ((IPEndPoint)printer.LocalEndpoint).Port;
+		GetPrinterAttributesRequest request = new GetPrinterAttributesRequest
+		{
+			OperationAttributes = new GetPrinterAttributesOperationAttributes
+			{
+				PrinterUri = new IppValue<Uri>(new Uri($"ipp://127.0.0.1:{port}/ipp/print"))
+			}
+		};
+
+		// Act
+		Func<Task> send = () => client.GetPrinterAttributesAsync(request, guard.Token);
+
+		// Assert — reported as no answer in time, not as an answer that couldn't be read
+		PrintException exception = await Assert.ThrowsAsync<PrintException>(send);
+		Assert.Contains("did not answer in time", exception.Message, StringComparison.Ordinal);
+		Assert.False(guard.IsCancellationRequested);
+
+		await guard.CancelAsync();
+		await SharpIppClientAdapterTests.IgnoreCancellationAsync(answering);
+	}
+
+	[Fact]
 	public async Task GivenColourTrayAndSizeWhenPrintJobSentThenEncodesThemAsPrintersExpect()
 	{
 		// Arrange
@@ -1064,6 +1154,71 @@ public sealed class SharpIppClientAdapterTests
 		catch (IOException)
 		{
 			// The client reset the connection when it gave up
+		}
+	}
+
+	/// <summary>
+	/// Accepts one connection, reads the request until the client pauses, then sends the headers of an IPP answer
+	/// promising a body that never comes, keeping the connection open until cancelled.
+	/// </summary>
+	/// <param name="printer">The printer's listener.</param>
+	/// <param name="cancellationToken">A token that ends the answering.</param>
+	/// <returns>A task that completes when cancelled or the client closes the connection.</returns>
+	private static async Task AnswerHeadersOnlyAsync(TcpListener printer, CancellationToken cancellationToken)
+	{
+		using TcpClient connection = await printer.AcceptTcpClientAsync(cancellationToken);
+		NetworkStream stream = connection.GetStream();
+		byte[] buffer = new byte[16 * 1024];
+		bool hasRead = false;
+
+		// The whole request, which ends when the client stops sending for a moment
+		while (true)
+		{
+			using CancellationTokenSource pause = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+			pause.CancelAfter(hasRead ? TimeSpan.FromMilliseconds(300) : TimeSpan.FromSeconds(20));
+
+			try
+			{
+				if (await stream.ReadAsync(buffer, pause.Token) == 0)
+				{
+					return;
+				}
+
+				hasRead = true;
+			}
+			catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+			{
+				break;
+			}
+		}
+
+		byte[] headers = Encoding.ASCII.GetBytes("HTTP/1.1 200 OK\r\nContent-Type: application/ipp\r\nContent-Length: 100\r\n\r\n");
+
+		try
+		{
+			await stream.WriteAsync(headers, cancellationToken);
+			await Task.Delay(Timeout.InfiniteTimeSpan, cancellationToken);
+		}
+		catch (IOException)
+		{
+			// The client reset the connection when it gave up
+		}
+	}
+
+	/// <summary>
+	/// Waits for a task that ends with a cancellation once its work is no longer needed.
+	/// </summary>
+	/// <param name="task">The task.</param>
+	/// <returns>A task that completes when it has.</returns>
+	private static async Task IgnoreCancellationAsync(Task task)
+	{
+		try
+		{
+			await task;
+		}
+		catch (OperationCanceledException)
+		{
+			// As expected
 		}
 	}
 

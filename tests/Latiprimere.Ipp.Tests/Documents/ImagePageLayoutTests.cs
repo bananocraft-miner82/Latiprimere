@@ -121,6 +121,59 @@ public sealed class ImagePageLayoutTests
 		Assert.Equal(lastOfFirstRow, ImagePageLayoutTests.Corner(matrix, 1, 1));
 	}
 
+	[Fact]
+	public void GivenThePrintersMarginsWhenAnImageIsFittedThenItKeepsTheLargerOfEachPairClear()
+	{
+		// Arrange: 3000 x 4000 points, portrait; the HP's A4, 3.3 mm at the sides and 16 mm at the bottom
+		PageImage image = ImagePageLayoutTests.Image(3000, 4000, 72, 72);
+		PageMargins margins = new PageMargins { TopMillimeters = 3.3, BottomMillimeters = 16, LeftMillimeters = 3.3, RightMillimeters = 3.3 };
+		double sixteen = 16 * 72 / 25.4;
+
+		// Act
+		ImagePlacement placement = ImagePageLayout.Place(image, ImagePageLayoutTests.A4, PageOrientation.PrinterDefault, ScalingMode.Fit, margins);
+
+		// Assert: the height is what fits within 16 mm at the top and the bottom, centred; the sides keep 5 mm, more
+		// than the printer's 3.3
+		Assert.False(placement.IsLandscape);
+		double height = ImagePageLayoutTests.A4Height - (2 * sixteen);
+		double width = height * 3000 / 4000;
+		ImagePageLayoutTests.AssertRectangle(placement, (ImagePageLayoutTests.A4Width - width) / 2, sixteen, width, height);
+	}
+
+	[Fact]
+	public void GivenThePrintersMarginsAndALandscapePageWhenAnImageIsFittedThenTheEndsMarginsGoAcross()
+	{
+		// Arrange: 4000 x 3000 points goes on a landscape page, which the printer may turn either way
+		PageImage image = ImagePageLayoutTests.Image(4000, 3000, 72, 72);
+		PageMargins margins = new PageMargins { TopMillimeters = 3.3, BottomMillimeters = 16, LeftMillimeters = 3.3, RightMillimeters = 3.3 };
+		double sixteen = 16 * 72 / 25.4;
+
+		// Act
+		ImagePlacement placement = ImagePageLayout.Place(image, ImagePageLayoutTests.A4, PageOrientation.PrinterDefault, ScalingMode.Fit, margins);
+
+		// Assert
+		Assert.True(placement.IsLandscape);
+		double width = ImagePageLayoutTests.A4Height - (2 * sixteen);
+		double height = width * 3000 / 4000;
+		ImagePageLayoutTests.AssertRectangle(placement, sixteen, (ImagePageLayoutTests.A4Width - height) / 2, width, height);
+	}
+
+	[Fact]
+	public void GivenABorderlessJobWhenAnImageIsFittedThenItFitsTheWholePaperWhateverTheMargins()
+	{
+		// Arrange
+		PageImage image = ImagePageLayoutTests.Image(4000, 3000, 72, 72);
+		PageMargins margins = new PageMargins { TopMillimeters = 3.3, BottomMillimeters = 16, LeftMillimeters = 3.3, RightMillimeters = 3.3 };
+
+		// Act
+		ImagePlacement placement = ImagePageLayout.Place(image, ImagePageLayoutTests.A4, PageOrientation.PrinterDefault, ScalingMode.Fit, margins, borderless: true);
+
+		// Assert: the height fills the landscape page's
+		double height = ImagePageLayoutTests.A4Width;
+		double width = height * 4000 / 3000;
+		ImagePageLayoutTests.AssertRectangle(placement, (ImagePageLayoutTests.A4Height - width) / 2, 0, width, height);
+	}
+
 	/// <summary>
 	/// Makes an image to place.
 	/// </summary>

@@ -34,6 +34,16 @@ Looking up `\\server\printer` contacts that server, and Windows may sign in to i
 
 Turn this on to look up printers on servers that aren't connected yet, when every identifier the application looks up is trusted. Plain local printer names work either way.
 
+### IppAllowDocumentPasswordOverPlainIpp
+
+```csharp
+public bool IppAllowDocumentPasswordOverPlainIpp { get; set; }
+```
+
+Gets or sets a value indicating whether [WindowsOptions.PrintPdfOverIpp](/docs/reference/latiprimere-windows/windowsoptions/#printpdfoveripp) may send a password-protected PDF's password to a printer reached over plain IPP. Defaults to `false`.
+
+A printer that lists `document-password-supported` can be sent a PDF with its password. Over plain IPP anyone able to watch the network could read the password, so by default the PDF is rendered here and sent as raster instead, if the printer takes raster; otherwise it prints through the Windows queue. Over IPPS the password is always sent. Set this only for a network you trust: the password goes as clear text.
+
 ### IppCredentials
 
 ```csharp
@@ -136,3 +146,5 @@ A PDF sent over IPP reaches the printer as it is, instead of as a picture of eac
 - the job doesn't set [PrintOptions.OutputFile](/docs/reference/latiprimere-abstractions/printoptions/#outputfile), an [PrintOptions.InputTray](/docs/reference/latiprimere-abstractions/printoptions/#inputtray), or a `windows:` vendor option.
 
 Such jobs bypass the Windows queue: they don't appear in its queue window, and its pause, permissions, pooling and accounting don't apply to them. Their job IDs are the printer's, and `ipp:` vendor options are sent with them. If the printer can't be reached, the job goes through the Windows queue, which holds it until the printer is back. Finding a WSD queue's printer listens on the network for up to two seconds at its first PDF job; a printer not found isn't searched for again for five minutes.
+
+A borderless PDF sent this way is checked against the IPP printer, which may print sizes to the edge that the driver can't, or not print some that it can. [IPrinter.GetPrintableAreaAsync](/docs/reference/latiprimere-abstractions/iprinter/#getprintableareaasync) answers for the driver, which is right for every other job, and for PDFs when the printer can't be reached.

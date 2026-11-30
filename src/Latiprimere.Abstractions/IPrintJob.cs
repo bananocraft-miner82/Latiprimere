@@ -51,12 +51,14 @@ public interface IPrintJob
 	/// </returns>
 	/// <exception cref="ArgumentOutOfRangeException"><paramref name="pollInterval"/> is zero or negative, which would
 	/// ask the print system for the status again and again without pause.</exception>
-	/// <exception cref="PrintException">The print system failed to report the job's status.</exception>
+	/// <exception cref="PrintException">The print system failed to report the job's status: for CUPS and network
+	/// printers, five reads in a row, or a password or certificate it refused.</exception>
 	/// <remarks>
 	/// <para>
 	/// The Windows spooler signals each change to its queue, so a job there is read when one comes, rather than every
 	/// <paramref name="pollInterval"/>, and at least every 30 seconds in case a change goes unsignalled. CUPS and
-	/// network printers are read every <paramref name="pollInterval"/>.
+	/// network printers are read every <paramref name="pollInterval"/>; a read that fails, as when a printer drops off
+	/// the network for a moment, is tried again at the next interval, so a job it then finishes isn't lost.
 	/// </para>
 	/// <para>
 	/// Arguments are checked when enumeration starts. A job whose state the print system doesn't report is

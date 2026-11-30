@@ -105,11 +105,14 @@ public static class CupsPrintSystemFactory
 
 		IppPrintContext context = new IppPrintContext
 		{
-			Client               = client,
-			RequestingUserName   = CupsPrintSystemFactory.GetRequestingUserName(options),
-			DocumentFormats      = IppDocumentFormats.Cups,
-			VendorOptionPrefixes = IppVendorAttributeMapper.CupsPrefixes,
-			Logger               = logger
+			Client                             = client,
+			RequestingUserName                 = CupsPrintSystemFactory.GetRequestingUserName(options),
+			DocumentFormats                    = IppDocumentFormats.Cups,
+			VendorOptionPrefixes               = IppVendorAttributeMapper.CupsPrefixes,
+			// The scheduler's socket never leaves the machine; TCP is protected only when encrypted
+			ProtectsEveryRequest               = endpoint.SocketPath is not null || security.UseTls,
+			AllowsDocumentPasswordOverPlainIpp = options.AllowDocumentPasswordOverPlainIpp,
+			Logger                             = logger
 		};
 
 		bool isSupported = endpoint.IsExplicit || platform != CupsPlatform.Other;

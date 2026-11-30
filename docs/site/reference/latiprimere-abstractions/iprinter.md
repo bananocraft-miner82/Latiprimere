@@ -124,6 +124,32 @@ The job, or `null` if the print system no longer knows it, or it was never submi
 - [ArgumentNullException](https://learn.microsoft.com/dotnet/api/system.argumentnullexception): `jobId` is `null`.
 - [PrintException](/docs/reference/latiprimere-abstractions/printexception/): The print system or printer couldn't be asked.
 
+### GetPrintableAreaAsync
+
+```csharp
+Task<PrintableArea?> GetPrintableAreaAsync(MediaSize size, CancellationToken cancellationToken = default)
+```
+
+Reads where on one paper size the printer can print, and whether it can print it to the edge.
+
+CUPS queues and network printers answer as [PrinterCapabilities.PrintableAreas](/docs/reference/latiprimere-abstractions/printercapabilities/#printableareas) does, so a custom size gives `null`, but read only the margins and paper sizes, in one request, kept a few minutes. A Windows queue asks its driver for the one size, which its capabilities don't list, and answers for custom sizes inside the driver's range too. It answers for the driver even when `WindowsOptions.PrintPdfOverIpp` sends PDF jobs to the queue's IPP printer, which decides for itself whether those can be borderless.
+
+The default implementation reads the capabilities and finds the size with [PrinterCapabilities.FindPrintableArea](/docs/reference/latiprimere-abstractions/printercapabilities/#findprintablearea). A class of your own that wraps another printer should forward this, as the catalog's printers do: the default answers `null` for every size on Windows, whose capabilities list no printable areas.
+
+**Parameters**
+
+- `size`: The paper size: one of the printer's [PrinterCapabilities.MediaSizes](/docs/reference/latiprimere-abstractions/printercapabilities/#mediasizes), or a custom size.
+- `cancellationToken`: A token to cancel the request.
+
+**Returns**
+
+The size's printable area, or `null` if the printer doesn't say, or doesn't take the size.
+
+**Exceptions**
+
+- [ArgumentNullException](https://learn.microsoft.com/dotnet/api/system.argumentnullexception): `size` is `null`.
+- [PrintException](/docs/reference/latiprimere-abstractions/printexception/): The print system or printer couldn't be asked.
+
 ### GetStatusAsync
 
 ```csharp
@@ -219,7 +245,7 @@ The submitted job, which can be used to follow its progress.
 **Exceptions**
 
 - [ArgumentNullException](https://learn.microsoft.com/dotnet/api/system.argumentnullexception): `content` or `options` is `null`.
-- [NotSupportedException](https://learn.microsoft.com/dotnet/api/system.notsupportedexception): The printer cannot accept documents in the content's format.
+- [NotSupportedException](https://learn.microsoft.com/dotnet/api/system.notsupportedexception): The printer can't print the content as asked: it can't accept documents in the content's format, or can't apply a setting of `options`, such as [PrintOptions.Borderless](/docs/reference/latiprimere-abstractions/printoptions/#borderless) on a size it can't print to the edge.
 - [PrintException](/docs/reference/latiprimere-abstractions/printexception/): The print system rejected or failed to accept the job.
 
 ### WatchStatusAsync

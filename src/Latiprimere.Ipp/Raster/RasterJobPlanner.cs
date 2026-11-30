@@ -139,11 +139,12 @@ internal static class RasterJobPlanner
 				.ToList()
 			: [];
 
-		List<int> resolutions = format switch
+		// PWG raster's header gives a resolution each way, so it may differ; PCLm's and Apple raster's give one
+		List<RasterResolution> resolutions = format switch
 		{
 			RasterFormat.PwgRaster => RasterJobPlanner.PwgResolutions(byName),
-			RasterFormat.Pclm      => RasterJobPlanner.ReadResolutions(byName, "pclm-source-resolution-supported").Distinct().ToList(),
-			_                      => RasterJobPlanner.UrfResolutions(urf),
+			RasterFormat.Pclm      => RasterJobPlanner.ReadResolutions(byName, "pclm-source-resolution-supported").Distinct().Select(RasterResolution.Symmetric).ToList(),
+			_                      => RasterJobPlanner.UrfResolutions(urf).Select(RasterResolution.Symmetric).ToList(),
 		};
 
 		if (resolutions.Count == 0)
@@ -152,12 +153,16 @@ internal static class RasterJobPlanner
 		}
 
 		// PCLm has a default of its own; the others go by the printer's
-		IEnumerable<int> pclmDefault = format == RasterFormat.Pclm ? RasterJobPlanner.ReadResolutions(byName, "pclm-source-resolution-default") : [];
+		IEnumerable<RasterResolution> pclmDefault = format == RasterFormat.Pclm
+			? RasterJobPlanner.ReadResolutions(byName, "pclm-source-resolution-default").Select(RasterResolution.Symmetric)
+			: [];
 
-		int? defaultDpi = pclmDefault
-			.Concat(RasterJobPlanner.ReadResolutions(byName, "printer-resolution-default"))
-			.Cast<int?>()
+		RasterResolution? defaultResolution = pclmDefault
+			.Concat(RasterJobPlanner.ReadResolutionPairs(byName, "printer-resolution-default"))
+			.Cast<RasterResolution?>()
 			.FirstOrDefault();
+
+		RasterResolution resolution = RasterJobPlanner.ChooseResolution(resolutions, defaultResolution, maxRenderDpi);
 
 		DuplexMode duplex = options.Duplex != DuplexMode.PrinterDefault
 			? options.Duplex
@@ -172,7 +177,8 @@ internal static class RasterJobPlanner
 		{
 			Format      = format,
 			ColorSpace  = RasterJobPlanner.ChooseColorSpace(format, byName, urf, options.ColorMode, mimeType),
-			Dpi         = RasterJobPlanner.ChooseDpi(resolutions, defaultDpi, maxRenderDpi),
+			Dpi         = resolution.Across,
+			DpiDown     = resolution.Down,
 			Media       = RasterJobPlanner.ChooseMedia(byName, options.MediaSize),
 			Duplex      = duplex,
 			BackSide    = format switch
@@ -194,7 +200,7 @@ internal static class RasterJobPlanner
 			PclmCompression = RasterJobPlanner.ChooseStripCompression(byName)
 		};
 
-		RasterJobPlanner.EnsurePageFits(settings.Media, settings.Dpi);
+		RasterJobPlanner.EnsurePageFits(settings.Media, resolution);
 
 		return new RasterJobPlan
 		{
@@ -214,19 +220,44 @@ internal static class RasterJobPlanner
 	/// <returns>The resolution.</returns>
 	internal static int ChooseDpi(IReadOnlyList<int> resolutions, int? defaultDpi, int? maxRenderDpi)
 	{
-		List<int> allowed = resolutions.Where(dpi => maxRenderDpi is null || dpi <= maxRenderDpi).Order().ToList();
+		ArgumentNullException.ThrowIfNull(resolutions);
+
+		RasterResolution? defaultResolution = defaultDpi is null ? null : RasterResolution.Symmetric(defaultDpi.Value);
+
+		return RasterJobPlanner.ChooseResolution(resolutions.Select(RasterResolution.Symmetric).ToList(), defaultResolution, maxRenderDpi).Across;
+	}
+
+	/// <summary>
+	/// Chooses the resolution, as <see cref="ChooseDpi"/> does, where it may differ across and down: each way must be
+	/// within the limit, and <see cref="PreferredMaxDpi"/> applies to the finer way; of two as fine, the one with more
+	/// dots is higher.
+	/// </summary>
+	/// <param name="resolutions">The resolutions it lists for the format; at least one.</param>
+	/// <param name="defaultResolution">Its default resolution, or <see langword="null"/>.</param>
+	/// <param name="maxRenderDpi">The limit, or <see langword="null"/> for none.</param>
+	/// <returns>The resolution.</returns>
+	internal static RasterResolution ChooseResolution(IReadOnlyList<RasterResolution> resolutions, RasterResolution? defaultResolution, int? maxRenderDpi)
+	{
+		ArgumentNullException.ThrowIfNull(resolutions);
+
+		List<RasterResolution> ordered = resolutions
+			.OrderBy(resolution => resolution.Finest)
+			.ThenBy(resolution => (long)resolution.Across * resolution.Down)
+			.ToList();
+
+		List<RasterResolution> allowed = ordered.Where(resolution => maxRenderDpi is null || resolution.Finest <= maxRenderDpi).ToList();
 
 		if (allowed.Count == 0)
 		{
-			return resolutions.Min();
+			return ordered[0];
 		}
 
-		if (defaultDpi is not null && allowed.Contains(defaultDpi.Value))
+		if (defaultResolution is not null && allowed.Contains(defaultResolution.Value))
 		{
-			return defaultDpi.Value;
+			return defaultResolution.Value;
 		}
 
-		List<int> preferred = allowed.Where(dpi => dpi <= RasterJobPlanner.PreferredMaxDpi).ToList();
+		List<RasterResolution> preferred = allowed.Where(resolution => resolution.Finest <= RasterJobPlanner.PreferredMaxDpi).ToList();
 
 		return preferred.Count > 0 ? preferred[^1] : allowed[0];
 	}
@@ -412,13 +443,13 @@ internal static class RasterJobPlanner
 	}
 
 	/// <summary>
-	/// Reads the square resolutions a PWG raster printer lists.
+	/// Reads the resolutions a PWG raster printer lists, the same each way or not.
 	/// </summary>
 	/// <param name="byName">The printer's attributes, by name.</param>
-	/// <returns>The resolutions, in dots per inch.</returns>
-	private static List<int> PwgResolutions(Dictionary<string, List<IppAttribute>> byName)
+	/// <returns>The resolutions.</returns>
+	private static List<RasterResolution> PwgResolutions(Dictionary<string, List<IppAttribute>> byName)
 	{
-		return RasterJobPlanner.ReadResolutions(byName, "pwg-raster-document-resolution-supported").Distinct().ToList();
+		return RasterJobPlanner.ReadResolutionPairs(byName, "pwg-raster-document-resolution-supported").Distinct().ToList();
 	}
 
 	/// <summary>
@@ -451,38 +482,62 @@ internal static class RasterJobPlanner
 	/// <returns>The resolutions.</returns>
 	private static IEnumerable<int> ReadResolutions(Dictionary<string, List<IppAttribute>> byName, string name)
 	{
-		const double centimetresPerInch = 2.54;
+		return RasterJobPlanner.ReadResolutionPairs(byName, name)
+			.Where(resolution => resolution.IsSymmetric)
+			.Select(resolution => resolution.Across);
+	}
 
-		// Converted as double, as a printer's huge dots per centimetre would overflow an int
+	/// <summary>
+	/// Reads an attribute's resolutions, in dots per inch each way, up to <see cref="MaxDpi"/> each way; others are
+	/// left out.
+	/// </summary>
+	/// <param name="byName">The printer's attributes, by name.</param>
+	/// <param name="name">The attribute.</param>
+	/// <returns>The resolutions.</returns>
+	private static IEnumerable<RasterResolution> ReadResolutionPairs(Dictionary<string, List<IppAttribute>> byName, string name)
+	{
 		return byName.GetValueOrDefault(name, [])
 			.Select(attribute => attribute.Value)
 			.OfType<Resolution>()
-			.Where(resolution => resolution.Width == resolution.Height && resolution.Width > 0)
-			.Select(resolution => resolution.Units == ResolutionUnit.DotsPerCm
-				? Math.Round(resolution.Width * centimetresPerInch, MidpointRounding.AwayFromZero)
-				: resolution.Width)
-			.Where(dpi => dpi <= RasterJobPlanner.MaxDpi)
-			.Select(dpi => (int)dpi);
+			.Where(resolution => resolution.Width > 0 && resolution.Height > 0)
+			.Select(resolution => (Across: RasterJobPlanner.ToDpi(resolution.Width, resolution.Units), Down: RasterJobPlanner.ToDpi(resolution.Height, resolution.Units)))
+			.Where(resolution => resolution.Across <= RasterJobPlanner.MaxDpi && resolution.Down <= RasterJobPlanner.MaxDpi)
+			.Select(resolution => new RasterResolution((int)resolution.Across, (int)resolution.Down));
+	}
+
+	/// <summary>
+	/// Converts a printer's resolution in one direction to dots per inch.
+	/// </summary>
+	/// <param name="value">The dots per inch or per centimetre.</param>
+	/// <param name="units">Which.</param>
+	/// <returns>The dots per inch, as a double, as a printer's huge dots per centimetre would overflow an int.</returns>
+	private static double ToDpi(int value, ResolutionUnit units)
+	{
+		const double centimetresPerInch = 2.54;
+
+		return units == ResolutionUnit.DotsPerCm
+			? Math.Round(value * centimetresPerInch, MidpointRounding.AwayFromZero)
+			: value;
 	}
 
 	/// <summary>
 	/// Checks a page can be rendered: no more than <see cref="MaxPagePixels"/> across or down.
 	/// </summary>
 	/// <param name="media">The paper, chosen by the application or the printer's default.</param>
-	/// <param name="dpi">The resolution.</param>
+	/// <param name="resolution">The resolution.</param>
 	/// <exception cref="NotSupportedException">The page would be larger.</exception>
-	private static void EnsurePageFits(MediaSize media, int dpi)
+	private static void EnsurePageFits(MediaSize media, RasterResolution resolution)
 	{
 		const double millimetresPerInch = 25.4;
 
 		// As double, since a printer's paper size, or the application's, could overflow integer pixels
-		double longest = Math.Max(media.WidthMillimeters, media.HeightMillimeters) / millimetresPerInch * dpi;
+		double longest = Math.Max(media.WidthMillimeters * resolution.Across, media.HeightMillimeters * resolution.Down) / millimetresPerInch;
 
 		if (!(longest <= RasterJobPlanner.MaxPagePixels))
 		{
 			string message = ExceptionMessages.FormatRasterPageTooLarge
 			(
-				media.WidthMillimeters, media.HeightMillimeters, dpi, RasterJobPlanner.MaxPagePixels
+				media.WidthMillimeters, media.HeightMillimeters, resolution, RasterJobPlanner.MaxPagePixels
 			);
 
 			throw new NotSupportedException(message);

@@ -14,6 +14,118 @@ Newest entries first. Each entry records what was done, what was learned, and wh
 
 ---
 
+## 2026-11-29: Printable area, fixes after the pull request's review
+
+**Planned** (owner: "Put together a plan to resolve each of these items", then "Yes, start"): six issues raised on the pull request for ADR 0061 and ADR 0062. Five are fixed on `feature/borderless-address-review-issues`, uncommitted, and recorded as an amendment to [ADR 0061](decisions/0061-printable-area-and-borderless-printing.md):
+1. **A PPD queue's A4 had no margins:** CUPS gives it in whole points, 20990 by 29704 hundredths, and sizes matched only to a hundredth. They now match to half a millimetre, as CUPS's own `pwgMediaForSize` does, each entry going to its nearest listed size.
+2. **A refused margins request failed `GetCapabilitiesAsync`:** an IPP client error now falls back to the general margins, then to none, kept five minutes and logged. The capabilities don't fail for the margins at all now, as for vendor options. A refusal for authentication still fails a borderless job.
+3. **Margins weren't checked:** a size whose margins are negative, not a number, or wider or taller together than the paper has no area, on IPP and Windows, and is logged. The layouts never give one margin more than 45% of the page.
+4. **Windows opened an information context for every image or text job:** each paper's margins are now kept five minutes on the printer, shared by layouts, `GetPrintableAreaAsync` and the borderless check. A job reads the driver's capabilities once, not twice.
+5. **`GetPrintableAreaAsync` over IPP read the whole capabilities, three requests:** `IppPrinter` now answers from the margins request alone, which carries `media-supported`, kept five minutes. Custom sizes still give `null`, as ADR 0062 left matching them by dimensions for later.
+
+**Checked:**
+- 3,956 tests, none failing and 292 skipped, as before;
+- the harness's printable-area, borderless, image and text scenarios, with the CUPS container: all pass. The CUPS-PDF queue's A4 now has an area, with zero margins, as its PPD gives. `ipp.capabilities.printable-areas` checks that one size asked for after the capabilities sends no request.
+
+**Learned:** CUPS's source comment on `pwgMediaForSize` gives half a millimetre, not Adobe's 5 points, since many international sizes are very close together.
+
+**6, cupsd at full CPU in the container** (owner: "Yes, investigate it", then "Patch libcups in image"): a bug in Debian Bookworm's libcups 2.4.2-3+deb12u10, not in Latiprimere.
+- **Found:** looping the CUPS integration tests reproduced it on run 8. cupsd made no system calls, accepted no connections and left finished filters unreaped. Samples of its stack all showed `httpGets` → `_httpTLSRead` → `gnutls_record_recv`, which returned `GNUTLS_E_INVALID_SESSION` on every call, while `errno`, read from its memory, was 4 (`EINTR`). Both hangs began as a CUPS-PDF job started its filters while a TLS test was mid-request. The certificate test alone ran 40 times without a hang.
+- **Cause:** `_httpTLSRead` and `_httpTLSWrite` map a GnuTLS error to `errno` only `if (result < 0 && !errno)`. A signal, here `SIGCHLD` from the filters, left `errno` at `EINTR`, so the error came back as "interrupted"; `httpGets` retried, and as GnuTLS still reported data waiting, it never polled again. CUPS 2.4.17 dropped `&& !errno` from both; Trixie's 2.4.10 still has it.
+- **Fixed:** `tools/virtual-printers/patch-libcups.sh` replaces the two `jne`s that skip the mapping with NOPs when the image is built. It finds them by the instructions around them, the errno check and the mapping with its GnuTLS and errno constants, and patches only if it finds exactly two; otherwise the build stops with a message. The README says how to redo or drop it.
+- **First version failed in CI:** it checked the library's SHA-256 and patched fixed offsets. CI's cached package layer was built on the base image of 2026-11-24, most likely before Debian published `deb12u10` on 2026-11-29, so it held `deb12u9`, and the checksum didn't match (owner: "Yes, match by code"). Matching by code patches any build of the same code.
+- **Checked:** the image builds; on `deb12u10` the result is byte for byte the first version's. On `deb12u9`, downloaded from snapshot.debian.org (owner: "Yes, download it"), its SHA-1 matching the archive's, the library's checksum differs and both checks are 0x40 bytes later; the script patches both. Run again on a patched library, the script says so and succeeds; with one check altered, it stops the build. The same loop that hung on run 8 ran 40 times on the patched image without a hang, cupsd idle after each; both target frameworks' CUPS tests together pass.
+
+**Next**
+- The HP's re-timing of image and text jobs on Windows, to see the cache's effect on a real driver.
+
+---
+
+## 2026-11-29: Printable area and borderless printing, planned
+
+**Planned** (owner: "Pick the next item from the to-do list and let's put together a plan for it"): plan.md's tier 1, item 3, since items 1 and 2 were built in P4-10 and the P4-7 sign-off waits on the HP and the Mac. Recorded in [ADR 0061](decisions/0061-printable-area-and-borderless-printing.md), proposed. The owner agreed its four decisions:
+- **margins per paper size,** in `PrinterCapabilities.PrintableAreas`, with `PrintOptions.Borderless`;
+- **Windows reads them with the capabilities,** one information context a paper, timed first on Microsoft Print to PDF and the HP's driver;
+- **borderless the printer can't do is refused,** not ignored;
+- **into 1.0,** with the other pull requests into `main` before the completed licence. Built on `feature/printable-area-borderless-printing`.
+
+ADR 0061 accepted (owner: "Accept ADR 0061").
+
+**Timed** reading every paper's margins on Windows, the build's first step: over the one-second limit on Microsoft Print to PDF (8.0 s for 54 papers) and the Canon TS7500i (1.2 s for 30), under it on the HP (0.8 s for 22). Neither `ResetDC` nor Print Capabilities a paper brings Print to PDF under it. One paper costs at most about 190 ms. Recorded in ADR 0061, "Outcome of the Windows timing".
+
+**Learned**
+- SharpIppNext 5.0.3 already models `media-col-database` and the four `media-*-margin-supported` attributes, so IPP needs no raw reading.
+- The cost is the driver's: Microsoft Print to PDF, a v4 driver, takes about 150 ms an information context, whichever way it is asked.
+- Only the Canon's Print Capabilities list `psk:PageBorderless`, and reading them takes under 80 ms.
+
+**Chosen** (owner: "One size when asked"): `IPrinter.GetPrintableAreaAsync`, which Windows answers with one information context; ADR 0061 amended.
+
+**Built so far** (uncommitted, on `feature/printable-area-borderless-printing`):
+- **Abstractions:** `PageMargins`, `PrintableArea`, `PrinterCapabilities.PrintableAreas` and `FindPrintableArea`, `IPrinter.GetPrintableAreaAsync` with a default that reads the capabilities, `PrintOptions.Borderless` and `PrintOptionKinds.Borderless`. The catalog's printer forwards the member and refuses `Borderless` where it isn't applied.
+- **IPP and CUPS:** `IppPrintableAreaMapper`, from `media-col-database` or `media-*-margin-supported`; borderless `media-col` with zero margins; a size the printer says can't be borderless refused before anything is sent; the margins read in a request of their own.
+- **The CLI sample's `caps`** shows each paper's margins.
+
+**Found** on the HP over IPP, reading only: its `media-col-database` has 260 entries, past SharpIppNext's limit of 5,000 attributes, so with it in the capabilities request the capabilities couldn't be read at all. The general `media-*-margin-supported` would offer borderless on all 24 sizes; the database offers it on 11.
+
+**Chosen** (owner: "Own request, higher cap"): the database in a request of its own, through a client allowed 100,000 attributes, with SharpIppNext's 10 MiB limit on bytes unchanged; the general margins if even that fails. ADR 0061 amended, with the HP's results.
+
+**Checked:** on the HP, the capabilities now list borderless on the same 11 sizes. Validate-Job takes a borderless A4, and answers a borderless DL envelope with `successful-ok-ignored-or-substituted-attributes`.
+
+**Then built:**
+- **Windows:** `GetPrintableAreaAsync` opens one information context for the size (`CreateICW`, through `IGdiPrinter.ReadMargins`); borderless goes as `psk:PageBorderless` in the merged Print Ticket where the driver offers it, needs nothing on a paper without margins, and is refused otherwise. `psk:PageBorderless` is no longer listed as a vendor option. The internal `PrintableArea` struct is now `DeviceGeometry`.
+- **Latiprimere's own layouts:** images and text keep the printer's margins where they are larger than their own, the larger of each opposite pair, so a page turned either way stays inside them; a borderless `Fit` image fills the paper; the test page says the paper's margins. Margins that can't be read leave the layouts as they were, and are logged.
+- **Docs:** the capabilities and options guides, an example, the changelog, the regenerated API reference, and the HP's checks in the sign-off.
+
+**Checked** on this machine's queues: Microsoft Print to PDF gives no margins, so borderless; the HP's class driver 3.3 mm, 16 mm at the bottom, no borderless, and a borderless A4 is refused naming the size; the Canon 3 to 5 mm with borderless, offered for every size, as Windows' Print Capabilities offer it for the printer. One size takes 80 to 490 ms. A borderless PDF to Print to PDF's file printed.
+
+**Tests:** 3,898 in all on this Windows machine, none failing and 282 skipped, the integration tests whose printers it doesn't have. Not run: the CUPS container, as Docker Desktop isn't running; the Linux and macOS builds, the mDNS job and the Native AOT checks, which CI runs.
+
+**Then** (owner: "Yes, harness next"):
+- **Harness scenarios:**
+  - `ipp.capabilities.printable-areas`: A4 in two trays gets the larger margin on each side, 4 x 6 inches with and without margins can be borderless, a size given no margins has no area, and the margins are always asked for apart from the capabilities;
+  - `ipp.submission.borderless`: `media-col` arrives with the size and four zero margins, and a borderless A4 is refused before anything is sent;
+  - `ipp.capabilities.large-media-col-database`: 400 entries, about 8,400 attributes, are read over the wire;
+  - `windows.output.borderless`: Microsoft Print to PDF gives A4 no margins, and a borderless PDF to it comes out;
+  - `cups.capabilities.printable-areas`: the Virtual-IPP queue lists areas, and records which sizes can be borderless.
+
+  The first four pass here. The CUPS one needs the container.
+- **The scripted printer's profile** takes a `media-col-database` (`FakePrinterProfile.SetMediaColDatabase`), written as SharpIppNext reads collections.
+- **`windows-queue-report`** records each paper's size and margins. Its results on this machine's HP and Microsoft Print to PDF queues match `GetPrintableAreaAsync`'s.
+- **Tests:** 3,908 in all, none failing and 292 skipped, the ten more being the new scenarios in the xUnit host, which skips them as it does every scenario.
+
+**Learned:** the captured `ippeveprinter` profile the scripted printer serves has `media-col-ready` and `media-col-default`, but not the `media-col-database` its capture asked for. The text capture beside it has the database, with no borderless entry.
+
+**API review** (owner: "The API review"): [api-review-printable-area.md](api-review-printable-area.md), as for Phase 4's. The shape held. Its six decisions accepted (owner: "Accept all"), recorded in [ADR 0062](decisions/0062-api-review-printable-area.md):
+- the names stay, and `Borderless` stays in the default `AppliedOptions`, as P4-10's options went in before 1.0;
+- docs only: `SubmitAsync`'s `NotSupportedException` covers settings a printer can't apply; `PrintableArea.Size` for custom sizes; printer classes that wrap another forward `GetPrintableAreaAsync`; the guide's advice for landscape, with no helper; and a borderless PDF sent over IPP from a Windows queue is checked against the IPP printer, while `GetPrintableAreaAsync` answers for the driver;
+- margins per tray, margins for custom sizes, custom sizes matched by dimensions over IPP, and `PrintableAreas` on Windows when asked for, after 1.0.
+
+**Next**
+- The CUPS container: `cups.capabilities.printable-areas`, and whether its queues choose a borderless size when sent zero margins (ADR 0061, "CUPS"). Needs Docker Desktop running.
+
+## 2026-11-29: A second security review, of the source
+
+**Checked** (owner: "analyse it and compare it to the codebase ... Propose a plan for any changes first"). An outside review of the source raised two medium findings. Both held, each smaller than reported. Recorded in [ADR 0060](decisions/0060-announced-names-and-pdf-memory.md), accepted (owner: "Accept it"):
+- **Host names outside `.local`:** an announcement with no addresses fell back to its host name, and a name in another domain was resolved by unicast DNS without the address rules, so it could reach loopback or a cloud metadata service. The harm is a blind IPP POST; metadata services want headers IPP doesn't send. DNS rebinding of `.local` names was already covered, as the connector checks each resolution before connecting.
+- **PDF memory:** documents of up to 2 GB, any number open at once. The review's 20–50 MB default is too low for printing.
+
+**Done** (owner: "Make it a 512MB default", accepting the plan):
+- **Discovery:** `DnsSdServiceMapper.ChooseHost` uses an announced name only if it is a `.local` name. No option, as ADR 0058 left the address rules fixed.
+- **PDFium:**
+  - `PdfiumOptions.DefaultMaxDocumentBytes` is 512 MiB;
+  - new `MaxOpenDocumentBytes`, off by default, bounds what one rasteriser's open documents hold together, refusing at once rather than waiting (`PdfiumMemoryBudget`);
+  - the refusals name their settings.
+- **Docs:** the changelog, ADR 0060, the network printer page, the web app guide and the regenerated API reference.
+- **Tests:** 3,796 in all on this Windows machine, none failing and 282 skipped, the integration tests whose printers it doesn't have. The new ones cover names outside `.local`, the budget's arithmetic and threads, refusal and release on every path including the finaliser's, and the new defaults. Not run here: the Linux and macOS builds, the mDNS job and the Native AOT checks, which CI runs.
+
+**Learned**
+- **A small PDF reserves 64 KiB,** the starting buffer, as that is what is allocated even for a seekable stream shorter than it.
+- `dotnet list package --vulnerable --include-transitive` still reports nothing for any project.
+
+**Next**
+- Owner: review and commit.
+- Later, as before: render PDFs in a separate process; fuzz the IPP, DNS-SD and PDF readers.
+
 ## 2026-11-25: Fixes from the macOS manual run
 
 **Found** in the owner's manual run on a Mac through CUPS: with two copies two-sided, the front of each sheet lost the first letter of every line; with landscape, the page's top and bottom were cut off. The rest printed as asked.

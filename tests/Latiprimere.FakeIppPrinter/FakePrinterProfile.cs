@@ -153,6 +153,46 @@ public sealed class FakePrinterProfile
 	}
 
 	/// <summary>
+	/// Sets <c>media-col-database</c>, replacing it if the profile has it: one collection for each entry, with its
+	/// size, its four margins and, where given, its tray, as a printer lists them.
+	/// </summary>
+	/// <param name="entries">The entries: the size and margins in hundredths of a millimetre, and a
+	/// <c>media-source</c> keyword or <see langword="null"/>.</param>
+	/// <returns>This profile, so changes can be chained.</returns>
+	public FakePrinterProfile SetMediaColDatabase(params (int Width, int Height, int Top, int Bottom, int Left, int Right, string? Source)[] entries)
+	{
+		ArgumentNullException.ThrowIfNull(entries);
+
+		const string name = "media-col-database";
+		List<IppAttribute> values = new List<IppAttribute>();
+
+		foreach ((int width, int height, int top, int bottom, int left, int right, string? source) in entries)
+		{
+			// Flat, as SharpIppNext reads a collection: its start, each member's name then value, and its end
+			values.Add(new IppAttribute(Tag.BegCollection, name, NoValue.Instance));
+			values.Add(new IppAttribute(Tag.MemberAttrName, string.Empty, "media-size"));
+			values.Add(new IppAttribute(Tag.BegCollection, "media-size", NoValue.Instance));
+			FakePrinterProfile.AddMember(values, "x-dimension", width);
+			FakePrinterProfile.AddMember(values, "y-dimension", height);
+			values.Add(new IppAttribute(Tag.EndCollection, string.Empty, NoValue.Instance));
+			FakePrinterProfile.AddMember(values, "media-top-margin", top);
+			FakePrinterProfile.AddMember(values, "media-bottom-margin", bottom);
+			FakePrinterProfile.AddMember(values, "media-left-margin", left);
+			FakePrinterProfile.AddMember(values, "media-right-margin", right);
+
+			if (source is not null)
+			{
+				values.Add(new IppAttribute(Tag.MemberAttrName, string.Empty, "media-source"));
+				values.Add(new IppAttribute(Tag.Keyword, "media-source", source));
+			}
+
+			values.Add(new IppAttribute(Tag.EndCollection, string.Empty, NoValue.Instance));
+		}
+
+		return this.Replace(name, values);
+	}
+
+	/// <summary>
 	/// Removes an attribute.
 	/// </summary>
 	/// <param name="name">The attribute's name.</param>
@@ -176,6 +216,18 @@ public sealed class FakePrinterProfile
 				.SelectMany(entry => entry)
 				.ToList();
 		}
+	}
+
+	/// <summary>
+	/// Adds an integer member to a flat collection.
+	/// </summary>
+	/// <param name="values">The collection so far.</param>
+	/// <param name="member">The member's name.</param>
+	/// <param name="value">Its value.</param>
+	private static void AddMember(List<IppAttribute> values, string member, int value)
+	{
+		values.Add(new IppAttribute(Tag.MemberAttrName, string.Empty, member));
+		values.Add(new IppAttribute(Tag.Integer, member, value));
 	}
 
 	/// <summary>

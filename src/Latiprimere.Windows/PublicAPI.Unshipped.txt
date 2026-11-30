@@ -1,1 +1,3 @@
 #nullable enable
+Latiprimere.Windows.WindowsOptions.IppAllowDocumentPasswordOverPlainIpp.get -> bool
+Latiprimere.Windows.WindowsOptions.IppAllowDocumentPasswordOverPlainIpp.set -> void

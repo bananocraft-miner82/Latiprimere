@@ -39,7 +39,8 @@ internal sealed class FakePrinter : IPrinter
 															| PrintOptionKinds.Quality
 															| PrintOptionKinds.Finishings
 															| PrintOptionKinds.OutputBin
-															| PrintOptionKinds.MediaType;
+															| PrintOptionKinds.MediaType
+															| PrintOptionKinds.Borderless;
 
 	/// <summary>Gets the number of jobs submitted.</summary>
 	public int SubmitCount { get; private set; }
@@ -91,6 +92,12 @@ internal sealed class FakePrinter : IPrinter
 	/// <summary>Gets or sets the details the printer reports, or <see langword="null"/> for the default implementation's.</summary>
 	public PrinterDetails? Details { get; set; }
 
+	/// <summary>Gets or sets the printable area <see cref="GetPrintableAreaAsync"/> gives.</summary>
+	public PrintableArea? PrintableArea { get; set; }
+
+	/// <summary>Gets the sizes whose printable areas were read.</summary>
+	public List<MediaSize> PrintableAreaSizes { get; } = [];
+
 	/// <summary>Gets the messages the printer was asked to identify itself with, in order.</summary>
 	public List<string?> IdentifyMessages { get; } = [];
 
@@ -105,6 +112,19 @@ internal sealed class FakePrinter : IPrinter
 	public Task<PrinterDetails> GetDetailsAsync(CancellationToken cancellationToken = default)
 	{
 		return Task.FromResult(this.Details ?? new PrinterDetails { PrinterId = this.Info.Id });
+	}
+
+	/// <summary>
+	/// Records the size and returns the printable area set.
+	/// </summary>
+	/// <param name="size">The paper size.</param>
+	/// <param name="cancellationToken">Not used.</param>
+	/// <returns>The printable area.</returns>
+	public Task<PrintableArea?> GetPrintableAreaAsync(MediaSize size, CancellationToken cancellationToken = default)
+	{
+		this.PrintableAreaSizes.Add(size);
+
+		return Task.FromResult(this.PrintableArea);
 	}
 
 	/// <summary>

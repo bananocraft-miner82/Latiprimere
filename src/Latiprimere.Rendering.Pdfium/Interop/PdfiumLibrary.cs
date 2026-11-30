@@ -40,9 +40,12 @@ internal static unsafe class PdfiumLibrary
 	/// <param name="document">The PDFium document handle.</param>
 	/// <param name="page">Its loaded page, or <see cref="IntPtr.Zero"/>.</param>
 	/// <param name="data">The native memory holding the PDF bytes, freed once the document is closed.</param>
-	internal static void QueueRelease(IntPtr document, IntPtr page, IntPtr data)
+	/// <param name="budget">The budget the bytes were reserved from, or <see langword="null"/>.</param>
+	/// <param name="reservedBytes">The bytes reserved from <paramref name="budget"/>, released once they are
+	/// freed.</param>
+	internal static void QueueRelease(IntPtr document, IntPtr page, IntPtr data, PdfiumMemoryBudget? budget, long reservedBytes)
 	{
-		PdfiumLibrary.PendingReleases.Enqueue(new PendingRelease(document, page, data));
+		PdfiumLibrary.PendingReleases.Enqueue(new PendingRelease(document, page, data, budget, reservedBytes));
 	}
 
 	/// <summary>
@@ -64,6 +67,7 @@ internal static unsafe class PdfiumLibrary
 
 			// PDFium reads the bytes until the document is closed, so they go last
 			NativeMemory.Free((void*)pending.Data);
+			pending.Budget?.Release(pending.ReservedBytes);
 		}
 	}
 
@@ -85,5 +89,7 @@ internal static unsafe class PdfiumLibrary
 	/// <param name="Document">The PDFium document handle.</param>
 	/// <param name="Page">Its loaded page, or <see cref="IntPtr.Zero"/>.</param>
 	/// <param name="Data">The native memory holding the PDF bytes.</param>
-	private readonly record struct PendingRelease(IntPtr Document, IntPtr Page, IntPtr Data);
+	/// <param name="Budget">The budget the bytes were reserved from, or <see langword="null"/>.</param>
+	/// <param name="ReservedBytes">The bytes reserved from <paramref name="Budget"/>.</param>
+	private readonly record struct PendingRelease(IntPtr Document, IntPtr Page, IntPtr Data, PdfiumMemoryBudget? Budget, long ReservedBytes);
 }

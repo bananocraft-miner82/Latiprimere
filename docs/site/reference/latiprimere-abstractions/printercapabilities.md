@@ -148,6 +148,16 @@ public IReadOnlyList<OutputBin> OutputBins { get; init; }
 
 Gets where the printer can deliver the printed sheets.
 
+### PrintableAreas
+
+```csharp
+public IReadOnlyList<PrintableArea> PrintableAreas { get; init; }
+```
+
+Gets where the printer can print on each of its [PrinterCapabilities.MediaSizes](/docs/reference/latiprimere-abstractions/printercapabilities/#mediasizes), and whether it can print them to the edge: one entry for each size it gives margins for.
+
+IPP printers and CUPS queues list them. Windows printers don't, as reading every paper from the driver takes seconds on some: use [IPrinter.GetPrintableAreaAsync](/docs/reference/latiprimere-abstractions/iprinter/#getprintableareaasync) for the size a job prints on, which every printer answers. Custom sizes have no entries.
+
 ### PrintQualities
 
 ```csharp
@@ -175,3 +185,25 @@ public IReadOnlyList<VendorOption> VendorOptions { get; init; }
 Gets the printer's other settings, such as print quality, finishing or a driver's own settings, with the keys and values to set them through [PrintOptions.VendorOptions](/docs/reference/latiprimere-abstractions/printoptions/#vendoroptions).
 
 IPP printers and CUPS queues list the job attributes they accept with their supported values, under `ipp:` keys. Windows printers list their driver's Print Capabilities features and parameters, under `windows:feature:` and `windows:parameter:` keys. Settings the typed options cover aren't listed.
+
+## Methods
+
+### FindPrintableArea
+
+```csharp
+public PrintableArea? FindPrintableArea(MediaSize size)
+```
+
+Finds the printable area of a paper size in [PrinterCapabilities.PrintableAreas](/docs/reference/latiprimere-abstractions/printercapabilities/#printableareas), matched by [MediaSize.Name](/docs/reference/latiprimere-abstractions/mediasize/#name).
+
+**Parameters**
+
+- `size`: The paper size.
+
+**Returns**
+
+The size's printable area, or `null` if the printer didn't give one.
+
+**Exceptions**
+
+- [ArgumentNullException](https://learn.microsoft.com/dotnet/api/system.argumentnullexception): `size` is `null`.

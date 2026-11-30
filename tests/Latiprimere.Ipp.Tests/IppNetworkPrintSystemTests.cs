@@ -139,10 +139,33 @@ public sealed class IppNetworkPrintSystemTests
 		Assert.Equal(0, discovery.DiscoveryCount);
 	}
 
+	[Fact]
+	public async Task GivenDiscoveryFailsWhenGetPrintersThenListsTheConfiguredPrinters()
+	{
+		// Arrange — discovery fails as on a machine whose network can't take multicast
+		FakeIppClient client = new FakeIppClient();
+		FakeIppPrinterDiscovery discovery = new FakeIppPrinterDiscovery
+		{
+			DiscoveryFailure = new System.Net.Sockets.SocketException((int)System.Net.Sockets.SocketError.NetworkDown)
+		};
+
+		IppNetworkOptions options = new IppNetworkOptions { PrinterUris = { new Uri("ipp://192.168.1.30/ipp/print") } };
+		using IppNetworkPrintSystem printSystem = IppNetworkPrintSystemTests.CreatePrintSystem(client, discovery, options);
+
+		// Act
+		IReadOnlyList<PrinterInfo> printers = await printSystem.GetPrintersAsync(TestContext.Current.CancellationToken);
+
+		// Assert
+		PrinterInfo printer = Assert.Single(printers);
+		Assert.Equal("ipp:ipp://192.168.1.30/ipp/print", printer.Id);
+	}
+
 	[Theory]
 	[InlineData("windows:Office")]
 	[InlineData("ipp:not a uri")]
 	[InlineData("ipp:http://192.168.1.20/ipp/print")]
+	[InlineData("ipp:ipp://ann:secret@192.168.1.20/ipp/print")]
+	[InlineData("ipp:ipp://guest@192.168.1.20/ipp/print")]
 	[InlineData("ipp:")]
 	[InlineData("ipp:dnssd:")]
 	public async Task GivenIdNotFromThisPrintSystemWhenFindPrinterThenReturnsNullWithoutContactingAnything
@@ -150,7 +173,8 @@ public sealed class IppNetworkPrintSystemTests
 		string printerId
 	)
 	{
-		// Arrange — identifiers from other print systems, with non-IPP URIs, or with no name (provided by InlineData)
+		// Arrange — identifiers from other print systems, with non-IPP URIs, with a password in the URI, or with no
+		// name (provided by InlineData)
 		FakeIppClient client = new FakeIppClient();
 		FakeIppPrinterDiscovery discovery = new FakeIppPrinterDiscovery();
 		using IppNetworkPrintSystem printSystem = IppNetworkPrintSystemTests.CreatePrintSystem(client, discovery);
@@ -162,6 +186,23 @@ public sealed class IppNetworkPrintSystemTests
 		Assert.Null(printer);
 		Assert.Empty(client.GetPrinterAttributesRequests);
 		Assert.Empty(discovery.ResolvedNames);
+	}
+
+	[Theory]
+	[InlineData("ipp:ipp://guest@192.168.1.20/ipp/print")]
+	[InlineData("ipp:ipps://ann:secret@192.168.1.20/ipp/print")]
+	public void GivenUriIdWithUserNameOrPasswordWhenParsedThenNotOurs(string printerId)
+	{
+		// Arrange — a user name, or a name and password, in the URI (provided by InlineData above), which would never
+		// be sent and would show in messages
+
+		// Act
+		bool isOurs = IppNetworkPrintSystem.TryParsePrinterId(printerId, out Uri? printerUri, out string? instanceName);
+
+		// Assert
+		Assert.False(isOurs);
+		Assert.Null(printerUri);
+		Assert.Null(instanceName);
 	}
 
 	[Theory]
@@ -527,13 +568,12 @@ public sealed class IppNetworkPrintSystemTests
 	[Theory]
 	[InlineData("ipp://office.local/ipp/print", "ipp:ipp://OFFICE.LOCAL/ipp/print")]
 	[InlineData("ipp://office.local/ipp/print", "ipp:ipp://office.local:631/ipp/print")]
-	[InlineData("ipp://office.local/ipp/print", "ipp:ipp://guest@office.local/ipp/print")]
 	[InlineData("ipp://[fe80::1]/ipp/print", "ipp:ipp://[FE80::1]:631/ipp/print")]
 	public async Task GivenUriNamingConfiguredPrinterDifferentlyWhenFindPrinterThenContactsIt(string configuredUri, string printerId)
 	{
-		// Arrange — printerId names the configured printer with the host in other case, the default port, a user
-		// name (which Uri equality ignores, and which reaches nothing new) or an IPv6 address written differently
-		// (provided by InlineData above)
+		// Arrange — printerId names the configured printer with the host in other case, the default port or an IPv6
+		// address written differently (provided by InlineData above). One with a user name in it is refused, as a
+		// configured URI with one is
 		FakeIppClient client = new FakeIppClient();
 		IppNetworkOptions options = new IppNetworkOptions { PrinterUris = { new Uri(configuredUri) } };
 		using IppNetworkPrintSystem printSystem = IppNetworkPrintSystemTests.CreatePrintSystem(client, options: options);

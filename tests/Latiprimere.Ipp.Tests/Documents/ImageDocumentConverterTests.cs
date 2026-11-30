@@ -175,6 +175,21 @@ public sealed class ImageDocumentConverterTests
 		Assert.Throws<ArgumentException>(convert);
 	}
 
+	[Fact]
+	public void GivenPageRangesPastTheOnePageWhenConvertedThenThrowsArgumentExceptionBeforeReadingTheImage()
+	{
+		// Arrange — pages 2 to 3 of an image, which makes one page; its content can't even be read
+		PrintContent content = PrintContent.FromPng(new MemoryStream([1, 2, 3]));
+		PrintOptions options = new PrintOptions { PageRanges = [new PageRange(2, 3)] };
+
+		// Act
+		Action convert = () => ImageDocumentConverter.ToPdf(content, ImageDocumentConverterTests.Paper, options);
+
+		// Assert — the ranges would go to the printer with the page, and print nothing
+		ArgumentException exception = Assert.Throws<ArgumentException>(convert);
+		Assert.Contains("2-3", exception.Message, StringComparison.Ordinal);
+	}
+
 	/// <summary>
 	/// Converts an image on the 4 × 3 inch paper and renders the page at 72 dpi.
 	/// </summary>

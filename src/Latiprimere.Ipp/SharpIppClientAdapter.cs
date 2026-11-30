@@ -29,8 +29,16 @@ internal sealed class SharpIppClientAdapter : IIppClient, IDisposable
 	/// </summary>
 	internal static readonly TimeSpan DefaultResponseTimeout = TimeSpan.FromSeconds(100);
 
+	/// <summary>
+	/// The most attributes an answer to <see cref="GetLargePrinterAttributesAsync"/> may hold: twenty times
+	/// SharpIppNext's 5,000, as a home inkjet's <c>media-col-database</c> already passes that. Its limit on bytes,
+	/// 10 MiB, still bounds what is read (ADR 0061).
+	/// </summary>
+	internal const int LargeAnswerAttributes = 100_000;
+
 	private readonly HttpClient httpClient;   // The HTTP connection, owned by this adapter
 	private readonly SharpIppClient client;   // SharpIppNext client sending over httpClient
+	private readonly SharpIppClient largeClient; // The same, allowed more attributes in an answer (ADR 0061)
 	private readonly bool sendsCredentials;   // Whether httpClient adds a user name and password to requests
 	private readonly TimeSpan responseTimeout; // The limit on requests other than Print-Job
 
@@ -81,6 +89,11 @@ internal sealed class SharpIppClientAdapter : IIppClient, IDisposable
 
 		this.httpClient = httpClient;
 		this.client = new SharpIppClient(httpClient);
+		this.largeClient = new SharpIppClient
+		(
+			httpClient,
+			new IppProtocol { MaxMessageAttributesCount = SharpIppClientAdapter.LargeAnswerAttributes }
+		);
 		this.sendsCredentials = sendsCredentials;
 		this.responseTimeout = responseTimeout;
 	}
@@ -124,6 +137,22 @@ internal sealed class SharpIppClientAdapter : IIppClient, IDisposable
 		(
 			request.OperationAttributes?.PrinterUri,
 			token => this.client.GetPrinterAttributesAsync(request, token),
+			isUpload: false,
+			cancellationToken
+		);
+	}
+
+	/// <inheritdoc/>
+	public Task<GetPrinterAttributesResponse> GetLargePrinterAttributesAsync
+	(
+		GetPrinterAttributesRequest request,
+		CancellationToken cancellationToken
+	)
+	{
+		return this.SendAsync
+		(
+			request.OperationAttributes?.PrinterUri,
+			token => this.largeClient.GetPrinterAttributesAsync(request, token),
 			isUpload: false,
 			cancellationToken
 		);
@@ -369,6 +398,7 @@ internal sealed class SharpIppClientAdapter : IIppClient, IDisposable
 	{
 		// SharpIppNext doesn't dispose an HTTP client it was given, so the adapter does
 		this.client.Dispose();
+		this.largeClient.Dispose();
 		this.httpClient.Dispose();
 	}
 
@@ -384,6 +414,8 @@ internal sealed class SharpIppClientAdapter : IIppClient, IDisposable
 	/// <returns>The response.</returns>
 	/// <exception cref="PrintException">The request failed or was rejected, or didn't finish within the response
 	/// timeout.</exception>
+	/// <exception cref="OperationCanceledException">The caller cancelled, including while the answer was being
+	/// read.</exception>
 	private async Task<TResponse> SendAsync<TResponse>
 	(
 		IppValue<Uri>?                           printerUri,
@@ -392,7 +424,8 @@ internal sealed class SharpIppClientAdapter : IIppClient, IDisposable
 		CancellationToken                        cancellationToken
 	)
 	{
-		string target = printerUri?.Value?.ToString() ?? string.Empty;
+		// Without any user name or password, as messages and logs mustn't carry them
+		string target = printerUri?.Value is Uri uri ? Connections.IppConnectionSecurity.WithoutUserInfo(uri) : string.Empty;
 		using CancellationTokenSource? responseTimeout = isUpload
 			? null
 			: CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
@@ -414,6 +447,21 @@ internal sealed class SharpIppClientAdapter : IIppClient, IDisposable
 				: ExceptionMessages.FormatIppUploadStalled(target, seconds);
 
 			throw new PrintException(message, stall);
+		}
+		catch (Exception exception)
+			when (exception is not OperationCanceledException
+				&& SharpIppClientAdapter.FindCancellation(exception) is not null
+				&& (cancellationToken.IsCancellationRequested || responseTimeout?.IsCancellationRequested == true))
+		{
+			// A read of the answer's body was cancelled, and SharpIppNext or the HTTP client wrapped the cancellation:
+			// it isn't an answer that couldn't be read. The caller's own cancellation passes through as a
+			// cancellation; the response timeout running out is a failure to get an answer, as it is before one comes
+			if (cancellationToken.IsCancellationRequested)
+			{
+				throw new OperationCanceledException(null, exception, cancellationToken);
+			}
+
+			throw new PrintException(ExceptionMessages.FormatIppConnectionTimedOut(target), exception);
 		}
 		catch (IppResponseException exception)
 			when (exception.InnerException is HttpRequestException { StatusCode: HttpStatusCode httpStatus }
@@ -514,6 +562,24 @@ internal sealed class SharpIppClientAdapter : IIppClient, IDisposable
 			if (current is Connections.IppTransferStalledException stall)
 			{
 				return stall;
+			}
+		}
+
+		return null;
+	}
+
+	/// <summary>
+	/// Finds a cancellation inside a failure, however SharpIppNext or the HTTP client wrapped it.
+	/// </summary>
+	/// <param name="exception">The failure.</param>
+	/// <returns>The cancellation, or <see langword="null"/> if the failure has none inside it.</returns>
+	private static OperationCanceledException? FindCancellation(Exception exception)
+	{
+		for (Exception? current = exception.InnerException; current is not null; current = current.InnerException)
+		{
+			if (current is OperationCanceledException cancellation)
+			{
+				return cancellation;
 			}
 		}
 

@@ -212,10 +212,58 @@ public sealed class PrintJobExtensionsTests
 			}
 		};
 
-		// Assert — the failure ends the watch rather than being retried or swallowed, so the caller decides
+		// Assert — tried again at each interval, then the failure ends the watch once it has happened five times in a
+		// row, so a printer that is gone isn't waited for forever
 		PrintException exception = await Assert.ThrowsAsync<PrintException>(watchStatus);
 		Assert.Same(failure, exception);
 		Assert.Equal(new[] { PrintJobState.Pending, PrintJobState.Processing }, states);
+		Assert.Equal(2 + 5, job.StatusRequestCount);
+	}
+
+	[Fact]
+	public async Task GivenPrinterDropsOffForAMomentWhileWatchingWhenWatchStatusThenCarriesOnToTheFinalStatus()
+	{
+		// Arrange — processing, then four failed reads, then completed
+		FakePrintJob job = new FakePrintJob
+		(
+			new PrintJobStatusBuilder().WithState(PrintJobState.Processing).Build(),
+			new PrintJobStatusBuilder().WithState(PrintJobState.Completed).Build()
+		)
+		{
+			FailureAfterFirst  = new PrintException("Could not communicate with the printer."),
+			FailuresAfterFirst = 4
+		};
+
+		// Act
+		List<PrintJobStatus> statuses = await PrintJobExtensionsTests.CollectAsync(((IPrintJob)job).WatchStatusAsync(TimeSpan.FromMilliseconds(1), TestContext.Current.CancellationToken));
+
+		// Assert — the failures are tried again, not reported, and the job isn't lost
+		Assert.Equal(new[] { PrintJobState.Processing, PrintJobState.Completed }, statuses.Select(status => status.State));
+		Assert.Equal(1 + 4 + 1, job.StatusRequestCount);
+	}
+
+	[Fact]
+	public async Task GivenPasswordRefusedWhileWatchingWhenWatchStatusThenThrowsAtOnce()
+	{
+		// Arrange — a refusal that trying again won't change
+		PrintAuthenticationException refusal = new PrintAuthenticationException("The printer refused the password.");
+		FakePrintJob job = new FakePrintJob
+		(
+			new PrintJobStatusBuilder().WithState(PrintJobState.Processing).Build(),
+			new PrintJobStatusBuilder().WithState(PrintJobState.Completed).Build()
+		)
+		{
+			FailureAfterFirst  = refusal,
+			FailuresAfterFirst = 1
+		};
+
+		// Act
+		Func<Task> watchStatus = () => PrintJobExtensionsTests.CollectAsync(((IPrintJob)job).WatchStatusAsync(TimeSpan.FromMilliseconds(1), TestContext.Current.CancellationToken));
+
+		// Assert
+		PrintAuthenticationException exception = await Assert.ThrowsAsync<PrintAuthenticationException>(watchStatus);
+		Assert.Same(refusal, exception);
+		Assert.Equal(2, job.StatusRequestCount);
 	}
 
 	/// <summary>

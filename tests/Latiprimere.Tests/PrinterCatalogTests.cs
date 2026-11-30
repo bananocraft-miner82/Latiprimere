@@ -375,6 +375,50 @@ public sealed class PrinterCatalogTests
 	}
 
 	[Fact]
+	public async Task GivenOnePrintSystemFailingWithAnotherExceptionWhenGetPrintersThenReturnsOthersAndLogsItWrapped()
+	{
+		// Arrange — a failure that isn't a PrintException, such as a socket error from network discovery
+		System.Net.Sockets.SocketException failure = new System.Net.Sockets.SocketException((int)System.Net.Sockets.SocketError.NetworkDown);
+		FakePrintSystem failingSystem = new FakePrintSystem("IPP", true) { FailureToThrow = failure };
+		FakePrintSystem workingSystem = new FakePrintSystem
+		(
+			"Windows",
+			true,
+			new FakePrinter(new PrinterInfoBuilder().WithId("windows:Office").Build())
+		);
+
+		FakeLogger<PrinterCatalog> logger = new FakeLogger<PrinterCatalog>();
+		PrinterCatalog catalog = new PrinterCatalog(new IPrintSystem[] { failingSystem, workingSystem }, logger);
+
+		// Act
+		IReadOnlyList<PrinterInfo> printers = await catalog.GetPrintersAsync(TestContext.Current.CancellationToken);
+
+		// Assert — the healthy system's printer is still listed, and the failure is logged as a PrintException
+		PrinterInfo printer = Assert.Single(printers);
+		Assert.Equal("windows:Office", printer.Id);
+		LoggedEntry warning = Assert.Single(logger.Entries, entry => entry.Level == LogLevel.Warning);
+		PrintException wrapped = Assert.IsType<PrintException>(warning.Exception);
+		Assert.Same(failure, wrapped.InnerException);
+		Assert.Contains("IPP", wrapped.Message, StringComparison.Ordinal);
+	}
+
+	[Fact]
+	public async Task GivenFirstPrintSystemFailingWithAnotherExceptionWhenGetDefaultPrinterThenReturnsDefaultFromSecond()
+	{
+		// Arrange
+		FakePrintSystem failingSystem = new FakePrintSystem("IPP", true) { FailureToThrow = new IOException("Broken pipe.") };
+		FakePrinter expectedPrinter = new FakePrinter(new PrinterInfoBuilder().WithId("windows:Office").AsDefault().Build());
+		FakePrintSystem workingSystem = new FakePrintSystem("Windows", true, expectedPrinter);
+		PrinterCatalog catalog = new PrinterCatalog(new IPrintSystem[] { failingSystem, workingSystem });
+
+		// Act
+		IPrinter? printer = await catalog.GetDefaultPrinterAsync(TestContext.Current.CancellationToken);
+
+		// Assert
+		Assert.Same(expectedPrinter, printer?.GetFeature<FakePrinter>());
+	}
+
+	[Fact]
 	public async Task GivenFirstPrintSystemFailsWhenGetDefaultPrinterThenReturnsDefaultFromSecond()
 	{
 		// Arrange

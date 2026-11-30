@@ -68,6 +68,17 @@ public sealed record PrinterCapabilities
 	public IReadOnlyList<MediaSizeRange> CustomMediaSizes { get; init; } = Array.Empty<MediaSizeRange>();
 
 	/// <summary>
+	/// Gets where the printer can print on each of its <see cref="MediaSizes"/>, and whether it can print them to the
+	/// edge: one entry for each size it gives margins for.
+	/// </summary>
+	/// <remarks>
+	/// IPP printers and CUPS queues list them. Windows printers don't, as reading every paper from the driver takes
+	/// seconds on some: use <see cref="IPrinter.GetPrintableAreaAsync"/> for the size a job prints on, which every
+	/// printer answers. Custom sizes have no entries.
+	/// </remarks>
+	public IReadOnlyList<PrintableArea> PrintableAreas { get; init; } = Array.Empty<PrintableArea>();
+
+	/// <summary>
 	/// Gets the kinds of paper the printer takes, such as plain paper, labels or photo paper.
 	/// </summary>
 	public IReadOnlyList<MediaType> MediaTypes { get; init; } = Array.Empty<MediaType>();
@@ -122,4 +133,18 @@ public sealed record PrinterCapabilities
 	/// <c>windows:feature:</c> and <c>windows:parameter:</c> keys. Settings the typed options cover aren't listed.
 	/// </remarks>
 	public IReadOnlyList<VendorOption> VendorOptions { get; init; } = Array.Empty<VendorOption>();
+
+	/// <summary>
+	/// Finds the printable area of a paper size in <see cref="PrintableAreas"/>, matched by
+	/// <see cref="MediaSize.Name"/>.
+	/// </summary>
+	/// <param name="size">The paper size.</param>
+	/// <returns>The size's printable area, or <see langword="null"/> if the printer didn't give one.</returns>
+	/// <exception cref="ArgumentNullException"><paramref name="size"/> is <see langword="null"/>.</exception>
+	public PrintableArea? FindPrintableArea(MediaSize size)
+	{
+		ArgumentNullException.ThrowIfNull(size);
+
+		return this.PrintableAreas.FirstOrDefault(area => string.Equals(area.Size.Name, size.Name, StringComparison.Ordinal));
+	}
 }

@@ -45,6 +45,7 @@ internal static class RasterDocumentEncoder
 		ArgumentNullException.ThrowIfNull(settings);
 		ArgumentNullException.ThrowIfNull(output);
 		ArgumentOutOfRangeException.ThrowIfLessThan(settings.Dpi, 1);
+		ArgumentOutOfRangeException.ThrowIfLessThan(settings.DpiDown, 1);
 
 		if (settings.Format == RasterFormat.AppleRaster && settings.ColorSpace == RasterColorSpace.Black1)
 		{
@@ -65,7 +66,7 @@ internal static class RasterDocumentEncoder
 			writer.WriteStart(pages.Count);
 
 			int mediaWidth = RasterDocumentEncoder.ToPixels(settings.Media.WidthMillimeters, settings.Dpi);
-			int mediaHeight = RasterDocumentEncoder.ToPixels(settings.Media.HeightMillimeters, settings.Dpi);
+			int mediaHeight = RasterDocumentEncoder.ToPixels(settings.Media.HeightMillimeters, settings.DpiDown);
 			PageBuffers buffers = new PageBuffers(mediaWidth, settings.ColorSpace);
 
 			for (int sheetSide = 0; sheetSide < pages.Count; sheetSide++)
@@ -106,7 +107,7 @@ internal static class RasterDocumentEncoder
 	/// follow the page.</param>
 	/// <param name="mediaWidth">The paper's width in pixels.</param>
 	/// <param name="mediaHeight">The paper's height in pixels.</param>
-	/// <param name="dpi">The resolution.</param>
+	/// <param name="dpi">The resolution, the same across and down.</param>
 	/// <returns>The rotation, and the content's place and size in pixels.</returns>
 	internal static (RasterRotation Rotation, int X, int Y, int Width, int Height) Layout
 	(
@@ -117,6 +118,31 @@ internal static class RasterDocumentEncoder
 		int             dpi
 	)
 	{
+		return RasterDocumentEncoder.Layout(page, orientation, mediaWidth, mediaHeight, dpi, dpi);
+	}
+
+	/// <summary>
+	/// Works out how a page sits on the paper: turned or not, and where, at a resolution that may differ across and
+	/// down, as PWG raster's may.
+	/// </summary>
+	/// <param name="page">The page's size.</param>
+	/// <param name="orientation">The orientation asked for, or <see cref="PageOrientation.PrinterDefault"/> to
+	/// follow the page.</param>
+	/// <param name="mediaWidth">The paper's width in pixels.</param>
+	/// <param name="mediaHeight">The paper's height in pixels.</param>
+	/// <param name="dpiAcross">The resolution across the page.</param>
+	/// <param name="dpiDown">The resolution down the page.</param>
+	/// <returns>The rotation, and the content's place and size in pixels.</returns>
+	internal static (RasterRotation Rotation, int X, int Y, int Width, int Height) Layout
+	(
+		PageSize        page,
+		PageOrientation orientation,
+		int             mediaWidth,
+		int             mediaHeight,
+		int             dpiAcross,
+		int             dpiDown
+	)
+	{
 		bool wantsLandscape = orientation switch
 		{
 			PageOrientation.Landscape => true,
@@ -124,14 +150,16 @@ internal static class RasterDocumentEncoder
 			_ => page.IsLandscape,
 		};
 
-		// Landscape on portrait paper, or the other way round, turns the page a quarter, top to the left
-		bool turns = wantsLandscape != (mediaWidth > mediaHeight);
+		// Landscape on portrait paper, or the other way round, turns the page a quarter, top to the left. The paper's
+		// shape is compared in inches: in pixels, a resolution finer down than across would make it look taller
+		bool isLandscapePaper = (double)mediaWidth / dpiAcross > (double)mediaHeight / dpiDown;
+		bool turns = wantsLandscape != isLandscapePaper;
 		double widthPoints = turns ? page.HeightPoints : page.WidthPoints;
 		double heightPoints = turns ? page.WidthPoints : page.HeightPoints;
 
 		// The page's size at the resolution, shrunk to fit the paper, never enlarged, and centred
-		double width = widthPoints / PageSize.PointsPerInch * dpi;
-		double height = heightPoints / PageSize.PointsPerInch * dpi;
+		double width = widthPoints / PageSize.PointsPerInch * dpiAcross;
+		double height = heightPoints / PageSize.PointsPerInch * dpiDown;
 		double scale = Math.Min(1.0, Math.Min(mediaWidth / width, mediaHeight / height));
 		int fittedWidth = Math.Clamp((int)Math.Round(width * scale), 1, mediaWidth);
 		int fittedHeight = Math.Clamp((int)Math.Round(height * scale), 1, mediaHeight);
@@ -197,7 +225,7 @@ internal static class RasterDocumentEncoder
 	{
 		(RasterRotation rotation, int x, int y, int width, int height) = RasterDocumentEncoder.Layout
 		(
-			document.GetPageSize(page.Index), settings.Orientation, mediaWidth, mediaHeight, settings.Dpi
+			document.GetPageSize(page.Index), settings.Orientation, mediaWidth, mediaHeight, settings.Dpi, settings.DpiDown
 		);
 
 		int pageIndex = page.Index;
@@ -210,6 +238,7 @@ internal static class RasterDocumentEncoder
 			Width        = mediaWidth,
 			Height       = mediaHeight,
 			Dpi          = settings.Dpi,
+			DpiDown      = settings.DpiDown,
 			ColorSpace   = settings.ColorSpace,
 			Media        = settings.Media,
 			TotalPages   = page.Count,

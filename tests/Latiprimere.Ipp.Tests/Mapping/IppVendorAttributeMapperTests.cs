@@ -27,6 +27,97 @@ public sealed class IppVendorAttributeMapperTests
 	}
 
 	[Theory]
+	[InlineData("0012")]
+	[InlineData("007")]
+	[InlineData("-01")]
+	public void GivenDigitsWithALeadingZeroWhenToAttributesThenSendsThemAsANameKeepingTheZeros(string value)
+	{
+		// Arrange — a PIN or account number, whose zeros an integer would lose (provided by InlineData above)
+		Dictionary<string, string> options = new Dictionary<string, string> { ["ipp:job-account-id"] = value };
+
+		// Act
+		IppVendorAttributes attributes = IppVendorAttributeMapper.ToAttributes(options, IppVendorAttributeMapper.NetworkPrefixes, new PrintJobRequest());
+
+		// Assert
+		IppAttribute attribute = Assert.Single(attributes.Job);
+		Assert.Equal(Tag.NameWithoutLanguage, attribute.Tag);
+		Assert.Equal(value, attribute.Value);
+	}
+
+	[Theory]
+	[InlineData("integer:0012", Tag.Integer, 12)]
+	[InlineData("enum:4", Tag.Enum, 4)]
+	[InlineData("boolean:true", Tag.Boolean, true)]
+	[InlineData("keyword:true", Tag.Keyword, "true")]
+	[InlineData("name:42", Tag.NameWithoutLanguage, "42")]
+	[InlineData("text:true", Tag.TextWithoutLanguage, "true")]
+	[InlineData("text:a:b", Tag.TextWithoutLanguage, "a:b")]
+	public void GivenATypePrefixWhenToAttributesThenSendsTheValueAsThatType(string value, Tag expectedTag, object expectedValue)
+	{
+		// Arrange — values that would otherwise be read as another type (provided by InlineData above)
+		Dictionary<string, string> options = new Dictionary<string, string> { ["ipp:job-x"] = value };
+
+		// Act
+		IppVendorAttributes attributes = IppVendorAttributeMapper.ToAttributes(options, IppVendorAttributeMapper.NetworkPrefixes, new PrintJobRequest());
+
+		// Assert
+		IppAttribute attribute = Assert.Single(attributes.Job);
+		Assert.Equal(expectedTag, attribute.Tag);
+		Assert.Equal(expectedValue, attribute.Value);
+	}
+
+	[Fact]
+	public void GivenOctetStringPrefixWhenToAttributesThenSendsTheUtf8Bytes()
+	{
+		// Arrange — a job password, which PWG 5100.11 makes an octetString
+		Dictionary<string, string> options = new Dictionary<string, string> { ["ipp:job-password"] = "octetString:0012é" };
+
+		// Act
+		IppVendorAttributes attributes = IppVendorAttributeMapper.ToAttributes(options, IppVendorAttributeMapper.NetworkPrefixes, new PrintJobRequest());
+
+		// Assert
+		IppAttribute attribute = Assert.Single(attributes.Job);
+		Assert.Equal(Tag.OctetStringWithAnUnspecifiedFormat, attribute.Tag);
+		Assert.Equal(System.Text.Encoding.UTF8.GetBytes("0012é"), Assert.IsType<byte[]>(attribute.Value));
+	}
+
+	[Theory]
+	[InlineData("integer:four")]
+	[InlineData("boolean:yes")]
+	[InlineData("keyword:Not A Keyword")]
+	public void GivenATypePrefixWithAValueNotOfThatTypeWhenToAttributesThenThrowsArgumentException(string value)
+	{
+		// Arrange (provided by InlineData above)
+		Dictionary<string, string> options = new Dictionary<string, string> { ["ipp:job-x"] = value };
+
+		// Act
+		Action map = () => IppVendorAttributeMapper.ToAttributes(options, IppVendorAttributeMapper.NetworkPrefixes, new PrintJobRequest());
+
+		// Assert
+		ArgumentException exception = Assert.Throws<ArgumentException>(map);
+		Assert.Contains("ipp:job-x", exception.Message, StringComparison.Ordinal);
+	}
+
+	[Fact]
+	public void GivenCompressionSetForARasterJobWhenCompressionVendorOptionGivenThenThrowsArgumentException()
+	{
+		// Arrange — Latiprimere gzips a raster job and says so in compression
+		PrintJobRequest request = new PrintJobRequest
+		{
+			OperationAttributes = new PrintJobOperationAttributes { Compression = new IppValue<Compression>(Compression.Gzip) }
+		};
+
+		Dictionary<string, string> options = new Dictionary<string, string> { ["ipp:compression"] = "none" };
+
+		// Act
+		Action map = () => IppVendorAttributeMapper.ToAttributes(options, IppVendorAttributeMapper.NetworkPrefixes, request);
+
+		// Assert — refused as set by Latiprimere, rather than sent as a second, contradicting value
+		ArgumentException exception = Assert.Throws<ArgumentException>(map);
+		Assert.Contains("compression", exception.Message, StringComparison.Ordinal);
+	}
+
+	[Theory]
 	[InlineData("600dpi", 600, 600, ResolutionUnit.DotsPerInch)]
 	[InlineData("600x1200dpi", 600, 1200, ResolutionUnit.DotsPerInch)]
 	[InlineData("118dpcm", 118, 118, ResolutionUnit.DotsPerCm)]

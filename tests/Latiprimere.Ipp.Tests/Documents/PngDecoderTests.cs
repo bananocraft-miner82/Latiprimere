@@ -253,6 +253,103 @@ public sealed class PngDecoderTests
 		Assert.Contains("ends early", exception.Message, StringComparison.Ordinal);
 	}
 
+	[Theory]
+	[InlineData("corrupt")]
+	[InlineData("short")]
+	public void GivenAPngThatWouldPassThroughWithDamagedImageDataWhenReadThenThrowsPrintException(string damage)
+	{
+		// Arrange — opaque 8-bit colour, whose data would go into the PDF as it is, with its chunk CRCs right but its
+		// compressed data damaged, or ending a row early (provided by InlineData above)
+		byte[] valid = PngTestEncoder.Encode(8, 8, 2, 8, (x, y) => [x * 30, y * 30, 0]);
+		PngHeader header = PngReader.Read(valid);
+		byte[] data = header.ImageData.SelectMany(chunk => valid.AsSpan(chunk.Offset, chunk.Length).ToArray()).ToArray();
+
+		if (damage == "corrupt")
+		{
+			for (int index = 2; index < data.Length - 4; index++)
+			{
+				data[index] ^= 0x5A;
+			}
+		}
+		else
+		{
+			using MemoryStream raw = new MemoryStream();
+
+			using (System.IO.Compression.ZLibStream deflater = new System.IO.Compression.ZLibStream(raw, System.IO.Compression.CompressionLevel.Optimal, leaveOpen: true))
+			{
+				deflater.Write(new byte[(8 * (1 + 24)) - 1]);
+			}
+
+			data = raw.ToArray();
+		}
+
+		using MemoryStream file = new MemoryStream();
+		file.Write(valid.AsSpan(0, 33));
+		PngTestEncoder.WriteChunk(file, "IDAT", data);
+		PngTestEncoder.WriteChunk(file, "IEND", []);
+
+		// Act
+		Action read = () => PngDecoder.Read(file.ToArray());
+
+		// Assert — refused here, rather than embedded and failing at the printer
+		PrintException exception = Assert.Throws<PrintException>(read);
+		Assert.Contains("image data", exception.Message, StringComparison.Ordinal);
+	}
+
+	[Fact]
+	public void GivenATinyInterlacedPngDeclaringAHugeImageWhenDecodedThenThrowsWithoutAllocatingTheImage()
+	{
+		// Arrange — 17,000 × 17,000 colour pixels, within the pixel limit, interlaced, with almost no image data: the
+		// whole image would take about 870 MB
+		byte[] header = new byte[13];
+		BinaryPrimitives.WriteInt32BigEndian(header, 17_000);
+		BinaryPrimitives.WriteInt32BigEndian(header.AsSpan(4), 17_000);
+		header[8] = 8;
+		header[9] = 2;
+		header[12] = 1;
+
+		using MemoryStream file = new MemoryStream();
+		file.Write([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]);
+		PngTestEncoder.WriteChunk(file, "IHDR", header);
+		PngTestEncoder.WriteChunk(file, "IDAT", [0x78, 0x9C, 0x63, 0x00, 0x00, 0x00, 0x01, 0x00, 0x01]); // zlib of one 0 byte
+		PngTestEncoder.WriteChunk(file, "IEND", []);
+		byte[] png = file.ToArray();
+
+		long before = GC.GetAllocatedBytesForCurrentThread();
+
+		// Act
+		Action decode = () => PngDecoderTests.Decode(png);
+
+		// Assert — refused as damaged, having allocated little
+		PrintException exception = Assert.Throws<PrintException>(decode);
+		Assert.Contains("ends early", exception.Message, StringComparison.Ordinal);
+		Assert.True(GC.GetAllocatedBytesForCurrentThread() - before < 16 * 1024 * 1024, "the image was allocated");
+	}
+
+	[Theory]
+	[InlineData(1, 1, 0, 1)]
+	[InlineData(9, 7, 2, 8)]
+	[InlineData(33, 17, 6, 16)]
+	[InlineData(5, 40, 3, 4)]
+	public void GivenAnInterlacedPngWhenItsDataLengthIsWorkedOutThenItMatchesTheData(int width, int height, int colorType, int bitDepth)
+	{
+		// Arrange — sizes that leave some passes empty, and depths below and above a byte (provided by InlineData)
+		IEnumerable<(string Type, byte[] Data)>? chunks = colorType == 3 ? [("PLTE", new byte[48])] : null;
+		byte[] file = PngTestEncoder.Encode(width, height, colorType, bitDepth, (x, y) => new int[4], interlaced: true, chunks);
+		PngHeader png = PngReader.Read(file);
+		byte[] compressed = png.ImageData.SelectMany(chunk => file.AsSpan(chunk.Offset, chunk.Length).ToArray()).ToArray();
+
+		using System.IO.Compression.ZLibStream inflater = new System.IO.Compression.ZLibStream(new MemoryStream(compressed), System.IO.Compression.CompressionMode.Decompress);
+		using MemoryStream inflated = new MemoryStream();
+		inflater.CopyTo(inflated);
+
+		// Act
+		long length = PngDecoder.GetInterlacedDataLength(png);
+
+		// Assert
+		Assert.Equal(inflated.Length, length);
+	}
+
 	/// <summary>
 	/// Decodes a PNG's rows.
 	/// </summary>

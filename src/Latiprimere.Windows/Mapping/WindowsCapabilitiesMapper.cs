@@ -25,6 +25,7 @@ internal static class WindowsCapabilitiesMapper
 
 		// Name each size once, by its standard name; the first of several driver entries for one size wins
 		List<(short Id, MediaSize Size)> papers = record.Papers
+			.Where(WindowsCapabilitiesMapper.HasSize)
 			.Select(paper => (paper.Id, Size: WindowsCapabilitiesMapper.ToMediaSize(paper)))
 			.DistinctBy(paper => paper.Size.Name, StringComparer.Ordinal)
 			.ToList();
@@ -129,6 +130,7 @@ internal static class WindowsCapabilitiesMapper
 
 		// The first of several driver entries for one size, as in the capabilities
 		return record.Papers
+			.Where(WindowsCapabilitiesMapper.HasSize)
 			.Where(paper => string.Equals(WindowsCapabilitiesMapper.ToMediaSize(paper).Name, mediaSizeName, StringComparison.Ordinal))
 			.Select(paper => (short?)paper.Id)
 			.FirstOrDefault();
@@ -151,6 +153,19 @@ internal static class WindowsCapabilitiesMapper
 		}
 
 		return record.Bins.Any(bin => bin.Id == binId) ? binId : null;
+	}
+
+	/// <summary>
+	/// Checks a driver's paper has a size a paper can have, more than 0 and at most 100 metres each way, as
+	/// <see cref="MediaSize"/> requires; some drivers list a custom entry as 0 by 0.
+	/// </summary>
+	/// <param name="paper">The driver's paper.</param>
+	/// <returns>Whether it has.</returns>
+	private static bool HasSize(WindowsPaperRecord paper)
+	{
+		const int maxTenths = 1_000_000; // 100 metres
+
+		return paper.WidthTenthsOfMillimetre is > 0 and <= maxTenths && paper.HeightTenthsOfMillimetre is > 0 and <= maxTenths;
 	}
 
 	/// <summary>

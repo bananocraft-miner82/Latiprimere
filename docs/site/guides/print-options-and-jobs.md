@@ -20,6 +20,7 @@ sidebar:
 | `Scaling`     | `Fit`, `Fill` or `None`, for images                        | `PrinterDefault`               |
 | `InputTray`   | One of the printer's trays                                 | `null`: the printer's default  |
 | `MediaType`   | One of the printer's kinds of paper, such as labels        | `null`: the printer's default  |
+| `Borderless`  | `true` to print to the edge of the paper, where the printer can | `false`                   |
 | `PageRanges`  | Pages to print, such as `[new PageRange(2, 5)]`            | Empty: every page              |
 | `Collate`     | `true` for whole copies in turn, `false` for each page's copies together | `null`: the printer's default |
 | `Quality`     | `Draft`, `Normal` or `High`                                | `PrinterDefault`               |
@@ -28,7 +29,7 @@ sidebar:
 | `OutputFile`  | A file to print to instead of the printer (Windows only)   | `null`: print normally         |
 | `VendorOptions` | Anything else the printer offers, by key: see below      | Empty                          |
 
-For two-sided printing, `LongEdge` turns pages like a book, and `ShortEdge` flips them like a notepad, which suits landscape pages. Take `MediaSize` and `InputTray` from the printer's capabilities, as [Reading printer capabilities](/docs/guides/printer-capabilities/#paper-size-trays-and-colour) shows: they only mean something to the printer that reported them. `OutputFile` is for virtual printers such as Microsoft Print to PDF: see [CUPS servers and the Windows spooler](/docs/print-systems/cups-and-windows/).
+For two-sided printing, `LongEdge` turns pages like a book, and `ShortEdge` flips them like a notepad, which suits landscape pages. Take `MediaSize` and `InputTray` from the printer's capabilities, as [Reading printer capabilities](/docs/guides/printer-capabilities/#paper-size-trays-and-colour) shows: they only mean something to the printer that reported them. Check that a size can be printed to the edge before setting `Borderless`, as [Where the printer can print](/docs/guides/printer-capabilities/#where-the-printer-can-print-and-borderless-printing) shows. `OutputFile` is for virtual printers such as Microsoft Print to PDF: see [CUPS servers and the Windows spooler](/docs/print-systems/cups-and-windows/).
 
 :::note[Orientation and PDFs on CUPS]
 On Windows, and wherever Latiprimere renders the pages as raster, `Landscape` turns a portrait page and shrinks it to fit across the paper. CUPS queues and network printers are sent the setting as IPP's `orientation-requested`, with `print-scaling` set to `auto-fit` so that a turned page is shrunk to fit rather than cut off, but what they do with a PDF is up to them: in testing, CUPS 2.4 on Linux kept a portrait PDF portrait. To be sure of landscape, make the PDF's pages landscape. See [CUPS servers and the Windows spooler](/docs/print-systems/cups-and-windows/#turning-pdf-pages).
@@ -44,7 +45,7 @@ PrintOptions label = new PrintOptions { MediaSize = MediaSize.Custom(102, 152) }
 
 Finishings and output bins aren't applied by the Windows spooler yet: a Windows printer refuses a job that sets them with `NotSupportedException`, rather than printing without them. Its driver's stapling and bins are reached with `windows:feature:` [vendor options](/docs/guides/vendor-options/).
 
-`Scaling` sizes an image on the paper. `Fit` fills the paper within 5 mm margins. `Fill` covers it, cutting off what overhangs. `None` prints the image at its own size, from the resolution it gives, or 96 dpi if it gives none. `PrinterDefault` shrinks an image larger than the paper and leaves a smaller one at its own size. An image is turned as its EXIF orientation says, and printed landscape when it is wider than tall, unless you set `Orientation`. A PNG's transparent parts print as the paper's white.
+`Scaling` sizes an image on the paper. `Fit` fills the paper within 5 mm margins, or the printer's own where they are larger, and the whole paper when the job is `Borderless`. `Fill` covers it, cutting off what overhangs. `None` prints the image at its own size, from the resolution it gives, or 96 dpi if it gives none. `PrinterDefault` shrinks an image larger than the paper and leaves a smaller one at its own size. An image is turned as its EXIF orientation says, and printed landscape when it is wider than tall, unless you set `Orientation`. A PNG's transparent parts print as the paper's white.
 
 ```csharp
 using FileStream photo = File.OpenRead("photo.jpg");
@@ -52,7 +53,7 @@ using FileStream photo = File.OpenRead("photo.jpg");
 IPrintJob job = await printer.SubmitAsync(PrintContent.FromJpeg(photo), new PrintOptions { Scaling = ScalingMode.Fit });
 ```
 
-Text, from `PrintContent.FromText`, is set in Courier at 10 points within half-inch margins, on portrait pages unless you set `Orientation` to `Landscape`. Long lines wrap at a space, tabs stop every 8 columns, and a form feed starts a new page. CUPS lays text out its own way.
+Text, from `PrintContent.FromText`, is set in Courier at 10 points within half-inch margins, or the printer's own where they are larger, on portrait pages unless you set `Orientation` to `Landscape`. Long lines wrap at a space, tabs stop every 8 columns, and a form feed starts a new page. CUPS lays text out its own way.
 
 ```csharp
 IPrintJob job = await printer.SubmitAsync(PrintContent.FromText("Order 1042\nTotal\t€42.50"), PrintOptions.Default);

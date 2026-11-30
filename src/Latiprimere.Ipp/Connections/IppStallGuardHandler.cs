@@ -1,8 +1,8 @@
 namespace Latiprimere.Ipp.Connections;
 
 /// <summary>
-/// Cancels a request whose printer stops taking part: it stops reading the body, or doesn't answer once the body is
-/// sent, for longer than the stall timeout. Without it, a printer that stalls partway through an upload holds a
+/// Cancels a request whose printer stops taking part: it stops reading the body, doesn't answer once the body is
+/// sent, or stops partway through its answer, for longer than the stall timeout. Without it, a printer that stalls partway through an upload holds a
 /// Print-Job forever, as the HTTP client has no overall timeout (see <see cref="IppHttpClientFactory"/>).
 /// </summary>
 /// <remarks>
@@ -36,7 +36,8 @@ internal sealed class IppStallGuardHandler : DelegatingHandler
 	/// </summary>
 	/// <param name="request">The request.</param>
 	/// <param name="cancellationToken">A token to cancel the request.</param>
-	/// <returns>The response.</returns>
+	/// <returns>The response, whose body throws <see cref="IppTransferStalledException"/> as it is read if the printer
+	/// stops partway through it.</returns>
 	/// <exception cref="IppTransferStalledException">The printer stopped reading the body, or didn't answer once it
 	/// was sent, for longer than the stall timeout.</exception>
 	protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
@@ -48,18 +49,34 @@ internal sealed class IppStallGuardHandler : DelegatingHandler
 			return await base.SendAsync(request, cancellationToken).ConfigureAwait(false);
 		}
 
-		using IppStallWatch watch = new IppStallWatch(this.stallTimeout, cancellationToken);
-		request.Content = new StallGuardedContent(request.Content, watch);
+		IppStallWatch watch = new IppStallWatch(this.stallTimeout, cancellationToken);
+		HttpResponseMessage response;
 
 		try
 		{
-			return await base.SendAsync(request, watch.Token).ConfigureAwait(false);
+			request.Content = new StallGuardedContent(request.Content, watch);
+			response = await base.SendAsync(request, watch.Token).ConfigureAwait(false);
 		}
 		catch (Exception exception) when (watch.HasStalled)
 		{
 			// However the cancelled connection failed, the cause was the stall; the caller's own cancellation and
 			// every other failure pass through unchanged
+			watch.Dispose();
+
 			throw new IppTransferStalledException(watch.IsAwaitingResponse, this.stallTimeout, exception);
 		}
+		catch
+		{
+			watch.Dispose();
+
+			throw;
+		}
+
+		// The headers have come, but the body is read after this returns: the watch goes with it, timing each read,
+		// and is disposed with the answer
+		watch.EndRead();
+		response.Content = new StallGuardedResponseContent(response.Content, watch);
+
+		return response;
 	}
 }

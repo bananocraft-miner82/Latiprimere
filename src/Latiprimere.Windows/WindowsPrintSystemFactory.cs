@@ -133,9 +133,18 @@ public static class WindowsPrintSystemFactory
 	/// Checks every URI in <see cref="WindowsOptions.IppPrinterUris"/> is one IPP can use.
 	/// </summary>
 	/// <param name="options">The options.</param>
-	/// <exception cref="ArgumentException">A URI isn't an absolute ipp, ipps, http or https URI.</exception>
+	/// <exception cref="ArgumentException">A URI isn't an absolute ipp, ipps, http or https URI; or a URI there, in
+	/// <see cref="WindowsOptions.IppPrinterCredentials"/> or in <see cref="WindowsOptions.IppPrinterCertificateFingerprints"/>
+	/// has a user name or password in it.</exception>
 	private static void ValidateIppPrinterUris(WindowsOptions options)
 	{
+		// First, before any other check could name a URI with its password in a message
+		const string credentialsOption = "WindowsOptions.IppPrinterCredentials";
+
+		IppConnectionSecurity.ThrowIfAnyHasUserInfo(options.IppPrinterUris.Values, "WindowsOptions.IppPrinterUris", credentialsOption, nameof(options));
+		IppConnectionSecurity.ThrowIfAnyHasUserInfo(options.IppPrinterCredentials.Keys, credentialsOption, credentialsOption, nameof(options));
+		IppConnectionSecurity.ThrowIfAnyHasUserInfo(options.IppPrinterCertificateFingerprints.Keys, "WindowsOptions.IppPrinterCertificateFingerprints", credentialsOption, nameof(options));
+
 		foreach (KeyValuePair<string, Uri> configured in options.IppPrinterUris)
 		{
 			_ = WindowsIppRoute.ToIppUri(configured.Value)
@@ -185,23 +194,24 @@ public static class WindowsPrintSystemFactory
 
 		IppPrintContext ippContext = new IppPrintContext
 		{
-			Client             = new SharpIppClientAdapter(httpClient)
+			Client                             = new SharpIppClientAdapter(httpClient)
 			{
 				Security         = security,
 				CertificateTrust = trust
 			},
-			RequestingUserName = Environment.UserName,
-			DocumentFormats    = IppDocumentFormats.Standard,
-			BusyRetryDuration  = IppNetworkOptions.DefaultBusyRetryDuration,
+			RequestingUserName                 = Environment.UserName,
+			DocumentFormats                    = IppDocumentFormats.Standard,
+			BusyRetryDuration                  = IppNetworkOptions.DefaultBusyRetryDuration,
 			// ipp: keys reach routed jobs, as they would reach the printer printed to directly (ADR 0027)
-			VendorOptionPrefixes = IppVendorAttributeMapper.NetworkPrefixes,
+			VendorOptionPrefixes               = IppVendorAttributeMapper.NetworkPrefixes,
 			// As for a printer printed to directly: a refusal comes before the upload (ADR 0033)
-			ValidateJobs         = true,
+			ValidateJobs                       = true,
 			// A PDF the printer can't take goes as raster, rendered as for the driver (ADR 0036)
-			PdfRasterizer        = pdfRasterizer,
-			MaxRenderDpi         = options.MaxRenderDpi,
-			RasterFormats        = IppNetworkPrintSystemFactory.ToRasterFormats(options.IppRasterFormats),
-			Logger               = IppLog.CreateLogger(loggerFactory)
+			PdfRasterizer                      = pdfRasterizer,
+			MaxRenderDpi                       = options.MaxRenderDpi,
+			RasterFormats                      = IppNetworkPrintSystemFactory.ToRasterFormats(options.IppRasterFormats),
+			AllowsDocumentPasswordOverPlainIpp = options.IppAllowDocumentPasswordOverPlainIpp,
+			Logger                             = IppLog.CreateLogger(loggerFactory)
 		};
 
 		// A WSD queue's printer is found by the UUID its port records, among printers announced over mDNS

@@ -103,7 +103,7 @@ IAsyncEnumerable<PrintJobStatus> WatchStatusAsync(TimeSpan pollInterval, Cancell
 
 Follows the job until it reaches a final state, reporting each change of its status as it happens.
 
-The Windows spooler signals each change to its queue, so a job there is read when one comes, rather than every `pollInterval`, and at least every 30 seconds in case a change goes unsignalled. CUPS and network printers are read every `pollInterval`.
+The Windows spooler signals each change to its queue, so a job there is read when one comes, rather than every `pollInterval`, and at least every 30 seconds in case a change goes unsignalled. CUPS and network printers are read every `pollInterval`; a read that fails, as when a printer drops off the network for a moment, is tried again at the next interval, so a job it then finishes isn't lost.
 
 Arguments are checked when enumeration starts. A job whose state the print system doesn't report is [PrintJobState.Unknown](/docs/reference/latiprimere-abstractions/printjobstate/#values), which isn't final, so following it goes on until `cancellationToken` is cancelled: pass one with a timeout when that matters. The default implementation reads [IPrintJob.GetStatusAsync](/docs/reference/latiprimere-abstractions/iprintjob/#getstatusasync) every `pollInterval`.
 
@@ -119,4 +119,4 @@ Each distinct status the job reports, ending with its final status (completed, c
 **Exceptions**
 
 - [ArgumentOutOfRangeException](https://learn.microsoft.com/dotnet/api/system.argumentoutofrangeexception): `pollInterval` is zero or negative, which would ask the print system for the status again and again without pause.
-- [PrintException](/docs/reference/latiprimere-abstractions/printexception/): The print system failed to report the job's status.
+- [PrintException](/docs/reference/latiprimere-abstractions/printexception/): The print system failed to report the job's status: for CUPS and network printers, five reads in a row, or a password or certificate it refused.

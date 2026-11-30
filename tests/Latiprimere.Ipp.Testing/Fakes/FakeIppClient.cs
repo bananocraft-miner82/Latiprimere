@@ -198,6 +198,11 @@ internal sealed class FakeIppClient : IIppClient, IDisposable
 		this.ThrowIfFailing();
 		this.getPrinterAttributesRequests.Add(request);
 
+		if (this.AttributesFailureFor?.Invoke(request) is { } failure)
+		{
+			throw failure;
+		}
+
 		string printerUri = request.OperationAttributes?.PrinterUri?.Value?.ToString() ?? string.Empty;
 
 		if (this.unresponsiveUris.Contains(printerUri))
@@ -221,6 +226,49 @@ internal sealed class FakeIppClient : IIppClient, IDisposable
 		}
 
 		return new GetPrinterAttributesResponse { PrinterAttributes = attributes };
+	}
+
+	/// <summary>Gets or sets what chooses an exception for some typed Get-Printer-Attributes requests, after they are
+	/// recorded, as for a printer that refuses one; <see langword="null"/>, or a choice of <see langword="null"/>,
+	/// answers as usual. Not used for the request allowed a large answer.</summary>
+	public Func<GetPrinterAttributesRequest, PrintException?>? AttributesFailureFor { get; set; }
+
+	/// <summary>Gets or sets an exception the Get-Printer-Attributes request allowed a large answer alone throws, as
+	/// for a <c>media-col-database</c> too large even for it.</summary>
+	public PrintException? LargeAttributesFailureToThrow { get; set; }
+
+	/// <summary>Gets the Get-Printer-Attributes requests allowed a large answer, recorded apart from the others.</summary>
+	public List<GetPrinterAttributesRequest> LargeAttributesRequests { get; } = [];
+
+	/// <summary>
+	/// Answers as <see cref="GetPrinterAttributesAsync"/> does, but records the request apart, so tests counting
+	/// the other requests are unaffected; or throws <see cref="LargeAttributesFailureToThrow"/>.
+	/// </summary>
+	/// <param name="request">The request, which is recorded.</param>
+	/// <param name="cancellationToken">Not used.</param>
+	/// <returns>The response.</returns>
+	public Task<GetPrinterAttributesResponse> GetLargePrinterAttributesAsync
+	(
+		GetPrinterAttributesRequest request,
+		CancellationToken cancellationToken
+	)
+	{
+		this.ThrowIfFailing();
+		this.LargeAttributesRequests.Add(request);
+
+		if (this.LargeAttributesFailureToThrow is not null)
+		{
+			throw this.LargeAttributesFailureToThrow;
+		}
+
+		string printerUri = request.OperationAttributes?.PrinterUri?.Value?.ToString() ?? string.Empty;
+
+		if (!this.printersByUri.TryGetValue(printerUri, out PrinterDescriptionAttributes? attributes))
+		{
+			throw new PrintException("Not found.") { NativeErrorCode = (int)IppStatusCode.ClientErrorNotFound };
+		}
+
+		return Task.FromResult(new GetPrinterAttributesResponse { PrinterAttributes = attributes });
 	}
 
 	/// <summary>Gets or sets an exception the raw Get-Printer-Attributes request alone throws, as from a printer

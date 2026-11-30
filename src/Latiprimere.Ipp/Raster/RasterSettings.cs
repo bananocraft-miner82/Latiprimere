@@ -10,14 +10,32 @@ internal sealed record RasterSettings
 	/// <summary>The default limit on the memory one rendered band takes: 16 MiB.</summary>
 	internal const long DefaultMaxBandBytes = 16L * 1024 * 1024;
 
+	private int? dpiDown; // Backs DpiDown; null for the same as Dpi
+
 	/// <summary>Gets the format to write.</summary>
 	public required RasterFormat Format { get; init; }
 
 	/// <summary>Gets the colour space of the pixels.</summary>
 	public required RasterColorSpace ColorSpace { get; init; }
 
-	/// <summary>Gets the resolution, in dots per inch, the same across and down.</summary>
+	/// <summary>Gets the resolution across the page, in dots per inch; and down it too, unless
+	/// <see cref="DpiDown"/> says otherwise.</summary>
 	public required int Dpi { get; init; }
+
+	/// <summary>Gets the resolution down the page, in lines per inch: <see cref="Dpi"/> unless set, as it is only for
+	/// PWG raster to a printer whose resolution differs each way, such as 600 by 1200.</summary>
+	public int DpiDown
+	{
+		get
+		{
+			return this.dpiDown ?? this.Dpi;
+		}
+
+		init
+		{
+			this.dpiDown = value;
+		}
+	}
 
 	/// <summary>Gets the paper: each page is its whole size, with the document's page fitted inside.</summary>
 	public required MediaSize Media { get; init; }

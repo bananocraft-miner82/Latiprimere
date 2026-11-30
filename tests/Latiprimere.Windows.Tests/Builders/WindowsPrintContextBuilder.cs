@@ -15,6 +15,7 @@ internal sealed class WindowsPrintContextBuilder
 	private IPdfRasterizer? pdfRasterizer = null;           // The PDF rasteriser, if any
 	private Latiprimere.Windows.DirectIpp.WindowsIppRoute? ippRoute = null; // The route to IPP printers, if on
 	private Microsoft.Extensions.Logging.ILogger logger = Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance; // Where to log
+	private TimeProvider timeProvider = TimeProvider.System; // The clock
 
 	/// <summary>Sets the spooler.</summary>
 	/// <param name="spool">The spooler.</param>
@@ -66,6 +67,16 @@ internal sealed class WindowsPrintContextBuilder
 		return this;
 	}
 
+	/// <summary>Sets the clock.</summary>
+	/// <param name="timeProvider">The clock.</param>
+	/// <returns>This builder, for chaining.</returns>
+	public WindowsPrintContextBuilder WithTimeProvider(TimeProvider timeProvider)
+	{
+		this.timeProvider = timeProvider;
+
+		return this;
+	}
+
 	/// <summary>Builds the context.</summary>
 	/// <returns>The context.</returns>
 	public WindowsPrintContext Build()
@@ -76,7 +87,8 @@ internal sealed class WindowsPrintContextBuilder
 			Gdi           = this.gdi,
 			PdfRasterizer = this.pdfRasterizer,
 			IppRoute      = this.ippRoute,
-			Logger        = this.logger
+			Logger        = this.logger,
+			TimeProvider  = this.timeProvider
 		};
 	}
 }

@@ -38,13 +38,14 @@ public static class TypedOptionScenarios
 	};
 
 	/// <summary>
-	/// A printer that takes passwords is sent the PDF as it is, with its password.
+	/// A printer that takes passwords is sent the PDF as it is, with its password, once the application allows the
+	/// password over plain IPP, as the fake printer has no IPPS address.
 	/// </summary>
 	public static readonly Scenario IppPdfPasswordSent = new Scenario
 	{
 		Id = "ipp.submission.pdf-password-sent",
 		Area = ScenarioArea.Submission,
-		Title = "A password-protected PDF to a printer listing document-password-supported arrives unchanged, with its password as document-password",
+		Title = "A password-protected PDF to a printer listing document-password-supported, with the password allowed over plain IPP, arrives unchanged, with its password as document-password",
 		Needs = TargetNeeds.None,
 		RunAsync = TypedOptionScenarios.IppPdfPasswordSentAsync
 	};
@@ -202,7 +203,8 @@ public static class TypedOptionScenarios
 			.Set("document-password-supported", Tag.Integer, 1023);
 
 		await using FakePrinter fake = await FakePrinters.StartAsync(context, new FakePrinterOptions { Profile = profile });
-		await using CatalogFixture fixture = FakePrinters.CreateCatalog(fake.PrinterUri);
+		// The fake printer is reached over plain IPP, where the password is withheld unless allowed
+		await using CatalogFixture fixture = FakePrinters.CreateCatalog(fake.PrinterUri, options => options.AllowDocumentPasswordOverPlainIpp = true);
 		IPrinter printer = await fixture.Catalog.GetPrinterAsync(FakePrinters.GetPrinterId(fake), context.CancellationToken);
 
 		byte[] pdf = await File.ReadAllBytesAsync(Path.Combine(AppContext.BaseDirectory, "Data", TestDocuments.LineArtWithPassword), context.CancellationToken);

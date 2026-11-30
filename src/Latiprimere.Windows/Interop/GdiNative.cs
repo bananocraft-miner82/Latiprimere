@@ -18,6 +18,16 @@ internal static unsafe partial class GdiNative
 	[LibraryImport(GdiConstants.LibraryName, EntryPoint = "CreateDCW", SetLastError = true, StringMarshalling = StringMarshalling.Utf16)]
 	internal static partial SafeDeviceContextHandle CreateDC(string driver, string device, IntPtr output, DevMode* initData);
 
+	/// <summary>CreateICW: creates an information context for a printer, which reads its geometry without the cost of
+	/// a device context for drawing (ADR 0061).</summary>
+	/// <param name="driver">"WINSPOOL" for printers.</param>
+	/// <param name="device">The printer name.</param>
+	/// <param name="output">Must be null.</param>
+	/// <param name="initData">The DEVMODE to use, or null for the printer's defaults.</param>
+	/// <returns>The information context, invalid on failure; <c>DeleteDC</c> releases it.</returns>
+	[LibraryImport(GdiConstants.LibraryName, EntryPoint = "CreateICW", SetLastError = true, StringMarshalling = StringMarshalling.Utf16)]
+	internal static partial SafeDeviceContextHandle CreateIC(string driver, string device, IntPtr output, DevMode* initData);
+
 	/// <summary>DeleteDC.</summary>
 	/// <param name="deviceContext">The device context.</param>
 	/// <returns><see langword="true"/> on success.</returns>
