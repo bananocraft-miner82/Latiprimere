@@ -34,6 +34,16 @@ Looking up `\\server\printer` contacts that server, and Windows may sign in to i
 
 Turn this on to look up printers on servers that aren't connected yet, when every identifier the application looks up is trusted. Plain local printer names work either way.
 
+### IppAllowDocumentPasswordOverPlainIpp
+
+```csharp
+public bool IppAllowDocumentPasswordOverPlainIpp { get; set; }
+```
+
+Gets or sets a value indicating whether [WindowsOptions.PrintPdfOverIpp](/docs/reference/latiprimere-windows/windowsoptions/#printpdfoveripp) may send a password-protected PDF's password to a printer reached over plain IPP. Defaults to `false`.
+
+A printer that lists `document-password-supported` can be sent a PDF with its password. Over plain IPP anyone able to watch the network could read the password, so by default the PDF is rendered here and sent as raster instead, if the printer takes raster; otherwise it prints through the Windows queue. Over IPPS the password is always sent. Set this only for a network you trust: the password goes as clear text.
+
 ### IppCredentials
 
 ```csharp
