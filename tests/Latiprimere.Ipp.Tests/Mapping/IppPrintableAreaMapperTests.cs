@@ -121,6 +121,82 @@ public sealed class IppPrintableAreaMapperTests
 	}
 
 	[Fact]
+	public void GivenACupsPpdQueuesA4InWholePointsWhenReadThenItMatchesA4()
+	{
+		// Arrange: a PPD gives A4 as 595 by 842 points, which CUPS lists as 20990 by 29704 hundredths
+		PrinterDescriptionAttributes attributes = IppPrintableAreaMapperTests.WithDatabase
+		(
+			IppPrintableAreaMapperTests.Entry(20990, 29704, top: 423, bottom: 423, left: 423, right: 423)
+		);
+
+		// Act
+		List<PrintableArea> areas = IppPrintableAreaMapper.ToPrintableAreas(attributes, [IppPrintableAreaMapperTests.A4]);
+
+		// Assert
+		PrintableArea area = Assert.Single(areas);
+		Assert.Equal("iso_a4_210x297mm", area.Size.Name);
+		Assert.Equal(4.23, area.Margins.LeftMillimeters, 6);
+	}
+
+	[Fact]
+	public void GivenAnEntryMoreThanHalfAMillimetreAwayWhenReadThenItDoesntMatch()
+	{
+		// Arrange: 211 mm wide is another size, not A4
+		PrinterDescriptionAttributes attributes = IppPrintableAreaMapperTests.WithDatabase
+		(
+			IppPrintableAreaMapperTests.Entry(21051, 29700, top: 423, bottom: 423, left: 423, right: 423)
+		);
+
+		// Act
+		List<PrintableArea> areas = IppPrintableAreaMapper.ToPrintableAreas(attributes, [IppPrintableAreaMapperTests.A4]);
+
+		// Assert
+		Assert.Empty(areas);
+	}
+
+	[Fact]
+	public void GivenTwoListedSizesCloseTogetherWhenReadThenEachEntryGoesToTheNearest()
+	{
+		// Arrange: 195 by 270 mm and 195.4 by 270 mm, each within half a millimetre of both
+		Latiprimere.MediaSize near = new Latiprimere.MediaSize { Name = "om_16k_195x270mm", DisplayName = "16K", WidthMillimeters = 195, HeightMillimeters = 270 };
+		Latiprimere.MediaSize other = new Latiprimere.MediaSize { Name = "om_other_195.4x270mm", DisplayName = "Other", WidthMillimeters = 195.4, HeightMillimeters = 270 };
+
+		PrinterDescriptionAttributes attributes = IppPrintableAreaMapperTests.WithDatabase
+		(
+			IppPrintableAreaMapperTests.Entry(19501, 27000, top: 300, bottom: 300, left: 300, right: 300),
+			IppPrintableAreaMapperTests.Entry(19539, 27000, top: 0, bottom: 0, left: 0, right: 0)
+		);
+
+		// Act
+		List<PrintableArea> areas = IppPrintableAreaMapper.ToPrintableAreas(attributes, [near, other]);
+
+		// Assert: the bordered entry is 195's, the borderless one the other's
+		Assert.Equal(2, areas.Count);
+		Assert.False(areas.Single(area => area.Size == near).CanPrintBorderless);
+		Assert.Equal(3, areas.Single(area => area.Size == near).Margins.TopMillimeters, 6);
+		Assert.True(areas.Single(area => area.Size == other).CanPrintBorderless);
+		Assert.Equal(PageMargins.None, areas.Single(area => area.Size == other).Margins);
+	}
+
+	[Fact]
+	public void GivenTwoListedNamesOfTheSameSizeWhenReadThenBothHaveTheEntry()
+	{
+		// Arrange: two names for 210 by 297 mm
+		Latiprimere.MediaSize alias = new Latiprimere.MediaSize { Name = "om_a4-alias_210x297mm", DisplayName = "A4 (other)", WidthMillimeters = 210, HeightMillimeters = 297 };
+
+		PrinterDescriptionAttributes attributes = IppPrintableAreaMapperTests.WithDatabase
+		(
+			IppPrintableAreaMapperTests.Entry(21000, 29700, top: 423, bottom: 423, left: 423, right: 423)
+		);
+
+		// Act
+		List<PrintableArea> areas = IppPrintableAreaMapper.ToPrintableAreas(attributes, [IppPrintableAreaMapperTests.A4, alias]);
+
+		// Assert
+		Assert.Equal(2, areas.Count);
+	}
+
+	[Fact]
 	public void GivenOnlyMarginsSupportedWhenReadThenEverySizeHasTheLargestAndCanPrintBorderlessIfEverySideListsZero()
 	{
 		// Arrange

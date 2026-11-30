@@ -1,6 +1,6 @@
 # 0061: Printable area and borderless printing
 
-- Status: Accepted (owner, 2026-11-29: "Accept ADR 0061", after agreeing the plan's four decisions: "margins per paper size", Windows margins read with the capabilities, borderless refused where the printer can't, and into 1.0). Amended the same day, after the Windows timing (owner: "One size when asked"): Windows reads one size's margins when asked, through `IPrinter.GetPrintableAreaAsync`, not every paper's with the capabilities. Amended again after the check on the HP (owner: "Own request, higher cap"): `media-col-database` is read in a request of its own, allowed more attributes
+- Status: Accepted (owner, 2026-11-29: "Accept ADR 0061", after agreeing the plan's four decisions: "margins per paper size", Windows margins read with the capabilities, borderless refused where the printer can't, and into 1.0). Amended the same day, after the Windows timing (owner: "One size when asked"): Windows reads one size's margins when asked, through `IPrinter.GetPrintableAreaAsync`, not every paper's with the capabilities. Amended again after the check on the HP (owner: "Own request, higher cap"): `media-col-database` is read in a request of its own, allowed more attributes. Amended a third time after the pull request's review (owner: "Yes, start"): sizes matched to half a millimetre, refused margins requests survived, margins checked against the paper, and margins kept a few minutes on Windows and for one size over IPP
 - Date: 2026-11-29
 
 ## Context
@@ -30,7 +30,7 @@ What Latiprimere has today:
   - `CanPrintBorderless`: whether the printer can print that size to the edge.
 - **`PrinterCapabilities.PrintableAreas`:** a list of them, one per listed size at most. Empty if the print system didn't say, as the other lists are, and on Windows, which reads one size at a time (below). A size the printer lists without margins has no entry.
 - **`PrinterCapabilities.FindPrintableArea(MediaSize size)`:** the entry for a size, matched by `MediaSize.Name`, or `null`. Records compare `MediaSize`s by every property, display name included, so a lookup saves every caller from doing it.
-- **`IPrinter.GetPrintableAreaAsync(MediaSize size, CancellationToken cancellationToken = default)`:** one size's printable area, or `null` if the printer doesn't say. Its default implementation reads the capabilities and calls `FindPrintableArea`, so other `IPrinter` classes keep compiling and answer from their capabilities ([ADR 0044](0044-room-to-grow-after-1-0.md)). IPP and CUPS use the default. Windows reads the size from the driver. The catalog's printer forwards it.
+- **`IPrinter.GetPrintableAreaAsync(MediaSize size, CancellationToken cancellationToken = default)`:** one size's printable area, or `null` if the printer doesn't say. Its default implementation reads the capabilities and calls `FindPrintableArea`, so other `IPrinter` classes keep compiling and answer from their capabilities ([ADR 0044](0044-room-to-grow-after-1-0.md)). IPP and CUPS answer from the margins request alone, kept five minutes (amended). Windows reads the size from the driver. The catalog's printer forwards it.
 - **`PrintOptions.Borderless`:** `bool`, `false` by default. The job prints to the edge of the paper it prints on: `MediaSize` if set, or the printer's default.
 - **`PrintOptionKinds.Borderless`** (`1 << 16`), in `IPrinter.AppliedOptions` for every adapter that applies it.
 - **The internal `Latiprimere.Windows.Gdi.PrintableArea` is renamed `DeviceGeometry`,** so the two aren't confused.
@@ -46,12 +46,13 @@ Custom sizes and ranges (`MediaSizeRange`) have no entries. A printer may give m
 
 ### IPP and CUPS
 
-- **Read in a request of its own** (amended): `media-col-database` and the four `media-*-margin-supported` attributes, after the capabilities and vendor options, as some printers take one connection at a time.
+- **Read in a request of its own** (amended): `media-col-database`, the four `media-*-margin-supported` attributes and `media-supported`, after the capabilities and vendor options, as some printers take one connection at a time.
   - **A larger answer:** that request alone goes through a SharpIppNext client allowed 100,000 attributes, twenty times its usual 5,000. Its limit on bytes, 10 MiB, is unchanged, and still bounds what is read. Every other request keeps ADR 0058's limits.
-  - **Too large even so,** or unreadable: the four `media-*-margin-supported` attributes are asked for alone, with the usual limits, and a warning is logged. A printer that can't be reached fails as for any other request.
-  - **Kept for five minutes,** as the default paper is, for borderless jobs and documents laid out here. Reading the capabilities always asks afresh.
+  - **Too large even so, unreadable, or refused** with an IPP client error: the four `media-*-margin-supported` attributes are asked for alone, with the usual limits, and a warning is logged. A printer that refuses that too is taken to give no margins, kept as an answer would be, and logged. A refusal for authentication isn't taken as one: the job would meet it too.
+  - **The capabilities don't fail for them** (amended): margins that can't be read, for any reason, leave `PrintableAreas` empty and are logged, as vendor options are. A borderless job to a printer that can't be reached for them still fails.
+  - **Kept for five minutes,** as the default paper is, for borderless jobs, documents laid out here and `GetPrintableAreaAsync`. Reading the capabilities always asks afresh.
 - **From `media-col-database`:**
-  - each entry is matched to a size in `media-supported` by its dimensions, to the hundredth of a millimetre. Entries for sizes that aren't listed, and entries with ranges for custom sizes, are skipped;
+  - each entry is matched to a size in `media-supported` by its dimensions, to half a millimetre each way, as CUPS's `pwgMediaForSize` matches a size to its name (amended: it was a hundredth, which missed a PPD queue's A4, listed in whole points as 209.90 by 297.04 mm). An entry goes only to the listed sizes nearest it, so of two sizes close together each keeps its own. Entries for sizes that aren't listed, and entries with ranges for custom sizes, are skipped;
   - a size listed more than once, once per tray or paper type, gets one entry;
   - `Margins` is the **largest** margin on each side among its entries that aren't all zero, so content inside them prints whichever tray or paper type is used;
   - `CanPrintBorderless` is true when any of its entries has all four margins at zero.
@@ -66,6 +67,7 @@ Custom sizes and ranges (`MediaSizeRange`) have no entries. A printer may give m
 - **The cost:** one context, at most about 190 ms in the timing below, and one Print Capabilities read, under 80 ms.
 - **Not in the capabilities:** `PrintableAreas` stays empty on Windows, so reading capabilities costs what it does today. Its documentation points to `GetPrintableAreaAsync`.
 - **A context that can't be opened** is logged, and gives `null`.
+- **Kept for five minutes** (amended): each paper's margins, by the driver's paper or a custom size's dimensions, so a run of image or text jobs, `GetPrintableAreaAsync` and borderless checks open one context a paper between them. A job's capabilities are read once for both its default paper and its margins.
 - **`CanPrintBorderless`** is true when the paper's margins are all zero, or when the driver's Print Capabilities list `psk:PageBorderless` with `psk:Borderless`.
 - **Send:** `psk:PageBorderless` set to `psk:Borderless` in the merged Print Ticket, where the driver lists it. A paper whose margins are all zero needs nothing. Otherwise the job is refused as above.
 - **A queue routed over IPP** ([ADR 0027](0027-direct-ipp-for-windows-queues.md)): `GetPrintableAreaAsync` answers for the driver, as the capabilities do. A job that goes over IPP is checked against, and sent as, its IPP printer's borderless.
@@ -75,6 +77,7 @@ Custom sizes and ranges (`MediaSizeRange`) have no entries. A printer may give m
 - **Text, and images placed on a page as a PDF,** keep, on each side, the larger of their own margin and the printer's for that size, where the printer gives it, as `GetPrintableAreaAsync` would.
 - **Borderless images:** `Fill` covers the whole paper, as now, and the printer prints it to the edge. `Fit` fits the whole paper, with no 5 mm margin.
 - **Borderless text** keeps its half-inch margins: text at the paper's edge isn't wanted.
+- **Margins that leave no room** (amended): a printer's margins for a size are ignored, and logged, when any is negative or not a number, or two opposite ones add up to the paper's width or height or more. The size then has no printable area, on every print system. As a second guard, a layout never gives one margin more than 45% of the page, so a line always holds some characters.
 - **The test page** keeps its lines a quarter of an inch from each edge, as they check what really prints, and now also shows the margins the printer reports for the paper, so the two can be compared.
 - **PDFs rendered to raster, and the Windows PDF path,** are unchanged: pages are fitted to the whole paper, as ADR 0034 decided.
 
@@ -135,3 +138,15 @@ Read-only, against the HP ENVY 5540 at its IPP address, with nothing printed:
 - **Validate-Job, with a borderless `media-col`:**
   - A4: `successful-ok`;
   - a DL envelope: `successful-ok-ignored-or-substituted-attributes`, so the printer reads the zero margins and would quietly print with margins. Refusing such a job here, before it is sent, is what tells the caller.
+
+## Amendment after the pull request's review (2026-11-29)
+
+The review of the pull request found six issues. The owner accepted the plan for the first five (owner: "Yes, start"). The sections above now say:
+
+1. **A PPD queue's metric sizes had no margins.** CUPS lists a PPD's sizes in whole points, so A4 is 20990 by 29704 hundredths, and the match allowed one hundredth. It now allows 50, half a millimetre, as CUPS does. CUPS's source says why it uses half a millimetre, not Adobe's 5 points: many international sizes are very close together. Checked on the container: the CUPS-PDF queue's A4 now has an area.
+2. **A refused margins request failed the capabilities.** It now falls back, then gives no areas, as vendor options do.
+3. **Margins weren't checked against the paper.** They are now, on IPP and Windows, with a cap in the layouts.
+4. **Windows opened a context for every image or text job.** The margins are now kept five minutes for each paper.
+5. **`GetPrintableAreaAsync` over IPP read all the capabilities,** three requests. It now reads the margins request alone, which carries `media-supported` so custom sizes still give `null`, kept five minutes.
+
+The sixth, cupsd once stuck at full CPU in the test container, came from neither this feature nor Latiprimere. It was a bug in Debian Bookworm's libcups 2.4.2: a signal during a TLS read, in practice `SIGCHLD` from a CUPS-PDF job's filters, leaves `errno` at `EINTR`, and cupsd retries the read forever. CUPS 2.4.17 fixed it. The test image now patches the library's two checks at build time (owner: "Patch libcups in image"); see `tools/virtual-printers/patch-libcups.sh` and its README.

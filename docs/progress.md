@@ -14,6 +14,33 @@ Newest entries first. Each entry records what was done, what was learned, and wh
 
 ---
 
+## 2026-11-29: Printable area, fixes after the pull request's review
+
+**Planned** (owner: "Put together a plan to resolve each of these items", then "Yes, start"): six issues raised on the pull request for ADR 0061 and ADR 0062. Five are fixed on `feature/borderless-address-review-issues`, uncommitted, and recorded as an amendment to [ADR 0061](decisions/0061-printable-area-and-borderless-printing.md):
+1. **A PPD queue's A4 had no margins:** CUPS gives it in whole points, 20990 by 29704 hundredths, and sizes matched only to a hundredth. They now match to half a millimetre, as CUPS's own `pwgMediaForSize` does, each entry going to its nearest listed size.
+2. **A refused margins request failed `GetCapabilitiesAsync`:** an IPP client error now falls back to the general margins, then to none, kept five minutes and logged. The capabilities don't fail for the margins at all now, as for vendor options. A refusal for authentication still fails a borderless job.
+3. **Margins weren't checked:** a size whose margins are negative, not a number, or wider or taller together than the paper has no area, on IPP and Windows, and is logged. The layouts never give one margin more than 45% of the page.
+4. **Windows opened an information context for every image or text job:** each paper's margins are now kept five minutes on the printer, shared by layouts, `GetPrintableAreaAsync` and the borderless check. A job reads the driver's capabilities once, not twice.
+5. **`GetPrintableAreaAsync` over IPP read the whole capabilities, three requests:** `IppPrinter` now answers from the margins request alone, which carries `media-supported`, kept five minutes. Custom sizes still give `null`, as ADR 0062 left matching them by dimensions for later.
+
+**Checked:**
+- 3,956 tests, none failing and 292 skipped, as before;
+- the harness's printable-area, borderless, image and text scenarios, with the CUPS container: all pass. The CUPS-PDF queue's A4 now has an area, with zero margins, as its PPD gives. `ipp.capabilities.printable-areas` checks that one size asked for after the capabilities sends no request.
+
+**Learned:** CUPS's source comment on `pwgMediaForSize` gives half a millimetre, not Adobe's 5 points, since many international sizes are very close together.
+
+**6, cupsd at full CPU in the container** (owner: "Yes, investigate it", then "Patch libcups in image"): a bug in Debian Bookworm's libcups 2.4.2-3+deb12u10, not in Latiprimere.
+- **Found:** looping the CUPS integration tests reproduced it on run 8. cupsd made no system calls, accepted no connections and left finished filters unreaped. Samples of its stack all showed `httpGets` → `_httpTLSRead` → `gnutls_record_recv`, which returned `GNUTLS_E_INVALID_SESSION` on every call, while `errno`, read from its memory, was 4 (`EINTR`). Both hangs began as a CUPS-PDF job started its filters while a TLS test was mid-request. The certificate test alone ran 40 times without a hang.
+- **Cause:** `_httpTLSRead` and `_httpTLSWrite` map a GnuTLS error to `errno` only `if (result < 0 && !errno)`. A signal, here `SIGCHLD` from the filters, left `errno` at `EINTR`, so the error came back as "interrupted"; `httpGets` retried, and as GnuTLS still reported data waiting, it never polled again. CUPS 2.4.17 dropped `&& !errno` from both; Trixie's 2.4.10 still has it.
+- **Fixed:** `tools/virtual-printers/patch-libcups.sh` replaces the two `jne`s that skip the mapping with NOPs when the image is built. It finds them by the instructions around them, the errno check and the mapping with its GnuTLS and errno constants, and patches only if it finds exactly two; otherwise the build stops with a message. The README says how to redo or drop it.
+- **First version failed in CI:** it checked the library's SHA-256 and patched fixed offsets. CI's cached package layer was built on the base image of 2026-11-24, most likely before Debian published `deb12u10` on 2026-11-29, so it held `deb12u9`, and the checksum didn't match (owner: "Yes, match by code"). Matching by code patches any build of the same code.
+- **Checked:** the image builds; on `deb12u10` the result is byte for byte the first version's. On `deb12u9`, downloaded from snapshot.debian.org (owner: "Yes, download it"), its SHA-1 matching the archive's, the library's checksum differs and both checks are 0x40 bytes later; the script patches both. Run again on a patched library, the script says so and succeeds; with one check altered, it stops the build. The same loop that hung on run 8 ran 40 times on the patched image without a hang, cupsd idle after each; both target frameworks' CUPS tests together pass.
+
+**Next**
+- The HP's re-timing of image and text jobs on Windows, to see the cache's effect on a real driver.
+
+---
+
 ## 2026-11-29: Printable area and borderless printing, planned
 
 **Planned** (owner: "Pick the next item from the to-do list and let's put together a plan for it"): plan.md's tier 1, item 3, since items 1 and 2 were built in P4-10 and the P4-7 sign-off waits on the HP and the Mac. Recorded in [ADR 0061](decisions/0061-printable-area-and-borderless-printing.md), proposed. The owner agreed its four decisions:

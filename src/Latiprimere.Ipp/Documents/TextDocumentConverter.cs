@@ -47,13 +47,15 @@ internal static class TextDocumentConverter
 		{
 			using (PdfDocumentWriter writer = new PdfDocumentWriter(pdf))
 			{
-				(double across, double down) = PrinterMarginsLayout.ToPoints(printerMargins, landscape);
+				double pageWidth = landscape ? longSide : shortSide;
+				double pageHeight = landscape ? shortSide : longSide;
+				(double across, double down) = PrinterMarginsLayout.ToPoints(printerMargins, landscape, pageWidth, pageHeight);
 
 				TextPageWriter pages = new TextPageWriter
 				(
 					writer,
-					landscape ? longSide : shortSide,
-					landscape ? shortSide : longSide,
+					pageWidth,
+					pageHeight,
 					Math.Max(TextPageWriter.Margin, across),
 					Math.Max(TextPageWriter.Margin, down)
 				);

@@ -66,7 +66,7 @@ public static class PrintableAreaScenarios
 	{
 		Id = "cups.capabilities.printable-areas",
 		Area = ScenarioArea.Capabilities,
-		Title = "The CUPS Virtual-IPP queue in front of ippeveprinter lists a printable area for its sizes, and A4's agrees with what GetPrintableAreaAsync gives; which sizes can be borderless is recorded",
+		Title = "The CUPS Virtual-IPP queue in front of ippeveprinter lists a printable area for its sizes, and A4's agrees with what GetPrintableAreaAsync gives; which sizes can be borderless is recorded. The CUPS-PDF queue, whose PPD gives sizes in whole points, has an area for A4 too",
 		Needs = TargetNeeds.CupsServer,
 		RunAsync = PrintableAreaScenarios.CupsPrintableAreasAsync
 	};
@@ -95,8 +95,11 @@ public static class PrintableAreaScenarios
 		context.CheckEqual("A4 has the larger margin on each side of its two trays", expected, a4!.Margins);
 		context.Check("A4 can't be borderless", !a4.CanPrintBorderless);
 
+		// One size alone is answered from the margins the capabilities have just read, without asking again
+		int requestsBefore = fake.GetRequests(IppOperation.GetPrinterAttributes).Count;
 		PrintableArea? photo = await printer.GetPrintableAreaAsync(photoSize!, context.CancellationToken);
 		context.Check("4 x 6 inches can be borderless, asked for alone", photo?.CanPrintBorderless == true, photo is null ? "none" : PrintableAreaScenarios.Describe(photo));
+		context.CheckEqual("asking for it alone sends no request", requestsBefore, fake.GetRequests(IppOperation.GetPrinterAttributes).Count);
 		context.CheckEqual("its margins are those of its entry with margins", 3.3, photo?.Margins.TopMillimeters);
 
 		context.Check("Legal, given no margins, has no area", capabilities.PrintableAreas.All(area => area.Size.Name != "na_legal_8.5x14in"));
@@ -107,7 +110,7 @@ public static class PrintableAreaScenarios
 			.ToList();
 
 		context.Check("the margins were asked for", marginRequests.Count > 0);
-		context.Check("never with the capabilities, only with the other margin attributes", marginRequests.All(requested => requested.All(name => name.StartsWith("media-", StringComparison.Ordinal) && (name == "media-col-database" || name.EndsWith("-margin-supported", StringComparison.Ordinal)))), string.Join(" | ", marginRequests.Select(requested => string.Join(",", requested))));
+		context.Check("never with the capabilities, only with the other margin attributes and media-supported", marginRequests.All(requested => requested.All(name => name is "media-col-database" or "media-supported" || (name.StartsWith("media-", StringComparison.Ordinal) && name.EndsWith("-margin-supported", StringComparison.Ordinal)))), string.Join(" | ", marginRequests.Select(requested => string.Join(",", requested))));
 
 		await FakePrinters.SaveRequestsAsync(context, fake);
 	}
@@ -234,6 +237,16 @@ public static class PrintableAreaScenarios
 
 		PrintableArea? area = await printer.GetPrintableAreaAsync(a4!, context.CancellationToken);
 		context.CheckEqual("A4's area, asked for alone, is the capabilities'", capabilities.FindPrintableArea(a4!)?.Margins, area?.Margins);
+
+		// A PPD gives A4 as 595 by 842 points, which CUPS lists as 209.9 by 297.04 mm
+		IPrinter ppdQueue = await fixture.Catalog.GetPrinterAsync(TestPrinters.CupsPdf, context.CancellationToken);
+		PrinterCapabilities ppdCapabilities = await ppdQueue.GetCapabilitiesAsync(context.CancellationToken);
+		context.Note("CUPS-PDF printable areas: " + string.Join("; ", ppdCapabilities.PrintableAreas.Select(PrintableAreaScenarios.Describe)));
+
+		MediaSize? ppdA4 = ppdCapabilities.MediaSizes.FirstOrDefault(size => size.Name == PrintableAreaScenarios.A4.Name);
+		context.Require("the CUPS-PDF queue lists A4", ppdA4 is not null);
+		context.Check("the CUPS-PDF queue's A4 has a printable area", ppdCapabilities.FindPrintableArea(ppdA4!) is not null);
+		context.CheckEqual("and the same asked for alone", ppdCapabilities.FindPrintableArea(ppdA4!)?.Margins, (await ppdQueue.GetPrintableAreaAsync(ppdA4!, context.CancellationToken))?.Margins);
 	}
 
 	/// <summary>

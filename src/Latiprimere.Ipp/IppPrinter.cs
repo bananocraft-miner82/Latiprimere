@@ -336,14 +336,41 @@ internal sealed class IppPrinter : IPrinter
 		// Afterwards, not at the same time: some printers take one connection at a time (ADR 0032). The margins are
 		// asked for apart, as media-col-database can be too large for the request above (ADR 0061)
 		IReadOnlyList<VendorOption> vendorOptions = await this.ReadVendorOptionsAsync(cancellationToken).ConfigureAwait(false);
-		PrinterDescriptionAttributes margins = await this.ReadPaperMarginsAsync(fresh: true, cancellationToken).ConfigureAwait(false);
+		IReadOnlyList<PrintableArea> printableAreas = await this.ReadPrintableAreasAsync(capabilities.MediaSizes, cancellationToken).ConfigureAwait(false);
 
 		return capabilities with
 		{
 			DocumentFormats = this.ListDocumentFormats(),
 			VendorOptions   = vendorOptions,
-			PrintableAreas  = this.ToPrintableAreas(margins, capabilities.MediaSizes)
+			PrintableAreas  = printableAreas
 		};
+	}
+
+	/// <inheritdoc/>
+	/// <remarks>
+	/// Answered from the printer's margins and <c>media-supported</c>, read in one request and kept a few minutes,
+	/// rather than from all its capabilities. A size it doesn't list, such as a custom one, gives
+	/// <see langword="null"/>, as with <see cref="PrinterCapabilities.FindPrintableArea"/> (ADR 0061).
+	/// </remarks>
+	public async Task<PrintableArea?> GetPrintableAreaAsync(MediaSize size, CancellationToken cancellationToken = default)
+	{
+		ArgumentNullException.ThrowIfNull(size);
+
+		PrinterDescriptionAttributes attributes = await this.ReadPaperMarginsAsync(fresh: false, cancellationToken).ConfigureAwait(false);
+		List<MediaSize> listed;
+
+		try
+		{
+			listed = IppCapabilitiesMapper.ToMediaSizes(attributes);
+		}
+		catch (Exception exception) when (IppResponseErrors.IsUnreadableData(exception))
+		{
+			throw IppResponseErrors.CreateUnreadable(this.printerUri, exception);
+		}
+
+		MediaSize? match = listed.FirstOrDefault(paper => string.Equals(paper.Name, size.Name, StringComparison.Ordinal));
+
+		return match is null ? null : this.ToPrintableAreas(attributes, [match]).FirstOrDefault();
 	}
 
 	/// <inheritdoc/>
@@ -704,7 +731,32 @@ internal sealed class IppPrinter : IPrinter
 	}
 
 	/// <summary>
-	/// Makes the printable areas of some sizes from the printer's margin attributes.
+	/// Reads the printable areas of the printer's sizes for its capabilities. They are an extra, as vendor options
+	/// are: margins that couldn't be read leave none, which is logged.
+	/// </summary>
+	/// <param name="sizes">The sizes the printer lists.</param>
+	/// <param name="cancellationToken">A token to cancel the request.</param>
+	/// <returns>The areas; empty if they couldn't be read.</returns>
+	/// <exception cref="OperationCanceledException">The request was cancelled.</exception>
+	private async Task<IReadOnlyList<PrintableArea>> ReadPrintableAreasAsync(IReadOnlyList<MediaSize> sizes, CancellationToken cancellationToken)
+	{
+		try
+		{
+			PrinterDescriptionAttributes margins = await this.ReadPaperMarginsAsync(fresh: true, cancellationToken).ConfigureAwait(false);
+
+			return this.ToPrintableAreas(margins, sizes);
+		}
+		catch (Exception exception) when (exception is PrintException || IppResponseErrors.IsUnreadableData(exception))
+		{
+			IppLog.PaperMarginsUnavailable(this.context.Logger, this.printerUri, exception);
+
+			return Array.Empty<PrintableArea>();
+		}
+	}
+
+	/// <summary>
+	/// Makes the printable areas of some sizes from the printer's margin attributes, leaving out any whose margins
+	/// leave no room on the paper, which is logged.
 	/// </summary>
 	/// <param name="attributes">The attributes, from <see cref="ReadPaperMarginsAsync"/>.</param>
 	/// <param name="sizes">The sizes.</param>
@@ -712,24 +764,36 @@ internal sealed class IppPrinter : IPrinter
 	/// <exception cref="PrintException">The attributes couldn't be read.</exception>
 	private List<PrintableArea> ToPrintableAreas(PrinterDescriptionAttributes attributes, IReadOnlyList<MediaSize> sizes)
 	{
+		List<PrintableArea> areas;
+
 		try
 		{
-			return IppPrintableAreaMapper.ToPrintableAreas(attributes, sizes);
+			areas = IppPrintableAreaMapper.ToPrintableAreas(attributes, sizes);
 		}
 		catch (Exception exception) when (IppResponseErrors.IsUnreadableData(exception))
 		{
 			throw IppResponseErrors.CreateUnreadable(this.printerUri, exception);
 		}
+
+		// Margins wider than the paper would lay text out a character a page: the size is taken not to say
+		foreach (PrintableArea implausible in areas.Where(area => !PrinterMarginsLayout.LeavesRoom(area.Margins, area.Size)))
+		{
+			IppLog.ImplausibleMargins(this.context.Logger, this.printerUri, implausible.Size.Name);
+		}
+
+		return areas.Where(area => PrinterMarginsLayout.LeavesRoom(area.Margins, area.Size)).ToList();
 	}
 
 	/// <summary>
 	/// Reads the printer's margins for its paper sizes: <c>media-col-database</c> in a request of its own, allowed a
-	/// larger answer, and the general <c>media-*-margin-supported</c> alone if even that can't be read (ADR 0061).
+	/// larger answer, and the general <c>media-*-margin-supported</c> alone if even that can't be read or is refused
+	/// (ADR 0061). A printer that refuses both is taken to give no margins, for a few minutes, as for one that
+	/// answered.
 	/// </summary>
 	/// <param name="fresh">Whether to ask the printer even if the margins were read a few minutes ago.</param>
 	/// <param name="cancellationToken">A token to cancel the request.</param>
-	/// <returns>The attributes.</returns>
-	/// <exception cref="PrintException">The printer couldn't be asked.</exception>
+	/// <returns>The attributes; none when the printer refused.</returns>
+	/// <exception cref="PrintException">The printer couldn't be asked, or is no longer there.</exception>
 	private async Task<PrinterDescriptionAttributes> ReadPaperMarginsAsync(bool fresh, CancellationToken cancellationToken)
 	{
 		// Kept as the default paper is: a printer's database can run to hundreds of entries
@@ -751,14 +815,24 @@ internal sealed class IppPrinter : IPrinter
 				.GetAttributesAsync(this.context, this.printerUri, IppRequestedAttributes.PrintableAreaAttributes, cancellationToken, largeAnswer: true)
 				.ConfigureAwait(false);
 		}
-		catch (PrintException exception) when (IppPrinter.IsUnreadableAnswer(exception))
+		catch (PrintException exception) when (IppPrinter.IsUnreadableAnswer(exception) || IppPrinter.IsMarginsRefusal(exception))
 		{
-			// Too large even so, or not IPP as it should be: the printer's general margins are better than none
+			// Too large even so, not IPP as it should be, or refused: the general margins are better than none
 			IppLog.PaperMarginsDatabaseUnreadable(this.context.Logger, this.printerUri, exception);
 
-			attributes = await IppPrinterQueries
-				.GetAttributesAsync(this.context, this.printerUri, IppRequestedAttributes.MarginsSupportedAttributes, cancellationToken)
-				.ConfigureAwait(false);
+			try
+			{
+				attributes = await IppPrinterQueries
+					.GetAttributesAsync(this.context, this.printerUri, IppRequestedAttributes.MarginsSupportedAttributes, cancellationToken)
+					.ConfigureAwait(false);
+			}
+			catch (PrintException refusal) when (IppPrinter.IsUnreadableAnswer(refusal) || IppPrinter.IsMarginsRefusal(refusal))
+			{
+				// Asking again would only repeat it, so it is kept as an answer with no margins
+				IppLog.PaperMarginsRefused(this.context.Logger, this.printerUri, refusal);
+
+				attributes = new PrinterDescriptionAttributes();
+			}
 		}
 
 		attributes = attributes ?? throw new PrintException(ExceptionMessages.FormatPrinterNoLongerAvailable(this.printerUri));
@@ -781,6 +855,19 @@ internal sealed class IppPrinter : IPrinter
 	private static bool IsUnreadableAnswer(PrintException exception)
 	{
 		return exception.InnerException is SharpIpp.Exceptions.IppResponseException { InnerException: not null and not HttpRequestException };
+	}
+
+	/// <summary>
+	/// Decides whether a failed request for the printer's margins was refused with an IPP client error, as a
+	/// printer that doesn't take one of the attributes may answer. A refusal for authentication isn't one: the
+	/// printer would refuse the job too, and should say why.
+	/// </summary>
+	/// <param name="exception">The failure.</param>
+	/// <returns>Whether it was refused.</returns>
+	private static bool IsMarginsRefusal(PrintException exception)
+	{
+		return exception is not PrintAuthenticationException
+			&& exception.NativeErrorCode is >= (int)IppStatusCode.ClientErrorBadRequest and < (int)IppStatusCode.ServerErrorInternalError;
 	}
 
 	/// <summary>

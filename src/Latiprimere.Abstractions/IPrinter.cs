@@ -134,8 +134,9 @@ public interface IPrinter
 	/// <exception cref="PrintException">The print system or printer couldn't be asked.</exception>
 	/// <remarks>
 	/// <para>
-	/// CUPS queues and network printers answer from <see cref="PrinterCapabilities.PrintableAreas"/>, so a custom size
-	/// gives <see langword="null"/>. A Windows queue asks its driver for the one size, which its capabilities don't
+	/// CUPS queues and network printers answer as <see cref="PrinterCapabilities.PrintableAreas"/> does, so a custom
+	/// size gives <see langword="null"/>, but read only the margins and paper sizes, in one request, kept a few
+	/// minutes. A Windows queue asks its driver for the one size, which its capabilities don't
 	/// list, and answers for custom sizes inside the driver's range too. It answers for the driver even when
 	/// <c>WindowsOptions.PrintPdfOverIpp</c> sends PDF jobs to the queue's IPP printer, which
 	/// decides for itself whether those can be borderless.

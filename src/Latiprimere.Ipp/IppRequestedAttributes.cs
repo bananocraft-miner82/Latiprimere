@@ -177,7 +177,8 @@ internal static class IppRequestedAttributes
 	/// <summary>
 	/// The attributes read for <see cref="PrinterCapabilities.PrintableAreas"/>, as a borderless job is checked and
 	/// as a document laid out here is placed: in a request of their own, allowed a larger answer, as
-	/// <c>media-col-database</c> can run past SharpIppNext's limit on attributes (ADR 0061).
+	/// <c>media-col-database</c> can run past SharpIppNext's limit on attributes (ADR 0061). With
+	/// <c>media-supported</c>, so <see cref="IPrinter.GetPrintableAreaAsync"/> answers from this request alone.
 	/// </summary>
 	internal static readonly string[] PrintableAreaAttributes = new string[]
 	{
@@ -186,6 +187,7 @@ internal static class IppRequestedAttributes
 		"media-bottom-margin-supported",
 		"media-left-margin-supported",
 		"media-right-margin-supported",
+		"media-supported",
 	};
 
 	/// <summary>
@@ -198,6 +200,7 @@ internal static class IppRequestedAttributes
 		"media-bottom-margin-supported",
 		"media-left-margin-supported",
 		"media-right-margin-supported",
+		"media-supported",
 	};
 
 	/// <summary>
