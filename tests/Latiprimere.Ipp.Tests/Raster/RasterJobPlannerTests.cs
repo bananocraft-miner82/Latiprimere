@@ -311,6 +311,68 @@ public sealed class RasterJobPlannerTests
 		Assert.Equal(expected, dpi);
 	}
 
+	[Theory]
+	[InlineData(false, 600, 1200)]
+	[InlineData(true, 600, 600)]
+	public void GivenAPwgPrinterListingAResolutionFinerDownWhenPlannedThenItIsUsedUnlessASquareOneIsPreferred(bool alsoSquare, int expectedAcross, int expectedDown)
+	{
+		// Arrange — 600 by 1200 alone, or with 600 by 600 too, which is preferred as the finer way is within 600
+		// (provided by InlineData above)
+		List<IppAttribute> attributes =
+		[
+			new IppAttribute(Tag.Resolution, "pwg-raster-document-resolution-supported", new Resolution(600, 1200, ResolutionUnit.DotsPerInch)),
+			new IppAttribute(Tag.Keyword, "pwg-raster-document-type-supported", "sgray_8"),
+			new IppAttribute(Tag.Keyword, "media-default", "iso_a4_210x297mm"),
+		];
+
+		if (alsoSquare)
+		{
+			attributes.Insert(1, new IppAttribute(Tag.Resolution, string.Empty, new Resolution(600, 600, ResolutionUnit.DotsPerInch)));
+		}
+
+		// Act
+		RasterJobPlan plan = RasterJobPlanner.Plan(RasterFormat.PwgRaster, attributes, PrintOptions.Default, maxRenderDpi: null);
+
+		// Assert
+		Assert.Equal((expectedAcross, expectedDown), (plan.Settings.Dpi, plan.Settings.DpiDown));
+	}
+
+	[Fact]
+	public void GivenAPclmPrinterListingOnlyAResolutionThatDiffersEachWayWhenPlannedThenNotSupported()
+	{
+		// Arrange — PCLm draws its strips at one resolution for both ways
+		List<IppAttribute> attributes =
+		[
+			new IppAttribute(Tag.Resolution, "pclm-source-resolution-supported", new Resolution(600, 1200, ResolutionUnit.DotsPerInch)),
+			new IppAttribute(Tag.Keyword, "media-default", "iso_a4_210x297mm"),
+		];
+
+		// Act
+		Action plan = () => RasterJobPlanner.Plan(RasterFormat.Pclm, attributes, PrintOptions.Default, maxRenderDpi: null);
+
+		// Assert
+		Assert.Throws<NotSupportedException>(plan);
+	}
+
+	[Fact]
+	public void GivenAResolutionFinerDownThanTheLimitWhenPlannedThenTheLowestIsUsed()
+	{
+		// Arrange — 600 by 1200 is above a limit of 600 down the page, so the lowest listed is used, as for square ones
+		List<IppAttribute> attributes =
+		[
+			new IppAttribute(Tag.Resolution, "pwg-raster-document-resolution-supported", new Resolution(600, 1200, ResolutionUnit.DotsPerInch)),
+			new IppAttribute(Tag.Resolution, string.Empty, new Resolution(1200, 2400, ResolutionUnit.DotsPerInch)),
+			new IppAttribute(Tag.Keyword, "pwg-raster-document-type-supported", "sgray_8"),
+			new IppAttribute(Tag.Keyword, "media-default", "iso_a4_210x297mm"),
+		];
+
+		// Act
+		RasterJobPlan plan = RasterJobPlanner.Plan(RasterFormat.PwgRaster, attributes, PrintOptions.Default, maxRenderDpi: 600);
+
+		// Assert
+		Assert.Equal((600, 1200), (plan.Settings.Dpi, plan.Settings.DpiDown));
+	}
+
 	[Fact]
 	public void GivenResolutionsInDotsPerCentimetreWhenPlannedThenConvertsThem()
 	{
@@ -421,11 +483,12 @@ public sealed class RasterJobPlannerTests
 	}
 
 	[Theory]
-	[InlineData("custom_huge_999999x999999mm", null)]
-	[InlineData("iso_a4_210x297mm", 1e300)]
+	[InlineData("custom_huge_99999x99999mm", null)]
+	[InlineData("iso_a4_210x297mm", 50_000.0)]
 	public void GivenAPageTooLargeToRenderWhenPlannedThenNotSupported(string mediaDefault, double? chosenMillimetres)
 	{
-		// Arrange — the printer's default paper, or the application's own (provided by InlineData above)
+		// Arrange — the printer's default paper, or the application's own, each a size a paper can have but far too
+		// large to render at 300 dpi (provided by InlineData above)
 		List<IppAttribute> attributes = RasterJobPlannerTests.PwgAttributes("sgray_8");
 		attributes.RemoveAll(attribute => attribute.Name == "media-default");
 		attributes.Add(new IppAttribute(Tag.Keyword, "media-default", mediaDefault));

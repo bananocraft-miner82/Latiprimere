@@ -197,7 +197,7 @@ Gets settings for one print system only, which the other options don't cover, su
 
 Each key starts with the print system that reads it, and each print system ignores the others' keys:
 
-- `ipp:`, read by CUPS and by network printers: an IPP attribute, such as `ipp:print-quality` = `5`. Values separated by commas are several values. Integers, `true` and `false`, keywords and names are recognised; collections such as `media-col` are not.
+- `ipp:`, read by CUPS and by network printers: an IPP attribute, such as `ipp:print-quality` = `5`. Values separated by commas are several values. Integers, `true` and `false`, keywords and names are recognised; collections such as `media-col` are not. Digits with a leading zero, such as `0012`, are a name, not an integer. A prefix gives a value's type where it would be read as another: `integer:`, `enum:`, `boolean:`, `keyword:`, `name:`, `text:` or `octetString:`, as in `ipp:job-password` = `octetString:1234`.
 - `cups:`, read by CUPS only, and sent the same way: a CUPS option, such as `cups:fit-to-page` = `true`.
 - `windows:devmode`, read by the Windows spooler: a DEVMODE saved from the same printer's driver, encoded in base64, used for PDF jobs instead of the driver's defaults.
 - `windows:print-ticket`, read by the Windows spooler: a Print Ticket in XML, which the printer's driver merges onto the driver's defaults, or onto `windows:devmode`, for PDF jobs. It reaches the driver's own features as well as the Print Schema's. Other `windows:` keys are refused with [NotSupportedException](https://learn.microsoft.com/dotnet/api/system.notsupportedexception).

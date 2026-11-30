@@ -44,9 +44,12 @@ public sealed class PwgMediaNamesTests
 	[InlineData("roll_max_36x1188in")]
 	[InlineData("custom_x_99999999999999999999999999999999x1mm")]
 	[InlineData("custom_x_1x1.99999999999999999999999999999mm")]
+	[InlineData("custom_zero_0x297mm")]
+	[InlineData("custom_long_100x200000mm")]
 	public void GivenNameThatIsNotASizeWhenReadThenReturnsNull(string name)
 	{
-		// Arrange — keywords without dimensions, an unknown unit, and custom/roll limits (provided by InlineData)
+		// Arrange — keywords without dimensions, an unknown unit, custom/roll limits, and dimensions no paper has
+		// (provided by InlineData)
 
 		// Act
 		MediaSize? size = PwgMediaNames.ToMediaSize(name);

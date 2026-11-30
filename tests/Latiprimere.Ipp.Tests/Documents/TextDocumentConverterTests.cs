@@ -97,6 +97,47 @@ public sealed class TextDocumentConverterTests
 		Assert.Equal(795.8898 - 36, Math.Round(page[3].Y, 4), 4);
 	}
 
+	[Fact]
+	public void GivenAVerticalTabWhenLaidOutThenItEndsTheLine()
+	{
+		// Arrange
+		string text = "a\vb";
+
+		// Act
+		IReadOnlyList<(double X, double Y, string Text)> page = Assert.Single(TextDocumentConverterTests.Lay(text, TextDocumentConverterTests.A4));
+
+		// Assert
+		Assert.Equal(["a", "b"], page.Select(line => line.Text));
+	}
+
+	[Fact]
+	public void GivenADosEndOfFileMarkAtTheEndWhenLaidOutThenItIsLeftOut()
+	{
+		// Arrange — a DOS-era file: lines ending CR LF, then Ctrl-Z
+		string text = "Invoice 42\r\nTotal 10.00\r\n\u001A";
+
+		// Act
+		IReadOnlyList<(double X, double Y, string Text)> page = Assert.Single(TextDocumentConverterTests.Lay(text, TextDocumentConverterTests.A4));
+
+		// Assert
+		Assert.Equal(["Invoice 42", "Total 10.00"], page.Select(line => line.Text));
+	}
+
+	[Theory]
+	[InlineData("a\u001Ab")]
+	[InlineData("a\0b")]
+	public void GivenAnotherControlCharacterWhenLaidOutThenThrowsNotSupported(string text)
+	{
+		// Arrange — Ctrl-Z before the end, and NUL (provided by InlineData above): still refused, as they may be
+		// binary data sent as text
+
+		// Act
+		Action lay = () => TextDocumentConverter.ToPdf(PrintContent.FromText(text), TextDocumentConverterTests.A4, PrintOptions.Default);
+
+		// Assert
+		Assert.Throws<TextCharacterNotSupportedException>(lay);
+	}
+
 	[Theory]
 	[InlineData("a\fb", new[] { "a", "b" })]
 	[InlineData("a\f", new[] { "a" })]
@@ -213,6 +254,31 @@ public sealed class TextDocumentConverterTests
 
 		// Assert
 		Assert.Throws<ArgumentException>(lay);
+	}
+
+	[Theory]
+	[InlineData(2, false)]
+	[InlineData(3, true)]
+	public void GivenPageRangesWhenLaidOutThenRangesPastTheLastPageAreRefused(int first, bool isRefused)
+	{
+		// Arrange — two pages of text, split by a form feed, and ranges starting on or past the last (provided by
+		// InlineData above)
+		PrintContent content = PrintContent.FromText("Page onePage two");
+		PrintOptions options = new PrintOptions { PageRanges = [new PageRange(first, 9)] };
+
+		// Act
+		Func<MemoryStream> lay = () => TextDocumentConverter.ToPdf(content, TextDocumentConverterTests.A4, options).Pdf;
+
+		// Assert
+		if (isRefused)
+		{
+			Assert.Throws<ArgumentException>(lay);
+		}
+		else
+		{
+			using MemoryStream pdf = lay();
+			Assert.True(pdf.Length > 0);
+		}
 	}
 
 	/// <summary>

@@ -12,6 +12,10 @@
 	<resheader name="writer">
 		<value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
 	</resheader>
+	<data name="PrintSystemFailed" xml:space="preserve">
+		<value>The {0} print system failed: {1}</value>
+		<comment>{0} is the print system's name; {1} its failure's message. Wraps a failure that wasn't a PrintException.</comment>
+	</data>
 	<data name="AllPrintSystemsFailed" xml:space="preserve">
 		<value>Every print system failed. The inner exception lists each failure.</value>
 		<comment>Thrown when several print systems are registered and all of them fail.</comment>

@@ -63,6 +63,60 @@ public sealed class RasterDocumentEncoderTests
 	}
 
 	[Fact]
+	public void GivenAResolutionFinerDownThanAcrossWhenEncodedAsPwgThenHeaderAndPixelsFollowIt()
+	{
+		// Arrange — 36 dots per inch across and 72 lines down, as a 600 by 1200 printer is in miniature
+		QuadrantDocument document = new QuadrantDocument(RasterDocumentEncoderTests.PortraitA4);
+		RasterSettings settings = RasterDocumentEncoderTests.Settings(RasterFormat.PwgRaster, RasterColorSpace.Gray8, dpi: 36) with { DpiDown = 72 };
+
+		// Act
+		RasterPage page = Assert.Single(RasterDocumentEncoderTests.EncodeAndRead(document, settings).Pages);
+
+		// Assert — half as many pixels across as down for the same inches, and the page fills the paper each way
+		Assert.Equal((36, 72), (page.DpiX, page.DpiY));
+		Assert.Equal((297, 841), (page.Width, page.Height));
+		Assert.Equal((595, 841), page.PageSizePoints);
+		Assert.All(document.Bands, band => Assert.Equal(RasterRotation.None, band.Rotation));
+		Assert.Equal(QuadrantDocument.Black, page.GetGrey(10, 20));
+		Assert.Equal(QuadrantDocument.Red, page.GetGrey(287, 20));
+		Assert.Equal(QuadrantDocument.Green, page.GetGrey(10, 820));
+		Assert.Equal(QuadrantDocument.White, page.GetGrey(287, 820));
+	}
+
+	[Fact]
+	public void GivenAResolutionMakingPortraitPaperWiderInPixelsWhenEncodedThenAPortraitPageIsNotTurned()
+	{
+		// Arrange — 190 by 200 mm paper at 72 across and 36 down is 538 by 283 pixels: wider in pixels, yet portrait
+		QuadrantDocument document = new QuadrantDocument(RasterDocumentEncoderTests.PortraitA4);
+		MediaSize paper = new MediaSize { Name = "custom_190x200mm_190x200mm", DisplayName = "190 × 200 mm", WidthMillimeters = 190, HeightMillimeters = 200 };
+		RasterSettings settings = RasterDocumentEncoderTests.Settings(RasterFormat.PwgRaster, RasterColorSpace.Gray8, dpi: 72) with { DpiDown = 36, Media = paper };
+
+		// Act
+		RasterPage page = Assert.Single(RasterDocumentEncoderTests.EncodeAndRead(document, settings).Pages);
+
+		// Assert — judged by inches, not pixels
+		Assert.Equal((538, 283), (page.Width, page.Height));
+		Assert.All(document.Bands, band => Assert.Equal(RasterRotation.None, band.Rotation));
+	}
+
+	[Theory]
+	[InlineData("apple")]
+	[InlineData("pclm")]
+	public void GivenAResolutionThatDiffersEachWayWhenEncodedInAFormatWithOneThenThrowsArgumentException(string format)
+	{
+		// Arrange — Apple raster and PCLm give one resolution for both directions (provided by InlineData above)
+		QuadrantDocument document = new QuadrantDocument(RasterDocumentEncoderTests.PortraitA4);
+		RasterFormat rasterFormat = format == "apple" ? RasterFormat.AppleRaster : RasterFormat.Pclm;
+		RasterSettings settings = RasterDocumentEncoderTests.Settings(rasterFormat, RasterColorSpace.Gray8, dpi: 36) with { DpiDown = 72 };
+
+		// Act
+		Action encode = () => RasterDocumentEncoderTests.Encode(document, settings);
+
+		// Assert
+		Assert.Throws<ArgumentException>(encode);
+	}
+
+	[Fact]
 	public void GivenLandscapePageOnPortraitPaperWhenEncodedThenItIsTurnedAQuarterAnticlockwise()
 	{
 		// Arrange — landscape is printed with the page's top to the left

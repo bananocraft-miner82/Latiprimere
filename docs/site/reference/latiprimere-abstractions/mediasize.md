@@ -40,6 +40,10 @@ public required double HeightMillimeters { get; init; }
 
 Gets the height in millimetres, with the paper in portrait.
 
+**Exceptions**
+
+- [ArgumentOutOfRangeException](https://learn.microsoft.com/dotnet/api/system.argumentoutofrangeexception): The height set is zero, negative, not a number, or longer than 100 metres.
+
 ### Name
 
 ```csharp
@@ -55,6 +59,10 @@ public required double WidthMillimeters { get; init; }
 ```
 
 Gets the width in millimetres, with the paper in portrait.
+
+**Exceptions**
+
+- [ArgumentOutOfRangeException](https://learn.microsoft.com/dotnet/api/system.argumentoutofrangeexception): The width set is zero, negative, not a number, or longer than 100 metres.
 
 ## Methods
 

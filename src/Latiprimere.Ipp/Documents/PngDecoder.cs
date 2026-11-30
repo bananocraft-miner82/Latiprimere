@@ -41,7 +41,15 @@ internal static class PngDecoder
 	{
 		PngHeader png = PngReader.Read(data);
 		PdfColorSpace colorSpace = png.IsGrey ? PdfColorSpace.Gray : PdfColorSpace.Rgb;
-		PdfImage image = PngDecoder.CanPassThrough(png)
+		bool passesThrough = PngDecoder.CanPassThrough(png);
+
+		// Image data that goes into the PDF as it is would otherwise be damaged at the printer, not here
+		if (passesThrough)
+		{
+			PngDecoder.EnsureDataCompleteOrThrow(png);
+		}
+
+		PdfImage image = passesThrough
 			? new PdfImage
 			{
 				Width            = png.Width,
@@ -95,7 +103,11 @@ internal static class PngDecoder
 				return;
 			}
 
-			// Each pass covers every few pixels of the whole image, so it is put together before any row is written
+			// Each pass covers every few pixels of the whole image, so it is put together before any row is written.
+			// The header alone can ask for nearly a gigabyte, so the data is first checked to hold every row: a damaged
+			// or hostile file of a few bytes then costs a few bytes, not the whole image
+			PngDecoder.EnsureDataComplete(png);
+
 			int width = png.Width * outputChannels;
 			byte[] image = new byte[(long)width * png.Height];
 
@@ -130,6 +142,83 @@ internal static class PngDecoder
 		{
 			throw new PrintException(ExceptionMessages.ImagePngDataDamaged, exception);
 		}
+	}
+
+	/// <summary>
+	/// Checks a PNG's image data decompresses to at least every row, of each of its seven passes if interlaced,
+	/// reporting otherwise as damage.
+	/// </summary>
+	/// <param name="png">The PNG.</param>
+	/// <exception cref="PrintException">The data ends early or can't be decompressed.</exception>
+	internal static void EnsureDataCompleteOrThrow(PngHeader png)
+	{
+		try
+		{
+			PngDecoder.EnsureDataComplete(png);
+		}
+		catch (Exception exception) when (exception is InvalidDataException or EndOfStreamException)
+		{
+			throw new PrintException(ExceptionMessages.ImagePngDataDamaged, exception);
+		}
+	}
+
+	/// <summary>
+	/// Checks a PNG's image data decompresses to at least every row, of each of its seven passes if interlaced,
+	/// reading it once through a small buffer.
+	/// </summary>
+	/// <param name="png">The PNG.</param>
+	/// <exception cref="EndOfStreamException">The data ends early.</exception>
+	/// <exception cref="InvalidDataException">The data can't be decompressed.</exception>
+	internal static void EnsureDataComplete(PngHeader png)
+	{
+		ArgumentNullException.ThrowIfNull(png);
+
+		long needed = png.Interlaced
+			? PngDecoder.GetInterlacedDataLength(png)
+			: png.Height * (1 + ((((long)png.Width * png.Channels * png.BitDepth) + 7) / 8));
+		byte[] buffer = new byte[64 * 1024];
+		long read = 0;
+
+		using ZLibStream inflater = new ZLibStream(new PngImageDataStream(png), CompressionMode.Decompress);
+
+		while (read < needed)
+		{
+			int count = inflater.Read(buffer, 0, (int)Math.Min(buffer.Length, needed - read));
+
+			if (count == 0)
+			{
+				throw new EndOfStreamException();
+			}
+
+			read += count;
+		}
+	}
+
+	/// <summary>
+	/// Works out the bytes an interlaced PNG's image data holds once decompressed: each pass's rows, each with its
+	/// filter type byte (PNG specification, 8.2).
+	/// </summary>
+	/// <param name="png">The PNG.</param>
+	/// <returns>The bytes.</returns>
+	internal static long GetInterlacedDataLength(PngHeader png)
+	{
+		ArgumentNullException.ThrowIfNull(png);
+
+		long bitsPerPixel = png.Channels * png.BitDepth;
+		long total = 0;
+
+		foreach ((int startX, int startY, int stepX, int stepY) in PngDecoder.Passes)
+		{
+			long passWidth = png.Width > startX ? (png.Width - startX + stepX - 1) / stepX : 0;
+			long passHeight = png.Height > startY ? (png.Height - startY + stepY - 1) / stepY : 0;
+
+			if (passWidth > 0 && passHeight > 0)
+			{
+				total += passHeight * (1 + (((passWidth * bitsPerPixel) + 7) / 8));
+			}
+		}
+
+		return total;
 	}
 
 	/// <summary>

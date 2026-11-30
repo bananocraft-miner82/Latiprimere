@@ -21,6 +21,7 @@ Each key starts with the print system that reads it, and each print system ignor
 | `windows:devmode`                    | Windows                         | A DEVMODE saved from the driver, in base64           |
 
 - **Several values** go in one string, separated by commas, for an option that takes several at once, such as IPP's `finishings`.
+- **Value types** for `ipp:` and `cups:` keys are read from the value: digits are an integer, `true` and `false` a boolean, `600dpi` a resolution for a `-resolution` attribute, a lower-case word a keyword, anything else a name. Digits with a leading zero, such as `0012`, stay a name. Where that reads a value as the wrong type, a prefix gives it: `integer:`, `enum:`, `boolean:`, `keyword:`, `name:`, `text:` or `octetString:`, as in `ipp:job-password` = `octetString:1234`.
 - **Typed options win.** A key that sets something a typed option sets for the same job, such as `ipp:copies` with `Copies`, is refused with `ArgumentException`. On Windows, copies and orientation are always set, so their keys are always refused.
 - **Raw jobs** don't use the `windows:` keys, since the data goes to the printer unchanged.
 - **They aren't portable:** a key only means something to the print system it starts with, and its values often only to the printer that listed them. Read them from the printer, as below, rather than writing them into your code for every printer.

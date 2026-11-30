@@ -1,16 +1,19 @@
+using Latiprimere.Ipp.Documents;
 using SharpIpp.Models.Requests;
 using SharpIpp.Models.Responses;
 
 namespace Latiprimere.Ipp;
 
 /// <summary>
-/// The caller's document, sent as it is. Only a stream that can seek is sent again, rewound to where it started.
+/// The caller's document, sent as it is. Only a stream that can seek is sent again, rewound to where it started; or
+/// text re-encoded as it is sent, read again from its start, over a source that can seek.
 /// </summary>
 internal sealed class StreamJobDocument : IppJobDocument
 {
-	private readonly Stream content; // The document
-	private readonly long? start;    // Where it started, or null if it can't seek
-	private bool isSent;             // Whether an attempt has read from it
+	private readonly Stream content;       // The document
+	private readonly long? start;          // Where it started, or null if it can't seek
+	private readonly Utf8TextStream? text; // The document as re-encoded text that can be read again, or null
+	private bool isSent;                   // Whether an attempt has read from it
 
 	/// <summary>
 	/// Initialises a new instance of the <see cref="StreamJobDocument"/> class.
@@ -22,6 +25,7 @@ internal sealed class StreamJobDocument : IppJobDocument
 
 		this.content = content;
 		this.start = content.CanSeek ? content.Position : null;
+		this.text = content is Utf8TextStream { CanRestart: true } restartable ? restartable : null;
 	}
 
 	/// <inheritdoc/>
@@ -29,7 +33,7 @@ internal sealed class StreamJobDocument : IppJobDocument
 	{
 		get
 		{
-			return this.start is not null;
+			return this.start is not null || this.text is not null;
 		}
 	}
 
@@ -46,7 +50,11 @@ internal sealed class StreamJobDocument : IppJobDocument
 		ArgumentNullException.ThrowIfNull(request);
 
 		// An earlier attempt read some or all of it
-		if (this.isSent && this.start is not null)
+		if (this.isSent && this.text is not null)
+		{
+			this.text.Restart();
+		}
+		else if (this.isSent && this.start is not null)
 		{
 			this.content.Position = this.start.Value;
 		}

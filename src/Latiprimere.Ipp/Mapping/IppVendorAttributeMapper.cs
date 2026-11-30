@@ -64,6 +64,22 @@ internal static partial class IppVendorAttributeMapper
 		"scaling",
 	};
 
+	/// <summary>
+	/// The prefixes that give a value's type, as in <c>text:0012</c>, for a value that would otherwise be read as
+	/// another: <c>integer</c>, <c>enum</c>, <c>boolean</c>, <c>keyword</c>, <c>name</c>, <c>text</c> and
+	/// <c>octetString</c>, IPP's names for them (RFC 8011, 5.1).
+	/// </summary>
+	private static readonly Dictionary<string, Tag> TypePrefixes = new Dictionary<string, Tag>(StringComparer.Ordinal)
+	{
+		["integer"]     = Tag.Integer,
+		["enum"]        = Tag.Enum,
+		["boolean"]     = Tag.Boolean,
+		["keyword"]     = Tag.Keyword,
+		["name"]        = Tag.NameWithoutLanguage,
+		["text"]        = Tag.TextWithoutLanguage,
+		["octetString"] = Tag.OctetStringWithAnUnspecifiedFormat,
+	};
+
 	/// <summary>The end of the names of IPP's resolution attributes, such as <c>printer-resolution</c> and
 	/// <c>pclm-source-resolution</c>, whose values are resolutions.</summary>
 	private const string ResolutionSuffix = "-resolution";
@@ -162,18 +178,29 @@ internal static partial class IppVendorAttributeMapper
 			throw new ArgumentException(message);
 		}
 
-		return parts.Select(part => IppVendorAttributeMapper.ToValue(name, part)).ToList();
+		return parts.Select(part => IppVendorAttributeMapper.ToValue(key, name, part)).ToList();
 	}
 
 	/// <summary>
-	/// Encodes one value.
+	/// Encodes one value: as the type its prefix names, such as <c>text:0012</c>, or otherwise as the value reads.
 	/// </summary>
+	/// <param name="key">The option's key, for messages.</param>
 	/// <param name="name">The attribute name.</param>
 	/// <param name="value">The value.</param>
 	/// <returns>The attribute.</returns>
-	private static IppAttribute ToValue(string name, string value)
+	/// <exception cref="ArgumentException">The value has a type prefix, and isn't a value of that type.</exception>
+	private static IppAttribute ToValue(string key, string name, string value)
 	{
-		if (int.TryParse(value, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out int number))
+		int colon = value.IndexOf(':', StringComparison.Ordinal);
+
+		if (colon > 0 && IppVendorAttributeMapper.TypePrefixes.TryGetValue(value[..colon], out Tag typed))
+		{
+			return IppVendorAttributeMapper.ToTypedValue(key, name, typed, value[(colon + 1)..]);
+		}
+
+		// Digits with a leading zero, as a PIN or account number, are text: an integer would lose the zeros
+		if (!IppVendorAttributeMapper.HasLeadingZero(value)
+			&& int.TryParse(value, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out int number))
 		{
 			Tag tag = IppVendorAttributeMapper.EnumAttributes.Contains(name) ? Tag.Enum : Tag.Integer;
 
@@ -203,6 +230,55 @@ internal static partial class IppVendorAttributeMapper
 		return IppVendorAttributeMapper.KeywordPattern().IsMatch(value)
 			? new IppAttribute(Tag.Keyword, name, value)
 			: new IppAttribute(Tag.NameWithoutLanguage, name, value);
+	}
+
+	/// <summary>
+	/// Encodes a value as the type its prefix named.
+	/// </summary>
+	/// <param name="key">The option's key, for messages.</param>
+	/// <param name="name">The attribute name.</param>
+	/// <param name="tag">The type.</param>
+	/// <param name="value">The value, without its prefix.</param>
+	/// <returns>The attribute.</returns>
+	/// <exception cref="ArgumentException">The value isn't one of that type.</exception>
+	private static IppAttribute ToTypedValue(string key, string name, Tag tag, string value)
+	{
+		IppAttribute? attribute = tag switch
+		{
+			Tag.Integer or Tag.Enum when int.TryParse(value, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out int number)
+				=> new IppAttribute(tag, name, number),
+			Tag.Boolean when value is "true" or "false"
+				=> new IppAttribute(tag, name, value == "true"),
+			Tag.Keyword when IppVendorAttributeMapper.KeywordPattern().IsMatch(value)
+				=> new IppAttribute(tag, name, value),
+			// As bytes: SharpIppNext writes a string value as ASCII, which would turn other characters into question marks
+			Tag.OctetStringWithAnUnspecifiedFormat
+				=> new IppAttribute(tag, name, System.Text.Encoding.UTF8.GetBytes(value)),
+			Tag.NameWithoutLanguage or Tag.TextWithoutLanguage
+				=> new IppAttribute(tag, name, value),
+			_ => null,
+		};
+
+		if (attribute is null)
+		{
+			string prefix = IppVendorAttributeMapper.TypePrefixes.First(entry => entry.Value == tag).Key;
+
+			throw new ArgumentException(ExceptionMessages.FormatVendorOptionValueNotOfType(key, value, prefix));
+		}
+
+		return attribute.Value;
+	}
+
+	/// <summary>
+	/// Checks whether a value is digits with a leading zero, after any sign, such as <c>0012</c>: text, not a number.
+	/// </summary>
+	/// <param name="value">The value.</param>
+	/// <returns>Whether it is.</returns>
+	private static bool HasLeadingZero(string value)
+	{
+		string digits = value.TrimStart('+', '-');
+
+		return digits.Length > 1 && digits[0] == '0';
 	}
 
 	/// <summary>
@@ -247,6 +323,8 @@ internal static partial class IppVendorAttributeMapper
 		JobTemplateAttributes? job = request.JobTemplateAttributes;
 
 		IppVendorAttributeMapper.AddIf(names, request.OperationAttributes?.JobName is not null, "job-name");
+		// Gzip for a raster job: a second compression would contradict it, or misdescribe the body
+		IppVendorAttributeMapper.AddIf(names, request.OperationAttributes?.Compression is not null, "compression");
 		IppVendorAttributeMapper.AddIf(names, job?.Copies is not null, "copies");
 		IppVendorAttributeMapper.AddIf(names, job?.Sides is not null, "sides");
 		IppVendorAttributeMapper.AddIf(names, job?.OrientationRequested is not null, "orientation-requested");

@@ -26,9 +26,17 @@ internal static class IppPrintableAreaMapper
 	/// Reads the printable areas of the listed sizes.
 	/// </summary>
 	/// <param name="attributes">The printer's attributes.</param>
-	/// <param name="sizes">The sizes the printer lists in <c>media-supported</c>.</param>
-	/// <returns>One area for each listed size the printer gives margins for.</returns>
-	internal static List<PrintableArea> ToPrintableAreas(PrinterDescriptionAttributes attributes, IReadOnlyList<Latiprimere.MediaSize> sizes)
+	/// <param name="sizes">The sizes to give areas for, which the printer lists in <c>media-supported</c>.</param>
+	/// <param name="listedSizes">Every size the printer lists, which the entries are shared out among, or
+	/// <see langword="null"/> when <paramref name="sizes"/> are all of them. Asked about one size, an entry nearer
+	/// another listed size isn't that size's, as it isn't when asked about every size.</param>
+	/// <returns>One area for each of the sizes the printer gives margins for.</returns>
+	internal static List<PrintableArea> ToPrintableAreas
+	(
+		PrinterDescriptionAttributes          attributes,
+		IReadOnlyList<Latiprimere.MediaSize>  sizes,
+		IReadOnlyList<Latiprimere.MediaSize>? listedSizes = null
+	)
 	{
 		ArgumentNullException.ThrowIfNull(attributes);
 		ArgumentNullException.ThrowIfNull(sizes);
@@ -36,7 +44,7 @@ internal static class IppPrintableAreaMapper
 		MediaCol[]? database = IppValueReader.ReadReference(attributes.MediaColDatabase);
 
 		return database is { Length: > 0 }
-			? IppPrintableAreaMapper.FromDatabase(database, sizes)
+			? IppPrintableAreaMapper.FromDatabase(database, sizes, listedSizes ?? sizes)
 			: IppPrintableAreaMapper.FromMarginsSupported(attributes, sizes);
 	}
 
@@ -44,7 +52,8 @@ internal static class IppPrintableAreaMapper
 	/// Reads each listed size's entries in <c>media-col-database</c>.
 	/// </summary>
 	/// <param name="database">The entries.</param>
-	/// <param name="sizes">The listed sizes.</param>
+	/// <param name="sizes">The sizes to give areas for.</param>
+	/// <param name="listedSizes">Every listed size, which the entries are shared out among.</param>
 	/// <returns>The areas.</returns>
 	/// <remarks>
 	/// A size may have several entries, one for each tray or kind of paper. Its margins are the largest on each side
@@ -52,20 +61,20 @@ internal static class IppPrintableAreaMapper
 	/// any of them is borderless. An entry goes only to the listed sizes nearest it, so of two listed sizes close
 	/// together each keeps its own entries.
 	/// </remarks>
-	private static List<PrintableArea> FromDatabase(MediaCol[] database, IReadOnlyList<Latiprimere.MediaSize> sizes)
+	private static List<PrintableArea> FromDatabase(MediaCol[] database, IReadOnlyList<Latiprimere.MediaSize> sizes, IReadOnlyList<Latiprimere.MediaSize> listedSizes)
 	{
 		List<(int Width, int Height, Margins Margins)> entries = database
 			.Select(IppPrintableAreaMapper.ReadEntry)
 			.OfType<(int Width, int Height, Margins Margins)>()
 			.ToList();
 
-		List<(int Width, int Height)> listed = sizes
-			.Select(size => (IppPrintableAreaMapper.ToHundredths(size.WidthMillimeters), IppPrintableAreaMapper.ToHundredths(size.HeightMillimeters)))
-			.ToList();
+		List<(int Width, int Height)> listed = sizes.Select(IppPrintableAreaMapper.ToHundredths).ToList();
+		List<(int Width, int Height)> everyListed = listedSizes.Select(IppPrintableAreaMapper.ToHundredths).Concat(listed).ToList();
 
-		// How far each entry is from the nearest listed size it matches; null for one that matches none
+		// How far each entry is from the nearest listed size it matches, among every one the printer lists; null for
+		// one that matches none
 		List<int?> nearest = entries
-			.Select(entry => listed.Select(size => IppPrintableAreaMapper.Distance(entry.Width, entry.Height, size)).Min())
+			.Select(entry => everyListed.Select(size => IppPrintableAreaMapper.Distance(entry.Width, entry.Height, size)).Min())
 			.ToList();
 
 		List<PrintableArea> areas = new List<PrintableArea>();
@@ -198,6 +207,16 @@ internal static class IppPrintableAreaMapper
 			Margins            = largest.ToPageMargins(),
 			CanPrintBorderless = margins.Any(entry => entry.IsBorderless)
 		};
+	}
+
+	/// <summary>
+	/// Converts a size to hundredths of a millimetre, as IPP gives sizes.
+	/// </summary>
+	/// <param name="size">The size.</param>
+	/// <returns>Its width and height in hundredths, rounded.</returns>
+	private static (int Width, int Height) ToHundredths(Latiprimere.MediaSize size)
+	{
+		return (IppPrintableAreaMapper.ToHundredths(size.WidthMillimeters), IppPrintableAreaMapper.ToHundredths(size.HeightMillimeters));
 	}
 
 	/// <summary>

@@ -8,7 +8,9 @@ namespace Latiprimere.Ipp.Documents;
 /// </summary>
 /// <remarks>
 /// A byte order mark at the start of the text overrides the encoding given, and is left out. The text is read from
-/// its stream's position; that stream isn't disposed with this.
+/// its stream's position; that stream isn't disposed with this. This stream can't seek, so it is sent as it is read,
+/// but over a source that can, <see cref="Restart"/> reads the text again from its start, as for a job resent to a
+/// busy printer.
 /// </remarks>
 internal sealed class Utf8TextStream : Stream
 {
@@ -16,7 +18,10 @@ internal sealed class Utf8TextStream : Stream
 
 	private static readonly UTF8Encoding Utf8 = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false);
 
-	private readonly StreamReader reader;  // Decodes the text
+	private readonly Stream source;           // The text, not owned
+	private readonly Encoding sourceEncoding; // Its encoding, unless a byte order mark says otherwise
+	private readonly long? sourceStart;       // Where the text starts in source, or null if source can't seek
+	private StreamReader reader;              // Decodes the text; a new one on each restart
 	private readonly Encoder encoder = Utf8TextStream.Utf8.GetEncoder(); // Keeps a surrogate split across reads
 	private readonly char[] characters = new char[Utf8TextStream.CharacterBufferSize]; // The characters last read
 	private readonly byte[] encoded = new byte[Utf8TextStream.Utf8.GetMaxByteCount(Utf8TextStream.CharacterBufferSize)]; // Their UTF-8
@@ -34,7 +39,21 @@ internal sealed class Utf8TextStream : Stream
 		ArgumentNullException.ThrowIfNull(source);
 		ArgumentNullException.ThrowIfNull(encoding);
 
-		this.reader = new StreamReader(source, encoding, detectEncodingFromByteOrderMarks: true, Utf8TextStream.CharacterBufferSize, leaveOpen: true);
+		this.source = source;
+		this.sourceEncoding = encoding;
+		this.sourceStart = source.CanSeek ? source.Position : null;
+		this.reader = this.CreateReader();
+	}
+
+	/// <summary>
+	/// Gets a value indicating whether <see cref="Restart"/> can read the text again: whether its source can seek.
+	/// </summary>
+	public bool CanRestart
+	{
+		get
+		{
+			return this.sourceStart is not null;
+		}
 	}
 
 	/// <summary>Gets the encoding the text is given in: UTF-8 without a byte order mark.</summary>
@@ -178,6 +197,28 @@ internal sealed class Utf8TextStream : Stream
 	}
 
 	/// <summary>
+	/// Reads the text again from its start, as if this stream were new.
+	/// </summary>
+	/// <exception cref="InvalidOperationException">The source can't seek (<see cref="CanRestart"/> is
+	/// <see langword="false"/>).</exception>
+	public void Restart()
+	{
+		if (this.sourceStart is not long start)
+		{
+			throw new InvalidOperationException();
+		}
+
+		// A new reader, so a byte order mark is recognised and left out again
+		this.reader.Dispose();
+		this.source.Position = start;
+		this.reader = this.CreateReader();
+		this.encoder.Reset();
+		this.encodedStart = 0;
+		this.encodedEnd = 0;
+		this.finished = false;
+	}
+
+	/// <summary>
 	/// Releases the reader; the text's own stream stays open.
 	/// </summary>
 	/// <param name="disposing">Whether called from <see cref="Stream.Dispose()"/>.</param>
@@ -189,5 +230,14 @@ internal sealed class Utf8TextStream : Stream
 		}
 
 		base.Dispose(disposing);
+	}
+
+	/// <summary>
+	/// Creates the reader that decodes the text from the source's position, leaving the source open.
+	/// </summary>
+	/// <returns>The reader.</returns>
+	private StreamReader CreateReader()
+	{
+		return new StreamReader(this.source, this.sourceEncoding, detectEncodingFromByteOrderMarks: true, Utf8TextStream.CharacterBufferSize, leaveOpen: true);
 	}
 }

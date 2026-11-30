@@ -108,6 +108,50 @@ internal sealed record IppConnectionSecurity
 	}
 
 	/// <summary>
+	/// Refuses configured printer URIs that carry a user name or password, as in <c>ipp://ann:secret@host/</c>.
+	/// Latiprimere never sends them, as credentials go only as configured (ADR 0037), and they would otherwise show
+	/// wherever the printer is named: its ID, messages and logs.
+	/// </summary>
+	/// <param name="uris">The URIs.</param>
+	/// <param name="optionName">The option they're in, for the message, such as <c>IppNetworkOptions.PrinterUris</c>.</param>
+	/// <param name="credentialsOptionName">The option for printers' credentials, for the message.</param>
+	/// <param name="parameterName">The parameter the options came in.</param>
+	/// <exception cref="ArgumentException">A URI has a user name or password. The message names it without them.</exception>
+	public static void ThrowIfAnyHasUserInfo(IEnumerable<Uri?> uris, string optionName, string credentialsOptionName, string parameterName)
+	{
+		ArgumentNullException.ThrowIfNull(uris);
+
+		foreach (Uri? uri in uris)
+		{
+			if (uri is { IsAbsoluteUri: true } && uri.UserInfo.Length > 0)
+			{
+				string message = Resources.ExceptionMessages.FormatIppPrinterUriHasUserInfo
+				(
+					IppConnectionSecurity.WithoutUserInfo(uri),
+					optionName,
+					credentialsOptionName
+				);
+
+				throw new ArgumentException(message, parameterName);
+			}
+		}
+	}
+
+	/// <summary>
+	/// Writes a URI without any user name or password it carries, for messages and logs.
+	/// </summary>
+	/// <param name="uri">The URI.</param>
+	/// <returns>The URI's text without its user information.</returns>
+	public static string WithoutUserInfo(Uri uri)
+	{
+		ArgumentNullException.ThrowIfNull(uri);
+
+		return uri.IsAbsoluteUri && uri.UserInfo.Length > 0
+			? uri.GetComponents(UriComponents.AbsoluteUri & ~UriComponents.UserInfo, UriFormat.UriEscaped)
+			: uri.ToString();
+	}
+
+	/// <summary>
 	/// Checks a key of a printer credentials dictionary is an absolute <c>ipp</c> or <c>ipps</c> URI.
 	/// </summary>
 	/// <param name="uri">The key.</param>

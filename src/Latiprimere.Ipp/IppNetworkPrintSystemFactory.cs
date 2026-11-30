@@ -84,10 +84,11 @@ public static class IppNetworkPrintSystemFactory
 	/// has no user name, or one containing a colon; a URI in <see cref="IppNetworkOptions.PrinterCredentials"/> or
 	/// <see cref="IppNetworkOptions.PrinterCertificateFingerprints"/> isn't an absolute ipp or ipps URI; or
 	/// <see cref="IppNetworkOptions.RequireEncryption"/> is set and <see cref="IppNetworkOptions.PrinterUris"/> has an
-	/// ipp URI.</exception>
+	/// ipp URI; or a configured printer URI has a user name or password in it.</exception>
 	public static IPrintSystem Create(IPdfRasterizer? pdfRasterizer, IppNetworkOptions? options, ILoggerFactory? loggerFactory)
 	{
 		options ??= new IppNetworkOptions();
+		IppNetworkPrintSystemFactory.ValidatePrinterUris(options);
 
 		// Certificates: the system's trust, then pinned fingerprints, then the application's check (ADR 0037)
 		IppCertificateTrust trust = IppNetworkPrintSystemFactory.CreateCertificateTrust(options);
@@ -103,16 +104,17 @@ public static class IppNetworkPrintSystemFactory
 
 		IppPrintContext context = new IppPrintContext
 		{
-			Client             = client,
-			RequestingUserName = options.UserName ?? Environment.UserName,
-			DocumentFormats    = IppDocumentFormats.Standard,
+			Client                             = client,
+			RequestingUserName                 = options.UserName ?? Environment.UserName,
+			DocumentFormats                    = IppDocumentFormats.Standard,
 			// Network printers that take one job at a time turn others away; CUPS queues them instead
-			BusyRetryDuration  = options.BusyRetryDuration,
-			ValidateJobs       = options.ValidateJobs,
-			PdfRasterizer      = pdfRasterizer,
-			MaxRenderDpi       = options.MaxRenderDpi,
-			RasterFormats      = IppNetworkPrintSystemFactory.ToRasterFormats(options.RasterFormats),
-			Logger             = IppLog.CreateLogger(loggerFactory)
+			BusyRetryDuration                  = options.BusyRetryDuration,
+			ValidateJobs                       = options.ValidateJobs,
+			PdfRasterizer                      = pdfRasterizer,
+			MaxRenderDpi                       = options.MaxRenderDpi,
+			RasterFormats                      = IppNetworkPrintSystemFactory.ToRasterFormats(options.RasterFormats),
+			AllowsDocumentPasswordOverPlainIpp = options.AllowDocumentPasswordOverPlainIpp,
+			Logger                             = IppLog.CreateLogger(loggerFactory)
 		};
 
 		// Required encryption needs printers' IPPS addresses even when the system's trust is all there is (ADR 0058)
@@ -133,7 +135,25 @@ public static class IppNetworkPrintSystemFactory
 	{
 		ArgumentNullException.ThrowIfNull(options);
 
+		IppNetworkPrintSystemFactory.ValidatePrinterUris(options);
 		_ = IppNetworkPrintSystemFactory.CreateConnectionSecurity(options, IppNetworkPrintSystemFactory.CreateCertificateTrust(options));
+	}
+
+	/// <summary>
+	/// Checks no configured printer URI carries a user name or password, before any other check could name the URI
+	/// in a message.
+	/// </summary>
+	/// <param name="options">The options.</param>
+	/// <exception cref="ArgumentException">A URI in <see cref="IppNetworkOptions.PrinterUris"/>,
+	/// <see cref="IppNetworkOptions.PrinterCredentials"/> or <see cref="IppNetworkOptions.PrinterCertificateFingerprints"/>
+	/// has a user name or password in it.</exception>
+	private static void ValidatePrinterUris(IppNetworkOptions options)
+	{
+		const string credentialsOption = "IppNetworkOptions.PrinterCredentials";
+
+		IppConnectionSecurity.ThrowIfAnyHasUserInfo(options.PrinterUris, "IppNetworkOptions.PrinterUris", credentialsOption, nameof(options));
+		IppConnectionSecurity.ThrowIfAnyHasUserInfo(options.PrinterCredentials.Keys, credentialsOption, credentialsOption, nameof(options));
+		IppConnectionSecurity.ThrowIfAnyHasUserInfo(options.PrinterCertificateFingerprints.Keys, "IppNetworkOptions.PrinterCertificateFingerprints", credentialsOption, nameof(options));
 	}
 
 	/// <summary>

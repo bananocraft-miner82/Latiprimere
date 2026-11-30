@@ -179,6 +179,29 @@ public sealed class IppPrintableAreaMapperTests
 	}
 
 	[Fact]
+	public void GivenOneOfTwoSizesCloseTogetherAskedAboutAloneWhenReadThenItHasTheSameAreaAsAmongAll()
+	{
+		// Arrange: as above, but asking about 195 by 270 mm alone, as GetPrintableAreaAsync and the layout of images
+		// and text do, with every listed size given to share the entries among
+		Latiprimere.MediaSize near = new Latiprimere.MediaSize { Name = "om_16k_195x270mm", DisplayName = "16K", WidthMillimeters = 195, HeightMillimeters = 270 };
+		Latiprimere.MediaSize other = new Latiprimere.MediaSize { Name = "om_other_195.4x270mm", DisplayName = "Other", WidthMillimeters = 195.4, HeightMillimeters = 270 };
+
+		PrinterDescriptionAttributes attributes = IppPrintableAreaMapperTests.WithDatabase
+		(
+			IppPrintableAreaMapperTests.Entry(19501, 27000, top: 300, bottom: 300, left: 300, right: 300),
+			IppPrintableAreaMapperTests.Entry(19539, 27000, top: 0, bottom: 0, left: 0, right: 0)
+		);
+
+		// Act
+		PrintableArea amongAll = IppPrintableAreaMapper.ToPrintableAreas(attributes, [near, other]).Single(area => area.Size == near);
+		PrintableArea alone = Assert.Single(IppPrintableAreaMapper.ToPrintableAreas(attributes, [near], [near, other]));
+
+		// Assert: the borderless entry stays the other size's
+		Assert.Equal(amongAll, alone);
+		Assert.False(alone.CanPrintBorderless);
+	}
+
+	[Fact]
 	public void GivenTwoListedNamesOfTheSameSizeWhenReadThenBothHaveTheEntry()
 	{
 		// Arrange: two names for 210 by 297 mm

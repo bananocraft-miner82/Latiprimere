@@ -15,6 +15,10 @@ public sealed class FakeIppPrinterDiscovery : IIppPrinterDiscovery
 	/// <summary>Gets the duration requested by the last discovery.</summary>
 	public TimeSpan LastDuration { get; private set; }
 
+	/// <summary>Gets or sets the exception discovery throws, as when the network can't take multicast, or
+	/// <see langword="null"/> to report the printers.</summary>
+	public Exception? DiscoveryFailure { get; set; }
+
 	/// <summary>
 	/// Adds a printer for discovery to report.
 	/// </summary>
@@ -61,7 +65,9 @@ public sealed class FakeIppPrinterDiscovery : IIppPrinterDiscovery
 		this.DiscoveryCount++;
 		this.LastDuration = duration;
 
-		return Task.FromResult<IReadOnlyList<DiscoveredIppPrinter>>(this.printers.ToList());
+		return this.DiscoveryFailure is null
+			? Task.FromResult<IReadOnlyList<DiscoveredIppPrinter>>(this.printers.ToList())
+			: Task.FromException<IReadOnlyList<DiscoveredIppPrinter>>(this.DiscoveryFailure);
 	}
 
 	/// <summary>Gets the names looked up with <c>ResolveAsync</c>, in order.</summary>

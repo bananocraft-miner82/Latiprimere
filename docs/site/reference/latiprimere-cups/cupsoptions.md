@@ -22,6 +22,16 @@ public CupsOptions()
 
 ## Properties
 
+### AllowDocumentPasswordOverPlainIpp
+
+```csharp
+public bool AllowDocumentPasswordOverPlainIpp { get; set; }
+```
+
+Gets or sets a value indicating whether a password-protected PDF's password may be sent to a CUPS server over a TCP connection that isn't encrypted. Defaults to `false`.
+
+A queue that lists `document-password-supported` can be sent a PDF with its password. Through the local scheduler's socket, or over an encrypted connection (see [CupsOptions.Encryption](/docs/reference/latiprimere-cups/cupsoptions/#encryption)), it always is. Over an unencrypted connection anyone able to watch the network could read the password, so by default such a job is refused with [NotSupportedException](https://learn.microsoft.com/dotnet/api/system.notsupportedexception), as a CUPS queue's PDF can't be sent as raster instead. Set this only for a network you trust: the password goes as clear text.
+
 ### ConnectTimeout
 
 ```csharp

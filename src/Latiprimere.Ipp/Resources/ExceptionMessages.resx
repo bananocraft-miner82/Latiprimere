@@ -91,6 +91,10 @@
 		<value>The printer does not accept '{0}' documents. It accepts: {1}.</value>
 		<comment>{0} is the MIME type sent, {1} the comma-separated MIME types the printer reports.</comment>
 	</data>
+	<data name="VendorOptionValueNotOfType" xml:space="preserve">
+		<value>The vendor option '{0}' has the value '{1}' after the type prefix '{2}:', which isn't a value of that type.</value>
+		<comment>{0} is the key, such as ipp:job-account-id; {1} the value after the prefix; {2} the prefix, such as integer.</comment>
+	</data>
 	<data name="VendorOptionValueEmpty" xml:space="preserve">
 		<value>The vendor option '{0}' has an empty value. Separate several values with single commas.</value>
 		<comment>{0} is the key, such as ipp:finishings.</comment>
@@ -153,6 +157,10 @@
 	</data>
 	<data name="IppCredentialsUserNameHasColon" xml:space="preserve">
 		<value>A user name in IppNetworkOptions' credentials can't contain ':', which HTTP Basic authentication uses to separate it from the password.</value>
+	</data>
+	<data name="IppPrinterUriHasUserInfo" xml:space="preserve">
+		<value>'{0}' in {1} has a user name or password in it. Latiprimere doesn't send credentials given that way, and would show them wherever the printer is named; give the URI without them, and the credentials in {2}.</value>
+		<comment>{0} is the URI with its user name and password removed; {1} the option it is in; {2} the option for printers' credentials. Never include the user name or password.</comment>
 	</data>
 	<data name="IppPrinterCredentialsUriInvalid" xml:space="preserve">
 		<value>'{0}' in IppNetworkOptions.PrinterCredentials isn't an absolute ipp or ipps URI.</value>
@@ -218,7 +226,7 @@
 		<comment>{0} is the image or text MIME type, {1} the comma-separated MIME types the printer reports.</comment>
 	</data>
 	<data name="TextCharacterUnsupported" xml:space="preserve">
-		<value>The text can't be printed: line {1}, column {2} has the character {0}, which Courier can't show without an embedded font. Text Latiprimere lays out is limited to the Windows-1252 characters, which cover Western European languages, and to tabs, line breaks and form feeds among control characters. CUPS lays text out itself, without this limit; otherwise print the text as a PDF.</value>
+		<value>The text can't be printed: line {1}, column {2} has the character {0}, which Courier can't show without an embedded font. Text Latiprimere lays out is limited to the Windows-1252 characters, which cover Western European languages, and to tabs, line breaks, vertical tabs, form feeds and a final Ctrl-Z among control characters. CUPS lays text out itself, without this limit; otherwise print the text as a PDF.</value>
 		<comment>{0} is the code point, such as U+4E2D; {1} and {2} the line and column, from 1.</comment>
 	</data>
 	<data name="PdfRasterFormatsExcluded" xml:space="preserve">
@@ -229,8 +237,12 @@
 		<value>The printer doesn't accept PDF documents; it accepts: {0}. PDFs can be printed to it as raster images with a PDF rasteriser: add Latiprimere.Rendering.Pdfium and call AddLatiprimerePdfium(), or pass a PdfiumRasterizer to IppNetworkPrintSystemFactory.Create.</value>
 		<comment>{0} is the comma-separated MIME types the printer reports.</comment>
 	</data>
+	<data name="RasterResolutionNotSymmetric" xml:space="preserve">
+		<value>{0} gives one resolution for both directions, so a page can't be written at {1} by {2} dpi.</value>
+		<comment>{0} is the format, Apple raster or PCLm; {1} and {2} the resolution across and down.</comment>
+	</data>
 	<data name="RasterNoResolution" xml:space="preserve">
-		<value>The printer accepts '{0}' but lists no resolution for it with the same dots per inch across and down, up to 2400 dpi, which Latiprimere needs.</value>
+		<value>The printer accepts '{0}' but lists no resolution for it that Latiprimere can use: up to 2400 dpi each way, and for Apple raster and PCLm the same across and down.</value>
 		<comment>{0} is the raster MIME type.</comment>
 	</data>
 	<data name="RasterPageTooLarge" xml:space="preserve">
@@ -284,6 +296,10 @@
 	<data name="PdfTextCharacterUnsupported" xml:space="preserve">
 		<value>The character {0}, at position {1}, can't be printed: text is set in Courier, which shows the Windows-1252 characters of Western European languages.</value>
 		<comment>{0} is the character's code, such as U+0100; {1} its zero-based position in the text.</comment>
+	</data>
+	<data name="PdfPasswordNotSentInClear" xml:space="preserve">
+		<value>The PDF is password-protected, and the printer at {0} is reached over plain IPP, where anyone watching the network could read its password, and can't be sent its pages as raster. Print to its ipps:// address, or allow the password over plain IPP with AllowDocumentPasswordOverPlainIpp.</value>
+		<comment>{0} is the printer URI. Never include the password.</comment>
 	</data>
 	<data name="PdfPasswordNotSupported" xml:space="preserve">
 		<value>The PDF is password-protected, and the printer at {0} can neither be sent its password nor be sent its pages as raster.</value>

@@ -95,6 +95,19 @@ public sealed class CupsOptions
 	public RemoteCertificateValidationCallback? ServerCertificateValidationCallback { get; set; }
 
 	/// <summary>
+	/// Gets or sets a value indicating whether a password-protected PDF's password may be sent to a CUPS server over
+	/// a TCP connection that isn't encrypted. Defaults to <see langword="false"/>.
+	/// </summary>
+	/// <remarks>
+	/// A queue that lists <c>document-password-supported</c> can be sent a PDF with its password. Through the local
+	/// scheduler's socket, or over an encrypted connection (see <see cref="Encryption"/>), it always is. Over an
+	/// unencrypted connection anyone able to watch the network could read the password, so by default such a job is
+	/// refused with <see cref="NotSupportedException"/>, as a CUPS queue's PDF can't be sent as raster instead. Set
+	/// this only for a network you trust: the password goes as clear text.
+	/// </remarks>
+	public bool AllowDocumentPasswordOverPlainIpp { get; set; }
+
+	/// <summary>
 	/// Gets or sets the longest wait for a TCP connection to the CUPS server to open. Defaults to
 	/// <see cref="DefaultConnectTimeout"/>, 10 seconds; without a limit, a server address with nothing behind it can
 	/// take about 21 seconds to fail on Windows. Connections through the scheduler's Unix domain socket open at once
