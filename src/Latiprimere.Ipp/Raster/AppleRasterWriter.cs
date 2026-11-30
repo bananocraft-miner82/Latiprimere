@@ -61,6 +61,12 @@ internal sealed class AppleRasterWriter : RasterWriter
 			throw new ArgumentException(Resources.ExceptionMessages.AppleRasterNotOneBit, nameof(header));
 		}
 
+		// Its header gives one resolution for both ways
+		if (header.Dpi != header.DpiDown)
+		{
+			throw new ArgumentException(Resources.ExceptionMessages.FormatRasterResolutionNotSymmetric("Apple raster", header.Dpi, header.DpiDown), nameof(header));
+		}
+
 		Span<byte> bytes = stackalloc byte[AppleRasterWriter.HeaderLength];
 		bytes.Clear();
 

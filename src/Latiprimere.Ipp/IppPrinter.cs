@@ -164,16 +164,19 @@ internal sealed class IppPrinter : IPrinter
 		RasterJobPlan? rasterPlan = await this.PlanRasterAsync(content.Format, options, cancellationToken).ConfigureAwait(false);
 
 		// A password-protected PDF the printer would take as it is goes with its password, if the printer takes one,
-		// and otherwise as raster, rendered here with the password (ADR 0054)
+		// and otherwise as raster, rendered here with the password (ADR 0054). The password goes only over a protected
+		// connection, unless the application allows otherwise, as credentials do (ADR 0037)
 		IppAttribute? password = null;
 
 		if (content.Password is not null && content.Format == Latiprimere.DocumentFormat.Pdf && rasterPlan is null)
 		{
-			password = await this.CreatePasswordAttributeAsync(content.Password, cancellationToken).ConfigureAwait(false);
+			IppAttribute? offered = await this.CreatePasswordAttributeAsync(content.Password, cancellationToken).ConfigureAwait(false);
+			bool isWithheld = offered is not null && !this.CanSendDocumentPassword();
+			password = isWithheld ? null : offered;
 
 			if (password is null)
 			{
-				rasterPlan = await this.PlanPasswordRasterAsync(options, cancellationToken).ConfigureAwait(false);
+				rasterPlan = await this.PlanPasswordRasterAsync(options, isWithheld, cancellationToken).ConfigureAwait(false);
 			}
 		}
 
@@ -768,7 +771,9 @@ internal sealed class IppPrinter : IPrinter
 
 		try
 		{
-			areas = IppPrintableAreaMapper.ToPrintableAreas(attributes, sizes);
+			// Shared out among every size the printer lists, however many are asked about (the attributes carry
+			// media-supported), so one size's area is the same as among all of them
+			areas = IppPrintableAreaMapper.ToPrintableAreas(attributes, sizes, IppCapabilitiesMapper.ToMediaSizes(attributes));
 		}
 		catch (Exception exception) when (IppResponseErrors.IsUnreadableData(exception))
 		{
@@ -961,14 +966,28 @@ internal sealed class IppPrinter : IPrinter
 	}
 
 	/// <summary>
-	/// Plans a password-protected PDF as raster, for a printer that would take the PDF but not its password.
+	/// Checks whether a PDF's password may go to the printer: over a protected connection, or over any once the
+	/// application allows it.
+	/// </summary>
+	/// <returns>Whether it may.</returns>
+	private bool CanSendDocumentPassword()
+	{
+		return this.printerUri.Scheme == "ipps"
+			|| this.context.ProtectsEveryRequest
+			|| this.context.AllowsDocumentPasswordOverPlainIpp;
+	}
+
+	/// <summary>
+	/// Plans a password-protected PDF as raster, for a printer that would take the PDF but not its password, or that
+	/// takes its password but is reached over a connection the password mustn't cross.
 	/// </summary>
 	/// <param name="options">The job's options.</param>
+	/// <param name="isWithheld">Whether the printer takes the password, but the connection isn't protected.</param>
 	/// <param name="cancellationToken">A token to cancel the request.</param>
 	/// <returns>The plan.</returns>
 	/// <exception cref="NotSupportedException">The printer takes no raster format Latiprimere writes, its formats
 	/// aren't known, as for a CUPS queue, or no PDF rasteriser is registered.</exception>
-	private async Task<RasterJobPlan> PlanPasswordRasterAsync(PrintOptions options, CancellationToken cancellationToken)
+	private async Task<RasterJobPlan> PlanPasswordRasterAsync(PrintOptions options, bool isWithheld, CancellationToken cancellationToken)
 	{
 		RasterFormat? rasterFormat = this.supportedFormats is null
 			? null
@@ -976,7 +995,17 @@ internal sealed class IppPrinter : IPrinter
 
 		if (rasterFormat is null || this.context.PdfRasterizer is null)
 		{
-			throw new NotSupportedException(ExceptionMessages.FormatPdfPasswordNotSupported(this.printerUri));
+			throw new NotSupportedException
+			(
+				isWithheld
+					? ExceptionMessages.FormatPdfPasswordNotSentInClear(this.printerUri)
+					: ExceptionMessages.FormatPdfPasswordNotSupported(this.printerUri)
+			);
+		}
+
+		if (isWithheld)
+		{
+			IppLog.PasswordWithheldOverPlainIpp(this.context.Logger, this.printerUri);
 		}
 
 		return await this.PlanRasterAsync(rasterFormat.Value, options, cancellationToken).ConfigureAwait(false);
@@ -998,7 +1027,7 @@ internal sealed class IppPrinter : IPrinter
 			?? throw new PrintException(ExceptionMessages.FormatPrinterNoLongerAvailable(this.printerUri));
 
 		RasterJobPlan plan = RasterJobPlanner.Plan(rasterFormat, attributes, options, this.context.MaxRenderDpi);
-		IppLog.PrintingAsRaster(this.context.Logger, this.printerUri, plan.MimeType, plan.Settings.ColorSpace, plan.Settings.Dpi, plan.Gzip);
+		IppLog.PrintingAsRaster(this.context.Logger, this.printerUri, plan.MimeType, plan.Settings.ColorSpace, new RasterResolution(plan.Settings.Dpi, plan.Settings.DpiDown), plan.Gzip);
 
 		return plan;
 	}

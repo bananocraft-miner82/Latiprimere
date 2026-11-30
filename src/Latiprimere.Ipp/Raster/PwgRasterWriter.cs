@@ -84,7 +84,7 @@ internal sealed class PwgRasterWriter : RasterWriter
 		PwgRasterWriter.WriteString(span, PwgRasterWriter.MediaClassOffset, PwgRasterWriter.MediaClass);
 		PwgRasterWriter.WriteUInt(span, PwgRasterWriter.DuplexOffset, header.Duplex ? 1u : 0u);
 		PwgRasterWriter.WriteUInt(span, PwgRasterWriter.ResolutionOffset, (uint)header.Dpi);
-		PwgRasterWriter.WriteUInt(span, PwgRasterWriter.ResolutionOffset + 4, (uint)header.Dpi);
+		PwgRasterWriter.WriteUInt(span, PwgRasterWriter.ResolutionOffset + 4, (uint)header.DpiDown);
 		PwgRasterWriter.WriteUInt(span, PwgRasterWriter.NumCopiesOffset, 1);
 		PwgRasterWriter.WriteUInt(span, PwgRasterWriter.PageSizeOffset, PwgRasterWriter.ToPoints(header.Media.WidthMillimeters));
 		PwgRasterWriter.WriteUInt(span, PwgRasterWriter.PageSizeOffset + 4, PwgRasterWriter.ToPoints(header.Media.HeightMillimeters));

@@ -168,9 +168,18 @@ internal sealed class IppNetworkPrintSystem : IPrintSystem
 
 		if (this.isDiscoveryEnabled)
 		{
-			discovered = await this.discovery
-				.DiscoverAsync(this.discoveryDuration, cancellationToken)
-				.ConfigureAwait(false);
+			try
+			{
+				discovered = await this.discovery
+					.DiscoverAsync(this.discoveryDuration, cancellationToken)
+					.ConfigureAwait(false);
+			}
+			catch (Exception exception)
+				when (exception is System.Net.Sockets.SocketException or IOException or System.ComponentModel.Win32Exception or UnauthorizedAccessException)
+			{
+				// A machine whose network can't take multicast, for one: the configured printers are still listed
+				IppLog.DiscoveryFailed(this.context.Logger, exception);
+			}
 		}
 
 		// Remember where each name was seen, so looking it up can try that address before searching
@@ -288,8 +297,10 @@ internal sealed class IppNetworkPrintSystem : IPrintSystem
 		}
 
 		string uriText = printerId[IppNetworkPrintSystem.PrinterIdPrefix.Length..];
+		// A user name or password in it is refused, as in the configured URIs, rather than named in messages and logs
 		bool isIppUri = Uri.TryCreate(uriText, UriKind.Absolute, out Uri? uri)
-						   && (uri.Scheme == "ipp" || uri.Scheme == "ipps");
+						   && (uri.Scheme == "ipp" || uri.Scheme == "ipps")
+						   && uri.UserInfo.Length == 0;
 		printerUri = isIppUri ? uri : null;
 
 		return isIppUri;

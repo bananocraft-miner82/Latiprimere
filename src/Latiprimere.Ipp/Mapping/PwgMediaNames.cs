@@ -108,14 +108,34 @@ internal static partial class PwgMediaNames
 		decimal height = decimal.Parse(dimensions.Groups["height"].Value, CultureInfo.InvariantCulture);
 		string unit = dimensions.Groups["unit"].Value;
 		decimal scale = unit == "in" ? PwgMediaNames.MillimetersPerInch : 1m;
+		decimal widthMillimetres = Math.Round(width * scale, 2, MidpointRounding.AwayFromZero);
+		decimal heightMillimetres = Math.Round(height * scale, 2, MidpointRounding.AwayFromZero);
+
+		// A name can give a size no paper has, such as 0x0mm, which MediaSize refuses: it isn't a size, as a name
+		// without dimensions isn't
+		if (!PwgMediaNames.IsSide(widthMillimetres) || !PwgMediaNames.IsSide(heightMillimetres))
+		{
+			return null;
+		}
 
 		return new MediaSize
 		{
 			Name              = name,
 			DisplayName       = PwgMediaNames.ToDisplayName(parts[0], sizeName, width, height, unit),
-			WidthMillimeters  = (double)Math.Round(width * scale, 2, MidpointRounding.AwayFromZero),
-			HeightMillimeters = (double)Math.Round(height * scale, 2, MidpointRounding.AwayFromZero)
+			WidthMillimeters  = (double)widthMillimetres,
+			HeightMillimeters = (double)heightMillimetres
 		};
+	}
+
+	/// <summary>
+	/// Checks a length can be a side of a paper, as <see cref="MediaSize"/> requires: more than 0, and at most 100
+	/// metres.
+	/// </summary>
+	/// <param name="millimetres">The length.</param>
+	/// <returns>Whether it can.</returns>
+	private static bool IsSide(decimal millimetres)
+	{
+		return millimetres is > 0 and <= 100_000;
 	}
 
 	/// <summary>

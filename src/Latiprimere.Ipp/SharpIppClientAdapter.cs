@@ -414,6 +414,8 @@ internal sealed class SharpIppClientAdapter : IIppClient, IDisposable
 	/// <returns>The response.</returns>
 	/// <exception cref="PrintException">The request failed or was rejected, or didn't finish within the response
 	/// timeout.</exception>
+	/// <exception cref="OperationCanceledException">The caller cancelled, including while the answer was being
+	/// read.</exception>
 	private async Task<TResponse> SendAsync<TResponse>
 	(
 		IppValue<Uri>?                           printerUri,
@@ -422,7 +424,8 @@ internal sealed class SharpIppClientAdapter : IIppClient, IDisposable
 		CancellationToken                        cancellationToken
 	)
 	{
-		string target = printerUri?.Value?.ToString() ?? string.Empty;
+		// Without any user name or password, as messages and logs mustn't carry them
+		string target = printerUri?.Value is Uri uri ? Connections.IppConnectionSecurity.WithoutUserInfo(uri) : string.Empty;
 		using CancellationTokenSource? responseTimeout = isUpload
 			? null
 			: CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
@@ -444,6 +447,21 @@ internal sealed class SharpIppClientAdapter : IIppClient, IDisposable
 				: ExceptionMessages.FormatIppUploadStalled(target, seconds);
 
 			throw new PrintException(message, stall);
+		}
+		catch (Exception exception)
+			when (exception is not OperationCanceledException
+				&& SharpIppClientAdapter.FindCancellation(exception) is not null
+				&& (cancellationToken.IsCancellationRequested || responseTimeout?.IsCancellationRequested == true))
+		{
+			// A read of the answer's body was cancelled, and SharpIppNext or the HTTP client wrapped the cancellation:
+			// it isn't an answer that couldn't be read. The caller's own cancellation passes through as a
+			// cancellation; the response timeout running out is a failure to get an answer, as it is before one comes
+			if (cancellationToken.IsCancellationRequested)
+			{
+				throw new OperationCanceledException(null, exception, cancellationToken);
+			}
+
+			throw new PrintException(ExceptionMessages.FormatIppConnectionTimedOut(target), exception);
 		}
 		catch (IppResponseException exception)
 			when (exception.InnerException is HttpRequestException { StatusCode: HttpStatusCode httpStatus }
@@ -544,6 +562,24 @@ internal sealed class SharpIppClientAdapter : IIppClient, IDisposable
 			if (current is Connections.IppTransferStalledException stall)
 			{
 				return stall;
+			}
+		}
+
+		return null;
+	}
+
+	/// <summary>
+	/// Finds a cancellation inside a failure, however SharpIppNext or the HTTP client wrapped it.
+	/// </summary>
+	/// <param name="exception">The failure.</param>
+	/// <returns>The cancellation, or <see langword="null"/> if the failure has none inside it.</returns>
+	private static OperationCanceledException? FindCancellation(Exception exception)
+	{
+		for (Exception? current = exception.InnerException; current is not null; current = current.InnerException)
+		{
+			if (current is OperationCanceledException cancellation)
+			{
+				return cancellation;
 			}
 		}
 

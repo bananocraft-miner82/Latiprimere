@@ -13,6 +13,14 @@ namespace Latiprimere;
 public sealed record MediaSize
 {
 	/// <summary>
+	/// The longest a side may be, in millimetres: 100 metres, beyond any roll of paper.
+	/// </summary>
+	internal const double MaxMillimeters = 100_000;
+
+	private double widthMillimeters;  // Backs WidthMillimeters
+	private double heightMillimeters; // Backs HeightMillimeters
+
+	/// <summary>
 	/// Gets the PWG self-describing name, such as <c>iso_a4_210x297mm</c>.
 	/// </summary>
 	public required string Name { get; init; }
@@ -25,12 +33,40 @@ public sealed record MediaSize
 	/// <summary>
 	/// Gets the width in millimetres, with the paper in portrait.
 	/// </summary>
-	public required double WidthMillimeters { get; init; }
+	/// <exception cref="ArgumentOutOfRangeException">The width set is zero, negative, not a number, or longer than
+	/// 100 metres.</exception>
+	public required double WidthMillimeters
+	{
+		get
+		{
+			return this.widthMillimeters;
+		}
+
+		init
+		{
+			MediaSize.ThrowIfNotSide(value, nameof(MediaSize.WidthMillimeters));
+			this.widthMillimeters = value;
+		}
+	}
 
 	/// <summary>
 	/// Gets the height in millimetres, with the paper in portrait.
 	/// </summary>
-	public required double HeightMillimeters { get; init; }
+	/// <exception cref="ArgumentOutOfRangeException">The height set is zero, negative, not a number, or longer than
+	/// 100 metres.</exception>
+	public required double HeightMillimeters
+	{
+		get
+		{
+			return this.heightMillimeters;
+		}
+
+		init
+		{
+			MediaSize.ThrowIfNotSide(value, nameof(MediaSize.HeightMillimeters));
+			this.heightMillimeters = value;
+		}
+	}
 
 	/// <summary>
 	/// Creates a size of your own, such as a label or a length of a receipt roll, for a printer whose
@@ -64,5 +100,31 @@ public sealed record MediaSize
 			WidthMillimeters  = Math.Round(widthMillimeters, 2, MidpointRounding.AwayFromZero),
 			HeightMillimeters = Math.Round(heightMillimeters, 2, MidpointRounding.AwayFromZero)
 		};
+	}
+
+	/// <summary>
+	/// Checks whether a length can be a side of a paper: more than 0, and at most <see cref="MaxMillimeters"/>.
+	/// </summary>
+	/// <param name="millimetres">The length.</param>
+	/// <returns>Whether it can.</returns>
+	internal static bool IsSide(double millimetres)
+	{
+		return millimetres is > 0 and <= MediaSize.MaxMillimeters;
+	}
+
+	/// <summary>
+	/// Refuses a length that can't be a side of a paper, so a size no printer could take never reaches one.
+	/// </summary>
+	/// <param name="millimetres">The length.</param>
+	/// <param name="name">The property it is for.</param>
+	/// <exception cref="ArgumentOutOfRangeException">It is zero, negative, not a number, or longer than 100 metres.</exception>
+	private static void ThrowIfNotSide(double millimetres, string name)
+	{
+		if (!MediaSize.IsSide(millimetres))
+		{
+			string message = Latiprimere.Resources.ExceptionMessages.FormatMediaSizeSideOutOfRange(name, millimetres, MediaSize.MaxMillimeters);
+
+			throw new ArgumentOutOfRangeException(name, millimetres, message);
+		}
 	}
 }

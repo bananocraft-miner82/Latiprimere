@@ -42,6 +42,17 @@ internal sealed class FakePrintJob : IPrintJob
 	public int StatusRequestCount { get; private set; }
 
 	/// <summary>
+	/// Gets the failure each read after the first throws, <see cref="FailuresAfterFirst"/> times, before the script
+	/// goes on: a printer that drops off the network for a moment.
+	/// </summary>
+	public PrintException? FailureAfterFirst { get; init; }
+
+	/// <summary>
+	/// Gets how many reads after the first throw <see cref="FailureAfterFirst"/>.
+	/// </summary>
+	public int FailuresAfterFirst { get; init; }
+
+	/// <summary>
 	/// Gets an exception to throw once the script has run out, instead of repeating the last status, as when the
 	/// printer stops answering partway through.
 	/// </summary>
@@ -58,6 +69,11 @@ internal sealed class FakePrintJob : IPrintJob
 	{
 		// Advance through the script, holding on the final entry
 		this.StatusRequestCount++;
+
+		if (this.FailureAfterFirst is not null && this.StatusRequestCount > 1 && this.StatusRequestCount <= 1 + this.FailuresAfterFirst)
+		{
+			return Task.FromException<PrintJobStatus>(this.FailureAfterFirst);
+		}
 
 		if (this.scriptedStatuses.Count > 0)
 		{

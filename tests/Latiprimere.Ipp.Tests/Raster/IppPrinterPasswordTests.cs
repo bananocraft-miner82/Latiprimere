@@ -11,8 +11,9 @@ namespace Latiprimere.Ipp.Tests.Raster;
 /// </summary>
 public sealed class IppPrinterPasswordTests
 {
-	private const string Password = "test-password";                                      // The PDF's password
-	private static readonly Uri PrinterUri = new Uri("ipp://192.168.1.20:631/ipp/print"); // Printer under test
+	private const string Password = "test-password";                                       // The PDF's password
+	private static readonly Uri PrinterUri = new Uri("ipps://192.168.1.20:631/ipp/print"); // Printer under test, over IPPS
+	private static readonly Uri PlainUri = new Uri("ipp://192.168.1.20:631/ipp/print");    // The same, over plain IPP
 
 	[Fact]
 	public async Task GivenAPrinterTakingPasswordsWhenAProtectedPdfIsSubmittedThenThePasswordGoesWithTheDocumentOnly()
@@ -100,23 +101,113 @@ public sealed class IppPrinterPasswordTests
 		Assert.DoesNotContain(client.LastVendorAttributes!.Operation, attribute => attribute.Name == "document-password");
 	}
 
+	[Fact]
+	public async Task GivenAPrinterTakingPasswordsOverPlainIppWhenAProtectedPdfIsSubmittedThenItGoesAsRasterWithoutThePassword()
+	{
+		// Arrange: it takes passwords, but is reached over plain IPP, where the password would travel as clear text
+		FakeIppClient client = IppPrinterPasswordTests.CreateClient(IppPrinterPasswordTests.PlainUri, new IppAttribute(Tag.Integer, "document-password-supported", 1023));
+		QuadrantRasterizer rasterizer = new QuadrantRasterizer(pageCount: 1);
+		IppPrinter printer = IppPrinterPasswordTests.CreatePrinter(client, rasterizer, ["application/pdf", "image/pwg-raster"], IppPrinterPasswordTests.PlainUri);
+
+		// Act
+		await printer.SubmitAsync(IppPrinterPasswordTests.ProtectedPdf(), PrintOptions.Default, TestContext.Current.CancellationToken);
+
+		// Assert: rendered here with the password, which never leaves the machine
+		Assert.Equal("image/pwg-raster", client.LastPrintJobRequest?.OperationAttributes?.DocumentFormat?.Value.Value);
+		Assert.Equal(IppPrinterPasswordTests.Password, Assert.Single(rasterizer.OpenedWith)?.Password);
+		Assert.DoesNotContain(client.LastVendorAttributes!.Operation, attribute => attribute.Name == "document-password");
+	}
+
+	[Fact]
+	public async Task GivenPasswordsAllowedOverPlainIppWhenAProtectedPdfIsSubmittedThenThePasswordGoesWithTheDocument()
+	{
+		// Arrange: the application allows the password over plain IPP
+		FakeIppClient client = IppPrinterPasswordTests.CreateClient(IppPrinterPasswordTests.PlainUri, new IppAttribute(Tag.Integer, "document-password-supported", 1023));
+		QuadrantRasterizer rasterizer = new QuadrantRasterizer(pageCount: 1);
+		IppPrinter printer = IppPrinterPasswordTests.CreatePrinter
+		(
+			client,
+			rasterizer,
+			["application/pdf", "image/pwg-raster"],
+			IppPrinterPasswordTests.PlainUri,
+			context => context with { AllowsDocumentPasswordOverPlainIpp = true }
+		);
+
+		// Act
+		await printer.SubmitAsync(IppPrinterPasswordTests.ProtectedPdf(), PrintOptions.Default, TestContext.Current.CancellationToken);
+
+		// Assert
+		Assert.Equal("application/pdf", client.LastPrintJobRequest?.OperationAttributes?.DocumentFormat?.Value.Value);
+		Assert.Single(client.LastVendorAttributes!.Operation, attribute => attribute.Name == "document-password");
+		Assert.Empty(rasterizer.Opened);
+	}
+
+	[Fact]
+	public async Task GivenEveryRequestProtectedWhenAProtectedPdfIsSubmittedToAPlainUriThenThePasswordGoesWithTheDocument()
+	{
+		// Arrange: as for CUPS through its local socket, or over TLS, whose queues have ipp:// URIs
+		FakeIppClient client = IppPrinterPasswordTests.CreateClient(IppPrinterPasswordTests.PlainUri, new IppAttribute(Tag.Integer, "document-password-supported", 1023));
+		IppPrinter printer = IppPrinterPasswordTests.CreatePrinter
+		(
+			client,
+			new QuadrantRasterizer(pageCount: 1),
+			["application/pdf"],
+			IppPrinterPasswordTests.PlainUri,
+			context => context with { ProtectsEveryRequest = true }
+		);
+
+		// Act
+		await printer.SubmitAsync(IppPrinterPasswordTests.ProtectedPdf(), PrintOptions.Default, TestContext.Current.CancellationToken);
+
+		// Assert
+		Assert.Single(client.LastVendorAttributes!.Operation, attribute => attribute.Name == "document-password");
+	}
+
+	[Fact]
+	public async Task GivenAPlainIppPrinterWithoutRasterWhenAProtectedPdfIsSubmittedThenNotSupportedNamingTheOption()
+	{
+		// Arrange: it takes passwords and PDF, but no raster, over plain IPP
+		FakeIppClient client = IppPrinterPasswordTests.CreateClient(IppPrinterPasswordTests.PlainUri, new IppAttribute(Tag.Integer, "document-password-supported", 1023));
+		IppPrinter printer = IppPrinterPasswordTests.CreatePrinter(client, new QuadrantRasterizer(pageCount: 1), ["application/pdf"], IppPrinterPasswordTests.PlainUri);
+
+		// Act
+		Func<Task> submit = () => printer.SubmitAsync(IppPrinterPasswordTests.ProtectedPdf(), PrintOptions.Default, TestContext.Current.CancellationToken);
+
+		// Assert: refused before anything is sent, saying how to allow it, without the password in the message
+		NotSupportedException exception = await Assert.ThrowsAsync<NotSupportedException>(submit);
+		Assert.Contains("AllowDocumentPasswordOverPlainIpp", exception.Message, StringComparison.Ordinal);
+		Assert.DoesNotContain(IppPrinterPasswordTests.Password, exception.Message, StringComparison.Ordinal);
+		Assert.Null(client.LastPrintJobRequest);
+	}
+
 	/// <summary>
-	/// Creates a client with a printer that takes PWG raster in grey, and the given attributes too.
+	/// Creates a client with a printer, reached over IPPS, that takes PWG raster in grey, and the given attributes too.
 	/// </summary>
 	/// <param name="attributes">More attributes, such as <c>document-password-supported</c>.</param>
 	/// <returns>The client.</returns>
 	private static FakeIppClient CreateClient(params IppAttribute[] attributes)
 	{
+		return IppPrinterPasswordTests.CreateClient(IppPrinterPasswordTests.PrinterUri, attributes);
+	}
+
+	/// <summary>
+	/// Creates a client with a printer at the given URI that takes PWG raster in grey, and the given attributes too.
+	/// </summary>
+	/// <param name="printerUri">The printer's URI.</param>
+	/// <param name="attributes">More attributes, such as <c>document-password-supported</c>.</param>
+	/// <returns>The client.</returns>
+	private static FakeIppClient CreateClient(Uri printerUri, params IppAttribute[] attributes)
+	{
 		FakeIppClient client = new FakeIppClient();
 
-		client.AddPrinter(IppPrinterPasswordTests.PrinterUri, new PrinterDescriptionAttributes());
-		client.SetAttributeList(IppPrinterPasswordTests.PrinterUri, [.. RasterJobPlannerTests.PwgAttributes("sgray_8"), .. attributes]);
+		client.AddPrinter(printerUri, new PrinterDescriptionAttributes());
+		client.SetAttributeList(printerUri, [.. RasterJobPlannerTests.PwgAttributes("sgray_8"), .. attributes]);
 
 		return client;
 	}
 
 	/// <summary>
-	/// Creates the printer under test, as direct IPP does, listing Validate-Job.
+	/// Creates the printer under test, reached over IPPS, as direct IPP does, listing Validate-Job.
 	/// </summary>
 	/// <param name="client">The client.</param>
 	/// <param name="rasterizer">The PDF rasteriser.</param>
@@ -124,16 +215,39 @@ public sealed class IppPrinterPasswordTests
 	/// <returns>The printer.</returns>
 	private static IppPrinter CreatePrinter(FakeIppClient client, QuadrantRasterizer rasterizer, string[] formats)
 	{
+		return IppPrinterPasswordTests.CreatePrinter(client, rasterizer, formats, IppPrinterPasswordTests.PrinterUri);
+	}
+
+	/// <summary>
+	/// Creates the printer under test at the given URI, as direct IPP does, listing Validate-Job.
+	/// </summary>
+	/// <param name="client">The client.</param>
+	/// <param name="rasterizer">The PDF rasteriser.</param>
+	/// <param name="formats">The formats the printer takes.</param>
+	/// <param name="printerUri">The printer's URI.</param>
+	/// <param name="adjust">Changes the print context, or <see langword="null"/> to keep the builder's.</param>
+	/// <returns>The printer.</returns>
+	private static IppPrinter CreatePrinter
+	(
+		FakeIppClient                           client,
+		QuadrantRasterizer                      rasterizer,
+		string[]                                formats,
+		Uri                                     printerUri,
+		Func<IppPrintContext, IppPrintContext>? adjust = null
+	)
+	{
 		IppPrintContextBuilder builder = new IppPrintContextBuilder()
 			.WithClient(client)
 			.WithDocumentFormats(IppDocumentFormats.Standard)
 			.WithPdfRasterizer(rasterizer)
 			.WithValidateJobs(true);
 
+		IppPrintContext context = builder.Build();
+
 		return new IppPrinter
 		(
-			builder.Build(),
-			IppPrinterPasswordTests.PrinterUri,
+			adjust?.Invoke(context) ?? context,
+			printerUri,
 			new PrinterInfo { Id = "ipp:x", Name = "x" },
 			formats,
 			[IppOperation.PrintJob, IppOperation.ValidateJob]

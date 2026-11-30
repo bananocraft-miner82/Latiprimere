@@ -9,13 +9,23 @@ namespace Latiprimere;
 internal static class StatusPolling
 {
 	/// <summary>
-	/// Follows a job until it reaches a final state, reading its status at an interval.
+	/// The reads of a job's status in a row that may fail before following it fails: a printer that drops off the
+	/// network for a moment, or restarts, mustn't lose the application a job it then finishes.
+	/// </summary>
+	internal const int MaxConsecutiveJobReadFailures = 5;
+
+	/// <summary>
+	/// Follows a job until it reaches a final state, reading its status at an interval. A read that fails is tried
+	/// again at the next interval, up to <see cref="MaxConsecutiveJobReadFailures"/> in a row; a refused password or
+	/// certificate isn't, as trying again won't change it.
 	/// </summary>
 	/// <param name="job">The job.</param>
 	/// <param name="pollInterval">How long to wait between reads.</param>
 	/// <param name="cancellationToken">A token to stop following the job.</param>
 	/// <returns>Each distinct status, ending with the final one.</returns>
 	/// <exception cref="ArgumentOutOfRangeException"><paramref name="pollInterval"/> is zero or negative.</exception>
+	/// <exception cref="PrintException">The status couldn't be read that many times in a row, or the printer refused
+	/// the password or certificate.</exception>
 	public static async IAsyncEnumerable<PrintJobStatus> WatchJobAsync
 	(
 		IPrintJob                                  job,
@@ -26,10 +36,26 @@ internal static class StatusPolling
 		ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(pollInterval, TimeSpan.Zero);
 
 		PrintJobStatus? previous = null;
+		int failures = 0;
 
 		while (true)
 		{
-			PrintJobStatus current = await job.GetStatusAsync(cancellationToken).ConfigureAwait(false);
+			PrintJobStatus current;
+
+			try
+			{
+				current = await job.GetStatusAsync(cancellationToken).ConfigureAwait(false);
+				failures = 0;
+			}
+			catch (PrintException exception)
+				when (exception is not (PrintAuthenticationException or PrintCertificateException)
+					&& ++failures < StatusPolling.MaxConsecutiveJobReadFailures)
+			{
+				// Tried again at the next interval; the last status stands meanwhile
+				await Task.Delay(pollInterval, cancellationToken).ConfigureAwait(false);
+
+				continue;
+			}
 
 			if (StatusPolling.HasChanged(previous, current))
 			{

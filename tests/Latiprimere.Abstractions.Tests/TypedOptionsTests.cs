@@ -141,6 +141,36 @@ public sealed class TypedOptionsTests
 	}
 
 	[Theory]
+	[InlineData(-210, 297)]
+	[InlineData(0, 297)]
+	[InlineData(double.NaN, 297)]
+	[InlineData(210, double.PositiveInfinity)]
+	[InlineData(210, 100_000.01)]
+	public void GivenASideNoPaperHasWhenSizeMadeDirectlyThenThrowsArgumentOutOfRangeException(double width, double height)
+	{
+		// Arrange — sides set directly rather than through Custom, which would otherwise reach a printer as given
+		// (provided by InlineData above)
+
+		// Act
+		Func<MediaSize> create = () => new MediaSize { Name = "custom_bad", DisplayName = "Bad", WidthMillimeters = width, HeightMillimeters = height };
+
+		// Assert
+		Assert.Throws<ArgumentOutOfRangeException>(create);
+	}
+
+	[Fact]
+	public void GivenARollHundredMetresLongWhenSizeMadeDirectlyThenItIsTaken()
+	{
+		// Arrange — the longest a side may be
+
+		// Act
+		MediaSize size = new MediaSize { Name = "roll_max_100x100000mm", DisplayName = "Roll", WidthMillimeters = 100, HeightMillimeters = 100_000 };
+
+		// Assert
+		Assert.Equal(100_000, size.HeightMillimeters);
+	}
+
+	[Theory]
 	[InlineData(25.4, 25.4, true)]
 	[InlineData(104, 3000, true)]
 	[InlineData(80, 297, true)]

@@ -2,7 +2,8 @@ namespace Latiprimere.Ipp.Connections;
 
 /// <summary>
 /// Watches one request for a printer that stops taking part: each write of the request's body must finish within the
-/// stall timeout, and so must the wait for an answer once the whole body is sent. Otherwise the request is cancelled.
+/// stall timeout, and so must the wait for an answer once the whole body is sent, and each read of the answer's body.
+/// Otherwise the request is cancelled.
 /// </summary>
 /// <remarks>
 /// The time between writes isn't counted, so a document rendered page by page as it is sent (ADR 0035) may take as
@@ -107,6 +108,24 @@ internal sealed class IppStallWatch : IDisposable
 	{
 		this.isAwaitingResponse = true;
 		this.SetTimer(this.StallTimeout);
+	}
+
+	/// <summary>
+	/// Starts timing a read of the answer's body, once its headers have come: a printer that stops partway through
+	/// its answer holds the request as surely as one that never answers.
+	/// </summary>
+	public void StartRead()
+	{
+		this.SetTimer(this.StallTimeout);
+	}
+
+	/// <summary>
+	/// Stops timing a read of the answer's body that has finished, or the wait for the answer once its headers have
+	/// come.
+	/// </summary>
+	public void EndRead()
+	{
+		this.SetTimer(Timeout.InfiniteTimeSpan);
 	}
 
 	/// <summary>

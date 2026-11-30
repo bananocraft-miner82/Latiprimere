@@ -24,7 +24,8 @@ internal static class TextDocumentConverter
 	/// inch, or <see langword="null"/> if not known (ADR 0061). Borderless printing doesn't change them: text at the
 	/// paper's edge isn't wanted.</param>
 	/// <returns>The PDF, from its start, and whether its pages are landscape. The caller disposes the stream.</returns>
-	/// <exception cref="ArgumentException">The content isn't text.</exception>
+	/// <exception cref="ArgumentException">The content isn't text, or the job's page ranges select none of the pages
+	/// it makes.</exception>
 	/// <exception cref="NotSupportedException">A character isn't one Courier shows without an embedded font, or is a
 	/// control character other than tab, line breaks and form feed.</exception>
 	public static (MemoryStream Pdf, bool IsLandscape) ToPdf(PrintContent content, MediaSize paper, PrintOptions options, PageMargins? printerMargins = null)
@@ -45,6 +46,8 @@ internal static class TextDocumentConverter
 
 		try
 		{
+			int pageCount;
+
 			using (PdfDocumentWriter writer = new PdfDocumentWriter(pdf))
 			{
 				double pageWidth = landscape ? longSide : shortSide;
@@ -67,7 +70,11 @@ internal static class TextDocumentConverter
 
 				pages.Finish();
 				writer.Complete();
+				pageCount = writer.PageCount;
 			}
+
+			// The ranges go on to the printer with the pages, so ranges past them would print nothing (ADR 0056)
+			_ = PageSelection.Select(options.PageRanges, pageCount);
 
 			pdf.Position = 0;
 
@@ -81,8 +88,9 @@ internal static class TextDocumentConverter
 	}
 
 	/// <summary>
-	/// Reads the text a character at a time and sets it in lines: breaking at line ends, expanding tabs, wrapping
-	/// long lines, and starting pages at form feeds.
+	/// Reads the text a character at a time and sets it in lines: breaking at line ends and vertical tabs, expanding
+	/// tabs, wrapping long lines, and starting pages at form feeds. A Ctrl-Z at the very end, the end-of-file mark of
+	/// DOS-era text files, is left out.
 	/// </summary>
 	/// <param name="reader">The text.</param>
 	/// <param name="pages">Where the lines go.</param>
@@ -103,7 +111,8 @@ internal static class TextDocumentConverter
 			{
 				case '\r':
 				case '\n':
-					// \r\n is one line end
+				case '\v':
+					// \r\n is one line end; a vertical tab ends the line too
 					if (character == '\r' && reader.Peek() == '\n')
 					{
 						reader.Read();
@@ -123,6 +132,10 @@ internal static class TextDocumentConverter
 					}
 
 					pages.FormFeed();
+					break;
+
+				// DOS's end-of-file mark, at the end of many older text files and exports
+				case '\u001A' when reader.Peek() < 0:
 					break;
 
 				case '\t':

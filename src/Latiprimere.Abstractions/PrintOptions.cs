@@ -227,7 +227,10 @@ public sealed record PrintOptions
 	/// <item><description>
 	/// <c>ipp:</c>, read by CUPS and by network printers: an IPP attribute, such as <c>ipp:print-quality</c> =
 	/// <c>5</c>. Values separated by commas are several values. Integers, <c>true</c> and <c>false</c>, keywords
-	/// and names are recognised; collections such as <c>media-col</c> are not.
+	/// and names are recognised; collections such as <c>media-col</c> are not. Digits with a leading zero, such as
+	/// <c>0012</c>, are a name, not an integer. A prefix gives a value's type where it would be read as another:
+	/// <c>integer:</c>, <c>enum:</c>, <c>boolean:</c>, <c>keyword:</c>, <c>name:</c>, <c>text:</c> or
+	/// <c>octetString:</c>, as in <c>ipp:job-password</c> = <c>octetString:1234</c>.
 	/// </description></item>
 	/// <item><description>
 	/// <c>cups:</c>, read by CUPS only, and sent the same way: a CUPS option, such as <c>cups:fit-to-page</c> =

@@ -98,10 +98,19 @@ internal static partial class IppLog
 	/// <param name="printerUri">The printer.</param>
 	/// <param name="mimeType">The raster format's MIME type.</param>
 	/// <param name="colorSpace">The colour space.</param>
-	/// <param name="dpi">The resolution.</param>
+	/// <param name="dpi">The resolution, such as 600, or 600x1200 where it differs across and down.</param>
 	/// <param name="gzip">Whether the upload is gzipped.</param>
 	[LoggerMessage(Level = LogLevel.Debug, Message = "{PrinterUri} doesn't take PDF, so the PDF is sent as {MimeType}, {ColorSpace} at {Dpi} dpi, gzipped: {Gzip}.")]
-	internal static partial void PrintingAsRaster(ILogger logger, Uri printerUri, string mimeType, RasterColorSpace colorSpace, int dpi, bool gzip);
+	internal static partial void PrintingAsRaster(ILogger logger, Uri printerUri, string mimeType, RasterColorSpace colorSpace, RasterResolution dpi, bool gzip);
+
+	/// <summary>
+	/// Logs that a password-protected PDF is sent as raster, rather than with its password, as the connection to the
+	/// printer isn't protected.
+	/// </summary>
+	/// <param name="logger">The logger.</param>
+	/// <param name="printerUri">The printer.</param>
+	[LoggerMessage(Level = LogLevel.Information, Message = "{PrinterUri} takes a PDF's password, but isn't reached over IPPS, so the password-protected PDF is rendered here and sent as raster instead.")]
+	internal static partial void PasswordWithheldOverPlainIpp(ILogger logger, Uri printerUri);
 
 	/// <summary>
 	/// Logs that an image or text is sent as a PDF Latiprimere laid out, as the printer can't take it itself (ADR 0047,
@@ -134,6 +143,14 @@ internal static partial class IppLog
 	/// <param name="count">How many printers it remembers.</param>
 	[LoggerMessage(Level = LogLevel.Debug, Message = "Read {Count} remembered printer addresses from {Path}.")]
 	internal static partial void AddressStoreLoaded(ILogger logger, string path, int count);
+
+	/// <summary>
+	/// Logs that searching the network for printers failed, so only the configured printers are listed.
+	/// </summary>
+	/// <param name="logger">The logger.</param>
+	/// <param name="exception">Why.</param>
+	[LoggerMessage(Level = LogLevel.Warning, Message = "Searching the network for printers failed, so only the configured printers are listed.")]
+	internal static partial void DiscoveryFailed(ILogger logger, Exception exception);
 
 	/// <summary>
 	/// Logs that the address store doesn't exist yet, so nothing is remembered (ADR 0038).
