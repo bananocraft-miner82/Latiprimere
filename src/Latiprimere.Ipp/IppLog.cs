@@ -48,8 +48,38 @@ internal static partial class IppLog
 	/// <param name="logger">The logger.</param>
 	/// <param name="printerUri">The printer.</param>
 	/// <param name="exception">Why it couldn't be read.</param>
-	[LoggerMessage(Level = LogLevel.Warning, Message = "The margins for each paper size at {PrinterUri} couldn't be read, as its answer was too large or unreadable, so its general margins are used for every size, and may offer borderless printing on sizes that can't have it.")]
+	[LoggerMessage(Level = LogLevel.Warning, Message = "The margins for each paper size at {PrinterUri} couldn't be read, as it refused the request or its answer was too large or unreadable, so its general margins are used for every size, and may offer borderless printing on sizes that can't have it.")]
 	internal static partial void PaperMarginsDatabaseUnreadable(ILogger logger, Uri printerUri, Exception exception);
+
+	/// <summary>
+	/// Logs that a printer refused even the request for its general margins, so it is taken not to say where it
+	/// prints, and isn't asked again for a few minutes (ADR 0061).
+	/// </summary>
+	/// <param name="logger">The logger.</param>
+	/// <param name="printerUri">The printer.</param>
+	/// <param name="exception">What it answered.</param>
+	[LoggerMessage(Level = LogLevel.Warning, Message = "{PrinterUri} refused the request for its margins, so no printable areas are known for it.")]
+	internal static partial void PaperMarginsRefused(ILogger logger, Uri printerUri, Exception exception);
+
+	/// <summary>
+	/// Logs that a printer's margins couldn't be read for its capabilities, which list no printable areas then
+	/// (ADR 0061).
+	/// </summary>
+	/// <param name="logger">The logger.</param>
+	/// <param name="printerUri">The printer.</param>
+	/// <param name="exception">Why.</param>
+	[LoggerMessage(Level = LogLevel.Warning, Message = "The margins of {PrinterUri} couldn't be read, so its capabilities list no printable areas.")]
+	internal static partial void PaperMarginsUnavailable(ILogger logger, Uri printerUri, Exception exception);
+
+	/// <summary>
+	/// Logs that a printer gives margins for a paper size that leave no room on it, which are ignored, so the size
+	/// has no printable area (ADR 0061).
+	/// </summary>
+	/// <param name="logger">The logger.</param>
+	/// <param name="printerUri">The printer.</param>
+	/// <param name="mediaSizeName">The size's PWG name.</param>
+	[LoggerMessage(Level = LogLevel.Information, Message = "{PrinterUri} gives margins for {MediaSizeName} that leave no room on the paper, so they are ignored.")]
+	internal static partial void ImplausibleMargins(ILogger logger, Uri printerUri, string mediaSizeName);
 
 	/// <summary>
 	/// Logs that a printer's margins couldn't be read for a document laid out here, so the layout keeps its own

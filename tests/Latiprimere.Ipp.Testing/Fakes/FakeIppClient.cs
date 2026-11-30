@@ -198,6 +198,11 @@ internal sealed class FakeIppClient : IIppClient, IDisposable
 		this.ThrowIfFailing();
 		this.getPrinterAttributesRequests.Add(request);
 
+		if (this.AttributesFailureFor?.Invoke(request) is { } failure)
+		{
+			throw failure;
+		}
+
 		string printerUri = request.OperationAttributes?.PrinterUri?.Value?.ToString() ?? string.Empty;
 
 		if (this.unresponsiveUris.Contains(printerUri))
@@ -222,6 +227,11 @@ internal sealed class FakeIppClient : IIppClient, IDisposable
 
 		return new GetPrinterAttributesResponse { PrinterAttributes = attributes };
 	}
+
+	/// <summary>Gets or sets what chooses an exception for some typed Get-Printer-Attributes requests, after they are
+	/// recorded, as for a printer that refuses one; <see langword="null"/>, or a choice of <see langword="null"/>,
+	/// answers as usual. Not used for the request allowed a large answer.</summary>
+	public Func<GetPrinterAttributesRequest, PrintException?>? AttributesFailureFor { get; set; }
 
 	/// <summary>Gets or sets an exception the Get-Printer-Attributes request allowed a large answer alone throws, as
 	/// for a <c>media-col-database</c> too large even for it.</summary>

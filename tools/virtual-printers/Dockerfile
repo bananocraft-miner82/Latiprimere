@@ -15,6 +15,10 @@ RUN apt-get -o Acquire::Retries=5 update \
 		libicu72 \
 	&& rm -rf /var/lib/apt/lists/*
 
+# Fix for a libcups bug that can leave cupsd spinning at 100% CPU on a TLS connection; see the script
+COPY patch-libcups.sh /tmp/patch-libcups.sh
+RUN sh /tmp/patch-libcups.sh && rm /tmp/patch-libcups.sh
+
 # Server configuration: listen on all interfaces, allow file: devices for the raw queues, write PDFs to /output
 COPY cupsd.conf /etc/cups/cupsd.conf
 RUN echo "FileDevice Yes" >> /etc/cups/cups-files.conf \

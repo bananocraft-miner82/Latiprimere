@@ -132,7 +132,7 @@ Task<PrintableArea?> GetPrintableAreaAsync(MediaSize size, CancellationToken can
 
 Reads where on one paper size the printer can print, and whether it can print it to the edge.
 
-CUPS queues and network printers answer from [PrinterCapabilities.PrintableAreas](/docs/reference/latiprimere-abstractions/printercapabilities/#printableareas), so a custom size gives `null`. A Windows queue asks its driver for the one size, which its capabilities don't list, and answers for custom sizes inside the driver's range too. It answers for the driver even when `WindowsOptions.PrintPdfOverIpp` sends PDF jobs to the queue's IPP printer, which decides for itself whether those can be borderless.
+CUPS queues and network printers answer as [PrinterCapabilities.PrintableAreas](/docs/reference/latiprimere-abstractions/printercapabilities/#printableareas) does, so a custom size gives `null`, but read only the margins and paper sizes, in one request, kept a few minutes. A Windows queue asks its driver for the one size, which its capabilities don't list, and answers for custom sizes inside the driver's range too. It answers for the driver even when `WindowsOptions.PrintPdfOverIpp` sends PDF jobs to the queue's IPP printer, which decides for itself whether those can be borderless.
 
 The default implementation reads the capabilities and finds the size with [PrinterCapabilities.FindPrintableArea](/docs/reference/latiprimere-abstractions/printercapabilities/#findprintablearea). A class of your own that wraps another printer should forward this, as the catalog's printers do: the default answers `null` for every size on Windows, whose capabilities list no printable areas.
 

@@ -53,6 +53,10 @@ internal sealed class WindowsPrinter : IWindowsPrinter
 	private volatile bool ippPrinterNeedsAuthentication; // Whether it asks for authentication it won't be given
 	private volatile bool lacksPrintTickets;      // Whether the driver turned out to have no Print Ticket support
 
+	private static readonly TimeSpan MarginsLifetime = TimeSpan.FromMinutes(5); // How long a paper's margins are kept
+	private readonly Lock marginsLock = new Lock();                             // Guards the dictionary below
+	private readonly Dictionary<PaperKey, (PageMargins? Margins, long ReadAt)> marginsByPaper = new Dictionary<PaperKey, (PageMargins? Margins, long ReadAt)>(); // The driver's margins for each paper, once read, and when
+
 	/// <summary>
 	/// Initialises a new instance of the <see cref="WindowsPrinter"/> class.
 	/// </summary>
@@ -294,7 +298,9 @@ internal sealed class WindowsPrinter : IWindowsPrinter
 	/// <remarks>
 	/// Read from the driver, one information context for the size, as a job's paper is chosen: a size the driver
 	/// lists, or a custom size inside its range. The capabilities don't list them, as reading every paper takes
-	/// seconds on some drivers (ADR 0061). A queue whose jobs go to its IPP printer still answers for its driver.
+	/// seconds on some drivers (ADR 0061). Each paper's margins are kept a few minutes, and shared with the layout of
+	/// images and text and the check of borderless jobs. A queue whose jobs go to its IPP printer still answers for
+	/// its driver.
 	/// </remarks>
 	public Task<PrintableArea?> GetPrintableAreaAsync(MediaSize size, CancellationToken cancellationToken = default)
 	{
@@ -1007,9 +1013,17 @@ internal sealed class WindowsPrinter : IWindowsPrinter
 		(
 			() =>
 			{
-				MediaSize paper = options.MediaSize ?? this.FindDefaultPaper();
+				// The driver's capabilities are read once, for both the default paper and the margins
+				MediaSize? paper = options.MediaSize;
+				WindowsCapabilitiesRecord? record = null;
 
-				return DocumentConverter.ToPdf(content, paper, options, this.ReadLayoutMargins(paper));
+				if (paper is null)
+				{
+					record = this.context.Spool.GetCapabilities(this.printerName, includePrintSchema: false);
+					paper = this.FindDefaultPaper(record);
+				}
+
+				return DocumentConverter.ToPdf(content, paper, options, this.ReadLayoutMargins(record, paper));
 			},
 			cancellationToken
 		).ConfigureAwait(false);
@@ -1082,9 +1096,9 @@ internal sealed class WindowsPrinter : IWindowsPrinter
 	/// </summary>
 	/// <param name="record">The driver's capabilities.</param>
 	/// <param name="size">The size.</param>
-	/// <returns>The margins, or <see langword="null"/> if the driver doesn't take the size or gave no information
-	/// context for it, which is logged; and whether the driver lists the size, rather than taking it as a custom
-	/// one.</returns>
+	/// <returns>The margins, or <see langword="null"/> if the driver doesn't take the size, gave no information
+	/// context for it, or gave margins that leave no room on the paper, which is logged; and whether the driver lists
+	/// the size, rather than taking it as a custom one.</returns>
 	/// <exception cref="PrintException">The driver couldn't be asked.</exception>
 	private (PageMargins? Margins, bool IsListed) ReadMargins(WindowsCapabilitiesRecord record, MediaSize size)
 	{
@@ -1101,27 +1115,65 @@ internal sealed class WindowsPrinter : IWindowsPrinter
 			customPaper = ((short)Math.Round(size.WidthMillimeters * 10), (short)Math.Round(size.HeightMillimeters * 10));
 		}
 
-		PageMargins? margins = this.context.Gdi.ReadMargins(this.printerName, paperId, customPaper);
+		PageMargins? margins = this.ReadDriverMargins(paperId, customPaper);
 
 		if (margins is null)
 		{
 			WindowsLog.PrintableAreaUnreadable(this.context.Logger, this.printerName, size.Name);
+		}
+		else if (!PrinterMarginsLayout.LeavesRoom(margins, size))
+		{
+			// Margins wider than the paper would lay text out a character a page: the size is taken not to say
+			WindowsLog.ImplausibleMargins(this.context.Logger, this.printerName, size.Name);
+			margins = null;
 		}
 
 		return (margins, paperId is not null);
 	}
 
 	/// <summary>
+	/// Reads one paper's margins from the driver, through an information context, or as read in the last few
+	/// minutes: opening one takes up to half a second on some drivers (ADR 0061).
+	/// </summary>
+	/// <param name="paperId">The driver's paper, or <see langword="null"/> for a custom one.</param>
+	/// <param name="customPaper">A custom paper's size, in tenths of a millimetre, or <see langword="null"/>.</param>
+	/// <returns>The margins, or <see langword="null"/> if the driver gave no information context.</returns>
+	/// <exception cref="PrintException">The driver couldn't be asked.</exception>
+	private PageMargins? ReadDriverMargins(short? paperId, (short Width, short Length)? customPaper)
+	{
+		PaperKey key = new PaperKey(paperId, customPaper);
+
+		lock (this.marginsLock)
+		{
+			if (this.marginsByPaper.TryGetValue(key, out (PageMargins? Margins, long ReadAt) kept)
+				&& this.context.TimeProvider.GetElapsedTime(kept.ReadAt) < WindowsPrinter.MarginsLifetime)
+			{
+				return kept.Margins;
+			}
+		}
+
+		PageMargins? margins = this.context.Gdi.ReadMargins(this.printerName, paperId, customPaper);
+
+		lock (this.marginsLock)
+		{
+			this.marginsByPaper[key] = (margins, this.context.TimeProvider.GetTimestamp());
+		}
+
+		return margins;
+	}
+
+	/// <summary>
 	/// Reads the margins an image or text laid out here keeps clear, as far as the driver gives them (ADR 0061).
 	/// </summary>
+	/// <param name="record">The driver's capabilities, if already read; or <see langword="null"/> to read them.</param>
 	/// <param name="paper">The paper the document goes on.</param>
 	/// <returns>The margins, or <see langword="null"/> if the driver gives none or couldn't be asked, which is
 	/// logged: the layout keeps its own then, as before.</returns>
-	private PageMargins? ReadLayoutMargins(MediaSize paper)
+	private PageMargins? ReadLayoutMargins(WindowsCapabilitiesRecord? record, MediaSize paper)
 	{
 		try
 		{
-			WindowsCapabilitiesRecord? record = this.context.Spool.GetCapabilities(this.printerName, includePrintSchema: false);
+			record ??= this.context.Spool.GetCapabilities(this.printerName, includePrintSchema: false);
 
 			return record is null ? null : this.ReadMargins(record, paper).Margins;
 		}
@@ -1141,8 +1193,21 @@ internal sealed class WindowsPrinter : IWindowsPrinter
 	/// <exception cref="PrintException">The printer can no longer be found.</exception>
 	private MediaSize FindDefaultPaper()
 	{
-		WindowsCapabilitiesRecord record = this.context.Spool.GetCapabilities(this.printerName, includePrintSchema: false)
-			?? throw new PrintException(ExceptionMessages.FormatPrinterNoLongerAvailable(this.printerName));
+		return this.FindDefaultPaper(this.context.Spool.GetCapabilities(this.printerName, includePrintSchema: false));
+	}
+
+	/// <summary>
+	/// Finds the paper an image or text goes on when the job chooses none, from capabilities already read.
+	/// </summary>
+	/// <param name="record">The driver's capabilities, or <see langword="null"/> if the printer is gone.</param>
+	/// <returns>The paper.</returns>
+	/// <exception cref="PrintException">The printer can no longer be found.</exception>
+	private MediaSize FindDefaultPaper(WindowsCapabilitiesRecord? record)
+	{
+		if (record is null)
+		{
+			throw new PrintException(ExceptionMessages.FormatPrinterNoLongerAvailable(this.printerName));
+		}
 
 		return WindowsCapabilitiesMapper.ToCapabilities(record).DefaultMediaSize
 			?? (RegionInfo.CurrentRegion.IsMetric ? WindowsPrinter.A4 : WindowsPrinter.Letter);
@@ -1176,7 +1241,7 @@ internal sealed class WindowsPrinter : IWindowsPrinter
 			return;
 		}
 
-		PageMargins? margins = this.context.Gdi.ReadMargins(this.printerName, paper.PaperId, paper.CustomPaper);
+		PageMargins? margins = this.ReadDriverMargins(paper.PaperId, paper.CustomPaper);
 
 		if (margins is not null && margins != PageMargins.None)
 		{
@@ -1344,4 +1409,11 @@ internal sealed class WindowsPrinter : IWindowsPrinter
 	/// <param name="CustomPaper">A custom size in tenths of a millimetre, or <see langword="null"/>.</param>
 	/// <param name="MediaTypeId">The DMMEDIA_* type, or <see langword="null"/>.</param>
 	private readonly record struct PaperChoice(short? PaperId, short? BinId, (short Width, short Length)? CustomPaper, uint? MediaTypeId);
+
+	/// <summary>
+	/// A paper as the driver is asked for its margins: everything <see cref="IGdiPrinter.ReadMargins"/> reads.
+	/// </summary>
+	/// <param name="PaperId">The driver's paper, or <see langword="null"/> for a custom one.</param>
+	/// <param name="CustomPaper">A custom paper's size, in tenths of a millimetre, or <see langword="null"/>.</param>
+	private readonly record struct PaperKey(short? PaperId, (short Width, short Length)? CustomPaper);
 }

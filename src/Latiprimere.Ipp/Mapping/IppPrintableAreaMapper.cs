@@ -15,8 +15,12 @@ internal static class IppPrintableAreaMapper
 	/// <summary>Hundredths of a millimetre in a millimetre, IPP's unit for sizes and margins.</summary>
 	private const double HundredthsPerMillimetre = 100;
 
-	/// <summary>How far, in hundredths of a millimetre, an entry's size may be from a listed size's and match it.</summary>
-	private const int SizeTolerance = 1;
+	/// <summary>
+	/// How far, in hundredths of a millimetre, an entry's size may be from a listed size's, each way, and match it:
+	/// half a millimetre, as CUPS matches a size to its PWG name (<c>pwgMediaForSize</c>). A CUPS queue with a PPD
+	/// gives each size in whole points, so A4 comes as 20990 by 29704.
+	/// </summary>
+	private const int SizeTolerance = 50;
 
 	/// <summary>
 	/// Reads the printable areas of the listed sizes.
@@ -45,7 +49,8 @@ internal static class IppPrintableAreaMapper
 	/// <remarks>
 	/// A size may have several entries, one for each tray or kind of paper. Its margins are the largest on each side
 	/// of those that aren't borderless, so content inside them prints whichever is used; it can print to the edge if
-	/// any of them is borderless.
+	/// any of them is borderless. An entry goes only to the listed sizes nearest it, so of two listed sizes close
+	/// together each keeps its own entries.
 	/// </remarks>
 	private static List<PrintableArea> FromDatabase(MediaCol[] database, IReadOnlyList<Latiprimere.MediaSize> sizes)
 	{
@@ -54,26 +59,52 @@ internal static class IppPrintableAreaMapper
 			.OfType<(int Width, int Height, Margins Margins)>()
 			.ToList();
 
+		List<(int Width, int Height)> listed = sizes
+			.Select(size => (IppPrintableAreaMapper.ToHundredths(size.WidthMillimeters), IppPrintableAreaMapper.ToHundredths(size.HeightMillimeters)))
+			.ToList();
+
+		// How far each entry is from the nearest listed size it matches; null for one that matches none
+		List<int?> nearest = entries
+			.Select(entry => listed.Select(size => IppPrintableAreaMapper.Distance(entry.Width, entry.Height, size)).Min())
+			.ToList();
+
 		List<PrintableArea> areas = new List<PrintableArea>();
 
-		foreach (Latiprimere.MediaSize size in sizes)
+		for (int index = 0; index < sizes.Count; index++)
 		{
-			int width = IppPrintableAreaMapper.ToHundredths(size.WidthMillimeters);
-			int height = IppPrintableAreaMapper.ToHundredths(size.HeightMillimeters);
+			(int Width, int Height) size = listed[index];
 
 			List<Margins> margins = entries
-				.Where(entry => Math.Abs(entry.Width - width) <= IppPrintableAreaMapper.SizeTolerance
-								&& Math.Abs(entry.Height - height) <= IppPrintableAreaMapper.SizeTolerance)
+				.Where((entry, entryIndex) => nearest[entryIndex] is { } best
+											  && IppPrintableAreaMapper.Distance(entry.Width, entry.Height, size) == best)
 				.Select(entry => entry.Margins)
 				.ToList();
 
 			if (margins.Count > 0)
 			{
-				areas.Add(IppPrintableAreaMapper.ToArea(size, margins));
+				areas.Add(IppPrintableAreaMapper.ToArea(sizes[index], margins));
 			}
 		}
 
 		return areas;
+	}
+
+	/// <summary>
+	/// Measures how far an entry's size is from a listed size's.
+	/// </summary>
+	/// <param name="width">The entry's width, in hundredths of a millimetre.</param>
+	/// <param name="height">Its height.</param>
+	/// <param name="size">The listed size, in hundredths.</param>
+	/// <returns>The two differences added, or <see langword="null"/> when either is more than
+	/// <see cref="SizeTolerance"/>, so the entry isn't of that size.</returns>
+	private static int? Distance(int width, int height, (int Width, int Height) size)
+	{
+		int across = Math.Abs(width - size.Width);
+		int down = Math.Abs(height - size.Height);
+
+		return across <= IppPrintableAreaMapper.SizeTolerance && down <= IppPrintableAreaMapper.SizeTolerance
+			? across + down
+			: null;
 	}
 
 	/// <summary>

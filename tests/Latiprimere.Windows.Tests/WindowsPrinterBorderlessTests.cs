@@ -1,4 +1,5 @@
 using System.Text;
+using Latiprimere.Ipp.Testing.Fakes;
 using Latiprimere.Windows.Gdi;
 using Latiprimere.Windows.Interop;
 using Latiprimere.Windows.Spooler;
@@ -216,13 +217,80 @@ public sealed class WindowsPrinterBorderlessTests
 		Assert.True(printer.AppliedOptions.HasFlag(PrintOptionKinds.Borderless));
 	}
 
+	[Fact]
+	public async Task GivenASizesAreaReadTwiceWithinMinutesWhenReadThenTheDriverIsAskedOnce()
+	{
+		// Arrange: a minute between readings
+		(WindowsPrinter printer, FakeWinSpool _, FakeGdiPrinter gdi) = WindowsPrinterBorderlessTests.CreatePrinter
+		(
+			PrintCapabilitiesDocumentTests.Capabilities,
+			new SteppingTimeProvider(TimeSpan.FromMinutes(1))
+		);
+
+		// Act
+		PrintableArea? first = await printer.GetPrintableAreaAsync(WindowsPrinterBorderlessTests.A4, TestContext.Current.CancellationToken);
+		PrintableArea? second = await printer.GetPrintableAreaAsync(WindowsPrinterBorderlessTests.A4, TestContext.Current.CancellationToken);
+
+		// Assert
+		Assert.Equal(first, second);
+		Assert.Single(gdi.MarginReads);
+	}
+
+	[Fact]
+	public async Task GivenASizesAreaReadAgainAfterMinutesWhenReadThenTheDriverIsAskedAgain()
+	{
+		// Arrange: six minutes between readings, past the five they are kept
+		(WindowsPrinter printer, FakeWinSpool _, FakeGdiPrinter gdi) = WindowsPrinterBorderlessTests.CreatePrinter
+		(
+			PrintCapabilitiesDocumentTests.Capabilities,
+			new SteppingTimeProvider(TimeSpan.FromMinutes(6))
+		);
+
+		// Act
+		await printer.GetPrintableAreaAsync(WindowsPrinterBorderlessTests.A4, TestContext.Current.CancellationToken);
+		await printer.GetPrintableAreaAsync(WindowsPrinterBorderlessTests.A4, TestContext.Current.CancellationToken);
+
+		// Assert
+		Assert.Equal(2, gdi.MarginReads.Count);
+	}
+
+	[Fact]
+	public async Task GivenTwoTextJobsOnOnePaperWhenPrintedThenTheDriverIsAskedForItsMarginsOnce()
+	{
+		// Arrange
+		(WindowsPrinter printer, FakeWinSpool _, FakeGdiPrinter gdi) = WindowsPrinterBorderlessTests.CreatePrinter(PrintCapabilitiesDocumentTests.Capabilities);
+		PrintOptions options = new PrintOptions { MediaSize = WindowsPrinterBorderlessTests.A4 };
+
+		// Act
+		await printer.SubmitAsync(PrintContent.FromText("one"), options, TestContext.Current.CancellationToken);
+		await printer.SubmitAsync(PrintContent.FromText("two"), options, TestContext.Current.CancellationToken);
+
+		// Assert
+		Assert.Single(gdi.MarginReads);
+	}
+
+	[Fact]
+	public async Task GivenMarginsWiderThanThePaperWhenASizesAreaIsReadThenItIsNull()
+	{
+		// Arrange: 120 mm a side on A4, 210 mm wide
+		(WindowsPrinter printer, FakeWinSpool _, FakeGdiPrinter gdi) = WindowsPrinterBorderlessTests.CreatePrinter(PrintCapabilitiesDocumentTests.Capabilities);
+		gdi.Margins = new PageMargins { TopMillimeters = 3, BottomMillimeters = 3, LeftMillimeters = 120, RightMillimeters = 120 };
+
+		// Act
+		PrintableArea? area = await printer.GetPrintableAreaAsync(WindowsPrinterBorderlessTests.A4, TestContext.Current.CancellationToken);
+
+		// Assert
+		Assert.Null(area);
+	}
+
 	/// <summary>
 	/// Makes the printer under test, whose driver lists Letter and A4, takes custom sizes from 50 by 50 to 330 by
 	/// 1,000 mm, as it lists the user-defined paper, and has the Print Capabilities given.
 	/// </summary>
 	/// <param name="printCapabilities">The Print Capabilities.</param>
+	/// <param name="timeProvider">The clock, or <see langword="null"/> for the system's.</param>
 	/// <returns>The printer, its spooler and its GDI.</returns>
-	private static (WindowsPrinter Printer, FakeWinSpool Spool, FakeGdiPrinter Gdi) CreatePrinter(string printCapabilities)
+	private static (WindowsPrinter Printer, FakeWinSpool Spool, FakeGdiPrinter Gdi) CreatePrinter(string printCapabilities, TimeProvider? timeProvider = null)
 	{
 		byte[] capabilities = Encoding.UTF8.GetBytes(printCapabilities);
 		FakeWinSpool spool = new FakeWinSpool { PrintCapabilities = capabilities };
@@ -246,7 +314,12 @@ public sealed class WindowsPrinterBorderlessTests
 
 		spool.AddPrinter(new WindowsPrinterRecord { Name = "Office" });
 		FakeGdiPrinter gdi = new FakeGdiPrinter();
-		WindowsPrintContext context = new WindowsPrintContextBuilder().WithSpool(spool).WithGdi(gdi).WithPdfRasterizer(new FakePdfRasterizer()).Build();
+		WindowsPrintContext context = new WindowsPrintContextBuilder()
+			.WithSpool(spool)
+			.WithGdi(gdi)
+			.WithPdfRasterizer(new FakePdfRasterizer())
+			.WithTimeProvider(timeProvider ?? TimeProvider.System)
+			.Build();
 		PrinterInfo info = new PrinterInfo { Id = "windows:Office", Name = "Office" };
 
 		return (new WindowsPrinter(context, "Office", driverName: null, portName: null, info), spool, gdi);

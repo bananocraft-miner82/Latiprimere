@@ -36,6 +36,16 @@ internal static partial class WindowsLog
 	internal static partial void PrintableAreaUnreadable(ILogger logger, string printerName, string mediaSizeName);
 
 	/// <summary>
+	/// Logs that a driver gave margins for a paper that leave no room on it, which are ignored, so its printable
+	/// area isn't known (ADR 0061).
+	/// </summary>
+	/// <param name="logger">The logger.</param>
+	/// <param name="printerName">The printer.</param>
+	/// <param name="mediaSizeName">The paper's PWG name.</param>
+	[LoggerMessage(Level = LogLevel.Information, Message = "The driver of '{PrinterName}' gave margins for {MediaSizeName} that leave no room on the paper, so they are ignored.")]
+	internal static partial void ImplausibleMargins(ILogger logger, string printerName, string mediaSizeName);
+
+	/// <summary>
 	/// Logs that a driver's Print Capabilities couldn't be read, so it is taken not to offer borderless printing
 	/// (ADR 0061).
 	/// </summary>

@@ -88,7 +88,7 @@ internal static class IppCapabilitiesMapper
 	/// </summary>
 	/// <param name="attributes">The attributes.</param>
 	/// <returns>The sizes, without duplicates.</returns>
-	private static List<MediaSize> ToMediaSizes(PrinterDescriptionAttributes attributes)
+	internal static List<MediaSize> ToMediaSizes(PrinterDescriptionAttributes attributes)
 	{
 		Media[] media = IppValueReader.ReadReference(attributes.MediaSupported) ?? [];
 
