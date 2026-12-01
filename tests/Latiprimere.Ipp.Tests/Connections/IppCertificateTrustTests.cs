@@ -239,6 +239,45 @@ public sealed class IppCertificateTrustTests
 	}
 
 	[Fact]
+	public void GivenMoreHostsRefusedThanAreRememberedWhenLookedUpThenTheLatestIsKeptAndNoMoreThanTheLimit()
+	{
+		// Arrange — one more host than are remembered, as printers announced on the network could add
+		using X509Certificate2 certificate = IppCertificateTrustTests.CreateCertificate();
+		IppCertificateTrust trust = new IppCertificateTrust([], callback: null);
+		List<string> hosts = Enumerable.Range(1, IppCertificateTrust.MaxRememberedRefusals + 1).Select(host => $"10.0.0.{host}").ToList();
+
+		// Act
+		foreach (string host in hosts)
+		{
+			_ = trust.Validate(new object(), host, certificate, null, SslPolicyErrors.RemoteCertificateChainErrors);
+		}
+
+		// Assert
+		Assert.NotNull(trust.FindRefusal(hosts[^1]));
+		Assert.Equal(IppCertificateTrust.MaxRememberedRefusals, hosts.Count(host => trust.FindRefusal(host) is not null));
+	}
+
+	[Fact]
+	public void GivenAsManyHostsRefusedAsAreRememberedWhenOneIsRefusedAgainThenNoneIsForgotten()
+	{
+		// Arrange — the limit reached, then a host already remembered refused again
+		using X509Certificate2 certificate = IppCertificateTrustTests.CreateCertificate();
+		IppCertificateTrust trust = new IppCertificateTrust([], callback: null);
+		List<string> hosts = Enumerable.Range(1, IppCertificateTrust.MaxRememberedRefusals).Select(host => $"10.0.0.{host}").ToList();
+
+		foreach (string host in hosts)
+		{
+			_ = trust.Validate(new object(), host, certificate, null, SslPolicyErrors.RemoteCertificateChainErrors);
+		}
+
+		// Act
+		_ = trust.Validate(new object(), hosts[0], certificate, null, SslPolicyErrors.RemoteCertificateChainErrors);
+
+		// Assert
+		Assert.All(hosts, host => Assert.NotNull(trust.FindRefusal(host)));
+	}
+
+	[Fact]
 	public void GivenNothingBeyondTheSystemWhenAskedThenItDoesntTrustBeyondIt()
 	{
 		// Arrange

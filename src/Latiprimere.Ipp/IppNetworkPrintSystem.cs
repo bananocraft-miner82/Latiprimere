@@ -174,8 +174,7 @@ internal sealed class IppNetworkPrintSystem : IPrintSystem
 					.DiscoverAsync(this.discoveryDuration, cancellationToken)
 					.ConfigureAwait(false);
 			}
-			catch (Exception exception)
-				when (exception is System.Net.Sockets.SocketException or IOException or System.ComponentModel.Win32Exception or UnauthorizedAccessException)
+			catch (Exception exception) when (IppNetworkPrintSystem.IsNetworkSearchFailure(exception))
 			{
 				// A machine whose network can't take multicast, for one: the configured printers are still listed
 				IppLog.DiscoveryFailed(this.context.Logger, exception);
@@ -372,6 +371,21 @@ internal sealed class IppNetworkPrintSystem : IPrintSystem
 	}
 
 	/// <summary>
+	/// Checks whether an exception from searching the network means the search couldn't be made, as on a machine
+	/// whose network can't take multicast, rather than a fault in Latiprimere.
+	/// </summary>
+	/// <param name="exception">The exception.</param>
+	/// <returns>Whether the network couldn't be searched.</returns>
+	/// <remarks>
+	/// <see cref="System.Net.NetworkInformation.NetworkInformationException"/> is a
+	/// <see cref="System.ComponentModel.Win32Exception"/>, so it is included.
+	/// </remarks>
+	private static bool IsNetworkSearchFailure(Exception exception)
+	{
+		return exception is System.Net.Sockets.SocketException or IOException or System.ComponentModel.Win32Exception or UnauthorizedAccessException;
+	}
+
+	/// <summary>
 	/// Checks whether a URI may be looked up: it is configured, a printer announced it, or any URI is allowed.
 	/// </summary>
 	/// <param name="printerUri">The URI from the printer identifier.</param>
@@ -451,7 +465,8 @@ internal sealed class IppNetworkPrintSystem : IPrintSystem
 	/// <param name="instanceName">The announced name.</param>
 	/// <param name="cancellationToken">A token to cancel the lookup.</param>
 	/// <returns>The printer's address and attributes, or <see langword="null"/> if it can't be found.</returns>
-	/// <exception cref="PrintException">The printer was found by searching but couldn't be read.</exception>
+	/// <exception cref="PrintException">The network couldn't be searched, or the printer was found by searching but
+	/// couldn't be read.</exception>
 	private async Task<LocatedPrinter?> FindByNameAsync(string instanceName, CancellationToken cancellationToken)
 	{
 		// The remembered address first: fast, and needs no multicast
@@ -475,10 +490,20 @@ internal sealed class IppNetworkPrintSystem : IPrintSystem
 			}
 		}
 
-		// Then search the network for the name, and remember where it is now
-		DiscoveredIppPrinter? announcement = await this.discovery
-			.ResolveAsync(instanceName, this.discoveryDuration, cancellationToken)
-			.ConfigureAwait(false);
+		// Then search the network for the name, and remember where it is now. A search that can't be made fails as a
+		// printing failure, so callers and the catalog handle it as they do any other
+		DiscoveredIppPrinter? announcement;
+
+		try
+		{
+			announcement = await this.discovery
+				.ResolveAsync(instanceName, this.discoveryDuration, cancellationToken)
+				.ConfigureAwait(false);
+		}
+		catch (Exception exception) when (IppNetworkPrintSystem.IsNetworkSearchFailure(exception))
+		{
+			throw new PrintException(ExceptionMessages.FormatIppNameSearchFailed(instanceName), exception);
+		}
 
 		if (announcement is null)
 		{

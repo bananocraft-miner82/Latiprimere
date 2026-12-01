@@ -69,7 +69,7 @@ public interface IPrintJob
 	/// </remarks>
 	IAsyncEnumerable<PrintJobStatus> WatchStatusAsync(TimeSpan pollInterval, CancellationToken cancellationToken = default)
 	{
-		return StatusPolling.WatchJobAsync(this, pollInterval, cancellationToken);
+		return StatusPolling.WatchJobAsync(this, pollInterval, TimeProvider.System, cancellationToken);
 	}
 
 	/// <summary>

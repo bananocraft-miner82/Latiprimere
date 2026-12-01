@@ -97,6 +97,7 @@ Latiprimere guards what it can:
 - **A shared password goes to a printer found on the network only once its certificate is pinned:** see [who gets the shared password](/docs/print-systems/secure-printers/#who-gets-the-shared-password).
 - **A printer reached over IPPS once is never reached over plain IPP again,** while a certificate is pinned, so a device can't force its jobs onto plain IPP by blocking its IPPS port. See [printers found on the network](/docs/print-systems/secure-printers/#printers-found-on-the-network).
 - **Announcements of addresses no printer has are skipped:** this computer's own loopback address, `localhost`, unspecified, multicast and broadcast addresses, and the cloud metadata services at `169.254.169.254` and `fd00:ec2::254`. An announcement without such an address is used by its host name only if that is a `.local` name, which is held to the same rules every time it is looked up; a name in any other domain is skipped, as ordinary DNS could resolve it anywhere. So an announcement can't point Latiprimere at services on the computer it runs on.
+- **Other addresses on your network are allowed, at any port,** as printers have them. So a device that announces a printer can point Latiprimere at another host on the network: listing printers and looking one up by name send IPP requests there, and jobs printed to that name go there.
 
 None of that stops a device that announces a printer from receiving the jobs sent to it by name. When that matters, as for payslips or medical records:
 

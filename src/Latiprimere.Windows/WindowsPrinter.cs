@@ -114,6 +114,18 @@ internal sealed class WindowsPrinter : IWindowsPrinter
 		}
 	}
 
+	/// <summary>Gets how many papers' margins are kept, so tests can see old ones go.</summary>
+	internal int KeptMarginsCount
+	{
+		get
+		{
+			lock (this.marginsLock)
+			{
+				return this.marginsByPaper.Count;
+			}
+		}
+	}
+
 	/// <inheritdoc/>
 	public Task<string> GetPrintCapabilitiesAsync(string? printTicket = null, CancellationToken cancellationToken = default)
 	{
@@ -1156,10 +1168,27 @@ internal sealed class WindowsPrinter : IWindowsPrinter
 
 		lock (this.marginsLock)
 		{
+			// Papers not asked about for a while go, so custom sizes don't gather for as long as the printer is kept
+			this.RemoveExpiredMargins();
 			this.marginsByPaper[key] = (margins, this.context.TimeProvider.GetTimestamp());
 		}
 
 		return margins;
+	}
+
+	/// <summary>
+	/// Removes the margins kept for longer than their lifetime. The caller holds the margins lock.
+	/// </summary>
+	private void RemoveExpiredMargins()
+	{
+		// A dictionary may have entries removed while it is enumerated, though not added
+		foreach (KeyValuePair<PaperKey, (PageMargins? Margins, long ReadAt)> kept in this.marginsByPaper)
+		{
+			if (this.context.TimeProvider.GetElapsedTime(kept.Value.ReadAt) >= WindowsPrinter.MarginsLifetime)
+			{
+				this.marginsByPaper.Remove(kept.Key);
+			}
+		}
 	}
 
 	/// <summary>

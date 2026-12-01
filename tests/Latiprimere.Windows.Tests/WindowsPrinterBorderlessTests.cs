@@ -270,6 +270,41 @@ public sealed class WindowsPrinterBorderlessTests
 	}
 
 	[Fact]
+	public async Task GivenMarginsKeptPastTheirLifetimeWhenAnotherPapersAreReadThenTheOldOnesGo()
+	{
+		// Arrange — two custom sizes read, then six minutes pass
+		ManualTimeProvider clock = new ManualTimeProvider();
+		(WindowsPrinter printer, FakeWinSpool _, FakeGdiPrinter _) = WindowsPrinterBorderlessTests.CreatePrinter(PrintCapabilitiesDocumentTests.Capabilities, clock);
+		await printer.GetPrintableAreaAsync(MediaSize.Custom(100, 150), TestContext.Current.CancellationToken);
+		await printer.GetPrintableAreaAsync(MediaSize.Custom(100, 160), TestContext.Current.CancellationToken);
+		clock.Advance(TimeSpan.FromMinutes(6));
+
+		// Act
+		await printer.GetPrintableAreaAsync(MediaSize.Custom(100, 170), TestContext.Current.CancellationToken);
+
+		// Assert
+		Assert.Equal(1, printer.KeptMarginsCount);
+	}
+
+	[Fact]
+	public async Task GivenMarginsWithinTheirLifetimeWhenAnotherPapersAreReadThenTheyAreKept()
+	{
+		// Arrange — one custom size read, then four minutes pass
+		ManualTimeProvider clock = new ManualTimeProvider();
+		(WindowsPrinter printer, FakeWinSpool _, FakeGdiPrinter gdi) = WindowsPrinterBorderlessTests.CreatePrinter(PrintCapabilitiesDocumentTests.Capabilities, clock);
+		await printer.GetPrintableAreaAsync(MediaSize.Custom(100, 150), TestContext.Current.CancellationToken);
+		clock.Advance(TimeSpan.FromMinutes(4));
+
+		// Act
+		await printer.GetPrintableAreaAsync(MediaSize.Custom(100, 170), TestContext.Current.CancellationToken);
+		await printer.GetPrintableAreaAsync(MediaSize.Custom(100, 150), TestContext.Current.CancellationToken);
+
+		// Assert — the first is still kept, so it isn't read again
+		Assert.Equal(2, printer.KeptMarginsCount);
+		Assert.Equal(2, gdi.MarginReads.Count);
+	}
+
+	[Fact]
 	public async Task GivenMarginsWiderThanThePaperWhenASizesAreaIsReadThenItIsNull()
 	{
 		// Arrange: 120 mm a side on A4, 210 mm wide

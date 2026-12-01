@@ -68,6 +68,7 @@ Statuses: **Proposed** → **Accepted** / **Rejected**, or later **Superseded by
 | [0060](0060-announced-names-and-pdf-memory.md) | Announced host names, and the memory PDFs may hold | Accepted |
 | [0061](0061-printable-area-and-borderless-printing.md) | Printable area and borderless printing | Accepted |
 | [0062](0062-api-review-printable-area.md) | Public API review of printable area and borderless printing | Accepted |
+| [0063](0063-audit-follow-ups.md) | The audit's remaining observations: image size, bounded memory, discovery failures | Accepted |
 
 ## Template
 
