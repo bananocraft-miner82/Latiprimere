@@ -15,6 +15,9 @@ namespace Latiprimere.Ipp.Connections;
 /// </summary>
 internal sealed class IppCertificateTrust
 {
+	/// <summary>The most hosts whose refused certificates are remembered at once.</summary>
+	internal const int MaxRememberedRefusals = 64;
+
 	/// <summary>The length of a SHA-256 fingerprint in hexadecimal digits.</summary>
 	private const int FingerprintDigits = 64;
 
@@ -251,14 +254,42 @@ internal sealed class IppCertificateTrust
 		}
 		else if (certificate is not null)
 		{
-			this.refusedByHost[key] = new RefusedCertificate
-			{
-				Fingerprint       = IppCertificateTrust.GetFingerprint(certificate),
-				IsTrustedBySystem = errors == SslPolicyErrors.None
-			};
+			this.RememberRefusal
+			(
+				key,
+				new RefusedCertificate
+				{
+					Fingerprint       = IppCertificateTrust.GetFingerprint(certificate),
+					IsTrustedBySystem = errors == SslPolicyErrors.None
+				}
+			);
 		}
 
 		return isTrusted;
+	}
+
+	/// <summary>
+	/// Remembers the certificate refused for a host, so the error can say what to pin. Past
+	/// <see cref="MaxRememberedRefusals"/> hosts, one already remembered is forgotten first, as hosts announced on
+	/// the network could otherwise add to them without end.
+	/// </summary>
+	/// <param name="key">The host, normalised.</param>
+	/// <param name="refusal">The certificate refused.</param>
+	private void RememberRefusal(string key, RefusedCertificate refusal)
+	{
+		if (!this.refusedByHost.ContainsKey(key) && this.refusedByHost.Count >= IppCertificateTrust.MaxRememberedRefusals)
+		{
+			// Any one will do: only the most recent failure at a host is reported, and it is remembered again
+			// when that host is next refused
+			foreach (string remembered in this.refusedByHost.Keys)
+			{
+				this.refusedByHost.TryRemove(remembered, out _);
+
+				break;
+			}
+		}
+
+		this.refusedByHost[key] = refusal;
 	}
 
 	/// <summary>

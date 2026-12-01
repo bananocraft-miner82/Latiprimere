@@ -1,7 +1,9 @@
 namespace Latiprimere.Ipp.Testing.Fakes;
 
 /// <summary>
-/// A clock whose time moves only when a test moves it, for code that compares wall-clock times days apart.
+/// A clock whose time moves only when a test moves it, for code that compares wall-clock times days apart, or measures
+/// how long has passed with timestamps. Its timers, such as those behind
+/// <see cref="Task.Delay(TimeSpan, TimeProvider)"/>, still run on real time.
 /// </summary>
 public sealed class ManualTimeProvider : TimeProvider
 {
@@ -23,6 +25,22 @@ public sealed class ManualTimeProvider : TimeProvider
 	public ManualTimeProvider(DateTimeOffset start)
 	{
 		this.now = start;
+	}
+
+	/// <inheritdoc/>
+	/// <remarks>Ticks, so a timestamp is the time it gives.</remarks>
+	public override long TimestampFrequency
+	{
+		get
+		{
+			return TimeSpan.TicksPerSecond;
+		}
+	}
+
+	/// <inheritdoc/>
+	public override long GetTimestamp()
+	{
+		return this.now.UtcTicks;
 	}
 
 	/// <inheritdoc/>

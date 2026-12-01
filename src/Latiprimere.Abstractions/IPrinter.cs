@@ -102,7 +102,7 @@ public interface IPrinter
 	/// </remarks>
 	IAsyncEnumerable<PrinterStatus> WatchStatusAsync(TimeSpan pollInterval, CancellationToken cancellationToken = default)
 	{
-		return StatusPolling.WatchPrinterAsync(this, pollInterval, cancellationToken);
+		return StatusPolling.WatchPrinterAsync(this, pollInterval, TimeProvider.System, cancellationToken);
 	}
 
 	/// <summary>

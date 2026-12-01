@@ -26,6 +26,7 @@ Each release is a heading in the form `## <version> - <yyyy-mm-dd>`, with `###` 
 - **Following a job survives a printer dropping off for a moment:** `WatchStatusAsync` on a CUPS or network job tries a failed read again at the next interval, and fails only after five in a row, or at once when a password or certificate is refused. It used to fail on the first.
 - **Vendor option values that are digits with a leading zero,** such as `0012`, are sent as a name, keeping the zeros, rather than as the integer 12.
 - **Text Latiprimere lays out takes a vertical tab as a line break, and leaves out a Ctrl-Z at the very end,** as DOS-era files have, rather than refusing the text.
+- **Image files over 512 MiB are refused** with `PrintException`, as PDFs are by default, and an image whose header declares more pixels than can be printed is refused once its first 64 KiB are read, rather than after reading all of it. Before, a JPEG or PNG Latiprimere places on a page was read whole first, up to 2 GB, or without limit from a stream that can't say its length ([ADR 0063](docs/decisions/0063-audit-follow-ups.md)).
 - **PDFs over 512 MiB are refused by default,** rather than over 2 GB. Set `PdfiumOptions.MaxDocumentBytes` to print larger ones, up to 2,147,483,647 bytes. The refusal now names the setting ([ADR 0060](docs/decisions/0060-announced-names-and-pdf-memory.md)).
 
 ### Fixed
@@ -35,6 +36,8 @@ Each release is a heading in the form `## <version> - <yyyy-mm-dd>`, with `###` 
 - **An interlaced PNG is checked for all its image data before its pixels are put together,** so a damaged or hostile file of a few bytes no longer takes up to 870 MB first. An opaque 8-bit PNG sent into the PDF as it is is checked the same way, so damaged image data is refused here rather than at the printer.
 - **Page ranges that select no page of an image or text laid out here are refused** with `ArgumentException`, as for a PDF, rather than sent with the one-page or few-page PDF, which printed nothing.
 - **A print system that fails with a network, file or system error, rather than a `PrintException`, no longer fails listing every printer,** or finding the default; and a failed mDNS search lists the configured network printers rather than failing. Other exceptions, which are bugs, still pass through.
+- **Looking up a network printer by its `ipp:dnssd:` name on a computer whose network can't take mDNS throws `PrintException`,** naming the printer, with the network's error inside, rather than a `SocketException` ([ADR 0063](docs/decisions/0063-audit-follow-ups.md)).
+- **The certificates refused at network printers are remembered for at most 64 hosts,** so printers announced on the network can't make that memory grow without end.
 - **`ipp:compression` is refused as set by Latiprimere for a gzipped raster job,** rather than sent as a second, contradicting `compression`.
 - **A paper size's margins over IPP are the same however many sizes are asked about.** `GetPrintableAreaAsync` and the layout of images and text shared a database entry to a size within half a millimetre even when another listed size was nearer; the capabilities didn't.
 - **Text sent to a busy printer is sent again,** as a PDF is, when its stream can seek.

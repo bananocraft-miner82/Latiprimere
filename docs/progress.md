@@ -6,13 +6,36 @@ Newest entries first. Each entry records what was done, what was learned, and wh
 
 | Item | Value |
 |---|---|
-| Phase | 4: PCLm, images and text, and events, before 1.0 ([phase-4-plan.md](phase-4-plan.md), accepted 2026-11-20). P4-1 to P4-5 and P4-8 to P4-10 done ([ADR 0045](decisions/0045-pdf-writer.md) to [ADR 0049](decisions/0049-following-printers-and-jobs.md), [ADR 0054](decisions/0054-rasteriser-options.md) to [ADR 0056](decisions/0056-typed-options-before-1-0.md)). P4-6 done 2026-11-23, its API review accepted ([ADR 0057](decisions/0057-api-review-phase-4.md)). P4-7, the sign-off's additions, to come. Phase 3 ([phase-3-plan.md](phase-3-plan.md)) is done but for its checks on the HP, the Mac (P3-8) and the stable switch, which wait for the sign-off |
-| Released | `11.0.9-preview` on nuget.org, 2026-11-21, with P4-1 to P4-5. Its post-release pull request is merged into `main`. The next release is a preview with P4-6 and P4-8 to P4-10, or the first stable one, 1.0, after the sign-off ([releasing.md](releasing.md#the-first-stable-release-10)) |
-| State | P4-8 to P4-10 and P4-6 are uncommitted on `feature/phasefour-prerelease-extras`. Not yet through CI. Every ADR from 0053 on is accepted (owner). |
-| Next step | Owner: commit, and release a preview. Then the sign-off, as [releasing.md](releasing.md#1-the-sign-off) lists it, extended by P4-7: the HP over IPP, IPPS and its Windows queue (each sheet only when you say), and the Mac. Then the stable switch. |
-| Blockers | The sign-off waits on the HP being on and on time at a Mac. Owner: delete the leftover branches `post-release/v11.0.4-preview` and `post-release/v11.0.6-preview`, and reserve the `Latiprimere.` ID prefix on nuget.org ([releasing.md](releasing.md#one-time-setup-owner)). |
-
+| Phase | 4: PCLm, images and text, and events, before 1.0 ([phase-4-plan.md](phase-4-plan.md), accepted 2026-11-20). P4-1 to P4-6 and P4-8 to P4-10 done ([ADR 0045](decisions/0045-pdf-writer.md) to [ADR 0049](decisions/0049-following-printers-and-jobs.md), [ADR 0054](decisions/0054-rasteriser-options.md) to [ADR 0057](decisions/0057-api-review-phase-4.md)), with printable area and borderless printing brought into 1.0 ([ADR 0061](decisions/0061-printable-area-and-borderless-printing.md), [ADR 0062](decisions/0062-api-review-printable-area.md)). P4-7, the sign-off's additions, to come. Phase 3 ([phase-3-plan.md](phase-3-plan.md)) is done but for its checks on the HP, the Mac (P3-8) and the stable switch, which wait for the sign-off |
+| Released | `11.0.13-preview`, tagged 2026-11-30, with printable area and borderless printing and the fixes from the audit of 30 November. Its post-release branch, `post-release/v11.0.13-preview`, isn't merged into `main` yet. The next release is a preview, or the first stable one, 1.0, after the sign-off ([releasing.md](releasing.md#the-first-stable-release-10)) |
+| State | The audit's remaining observations ([ADR 0063](decisions/0063-audit-follow-ups.md)) are fixed on `feature/additional-fixes-improvements`, uncommitted. Not yet through CI. |
+| Next step | Owner: commit. Then the sign-off, as [releasing.md](releasing.md#1-the-sign-off) lists it, extended by P4-7: the HP over IPP, IPPS and its Windows queue (each sheet only when you say), and the Mac. Then the stable switch, once the licence is complete. Meanwhile, the next item from plan.md's list of later work. |
+| Blockers | The sign-off waits on the HP being on and on time at a Mac; 1.0 also waits on the completed licence. Owner: delete the leftover branches `post-release/v11.0.4-preview` and `post-release/v11.0.6-preview`, and reserve the `Latiprimere.` ID prefix on nuget.org ([releasing.md](releasing.md#one-time-setup-owner)). |
 ---
+
+## 2026-12-01: The audit's remaining observations
+
+**Planned** (owner: "Audit items first", accepting the plan for each): the eight suspected weaknesses and observations, S-01 to S-08, that the audit of 30 November raised without a failing check. Its sixteen confirmed findings were fixed in `11.0.13-preview`. Recorded in [ADR 0063](decisions/0063-audit-follow-ups.md), accepted.
+
+**Done** (uncommitted, on `feature/additional-fixes-improvements`):
+- **S-01, discovery that can't start:** looking a printer up by `ipp:dnssd:` name throws a `PrintException` naming it when the network can't be searched, rather than a `SocketException`. The errors counted as the network's are checked in one place, `IppNetworkPrintSystem.IsNetworkSearchFailure`, which listing printers uses too. `StartBrowse` is inside the `try` whose `finally` stops the browser.
+- **S-02, images:** `ImageFileReader` reads the first 64 KiB, checks the size the PNG or JPEG header declares, then reads the rest; image files over 512 MiB are refused, with no setting. `JpegReader`'s segment walk is shared by `Read` and the new header check.
+- **S-03, the Windows margins cache:** expired entries are removed each time one is added.
+- **S-04, refused certificates:** at most 64 hosts are remembered.
+- **S-05 and S-07, documented:** the network printers page says an announcement can point Latiprimere at another host on the network, at any port; the web app guide says rendering many PDFs at once takes as long as one after another.
+- **S-06, no change:** ADR 0058 left the address store's entries unchecked on purpose.
+- **S-08, status polling:** takes a `TimeProvider` internally, for its waits and the time on a status that couldn't be read. `Latiprimere.Abstractions` now lets its tests see its internals.
+- **Docs:** the changelog and ADR 0063.
+
+**Tests:** new ones for each fix; 4,120 in all on this Windows machine, both target frameworks, none failing and 292 skipped, the integration tests whose printers it doesn't have, as before. Not run here: the CUPS container, the Linux and macOS builds, the mDNS job and the Native AOT checks, which CI runs. The test clock `ManualTimeProvider` now gives timestamps that follow its time, so tests can move on code that measures how long has passed, such as the margins cache.
+
+**Learned:**
+- Tmds.MDns swallows a failure to list the network's interfaces, and its `StopBrowse` returns at once when nothing was started, so few errors escape `StartBrowse`, and stopping after one is safe.
+- The `11.0.13-preview` release renamed the changelog's "Unreleased" section only on its post-release branch, which isn't merged into `main`. Once it is, this branch's changelog entries belong in a new "Unreleased" section above it.
+
+**Next**
+- Owner: commit, and merge `post-release/v11.0.13-preview`.
+- The next item from plan.md's list of later work.
 
 ## 2026-11-29: Printable area, fixes after the pull request's review
 
