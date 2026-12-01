@@ -43,6 +43,7 @@ The interfaces, records, enums and exceptions every package shares, in the `Lati
 - [PrinterDetails](/docs/reference/latiprimere-abstractions/printerdetails/): What a printer reports about itself beyond printing: its web pages, pictures of it, its firmware, and how it can be identified.
 - [PrinterFirmware](/docs/reference/latiprimere-abstractions/printerfirmware/): A part of a printer's firmware and its version, as the printer reports them.
 - [PrinterInfo](/docs/reference/latiprimere-abstractions/printerinfo/): Describes a printer known to a print system.
+- [PrinterListing](/docs/reference/latiprimere-abstractions/printerlisting/): The printers found, with the print systems left out because they failed, from [IPrinterCatalog.GetPrinterListingAsync](/docs/reference/latiprimere-abstractions/iprintercatalog/#getprinterlistingasync).
 - [PrinterNotFoundException](/docs/reference/latiprimere-abstractions/printernotfoundexception/): The exception thrown when a requested printer does not exist.
 - [PrinterState](/docs/reference/latiprimere-abstractions/printerstate/): Enumerates the states a printer can report.
 - [PrinterStatus](/docs/reference/latiprimere-abstractions/printerstatus/): Describes a printer's state at a point in time.
@@ -58,6 +59,7 @@ The interfaces, records, enums and exceptions every package shares, in the `Lati
 - [RasterRenderOptions](/docs/reference/latiprimere-abstractions/rasterrenderoptions/): Describes how a band is rendered, beyond its size, pixel format and rotation.
 - [RasterRotation](/docs/reference/latiprimere-abstractions/rasterrotation/): How far to turn a page as it is rendered, clockwise, in quarter turns.
 - [ScalingMode](/docs/reference/latiprimere-abstractions/scalingmode/): Enumerates the ways an image is sized on the paper, as IPP's `print-scaling` has them.
+- [SkippedPrintSystem](/docs/reference/latiprimere-abstractions/skippedprintsystem/): A print system a listing of printers left out because it failed, such as a CUPS server that didn't answer.
 - [VendorOption](/docs/reference/latiprimere-abstractions/vendoroption/): A setting a printer offers beyond the typed options in [PrintOptions](/docs/reference/latiprimere-abstractions/printoptions/), such as print quality, stapling or a driver's own settings, with the values it takes.
 - [VendorOptionChoice](/docs/reference/latiprimere-abstractions/vendoroptionchoice/): One of the values a [VendorOption](/docs/reference/latiprimere-abstractions/vendoroption/) can be set to.
 - [VendorOptionKind](/docs/reference/latiprimere-abstractions/vendoroptionkind/): What kind of value a [VendorOption](/docs/reference/latiprimere-abstractions/vendoroption/) takes.

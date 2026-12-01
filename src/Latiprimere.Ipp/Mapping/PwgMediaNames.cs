@@ -1,22 +1,21 @@
-using System.Globalization;
-using System.Text.RegularExpressions;
-
 namespace Latiprimere.Ipp.Mapping;
 
 /// <summary>
-/// Reads PWG 5101.1 self-describing media names, such as <c>iso_a4_210x297mm</c>, into media sizes.
+/// Reads PWG 5101.1 self-describing media names, such as <c>iso_a4_210x297mm</c>, into media sizes, through
+/// <see cref="MediaSize.FromPwgName"/>, and the limits printers list for custom and roll sizes, which are IPP's own.
 /// </summary>
 /// <remarks>
 /// A self-describing name has three parts separated by underscores: a class (<c>iso</c>, <c>na</c>, <c>jis</c>,
-/// <c>custom</c> and so on), a size name, and the dimensions in inches or millimetres, width first.
+/// <c>custom</c> and so on), a size name, and the dimensions in inches or millimetres, width first. A limit has
+/// <c>min</c> or <c>max</c> for its size name.
 /// </remarks>
-internal static partial class PwgMediaNames
+internal static class PwgMediaNames
 {
-	/// <summary>Millimetres in an inch.</summary>
-	private const decimal MillimetersPerInch = 25.4m;
-
 	/// <summary>The class of names that have no standard size name.</summary>
 	private const string CustomClass = "custom";
+
+	/// <summary>The class of names for paper on a roll.</summary>
+	private const string RollClass = "roll";
 
 	/// <summary>
 	/// Reads a self-describing media name.
@@ -28,11 +27,7 @@ internal static partial class PwgMediaNames
 	/// </returns>
 	internal static MediaSize? ToMediaSize(string name)
 	{
-		ArgumentNullException.ThrowIfNull(name);
-
-		return PwgMediaNames.ReadDimensions(name, out string sizeName) is { } size && sizeName is not "min" and not "max"
-			? size
-			: null;
+		return MediaSize.FromPwgName(name);
 	}
 
 	/// <summary>
@@ -49,15 +44,17 @@ internal static partial class PwgMediaNames
 
 		foreach (string name in names)
 		{
-			if (PwgMediaNames.ReadDimensions(name, out string sizeName) is { } size && sizeName is "min" or "max")
+			string[] parts = name.Split('_');
+
+			if (parts.Length == 3 && parts[1] is ("min" or "max") && PwgMediaNames.ReadLimit(parts[2]) is { } size)
 			{
-				limits.TryAdd(name.Split('_')[0] + "_" + sizeName, size);
+				limits.TryAdd(parts[0] + "_" + parts[1], size);
 			}
 		}
 
 		List<MediaSizeRange> ranges = new List<MediaSizeRange>();
 
-		foreach (string sizeClass in new[] { PwgMediaNames.CustomClass, "roll" })
+		foreach (string sizeClass in new[] { PwgMediaNames.CustomClass, PwgMediaNames.RollClass })
 		{
 			if (limits.TryGetValue(sizeClass + "_min", out MediaSize? min) && limits.TryGetValue(sizeClass + "_max", out MediaSize? max))
 			{
@@ -67,7 +64,7 @@ internal static partial class PwgMediaNames
 					MaxWidthMillimeters  = max.WidthMillimeters,
 					MinHeightMillimeters = min.HeightMillimeters,
 					MaxHeightMillimeters = max.HeightMillimeters,
-					IsRoll               = sizeClass == "roll"
+					IsRoll               = sizeClass == PwgMediaNames.RollClass
 				});
 			}
 		}
@@ -76,109 +73,13 @@ internal static partial class PwgMediaNames
 	}
 
 	/// <summary>
-	/// Reads the dimensions of a self-describing media name, whatever its size name.
+	/// Reads a limit's dimensions, such as <c>25.4x25.4mm</c>, as the custom size they give, so they are read as
+	/// every other name's are.
 	/// </summary>
-	/// <param name="name">The name.</param>
-	/// <param name="sizeName">The size name between the class and the dimensions, such as <c>a4</c> or <c>min</c>.</param>
-	/// <returns>The size, or <see langword="null"/> if the name isn't self-describing.</returns>
-	private static MediaSize? ReadDimensions(string name, out string sizeName)
+	/// <param name="dimensions">The dimensions part of the limit's name.</param>
+	/// <returns>The size, or <see langword="null"/> if they aren't dimensions a paper can have.</returns>
+	private static MediaSize? ReadLimit(string dimensions)
 	{
-		sizeName = string.Empty;
-		ArgumentNullException.ThrowIfNull(name);
-
-		// Class first, dimensions last; the size name in between may itself hold underscores
-		string[] parts = name.Split('_');
-
-		if (parts.Length < 3)
-		{
-			return null;
-		}
-
-		Match dimensions = PwgMediaNames.DimensionsPattern().Match(parts[^1]);
-		sizeName = string.Join('_', parts[1..^1]);
-
-		if (!dimensions.Success)
-		{
-			return null;
-		}
-
-		// Decimal arithmetic keeps exact values such as 4.125in = 104.775mm, so rounding gives the same result on
-		// every runtime; double rounding of 104.77499999... differs between .NET 10 and .NET 11
-		decimal width = decimal.Parse(dimensions.Groups["width"].Value, CultureInfo.InvariantCulture);
-		decimal height = decimal.Parse(dimensions.Groups["height"].Value, CultureInfo.InvariantCulture);
-		string unit = dimensions.Groups["unit"].Value;
-		decimal scale = unit == "in" ? PwgMediaNames.MillimetersPerInch : 1m;
-		decimal widthMillimetres = Math.Round(width * scale, 2, MidpointRounding.AwayFromZero);
-		decimal heightMillimetres = Math.Round(height * scale, 2, MidpointRounding.AwayFromZero);
-
-		// A name can give a size no paper has, such as 0x0mm, which MediaSize refuses: it isn't a size, as a name
-		// without dimensions isn't
-		if (!PwgMediaNames.IsSide(widthMillimetres) || !PwgMediaNames.IsSide(heightMillimetres))
-		{
-			return null;
-		}
-
-		return new MediaSize
-		{
-			Name              = name,
-			DisplayName       = PwgMediaNames.ToDisplayName(parts[0], sizeName, width, height, unit),
-			WidthMillimeters  = (double)widthMillimetres,
-			HeightMillimeters = (double)heightMillimetres
-		};
+		return MediaSize.FromPwgName(PwgMediaNames.CustomClass + "_" + dimensions + "_" + dimensions);
 	}
-
-	/// <summary>
-	/// Checks a length can be a side of a paper, as <see cref="MediaSize"/> requires: more than 0, and at most 100
-	/// metres.
-	/// </summary>
-	/// <param name="millimetres">The length.</param>
-	/// <returns>Whether it can.</returns>
-	private static bool IsSide(decimal millimetres)
-	{
-		return millimetres is > 0 and <= 100_000;
-	}
-
-	/// <summary>
-	/// Makes a name to show people: "A4", "Letter", "Number 10", "B5 (JIS)"; or the dimensions for custom sizes.
-	/// </summary>
-	/// <param name="mediaClass">The class part of the name.</param>
-	/// <param name="sizeName">The size-name part.</param>
-	/// <param name="width">The width, in <paramref name="unit"/>.</param>
-	/// <param name="height">The height, in <paramref name="unit"/>.</param>
-	/// <param name="unit">The unit, <c>in</c> or <c>mm</c>.</param>
-	/// <returns>The display name.</returns>
-	private static string ToDisplayName(string mediaClass, string sizeName, decimal width, decimal height, string unit)
-	{
-		if (mediaClass == PwgMediaNames.CustomClass)
-		{
-			return string.Format(CultureInfo.InvariantCulture, "{0} × {1} {2}", width, height, unit);
-		}
-
-		// Dimensions stay as they are ("4x6"), short words are codes ("a4", "dl", "edp"), longer ones are words
-		IEnumerable<string> words = sizeName
-			.Split('-', '_')
-			.Where(word => word.Length > 0)
-			.Select(word => char.IsAsciiDigit(word[0])
-				? word
-				: word.Length <= 3
-					? word.ToUpperInvariant()
-					: char.ToUpperInvariant(word[0]) + word[1..]);
-
-		string displayName = string.Join(' ', words);
-
-		// JIS and ISO B sizes differ, so say which
-		return mediaClass == "jis" ? displayName + " (JIS)" : displayName;
-	}
-
-	/// <summary>
-	/// Matches the dimensions part, such as <c>210x297mm</c> or <c>8.5x11in</c>.
-	/// </summary>
-	/// <returns>The pattern.</returns>
-	/// <remarks>
-	/// The names come from the printer. Up to six digits each side of the point covers any real medium, and keeps
-	/// a name such as <c>custom_x_99999999999999999999999999999x1mm</c> from overflowing decimal, which skips it
-	/// like any other name that isn't understood.
-	/// </remarks>
-	[GeneratedRegex(@"^(?<width>\d{1,6}(\.\d{1,6})?)x(?<height>\d{1,6}(\.\d{1,6})?)(?<unit>in|mm)$", RegexOptions.CultureInvariant)]
-	private static partial Regex DimensionsPattern();
 }

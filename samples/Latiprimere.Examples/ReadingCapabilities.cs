@@ -58,8 +58,9 @@ internal static class ReadingCapabilities
 	{
 		PrinterCapabilities capabilities = await printer.GetCapabilitiesAsync();
 
-		// Take the size from the capabilities, matched by its Name; null leaves the printer's default paper
-		MediaSize? a4 = capabilities.MediaSizes.FirstOrDefault(size => size.Name == "iso_a4_210x297mm");
+		// A4 is built in; compare sizes by Name, as drivers give them their own display names. Null leaves the printer's
+		// default paper
+		MediaSize? a4 = capabilities.MediaSizes.Any(size => size.Name == MediaSize.A4.Name) ? MediaSize.A4 : null;
 
 		ColorMode colorMode = capabilities.ColorModes.Contains(ColorMode.Monochrome)
 			? ColorMode.Monochrome

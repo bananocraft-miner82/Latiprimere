@@ -55,6 +55,10 @@ fingerprints, checked against each printer's own web page, in LATIPRIMERE_IPP_FI
 	<data name="NoPrinters" xml:space="preserve">
 		<value>No printers found.</value>
 	</data>
+	<data name="PrintSystemSkipped" xml:space="preserve">
+		<value>Skipped {0}: {1}</value>
+		<comment>{0} is the print system's name, such as CUPS; {1} is why it failed, from the exception message.</comment>
+	</data>
 	<data name="PrintingUnavailable" xml:space="preserve">
 		<value>Printing is not available: {0}</value>
 		<comment>{0} is the reason, from the exception message.</comment>

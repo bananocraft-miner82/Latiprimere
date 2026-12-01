@@ -58,6 +58,20 @@ public sealed partial class PrinterCatalog : IPrinterCatalog
 	/// </remarks>
 	public async Task<IReadOnlyList<PrinterInfo>> GetPrintersAsync(CancellationToken cancellationToken = default)
 	{
+		PrinterListing listing = await this.GetPrinterListingAsync(cancellationToken).ConfigureAwait(false);
+		this.ThrowIfEveryPrintSystemFailed(listing.SkippedPrintSystems);
+
+		return listing.Printers;
+	}
+
+	/// <inheritdoc/>
+	/// <remarks>
+	/// A print system that fails is skipped, a warning is logged, and it is listed in
+	/// <see cref="PrinterListing.SkippedPrintSystems"/>. A failure that isn't a <see cref="PrintException"/>, such as
+	/// a network error, is given as one, with it as the inner exception.
+	/// </remarks>
+	public async Task<PrinterListing> GetPrinterListingAsync(CancellationToken cancellationToken = default)
+	{
 		// Fail clearly when nothing can print on this platform
 		this.EnsurePrintSystemAvailable();
 
@@ -75,13 +89,13 @@ public sealed partial class PrinterCatalog : IPrinterCatalog
 
 		// Combine the printers from every print system that answered, in the order the print systems were registered
 		List<PrinterInfo> printers = new List<PrinterInfo>();
-		List<PrintException> failures = new List<PrintException>();
+		List<SkippedPrintSystem> skipped = new List<SkippedPrintSystem>();
 
 		for (int index = 0; index < results.Length; index++)
 		{
 			if (results[index].Failure is PrintException failure)
 			{
-				this.RecordFailure(this.printSystems[index], failure, failures);
+				this.RecordFailure(this.printSystems[index], failure, skipped);
 			}
 			else
 			{
@@ -89,9 +103,7 @@ public sealed partial class PrinterCatalog : IPrinterCatalog
 			}
 		}
 
-		this.ThrowIfEveryPrintSystemFailed(failures);
-
-		return printers;
+		return new PrinterListing { Printers = printers, SkippedPrintSystems = skipped };
 	}
 
 	/// <inheritdoc/>
@@ -136,7 +148,7 @@ public sealed partial class PrinterCatalog : IPrinterCatalog
 
 		// Use the default printer of the first print system that answers with one
 		IPrinter? defaultPrinter = null;
-		List<PrintException> failures = new List<PrintException>();
+		List<SkippedPrintSystem> failures = new List<SkippedPrintSystem>();
 		using IEnumerator<IPrintSystem> printSystemEnumerator = this.printSystems.GetEnumerator();
 
 		while (defaultPrinter is null && printSystemEnumerator.MoveNext())
@@ -271,15 +283,15 @@ public sealed partial class PrinterCatalog : IPrinterCatalog
 	}
 
 	/// <summary>
-	/// Logs a print system's failure and keeps it, in case every print system fails.
+	/// Logs a print system's failure and keeps it, to report, and in case every print system fails.
 	/// </summary>
 	/// <param name="printSystem">The print system that failed.</param>
 	/// <param name="exception">The failure.</param>
 	/// <param name="failures">The failures so far, which this one is added to.</param>
-	private void RecordFailure(IPrintSystem printSystem, PrintException exception, List<PrintException> failures)
+	private void RecordFailure(IPrintSystem printSystem, PrintException exception, List<SkippedPrintSystem> failures)
 	{
 		PrinterCatalog.LogPrintSystemSkipped(this.logger, printSystem.Name, exception);
-		failures.Add(exception);
+		failures.Add(new SkippedPrintSystem { PrintSystemName = printSystem.Name, Exception = exception });
 	}
 
 	/// <summary>
@@ -287,7 +299,7 @@ public sealed partial class PrinterCatalog : IPrinterCatalog
 	/// </summary>
 	/// <param name="failures">The failures recorded during the call.</param>
 	/// <exception cref="PrintException">Every print system failed.</exception>
-	private void ThrowIfEveryPrintSystemFailed(List<PrintException> failures)
+	private void ThrowIfEveryPrintSystemFailed(IReadOnlyList<SkippedPrintSystem> failures)
 	{
 		if (failures.Count < this.printSystems.Count)
 		{
@@ -297,10 +309,10 @@ public sealed partial class PrinterCatalog : IPrinterCatalog
 		// A single failure is rethrown as it was, keeping its stack trace and native error code
 		if (failures.Count == 1)
 		{
-			ExceptionDispatchInfo.Throw(failures[0]);
+			ExceptionDispatchInfo.Throw(failures[0].Exception);
 		}
 
-		throw new PrintException(ExceptionMessages.AllPrintSystemsFailed, new AggregateException(failures));
+		throw new PrintException(ExceptionMessages.AllPrintSystemsFailed, new AggregateException(failures.Select(failure => failure.Exception)));
 	}
 
 	/// <summary>

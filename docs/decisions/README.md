@@ -69,6 +69,8 @@ Statuses: **Proposed** → **Accepted** / **Rejected**, or later **Superseded by
 | [0061](0061-printable-area-and-borderless-printing.md) | Printable area and borderless printing | Accepted |
 | [0062](0062-api-review-printable-area.md) | Public API review of printable area and borderless printing | Accepted |
 | [0063](0063-audit-follow-ups.md) | The audit's remaining observations: image size, bounded memory, discovery failures | Accepted |
+| [0064](0064-common-paper-sizes-and-skipped-print-systems.md) | Common paper sizes, and the print systems a listing skipped | Accepted |
+| [0065](0065-tracing-and-metrics.md) | Tracing and metrics | Proposed |
 
 ## Template
 
