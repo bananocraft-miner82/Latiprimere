@@ -159,6 +159,31 @@ internal static class PngReader
 	}
 
 	/// <summary>
+	/// Checks the size a PNG's header declares, from the start of its file, so one too large to print is refused before
+	/// the rest is read. Anything else about the file is left to <see cref="Read"/>.
+	/// </summary>
+	/// <param name="start">The start of the file: the signature, then the <c>IHDR</c> chunk, which must come first.</param>
+	/// <exception cref="PrintException">The header declares more pixels than can be printed.</exception>
+	internal static void CheckDeclaredSize(ReadOnlySpan<byte> start)
+	{
+		// Signature, then the chunk's length and type, then its width and height
+		int headerStart = PngReader.Signature.Length + 8;
+
+		if (start.Length < headerStart + 8 || !start.StartsWith(PngReader.Signature) || !start[(headerStart - 4)..].StartsWith("IHDR"u8))
+		{
+			return;
+		}
+
+		uint width = BinaryPrimitives.ReadUInt32BigEndian(start[headerStart..]);
+		uint height = BinaryPrimitives.ReadUInt32BigEndian(start[(headerStart + 4)..]);
+
+		if (!PngReader.IsPrintableSize(width, height))
+		{
+			throw new PrintException(ExceptionMessages.FormatImageTooLarge(width, height));
+		}
+	}
+
+	/// <summary>
 	/// Checks an image's size is within <see cref="MaxDimension"/> each way and <see cref="MaxPixels"/> in all.
 	/// </summary>
 	/// <param name="width">Its width in pixels.</param>

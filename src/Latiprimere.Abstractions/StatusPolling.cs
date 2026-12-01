@@ -21,6 +21,7 @@ internal static class StatusPolling
 	/// </summary>
 	/// <param name="job">The job.</param>
 	/// <param name="pollInterval">How long to wait between reads.</param>
+	/// <param name="timeProvider">The clock the waits are timed by.</param>
 	/// <param name="cancellationToken">A token to stop following the job.</param>
 	/// <returns>Each distinct status, ending with the final one.</returns>
 	/// <exception cref="ArgumentOutOfRangeException"><paramref name="pollInterval"/> is zero or negative.</exception>
@@ -30,6 +31,7 @@ internal static class StatusPolling
 	(
 		IPrintJob                                  job,
 		TimeSpan                                   pollInterval,
+		TimeProvider                               timeProvider,
 		[EnumeratorCancellation] CancellationToken cancellationToken
 	)
 	{
@@ -52,7 +54,7 @@ internal static class StatusPolling
 					&& ++failures < StatusPolling.MaxConsecutiveJobReadFailures)
 			{
 				// Tried again at the next interval; the last status stands meanwhile
-				await Task.Delay(pollInterval, cancellationToken).ConfigureAwait(false);
+				await Task.Delay(pollInterval, timeProvider, cancellationToken).ConfigureAwait(false);
 
 				continue;
 			}
@@ -68,7 +70,7 @@ internal static class StatusPolling
 			}
 
 			previous = current;
-			await Task.Delay(pollInterval, cancellationToken).ConfigureAwait(false);
+			await Task.Delay(pollInterval, timeProvider, cancellationToken).ConfigureAwait(false);
 		}
 	}
 
@@ -77,6 +79,8 @@ internal static class StatusPolling
 	/// </summary>
 	/// <param name="printer">The printer.</param>
 	/// <param name="pollInterval">How long to wait between reads.</param>
+	/// <param name="timeProvider">The clock the waits are timed by, which also stamps a status that couldn't be
+	/// read.</param>
 	/// <param name="cancellationToken">A token to stop following the printer.</param>
 	/// <returns>Each distinct status.</returns>
 	/// <exception cref="ArgumentOutOfRangeException"><paramref name="pollInterval"/> is zero or negative.</exception>
@@ -84,6 +88,7 @@ internal static class StatusPolling
 	(
 		IPrinter                                   printer,
 		TimeSpan                                   pollInterval,
+		TimeProvider                               timeProvider,
 		[EnumeratorCancellation] CancellationToken cancellationToken
 	)
 	{
@@ -93,7 +98,7 @@ internal static class StatusPolling
 
 		while (true)
 		{
-			PrinterStatus current = await StatusPolling.ReadAsync(printer, cancellationToken).ConfigureAwait(false);
+			PrinterStatus current = await StatusPolling.ReadAsync(printer, timeProvider, cancellationToken).ConfigureAwait(false);
 
 			if (StatusPolling.HasChanged(previous, current))
 			{
@@ -101,7 +106,7 @@ internal static class StatusPolling
 			}
 
 			previous = current;
-			await Task.Delay(pollInterval, cancellationToken).ConfigureAwait(false);
+			await Task.Delay(pollInterval, timeProvider, cancellationToken).ConfigureAwait(false);
 		}
 	}
 
@@ -110,9 +115,10 @@ internal static class StatusPolling
 	/// why as its message, so a watch with no end isn't ended by one.
 	/// </summary>
 	/// <param name="printer">The printer.</param>
+	/// <param name="timeProvider">The clock that stamps a status that couldn't be read.</param>
 	/// <param name="cancellationToken">A token to stop reading.</param>
 	/// <returns>The status.</returns>
-	private static async Task<PrinterStatus> ReadAsync(IPrinter printer, CancellationToken cancellationToken)
+	private static async Task<PrinterStatus> ReadAsync(IPrinter printer, TimeProvider timeProvider, CancellationToken cancellationToken)
 	{
 		try
 		{
@@ -125,7 +131,7 @@ internal static class StatusPolling
 				PrinterId    = printer.Info.Id,
 				State        = PrinterState.Unknown,
 				StateMessage = exception.Message,
-				Timestamp    = DateTimeOffset.UtcNow
+				Timestamp    = timeProvider.GetUtcNow()
 			};
 		}
 	}

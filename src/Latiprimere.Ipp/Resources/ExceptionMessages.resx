@@ -129,6 +129,10 @@
 		<value>The request to '{0}' wasn't sent, as it would travel without encryption and IppNetworkOptions.RequireEncryption is set.</value>
 		<comment>{0} is the HTTP request URI. Raised by the last check before a request is sent, which lookups should make unreachable.</comment>
 	</data>
+	<data name="IppNameSearchFailed" xml:space="preserve">
+		<value>The network couldn't be searched for the printer '{0}', as this machine couldn't send or receive mDNS (multicast) messages. Check its network connection, or name the printer by its ipp:// address instead.</value>
+		<comment>{0} is the printer's announced name, from an ipp:dnssd: identifier. The inner exception has the details.</comment>
+	</data>
 	<data name="IppPlainUriRefused" xml:space="preserve">
 		<value>The printer at '{0}' is reached over plain IPP, without encryption, which IppNetworkOptions.RequireEncryption refuses. Print to its ipps:// address instead.</value>
 		<comment>{0} is the printer URI, an ipp:// one, looked up by its ipp: identifier.</comment>
@@ -218,8 +222,8 @@
 		<comment>{0} and {1} are the width and height in pixels.</comment>
 	</data>
 	<data name="ImageFileTooLarge" xml:space="preserve">
-		<value>The image is {0} bytes; image files up to 2 GB can be printed.</value>
-		<comment>{0} is the file's size in bytes.</comment>
+		<value>The image is {0} bytes or more; image files up to {1} MiB can be printed.</value>
+		<comment>{0} is the file's size in bytes, or what had been read of it when it passed the limit; {1} is the limit in MiB.</comment>
 	</data>
 	<data name="ConvertedDocumentNotSupportedByPrinter" xml:space="preserve">
 		<value>The printer doesn't accept {0} documents, and Latiprimere can't convert them for it: it accepts {1}. Images and text are converted to PDF, and for a printer that doesn't take PDF rendered as raster, which needs a PDF rasteriser, such as Latiprimere.Rendering.Pdfium, and a raster format the printer takes in IppNetworkOptions.RasterFormats.</value>

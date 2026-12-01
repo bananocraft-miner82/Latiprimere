@@ -172,10 +172,12 @@ internal sealed class MdnsIppPrinterDiscovery : IIppPrinterDiscovery
 		// Read by the browser each time it queries, so set before it starts
 		MdnsIppPrinterDiscovery.ConfigureQueries(browser.QueryParameters);
 
-		browser.StartBrowse(MdnsIppPrinterDiscovery.ServiceTypes, useSynchronizationContext: false);
-
 		try
 		{
+			// Inside the try: a start that fails partway leaves the browser browsing, with the network's change events
+			// subscribed, and StopBrowse releases them
+			browser.StartBrowse(MdnsIppPrinterDiscovery.ServiceTypes, useSynchronizationContext: false);
+
 			// Cancelling the delay once the wanted service arrives releases its timer straight away
 			using CancellationTokenSource delayCancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
 

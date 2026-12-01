@@ -12,4 +12,8 @@
 		<PackageReference Include="Microsoft.CodeAnalysis.ResxSourceGenerator" PrivateAssets="all" />
 	</ItemGroup>
 
+	<ItemGroup>
+		<InternalsVisibleTo Include="Latiprimere.Abstractions.Tests" />
+	</ItemGroup>
+
 </Project>
