@@ -1,10 +1,10 @@
 # Releasing
 
-How Latiprimere's packages get to nuget.org. Merging `main` into the `release` branch publishes a release: [release.yml](../.github/workflows/release.yml) chooses the version, makes the release commit, builds and tests it on all three runners, publishes all six packages and tags it. Nothing is typed by hand, not even the version. There is no API key to keep: nuget.org's trusted publishing gives the workflow a key that lasts one hour.
+How Latiprimere's packages get to nuget.org. Merging `main` into the `release` branch publishes a release: [release.yml](../.github/workflows/release.yml) chooses the version, makes the release commit, builds and tests it on all three runners, publishes every package and tags it. Nothing is typed by hand, not even the version. There is no API key to keep: nuget.org's trusted publishing gives the workflow a key that lasts one hour.
 
 ## Versions
 
-Every release is `<.NET major>.0.<build number>`, such as `11.0.42`, for all six packages ([ADR 0028](decisions/0028-automated-releases.md), with the build number from [ADR 0030](decisions/0030-release-numbering.md)):
+Every release is `<.NET major>.0.<build number>`, such as `11.0.42`, for every package ([ADR 0028](decisions/0028-automated-releases.md), with the build number from [ADR 0030](decisions/0030-release-numbering.md)):
 
 - **The .NET major** is the newest .NET the packages target, from `<TargetFrameworks>` in [Directory.Build.props](../Directory.Build.props). Today that's `net11.0`, so 11. Adding `net12.0` makes the next release `12.0.<build number>`.
 - **The build number** is one more than the latest release's, counting the versions on nuget.org and the `v<version>` tags: after `11.0.5-preview` comes `11.0.6-preview`. A run that fails or is cancelled before publishing uses up nothing, so the numbers have no gaps. It keeps counting across .NET majors: after `11.0.42` would come `12.0.43`. `release.yml` names the trusted publishing policy, so leave its name alone.
@@ -173,7 +173,7 @@ Anything that fails is fixed and released as a preview first. Then run the check
 
 - **The library:** for `net10.0` and `net11.0`, with XML documentation.
 - **`LICENSE`:** the split licence isn't an SPDX licence, so the file itself goes in ([ADR 0015](decisions/0015-split-licence.md)).
-- **`README.md`:** from [src/PACKAGE-README.md](../src/PACKAGE-README.md), the same for all six packages. Links in it must be absolute, since nuget.org can't resolve paths in the repository.
+- **`README.md`:** from [src/PACKAGE-README.md](../src/PACKAGE-README.md), the same for every package. Links in it must be absolute, since nuget.org can't resolve paths in the repository.
 - **`icon.png`:** the Latiprimere logo from [src/icon.png](../src/icon.png), 128×128 on a white disc so it shows on dark themes too. 0.1.0-preview shipped without it.
 - **Symbols:** in a `.snupkg` beside each package, published with it, with Source Link to the commit on GitHub.
 - **Checked when packed:** package validation compares the target frameworks with each other, and the package with the previous release.

@@ -26,6 +26,7 @@ The interfaces, records, enums and exceptions every package shares, in the `Lati
 - [IPrintJob](/docs/reference/latiprimere-abstractions/iprintjob/): A job that has been submitted to a printer.
 - [IPrintSystem](/docs/reference/latiprimere-abstractions/iprintsystem/): A platform print system, such as the Windows spooler or CUPS, implemented by a Latiprimere platform adapter.
 - [IRasterDocument](/docs/reference/latiprimere-abstractions/irasterdocument/): An opened document whose pages can be rendered to pixels, one horizontal band at a time.
+- [LatiprimereTelemetry](/docs/reference/latiprimere-abstractions/latiprimeretelemetry/): The name Latiprimere's traces and metrics are emitted under, through `System.Diagnostics`, for OpenTelemetry or any other listener.
 - [MediaSize](/docs/reference/latiprimere-abstractions/mediasize/): A paper size a printer can print on.
 - [MediaSizeRange](/docs/reference/latiprimere-abstractions/mediasizerange/): The sizes of paper a printer takes beyond its listed sizes: custom sheets, or lengths cut from a roll, such as a receipt or label printer's.
 - [MediaType](/docs/reference/latiprimere-abstractions/mediatype/): A kind of paper or other medium to print on, such as plain paper, labels or glossy photo paper, as the printer reports it.
@@ -107,3 +108,9 @@ Rendering PDFs with PDFium, for Windows drivers and for network printers that ca
 - [LatiprimerePdfiumServiceCollectionExtensions](/docs/reference/latiprimere-rendering-pdfium/latiprimerepdfiumservicecollectionextensions/): Registers the PDFium rasteriser with a dependency injection container.
 - [PdfiumOptions](/docs/reference/latiprimere-rendering-pdfium/pdfiumoptions/): Limits on the PDFs [PdfiumRasterizer](/docs/reference/latiprimere-rendering-pdfium/pdfiumrasterizer/) opens and renders, for applications that print PDFs from anyone, such as a web application's users.
 - [PdfiumRasterizer](/docs/reference/latiprimere-rendering-pdfium/pdfiumrasterizer/): Rasterises PDF documents with PDFium.
+
+## Latiprimere.HealthChecks
+
+A health check that a printer is ready, for ASP.NET Core and worker services.
+
+- [LatiprimereHealthChecksBuilderExtensions](/docs/reference/latiprimere-healthchecks/latiprimerehealthchecksbuilderextensions/): Registers health checks for printers, with `AddHealthChecks()`.

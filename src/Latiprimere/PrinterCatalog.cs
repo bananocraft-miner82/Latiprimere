@@ -1,5 +1,7 @@
+using System.Diagnostics;
 using System.Runtime.ExceptionServices;
 using Latiprimere.Resources;
+using Latiprimere.Telemetry;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 
@@ -56,12 +58,21 @@ public sealed partial class PrinterCatalog : IPrinterCatalog
 	/// is rethrown, or, when there are several, a <see cref="PrintException"/> wrapping them in an
 	/// <see cref="AggregateException"/> is thrown.
 	/// </remarks>
-	public async Task<IReadOnlyList<PrinterInfo>> GetPrintersAsync(CancellationToken cancellationToken = default)
+	public Task<IReadOnlyList<PrinterInfo>> GetPrintersAsync(CancellationToken cancellationToken = default)
 	{
-		PrinterListing listing = await this.GetPrinterListingAsync(cancellationToken).ConfigureAwait(false);
-		this.ThrowIfEveryPrintSystemFailed(listing.SkippedPrintSystems);
+		return PrinterCatalog.TrackAsync
+		(
+			CatalogTelemetry.ListSpan,
+			null,
+			async activity =>
+			{
+				PrinterListing listing = await this.ListAsync(cancellationToken).ConfigureAwait(false);
+				this.ThrowIfEveryPrintSystemFailed(listing.SkippedPrintSystems);
 
-		return listing.Printers;
+				return listing.Printers;
+			},
+			cancellationToken
+		);
 	}
 
 	/// <inheritdoc/>
@@ -70,7 +81,72 @@ public sealed partial class PrinterCatalog : IPrinterCatalog
 	/// <see cref="PrinterListing.SkippedPrintSystems"/>. A failure that isn't a <see cref="PrintException"/>, such as
 	/// a network error, is given as one, with it as the inner exception.
 	/// </remarks>
-	public async Task<PrinterListing> GetPrinterListingAsync(CancellationToken cancellationToken = default)
+	public Task<PrinterListing> GetPrinterListingAsync(CancellationToken cancellationToken = default)
+	{
+		return PrinterCatalog.TrackAsync(CatalogTelemetry.ListSpan, null, activity => this.ListAsync(cancellationToken), cancellationToken);
+	}
+
+	/// <inheritdoc/>
+	/// <remarks>
+	/// A printer identifier belongs to one print system, so a failure while looking it up is not skipped.
+	/// </remarks>
+	public Task<IPrinter> GetPrinterAsync(string printerId, CancellationToken cancellationToken = default)
+	{
+		// Validate the request before asking any print system
+		ArgumentException.ThrowIfNullOrWhiteSpace(printerId);
+
+		return PrinterCatalog.TrackAsync(CatalogTelemetry.GetPrinterSpan, printerId, activity => this.FindPrinterAsync(printerId, activity, cancellationToken), cancellationToken);
+	}
+
+	/// <inheritdoc/>
+	/// <remarks>
+	/// A print system that fails is skipped and a warning is logged. The call fails only if no default printer is
+	/// found and every print system failed.
+	/// </remarks>
+	public Task<IPrinter?> GetDefaultPrinterAsync(CancellationToken cancellationToken = default)
+	{
+		return PrinterCatalog.TrackAsync(CatalogTelemetry.GetPrinterSpan, null, activity => this.FindDefaultPrinterAsync(activity, cancellationToken), cancellationToken);
+	}
+
+	/// <summary>
+	/// Runs one of the catalog's operations in a span, recording its failure (ADR 0065).
+	/// </summary>
+	/// <typeparam name="T">What it returns.</typeparam>
+	/// <param name="spanName">The span's name.</param>
+	/// <param name="printerId">The printer it is about, if one is asked for.</param>
+	/// <param name="operationAsync">The operation, given the span, or <see langword="null"/> if nothing listens.</param>
+	/// <param name="cancellationToken">The caller's token, to tell its cancellation from a failure.</param>
+	/// <returns>What it returned.</returns>
+	private static async Task<T> TrackAsync<T>
+	(
+		string                   spanName,
+		string?                  printerId,
+		Func<Activity?, Task<T>> operationAsync,
+		CancellationToken        cancellationToken
+	)
+	{
+		using Activity? activity = CatalogTelemetry.StartSpan(spanName, printerId: printerId);
+
+		try
+		{
+			return await operationAsync(activity).ConfigureAwait(false);
+		}
+		catch (Exception exception)
+		{
+			// Recorded and thrown on as it was
+			CatalogTelemetry.RecordException(activity, exception, cancellationToken);
+
+			throw;
+		}
+	}
+
+	/// <summary>
+	/// Lists every print system's printers at once, skipping those that fail.
+	/// </summary>
+	/// <param name="cancellationToken">A token to cancel the listing.</param>
+	/// <returns>The printers, and the print systems skipped.</returns>
+	/// <exception cref="PrintSystemUnavailableException">No supported print system is available.</exception>
+	private async Task<PrinterListing> ListAsync(CancellationToken cancellationToken)
 	{
 		// Fail clearly when nothing can print on this platform
 		this.EnsurePrintSystemAvailable();
@@ -106,14 +182,17 @@ public sealed partial class PrinterCatalog : IPrinterCatalog
 		return new PrinterListing { Printers = printers, SkippedPrintSystems = skipped };
 	}
 
-	/// <inheritdoc/>
-	/// <remarks>
-	/// A printer identifier belongs to one print system, so a failure while looking it up is not skipped.
-	/// </remarks>
-	public async Task<IPrinter> GetPrinterAsync(string printerId, CancellationToken cancellationToken = default)
+	/// <summary>
+	/// Asks each print system in turn for a printer, until one knows it.
+	/// </summary>
+	/// <param name="printerId">The printer's ID.</param>
+	/// <param name="activity">The span, given the print system that knows it, or <see langword="null"/>.</param>
+	/// <param name="cancellationToken">A token to cancel the lookup.</param>
+	/// <returns>The catalog's printer.</returns>
+	/// <exception cref="PrinterNotFoundException">No print system knows it.</exception>
+	/// <exception cref="PrintSystemUnavailableException">No supported print system is available.</exception>
+	private async Task<IPrinter> FindPrinterAsync(string printerId, Activity? activity, CancellationToken cancellationToken)
 	{
-		// Validate the request before asking any print system
-		ArgumentException.ThrowIfNullOrWhiteSpace(printerId);
 		this.EnsurePrintSystemAvailable();
 
 		// Ask each print system in turn; the first one that knows the printer wins
@@ -133,15 +212,20 @@ public sealed partial class PrinterCatalog : IPrinterCatalog
 			throw PrinterNotFoundException.FromPrinterId(printerId);
 		}
 
-		return CatalogPrinter.Wrap(foundPrinter)!;
+		activity?.SetTag(CatalogTelemetry.PrintSystemTag, printSystemEnumerator.Current.Name);
+
+		return CatalogPrinter.Wrap(foundPrinter, printSystemEnumerator.Current.Name)!;
 	}
 
-	/// <inheritdoc/>
-	/// <remarks>
-	/// A print system that fails is skipped and a warning is logged. The call fails only if no default printer is
-	/// found and every print system failed.
-	/// </remarks>
-	public async Task<IPrinter?> GetDefaultPrinterAsync(CancellationToken cancellationToken = default)
+	/// <summary>
+	/// Asks each print system in turn for its default printer, until one has one, skipping those that fail.
+	/// </summary>
+	/// <param name="activity">The span, given the printer found, or <see langword="null"/>.</param>
+	/// <param name="cancellationToken">A token to cancel the lookup.</param>
+	/// <returns>The catalog's printer, or <see langword="null"/> if no print system has a default.</returns>
+	/// <exception cref="PrintException">Every print system failed.</exception>
+	/// <exception cref="PrintSystemUnavailableException">No supported print system is available.</exception>
+	private async Task<IPrinter?> FindDefaultPrinterAsync(Activity? activity, CancellationToken cancellationToken)
 	{
 		// Fail clearly when nothing can print on this platform
 		this.EnsurePrintSystemAvailable();
@@ -173,9 +257,14 @@ public sealed partial class PrinterCatalog : IPrinterCatalog
 		if (defaultPrinter is null)
 		{
 			this.ThrowIfEveryPrintSystemFailed(failures);
+
+			return null;
 		}
 
-		return CatalogPrinter.Wrap(defaultPrinter);
+		activity?.SetTag(CatalogTelemetry.PrintSystemTag, printSystemEnumerator.Current.Name);
+		activity?.SetTag(CatalogTelemetry.PrinterIdTag, defaultPrinter.Info.Id);
+
+		return CatalogPrinter.Wrap(defaultPrinter, printSystemEnumerator.Current.Name);
 	}
 
 	/// <summary>
@@ -291,6 +380,7 @@ public sealed partial class PrinterCatalog : IPrinterCatalog
 	private void RecordFailure(IPrintSystem printSystem, PrintException exception, List<SkippedPrintSystem> failures)
 	{
 		PrinterCatalog.LogPrintSystemSkipped(this.logger, printSystem.Name, exception);
+		CatalogTelemetry.RecordSkipped(printSystem.Name, exception);
 		failures.Add(new SkippedPrintSystem { PrintSystemName = printSystem.Name, Exception = exception });
 	}
 

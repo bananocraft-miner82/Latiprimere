@@ -237,6 +237,10 @@ internal sealed class IppPrinter : IPrinter
 			throw new PrintException(message);
 		}
 
+		// Only once the printer has the job, so a job that goes elsewhere instead, as a Windows queue's to its driver,
+		// isn't said to have gone this way
+		IppTelemetry.RecordFormatSent(this.GetMimeTypeSent(content, rasterPlan));
+
 		return new IppPrintJob(this.context, this.printerUri, this.Info.Id, jobNumber, this.JobIdPrefix);
 	}
 
@@ -1092,6 +1096,7 @@ internal sealed class IppPrinter : IPrinter
 			catch (PrintException exception) when (document.CanResend && this.CanRetryBusy(exception, startTimestamp, delay))
 			{
 				// The printer is working on another job; wait, then send the document again from its start
+				IppTelemetry.RecordBusyRetry(delay);
 				await Task.Delay(delay, this.context.TimeProvider, cancellationToken).ConfigureAwait(false);
 				delay = TimeSpan.FromTicks(Math.Min(delay.Ticks * 2, this.context.BusyRetryMaxDelay.Ticks));
 			}
@@ -1160,6 +1165,17 @@ internal sealed class IppPrinter : IPrinter
 	}
 
 	/// <summary>
+	/// Gets the MIME type a document is sent as: the raster format it is rendered to, or its own.
+	/// </summary>
+	/// <param name="content">The document to print.</param>
+	/// <param name="rasterPlan">The plan for a PDF sent as raster, or <see langword="null"/>.</param>
+	/// <returns>The MIME type.</returns>
+	private string GetMimeTypeSent(PrintContent content, RasterJobPlan? rasterPlan)
+	{
+		return rasterPlan?.MimeType ?? this.context.DocumentFormats.GetMimeType(content.Format);
+	}
+
+	/// <summary>
 	/// Builds the Print-Job request for a document, without the document, which is added as it is sent.
 	/// </summary>
 	/// <param name="content">The document to print.</param>
@@ -1168,7 +1184,7 @@ internal sealed class IppPrinter : IPrinter
 	/// <returns>The request.</returns>
 	private PrintJobRequest CreatePrintJobRequest(PrintContent content, PrintOptions options, RasterJobPlan? rasterPlan)
 	{
-		string mimeType = rasterPlan?.MimeType ?? this.context.DocumentFormats.GetMimeType(content.Format);
+		string mimeType = this.GetMimeTypeSent(content, rasterPlan);
 		JobTemplateAttributes jobAttributes = IppJobTemplateMapper.ToJobTemplateAttributes(options);
 
 		if (rasterPlan is not null)

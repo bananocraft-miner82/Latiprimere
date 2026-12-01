@@ -1,4 +1,6 @@
+using System.Diagnostics;
 using Latiprimere.Resources;
+using Latiprimere.Telemetry;
 
 namespace Latiprimere;
 
@@ -7,20 +9,24 @@ namespace Latiprimere;
 /// system it is from (ADR 0055).
 /// </summary>
 /// <remarks>
-/// It refuses a job that sets a <see cref="PrintOptions"/> setting the print system's printer doesn't apply, and
-/// wraps the jobs it returns. Everything else is the print system's printer's.
+/// It refuses a job that sets a <see cref="PrintOptions"/> setting the print system's printer doesn't apply, wraps
+/// the jobs it returns, and records spans and metrics for submissions and capability reads (ADR 0065). Everything
+/// else is the print system's printer's.
 /// </remarks>
 internal sealed class CatalogPrinter : IPrinter
 {
-	private readonly IPrinter printer; // The print system's printer
+	private readonly IPrinter printer;       // The print system's printer
+	private readonly string printSystemName; // Its print system, as telemetry names it
 
 	/// <summary>
 	/// Initialises a new instance of the <see cref="CatalogPrinter"/> class.
 	/// </summary>
 	/// <param name="printer">The print system's printer.</param>
-	private CatalogPrinter(IPrinter printer)
+	/// <param name="printSystemName">Its print system's name.</param>
+	private CatalogPrinter(IPrinter printer, string printSystemName)
 	{
 		this.printer = printer;
+		this.printSystemName = printSystemName;
 	}
 
 	/// <inheritdoc/>
@@ -45,36 +51,42 @@ internal sealed class CatalogPrinter : IPrinter
 	/// Wraps a print system's printer, unless it is wrapped already.
 	/// </summary>
 	/// <param name="printer">The printer, or <see langword="null"/>.</param>
+	/// <param name="printSystemName">Its print system's name, as <see cref="IPrintSystem.Name"/> gives it.</param>
 	/// <returns>The catalog's printer, or <see langword="null"/> for none.</returns>
-	internal static IPrinter? Wrap(IPrinter? printer)
+	internal static IPrinter? Wrap(IPrinter? printer, string printSystemName)
 	{
-		return printer is null or CatalogPrinter ? printer : new CatalogPrinter(printer);
+		return printer is null or CatalogPrinter ? printer : new CatalogPrinter(printer, printSystemName);
 	}
 
 	/// <inheritdoc/>
-	public async Task<IPrintJob> SubmitAsync(PrintContent content, PrintOptions options, CancellationToken cancellationToken = default)
+	public Task<IPrintJob> SubmitAsync(PrintContent content, PrintOptions options, CancellationToken cancellationToken = default)
 	{
 		ArgumentNullException.ThrowIfNull(content);
 		ArgumentNullException.ThrowIfNull(options);
 
-		this.ThrowIfNotApplied(options);
-
-		IPrintJob job = await this.printer.SubmitAsync(content, options, cancellationToken).ConfigureAwait(false);
-
-		return CatalogPrintJob.Wrap(job);
+		return this.SubmitTrackedAsync
+		(
+			content.Format,
+			options,
+			() => this.printer.SubmitAsync(content, options, cancellationToken),
+			cancellationToken
+		);
 	}
 
 	/// <inheritdoc/>
-	public async Task<IPrintJob> PrintTestPageAsync(PrintOptions options, CancellationToken cancellationToken = default)
+	/// <remarks>A test page is recorded as the PDF it is.</remarks>
+	public Task<IPrintJob> PrintTestPageAsync(PrintOptions options, CancellationToken cancellationToken = default)
 	{
 		ArgumentNullException.ThrowIfNull(options);
 
 		// A test page is a job like any other, so its settings are held to the same check (ADR 0059)
-		this.ThrowIfNotApplied(options);
-
-		IPrintJob job = await this.printer.PrintTestPageAsync(options, cancellationToken).ConfigureAwait(false);
-
-		return CatalogPrintJob.Wrap(job);
+		return this.SubmitTrackedAsync
+		(
+			DocumentFormat.Pdf,
+			options,
+			() => this.printer.PrintTestPageAsync(options, cancellationToken),
+			cancellationToken
+		);
 	}
 
 	/// <inheritdoc/>
@@ -86,7 +98,7 @@ internal sealed class CatalogPrinter : IPrinter
 	/// <inheritdoc/>
 	public Task<PrintableArea?> GetPrintableAreaAsync(MediaSize size, CancellationToken cancellationToken = default)
 	{
-		return this.printer.GetPrintableAreaAsync(size, cancellationToken);
+		return this.ReadTrackedAsync(() => this.printer.GetPrintableAreaAsync(size, cancellationToken), cancellationToken);
 	}
 
 	/// <inheritdoc/>
@@ -100,13 +112,15 @@ internal sealed class CatalogPrinter : IPrinter
 	{
 		IPrintJob? job = await this.printer.GetJobAsync(jobId, cancellationToken).ConfigureAwait(false);
 
-		return job is null ? null : CatalogPrintJob.Wrap(job);
+		// Not counted when it finishes: it may be looked up again and again, as a web app following a job by its ID
+		// does, and it was counted when it was submitted here, if it was
+		return job is null ? null : CatalogPrintJob.Wrap(job, this.printSystemName, isCountedWhenFinished: false);
 	}
 
 	/// <inheritdoc/>
 	public Task<PrinterCapabilities> GetCapabilitiesAsync(CancellationToken cancellationToken = default)
 	{
-		return this.printer.GetCapabilitiesAsync(cancellationToken);
+		return this.ReadTrackedAsync(() => this.printer.GetCapabilitiesAsync(cancellationToken), cancellationToken);
 	}
 
 	/// <inheritdoc/>
@@ -158,6 +172,75 @@ internal sealed class CatalogPrinter : IPrinter
 		set |= options.Borderless ? PrintOptionKinds.Borderless : PrintOptionKinds.None;
 
 		return set;
+	}
+
+	/// <summary>
+	/// Submits a job in a span, recording how long it took and whether it failed. A setting the print system's printer
+	/// doesn't apply fails it as any other failure does; the caller's cancellation isn't a failure, and isn't measured.
+	/// </summary>
+	/// <param name="format">The document's format.</param>
+	/// <param name="options">The job's options, checked first.</param>
+	/// <param name="submitAsync">Submits it to the print system's printer.</param>
+	/// <param name="cancellationToken">The caller's token, to tell its cancellation from a failure.</param>
+	/// <returns>The catalog's job, counted once when its final state is seen.</returns>
+	private async Task<IPrintJob> SubmitTrackedAsync
+	(
+		DocumentFormat        format,
+		PrintOptions          options,
+		Func<Task<IPrintJob>> submitAsync,
+		CancellationToken     cancellationToken
+	)
+	{
+		using Activity? activity = CatalogTelemetry.StartSpan(CatalogTelemetry.SubmitSpan, this.printSystemName, this.printer.Info.Id);
+		activity?.SetTag(CatalogTelemetry.DocumentFormatTag, CatalogTelemetry.ToTagValue(format));
+		long startTimestamp = Stopwatch.GetTimestamp();
+
+		try
+		{
+			this.ThrowIfNotApplied(options);
+
+			IPrintJob job = await submitAsync().ConfigureAwait(false);
+			activity?.SetTag(CatalogTelemetry.JobIdTag, job.Id);
+			CatalogTelemetry.RecordSubmission(startTimestamp, this.printSystemName, format, null);
+
+			return CatalogPrintJob.Wrap(job, this.printSystemName, isCountedWhenFinished: true);
+		}
+		catch (Exception exception)
+		{
+			// Recorded and thrown on as it was
+			CatalogTelemetry.RecordException(activity, exception, cancellationToken);
+
+			if (!CatalogTelemetry.IsCanceledByCaller(exception, cancellationToken))
+			{
+				CatalogTelemetry.RecordSubmission(startTimestamp, this.printSystemName, format, exception);
+			}
+
+			throw;
+		}
+	}
+
+	/// <summary>
+	/// Reads the printer's capabilities, or one size's printable area, in a span.
+	/// </summary>
+	/// <typeparam name="T">What is read.</typeparam>
+	/// <param name="readAsync">Reads it from the print system's printer.</param>
+	/// <param name="cancellationToken">The caller's token, to tell its cancellation from a failure.</param>
+	/// <returns>What was read.</returns>
+	private async Task<T> ReadTrackedAsync<T>(Func<Task<T>> readAsync, CancellationToken cancellationToken)
+	{
+		using Activity? activity = CatalogTelemetry.StartSpan(CatalogTelemetry.GetCapabilitiesSpan, this.printSystemName, this.printer.Info.Id);
+
+		try
+		{
+			return await readAsync().ConfigureAwait(false);
+		}
+		catch (Exception exception)
+		{
+			// Recorded and thrown on as it was
+			CatalogTelemetry.RecordException(activity, exception, cancellationToken);
+
+			throw;
+		}
 	}
 
 	/// <summary>

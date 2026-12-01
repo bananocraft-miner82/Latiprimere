@@ -880,6 +880,8 @@ Latiprimere is split into packages with a strict, one-way dependency hierarchy. 
   ([ADR 0027](docs/decisions/0027-direct-ipp-for-windows-queues.md)). Nothing references `Latiprimere.Cups` or
   `Latiprimere.Windows`, and `Latiprimere.Ipp` references no other adapter. Shared code goes in `Latiprimere.Ipp`'s
   internals (`InternalsVisibleTo`), not in a public API.
+- **Extensions** such as `Latiprimere.HealthChecks` reference `Latiprimere.Abstractions` and the Microsoft.Extensions
+  packages they extend, and use only its public API, as an application would.
 - **`Latiprimere`** references only `Latiprimere.Abstractions`, with the logging and dependency injection
   abstractions, and no adapter. Each adapter registers its print system through its own `AddLatiprimere…()`
   extension, and the catalog uses every registered print system that reports `IsSupported`; so an application
@@ -976,6 +978,7 @@ Each source project has a matching test project, and the folder structure inside
 | `src/Latiprimere.Windows` | `tests/Latiprimere.Windows.Tests` |
 | `src/Latiprimere.Cups` | `tests/Latiprimere.Cups.Tests` |
 | `src/Latiprimere.Ipp` | `tests/Latiprimere.Ipp.Tests` |
+| `src/Latiprimere.HealthChecks` | `tests/Latiprimere.HealthChecks.Tests` |
 
 ```
 src/Latiprimere.Cups/

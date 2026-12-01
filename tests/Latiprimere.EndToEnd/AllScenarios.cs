@@ -83,6 +83,7 @@ public static class AllScenarios
 		IppFaultScenarios.SlowPrinter,
 		IppFaultScenarios.SwitchedOff,
 		IppFaultScenarios.DualStack,
+		TelemetryScenarios.BusyJobTraced,
 		IppSecurityScenarios.PasswordRequired,
 		IppSecurityScenarios.UntrustedCertificate,
 		IppSecurityScenarios.PinnedCertificate,

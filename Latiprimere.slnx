@@ -7,6 +7,7 @@
   <Folder Name="/src/">
     <Project Path="src/Latiprimere.Abstractions/Latiprimere.Abstractions.csproj" />
     <Project Path="src/Latiprimere.Cups/Latiprimere.Cups.csproj" />
+    <Project Path="src/Latiprimere.HealthChecks/Latiprimere.HealthChecks.csproj" />
     <Project Path="src/Latiprimere.Ipp/Latiprimere.Ipp.csproj" />
     <Project Path="src/Latiprimere.Rendering.Pdfium/Latiprimere.Rendering.Pdfium.csproj" />
     <Project Path="src/Latiprimere.Windows/Latiprimere.Windows.csproj" />
@@ -19,6 +20,7 @@
     <Project Path="tests/Latiprimere.EndToEnd/Latiprimere.EndToEnd.csproj" />
     <Project Path="tests/Latiprimere.EndToEnd.Tests/Latiprimere.EndToEnd.Tests.csproj" />
     <Project Path="tests/Latiprimere.FakeIppPrinter/Latiprimere.FakeIppPrinter.csproj" />
+    <Project Path="tests/Latiprimere.HealthChecks.Tests/Latiprimere.HealthChecks.Tests.csproj" />
     <Project Path="tests/Latiprimere.Ipp.Testing/Latiprimere.Ipp.Testing.csproj" />
     <Project Path="tests/Latiprimere.Ipp.Tests/Latiprimere.Ipp.Tests.csproj" />
     <Project Path="tests/Latiprimere.Rendering.Pdfium.Tests/Latiprimere.Rendering.Pdfium.Tests.csproj" />

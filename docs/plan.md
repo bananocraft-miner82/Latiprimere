@@ -77,6 +77,7 @@ Namespaces, assemblies, project names and NuGet package IDs all use the `Latipri
 | `Latiprimere.Cups` | CUPS adapter over IPP | Abstractions, Ipp transport |
 | `Latiprimere.Ipp` | Shared IPP transport, direct IPP adapter and mDNS discovery | Abstractions, SharpIppNext, mDNS library (TBD) |
 | `Latiprimere.Rendering.Pdfium` | PDF rasteriser used by the Windows GDI path | Abstractions, PDFium native binaries |
+| `Latiprimere.HealthChecks` | A health check that a printer is ready ([ADR 0065](decisions/0065-tracing-and-metrics.md)) | Abstractions, M.E.Diagnostics.HealthChecks |
 
 The layering follows the architecture section of [CONTRIBUTING.md](../CONTRIBUTING.md): contracts at the bottom, a strict one-way dependency rule, and no UI types in any core package.
 
@@ -217,7 +218,7 @@ More gaps in the core, found by a second review the same day (owner: "Add all, t
 2. **Custom and roll paper sizes:** moved to Phase 4 as part of P4-10 (accepted 2026-11-23). The limits a printer reports for them (`custom_min_…`, `roll_max_…` in IPP, left out by [ADR 0011](decisions/0011-capability-model.md)) as a new `PrinterCapabilities` property, and a size within them accepted in `PrintOptions.MediaSize`. Label and receipt printers rely on them
 3. **Printable area and borderless printing:** where on each paper size the printer can print, and whether it can print to the edge. From IPP's `media-*-margin` attributes and `media-col`, and the Windows driver's printable area. Any layout needs it, the Documents companion's included. Planned 2026-11-29 for 1.0 ([ADR 0061](decisions/0061-printable-area-and-borderless-printing.md), accepted; API review in [ADR 0062](decisions/0062-api-review-printable-area.md), accepted): margins and borderless for each paper size in `PrinterCapabilities.PrintableAreas`, and `PrintOptions.Borderless`
 4. **Supplies and alerts:** ink, toner and paper levels, and the printer's alerts, on `PrinterStatus`. From IPP's `marker-*` attributes; what Windows drivers report is to be examined. For back-office and kiosk monitoring
-5. **Tracing and metrics:** in P4-9's layer around printers (accepted 2026-11-23). An `ActivitySource` and a `Meter`, through `System.Diagnostics`, so OpenTelemetry sees jobs submitted, failures, durations and retries. Logging is the only telemetry today. A separate package may add an ASP.NET Core health check for "is the printer reachable"
+5. **Tracing and metrics:** in P4-9's layer around printers (accepted 2026-11-23). An `ActivitySource` and a `Meter`, through `System.Diagnostics`, so OpenTelemetry sees jobs submitted, failures, durations and retries. Logging is the only telemetry today. A separate package may add an ASP.NET Core health check for "is the printer reachable". Built 2026-12-01, not held for 1.0 ([ADR 0065](decisions/0065-tracing-and-metrics.md), accepted): spans for listing, lookup, capabilities, submission and cancellation; four instruments; under `LatiprimereTelemetry.Name`; and the `Latiprimere.HealthChecks` package
 
 **Tier 2: valuable, more work.**
 

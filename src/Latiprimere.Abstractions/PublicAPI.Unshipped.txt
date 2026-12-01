@@ -1,5 +1,6 @@
 #nullable enable
 Latiprimere.IPrinterCatalog.GetPrinterListingAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Latiprimere.PrinterListing!>!
+Latiprimere.LatiprimereTelemetry
 Latiprimere.PrinterListing
 Latiprimere.PrinterListing.<Clone>$() -> Latiprimere.PrinterListing!
 Latiprimere.PrinterListing.Equals(Latiprimere.PrinterListing? other) -> bool
@@ -40,3 +41,4 @@ static Latiprimere.PrinterListing.operator !=(Latiprimere.PrinterListing? left, 
 static Latiprimere.PrinterListing.operator ==(Latiprimere.PrinterListing? left, Latiprimere.PrinterListing? right) -> bool
 static Latiprimere.SkippedPrintSystem.operator !=(Latiprimere.SkippedPrintSystem? left, Latiprimere.SkippedPrintSystem? right) -> bool
 static Latiprimere.SkippedPrintSystem.operator ==(Latiprimere.SkippedPrintSystem? left, Latiprimere.SkippedPrintSystem? right) -> bool
+static readonly Latiprimere.LatiprimereTelemetry.Name -> string!
