@@ -511,6 +511,15 @@ internal sealed class WindowsPrinter : IWindowsPrinter
 			return null;
 		}
 
+		// The queue turns pages, makes them black and white and checks their colour whatever the driver does; a
+		// printer that can't do what is asked of it over IPP leaves the job to the queue (ADR 0067)
+		if (match.FindUnsupported(options) is { } unsupported)
+		{
+			WindowsLog.IppPrinterLacksOption(this.context.Logger, this.printerName, match.Printer.PrinterUri, unsupported);
+
+			return null;
+		}
+
 		Stream document = content.Content;
 		long? documentStart = document.CanSeek ? document.Position : null;
 
@@ -661,14 +670,24 @@ internal sealed class WindowsPrinter : IWindowsPrinter
 			WindowsLog.IppPrinterMatched(this.context.Logger, this.printerName, printerUri);
 		}
 
+		// What it lists of the orientations and colour modes the queue offers, as some of those it can't carry out
+		// (ADR 0067); its colour modes go to the printer object, so a job asks for them no more
+		string[] colorModes = attributes is null
+			? []
+			: (IppValueReader.ReadReference(attributes.PrintColorModeSupported) ?? []).Select(mode => mode.Value).ToArray();
+
 		WindowsIppMatch match = new WindowsIppMatch
 		{
 			Printer = new IppPrinter(route.Context, printerUri, this.Info, formats, operations)
 			{
-				JobIdPrefix     = WindowsPrinter.IppJobIdPrefix,
-				UriRequirements = requirements
+				JobIdPrefix         = WindowsPrinter.IppJobIdPrefix,
+				UriRequirements     = requirements,
+				ColorModesSupported = colorModes.Length > 0 ? colorModes : null
 			},
-			Uuid = target.Uuid
+			Uuid         = target.Uuid,
+			TakesPdf     = takesPdf,
+			Orientations = attributes is null ? [] : IppCapabilitiesMapper.ToCapabilities(attributes).Orientations,
+			ColorModes   = colorModes
 		};
 
 		this.ippMatch = match;
@@ -812,7 +831,9 @@ internal sealed class WindowsPrinter : IWindowsPrinter
 				IppRequestedAttributes.PrinterUuid,
 				IppRequestedAttributes.PrinterUriSupported,
 				IppRequestedAttributes.UriSecuritySupported,
-				IppRequestedAttributes.UriAuthenticationSupported
+				IppRequestedAttributes.UriAuthenticationSupported,
+				IppRequestedAttributes.OrientationRequestedSupported,
+				IppRequestedAttributes.PrintColorModeSupported
 			],
 			cancellationToken
 		);
@@ -983,7 +1004,8 @@ internal sealed class WindowsPrinter : IWindowsPrinter
 					MediaTypeId  = paper.MediaTypeId,
 					Pages        = pages,
 					SavedDevMode = vendorSettings.DevMode,
-					PrintTickets = tickets
+					PrintTickets = tickets,
+					Logger       = this.context.Logger
 				};
 
 				return this.context.Gdi.PrintRasterDocument(request, cancellationToken);
@@ -1046,7 +1068,11 @@ internal sealed class WindowsPrinter : IWindowsPrinter
 					paper = this.FindDefaultPaper(record);
 				}
 
-				return DocumentConverter.ToPdf(content, paper, options, this.ReadLayoutMargins(record, paper));
+				// Laid out in the forward orientation and turned as a PDF's pages are, so a reverse orientation is the
+				// other way from the driver's own landscape, whichever way that turns (ADR 0067)
+				PrintOptions layoutOptions = options with { Orientation = PageTurns.ToForward(options.Orientation) };
+
+				return DocumentConverter.ToPdf(content, paper, layoutOptions, this.ReadLayoutMargins(record, paper));
 			},
 			cancellationToken
 		).ConfigureAwait(false);
@@ -1055,7 +1081,7 @@ internal sealed class WindowsPrinter : IWindowsPrinter
 		{
 			PrintOptions pdfOptions = options with
 			{
-				Orientation = landscape ? PageOrientation.Landscape : PageOrientation.Portrait,
+				Orientation = PageTurns.ToOrientation(landscape, PageTurns.IsReverse(options.Orientation)),
 				Scaling     = ScalingMode.PrinterDefault
 			};
 

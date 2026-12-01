@@ -18,8 +18,17 @@ Each release is a heading in the form `## <version> - <yyyy-mm-dd>`, with `###` 
 - **Following a printer reports a change in its supplies,** such as a level falling, as well as in its state.
 - **The health check puts a printer's supplies in its data,** under `supplies`, without changing its result.
 - **The CLI sample's `status`** shows a printer's state, reasons and supplies, and the Examples sample's `supplies` reports them as the guide shows.
+- **Reverse orientations:** `PageOrientation.ReverseLandscape`, the page turned a quarter clockwise, and `PageOrientation.ReversePortrait`, upside down. Network printers and CUPS are sent `orientation-requested` 5 and 6. Where Latiprimere lays the pages out, for images, text, PDFs rendered as raster and everything on the Windows spooler, it turns them itself, so every printer and driver can; Windows printers list them beside portrait and landscape.
+- **`ColorMode.Auto`:** each page in colour or grey as its content needs. Sent as IPP's `auto` where the printer lists it; PDFs rendered as raster are rendered in colour for the printer to decide; on Windows, Latiprimere checks each page for colour and sets the driver to colour or monochrome for it.
+- **`ColorMode.BiLevel`:** black and white only, with no grey, for labels, receipts and barcodes. Sent as IPP's `bi-level`, or `process-bi-level`, or `monochrome` to a printer that lists neither; where Latiprimere renders the pages, they are rendered without smoothing and each pixel made black or white at half grey, not dithered. Windows printers list it wherever they list monochrome.
+- **The CLI sample's `print`** takes `--color auto` and `--color bw`, and `--orientation portrait|landscape|reverse-landscape|reverse-portrait`.
 
 ### Changed
+
+- **A printer whose default colour mode is IPP's `auto`, as the HP ENVY 5640's is, reports `ColorMode.Auto` as `DefaultColorMode`,** where it reported `null`, and lists `Auto` in `ColorModes`. One whose default is `bi-level` reports `BiLevel` where it reported `Monochrome`, and lists `BiLevel` as well as `Monochrome`. `auto-monochrome` is now read as `Monochrome`.
+- **A monochrome, bi-level or auto job to a network printer or CUPS queue sends the colour keyword the printer lists:** monochrome goes as `process-monochrome`, `auto-monochrome` or `bi-level` to a printer that lists one of those and not `monochrome`. The printer's list is read once for each printer object, with a raster job's attributes when there are some, and a printer that can't be asked is sent the plain keyword, as before.
+- **A JPEG to a printer that takes JPEG, in a reverse orientation the printer doesn't list,** is laid out as a PDF and turned, rather than sent as it is.
+- **A Windows queue whose network printer doesn't list a reverse orientation, black and white, or auto asked for** prints the job through its driver, which Latiprimere turns, thresholds and checks page by page, rather than sending it to the printer.
 
 - **A network printer's or CUPS queue's status is read as raw attributes,** to include its supplies, so it asks for six more attributes. Nothing else about it changes.
 - **The catalog's printers throw argument exceptions when called,** rather than in the task they return: `SubmitAsync` and `PrintTestPageAsync` for a `null` content or options, and `GetPrinterAsync` for a blank ID. Code that awaits at once sees no difference; code that keeps the task to await later sees the exception at the call, as .NET's own methods do.

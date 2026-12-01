@@ -171,4 +171,25 @@ internal static partial class WindowsLog
 	/// <param name="exception">Why.</param>
 	[LoggerMessage(Level = LogLevel.Debug, Message = "The driver of '{PrinterName}' couldn't be asked for its consumables, so its status gives no supplies for a minute.")]
 	internal static partial void DriverSuppliesUnavailable(ILogger logger, string printerName, Exception exception);
+
+	/// <summary>
+	/// Logs that a queue's IPP printer can't carry out an orientation or colour mode the queue offers, so the job goes
+	/// through the queue (ADR 0067).
+	/// </summary>
+	/// <param name="logger">The logger.</param>
+	/// <param name="printerName">The queue's name.</param>
+	/// <param name="printerUri">The IPP printer.</param>
+	/// <param name="option">The option, such as <c>ReversePortrait</c>.</param>
+	[LoggerMessage(Level = LogLevel.Information, Message = "The IPP printer of '{PrinterName}' at {PrinterUri} doesn't list {Option}, which the queue prints itself, so the job goes through the queue.")]
+	internal static partial void IppPrinterLacksOption(ILogger logger, string printerName, Uri printerUri, string option);
+
+	/// <summary>
+	/// Logs that a queue's driver couldn't be switched between colour and monochrome for a page of an auto job, so the
+	/// rest of the job keeps the setting it has (ADR 0067).
+	/// </summary>
+	/// <param name="logger">The logger.</param>
+	/// <param name="printerName">The queue's name.</param>
+	/// <param name="error">The Windows error code.</param>
+	[LoggerMessage(Level = LogLevel.Warning, Message = "The driver of '{PrinterName}' couldn't be switched between colour and monochrome for a page (error {Error}), so the rest of the job keeps the setting it has.")]
+	internal static partial void PageColorNotSet(ILogger logger, string printerName, int error);
 }

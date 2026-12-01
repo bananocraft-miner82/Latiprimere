@@ -49,6 +49,13 @@ internal static unsafe partial class GdiNative
 	[LibraryImport(GdiConstants.LibraryName, EntryPoint = "StartDocW", SetLastError = true)]
 	internal static partial int StartDoc(SafeDeviceContextHandle deviceContext, GdiDocInfo* docInfo);
 
+	/// <summary>ResetDCW: changes a printer device context's settings between pages, as a page's colour.</summary>
+	/// <param name="deviceContext">The device context.</param>
+	/// <param name="devMode">The new settings.</param>
+	/// <returns>The device context, or <see cref="IntPtr.Zero"/> on failure.</returns>
+	[LibraryImport(GdiConstants.LibraryName, EntryPoint = "ResetDCW", SetLastError = true)]
+	internal static partial IntPtr ResetDC(SafeDeviceContextHandle deviceContext, DevMode* devMode);
+
 	/// <summary>StartPage.</summary>
 	/// <param name="deviceContext">The device context.</param>
 	/// <returns>Greater than zero on success.</returns>

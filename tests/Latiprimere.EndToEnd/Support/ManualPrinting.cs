@@ -222,7 +222,13 @@ public static class ManualPrinting
 
 		if (options.ColorMode != ColorMode.PrinterDefault)
 		{
-			parts.Add(options.ColorMode == ColorMode.Monochrome ? "monochrome" : "colour");
+			parts.Add(options.ColorMode switch
+			{
+				ColorMode.Monochrome => "monochrome",
+				ColorMode.Auto => "colour or monochrome, page by page",
+				ColorMode.BiLevel => "black and white only",
+				_ => "colour"
+			});
 		}
 
 		if (options.Duplex != DuplexMode.PrinterDefault)
@@ -237,7 +243,13 @@ public static class ManualPrinting
 
 		if (options.Orientation != PageOrientation.PrinterDefault)
 		{
-			parts.Add(options.Orientation == PageOrientation.Landscape ? "landscape" : "portrait");
+			parts.Add(options.Orientation switch
+			{
+				PageOrientation.Landscape => "landscape",
+				PageOrientation.ReverseLandscape => "reverse landscape, turned the other way from landscape",
+				PageOrientation.ReversePortrait => "upside down",
+				_ => "portrait"
+			});
 		}
 
 		if (options.Copies > 1)

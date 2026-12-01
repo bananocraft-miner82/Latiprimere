@@ -140,6 +140,12 @@ Each check prints only when you say so (decision D9: about ten sheets in all). R
   dotnet run --project samples/Latiprimere.Cli -f net11.0 -- status "<the HP's ID>"
   ```
 
+- [ ] **Reverse orientations, auto and black and white on the HP** ([ADR 0067](decisions/0067-reverse-orientations-and-more-colour-modes.md)), over IPP and through its TCP/IP queue printed by Microsoft's PCL3 class driver, each sheet only when you say: `manual.reverse-orientations` (the heading along the right-hand edge, then upside down) and `manual.auto-and-black-and-white` (the picture in colour in auto; the line art solid black with no grey). Over IPP the HP lists only portrait, so the pages are turned as Latiprimere renders them. Then, through the driver, a job of a colour page and a black page in auto, to see whether the driver takes the change of colour between pages; record it in ADR 0067:
+
+  ```bash
+  dotnet run --project tests/Latiprimere.TestHarness -f net11.0 -- manual --printer "<the HP's ID>" manual.reverse-orientations manual.auto-and-black-and-white
+  ```
+
 - [ ] **A Mac** (P3-8): the manual checks against a CUPS queue and a printer over direct IPP, and the Phase 0 checklists for [Spike 1](manual-tests/spike-1-macos.md) and [Spike 4](manual-tests/spike-4-network.md). Record them in [manual-tests](manual-tests/README.md).
 - [ ] **CI is green** on all three runners, the CUPS integration tests among them.
 

@@ -95,6 +95,8 @@ static async Task PrintPdfLabelAsync(IPrinter printer, Stream label)
 }
 ```
 
+For barcodes and small type on a printer that prints only black dots, add `ColorMode = ColorMode.BiLevel`: each pixel is black or white, without the grey edges that blur when a page is dithered, so bars keep sharp edges and scan. If labels come out upside down for how they are fed or applied, `Orientation = PageOrientation.ReversePortrait` turns them round.
+
 A range with `IsRoll` is a roll: its heights are how long a piece the printer can cut. Network printers and CUPS are sent the size in `media-col`; Windows sets the driver's custom paper size, when its driver lists one and the size is within its limits.
 
 ## Label printers on the network

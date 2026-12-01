@@ -112,6 +112,8 @@ public sealed class DevModeEditorTests
 	[Theory]
 	[InlineData(ColorMode.Monochrome, DevModeConstants.ColorMonochrome)]
 	[InlineData(ColorMode.Color, DevModeConstants.ColorColor)]
+	[InlineData(ColorMode.BiLevel, DevModeConstants.ColorMonochrome)]
+	[InlineData(ColorMode.Auto, DevModeConstants.ColorColor)]
 	public void GivenColourModeWhenToColorThenReturnsDevModeValue(ColorMode colorMode, short expectedColor)
 	{
 		// Arrange — each colour mode and its DMCOLOR_* value (provided by InlineData above)
@@ -174,6 +176,8 @@ public sealed class DevModeEditorTests
 	[InlineData(PageOrientation.PrinterDefault, true, DevModeConstants.OrientationLandscape)]
 	[InlineData(PageOrientation.Portrait, true, DevModeConstants.OrientationPortrait)]
 	[InlineData(PageOrientation.Landscape, false, DevModeConstants.OrientationLandscape)]
+	[InlineData(PageOrientation.ReverseLandscape, false, DevModeConstants.OrientationLandscape)]
+	[InlineData(PageOrientation.ReversePortrait, true, DevModeConstants.OrientationPortrait)]
 	public void GivenOrientationChoiceWhenToOrientationThenFollowsChoiceOrFirstPage
 	(
 		PageOrientation orientation,

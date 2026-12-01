@@ -72,6 +72,7 @@ Statuses: **Proposed** → **Accepted** / **Rejected**, or later **Superseded by
 | [0064](0064-common-paper-sizes-and-skipped-print-systems.md) | Common paper sizes, and the print systems a listing skipped | Accepted |
 | [0065](0065-tracing-and-metrics.md) | Tracing and metrics | Accepted |
 | [0066](0066-supplies-and-alerts.md) | Supplies and alerts | Accepted |
+| [0067](0067-reverse-orientations-and-more-colour-modes.md) | Reverse orientations and more colour modes | Accepted |
 
 ## Template
 

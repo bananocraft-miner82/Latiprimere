@@ -20,6 +20,9 @@ internal sealed record PrintArguments
 	/// <summary>Option: landscape orientation.</summary>
 	private const string LandscapeOption = "--landscape";
 
+	/// <summary>Option: orientation, any of the four.</summary>
+	private const string OrientationOption = "--orientation";
+
 	/// <summary>Option: cancel straight after submitting.</summary>
 	private const string CancelOption = "--cancel";
 
@@ -136,6 +139,7 @@ internal sealed record PrintArguments
 			PrintArguments.DuplexOption    => PrintArguments.ApplyDuplex(parsed, value, index),
 			PrintArguments.OutputOption    => PrintArguments.ApplyOutput(parsed, value, index),
 			PrintArguments.ColorOption     => PrintArguments.ApplyColor(parsed, value, index),
+			PrintArguments.OrientationOption => PrintArguments.ApplyOrientation(parsed, value, index),
 			PrintArguments.VendorOption    => PrintArguments.ApplyVendorOption(parsed, value, index),
 			PrintArguments.TicketOption    => PrintArguments.ApplyTicket(parsed, value, index),
 			PrintArguments.PagesOption     => PrintArguments.ApplyPages(parsed, value, index),
@@ -218,7 +222,7 @@ internal sealed record PrintArguments
 	/// Applies the <c>--color</c> option.
 	/// </summary>
 	/// <param name="parsed">The arguments parsed so far.</param>
-	/// <param name="value">The option value: color or mono.</param>
+	/// <param name="value">The option value: color, mono, auto or bw (black and white only).</param>
 	/// <param name="index">The position of the option.</param>
 	/// <returns>The updated arguments (or <see langword="null"/> on error), the next position, and any error.</returns>
 	private static (PrintArguments? Parsed, int NextIndex, string? Error) ApplyColor(PrintArguments parsed, string? value, int index)
@@ -227,6 +231,8 @@ internal sealed record PrintArguments
 		{
 			"color" => ColorMode.Color,
 			"mono"  => ColorMode.Monochrome,
+			"auto"  => ColorMode.Auto,
+			"bw"    => ColorMode.BiLevel,
 			_       => null,
 		};
 
@@ -236,6 +242,32 @@ internal sealed record PrintArguments
 		}
 
 		return (parsed with { Options = parsed.Options with { ColorMode = colorMode.Value } }, index + 2, null);
+	}
+
+	/// <summary>
+	/// Applies the <c>--orientation</c> option.
+	/// </summary>
+	/// <param name="parsed">The arguments parsed so far.</param>
+	/// <param name="value">The option value: portrait, landscape, reverse-landscape or reverse-portrait.</param>
+	/// <param name="index">The position of the option.</param>
+	/// <returns>The updated arguments (or <see langword="null"/> on error), the next position, and any error.</returns>
+	private static (PrintArguments? Parsed, int NextIndex, string? Error) ApplyOrientation(PrintArguments parsed, string? value, int index)
+	{
+		PageOrientation? orientation = value switch
+		{
+			"portrait"          => PageOrientation.Portrait,
+			"landscape"         => PageOrientation.Landscape,
+			"reverse-landscape" => PageOrientation.ReverseLandscape,
+			"reverse-portrait"  => PageOrientation.ReversePortrait,
+			_                   => null,
+		};
+
+		if (orientation is null)
+		{
+			return (null, index, PrintArguments.Format(CliMessages.InvalidOptionValue, value, PrintArguments.OrientationOption));
+		}
+
+		return (parsed with { Options = parsed.Options with { Orientation = orientation.Value } }, index + 2, null);
 	}
 
 	/// <summary>

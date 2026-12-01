@@ -64,6 +64,23 @@ public sealed class ImagePageLayoutTests
 	}
 
 	[Theory]
+	[InlineData(PageOrientation.ReverseLandscape, 90)]
+	[InlineData(PageOrientation.ReversePortrait, 180)]
+	public void GivenAReverseOrientationWhenPlacedThenThePageIsLaidOutAsItsForwardOneAndTurnedToPrintPortrait(PageOrientation orientation, int rotation)
+	{
+		// Arrange — a landscape image (provided by InlineData above)
+		PageImage wide = ImagePageLayoutTests.Image(300, 100, 96, 96);
+
+		// Act
+		ImagePlacement placement = ImagePageLayout.Place(wide, ImagePageLayoutTests.A4, orientation, ScalingMode.Fit);
+
+		// Assert — reverse landscape is laid out wide, then turned a quarter clockwise, so it prints portrait (ADR 0067)
+		Assert.Equal(rotation, placement.Rotation);
+		Assert.Equal(orientation == PageOrientation.ReverseLandscape, placement.PageWidth > placement.PageHeight);
+		Assert.False(placement.IsLandscape);
+	}
+
+	[Theory]
 	[InlineData(null, null, 72.0, 72.0)]
 	[InlineData(0.0, 0.0, 72.0, 72.0)]
 	[InlineData(192.0, null, 36.0, 36.0)]

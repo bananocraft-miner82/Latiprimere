@@ -51,6 +51,11 @@ internal sealed record RasterSettings
 	/// shape.</summary>
 	public PageOrientation Orientation { get; init; } = PageOrientation.PrinterDefault;
 
+	/// <summary>Gets a value indicating whether pages are black and white only, as <see cref="ColorMode.BiLevel"/>
+	/// asks: rendered without smoothing, and each pixel made black or white at half grey rather than dithered
+	/// (ADR 0067).</summary>
+	public bool IsBiLevel { get; init; }
+
 	/// <summary>Gets the IPP <c>print-quality</c> to put in the page headers, 3 to 5, or 0 for the printer's
 	/// default.</summary>
 	public int PrintQuality { get; init; }

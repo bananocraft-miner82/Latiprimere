@@ -1,4 +1,5 @@
 using Latiprimere.Ipp;
+using Latiprimere.Ipp.Documents;
 
 namespace Latiprimere.Windows.DirectIpp;
 
@@ -13,4 +14,43 @@ internal sealed record WindowsIppMatch
 
 	/// <summary>Gets the UUID a WSD queue's printer was found by, or <see langword="null"/> for a known URI.</summary>
 	public string? Uuid { get; init; }
+
+	/// <summary>Gets a value indicating whether the printer takes PDF as it is, rather than as raster Latiprimere
+	/// renders.</summary>
+	public bool TakesPdf { get; init; }
+
+	/// <summary>Gets the orientations the printer lists.</summary>
+	public IReadOnlyCollection<PageOrientation> Orientations { get; init; } = Array.Empty<PageOrientation>();
+
+	/// <summary>Gets the <c>print-color-mode</c> keywords the printer lists.</summary>
+	public IReadOnlyCollection<string> ColorModes { get; init; } = Array.Empty<string>();
+
+	/// <summary>
+	/// Finds what of a job the printer can't carry out as the queue says it can (ADR 0067). The queue turns pages,
+	/// makes them black and white and checks each page's colour itself, whatever its driver does; over IPP, a PDF the
+	/// printer takes as it is is turned and made black and white only if the printer lists those, and auto is the
+	/// printer's to do whether Latiprimere renders the pages or not.
+	/// </summary>
+	/// <param name="options">The job's options.</param>
+	/// <returns>The option it can't carry out, as its value's name, or <see langword="null"/> when it can carry out
+	/// all of them.</returns>
+	public string? FindUnsupported(PrintOptions options)
+	{
+		ArgumentNullException.ThrowIfNull(options);
+
+		if (PageTurns.IsReverse(options.Orientation) && this.TakesPdf && !this.Orientations.Contains(options.Orientation))
+		{
+			return options.Orientation.ToString();
+		}
+
+		bool listsBiLevel = this.ColorModes.Contains("bi-level", StringComparer.Ordinal)
+							|| this.ColorModes.Contains("process-bi-level", StringComparer.Ordinal);
+
+		return options.ColorMode switch
+		{
+			ColorMode.BiLevel when this.TakesPdf && !listsBiLevel                          => options.ColorMode.ToString(),
+			ColorMode.Auto when !this.ColorModes.Contains("auto", StringComparer.Ordinal) => options.ColorMode.ToString(),
+			_                                                                               => null,
+		};
+	}
 }

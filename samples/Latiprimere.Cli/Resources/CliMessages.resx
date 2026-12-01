@@ -19,11 +19,14 @@
   Latiprimere.Cli status &lt;printer-id&gt;
   Latiprimere.Cli print-capabilities &lt;printer-id&gt; [--ticket FILE | --default-ticket]
   Latiprimere.Cli print &lt;printer-id&gt; &lt;file&gt; [--raw] [--copies N] [--duplex one|long|short] [--landscape] [--cancel]
-                 [--output FILE] [--stats] [--paper NAME] [--color color|mono] [--tray ID] [--option KEY=VALUE]...
+                 [--output FILE] [--stats] [--paper NAME] [--color color|mono|auto|bw] [--tray ID] [--option KEY=VALUE]...
                  [--ticket FILE] [--pages LIST] [--quality draft|normal|high]
+                 [--orientation portrait|landscape|reverse-landscape|reverse-portrait]
 
 Files ending .png, .jpg or .jpeg are sent as images, .txt as UTF-8 text, others as PDF, unless --raw is given. --cancel cancels the job straight after submitting it.
 --output prints to FILE instead of the device (Windows printers only). --stats reports time and memory used.
+--color bw prints black and white only, with no grey, for labels and barcodes; auto lets each page be colour or not.
+--orientation reverse-landscape turns pages the other way from landscape, and reverse-portrait upside down.
 --paper and --tray take a paper size's name (such as iso_a4_210x297mm) and a tray's ID, as caps lists them.
 --pages prints only the pages listed, such as 1-3,5, counted from 1. A PDF with a password is opened with the one in
 LATIPRIMERE_PDF_PASSWORD.

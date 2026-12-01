@@ -24,8 +24,8 @@ internal static class DocumentConverter
 	/// <param name="options">The job's options.</param>
 	/// <param name="printerMargins">The printer's margins for the paper, which the layout keeps clear, or
 	/// <see langword="null"/> if not known (ADR 0061).</param>
-	/// <returns>The PDF, from its start, and whether its page or pages are landscape. The caller disposes the
-	/// stream.</returns>
+	/// <returns>The PDF, from its start, and whether its page or pages are landscape as they are printed: a reverse
+	/// orientation's pages are turned in the PDF itself. The caller disposes the stream.</returns>
 	/// <exception cref="ArgumentException">The content isn't an image or text.</exception>
 	/// <exception cref="PrintException">An image can't be read.</exception>
 	/// <exception cref="NotSupportedException">Text has a character that can't be shown.</exception>

@@ -135,9 +135,77 @@ public sealed class RasterDocumentEncoderTests
 		Assert.Equal(QuadrantDocument.Green, page.GetGrey(575, 820));
 	}
 
+	[Fact]
+	public void GivenReverseLandscapeWhenALandscapePageIsEncodedOnPortraitPaperThenItIsTurnedAQuarterClockwise()
+	{
+		// Arrange — reverse landscape is printed with the page's top to the right (ADR 0067)
+		QuadrantDocument document = new QuadrantDocument(RasterDocumentEncoderTests.LandscapeA4);
+		RasterSettings settings = RasterDocumentEncoderTests.Settings(RasterFormat.PwgRaster, RasterColorSpace.Gray8, dpi: 72) with
+		{
+			Orientation = PageOrientation.ReverseLandscape
+		};
+
+		// Act
+		RasterPage page = Assert.Single(RasterDocumentEncoderTests.EncodeAndRead(document, settings).Pages);
+
+		// Assert — the page's top-left (black) is now top right, its top-right (red) bottom right
+		Assert.All(document.Bands, band => Assert.Equal(RasterRotation.Clockwise90, band.Rotation));
+		Assert.Equal((595, 841), (page.Width, page.Height));
+		Assert.Equal(QuadrantDocument.Black, page.GetGrey(575, 20));
+		Assert.Equal(QuadrantDocument.Red, page.GetGrey(575, 820));
+		Assert.Equal(QuadrantDocument.Green, page.GetGrey(20, 20));
+		Assert.Equal(QuadrantDocument.White, page.GetGrey(20, 820));
+	}
+
+	[Fact]
+	public void GivenReversePortraitWhenAPortraitPageIsEncodedThenItIsUpsideDown()
+	{
+		// Arrange
+		QuadrantDocument document = new QuadrantDocument(RasterDocumentEncoderTests.PortraitA4);
+		RasterSettings settings = RasterDocumentEncoderTests.Settings(RasterFormat.PwgRaster, RasterColorSpace.Gray8, dpi: 72) with
+		{
+			Orientation = PageOrientation.ReversePortrait
+		};
+
+		// Act
+		RasterPage page = Assert.Single(RasterDocumentEncoderTests.EncodeAndRead(document, settings).Pages);
+
+		// Assert — the page's top-left (black) is now bottom right
+		Assert.All(document.Bands, band => Assert.Equal(RasterRotation.Half, band.Rotation));
+		Assert.Equal(QuadrantDocument.White, page.GetGrey(20, 20));
+		Assert.Equal(QuadrantDocument.Green, page.GetGrey(575, 20));
+		Assert.Equal(QuadrantDocument.Red, page.GetGrey(20, 820));
+		Assert.Equal(QuadrantDocument.Black, page.GetGrey(575, 820));
+	}
+
+	[Theory]
+	[InlineData((int)RasterColorSpace.Gray8)]
+	[InlineData((int)RasterColorSpace.Black1)]
+	[InlineData((int)RasterColorSpace.Srgb8)]
+	public void GivenBiLevelWhenEncodedThenEveryPixelIsBlackOrWhiteAndNothingIsSmoothed(int colorSpace)
+	{
+		// Arrange — red (grey 77) is darker than half grey, green (149) lighter, in grey, 1-bit black and colour for a
+		// printer that takes only colour (provided by InlineData above)
+		QuadrantDocument document = new QuadrantDocument(RasterDocumentEncoderTests.PortraitA4);
+		RasterSettings settings = RasterDocumentEncoderTests.Settings(RasterFormat.PwgRaster, (RasterColorSpace)colorSpace, dpi: 72) with { IsBiLevel = true };
+
+		// Act
+		RasterPage page = Assert.Single(RasterDocumentEncoderTests.EncodeAndRead(document, settings).Pages);
+
+		// Assert — thresholded, not dithered: each quadrant one solid value
+		Assert.All(document.RenderOptions, options => Assert.False(options?.SmoothText ?? true));
+		Assert.All(document.RenderOptions, options => Assert.False(options?.SmoothLines ?? true));
+		Assert.Equal(QuadrantDocument.Black, RasterDocumentEncoderTests.InkIn(page, 5, 5, 290, 415));
+		Assert.Equal(QuadrantDocument.Black, RasterDocumentEncoderTests.InkIn(page, 305, 5, 590, 415));
+		Assert.Equal(QuadrantDocument.White, RasterDocumentEncoderTests.InkIn(page, 5, 425, 290, 835));
+		Assert.Equal(QuadrantDocument.White, RasterDocumentEncoderTests.InkIn(page, 305, 425, 590, 835));
+	}
+
 	[Theory]
 	[InlineData(PageOrientation.Portrait, RasterRotation.None)]
 	[InlineData(PageOrientation.Landscape, RasterRotation.Counterclockwise90)]
+	[InlineData(PageOrientation.ReverseLandscape, RasterRotation.Clockwise90)]
+	[InlineData(PageOrientation.ReversePortrait, RasterRotation.Half)]
 	[InlineData(PageOrientation.PrinterDefault, RasterRotation.None)]
 	public void GivenOrientationAskedForWhenPortraitPageEncodedThenItDecidesTheTurn(PageOrientation orientation, RasterRotation expected)
 	{
@@ -151,7 +219,7 @@ public sealed class RasterDocumentEncoderTests
 		// Assert
 		Assert.All(document.Bands, band => Assert.Equal(expected, band.Rotation));
 
-		if (expected == RasterRotation.Counterclockwise90)
+		if (expected is RasterRotation.Counterclockwise90 or RasterRotation.Clockwise90)
 		{
 			// 842 × 595 turned is 595 wide and 421 high: centred, white above and below
 			Assert.Equal((0, 210, 595, 631), page.ImageBox);

@@ -96,6 +96,8 @@ public static class PdfInspector
 
 		long inked = 0;
 		long coloured = 0;
+		double inkX = 0;
+		double inkY = 0;
 
 		for (int offset = 0; offset < pixels.Length; offset += RasterBand.GetBytesPerPixel(RasterPixelFormat.Bgra32))
 		{
@@ -108,7 +110,10 @@ public static class PdfInspector
 
 			if (lightest < PdfInspector.InkThreshold)
 			{
+				int pixel = offset / RasterBand.GetBytesPerPixel(RasterPixelFormat.Bgra32);
 				inked++;
+				inkX += pixel % width;
+				inkY += pixel / width;
 			}
 
 			if (spread > PdfInspector.ColourThreshold)
@@ -119,6 +124,9 @@ public static class PdfInspector
 
 		double total = (double)width * height;
 
-		return new PdfPage(size, inked / total, coloured / total);
+		return new PdfPage(size, inked / total, coloured / total)
+		{
+			InkCentre = inked == 0 ? (0.5, 0.5) : (inkX / inked / width, inkY / inked / height)
+		};
 	}
 }

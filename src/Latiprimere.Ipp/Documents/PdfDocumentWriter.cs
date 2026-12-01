@@ -30,6 +30,7 @@ internal sealed class PdfDocumentWriter : IDisposable
 	private readonly List<int> pageNumbers = new List<int>(); // Each page, in order
 	private int? fontNumber;                                // Courier, once a page uses it
 	private PdfPageContent? page;                           // The page being written, between BeginPage and EndPage
+	private int pageRotation;                               // Backs PageRotation
 
 	/// <summary>
 	/// Initialises a new instance of the <see cref="PdfDocumentWriter"/> class, and writes the file's header.
@@ -65,6 +66,29 @@ internal sealed class PdfDocumentWriter : IDisposable
 		get
 		{
 			return this.pageNumbers.Count;
+		}
+	}
+
+	/// <summary>
+	/// Gets or sets how far the pages ended from now are turned clockwise as they are shown and printed, in degrees: 0,
+	/// 90, 180 or 270, written as each page's <c>/Rotate</c>. 0 by default.
+	/// </summary>
+	/// <exception cref="ArgumentOutOfRangeException">The value isn't one of those.</exception>
+	public int PageRotation
+	{
+		get
+		{
+			return this.pageRotation;
+		}
+
+		set
+		{
+			if (value is not (0 or 90 or 180 or 270))
+			{
+				throw new ArgumentOutOfRangeException(nameof(value), value, null);
+			}
+
+			this.pageRotation = value;
 		}
 	}
 
@@ -324,6 +348,7 @@ internal sealed class PdfDocumentWriter : IDisposable
 			pageNumber,
 			"<< /Type /Page /Parent " + PdfDocumentWriter.Reference(this.pagesNumber)
 			+ " /MediaBox [0 0 " + PdfSyntax.FormatNumber(current.Width) + " " + PdfSyntax.FormatNumber(current.Height) + "]"
+			+ (this.pageRotation == 0 ? string.Empty : " /Rotate " + this.pageRotation.ToString(CultureInfo.InvariantCulture))
 			+ " /Resources " + resources
 			+ " /Contents " + PdfDocumentWriter.Reference(contentNumber) + " >>"
 		);

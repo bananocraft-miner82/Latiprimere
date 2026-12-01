@@ -34,6 +34,9 @@ internal sealed class QuadrantDocument : IRasterDocument
 	/// <summary>Gets every band rendered, in order.</summary>
 	internal List<RasterBand> Bands { get; } = [];
 
+	/// <summary>Gets the options each band was rendered with, in order.</summary>
+	internal List<RasterRenderOptions?> RenderOptions { get; } = [];
+
 	/// <summary>Gets the failure rendering throws, if any.</summary>
 	internal Exception? RenderFailure { get; init; }
 
@@ -64,6 +67,7 @@ internal sealed class QuadrantDocument : IRasterDocument
 		}
 
 		this.Bands.Add(band);
+		this.RenderOptions.Add(options);
 
 		// The unturned page's size in pixels
 		bool quarter = band.Rotation is RasterRotation.Clockwise90 or RasterRotation.Counterclockwise90;

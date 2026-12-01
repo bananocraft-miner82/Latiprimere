@@ -67,7 +67,7 @@ internal static class RasterDocumentEncoder
 
 			int mediaWidth = RasterDocumentEncoder.ToPixels(settings.Media.WidthMillimeters, settings.Dpi);
 			int mediaHeight = RasterDocumentEncoder.ToPixels(settings.Media.HeightMillimeters, settings.DpiDown);
-			PageBuffers buffers = new PageBuffers(mediaWidth, settings.ColorSpace);
+			PageBuffers buffers = new PageBuffers(mediaWidth, settings.ColorSpace) { Rendering = new BiLevelRendering(settings.IsBiLevel) };
 
 			for (int sheetSide = 0; sheetSide < pages.Count; sheetSide++)
 			{
@@ -145,13 +145,16 @@ internal static class RasterDocumentEncoder
 	{
 		bool wantsLandscape = orientation switch
 		{
-			PageOrientation.Landscape => true,
-			PageOrientation.Portrait => false,
+			PageOrientation.Landscape or PageOrientation.ReverseLandscape => true,
+			PageOrientation.Portrait or PageOrientation.ReversePortrait => false,
 			_ => page.IsLandscape,
 		};
 
-		// Landscape on portrait paper, or the other way round, turns the page a quarter, top to the left. The paper's
-		// shape is compared in inches: in pixels, a resolution finer down than across would make it look taller
+		bool reversed = PageTurns.IsReverse(orientation);
+
+		// Landscape on portrait paper, or the other way round, turns the page a quarter, top to the left, and the
+		// reverse orientations turn it the other way: a quarter, top to the right, or upside down (ADR 0067). The
+		// paper's shape is compared in inches: in pixels, a resolution finer down than across would make it look taller
 		bool isLandscapePaper = (double)mediaWidth / dpiAcross > (double)mediaHeight / dpiDown;
 		bool turns = wantsLandscape != isLandscapePaper;
 		double widthPoints = turns ? page.HeightPoints : page.WidthPoints;
@@ -164,9 +167,17 @@ internal static class RasterDocumentEncoder
 		int fittedWidth = Math.Clamp((int)Math.Round(width * scale), 1, mediaWidth);
 		int fittedHeight = Math.Clamp((int)Math.Round(height * scale), 1, mediaHeight);
 
+		RasterRotation rotation = (turns, reversed) switch
+		{
+			(true, false) => RasterRotation.Counterclockwise90,
+			(true, true) => RasterRotation.Clockwise90,
+			(false, true) => RasterRotation.Half,
+			_ => RasterRotation.None,
+		};
+
 		return
 		(
-			turns ? RasterRotation.Counterclockwise90 : RasterRotation.None,
+			rotation,
 			(mediaWidth - fittedWidth) / 2,
 			(mediaHeight - fittedHeight) / 2,
 			fittedWidth,
@@ -283,7 +294,7 @@ internal static class RasterDocumentEncoder
 				bandTop = flipY ? Math.Max(0, row - rowsPerBand + 1) : row;
 				bandRows = Math.Min(rowsPerBand, height - bandTop);
 				RasterBand area = new RasterBand(width, height, bandTop, bandRows, stride) { Rotation = rotation, PixelFormat = pixelFormat };
-				document.RenderBand(pageIndex, area, band);
+				buffers.Rendering.RenderBand(document, pageIndex, area, band);
 			}
 
 			// The content row, on white, at its place across the paper
@@ -339,6 +350,9 @@ internal static class RasterDocumentEncoder
 
 		/// <summary>Gets a converted line.</summary>
 		internal byte[] Converted { get; }
+
+		/// <summary>Gets how bands are rendered: black and white only, or as they are.</summary>
+		internal BiLevelRendering Rendering { get; init; } = new BiLevelRendering(isBiLevel: false);
 
 		/// <summary>Gets the last line added, waiting to be written with its repeat count.</summary>
 		internal byte[] Previous { get; }

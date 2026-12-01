@@ -50,7 +50,7 @@ internal static class ImageDocumentConverter
 
 		try
 		{
-			using (PdfDocumentWriter writer = new PdfDocumentWriter(pdf))
+			using (PdfDocumentWriter writer = new PdfDocumentWriter(pdf) { PageRotation = placement.Rotation })
 			{
 				writer.BeginPage(placement.PageWidth, placement.PageHeight);
 				writer.DrawImage(image.Image, placement.Matrix);
