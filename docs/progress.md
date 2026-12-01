@@ -7,11 +7,40 @@ Newest entries first. Each entry records what was done, what was learned, and wh
 | Item | Value |
 |---|---|
 | Phase | 4: PCLm, images and text, and events, before 1.0 ([phase-4-plan.md](phase-4-plan.md), accepted 2026-11-20). P4-1 to P4-6 and P4-8 to P4-10 done ([ADR 0045](decisions/0045-pdf-writer.md) to [ADR 0049](decisions/0049-following-printers-and-jobs.md), [ADR 0054](decisions/0054-rasteriser-options.md) to [ADR 0057](decisions/0057-api-review-phase-4.md)), with printable area and borderless printing brought into 1.0 ([ADR 0061](decisions/0061-printable-area-and-borderless-printing.md), [ADR 0062](decisions/0062-api-review-printable-area.md)). P4-7, the sign-off's additions, to come. Phase 3 ([phase-3-plan.md](phase-3-plan.md)) is done but for its checks on the HP, the Mac (P3-8) and the stable switch, which wait for the sign-off |
-| Released | `11.0.13-preview`, tagged 2026-11-30, with printable area and borderless printing and the fixes from the audit of 30 November. Its post-release branch, `post-release/v11.0.13-preview`, isn't merged into `main` yet. The next release is a preview, or the first stable one, 1.0, after the sign-off ([releasing.md](releasing.md#the-first-stable-release-10)) |
-| State | The audit's remaining observations ([ADR 0063](decisions/0063-audit-follow-ups.md)) are fixed on `feature/additional-fixes-improvements`, uncommitted. Not yet through CI. |
+| Released | `11.0.13-preview`, tagged 2026-11-30, with printable area and borderless printing and the fixes from the audit of 30 November. The next release is a preview, or the first stable one, 1.0, after the sign-off ([releasing.md](releasing.md#the-first-stable-release-10)) |
+| State | The audit's remaining observations ([ADR 0063](decisions/0063-audit-follow-ups.md)) are committed on `feature/additional-fixes-improvements`. Common paper sizes and skipped print systems ([ADR 0064](decisions/0064-common-paper-sizes-and-skipped-print-systems.md)) are built on `feature/common-paper-sizes`, uncommitted. Neither yet through CI. |
 | Next step | Owner: commit. Then the sign-off, as [releasing.md](releasing.md#1-the-sign-off) lists it, extended by P4-7: the HP over IPP, IPPS and its Windows queue (each sheet only when you say), and the Mac. Then the stable switch, once the licence is complete. Meanwhile, the next item from plan.md's list of later work. |
 | Blockers | The sign-off waits on the HP being on and on time at a Mac; 1.0 also waits on the completed licence. Owner: delete the leftover branches `post-release/v11.0.4-preview` and `post-release/v11.0.6-preview`, and reserve the `Latiprimere.` ID prefix on nuget.org ([releasing.md](releasing.md#one-time-setup-owner)). |
 ---
+
+## 2026-12-01: Tracing and metrics, planned
+
+**Planned** (owner: "Draft the ADR for tracing and metrics"): plan.md's tier 1, item 5. Recorded in [ADR 0065](decisions/0065-tracing-and-metrics.md), proposed, with six decisions for the owner: the catalog's layer owns the spans and job metrics, with the adapters adding retries and routes to the current span; one `ActivitySource` and `Meter`, both named `Latiprimere`; spans for listing, lookup, capabilities, submission and cancellation, not status reads; four instruments, without printer IDs; the health check later; and into 1.0.
+
+**Learned:** `HttpClient` emits its own spans and metrics, so the IPP and CUPS requests appear beneath a submission's span without more work.
+
+**Next**
+- Owner: accept or change ADR 0065's decisions.
+
+## 2026-12-01: Common paper sizes and skipped print systems, planned
+
+**Planned** (owner: "Yes, draft it"): plan.md's tier 3, items 11 and 12, brought forward as they shape the API before 1.0. Recorded in [ADR 0064](decisions/0064-common-paper-sizes-and-skipped-print-systems.md), proposed, with seven decisions for the owner: thirteen built-in sizes on `MediaSize`, `MediaSize.FromPwgName` returning `null` for a name that isn't a size, with the parser moved into `Latiprimere.Abstractions`; and `IPrinterCatalog.GetPrinterListingAsync`, returning the printers with the print systems skipped, which doesn't throw when every one failed.
+
+ADR 0064 accepted (owner: "Accept all").
+
+**Built** (uncommitted, on `feature/common-paper-sizes`):
+- **Paper sizes:** the thirteen sizes as static properties on `MediaSize`, their dimensions read from their own PWG names, so the two can't disagree; `MediaSize.FromPwgName`. The PWG name parser moved from `Latiprimere.Ipp` into `Latiprimere.Abstractions` as `PwgMediaNameParser`; `PwgMediaNames` keeps only the custom and roll limits, whose dimensions it reads through `FromPwgName` as the custom size they give. Windows images go on `MediaSize.A4` or `MediaSize.Letter` by default, as before.
+- **Listing:** `IPrinterCatalog.GetPrinterListingAsync`, `PrinterListing` and `SkippedPrintSystem`. `PrinterCatalog.GetPrintersAsync` is built on the listing, and the default printer records its failures the same way.
+- **Samples:** the CLI's `list` writes each skipped print system to standard error, and fails when it found no printer and one was skipped; the capabilities example uses `MediaSize.A4`.
+- **Harness:** the catalog failure scenarios check the listing too: CUPS unreachable beside the scripted printer, CUPS alone, and no print system.
+- **Docs:** the capabilities guide, finding printers, errors and troubleshooting, the changelog, and the regenerated API reference.
+
+**Changed on the way:** sizes printers list by a built-in size's name now have its display name, such as "#10 envelope" for `na_number-10_4.125x9.5in`, where the name used to give "Number 10".
+
+**Found:** merging `post-release/v11.0.13-preview` put ADR 0063's three changelog entries in the `11.0.13-preview` section, which was released without them. They are now in a new "Unreleased" section, with ADR 0064's.
+
+**Next**
+- Owner: commit.
 
 ## 2026-12-01: The audit's remaining observations
 

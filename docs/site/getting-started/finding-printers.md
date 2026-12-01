@@ -58,7 +58,7 @@ Each `PrinterInfo` describes the printer as it was when listed:
 | `IsDefault`    | Whether it is the default printer of its print system                         |
 | `MakeAndModel`, `Location`, `Description` | Extra details, when the print system reports them  |
 
-The catalog asks every print system at once, so listing takes as long as the slowest one. With network discovery registered, that's about two seconds, the time it listens for printers announcing themselves. If one print system fails, for example because CUPS isn't running, its printers are left out and a warning is logged; listing fails only if every print system does.
+The catalog asks every print system at once, so listing takes as long as the slowest one. With network discovery registered, that's about two seconds, the time it listens for printers announcing themselves. If one print system fails, for example because CUPS isn't running, its printers are left out and a warning is logged; listing fails only if every print system does. `GetPrinterListingAsync` returns the print systems it left out too, and why: see [when one print system fails](/docs/guides/errors-and-troubleshooting/#when-one-print-system-fails). `GetPrinterListingAsync` returns the print systems it left out too, and why: see [when one print system fails](/docs/guides/errors-and-troubleshooting/#when-one-print-system-fails).
 
 ## Printer IDs
 

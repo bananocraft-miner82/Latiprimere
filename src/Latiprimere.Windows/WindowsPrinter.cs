@@ -39,8 +39,6 @@ internal sealed class WindowsPrinter : IWindowsPrinter
 
 	private const string SpoolerName = "Windows spooler"; // The print system, as the test page names it
 
-	private static readonly MediaSize A4 = PwgMediaNames.ToMediaSize("iso_a4_210x297mm")!;       // Images' paper in metric regions
-	private static readonly MediaSize Letter = PwgMediaNames.ToMediaSize("na_letter_8.5x11in")!; // And elsewhere
 	private const string PageBorderlessFeature = "psk:PageBorderless"; // Print Schema's borderless feature (ADR 0061)
 	private const string BorderlessOption = "psk:Borderless";          // And its option to print to the edge
 
@@ -1239,7 +1237,7 @@ internal sealed class WindowsPrinter : IWindowsPrinter
 		}
 
 		return WindowsCapabilitiesMapper.ToCapabilities(record).DefaultMediaSize
-			?? (RegionInfo.CurrentRegion.IsMetric ? WindowsPrinter.A4 : WindowsPrinter.Letter);
+			?? (RegionInfo.CurrentRegion.IsMetric ? MediaSize.A4 : MediaSize.Letter);
 	}
 
 	/// <summary>

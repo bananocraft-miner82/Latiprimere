@@ -229,8 +229,8 @@ More gaps in the core, found by a second review the same day (owner: "Add all, t
 
 **Tier 3: small items earlier ADRs left for later.**
 
-11. **Common paper sizes built in,** and a `MediaSize` from a PWG name, so a caller needn't give the dimensions ([ADR 0025](decisions/0025-choose-paper-colour-and-tray.md))
-12. **Which print systems the catalog skipped,** in its result, not only in the log ([ADR 0008](decisions/0008-print-system-failure-isolation.md), option c)
+11. **Common paper sizes built in,** and a `MediaSize` from a PWG name, so a caller needn't give the dimensions ([ADR 0025](decisions/0025-choose-paper-colour-and-tray.md)). Built 2026-12-01 for 1.0, with item 12 ([ADR 0064](decisions/0064-common-paper-sizes-and-skipped-print-systems.md), accepted): thirteen sizes on `MediaSize`, and `MediaSize.FromPwgName`
+12. **Which print systems the catalog skipped,** in its result, not only in the log ([ADR 0008](decisions/0008-print-system-failure-isolation.md), option c). Built 2026-12-01 for 1.0 ([ADR 0064](decisions/0064-common-paper-sizes-and-skipped-print-systems.md), accepted): `IPrinterCatalog.GetPrinterListingAsync`, with the printers and the print systems skipped
 13. **IPP notifications** for printers that wait on `notify-wait`, behind the existing watch members ([ADR 0049](decisions/0049-following-printers-and-jobs.md)), and reverse orientations and the `auto` colour mode, in the enums that may grow ([ADR 0011](decisions/0011-capability-model.md), [ADR 0044](decisions/0044-room-to-grow-after-1-0.md))
 
 More printer functions, found by a review of what printers offer that Latiprimere doesn't (2026-11-25; owner: "Do 1, 2 and 3 now and add the remainder to the plan to do later"):

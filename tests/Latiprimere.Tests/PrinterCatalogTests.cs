@@ -356,6 +356,109 @@ public sealed class PrinterCatalogTests
 	}
 
 	[Fact]
+	public async Task GivenNoPrintSystemFailingWhenGetPrinterListingThenItHasThePrintersAndNothingSkipped()
+	{
+		// Arrange
+		FakePrintSystem workingSystem = new FakePrintSystem
+		(
+			"Windows",
+			true,
+			new FakePrinter(new PrinterInfoBuilder().WithId("windows:Office").Build())
+		);
+
+		PrinterCatalog catalog = new PrinterCatalog(new IPrintSystem[] { workingSystem });
+
+		// Act
+		PrinterListing listing = await catalog.GetPrinterListingAsync(TestContext.Current.CancellationToken);
+
+		// Assert
+		Assert.Equal("windows:Office", Assert.Single(listing.Printers).Id);
+		Assert.Empty(listing.SkippedPrintSystems);
+	}
+
+	[Fact]
+	public async Task GivenOneFailingPrintSystemWhenGetPrinterListingThenItHasTheOthersPrintersAndTheFailure()
+	{
+		// Arrange — one PrintException, and one socket error, which is given as a PrintException around it
+		PrintException cupsFailure = new PrintException("CUPS unreachable.");
+		System.Net.Sockets.SocketException ippFailure = new System.Net.Sockets.SocketException((int)System.Net.Sockets.SocketError.NetworkDown);
+		FakePrintSystem workingSystem = new FakePrintSystem
+		(
+			"Windows",
+			true,
+			new FakePrinter(new PrinterInfoBuilder().WithId("windows:Office").Build())
+		);
+
+		PrinterCatalog catalog = new PrinterCatalog(new IPrintSystem[]
+		{
+			new FakePrintSystem("CUPS", true) { FailureToThrow = cupsFailure },
+			workingSystem,
+			new FakePrintSystem("IPP", true) { FailureToThrow = ippFailure },
+		});
+
+		// Act
+		PrinterListing listing = await catalog.GetPrinterListingAsync(TestContext.Current.CancellationToken);
+
+		// Assert — in the order the print systems were registered
+		Assert.Equal("windows:Office", Assert.Single(listing.Printers).Id);
+		Assert.Equal(["CUPS", "IPP"], listing.SkippedPrintSystems.Select(skipped => skipped.PrintSystemName));
+		Assert.Same(cupsFailure, listing.SkippedPrintSystems[0].Exception);
+		Assert.Same(ippFailure, listing.SkippedPrintSystems[1].Exception.InnerException);
+	}
+
+	[Fact]
+	public async Task GivenEveryPrintSystemFailsWhenGetPrinterListingThenItReturnsEveryFailureWithoutThrowing()
+	{
+		// Arrange
+		PrintException firstFailure = new PrintException("CUPS unreachable.");
+		PrintException secondFailure = new PrintException("Spooler stopped.");
+
+		PrinterCatalog catalog = new PrinterCatalog(new IPrintSystem[]
+		{
+			new FakePrintSystem("CUPS", true) { FailureToThrow = firstFailure },
+			new FakePrintSystem("Windows", true) { FailureToThrow = secondFailure },
+		});
+
+		// Act
+		PrinterListing listing = await catalog.GetPrinterListingAsync(TestContext.Current.CancellationToken);
+
+		// Assert
+		Assert.Empty(listing.Printers);
+		Assert.Equal([firstFailure, secondFailure], listing.SkippedPrintSystems.Select(skipped => skipped.Exception));
+	}
+
+	[Fact]
+	public async Task GivenNoPrintSystemsWhenGetPrinterListingThenThrowsPrintSystemUnavailableException()
+	{
+		// Arrange
+		PrinterCatalog catalog = new PrinterCatalog(Array.Empty<IPrintSystem>());
+
+		// Act
+		Func<Task> getListing = () => catalog.GetPrinterListingAsync(TestContext.Current.CancellationToken);
+
+		// Assert
+		await Assert.ThrowsAsync<PrintSystemUnavailableException>(getListing);
+	}
+
+	[Fact]
+	public async Task GivenPrintSystemThrowsNonPrintExceptionWhenGetPrinterListingThenItPropagates()
+	{
+		// Arrange — a bug, not a failure of the print system's surroundings
+		FakePrintSystem brokenSystem = new FakePrintSystem("Broken", true)
+		{
+			FailureToThrow = new InvalidOperationException("Bug in adapter.")
+		};
+
+		PrinterCatalog catalog = new PrinterCatalog(new IPrintSystem[] { brokenSystem, new FakePrintSystem("Working", true) });
+
+		// Act
+		Func<Task> getListing = () => catalog.GetPrinterListingAsync(TestContext.Current.CancellationToken);
+
+		// Assert
+		await Assert.ThrowsAsync<InvalidOperationException>(getListing);
+	}
+
+	[Fact]
 	public async Task GivenPrintSystemThrowsNonPrintExceptionWhenGetPrintersThenItPropagates()
 	{
 		// Arrange
