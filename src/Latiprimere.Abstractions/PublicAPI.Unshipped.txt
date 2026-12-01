@@ -1,6 +1,10 @@
 #nullable enable
+Latiprimere.ColorMode.Auto = 3 -> Latiprimere.ColorMode
+Latiprimere.ColorMode.BiLevel = 4 -> Latiprimere.ColorMode
 Latiprimere.IPrinterCatalog.GetPrinterListingAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Latiprimere.PrinterListing!>!
 Latiprimere.LatiprimereTelemetry
+Latiprimere.PageOrientation.ReverseLandscape = 3 -> Latiprimere.PageOrientation
+Latiprimere.PageOrientation.ReversePortrait = 4 -> Latiprimere.PageOrientation
 Latiprimere.PrinterListing
 Latiprimere.PrinterListing.<Clone>$() -> Latiprimere.PrinterListing!
 Latiprimere.PrinterListing.Equals(Latiprimere.PrinterListing? other) -> bool

@@ -38,7 +38,11 @@ public sealed class IppCapabilitiesMapperTests
 		Assert.Equal(new[] { ColorMode.Monochrome }, capabilities.ColorModes);
 		Assert.Equal(ColorMode.Monochrome, capabilities.DefaultColorMode);
 		Assert.Equal(999, capabilities.MaxCopies);
-		Assert.Equal(new[] { PageOrientation.Portrait, PageOrientation.Landscape }, capabilities.Orientations);
+		Assert.Equal
+		(
+			new[] { PageOrientation.Portrait, PageOrientation.Landscape, PageOrientation.ReverseLandscape, PageOrientation.ReversePortrait },
+			capabilities.Orientations
+		);
 
 		Assert.Equal
 		(
@@ -123,7 +127,7 @@ public sealed class IppCapabilitiesMapperTests
 		// Act
 		PrinterCapabilities capabilities = IppCapabilitiesMapper.ToCapabilities(attributes);
 
-		// Assert — the printer itself only prints portrait and reports no default colour mode
+		// Assert — the printer itself only prints portrait, and chooses colour for each page by default
 		Assert.Equal(26, capabilities.MediaSizes.Count);
 		Assert.Contains(capabilities.MediaSizes, size => size.Name == "iso_a4_210x297mm");
 		Assert.Equal("na_letter_8.5x11in", capabilities.DefaultMediaSize?.Name);
@@ -135,8 +139,8 @@ public sealed class IppCapabilitiesMapperTests
 		);
 
 		Assert.Equal(DuplexMode.OneSided, capabilities.DefaultDuplexMode);
-		Assert.Equal(new[] { ColorMode.Monochrome, ColorMode.Color }, capabilities.ColorModes);
-		Assert.Null(capabilities.DefaultColorMode);
+		Assert.Equal(new[] { ColorMode.Monochrome, ColorMode.Color, ColorMode.Auto }, capabilities.ColorModes);
+		Assert.Equal(ColorMode.Auto, capabilities.DefaultColorMode);
 		Assert.Equal(99, capabilities.MaxCopies);
 		Assert.Equal(new[] { PageOrientation.Portrait }, capabilities.Orientations);
 		Assert.Equal(new[] { "main", "photo", "auto" }, capabilities.InputTrays.Select(tray => tray.Id));
@@ -178,9 +182,9 @@ public sealed class IppCapabilitiesMapperTests
 	}
 
 	[Fact]
-	public void GivenModesWithoutEquivalentsWhenMappedThenLeavesThemOut()
+	public void GivenReverseOrientationsAutoColourAndModesWithoutEquivalentsWhenMappedThenListsTheFormerAndLeavesOutTheRest()
 	{
-		// Arrange — reverse orientations, auto colour and an unknown sides keyword
+		// Arrange — reverse orientations and auto colour, with highlight colour and an unknown sides keyword
 		PrinterDescriptionAttributes attributes = new PrinterDescriptionAttributes
 		{
 			OrientationRequestedSupported = new IppValue<Orientation[]>
@@ -189,7 +193,7 @@ public sealed class IppCapabilitiesMapperTests
 			),
 			PrintColorModeSupported = new IppValue<PrintColorMode[]>
 			(
-				new[] { new PrintColorMode("auto"), new PrintColorMode("process-monochrome") }
+				new[] { new PrintColorMode("auto"), new PrintColorMode("process-monochrome"), new PrintColorMode("highlight") }
 			),
 			SidesSupported = new IppValue<Sides[]>(new[] { new Sides("two-sided-long-edge"), new Sides("tumble") })
 		};
@@ -198,9 +202,51 @@ public sealed class IppCapabilitiesMapperTests
 		PrinterCapabilities capabilities = IppCapabilitiesMapper.ToCapabilities(attributes);
 
 		// Assert
-		Assert.Equal(new[] { PageOrientation.Landscape }, capabilities.Orientations);
-		Assert.Equal(new[] { ColorMode.Monochrome }, capabilities.ColorModes);
+		Assert.Equal
+		(
+			new[] { PageOrientation.ReversePortrait, PageOrientation.Landscape, PageOrientation.ReverseLandscape },
+			capabilities.Orientations
+		);
+		Assert.Equal(new[] { ColorMode.Monochrome, ColorMode.Auto }, capabilities.ColorModes);
 		Assert.Equal(new[] { DuplexMode.LongEdge }, capabilities.DuplexModes);
+	}
+
+	[Theory]
+	[InlineData("bi-level")]
+	[InlineData("process-bi-level")]
+	public void GivenALabelPrinterListingOnlyBiLevelWhenMappedThenOffersMonochromeAndBiLevelAndDefaultsToBiLevel(string keyword)
+	{
+		// Arrange — as label and receipt printers list it
+		PrinterDescriptionAttributes attributes = new PrinterDescriptionAttributes
+		{
+			PrintColorModeSupported = new IppValue<PrintColorMode[]>(new[] { new PrintColorMode(keyword) }),
+			PrintColorModeDefault = new IppValue<PrintColorMode>(new PrintColorMode(keyword))
+		};
+
+		// Act
+		PrinterCapabilities capabilities = IppCapabilitiesMapper.ToCapabilities(attributes);
+
+		// Assert — monochrome is sent to it as bi-level
+		Assert.Equal(new[] { ColorMode.Monochrome, ColorMode.BiLevel }, capabilities.ColorModes);
+		Assert.Equal(ColorMode.BiLevel, capabilities.DefaultColorMode);
+	}
+
+	[Fact]
+	public void GivenAutoMonochromeWhenMappedThenItIsMonochrome()
+	{
+		// Arrange — the printer choosing between its kinds of monochrome
+		PrinterDescriptionAttributes attributes = new PrinterDescriptionAttributes
+		{
+			PrintColorModeSupported = new IppValue<PrintColorMode[]>(new[] { new PrintColorMode("auto-monochrome") }),
+			PrintColorModeDefault = new IppValue<PrintColorMode>(new PrintColorMode("auto-monochrome"))
+		};
+
+		// Act
+		PrinterCapabilities capabilities = IppCapabilitiesMapper.ToCapabilities(attributes);
+
+		// Assert
+		Assert.Equal(new[] { ColorMode.Monochrome }, capabilities.ColorModes);
+		Assert.Equal(ColorMode.Monochrome, capabilities.DefaultColorMode);
 	}
 
 	/// <summary>

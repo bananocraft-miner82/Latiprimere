@@ -62,9 +62,9 @@ internal static class ImagePageLayout
 
 		bool landscape = orientation switch
 		{
-			PageOrientation.Landscape => true,
-			PageOrientation.Portrait  => false,
-			_                         => width > height,
+			PageOrientation.Landscape or PageOrientation.ReverseLandscape => true,
+			PageOrientation.Portrait or PageOrientation.ReversePortrait   => false,
+			_                                                             => width > height,
 		};
 
 		double pageWidth = landscape ? longSide : shortSide;
@@ -91,7 +91,11 @@ internal static class ImagePageLayout
 		double x = (pageWidth - drawnWidth) / 2;
 		double y = (pageHeight - drawnHeight) / 2;
 
-		return new ImagePlacement(pageWidth, pageHeight, ImagePageLayout.Orient(image.Orientation, x, y, drawnWidth, drawnHeight));
+		// A reverse orientation's page says itself how it is turned, so every printer and renderer turns it (ADR 0067)
+		return new ImagePlacement(pageWidth, pageHeight, ImagePageLayout.Orient(image.Orientation, x, y, drawnWidth, drawnHeight))
+		{
+			Rotation = PageTurns.ToPdfRotation(orientation)
+		};
 	}
 
 	/// <summary>

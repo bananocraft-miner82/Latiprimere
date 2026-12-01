@@ -21,8 +21,10 @@ internal static class IppJobTemplateMapper
 	/// Creates the job template attributes for a set of print options.
 	/// </summary>
 	/// <param name="options">The print options.</param>
+	/// <param name="colorModesSupported">The printer's <c>print-color-mode-supported</c>, which decides how some
+	/// colour modes are sent, or <see langword="null"/> when not known.</param>
 	/// <returns>The job template attributes.</returns>
-	internal static JobTemplateAttributes ToJobTemplateAttributes(PrintOptions options)
+	internal static JobTemplateAttributes ToJobTemplateAttributes(PrintOptions options, IReadOnlyCollection<string>? colorModesSupported = null)
 	{
 		ArgumentNullException.ThrowIfNull(options);
 
@@ -50,7 +52,7 @@ internal static class IppJobTemplateMapper
 		}
 
 		// Colour mode: only when the caller chose one
-		PrintColorMode? colorMode = IppJobTemplateMapper.ToPrintColorMode(options.ColorMode);
+		PrintColorMode? colorMode = IppJobTemplateMapper.ToPrintColorMode(options.ColorMode, colorModesSupported);
 
 		if (colorMode is not null)
 		{
@@ -193,18 +195,52 @@ internal static class IppJobTemplateMapper
 	}
 
 	/// <summary>
-	/// Maps a colour mode to the IPP <c>print-color-mode</c> keyword.
+	/// Maps a colour mode to the IPP <c>print-color-mode</c> keyword a printer takes, from those it lists.
 	/// </summary>
 	/// <param name="colorMode">The colour mode.</param>
+	/// <param name="supported">The printer's <c>print-color-mode-supported</c>, or <see langword="null"/> when not
+	/// known, which sends each mode's own keyword.</param>
 	/// <returns>The <c>print-color-mode</c> value, or <see langword="null"/> to use the printer's default.</returns>
-	internal static PrintColorMode? ToPrintColorMode(ColorMode colorMode)
+	/// <remarks>
+	/// Monochrome goes to a printer that doesn't list <c>monochrome</c> as the nearest it lists: its other kinds of
+	/// grey, <c>process-monochrome</c> or <c>auto-monochrome</c>, then <c>bi-level</c>, as label printers list.
+	/// Bi-level goes as <c>process-bi-level</c> where that is all it lists, and as <c>monochrome</c> to a printer with
+	/// neither, the nearest it has. Auto goes only to a printer that lists it: another prints in its default.
+	/// </remarks>
+	internal static PrintColorMode? ToPrintColorMode(ColorMode colorMode, IReadOnlyCollection<string>? supported)
 	{
+		bool monochrome = IppJobTemplateMapper.Lists(supported, "monochrome");
+		bool biLevel = IppJobTemplateMapper.Lists(supported, "bi-level");
+		bool processBiLevel = IppJobTemplateMapper.Lists(supported, "process-bi-level");
+		bool processMonochrome = IppJobTemplateMapper.Lists(supported, "process-monochrome");
+		bool autoMonochrome = IppJobTemplateMapper.Lists(supported, "auto-monochrome");
+		bool auto = IppJobTemplateMapper.Lists(supported, "auto");
+
 		return colorMode switch
 		{
-			ColorMode.Monochrome => PrintColorMode.Monochrome,
-			ColorMode.Color      => PrintColorMode.Color,
-			_                    => (PrintColorMode?)null,
+			ColorMode.Color                                            => PrintColorMode.Color,
+			ColorMode.Monochrome when !monochrome && processMonochrome => PrintColorMode.ProcessMonochrome,
+			ColorMode.Monochrome when !monochrome && autoMonochrome    => PrintColorMode.AutoMonochrome,
+			ColorMode.Monochrome when !monochrome && biLevel           => PrintColorMode.BiLevel,
+			ColorMode.Monochrome when !monochrome && processBiLevel    => PrintColorMode.ProcessBiLevel,
+			ColorMode.Monochrome                                       => PrintColorMode.Monochrome,
+			ColorMode.BiLevel when biLevel                             => PrintColorMode.BiLevel,
+			ColorMode.BiLevel when processBiLevel                      => PrintColorMode.ProcessBiLevel,
+			ColorMode.BiLevel when monochrome                          => PrintColorMode.Monochrome,
+			ColorMode.Auto when auto                                   => PrintColorMode.Auto,
+			_                                                          => (PrintColorMode?)null,
 		};
+	}
+
+	/// <summary>
+	/// Checks whether a printer lists a <c>print-color-mode</c> keyword.
+	/// </summary>
+	/// <param name="supported">The keywords it lists, or <see langword="null"/> when not known.</param>
+	/// <param name="keyword">The keyword.</param>
+	/// <returns>Whether it lists it; <see langword="true"/> when not known, so each mode's own keyword is sent.</returns>
+	private static bool Lists(IReadOnlyCollection<string>? supported, string keyword)
+	{
+		return supported is null || supported.Contains(keyword, StringComparer.Ordinal);
 	}
 
 	/// <summary>
@@ -295,9 +331,11 @@ internal static class IppJobTemplateMapper
 	{
 		return orientation switch
 		{
-			PageOrientation.Portrait  => Orientation.Portrait,
-			PageOrientation.Landscape => Orientation.Landscape,
-			_                         => null,
+			PageOrientation.Portrait         => Orientation.Portrait,
+			PageOrientation.Landscape        => Orientation.Landscape,
+			PageOrientation.ReverseLandscape => Orientation.ReverseLandscape,
+			PageOrientation.ReversePortrait  => Orientation.ReversePortrait,
+			_                                => null,
 		};
 	}
 

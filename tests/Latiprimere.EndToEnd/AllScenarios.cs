@@ -50,6 +50,10 @@ public static class AllScenarios
 		IppRasterScenarios.AppleRasterTwoSided,
 		IppRasterScenarios.PclmPages,
 		IppRasterScenarios.RasterFormatOrder,
+		OrientationAndColourScenarios.RasterOrientations,
+		OrientationAndColourScenarios.RasterBiLevel,
+		OrientationAndColourScenarios.AutoColour,
+		OrientationAndColourScenarios.WindowsOutput,
 		TypedOptionScenarios.IppRasterPageRanges,
 		TypedOptionScenarios.IppPdfPasswordRendered,
 		ImageScenarios.JpegAsItIs,
@@ -115,6 +119,8 @@ public static class AllScenarios
 		ManualScenarios.PaperAndColour,
 		ManualScenarios.TwoSidedAndCopies,
 		ManualScenarios.Landscape,
+		ManualScenarios.ReverseOrientations,
+		ManualScenarios.AutoAndBlackAndWhite,
 		ManualScenarios.Tray,
 		ManualScenarios.WindowsQueueOverIpp
 	];

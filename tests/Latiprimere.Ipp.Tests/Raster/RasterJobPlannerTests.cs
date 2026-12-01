@@ -279,6 +279,32 @@ public sealed class RasterJobPlannerTests
 		Assert.Equal((RasterColorSpace)expected, plan.Settings.ColorSpace);
 	}
 
+	[Theory]
+	[InlineData((int)ColorMode.Auto, "monochrome", "black_1,sgray_8,srgb_8", (int)RasterColorSpace.Srgb8, false)]
+	[InlineData((int)ColorMode.BiLevel, "color", "black_1,sgray_8,srgb_8", (int)RasterColorSpace.Black1, true)]
+	[InlineData((int)ColorMode.BiLevel, "color", "sgray_8,srgb_8", (int)RasterColorSpace.Gray8, true)]
+	public void GivenAutoOrBiLevelWhenPlannedThenColourOrBlackAndWhiteWhateverThePrintersDefault
+	(
+		int    colorMode,
+		string colorModeDefault,
+		string types,
+		int    expected,
+		bool   expectedBiLevel
+	)
+	{
+		// Arrange — auto is rendered in colour for the printer to decide each page; bi-level as 1-bit black where the
+		// printer takes it, or thresholded grey (ADR 0067) (provided by InlineData above)
+		List<IppAttribute> attributes = RasterJobPlannerTests.PwgAttributes(types.Split(','));
+		attributes.Add(new IppAttribute(Tag.Keyword, "print-color-mode-default", colorModeDefault));
+
+		// Act
+		RasterJobPlan plan = RasterJobPlanner.Plan(RasterFormat.PwgRaster, attributes, new PrintOptions { ColorMode = (ColorMode)colorMode }, maxRenderDpi: null);
+
+		// Assert
+		Assert.Equal((RasterColorSpace)expected, plan.Settings.ColorSpace);
+		Assert.Equal(expectedBiLevel, plan.Settings.IsBiLevel);
+	}
+
 	[Fact]
 	public void GivenOnlyBlackWhenPlannedInGreyThenBlack()
 	{

@@ -14,9 +14,9 @@ sidebar:
 | `JobName`     | The name shown in print queues                             | Chosen by the print system     |
 | `Copies`      | 1 or more                                                  | 1                              |
 | `Duplex`      | `OneSided`, `LongEdge` or `ShortEdge`                      | `PrinterDefault`               |
-| `Orientation` | `Portrait` or `Landscape`                                  | `PrinterDefault`               |
+| `Orientation` | `Portrait`, `Landscape`, `ReverseLandscape` or `ReversePortrait` | `PrinterDefault`         |
 | `MediaSize`   | One of the printer's paper sizes                           | `null`: the printer's default  |
-| `ColorMode`   | `Color` or `Monochrome`                                    | `PrinterDefault`               |
+| `ColorMode`   | `Color`, `Monochrome`, `Auto` or `BiLevel`                 | `PrinterDefault`               |
 | `Scaling`     | `Fit`, `Fill` or `None`, for images                        | `PrinterDefault`               |
 | `InputTray`   | One of the printer's trays                                 | `null`: the printer's default  |
 | `MediaType`   | One of the printer's kinds of paper, such as labels        | `null`: the printer's default  |
@@ -30,6 +30,26 @@ sidebar:
 | `VendorOptions` | Anything else the printer offers, by key: see below      | Empty                          |
 
 For two-sided printing, `LongEdge` turns pages like a book, and `ShortEdge` flips them like a notepad, which suits landscape pages. Take `MediaSize` and `InputTray` from the printer's capabilities, as [Reading printer capabilities](/docs/guides/printer-capabilities/#paper-size-trays-and-colour) shows: they only mean something to the printer that reported them. Check that a size can be printed to the edge before setting `Borderless`, as [Where the printer can print](/docs/guides/printer-capabilities/#where-the-printer-can-print-and-borderless-printing) shows. `OutputFile` is for virtual printers such as Microsoft Print to PDF: see [CUPS servers and the Windows spooler](/docs/print-systems/cups-and-windows/).
+
+### Orientation and colour
+
+| Orientation        | The page's content                                                  |
+| ------------------ | ------------------------------------------------------------------- |
+| `Portrait`         | upright                                                             |
+| `Landscape`        | turned a quarter: anticlockwise, its top along the paper's left edge, as IPP defines it |
+| `ReverseLandscape` | turned the other way from `Landscape`: clockwise, its top along the paper's right edge |
+| `ReversePortrait`  | upside down                                                         |
+
+The reverse orientations suit labels that come out upside down for how they are fed or applied, and envelopes fed flap first. Where Latiprimere lays the pages out, for images and text, for PDFs it renders as raster, and for everything on the Windows spooler, it turns them itself, so every printer and driver can; a JPEG a printer would take as it is is laid out as a PDF when the printer doesn't list the orientation. A PDF sent to a printer or CUPS queue as it is goes with IPP's `orientation-requested`, and is turned only if the printer lists the orientation in its capabilities. Raw data is sent as it is. A Windows driver turns landscape whichever way it does, some clockwise; reverse landscape is always the other way on the same printer.
+
+| Colour mode   | What prints                                                                                     |
+| ------------- | ----------------------------------------------------------------------------------------------- |
+| `Color`       | colour                                                                                          |
+| `Monochrome`  | shades of grey                                                                                  |
+| `Auto`        | each page in colour or grey as its content needs, so a page of black text uses no colour ink    |
+| `BiLevel`     | black and white only, with no grey: text, lines and barcodes print with sharp edges             |
+
+`Auto` goes to a network printer or CUPS queue as IPP's `auto` where it lists it, and to one that doesn't, as nothing, so it prints in its default. On Windows, Latiprimere checks each page for colour and sets the driver to colour or monochrome page by page; a driver that won't switch between pages keeps its setting for the rest of the job, which is logged. A Windows queue whose network printer can't do an orientation or colour mode asked for, as it doesn't list it, prints the job through its driver rather than sending it to the printer. `BiLevel` is what label and receipt printers print: where Latiprimere renders the pages, each pixel is made black or white at half grey, without smoothing, so photographs look stark; use `Monochrome` for them. A printer that lists only `bi-level`, as label printers do, is sent `Monochrome` as `bi-level` too.
 
 :::note[Orientation and PDFs on CUPS]
 On Windows, and wherever Latiprimere renders the pages as raster, `Landscape` turns a portrait page and shrinks it to fit across the paper. CUPS queues and network printers are sent the setting as IPP's `orientation-requested`, with `print-scaling` set to `auto-fit` so that a turned page is shrunk to fit rather than cut off, but what they do with a PDF is up to them: in testing, CUPS 2.4 on Linux kept a portrait PDF portrait. To be sure of landscape, make the PDF's pages landscape. See [CUPS servers and the Windows spooler](/docs/print-systems/cups-and-windows/#turning-pdf-pages).
@@ -53,7 +73,7 @@ using FileStream photo = File.OpenRead("photo.jpg");
 IPrintJob job = await printer.SubmitAsync(PrintContent.FromJpeg(photo), new PrintOptions { Scaling = ScalingMode.Fit });
 ```
 
-Text, from `PrintContent.FromText`, is set in Courier at 10 points within half-inch margins, or the printer's own where they are larger, on portrait pages unless you set `Orientation` to `Landscape`. Long lines wrap at a space, tabs stop every 8 columns, and a form feed starts a new page. CUPS lays text out its own way.
+Text, from `PrintContent.FromText`, is set in Courier at 10 points within half-inch margins, or the printer's own where they are larger, on portrait pages unless you set `Orientation`. Long lines wrap at a space, tabs stop every 8 columns, and a form feed starts a new page. CUPS lays text out its own way.
 
 ```csharp
 IPrintJob job = await printer.SubmitAsync(PrintContent.FromText("Order 1042\nTotal\t€42.50"), PrintOptions.Default);

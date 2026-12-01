@@ -35,6 +35,8 @@ internal sealed class IppPrinter : IPrinter
 	private readonly IppPrintContext context;                     // Client and settings shared with the print system
 	private readonly Uri printerUri;                              // The printer's IPP URI
 	private readonly IReadOnlyCollection<string>? supportedFormats; // MIME types it accepts; null when not checked
+	private ListedKeywords? colorModes;                             // print-color-mode-supported, once read
+	private ListedKeywords? orientations;                           // orientation-requested-supported, once read
 	private readonly bool supportsValidateJob;                    // Whether it lists Validate-Job among its operations
 	private bool refusesVendorOptions;                            // Whether it refused the vendor option request
 
@@ -91,6 +93,23 @@ internal sealed class IppPrinter : IPrinter
 	internal string JobIdPrefix { get; init; } = string.Empty;
 
 	/// <summary>
+	/// Gets the printer's <c>print-color-mode-supported</c>, when its caller has read it already, as a Windows queue's
+	/// route has; <see langword="null"/> to read it when a job needs it (ADR 0067).
+	/// </summary>
+	internal IReadOnlyCollection<string>? ColorModesSupported
+	{
+		get
+		{
+			return this.colorModes?.Keywords;
+		}
+
+		init
+		{
+			this.colorModes = new ListedKeywords(value);
+		}
+	}
+
+	/// <summary>
 	/// Gets what the printer says it asks for at <c>printerUri</c>, read with its attributes, so a refusal for
 	/// authentication can say what it wants; or <see langword="null"/> when not known.
 	/// </summary>
@@ -134,8 +153,8 @@ internal sealed class IppPrinter : IPrinter
 		}
 
 		// An image or text the printer can't take itself goes as a PDF on its paper, then as any PDF does (ADR 0047,
-		// ADR 0048)
-		if (!this.TakesAsItIs(content.Format))
+		// ADR 0048); so does a JPEG it would take but can't turn as asked, as the PDF's page turns itself (ADR 0067)
+		if (!this.TakesAsItIs(content.Format) || await this.CantTurnAsync(content.Format, options.Orientation, cancellationToken).ConfigureAwait(false))
 		{
 			MediaSize paper = await this.ChooseConvertedPaperAsync(content.Format, options, cancellationToken).ConfigureAwait(false);
 			PageMargins? margins = await this.ReadLayoutMarginsAsync(paper, cancellationToken).ConfigureAwait(false);
@@ -180,8 +199,10 @@ internal sealed class IppPrinter : IPrinter
 			}
 		}
 
-		// Vendor options are checked against the typed request before the job is sent
-		PrintJobRequest request = this.CreatePrintJobRequest(content, options, rasterPlan);
+		// Vendor options are checked against the typed request before the job is sent; some colour modes go as the
+		// printer lists them (ADR 0067)
+		IReadOnlyCollection<string>? colorModes = await this.ReadColorModesAsync(options.ColorMode, cancellationToken).ConfigureAwait(false);
+		PrintJobRequest request = this.CreatePrintJobRequest(content, options, rasterPlan, colorModes);
 
 		IppVendorAttributes vendorAttributes = IppVendorAttributeMapper.ToAttributes
 		(
@@ -1024,10 +1045,119 @@ internal sealed class IppPrinter : IPrinter
 			?? throw new PrintException(ExceptionMessages.FormatPrinterNoLongerAvailable(this.printerUri));
 
 		RasterJobPlan plan = RasterJobPlanner.Plan(rasterFormat, attributes, options, this.context.MaxRenderDpi);
+
+		// The colour modes come in the same answer, so a colour mode that needs them asks no more (ADR 0067)
+		this.colorModes ??= new ListedKeywords(IppPrinter.ReadValues(attributes, IppRequestedAttributes.PrintColorModeSupported));
 		IppLog.PrintingAsRaster(this.context.Logger, this.printerUri, plan.MimeType, plan.Settings.ColorSpace, new RasterResolution(plan.Settings.Dpi, plan.Settings.DpiDown), plan.Gzip);
 
 		return plan;
 	}
+
+	/// <summary>
+	/// Reads the colour modes the printer lists, for a colour mode sent as the printer lists them: monochrome, which
+	/// goes as <c>bi-level</c> to a printer with only that, bi-level, and auto (ADR 0067). They are read once for
+	/// this object, or with a raster job's attributes, as a printer's list doesn't change.
+	/// </summary>
+	/// <param name="colorMode">The job's colour mode.</param>
+	/// <param name="cancellationToken">A token to cancel the request.</param>
+	/// <returns>The <c>print-color-mode-supported</c> keywords, or <see langword="null"/> when the mode doesn't
+	/// depend on them, the printer doesn't list them, or it couldn't be asked, when each mode's own keyword is sent
+	/// and the printer decides, through Validate-Job where it takes it.</returns>
+	private async Task<IReadOnlyCollection<string>?> ReadColorModesAsync(ColorMode colorMode, CancellationToken cancellationToken)
+	{
+		if (colorMode is not (ColorMode.Monochrome or ColorMode.BiLevel or ColorMode.Auto))
+		{
+			return null;
+		}
+
+		this.colorModes ??= await this.ReadKeywordsAsync(IppRequestedAttributes.PrintColorModeSupported, cancellationToken).ConfigureAwait(false);
+
+		return this.colorModes.Keywords;
+	}
+
+	/// <summary>
+	/// Checks whether a JPEG the printer takes as it is would go in a reverse orientation it doesn't list, so it is
+	/// laid out as a PDF instead, whose page turns itself (ADR 0067). Its list is read once for this object. A printer
+	/// that can't be sent a PDF is sent the JPEG as it is, and decides.
+	/// </summary>
+	/// <param name="format">The document's format.</param>
+	/// <param name="orientation">The job's orientation.</param>
+	/// <param name="cancellationToken">A token to cancel the request.</param>
+	/// <returns>Whether it can't be turned as asked.</returns>
+	private async Task<bool> CantTurnAsync(Latiprimere.DocumentFormat format, PageOrientation orientation, CancellationToken cancellationToken)
+	{
+		if (format != Latiprimere.DocumentFormat.Jpeg || !PageTurns.IsReverse(orientation) || !this.TakesPdfOrRaster())
+		{
+			return false;
+		}
+
+		this.orientations ??= await this.ReadKeywordsAsync(IppRequestedAttributes.OrientationRequestedSupported, cancellationToken).ConfigureAwait(false);
+
+		string keyword = ((int)IppJobTemplateMapper.ToOrientation(orientation)!.Value).ToString(CultureInfo.InvariantCulture);
+
+		return this.orientations.Keywords?.Contains(keyword, StringComparer.Ordinal) != true;
+	}
+
+	/// <summary>
+	/// Reads one attribute the printer lists, as its values' text: keywords as they are, enums as their numbers.
+	/// </summary>
+	/// <param name="name">The attribute.</param>
+	/// <param name="cancellationToken">A token to cancel the request.</param>
+	/// <returns>The values; none known when the printer doesn't list it or couldn't be asked, which is logged, as the
+	/// job can go on without it.</returns>
+	private async Task<ListedKeywords> ReadKeywordsAsync(string name, CancellationToken cancellationToken)
+	{
+		try
+		{
+			IReadOnlyList<IppAttribute>? attributes = await IppPrinterQueries
+				.GetAttributeListAsync(this.context, this.printerUri, [name], cancellationToken)
+				.ConfigureAwait(false);
+
+			return new ListedKeywords(attributes is null ? null : IppPrinter.ReadValues(attributes, name));
+		}
+		catch (PrintException exception)
+		{
+			IppLog.AttributeUnavailable(this.context.Logger, this.printerUri, name, exception);
+
+			return new ListedKeywords(null);
+		}
+	}
+
+	/// <summary>
+	/// Reads an attribute's values as text from an attribute list: keywords as they are, enums as their numbers.
+	/// </summary>
+	/// <param name="attributes">The list.</param>
+	/// <param name="name">The attribute.</param>
+	/// <returns>The values, or <see langword="null"/> when the list doesn't have the attribute.</returns>
+	private static string[]? ReadValues(IReadOnlyList<IppAttribute> attributes, string name)
+	{
+		List<IppAttribute>? values = IppVendorOptionMapper.GroupTopLevel(attributes).GetValueOrDefault(name);
+
+		if (values is null || values.Count == 0)
+		{
+			return null;
+		}
+
+		return values
+			.Select
+			(
+				attribute => attribute.Value switch
+				{
+					string text => text,
+					StringWithLanguage text => text.Value,
+					int number => number.ToString(CultureInfo.InvariantCulture),
+					_ => null,
+				}
+			)
+			.OfType<string>()
+			.ToArray();
+	}
+
+	/// <summary>
+	/// What a printer lists for one attribute, once read: kept even when it lists nothing, so it is asked once.
+	/// </summary>
+	/// <param name="Keywords">The values, or <see langword="null"/> when not listed or not known.</param>
+	private sealed record ListedKeywords(IReadOnlyCollection<string>? Keywords);
 
 	/// <summary>
 	/// Makes the <c>document-password</c> operation attribute for a PDF's password, if the printer takes one that
@@ -1174,11 +1304,19 @@ internal sealed class IppPrinter : IPrinter
 	/// <param name="content">The document to print.</param>
 	/// <param name="options">How to print it.</param>
 	/// <param name="rasterPlan">The plan for a PDF sent as raster, or <see langword="null"/>.</param>
+	/// <param name="colorModes">The printer's <c>print-color-mode-supported</c>, or <see langword="null"/> when not
+	/// read or not listed.</param>
 	/// <returns>The request.</returns>
-	private PrintJobRequest CreatePrintJobRequest(PrintContent content, PrintOptions options, RasterJobPlan? rasterPlan)
+	private PrintJobRequest CreatePrintJobRequest
+	(
+		PrintContent                 content,
+		PrintOptions                 options,
+		RasterJobPlan?               rasterPlan,
+		IReadOnlyCollection<string>? colorModes
+	)
 	{
 		string mimeType = this.GetMimeTypeSent(content, rasterPlan);
-		JobTemplateAttributes jobAttributes = IppJobTemplateMapper.ToJobTemplateAttributes(options);
+		JobTemplateAttributes jobAttributes = IppJobTemplateMapper.ToJobTemplateAttributes(options, colorModes);
 
 		if (rasterPlan is not null)
 		{

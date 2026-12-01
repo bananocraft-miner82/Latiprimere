@@ -57,9 +57,9 @@ PCLm is a PDF holding each page as image strips. Strips are as tall as the print
 The job is printed the way the printer itself would print a PDF:
 
 - **Resolution:** the printer's default. `MaxRenderDpi` sets a limit; the printer is then sent the highest resolution it lists within that limit, or its lowest if none is that low. Resolutions above 2400 dpi, and pages more than 100,000 pixels across or down, are never rendered.
-- **Colour:** colour when `ColorMode` asks for it or the printer prints in colour by default, and the printer can; otherwise grey, or black and white on a printer that takes only that.
+- **Colour:** colour when `ColorMode` asks for colour or auto, or the printer prints in colour by default, and the printer can; otherwise grey, or black and white on a printer that takes only that. `BiLevel` is black and white, each pixel one or the other, not dithered.
 - **Paper:** `MediaSize`, or the printer's default paper. Each page is centred on the paper and shrunk to fit if it's too big, never enlarged.
-- **Orientation:** each page is turned to fit the paper, unless you set `Orientation`.
+- **Orientation:** each page is turned to fit the paper, unless you set `Orientation`; the reverse orientations turn it the other way, or upside down.
 - **Two-sided printing:** back sides are turned the way the printer says it needs them.
 - **Copies:** the printer makes them, from one rendering.
 

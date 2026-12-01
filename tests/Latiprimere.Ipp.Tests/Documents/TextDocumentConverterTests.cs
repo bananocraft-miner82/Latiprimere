@@ -243,6 +243,50 @@ public sealed class TextDocumentConverterTests
 		}
 	}
 
+	[Theory]
+	[InlineData(PageOrientation.ReverseLandscape)]
+	[InlineData(PageOrientation.ReversePortrait)]
+	public void GivenAReverseOrientationWhenLaidOutThenPdfiumDrawsThePageTurnedOnPortraitPaper(PageOrientation orientation)
+	{
+		// Arrange — a line across the top of the page as laid out (provided by InlineData above)
+		string text = new string('M', 87);
+		(MemoryStream pdf, bool landscape) = TextDocumentConverter.ToPdf
+		(
+			PrintContent.FromText(text),
+			TextDocumentConverterTests.A4,
+			new PrintOptions { Orientation = orientation }
+		);
+
+		// Act — rendered at 72 dpi as the PDF's page says it is turned (ADR 0067)
+		using (pdf)
+		{
+			using IRasterDocument document = new PdfiumRasterizer().Open(pdf);
+			PageSize size = document.GetPageSize(0);
+			RasterBand band = RasterBand.Create(595, 842, 0, 842);
+			byte[] pixels = new byte[band.ByteCount];
+			document.RenderBand(0, band, pixels);
+			RenderedPage page = new RenderedPage(pixels, band.Stride);
+
+			// Assert — portrait as printed either way: reverse landscape's line runs down the paper's right edge,
+			// reverse portrait's along its bottom
+			Assert.False(landscape);
+			Assert.Equal((595, 842), ((int)Math.Round(size.WidthPoints), (int)Math.Round(size.HeightPoints)));
+
+			if (orientation == PageOrientation.ReverseLandscape)
+			{
+				Assert.True(page.CountDark(545, 36, 16, 100) > 20);
+				Assert.True(page.CountDark(545, 458, 16, 100) > 20);
+				Assert.Equal(0, page.CountDark(0, 0, 540, 842));
+			}
+			else
+			{
+				Assert.True(page.CountDark(37, 792, 30, 16) > 20);
+				Assert.True(page.CountDark(528, 792, 30, 16) > 20);
+				Assert.Equal(0, page.CountDark(0, 0, 595, 782));
+			}
+		}
+	}
+
 	[Fact]
 	public void GivenAnImageWhenLaidOutAsTextThenThrowsArgumentException()
 	{

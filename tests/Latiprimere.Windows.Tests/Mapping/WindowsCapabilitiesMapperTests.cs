@@ -158,10 +158,15 @@ public sealed class WindowsCapabilitiesMapperTests
 		);
 
 		Assert.Equal(DuplexMode.LongEdge, capabilities.DefaultDuplexMode);
-		Assert.Equal(new[] { ColorMode.Monochrome, ColorMode.Color }, capabilities.ColorModes);
+		// Latiprimere renders black and white, checks each page for auto, and turns pages for the reverse orientations
+		Assert.Equal(new[] { ColorMode.Monochrome, ColorMode.Color, ColorMode.Auto, ColorMode.BiLevel }, capabilities.ColorModes);
 		Assert.Equal(ColorMode.Color, capabilities.DefaultColorMode);
 		Assert.Equal(99, capabilities.MaxCopies);
-		Assert.Equal(new[] { PageOrientation.Portrait, PageOrientation.Landscape }, capabilities.Orientations);
+		Assert.Equal
+		(
+			new[] { PageOrientation.Portrait, PageOrientation.Landscape, PageOrientation.ReverseLandscape, PageOrientation.ReversePortrait },
+			capabilities.Orientations
+		);
 		Assert.Equal(new[] { "7", "4" }, capabilities.InputTrays.Select(tray => tray.Id));
 		Assert.Equal("Manual Feed", capabilities.InputTrays[1].Name);
 	}
@@ -214,8 +219,8 @@ public sealed class WindowsCapabilitiesMapperTests
 
 		// Assert
 		Assert.Equal(new[] { DuplexMode.OneSided }, capabilities.DuplexModes);
-		Assert.Equal(new[] { ColorMode.Monochrome }, capabilities.ColorModes);
-		Assert.Equal(new[] { PageOrientation.Portrait }, capabilities.Orientations);
+		Assert.Equal(new[] { ColorMode.Monochrome, ColorMode.BiLevel }, capabilities.ColorModes);
+		Assert.Equal(new[] { PageOrientation.Portrait, PageOrientation.ReversePortrait }, capabilities.Orientations);
 		Assert.Null(capabilities.DefaultMediaSize);
 		Assert.Null(capabilities.DefaultDuplexMode);
 		Assert.Null(capabilities.DefaultColorMode);

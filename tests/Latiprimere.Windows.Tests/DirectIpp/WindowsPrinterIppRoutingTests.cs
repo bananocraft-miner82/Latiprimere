@@ -59,6 +59,71 @@ public sealed class WindowsPrinterIppRoutingTests : IDisposable
 		Assert.Null(this.gdi.LastRequest);
 	}
 
+	[Theory]
+	[InlineData(false, false)]
+	[InlineData(true, true)]
+	public async Task GivenReversePortraitWhenAPdfIsSubmittedThenItGoesOverIppOnlyToAPrinterListingIt(bool listsReversePortrait, bool overIpp)
+	{
+		// Arrange — a printer taking the PDF as it is turns it only if it lists the orientation; the queue turns it
+		// whatever its driver does (ADR 0067) (provided by InlineData above)
+		this.AddPrinter
+		(
+			["application/pdf"],
+			orientations: listsReversePortrait ? [Orientation.Portrait, Orientation.ReversePortrait] : [Orientation.Portrait]
+		);
+
+		WindowsPrinter printer = this.CreatePrinter();
+
+		// Act
+		await printer.SubmitAsync
+		(
+			PrintContent.FromPdf(WindowsPrinterIppRoutingTests.CreatePdf()),
+			new PrintOptions { Orientation = PageOrientation.ReversePortrait },
+			TestContext.Current.CancellationToken
+		);
+
+		// Assert
+		Assert.Equal(overIpp, this.client.LastPrintJobRequest is not null);
+		Assert.Equal(overIpp, this.gdi.LastRequest is null);
+
+		if (overIpp)
+		{
+			Assert.Equal(Orientation.ReversePortrait, this.client.LastPrintJobRequest?.JobTemplateAttributes?.OrientationRequested?.Value);
+		}
+		else
+		{
+			Assert.Equal(PageOrientation.ReversePortrait, this.gdi.LastRequest?.Options.Orientation);
+		}
+	}
+
+	[Theory]
+	[InlineData(false, false)]
+	[InlineData(true, true)]
+	public async Task GivenAutoWhenAPdfIsSubmittedThenItGoesOverIppOnlyToAPrinterListingAutoWithoutAskingAgain(bool listsAuto, bool overIpp)
+	{
+		// Arrange — the queue checks each page's colour itself; over IPP that is the printer's to do (provided by
+		// InlineData above)
+		this.AddPrinter(["application/pdf"], colorModes: listsAuto ? ["monochrome", "color", "auto"] : ["monochrome", "color"]);
+		WindowsPrinter printer = this.CreatePrinter();
+
+		// Act
+		await printer.SubmitAsync
+		(
+			PrintContent.FromPdf(WindowsPrinterIppRoutingTests.CreatePdf()),
+			new PrintOptions { ColorMode = ColorMode.Auto },
+			TestContext.Current.CancellationToken
+		);
+
+		// Assert — the colour modes came with the route's own question
+		Assert.Equal(overIpp, this.gdi.LastRequest is null);
+		Assert.Empty(this.client.AttributeListRequests);
+
+		if (overIpp)
+		{
+			Assert.Equal("auto", this.client.LastPrintJobRequest?.JobTemplateAttributes?.PrintColorMode?.Value.Value);
+		}
+	}
+
 	[Fact]
 	public async Task GivenPrinterTakingJpegWhenJpegSubmittedThenSendsItOverIppAsItIs()
 	{
@@ -456,7 +521,31 @@ public sealed class WindowsPrinterIppRoutingTests : IDisposable
 	/// <param name="formats">The MIME types it accepts.</param>
 	private void AddPrinter(params string[] formats)
 	{
-		this.client.AddPrinter(WindowsPrinterIppRoutingTests.PrinterUri, new PrinterAttributesBuilder().WithDocumentFormats(formats).Build());
+		this.AddPrinter(formats, orientations: null);
+	}
+
+	/// <summary>
+	/// Adds the queue's IPP printer to the fake client, accepting the given formats and listing orientations and colour
+	/// modes.
+	/// </summary>
+	/// <param name="formats">The MIME types it accepts.</param>
+	/// <param name="orientations">Its <c>orientation-requested-supported</c>, or <see langword="null"/> for none.</param>
+	/// <param name="colorModes">Its <c>print-color-mode-supported</c>, or <see langword="null"/> for none.</param>
+	private void AddPrinter(string[] formats, Orientation[]? orientations = null, string[]? colorModes = null)
+	{
+		PrinterDescriptionAttributes attributes = new PrinterAttributesBuilder().WithDocumentFormats(formats).Build();
+
+		if (orientations is not null)
+		{
+			attributes.OrientationRequestedSupported = new IppValue<Orientation[]>(orientations);
+		}
+
+		if (colorModes is not null)
+		{
+			attributes.PrintColorModeSupported = new IppValue<PrintColorMode[]>(colorModes.Select(mode => new PrintColorMode(mode)).ToArray());
+		}
+
+		this.client.AddPrinter(WindowsPrinterIppRoutingTests.PrinterUri, attributes);
 	}
 
 	/// <summary>

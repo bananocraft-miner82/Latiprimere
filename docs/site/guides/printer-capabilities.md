@@ -42,8 +42,8 @@ Most copies:   1
 | ------------------------------------ | ---------------------------------------------------- |
 | `MediaSizes`, `DefaultMediaSize`     | Paper sizes, as `MediaSize`                          |
 | `DuplexModes`, `DefaultDuplexMode`   | `OneSided`, `LongEdge`, `ShortEdge`                  |
-| `ColorModes`, `DefaultColorMode`     | `Monochrome`, `Color`                                |
-| `Orientations`                       | `Portrait`, `Landscape`                              |
+| `ColorModes`, `DefaultColorMode`     | `Monochrome`, `Color`, `Auto`, `BiLevel`             |
+| `Orientations`                       | `Portrait`, `Landscape`, `ReverseLandscape`, `ReversePortrait` |
 | `InputTrays`                         | Paper sources, as `InputTray` (an `Id` and a `Name`) |
 | `CustomMediaSizes`                   | Ranges of custom or roll sizes, as `MediaSizeRange`  |
 | `PrintableAreas`                     | Each paper size's margins, and whether it can be printed to the edge, as `PrintableArea`: see below |

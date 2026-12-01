@@ -167,13 +167,17 @@ internal static class DevModeEditor
 	/// </summary>
 	/// <param name="colorMode">The colour mode.</param>
 	/// <returns>The value, or <see langword="null"/> to keep the printer's setting.</returns>
+	/// <remarks>
+	/// Black and white is monochrome to the driver, as Latiprimere makes each pixel black or white itself. Auto starts
+	/// in colour, and each page is set to colour or monochrome as it is printed (ADR 0067).
+	/// </remarks>
 	internal static short? ToColor(ColorMode colorMode)
 	{
 		return colorMode switch
 		{
-			ColorMode.Monochrome => DevModeConstants.ColorMonochrome,
-			ColorMode.Color      => DevModeConstants.ColorColor,
-			_                    => null,
+			ColorMode.Monochrome or ColorMode.BiLevel => DevModeConstants.ColorMonochrome,
+			ColorMode.Color or ColorMode.Auto         => DevModeConstants.ColorColor,
+			_                                         => null,
 		};
 	}
 
@@ -183,13 +187,13 @@ internal static class DevModeEditor
 	/// <param name="orientation">The requested orientation.</param>
 	/// <param name="isFirstPageLandscape">Whether the document's first page is landscape, used when none is
 	/// requested.</param>
-	/// <returns>The value.</returns>
+	/// <returns>The value: a reverse orientation's shape, as Latiprimere turns its pages itself (ADR 0067).</returns>
 	internal static short ToOrientation(PageOrientation orientation, bool isFirstPageLandscape)
 	{
 		return orientation switch
 		{
-			PageOrientation.Portrait  => DevModeConstants.OrientationPortrait,
-			PageOrientation.Landscape => DevModeConstants.OrientationLandscape,
+			PageOrientation.Portrait or PageOrientation.ReversePortrait   => DevModeConstants.OrientationPortrait,
+			PageOrientation.Landscape or PageOrientation.ReverseLandscape => DevModeConstants.OrientationLandscape,
 			_ when isFirstPageLandscape => DevModeConstants.OrientationLandscape,
 			_ => DevModeConstants.OrientationPortrait,
 		};
