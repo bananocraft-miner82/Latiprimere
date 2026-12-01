@@ -1,3 +1,1 @@
 #nullable enable
-Latiprimere.Cups.CupsOptions.AllowDocumentPasswordOverPlainIpp.get -> bool
-Latiprimere.Cups.CupsOptions.AllowDocumentPasswordOverPlainIpp.set -> void

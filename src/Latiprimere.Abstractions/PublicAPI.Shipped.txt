@@ -45,6 +45,7 @@ Latiprimere.IPrinter.GetCapabilitiesAsync(System.Threading.CancellationToken can
 Latiprimere.IPrinter.GetDetailsAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Latiprimere.PrinterDetails!>!
 Latiprimere.IPrinter.GetFeature<T>() -> T?
 Latiprimere.IPrinter.GetJobAsync(string! jobId, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Latiprimere.IPrintJob?>!
+Latiprimere.IPrinter.GetPrintableAreaAsync(Latiprimere.MediaSize! size, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Latiprimere.PrintableArea?>!
 Latiprimere.IPrinter.GetStatusAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Latiprimere.PrinterStatus!>!
 Latiprimere.IPrinter.IdentifyAsync(string? message = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
 Latiprimere.IPrinter.Info.get -> Latiprimere.PrinterInfo!
@@ -111,6 +112,18 @@ Latiprimere.OutputBin.Id.init -> void
 Latiprimere.OutputBin.Name.get -> string!
 Latiprimere.OutputBin.Name.init -> void
 Latiprimere.OutputBin.OutputBin() -> void
+Latiprimere.PageMargins
+Latiprimere.PageMargins.<Clone>$() -> Latiprimere.PageMargins!
+Latiprimere.PageMargins.BottomMillimeters.get -> double
+Latiprimere.PageMargins.BottomMillimeters.init -> void
+Latiprimere.PageMargins.Equals(Latiprimere.PageMargins? other) -> bool
+Latiprimere.PageMargins.LeftMillimeters.get -> double
+Latiprimere.PageMargins.LeftMillimeters.init -> void
+Latiprimere.PageMargins.PageMargins() -> void
+Latiprimere.PageMargins.RightMillimeters.get -> double
+Latiprimere.PageMargins.RightMillimeters.init -> void
+Latiprimere.PageMargins.TopMillimeters.get -> double
+Latiprimere.PageMargins.TopMillimeters.init -> void
 Latiprimere.PageOrientation
 Latiprimere.PageOrientation.Landscape = 2 -> Latiprimere.PageOrientation
 Latiprimere.PageOrientation.Portrait = 1 -> Latiprimere.PageOrientation
@@ -171,6 +184,7 @@ Latiprimere.PrintJobStatus.StateReasons.init -> void
 Latiprimere.PrintJobStatus.Timestamp.get -> System.DateTimeOffset
 Latiprimere.PrintJobStatus.Timestamp.init -> void
 Latiprimere.PrintOptionKinds
+Latiprimere.PrintOptionKinds.Borderless = 65536 -> Latiprimere.PrintOptionKinds
 Latiprimere.PrintOptionKinds.Collate = 2048 -> Latiprimere.PrintOptionKinds
 Latiprimere.PrintOptionKinds.ColorMode = 32 -> Latiprimere.PrintOptionKinds
 Latiprimere.PrintOptionKinds.Copies = 2 -> Latiprimere.PrintOptionKinds
@@ -190,6 +204,8 @@ Latiprimere.PrintOptionKinds.Scaling = 64 -> Latiprimere.PrintOptionKinds
 Latiprimere.PrintOptionKinds.VendorOptions = 256 -> Latiprimere.PrintOptionKinds
 Latiprimere.PrintOptions
 Latiprimere.PrintOptions.<Clone>$() -> Latiprimere.PrintOptions!
+Latiprimere.PrintOptions.Borderless.get -> bool
+Latiprimere.PrintOptions.Borderless.init -> void
 Latiprimere.PrintOptions.Collate.get -> bool?
 Latiprimere.PrintOptions.Collate.init -> void
 Latiprimere.PrintOptions.ColorMode.get -> Latiprimere.ColorMode
@@ -233,6 +249,16 @@ Latiprimere.PrintSystemUnavailableException
 Latiprimere.PrintSystemUnavailableException.PrintSystemUnavailableException() -> void
 Latiprimere.PrintSystemUnavailableException.PrintSystemUnavailableException(string! message) -> void
 Latiprimere.PrintSystemUnavailableException.PrintSystemUnavailableException(string! message, System.Exception! innerException) -> void
+Latiprimere.PrintableArea
+Latiprimere.PrintableArea.<Clone>$() -> Latiprimere.PrintableArea!
+Latiprimere.PrintableArea.CanPrintBorderless.get -> bool
+Latiprimere.PrintableArea.CanPrintBorderless.init -> void
+Latiprimere.PrintableArea.Equals(Latiprimere.PrintableArea? other) -> bool
+Latiprimere.PrintableArea.Margins.get -> Latiprimere.PageMargins!
+Latiprimere.PrintableArea.Margins.init -> void
+Latiprimere.PrintableArea.PrintableArea() -> void
+Latiprimere.PrintableArea.Size.get -> Latiprimere.MediaSize!
+Latiprimere.PrintableArea.Size.init -> void
 Latiprimere.PrinterCapabilities
 Latiprimere.PrinterCapabilities.<Clone>$() -> Latiprimere.PrinterCapabilities!
 Latiprimere.PrinterCapabilities.ColorModes.get -> System.Collections.Generic.IReadOnlyList<Latiprimere.ColorMode>!
@@ -252,6 +278,7 @@ Latiprimere.PrinterCapabilities.DocumentFormats.init -> void
 Latiprimere.PrinterCapabilities.DuplexModes.get -> System.Collections.Generic.IReadOnlyList<Latiprimere.DuplexMode>!
 Latiprimere.PrinterCapabilities.DuplexModes.init -> void
 Latiprimere.PrinterCapabilities.Equals(Latiprimere.PrinterCapabilities? other) -> bool
+Latiprimere.PrinterCapabilities.FindPrintableArea(Latiprimere.MediaSize! size) -> Latiprimere.PrintableArea?
 Latiprimere.PrinterCapabilities.Finishings.get -> System.Collections.Generic.IReadOnlyList<Latiprimere.Finishing>!
 Latiprimere.PrinterCapabilities.Finishings.init -> void
 Latiprimere.PrinterCapabilities.InputTrays.get -> System.Collections.Generic.IReadOnlyList<Latiprimere.InputTray!>!
@@ -268,6 +295,8 @@ Latiprimere.PrinterCapabilities.OutputBins.get -> System.Collections.Generic.IRe
 Latiprimere.PrinterCapabilities.OutputBins.init -> void
 Latiprimere.PrinterCapabilities.PrintQualities.get -> System.Collections.Generic.IReadOnlyList<Latiprimere.PrintQuality>!
 Latiprimere.PrinterCapabilities.PrintQualities.init -> void
+Latiprimere.PrinterCapabilities.PrintableAreas.get -> System.Collections.Generic.IReadOnlyList<Latiprimere.PrintableArea!>!
+Latiprimere.PrinterCapabilities.PrintableAreas.init -> void
 Latiprimere.PrinterCapabilities.PrinterCapabilities() -> void
 Latiprimere.PrinterCapabilities.SupportsPageRanges.get -> bool?
 Latiprimere.PrinterCapabilities.SupportsPageRanges.init -> void
@@ -455,6 +484,9 @@ override Latiprimere.MediaType.ToString() -> string!
 override Latiprimere.OutputBin.Equals(object? obj) -> bool
 override Latiprimere.OutputBin.GetHashCode() -> int
 override Latiprimere.OutputBin.ToString() -> string!
+override Latiprimere.PageMargins.Equals(object? obj) -> bool
+override Latiprimere.PageMargins.GetHashCode() -> int
+override Latiprimere.PageMargins.ToString() -> string!
 override Latiprimere.PageRange.GetHashCode() -> int
 override Latiprimere.PageRange.ToString() -> string!
 override Latiprimere.PrintJobStatus.Equals(object? obj) -> bool
@@ -463,6 +495,9 @@ override Latiprimere.PrintJobStatus.ToString() -> string!
 override Latiprimere.PrintOptions.Equals(object? obj) -> bool
 override Latiprimere.PrintOptions.GetHashCode() -> int
 override Latiprimere.PrintOptions.ToString() -> string!
+override Latiprimere.PrintableArea.Equals(object? obj) -> bool
+override Latiprimere.PrintableArea.GetHashCode() -> int
+override Latiprimere.PrintableArea.ToString() -> string!
 override Latiprimere.PrinterCapabilities.Equals(object? obj) -> bool
 override Latiprimere.PrinterCapabilities.GetHashCode() -> int
 override Latiprimere.PrinterCapabilities.ToString() -> string!
@@ -503,6 +538,8 @@ static Latiprimere.MediaType.operator !=(Latiprimere.MediaType? left, Latiprimer
 static Latiprimere.MediaType.operator ==(Latiprimere.MediaType? left, Latiprimere.MediaType? right) -> bool
 static Latiprimere.OutputBin.operator !=(Latiprimere.OutputBin? left, Latiprimere.OutputBin? right) -> bool
 static Latiprimere.OutputBin.operator ==(Latiprimere.OutputBin? left, Latiprimere.OutputBin? right) -> bool
+static Latiprimere.PageMargins.operator !=(Latiprimere.PageMargins? left, Latiprimere.PageMargins? right) -> bool
+static Latiprimere.PageMargins.operator ==(Latiprimere.PageMargins? left, Latiprimere.PageMargins? right) -> bool
 static Latiprimere.PageRange.operator !=(Latiprimere.PageRange left, Latiprimere.PageRange right) -> bool
 static Latiprimere.PageRange.operator ==(Latiprimere.PageRange left, Latiprimere.PageRange right) -> bool
 static Latiprimere.PrintContent.FromJpeg(System.IO.Stream! content) -> Latiprimere.PrintContent!
@@ -516,6 +553,8 @@ static Latiprimere.PrintJobStatus.operator !=(Latiprimere.PrintJobStatus? left, 
 static Latiprimere.PrintJobStatus.operator ==(Latiprimere.PrintJobStatus? left, Latiprimere.PrintJobStatus? right) -> bool
 static Latiprimere.PrintOptions.operator !=(Latiprimere.PrintOptions? left, Latiprimere.PrintOptions? right) -> bool
 static Latiprimere.PrintOptions.operator ==(Latiprimere.PrintOptions? left, Latiprimere.PrintOptions? right) -> bool
+static Latiprimere.PrintableArea.operator !=(Latiprimere.PrintableArea? left, Latiprimere.PrintableArea? right) -> bool
+static Latiprimere.PrintableArea.operator ==(Latiprimere.PrintableArea? left, Latiprimere.PrintableArea? right) -> bool
 static Latiprimere.PrinterCapabilities.operator !=(Latiprimere.PrinterCapabilities? left, Latiprimere.PrinterCapabilities? right) -> bool
 static Latiprimere.PrinterCapabilities.operator ==(Latiprimere.PrinterCapabilities? left, Latiprimere.PrinterCapabilities? right) -> bool
 static Latiprimere.PrinterDetails.operator !=(Latiprimere.PrinterDetails? left, Latiprimere.PrinterDetails? right) -> bool
@@ -542,6 +581,7 @@ static Latiprimere.VendorOption.operator !=(Latiprimere.VendorOption? left, Lati
 static Latiprimere.VendorOption.operator ==(Latiprimere.VendorOption? left, Latiprimere.VendorOption? right) -> bool
 static Latiprimere.VendorOptionChoice.operator !=(Latiprimere.VendorOptionChoice? left, Latiprimere.VendorOptionChoice? right) -> bool
 static Latiprimere.VendorOptionChoice.operator ==(Latiprimere.VendorOptionChoice? left, Latiprimere.VendorOptionChoice? right) -> bool
+static readonly Latiprimere.PageMargins.None -> Latiprimere.PageMargins!
 static readonly Latiprimere.PrintOptions.Default -> Latiprimere.PrintOptions!
 static readonly Latiprimere.PrintOptions.MinimumCopies -> int
 static readonly Latiprimere.Rendering.PageSize.PointsPerInch -> double
