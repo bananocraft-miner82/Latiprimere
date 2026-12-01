@@ -25,6 +25,9 @@ internal sealed class PrinterHealthCheck : IHealthCheck
 	/// <summary>The data key for whether the printer takes jobs.</summary>
 	internal const string IsAcceptingJobsKey = "isAcceptingJobs";
 
+	/// <summary>The data key for the printer's supplies, when it reports any (ADR 0066).</summary>
+	internal const string SuppliesKey = "supplies";
+
 	private readonly IPrinterCatalog catalog; // Where the printer is found
 	private readonly string printerId;        // The printer checked
 
@@ -88,6 +91,12 @@ internal sealed class PrinterHealthCheck : IHealthCheck
 		if (status.IsAcceptingJobs is bool isAcceptingJobs)
 		{
 			data[PrinterHealthCheck.IsAcceptingJobsKey] = isAcceptingJobs;
+		}
+
+		// Low or empty supplies don't change the result: a printer low on ink still prints (ADR 0066)
+		if (status.Supplies.Count > 0)
+		{
+			data[PrinterHealthCheck.SuppliesKey] = status.Supplies;
 		}
 
 		string state = status.State.ToString().ToLowerInvariant();

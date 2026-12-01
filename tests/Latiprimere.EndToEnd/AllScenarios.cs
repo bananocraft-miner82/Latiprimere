@@ -65,6 +65,7 @@ public static class AllScenarios
 		StatusScenarios.WindowsPaused,
 		StatusScenarios.WindowsJobNotified,
 		StatusScenarios.IppPolled,
+		StatusScenarios.IppSupplies,
 		IppRasterScenarios.BusyRendersAgain,
 		IppRasterScenarios.NoRasterizerRefused,
 		IppCapabilitiesScenarios.HpEnvyProfile,

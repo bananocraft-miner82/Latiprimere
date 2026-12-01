@@ -152,4 +152,23 @@ internal static partial class WindowsLog
 	/// <param name="exception">Why.</param>
 	[LoggerMessage(Level = LogLevel.Information, Message = "The IPP printer of '{PrinterName}' at {PrinterUri} couldn't be asked for its details, so they are left empty.")]
 	internal static partial void IppPrinterDetailsUnavailable(ILogger logger, string printerName, Uri printerUri, Exception exception);
+
+	/// <summary>
+	/// Logs that a queue's IPP printer couldn't be asked for its supplies, so its driver is asked (ADR 0066).
+	/// </summary>
+	/// <param name="logger">The logger.</param>
+	/// <param name="printerName">The queue's name.</param>
+	/// <param name="exception">Why.</param>
+	[LoggerMessage(Level = LogLevel.Debug, Message = "The IPP printer of '{PrinterName}' couldn't be asked for its supplies, so its driver is asked.")]
+	internal static partial void IppSuppliesUnavailable(ILogger logger, string printerName, Exception exception);
+
+	/// <summary>
+	/// Logs that a queue's driver couldn't be asked for its consumables, so its status gives no supplies for a minute
+	/// (ADR 0066).
+	/// </summary>
+	/// <param name="logger">The logger.</param>
+	/// <param name="printerName">The queue's name.</param>
+	/// <param name="exception">Why.</param>
+	[LoggerMessage(Level = LogLevel.Debug, Message = "The driver of '{PrinterName}' couldn't be asked for its consumables, so its status gives no supplies for a minute.")]
+	internal static partial void DriverSuppliesUnavailable(ILogger logger, string printerName, Exception exception);
 }

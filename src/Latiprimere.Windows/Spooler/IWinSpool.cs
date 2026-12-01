@@ -116,6 +116,16 @@ internal interface IWinSpool
 	string? GetWsdPrinterUuid(string portName);
 
 	/// <summary>
+	/// Asks the printer's driver for its consumables through bidirectional communication (ADR 0066). The driver may
+	/// ask the printer, so this can take a few seconds.
+	/// </summary>
+	/// <param name="printerName">The printer's name.</param>
+	/// <returns>The consumables, or none when the driver doesn't answer.</returns>
+	/// <exception cref="PrintException">Bidirectional communication isn't available, or the printer couldn't be
+	/// bound.</exception>
+	IReadOnlyList<WindowsConsumableRecord> GetConsumables(string printerName);
+
+	/// <summary>
 	/// Opens a notification signalled when a printer, or a job in its queue, changes (ADR 0049).
 	/// </summary>
 	/// <param name="printerName">The printer name.</param>

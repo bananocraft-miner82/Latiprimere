@@ -71,6 +71,7 @@ Statuses: **Proposed** → **Accepted** / **Rejected**, or later **Superseded by
 | [0063](0063-audit-follow-ups.md) | The audit's remaining observations: image size, bounded memory, discovery failures | Accepted |
 | [0064](0064-common-paper-sizes-and-skipped-print-systems.md) | Common paper sizes, and the print systems a listing skipped | Accepted |
 | [0065](0065-tracing-and-metrics.md) | Tracing and metrics | Accepted |
+| [0066](0066-supplies-and-alerts.md) | Supplies and alerts | Accepted |
 
 ## Template
 

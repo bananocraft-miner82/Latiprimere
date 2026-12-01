@@ -16,6 +16,7 @@
 		<value>Usage:
   Latiprimere.Cli list
   Latiprimere.Cli caps &lt;printer-id&gt;
+  Latiprimere.Cli status &lt;printer-id&gt;
   Latiprimere.Cli print-capabilities &lt;printer-id&gt; [--ticket FILE | --default-ticket]
   Latiprimere.Cli print &lt;printer-id&gt; &lt;file&gt; [--raw] [--copies N] [--duplex one|long|short] [--landscape] [--cancel]
                  [--output FILE] [--stats] [--paper NAME] [--color color|mono] [--tray ID] [--option KEY=VALUE]...
@@ -149,6 +150,32 @@ fingerprints, checked against each printer's own web page, in LATIPRIMERE_IPP_FI
 	</data>
 	<data name="VendorSeveralValues" xml:space="preserve">
 		<value> (several, separated by commas)</value>
+	</data>
+	<data name="MissingStatusArguments" xml:space="preserve">
+		<value>status needs a printer ID.</value>
+	</data>
+	<data name="StatusState" xml:space="preserve">
+		<value>State:</value>
+	</data>
+	<data name="StatusMessage" xml:space="preserve">
+		<value>Message:</value>
+	</data>
+	<data name="StatusReasons" xml:space="preserve">
+		<value>Reasons:</value>
+	</data>
+	<data name="StatusAcceptingJobs" xml:space="preserve">
+		<value>Takes jobs:</value>
+	</data>
+	<data name="StatusSupplies" xml:space="preserve">
+		<value>Supplies:</value>
+	</data>
+	<data name="SupplyLine" xml:space="preserve">
+		<value>    {0}: {1} ({2}){3}</value>
+		<comment>{0} is the supply's name, {1} its level in percent or "(not reported)", {2} its type keyword, {3} the receptacle suffix or empty.</comment>
+	</data>
+	<data name="ReceptacleSuffix" xml:space="preserve">
+		<value>, fills as it prints</value>
+		<comment>After a supply that fills as the printer works, such as a waste tank.</comment>
 	</data>
 	<data name="MissingCapabilitiesArguments" xml:space="preserve">
 		<value>caps needs a printer ID.</value>

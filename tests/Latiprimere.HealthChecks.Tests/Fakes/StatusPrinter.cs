@@ -29,6 +29,9 @@ internal sealed class StatusPrinter : IPrinter
 	/// <summary>Gets or sets the reasons it gives for its state.</summary>
 	public IReadOnlyList<string> StateReasons { get; set; } = [];
 
+	/// <summary>Gets or sets the supplies it reports.</summary>
+	public IReadOnlyList<PrinterSupply> Supplies { get; set; } = [];
+
 	/// <summary>Gets or sets what reading its status throws, or <see langword="null"/> to report it.</summary>
 	public PrintException? Failure { get; set; }
 
@@ -69,6 +72,7 @@ internal sealed class StatusPrinter : IPrinter
 			StateMessage    = this.StateMessage,
 			StateReasons    = this.StateReasons,
 			IsAcceptingJobs = this.IsAcceptingJobs,
+			Supplies        = this.Supplies,
 			Timestamp       = DateTimeOffset.UnixEpoch
 		};
 

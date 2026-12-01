@@ -64,6 +64,16 @@ Gets why the printer is in its state, as IPP `printer-state-reasons` keywords, s
 
 Reported by printers reached over IPP and by CUPS, in the order they give them, without `none`. For a Windows printer, Latiprimere gives the keywords that match the spooler's status flags, such as `media-empty-error` for "paper out" and `paused` for a paused queue. The keywords are defined by RFC 8011, section 5.4.12, and the PWG; printers may add their own, and add `-error`, `-warning` or `-report` to say how serious each is.
 
+### Supplies
+
+```csharp
+public IReadOnlyList<PrinterSupply> Supplies { get; init; }
+```
+
+Gets the printer's supplies, such as its toner, ink and waste tanks, and how full each is; or none, when the printer reports none or the print system can't read them.
+
+Printers reached over IPP give them from `printer-supply`, or CUPS's `marker-*` attributes when they give no `printer-supply`. A CUPS queue knows them only once its backend has reported them, while printing a job, so they may be as old as the last job. A Windows queue gives them through its IPP route, when `WindowsOptions.PrintPdfOverIpp` is on and the queue's printer is found, or from a driver that reports them; both are read at most once a minute. A supply that is low or empty is also given as a reason in [PrinterStatus.StateReasons](/docs/reference/latiprimere-abstractions/printerstatus/#statereasons), such as `toner-low-warning` or `marker-supply-empty-error`.
+
 ### Timestamp
 
 ```csharp

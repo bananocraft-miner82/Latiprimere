@@ -139,6 +139,35 @@ internal static class PrintOptionsAndJobs
 	}
 
 	/// <summary>
+	/// Reports a printer's supplies and how full each is, and the alerts among its reasons.
+	/// </summary>
+	/// <param name="printer">The printer.</param>
+	/// <param name="cancellationToken">A token to cancel the request.</param>
+	/// <returns>A task that completes when the supplies have been reported.</returns>
+	public static async Task ReportSuppliesAsync(IPrinter printer, CancellationToken cancellationToken)
+	{
+		PrinterStatus status = await printer.GetStatusAsync(cancellationToken);
+
+		if (status.Supplies.Count == 0)
+		{
+			Console.WriteLine("The printer reports no supplies.");
+		}
+
+		foreach (PrinterSupply supply in status.Supplies)
+		{
+			string level = supply.Level is int percent ? $"{percent}%" : "level unknown";
+			string fills = supply.IsReceptacle ? ", fills as it prints" : string.Empty;
+
+			Console.WriteLine($"{supply.Name} ({supply.Type}): {level}{fills}");
+		}
+
+		foreach (string reason in status.StateReasons.Where(reason => reason.EndsWith("-warning", StringComparison.Ordinal) || reason.EndsWith("-error", StringComparison.Ordinal)))
+		{
+			Console.WriteLine($"Alert: {reason}");
+		}
+	}
+
+	/// <summary>
 	/// Reports the status of a job submitted before the application restarted, from the IDs it stored then.
 	/// </summary>
 	/// <param name="catalog">The printer catalog.</param>

@@ -288,25 +288,18 @@ internal sealed class IppPrinter : IPrinter
 
 	/// <inheritdoc/>
 	/// <remarks>
-	/// Read with Get-Printer-Attributes. Following the printer with <see cref="IPrinter.WatchStatusAsync"/> polls it:
-	/// CUPS doesn't wait for events when asked for notifications, and the network printers tested offer none
-	/// (ADR 0049).
+	/// Read with Get-Printer-Attributes, with the printer's supplies in the same request (ADR 0066). Following the
+	/// printer with <see cref="IPrinter.WatchStatusAsync"/> polls it: CUPS doesn't wait for events when asked for
+	/// notifications, and the network printers tested offer none (ADR 0049).
 	/// </remarks>
 	public async Task<PrinterStatus> GetStatusAsync(CancellationToken cancellationToken = default)
 	{
-		PrinterDescriptionAttributes attributes = await IppPrinterQueries
-			.GetAttributesAsync(this.context, this.printerUri, IppPrinterStatusMapper.Attributes, cancellationToken)
+		IReadOnlyList<IppAttribute> attributes = await IppPrinterQueries
+			.GetAttributeListAsync(this.context, this.printerUri, IppPrinterStatusMapper.Attributes, cancellationToken)
 			.ConfigureAwait(false)
 			?? throw new PrintException(ExceptionMessages.FormatPrinterNoLongerAvailable(this.printerUri));
 
-		try
-		{
-			return IppPrinterStatusMapper.ToPrinterStatus(attributes, this.Info.Id, this.context.TimeProvider.GetUtcNow());
-		}
-		catch (Exception exception) when (IppResponseErrors.IsUnreadableData(exception))
-		{
-			throw IppResponseErrors.CreateUnreadable(this.printerUri, exception);
-		}
+		return IppPrinterStatusMapper.ToPrinterStatus(attributes, this.Info.Id, this.context.TimeProvider.GetUtcNow());
 	}
 
 	/// <inheritdoc/>

@@ -62,6 +62,34 @@ public sealed class PrinterHealthCheckTests
 	}
 
 	[Fact]
+	public async Task GivenAPrinterWithAnEmptySupplyWhenCheckedThenItIsStillHealthyWithItsSuppliesInTheData()
+	{
+		// Arrange
+		PrinterSupply[] supplies = [new PrinterSupply { Name = "Black Toner", Type = "toner", Level = 0 }];
+		StatusPrinter printer = new StatusPrinter("ipp:dnssd:Office") { StateReasons = ["toner-empty-warning"], Supplies = supplies };
+
+		// Act
+		HealthCheckResult result = await PrinterHealthCheckTests.CheckAsync(printer, "ipp:dnssd:Office");
+
+		// Assert
+		Assert.Equal(HealthStatus.Healthy, result.Status);
+		Assert.Equal(supplies, result.Data[PrinterHealthCheck.SuppliesKey]);
+	}
+
+	[Fact]
+	public async Task GivenAPrinterReportingNoSuppliesWhenCheckedThenTheDataHasNoSupplies()
+	{
+		// Arrange
+		StatusPrinter printer = new StatusPrinter("windows:Office");
+
+		// Act
+		HealthCheckResult result = await PrinterHealthCheckTests.CheckAsync(printer, "windows:Office");
+
+		// Assert
+		Assert.False(result.Data.ContainsKey(PrinterHealthCheck.SuppliesKey));
+	}
+
+	[Fact]
 	public async Task GivenAPrinterThatCantBeReadWhenCheckedThenTheFailureStatusIsReportedWithTheException()
 	{
 		// Arrange

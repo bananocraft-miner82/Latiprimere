@@ -100,7 +100,7 @@ Each check finds the printer through the catalog and reads its status:
 - **Degraded** when it answers but is stopped, refuses jobs, or doesn't say its state, as a Windows queue whose printer is off may not.
 - **Unhealthy**, or the `failureStatus` you give, when it can't be found or read, with the exception.
 
-The printer's state, its message, its reasons and whether it takes jobs are in the result's data. The check is named `latiprimere:` and the printer's ID, unless you give it a name.
+The printer's state, its message, its reasons and whether it takes jobs are in the result's data, and its supplies under `supplies` when it reports any. A low or empty supply doesn't change the result, as a printer low on ink still prints. To mark a printer degraded when its toner runs low, write a check of your own that reads `GetStatusAsync` and looks for `toner-low-warning` among its reasons. The check is named `latiprimere:` and the printer's ID, unless you give it a name.
 
 Each run does what printing would:
 
