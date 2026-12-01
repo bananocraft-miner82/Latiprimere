@@ -134,6 +134,12 @@ Each check prints only when you say so (decision D9: about ten sheets in all). R
   - a photo on 10x15 cm paper, `Borderless` and `Fill`, prints to all four edges;
   - a borderless A4 prints to the edge over IPP, and is refused with `NotSupportedException` through the Windows queue when its driver prints it, as Microsoft's PCL3 class driver offers no borderless printing;
   - the test page's `Margins` line against where its edge lines print.
+- [ ] **The HP's supplies** ([ADR 0066](decisions/0066-supplies-and-alerts.md)), over IPP and through its WSD queue sent over IPP, nothing printed: each cartridge with a level that matches the HP's own panel, and the Windows queue the same. Capture its attributes with the harness's `manual.printer-details`, to see whether it gives `printer-supply`, `marker-*` or both:
+
+  ```bash
+  dotnet run --project samples/Latiprimere.Cli -f net11.0 -- status "<the HP's ID>"
+  ```
+
 - [ ] **A Mac** (P3-8): the manual checks against a CUPS queue and a printer over direct IPP, and the Phase 0 checklists for [Spike 1](manual-tests/spike-1-macos.md) and [Spike 4](manual-tests/spike-4-network.md). Record them in [manual-tests](manual-tests/README.md).
 - [ ] **CI is green** on all three runners, the CUPS integration tests among them.
 

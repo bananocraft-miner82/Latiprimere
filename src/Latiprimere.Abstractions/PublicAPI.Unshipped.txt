@@ -9,6 +9,22 @@ Latiprimere.PrinterListing.Printers.get -> System.Collections.Generic.IReadOnlyL
 Latiprimere.PrinterListing.Printers.init -> void
 Latiprimere.PrinterListing.SkippedPrintSystems.get -> System.Collections.Generic.IReadOnlyList<Latiprimere.SkippedPrintSystem!>!
 Latiprimere.PrinterListing.SkippedPrintSystems.init -> void
+Latiprimere.PrinterStatus.Supplies.get -> System.Collections.Generic.IReadOnlyList<Latiprimere.PrinterSupply!>!
+Latiprimere.PrinterStatus.Supplies.init -> void
+Latiprimere.PrinterSupply
+Latiprimere.PrinterSupply.<Clone>$() -> Latiprimere.PrinterSupply!
+Latiprimere.PrinterSupply.Colors.get -> System.Collections.Generic.IReadOnlyList<string!>!
+Latiprimere.PrinterSupply.Colors.init -> void
+Latiprimere.PrinterSupply.Equals(Latiprimere.PrinterSupply? other) -> bool
+Latiprimere.PrinterSupply.IsReceptacle.get -> bool
+Latiprimere.PrinterSupply.IsReceptacle.init -> void
+Latiprimere.PrinterSupply.Level.get -> int?
+Latiprimere.PrinterSupply.Level.init -> void
+Latiprimere.PrinterSupply.Name.get -> string!
+Latiprimere.PrinterSupply.Name.init -> void
+Latiprimere.PrinterSupply.PrinterSupply() -> void
+Latiprimere.PrinterSupply.Type.get -> string!
+Latiprimere.PrinterSupply.Type.init -> void
 Latiprimere.SkippedPrintSystem
 Latiprimere.SkippedPrintSystem.<Clone>$() -> Latiprimere.SkippedPrintSystem!
 Latiprimere.SkippedPrintSystem.Equals(Latiprimere.SkippedPrintSystem? other) -> bool
@@ -20,6 +36,9 @@ Latiprimere.SkippedPrintSystem.SkippedPrintSystem() -> void
 override Latiprimere.PrinterListing.Equals(object? obj) -> bool
 override Latiprimere.PrinterListing.GetHashCode() -> int
 override Latiprimere.PrinterListing.ToString() -> string!
+override Latiprimere.PrinterSupply.Equals(object? obj) -> bool
+override Latiprimere.PrinterSupply.GetHashCode() -> int
+override Latiprimere.PrinterSupply.ToString() -> string!
 override Latiprimere.SkippedPrintSystem.Equals(object? obj) -> bool
 override Latiprimere.SkippedPrintSystem.GetHashCode() -> int
 override Latiprimere.SkippedPrintSystem.ToString() -> string!
@@ -39,6 +58,8 @@ static Latiprimere.MediaSize.Photo5x7.get -> Latiprimere.MediaSize!
 static Latiprimere.MediaSize.Tabloid.get -> Latiprimere.MediaSize!
 static Latiprimere.PrinterListing.operator !=(Latiprimere.PrinterListing? left, Latiprimere.PrinterListing? right) -> bool
 static Latiprimere.PrinterListing.operator ==(Latiprimere.PrinterListing? left, Latiprimere.PrinterListing? right) -> bool
+static Latiprimere.PrinterSupply.operator !=(Latiprimere.PrinterSupply? left, Latiprimere.PrinterSupply? right) -> bool
+static Latiprimere.PrinterSupply.operator ==(Latiprimere.PrinterSupply? left, Latiprimere.PrinterSupply? right) -> bool
 static Latiprimere.SkippedPrintSystem.operator !=(Latiprimere.SkippedPrintSystem? left, Latiprimere.SkippedPrintSystem? right) -> bool
 static Latiprimere.SkippedPrintSystem.operator ==(Latiprimere.SkippedPrintSystem? left, Latiprimere.SkippedPrintSystem? right) -> bool
 static readonly Latiprimere.LatiprimereTelemetry.Name -> string!

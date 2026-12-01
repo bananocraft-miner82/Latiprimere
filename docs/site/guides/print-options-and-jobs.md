@@ -212,6 +212,72 @@ static async Task FollowPrinterAsync(IPrinter printer, CancellationToken cancell
 
 Each `PrinterStatus` has the `State` (`Idle`, `Processing`, `Stopped` or `Unknown`), the print system's `StateMessage`, `StateReasons` as IPP `printer-state-reasons` keywords such as `media-empty-error`, and `IsAcceptingJobs`. A printer doesn't finish, so the token is the only way to stop: it's required here, where following a job can do without one. For a single check, call `printer.GetStatusAsync()`.
 
+## Supplies and alerts
+
+A printer's status also lists its supplies, such as toner, ink cartridges and waste tanks, with how full each is. This reports them, and the alerts among the printer's reasons:
+
+```csharp
+static async Task ReportSuppliesAsync(IPrinter printer, CancellationToken cancellationToken)
+{
+	PrinterStatus status = await printer.GetStatusAsync(cancellationToken);
+
+	if (status.Supplies.Count == 0)
+	{
+		Console.WriteLine("The printer reports no supplies.");
+	}
+
+	foreach (PrinterSupply supply in status.Supplies)
+	{
+		string level = supply.Level is int percent ? $"{percent}%" : "level unknown";
+		string fills = supply.IsReceptacle ? ", fills as it prints" : string.Empty;
+
+		Console.WriteLine($"{supply.Name} ({supply.Type}): {level}{fills}");
+	}
+
+	foreach (string reason in status.StateReasons.Where(reason => reason.EndsWith("-warning", StringComparison.Ordinal) || reason.EndsWith("-error", StringComparison.Ordinal)))
+	{
+		Console.WriteLine($"Alert: {reason}");
+	}
+}
+```
+
+Each `PrinterSupply` has:
+
+- **`Name`:** the printer's name for it, such as "Black Cartridge".
+- **`Type`:** what it is, as an IPP keyword: `toner`, `ink`, `ink-cartridge`, `toner-cartridge`, `waste-toner`, `waste-ink`, `opc`, `fuser`, `staples` and others. Printers may give their own, so treat ones you don't know as `other`.
+- **`Level`:** how full it is, from 0 to 100 percent, or `null` when the printer doesn't know.
+- **`IsReceptacle`:** `true` for a supply that fills as the printer works, such as a waste tank. For these, a high level means it needs emptying.
+- **`Colors`:** its colours as `#RRGGBB`, several for a tri-colour cartridge, for drawing a level in its colour.
+
+Where they come from:
+
+| Print system | Supplies |
+|---|---|
+| Network printers (IPP) | The printer's `printer-supply` attribute, or CUPS's `marker-*` attributes when it gives no `printer-supply`. Read with the status, in the same request |
+| CUPS | The queue's `marker-*` attributes. CUPS learns them from the printer only while printing a job, so they may be as old as the last job |
+| Windows | The queue's printer over IPP, with `WindowsOptions.PrintPdfOverIpp` on, or else the driver, through bidirectional communication, which WSD queues and some vendors' drivers answer. Read at most once a minute, and a status waits for them at most five seconds, as both may ask the printer over the network |
+
+A printer that reports none gives an empty list, as do Windows drivers that don't support bidirectional communication, such as Microsoft's class drivers.
+
+Following a printer with `WatchStatusAsync` reports a new status when a supply's level changes, as well as when its state does.
+
+### Alerts
+
+A printer's alerts are its `StateReasons`. Each keyword ends with how serious it is: `-error` stops printing, `-warning` needs attention soon, and `-report` is for information. The common ones:
+
+| Reason | Meaning |
+|---|---|
+| `media-empty-error`, `media-needed-error` | Out of paper, or the paper the job needs isn't loaded |
+| `media-jam-error` | A paper jam |
+| `toner-low-warning`, `toner-empty-error` | Toner is low, or has run out |
+| `marker-supply-low-warning`, `marker-supply-empty-error` | Ink or another supply is low, or has run out |
+| `marker-waste-almost-full-warning`, `marker-waste-full-error` | The waste tank needs emptying |
+| `door-open-error`, `cover-open-error` | A door or cover is open |
+| `offline-report` | The printer isn't reachable, as a Windows queue whose printer is off reports |
+| `paused` | The queue has been paused |
+
+Windows gives the reasons that match the spooler's status flags, such as `toner-low-warning` and `media-empty-error`, but no `-report` reasons beyond `offline-report`.
+
 ## Cancel a job
 
 `CancelAsync` asks the print system to cancel the job. It returns `true` if the cancellation was accepted, after which the job reports `Canceled`, and `false` if the job had already finished. This cancels a job that hasn't finished within a minute:

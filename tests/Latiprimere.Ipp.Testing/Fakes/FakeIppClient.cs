@@ -1,6 +1,8 @@
 using SharpIpp.Models.Requests;
 using SharpIpp.Models.Responses;
+using Latiprimere.Ipp.Mapping;
 using SharpIpp.Protocol.Models;
+using IppPrinterState = SharpIpp.Protocol.Models.PrinterState;
 
 namespace Latiprimere.Ipp.Testing.Fakes;
 
@@ -275,6 +277,9 @@ internal sealed class FakeIppClient : IIppClient, IDisposable
 	/// that refuses the job-template group.</summary>
 	public PrintException? AttributeListFailureToThrow { get; set; }
 
+	/// <summary>Gets the raw Get-Printer-Attributes requests made, in order.</summary>
+	public List<GetPrinterAttributesRequest> AttributeListRequests { get; } = [];
+
 	/// <summary>Gets how many raw Get-Printer-Attributes requests were made.</summary>
 	public int AttributeListRequestCount
 	{
@@ -296,7 +301,9 @@ internal sealed class FakeIppClient : IIppClient, IDisposable
 
 	/// <summary>
 	/// Returns the raw attributes set for the printer, or none, failing as <see cref="GetPrinterAttributesAsync"/>
-	/// does.
+	/// does. When the attributes set don't include <c>printer-state</c>, the printer's state, message, reasons and
+	/// whether it accepts jobs come first, from the attributes given to <see cref="AddPrinter"/>, as a status read
+	/// asks for them in this form (ADR 0066).
 	/// </summary>
 	/// <param name="request">The request, which is recorded.</param>
 	/// <param name="cancellationToken">Ends the wait for an unresponsive URI.</param>
@@ -310,6 +317,7 @@ internal sealed class FakeIppClient : IIppClient, IDisposable
 		// Fails as the typed call does, but is recorded apart, so tests counting typed requests are unaffected
 		this.ThrowIfFailing();
 		this.attributeListRequestCount++;
+		this.AttributeListRequests.Add(request);
 
 		if (this.AttributeListFailureToThrow is not null)
 		{
@@ -333,7 +341,49 @@ internal sealed class FakeIppClient : IIppClient, IDisposable
 			throw new PrintException("Not found.") { NativeErrorCode = (int)IppStatusCode.ClientErrorNotFound };
 		}
 
-		return this.attributeListsByUri.GetValueOrDefault(printerUri) ?? Array.Empty<IppAttribute>();
+		IReadOnlyList<IppAttribute> set = this.attributeListsByUri.GetValueOrDefault(printerUri) ?? Array.Empty<IppAttribute>();
+
+		return set.Any(attribute => attribute.Name == IppRequestedAttributes.PrinterState)
+			? set
+			: [.. FakeIppClient.ToStatusAttributes(this.printersByUri[printerUri]), .. set];
+	}
+
+	/// <summary>
+	/// Gives a printer's state attributes in their raw form.
+	/// </summary>
+	/// <param name="printer">The printer's attributes.</param>
+	/// <returns>Its state, message, reasons and whether it accepts jobs, those it has.</returns>
+	private static List<IppAttribute> ToStatusAttributes(PrinterDescriptionAttributes printer)
+	{
+		List<IppAttribute> attributes = [];
+		IppPrinterState? state = IppValueReader.ReadValue(printer.PrinterState);
+		string? message = IppValueReader.ReadString(printer.PrinterStateMessage);
+		bool? isAcceptingJobs = IppValueReader.ReadValue(printer.PrinterIsAcceptingJobs);
+
+		if (state is not null)
+		{
+			attributes.Add(new IppAttribute(Tag.Enum, IppRequestedAttributes.PrinterState, (int)state.Value));
+		}
+
+		if (message is not null)
+		{
+			attributes.Add(new IppAttribute(Tag.TextWithoutLanguage, IppRequestedAttributes.PrinterStateMessage, message));
+		}
+
+		foreach (PrinterStateReason reason in IppValueReader.ReadReference(printer.PrinterStateReasons) ?? [])
+		{
+			if (reason.Value is not null)
+			{
+				attributes.Add(new IppAttribute(Tag.Keyword, IppPrinterStatusMapper.PrinterStateReasons, reason.Value));
+			}
+		}
+
+		if (isAcceptingJobs is not null)
+		{
+			attributes.Add(new IppAttribute(Tag.Boolean, IppPrinterStatusMapper.PrinterIsAcceptingJobs, isAcceptingJobs.Value));
+		}
+
+		return attributes;
 	}
 
 	/// <summary>Gets the Validate-Job requests received, in order.</summary>

@@ -8,9 +8,40 @@ Newest entries first. Each entry records what was done, what was learned, and wh
 |---|---|
 | Phase | 4: PCLm, images and text, and events, before 1.0 ([phase-4-plan.md](phase-4-plan.md), accepted 2026-11-20). P4-1 to P4-6 and P4-8 to P4-10 done ([ADR 0045](decisions/0045-pdf-writer.md) to [ADR 0049](decisions/0049-following-printers-and-jobs.md), [ADR 0054](decisions/0054-rasteriser-options.md) to [ADR 0057](decisions/0057-api-review-phase-4.md)), with printable area and borderless printing brought into 1.0 ([ADR 0061](decisions/0061-printable-area-and-borderless-printing.md), [ADR 0062](decisions/0062-api-review-printable-area.md)). P4-7, the sign-off's additions, to come. Phase 3 ([phase-3-plan.md](phase-3-plan.md)) is done but for its checks on the HP, the Mac (P3-8) and the stable switch, which wait for the sign-off |
 | Released | `11.0.13-preview`, tagged 2026-11-30, with printable area and borderless printing and the fixes from the audit of 30 November. The next release is a preview, or the first stable one, 1.0, after the sign-off ([releasing.md](releasing.md#the-first-stable-release-10)) |
-| State | Common paper sizes and skipped print systems ([ADR 0064](decisions/0064-common-paper-sizes-and-skipped-print-systems.md)) are committed on `feature/common-paper-sizes`. Tracing, metrics and health checks ([ADR 0065](decisions/0065-tracing-and-metrics.md)) are built on `feature/tracing-and-metrics`, uncommitted. Neither yet through CI. |
-| Next step | Owner: commit. Then the sign-off, as [releasing.md](releasing.md#1-the-sign-off) lists it, extended by P4-7: the HP over IPP, IPPS and its Windows queue (each sheet only when you say), and the Mac. Then the stable switch, once the licence is complete. Meanwhile, the next item from plan.md's list of later work. |
+| State | Common paper sizes and skipped print systems ([ADR 0064](decisions/0064-common-paper-sizes-and-skipped-print-systems.md)) and tracing, metrics and health checks ([ADR 0065](decisions/0065-tracing-and-metrics.md)) are merged into `main`. Supplies and alerts ([ADR 0066](decisions/0066-supplies-and-alerts.md)) built on `feature/supplies-and-alerts`, uncommitted. |
+| Next step | Owner: commit ADR 0066's work, and decide ADR 0067. Then the next item from plan.md's later work, none of which now waits for 1.0. The sign-off, as [releasing.md](releasing.md#1-the-sign-off) lists it, extended by P4-7: the HP over IPP, IPPS and its Windows queue (each sheet only when you say), and the Mac. Then the stable switch, once the licence is complete. |
 | Blockers | The sign-off waits on the HP being on and on time at a Mac; 1.0 also waits on the completed licence. Owner: delete the leftover branches `post-release/v11.0.4-preview` and `post-release/v11.0.6-preview`, and reserve the `Latiprimere.` ID prefix on nuget.org ([releasing.md](releasing.md#one-time-setup-owner)). |
+---
+
+## 2026-12-01: Reverse orientations and more colour modes planned
+
+**Planned** (owner: "Yes, draft it"): plan.md's tier 3, item 13, but for IPP notifications. Recorded in [ADR 0067](decisions/0067-reverse-orientations-and-more-colour-modes.md), proposed, with five decisions for the owner: `PageOrientation.ReverseLandscape` and `ReversePortrait`, sent over IPP and turned by Latiprimere itself where it lays pages out, Windows included; `ColorMode.Auto`, sent over IPP, and on Windows each page printed in colour or monochrome by its content; `ColorMode.BiLevel`, thresholded black and white for labels and barcodes; no other IPP modes yet; and the values numbered after the old ones, now.
+
+**Learned:** the HP's default colour mode is `auto`, which Latiprimere reads as no default today, and it lists only portrait. The CUPS queues and `ippeveprinter` list all four orientations.
+
+**Next:** the owner's decisions on ADR 0067.
+
+---
+
+## 2026-12-01: Supplies and alerts
+
+**Planned** (owner: "Yes, draft it"): plan.md's tier 1, item 4, the last of tier 1. Recorded in [ADR 0066](decisions/0066-supplies-and-alerts.md), proposed, with seven decisions for the owner: supplies on `PrinterStatus` as `PrinterSupply` records (name, type keyword, level in percent, receptacle or not, colours); `printer-supply` read first and `marker-*` when a printer gives none, a malformed entry left out rather than failing the status; alerts left as `StateReasons`, with a guide, and `printer-alert` for later; Windows queues with an IPP route asking the network printer, kept a minute, and bidi (`\Printer.Consumables`) examined with tools/windows-queue-report before it is decided; a change in supplies counting as a change for the watches; and the health check giving supplies in its data without changing its status.
+
+**Learned:** `ippeveprinter` reports `printer-supply` and `printer-supply-description` (a waste toner tank and black toner) but no `marker-*`. No capture from the HP includes either, so which it gives is for the sign-off. CUPS queues report `marker-*` only once a backend has, while printing a job, so their levels can be old.
+
+**Decided** (owner: "I'd like everything to proceed without waiting for 1.0. I don't know how long it'll take to get the split license sorted and would like to have a fairly comprehensive product when the licence becomes available for commercial adoption"): ADR 0066 accepted, with D5 changed so Windows bidi is examined and built now. And for the plan: nothing waits for 1.0 any more. The later items and the documents companion are built now, each with its own ADR first, and released in previews; 1.0 waits only for the sign-off and the licence.
+
+**Built** (uncommitted, on `feature/supplies-and-alerts`):
+- **Abstractions:** `PrinterSupply`, compared by value with its colours in order, and `PrinterStatus.Supplies`. Watches report a change in supplies.
+- **IPP and CUPS:** the status read asks for `printer-supply`, its descriptions and four `marker-*` attributes in the same request, as raw attributes; `IppPrinterSupplyMapper` reads `printer-supply` first, then `marker-*`, levels as percent, a malformed entry left out.
+- **Windows:** `WindowsSupplyReader` asks the queue's IPP printer, then its driver through `IBidiSpl` (`BidiConsumables`, `BidiNative`), keeps the answer a minute, runs one read at a time and waits at most five seconds. `IWinSpool.GetConsumables`.
+- **Health check:** supplies in the data, under `supplies`; the result unchanged.
+- **Samples:** the CLI's `status` command; the Examples sample's `supplies`, which is the guide's example.
+- **Tests:** 7 for reading supplies over IPP (21 cases), and 1 more for the IPP status read; 8 for Windows, one that an unexpected failure fails one status and isn't kept; 6 for `PrinterSupply` and the watch's comparison; 2 for the health check. 4,392 tests on .NET 10 and 11 on Windows, none failing, 296 skipped. The scripted printer reports supplies set by a scenario, and `ipp.printer-status.supplies` reads them and follows a level as it falls. It passes.
+- **Docs:** "Supplies and alerts" in the guide "Print options and jobs", with the common alerts; the health check's data in its guide; the changelog; the API reference.
+
+**Learned:** a Canon's WSD queue answers bidi's `\Printer.Consumables` with each cartridge's level, type, colour, model and whether it is installed; the HP's queue on Microsoft's class driver and Microsoft Print to PDF give none. SharpIppNext reads octet strings as its own `OctetString`, which only the scenario against the scripted printer caught. Recorded in ADR 0066, "What building found".
+
 ---
 
 ## 2026-12-01: Tracing, metrics and health checks

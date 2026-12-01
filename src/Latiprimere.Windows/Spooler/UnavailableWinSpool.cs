@@ -91,6 +91,13 @@ internal sealed class UnavailableWinSpool : IWinSpool
 	}
 
 	/// <inheritdoc/>
+	/// <remarks>Always none: there is no spooler to ask.</remarks>
+	public IReadOnlyList<WindowsConsumableRecord> GetConsumables(string printerName)
+	{
+		return [];
+	}
+
+	/// <inheritdoc/>
 	/// <remarks>Always <see langword="null"/>: there is no spooler to signal changes.</remarks>
 	public IWindowsChangeNotification? OpenChangeNotification(string printerName, WindowsChanges changes)
 	{
@@ -98,7 +105,8 @@ internal sealed class UnavailableWinSpool : IWinSpool
 	}
 
 	/// <summary>
-	/// Creates the exception thrown by every member but this and <see cref="GetWsdPrinterUuid"/>.
+	/// Creates the exception thrown by every member but this, <see cref="GetWsdPrinterUuid"/> and
+	/// <see cref="GetConsumables"/>.
 	/// </summary>
 	/// <returns>The exception.</returns>
 	private static PlatformNotSupportedException CreateException()

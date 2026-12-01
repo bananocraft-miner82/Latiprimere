@@ -12,6 +12,8 @@ internal sealed partial class IppResponder
 	/// <summary>
 	/// The printer attributes that depend on how the printer runs, which replace the profile's.
 	/// </summary>
+	private static readonly HashSet<string> SupplyAttributeNames = ["printer-supply", "printer-supply-description"]; // Set by the behaviour, or the profile's
+
 	private static readonly HashSet<string> RunningAttributeNames =
 	[
 		"printer-uri-supported",
@@ -23,7 +25,9 @@ internal sealed partial class IppResponder
 		"printer-is-accepting-jobs",
 		"queued-job-count",
 		"printer-up-time",
-		"operations-supported"
+		"operations-supported",
+		"printer-supply",
+		"printer-supply-description"
 	];
 
 	/// <summary>
@@ -163,10 +167,38 @@ internal sealed partial class IppResponder
 			attributes.Add(new IppAttribute(Tag.TextWithoutLanguage, "printer-state-message", this.behaviour.StateMessage));
 		}
 
+		IppResponder.AddSupplies(attributes, this.behaviour.Supplies, this.profile);
+
 		IReadOnlyList<string>? requested = IppResponder.GetRequestedAttributes(request);
 		response.PrinterAttributes.Add(IppAttributeLists.ForWriting(IppResponder.Select(attributes, requested, "printer-description")));
 
 		return IppStatusCode.SuccessfulOk;
+	}
+
+	/// <summary>
+	/// Adds the supplies the behaviour sets, or else the profile's own.
+	/// </summary>
+	/// <param name="attributes">The printer's attributes, being answered.</param>
+	/// <param name="supplies">The supplies set.</param>
+	/// <param name="profile">The profile, whose supplies are used when none are set.</param>
+	private static void AddSupplies(List<IppAttribute> attributes, IReadOnlyList<FakePrinterSupply> supplies, FakePrinterProfile profile)
+	{
+		if (supplies.Count == 0)
+		{
+			attributes.AddRange(profile.CopyNamedAttributes(IppResponder.SupplyAttributeNames));
+
+			return;
+		}
+
+		for (int index = 0; index < supplies.Count; index++)
+		{
+			attributes.Add(new IppAttribute(Tag.OctetStringWithAnUnspecifiedFormat, "printer-supply", supplies[index].ToAttributeValue(index + 1)));
+		}
+
+		for (int index = 0; index < supplies.Count; index++)
+		{
+			attributes.Add(new IppAttribute(Tag.TextWithoutLanguage, "printer-supply-description", supplies[index].Description));
+		}
 	}
 
 	/// <summary>

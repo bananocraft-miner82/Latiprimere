@@ -43,6 +43,28 @@ internal sealed class FakeWinSpool : IWinSpool
 	/// <summary>Gets the WSD ports whose UUID was read, in order.</summary>
 	public List<string> WsdPortsRead { get; } = new List<string>();
 
+	/// <summary>Gets the consumables each driver reports, by printer name; others report none.</summary>
+	public Dictionary<string, IReadOnlyList<WindowsConsumableRecord>> Consumables { get; } = new Dictionary<string, IReadOnlyList<WindowsConsumableRecord>>(StringComparer.OrdinalIgnoreCase);
+
+	/// <summary>Gets or sets what asking for consumables throws, or <see langword="null"/>.</summary>
+	public Exception? ConsumablesFailure { get; set; }
+
+	/// <summary>Gets how many times consumables were asked for.</summary>
+	public int ConsumablesReadCount { get; private set; }
+
+	/// <inheritdoc/>
+	public IReadOnlyList<WindowsConsumableRecord> GetConsumables(string printerName)
+	{
+		this.ConsumablesReadCount++;
+
+		if (this.ConsumablesFailure is not null)
+		{
+			throw this.ConsumablesFailure;
+		}
+
+		return this.Consumables.GetValueOrDefault(printerName) ?? [];
+	}
+
 	/// <inheritdoc/>
 	public string? GetWsdPrinterUuid(string portName)
 	{

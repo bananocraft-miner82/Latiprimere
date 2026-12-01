@@ -48,6 +48,12 @@ public sealed class FakePrinterBehaviour
 	public string? StateMessage { get; set; }
 
 	/// <summary>
+	/// Gets or sets the supplies reported in <c>printer-supply</c>, in place of any the profile has; none to report
+	/// the profile's (ADR 0066). Replace the list to change a level.
+	/// </summary>
+	public IReadOnlyList<FakePrinterSupply> Supplies { get; set; } = [];
+
+	/// <summary>
 	/// Gets or sets how long each job stays processing before it ends.
 	/// </summary>
 	public TimeSpan ProcessingTime { get; set; }

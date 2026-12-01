@@ -341,6 +341,12 @@ internal sealed unsafe class WinSpoolApi : IWinSpool
 	}
 
 	/// <inheritdoc/>
+	public IReadOnlyList<WindowsConsumableRecord> GetConsumables(string printerName)
+	{
+		return BidiConsumables.Read(printerName);
+	}
+
+	/// <inheritdoc/>
 	/// <remarks>
 	/// The WSD Port Monitor keeps each port under <c>HKLM\SYSTEM\CurrentControlSet\Control\Print\Monitors\WSD
 	/// Port\Ports\&lt;port&gt;</c>, with the printer's UUID as the string value <c>Printer UUID</c>. Reading it needs

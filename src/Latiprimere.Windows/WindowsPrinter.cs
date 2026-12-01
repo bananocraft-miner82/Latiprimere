@@ -50,6 +50,7 @@ internal sealed class WindowsPrinter : IWindowsPrinter
 	private volatile bool ippPrinterRefusesPdf;   // Whether the queue's IPP printer said it takes neither
 	private volatile bool ippPrinterNeedsAuthentication; // Whether it asks for authentication it won't be given
 	private volatile bool lacksPrintTickets;      // Whether the driver turned out to have no Print Ticket support
+	private readonly WindowsSupplyReader supplies; // The queue's supplies, kept for a minute (ADR 0066)
 
 	private static readonly TimeSpan MarginsLifetime = TimeSpan.FromMinutes(5); // How long a paper's margins are kept
 	private readonly Lock marginsLock = new Lock();                             // Guards the dictionary below
@@ -70,6 +71,7 @@ internal sealed class WindowsPrinter : IWindowsPrinter
 		this.driverName = driverName;
 		this.portName = portName;
 		this.Info = info;
+		this.supplies = new WindowsSupplyReader(context, printerName, this.FindIppPrinterToAskAsync);
 	}
 
 	/// <inheritdoc/>
@@ -236,7 +238,10 @@ internal sealed class WindowsPrinter : IWindowsPrinter
 	/// <inheritdoc/>
 	/// <remarks>
 	/// The spooler gives no message, so <see cref="PrinterStatus.StateMessage"/> is <see langword="null"/>; its
-	/// status flags are given as IPP reasons, such as <c>paused</c> or <c>media-empty-error</c> (ADR 0049).
+	/// status flags are given as IPP reasons, such as <c>paused</c> or <c>media-empty-error</c> (ADR 0049). The
+	/// supplies come from the queue's IPP printer, with <see cref="WindowsOptions.PrintPdfOverIpp"/> on, or from its
+	/// driver through bidirectional communication, which WSD queues answer; read at most once a minute, and waited for
+	/// at most a few seconds, as both may ask the printer (ADR 0066).
 	/// </remarks>
 	public async Task<PrinterStatus> GetStatusAsync(CancellationToken cancellationToken = default)
 	{
@@ -244,7 +249,9 @@ internal sealed class WindowsPrinter : IWindowsPrinter
 		WindowsPrinterRecord printer = await Task.Run(() => this.context.Spool.GetPrinter(this.printerName), cancellationToken).ConfigureAwait(false)
 			?? throw new PrintException(ExceptionMessages.FormatPrinterNoLongerAvailable(this.printerName));
 
-		return WindowsPrinterStatusMapper.ToPrinterStatus(printer, this.Info.Id, this.context.TimeProvider.GetUtcNow());
+		PrinterStatus status = WindowsPrinterStatusMapper.ToPrinterStatus(printer, this.Info.Id, this.context.TimeProvider.GetUtcNow());
+
+		return status with { Supplies = await this.supplies.ReadAsync(cancellationToken).ConfigureAwait(false) };
 	}
 
 	/// <inheritdoc/>

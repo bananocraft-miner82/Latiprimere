@@ -156,6 +156,10 @@
 		<value>The printer '{0}' refused the vendor option windows:print-ticket: {1}</value>
 		<comment>{0} is the printer name, {1} the reason the Print Ticket API gave.</comment>
 	</data>
+	<data name="BidiCallFailed" xml:space="preserve">
+		<value>The driver of '{0}' couldn't be asked for its consumables: {1} failed with 0x{2}. {3}</value>
+		<comment>{0} is the printer name, {1} the bidirectional communication method, {2} its HRESULT in hexadecimal, {3} Windows's description of it.</comment>
+	</data>
 	<data name="PrintTicketCallFailed" xml:space="preserve">
 		<value>The printer '{0}' couldn't apply the vendor option windows:print-ticket: {1} failed with 0x{2}. {3}</value>
 		<comment>{0} is the printer name, {1} the Print Ticket API function, {2} its HRESULT in hexadecimal, {3} Windows's description of it.</comment>

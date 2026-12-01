@@ -193,9 +193,9 @@ Three of the later items come forward, so 1.0 starts with them (owner, 2026-11-2
 - [x] Docs, samples and an API review of the additions (P4-6, [ADR 0057](decisions/0057-api-review-phase-4.md))
 - [ ] The sign-off extended to them (P4-7)
 
-### Later (unscheduled)
+### Later: now, not held for 1.0
 
-Each can be added after 1.0 without breaking the API; [ADR 0044](decisions/0044-room-to-grow-after-1-0.md) sets out how.
+Owner, 2026-12-01: "I'd like everything to proceed without waiting for 1.0". The licence's timing is unknown, so the items below are built now, each with its own ADR first, and released in previews; 1.0 waits only for the sign-off and the completed licence. Each is additive, so it could equally come after 1.0 without breaking the API; [ADR 0044](decisions/0044-room-to-grow-after-1-0.md) sets out how.
 
 - UI add-ons: print dialogs and preview for Avalonia, MAUI, WPF/WinForms (new packages, over the public API)
 - Image and plain-text content helpers: proposed for Phase 4. Beyond it: text in any script, which needs an embedded font
@@ -217,7 +217,7 @@ More gaps in the core, found by a second review the same day (owner: "Add all, t
 1. **Page ranges:** moved to Phase 4 as P4-10, with collation (accepted 2026-11-23). `PrintOptions.PageRanges`, to print some pages, not all. Today there's no way: `page-ranges` is refused as a vendor option ([ADR 0032](decisions/0032-vendor-options-in-capabilities.md)), and the Windows PDF path draws every page. IPP and CUPS send `page-ranges`; Windows and the raster path draw only the pages chosen
 2. **Custom and roll paper sizes:** moved to Phase 4 as part of P4-10 (accepted 2026-11-23). The limits a printer reports for them (`custom_min_…`, `roll_max_…` in IPP, left out by [ADR 0011](decisions/0011-capability-model.md)) as a new `PrinterCapabilities` property, and a size within them accepted in `PrintOptions.MediaSize`. Label and receipt printers rely on them
 3. **Printable area and borderless printing:** where on each paper size the printer can print, and whether it can print to the edge. From IPP's `media-*-margin` attributes and `media-col`, and the Windows driver's printable area. Any layout needs it, the Documents companion's included. Planned 2026-11-29 for 1.0 ([ADR 0061](decisions/0061-printable-area-and-borderless-printing.md), accepted; API review in [ADR 0062](decisions/0062-api-review-printable-area.md), accepted): margins and borderless for each paper size in `PrinterCapabilities.PrintableAreas`, and `PrintOptions.Borderless`
-4. **Supplies and alerts:** ink, toner and paper levels, and the printer's alerts, on `PrinterStatus`. From IPP's `marker-*` attributes; what Windows drivers report is to be examined. For back-office and kiosk monitoring
+4. **Supplies and alerts:** ink, toner and paper levels, and the printer's alerts, on `PrinterStatus`. From IPP's `marker-*` attributes; what Windows drivers report is to be examined. For back-office and kiosk monitoring. Built 2026-12-01 ([ADR 0066](decisions/0066-supplies-and-alerts.md), accepted): `PrinterSupply` on `PrinterStatus.Supplies`, from `printer-supply` or `marker-*`; alerts stay as state reasons; Windows through the IPP route and the driver's bidi consumables
 5. **Tracing and metrics:** in P4-9's layer around printers (accepted 2026-11-23). An `ActivitySource` and a `Meter`, through `System.Diagnostics`, so OpenTelemetry sees jobs submitted, failures, durations and retries. Logging is the only telemetry today. A separate package may add an ASP.NET Core health check for "is the printer reachable". Built 2026-12-01, not held for 1.0 ([ADR 0065](decisions/0065-tracing-and-metrics.md), accepted): spans for listing, lookup, capabilities, submission and cancellation; four instruments; under `LatiprimereTelemetry.Name`; and the `Latiprimere.HealthChecks` package
 
 **Tier 2: valuable, more work.**
@@ -232,7 +232,7 @@ More gaps in the core, found by a second review the same day (owner: "Add all, t
 
 11. **Common paper sizes built in,** and a `MediaSize` from a PWG name, so a caller needn't give the dimensions ([ADR 0025](decisions/0025-choose-paper-colour-and-tray.md)). Built 2026-12-01 for 1.0, with item 12 ([ADR 0064](decisions/0064-common-paper-sizes-and-skipped-print-systems.md), accepted): thirteen sizes on `MediaSize`, and `MediaSize.FromPwgName`
 12. **Which print systems the catalog skipped,** in its result, not only in the log ([ADR 0008](decisions/0008-print-system-failure-isolation.md), option c). Built 2026-12-01 for 1.0 ([ADR 0064](decisions/0064-common-paper-sizes-and-skipped-print-systems.md), accepted): `IPrinterCatalog.GetPrinterListingAsync`, with the printers and the print systems skipped
-13. **IPP notifications** for printers that wait on `notify-wait`, behind the existing watch members ([ADR 0049](decisions/0049-following-printers-and-jobs.md)), and reverse orientations and the `auto` colour mode, in the enums that may grow ([ADR 0011](decisions/0011-capability-model.md), [ADR 0044](decisions/0044-room-to-grow-after-1-0.md))
+13. **IPP notifications** for printers that wait on `notify-wait`, behind the existing watch members ([ADR 0049](decisions/0049-following-printers-and-jobs.md)), and reverse orientations and the `auto` colour mode, in the enums that may grow ([ADR 0011](decisions/0011-capability-model.md), [ADR 0044](decisions/0044-room-to-grow-after-1-0.md)). Planned 2026-12-01 ([ADR 0067](decisions/0067-reverse-orientations-and-more-colour-modes.md), proposed): `ReverseLandscape` and `ReversePortrait`, `ColorMode.Auto`, and `ColorMode.BiLevel` too; IPP notifications left to an ADR of their own
 
 More printer functions, found by a review of what printers offer that Latiprimere doesn't (2026-11-25; owner: "Do 1, 2 and 3 now and add the remainder to the plan to do later"):
 
@@ -256,13 +256,13 @@ The rest, each additive by the routes above, and each with its own ADR first. It
 19. **Cloud printing:** a print system for printers reached through a cloud service, such as Microsoft Universal Print, over its Graph API, or IPP's own infrastructure printers (PWG 5100.18), so a service in the cloud prints to an office's printer without a VPN. A new adapter package implementing `IPrintSystem`
 20. **Maintenance commands,** lowest priority: cleaning the heads, a nozzle check, the printer's own self-test page. No print system has a common way: CUPS has commands only for some PPD drivers (`application/vnd.cups-command`), IPP has none, and on Windows each maker has its own. Until one does, they stay with vendor options and the makers' tools
 
-### Companion product: documents (after 1.0)
+### Companion product: documents (now, beside the core)
 
 Making documents stays out of the core packages. A companion product beside them was accepted on 2026-11-23 ([ADR 0053](decisions/0053-document-generation-companion.md)):
 
 - **Print-first, not a general report engine:** labels, receipts, tickets, packing slips and simple invoices, laid out once and rendered to PDF, ZPL or ESC/POS, at the size the printer's capabilities give
 - **Separate packages,** `Latiprimere.Documents.*`, which the core never references, so printing stays free of them
-- **Starts straight after the 1.0 sign-off,** so it doesn't hold 1.0 up
+- **Starts now,** not after the 1.0 sign-off as first planned (owner, 2026-12-01: "I'd like everything to proceed without waiting for 1.0"). Its packages are separate, so it doesn't hold 1.0 up
 
 Stages, each useful alone (sizes rough, from ADR 0053):
 
