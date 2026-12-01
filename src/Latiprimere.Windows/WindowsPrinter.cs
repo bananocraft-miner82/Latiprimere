@@ -169,9 +169,13 @@ internal sealed class WindowsPrinter : IWindowsPrinter
 
 			if (ippJob is not null)
 			{
+				WindowsTelemetry.RecordRoute(WindowsTelemetry.IppRoute);
+
 				return ippJob;
 			}
 		}
+
+		WindowsTelemetry.RecordRoute(WindowsTelemetry.DriverRoute);
 
 		int jobNumber = content.Format switch
 		{
@@ -521,6 +525,7 @@ internal sealed class WindowsPrinter : IWindowsPrinter
 			}
 
 			// Nothing reached the printer, so the spooler can hold the job until it is back without printing it twice
+			WindowsTelemetry.RecordIppFallback(exception);
 			document.Position = documentStart.Value;
 
 			return null;
@@ -531,6 +536,7 @@ internal sealed class WindowsPrinter : IWindowsPrinter
 			// driver may still print it (ADR 0036). Text with a character no layout can show isn't one: the driver
 			// would refuse it too, so that refusal is the caller's (ADR 0048)
 			WindowsLog.RasterNotPossible(this.context.Logger, this.printerName, exception);
+			WindowsTelemetry.RecordIppFallback(exception);
 			document.Position = documentStart.Value;
 
 			return null;

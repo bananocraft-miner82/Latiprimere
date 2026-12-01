@@ -14,6 +14,7 @@ A cross-platform printing library for .NET: find printers, read their capabiliti
 | `Latiprimere.Windows` | Prints through the Windows print spooler |
 | `Latiprimere.Rendering.Pdfium` | Renders PDFs with PDFium, which the Windows spooler needs to print them |
 | `Latiprimere.Ipp` | Prints straight to IPP network printers, found by mDNS or given by URI |
+| `Latiprimere.HealthChecks` | Optional: a health check that a printer is ready, for ASP.NET Core and worker services |
 
 Install `Latiprimere` and the print systems you need:
 

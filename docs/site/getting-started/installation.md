@@ -16,6 +16,7 @@ Latiprimere is split into small packages: one that finds printers, and one for e
 | `Latiprimere.Windows`          | Prints through the Windows print spooler.                                           |
 | `Latiprimere.Rendering.Pdfium` | Lets the Windows spooler print PDFs, and renders PDFs for network printers that can't take them. |
 | `Latiprimere.Ipp`              | Prints straight to network printers, without CUPS or the spooler, on any platform.  |
+| `Latiprimere.HealthChecks`     | Optional: a health check that a printer is ready, for ASP.NET Core and worker services. See [Tracing, metrics and health checks](/docs/guides/tracing-metrics-and-health-checks/#health-checks). |
 
 `Latiprimere.Abstractions`, with the interfaces and types, comes with them. Reference it on its own only from a library that should depend on the interfaces and nothing else.
 

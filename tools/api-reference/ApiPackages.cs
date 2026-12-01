@@ -51,5 +51,11 @@ internal static class ApiPackages
 			Assembly    = typeof(PdfiumRasterizer).Assembly,
 			Description = "Rendering PDFs with PDFium, for Windows drivers and for network printers that can't take PDF."
 		},
+		new ApiPackage
+		{
+			Name        = "Latiprimere.HealthChecks",
+			Assembly    = typeof(Microsoft.Extensions.DependencyInjection.LatiprimereHealthChecksBuilderExtensions).Assembly,
+			Description = "A health check that a printer is ready, for ASP.NET Core and worker services."
+		},
 	];
 }
