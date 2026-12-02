@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+	<resheader name="resmimetype">
+		<value>text/microsoft-resx</value>
+	</resheader>
+	<resheader name="version">
+		<value>2.0</value>
+	</resheader>
+	<resheader name="reader">
+		<value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+	</resheader>
+	<resheader name="writer">
+		<value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+	</resheader>
+	<data name="AppTitle" xml:space="preserve">
+		<value>Latiprimere Demo</value>
+		<comment>The main window's title.</comment>
+	</data>
+	<data name="StatusBar" xml:space="preserve">
+		<value>Latiprimere {0} · {1} ({2}) · {3}</value>
+		<comment>The status bar. {0} is Latiprimere's version, {1} the operating system, {2} its processor architecture, {3} the .NET runtime.</comment>
+	</data>
+	<data name="PrintersPageTitle" xml:space="preserve">
+		<value>Printers</value>
+		<comment>The Printers page's tab.</comment>
+	</data>
+	<data name="PrintersPageDescription" xml:space="preserve">
+		<value>The printers Latiprimere finds, with their details, status and capabilities, and a form to print to them.</value>
+		<comment>What the Printers page will show.</comment>
+	</data>
+	<data name="JobsPageTitle" xml:space="preserve">
+		<value>Jobs</value>
+		<comment>The Jobs page's tab.</comment>
+	</data>
+	<data name="JobsPageDescription" xml:space="preserve">
+		<value>The jobs printed in this session, followed as they print, and any job looked up by its ID.</value>
+		<comment>What the Jobs page will show.</comment>
+	</data>
+	<data name="SettingsPageTitle" xml:space="preserve">
+		<value>Settings</value>
+		<comment>The Settings page's tab.</comment>
+	</data>
+	<data name="SettingsPageDescription" xml:space="preserve">
+		<value>The print systems the demo uses, and their options.</value>
+		<comment>What the Settings page will show.</comment>
+	</data>
+	<data name="DiagnosticsPageTitle" xml:space="preserve">
+		<value>Diagnostics</value>
+		<comment>The Diagnostics page's tab.</comment>
+	</data>
+	<data name="DiagnosticsPageDescription" xml:space="preserve">
+		<value>Latiprimere's logs, traces and metrics, and a health check for each printer.</value>
+		<comment>What the Diagnostics page will show.</comment>
+	</data>
+	<data name="PageNotBuiltYet" xml:space="preserve">
+		<value>This page is still to be built.</value>
+		<comment>Shown on a page that has no content yet.</comment>
+	</data>
+	<data name="SettingsSetAsideNotice" xml:space="preserve">
+		<value>Your settings couldn't be read, so the defaults are in use. The old file was kept as {0}.</value>
+		<comment>A notice when the settings file was unreadable and was renamed. {0} is the renamed file's path.</comment>
+	</data>
+	<data name="SettingsUnreadableNotice" xml:space="preserve">
+		<value>Your settings couldn't be opened, so the defaults are in use until the demo is restarted.</value>
+		<comment>A notice when the settings file couldn't be opened at all, for example because it is locked.</comment>
+	</data>
+	<data name="DismissNotice" xml:space="preserve">
+		<value>Dismiss</value>
+		<comment>The button that closes a notice.</comment>
+	</data>
+	<data name="PrintServicesNotApplied" xml:space="preserve">
+		<value>The print systems haven't been built yet: apply the settings first.</value>
+		<comment>An error when the printer catalog is asked for before the settings were applied.</comment>
+	</data>
+</root>

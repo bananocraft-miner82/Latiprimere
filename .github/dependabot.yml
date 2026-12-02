@@ -17,6 +17,10 @@ updates:
       microsoft-extensions:
         patterns:
           - "Microsoft.Extensions.*"
+      # The demo app's UI framework (ADR 0068): its packages are released together and must match
+      avalonia:
+        patterns:
+          - "Avalonia*"
       test-and-build-tools:
         patterns:
           - "xunit.*"

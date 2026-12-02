@@ -1,0 +1,147 @@
+using Latiprimere.Demo.Hosting;
+using Latiprimere.Demo.Settings;
+using Latiprimere.Demo.Tests.Fakes;
+using Latiprimere.Demo.ViewModels;
+using Xunit;
+
+namespace Latiprimere.Demo.Tests.ViewModels;
+
+public sealed class MainWindowViewModelTests
+{
+	private static readonly AppInfo TestAppInfo = new AppInfo("11.0.13-preview", "Test OS 1.0", "X64", ".NET 10.0.0");
+
+	[Fact]
+	public void GivenAppInfoWhenCreatedThenTheStatusBarGivesItAll()
+	{
+		// Arrange
+		FakeSettingsStore store = new FakeSettingsStore();
+
+		// Act
+		MainWindowViewModel viewModel = MainWindowViewModelTests.Create(store, new FakePrintServices());
+
+		// Assert
+		Assert.Equal("Latiprimere 11.0.13-preview · Test OS 1.0 (X64) · .NET 10.0.0", viewModel.StatusText);
+	}
+
+	[Fact]
+	public void GivenANewWindowWhenCreatedThenNoPageIsOpenYet()
+	{
+		// Arrange
+		FakeSettingsStore store = new FakeSettingsStore();
+
+		// Act
+		MainWindowViewModel viewModel = MainWindowViewModelTests.Create(store, new FakePrintServices());
+
+		// Assert
+		Assert.Null(viewModel.SelectedPage);
+		Assert.All(viewModel.Pages, page => Assert.False(page.IsActive));
+	}
+
+	[Fact]
+	public async Task GivenSavedSettingsWhenInitializedThenAppliesThemAndOpensTheFirstPage()
+	{
+		// Arrange
+		DemoSettings saved = new DemoSettings { PrintSystems = new PrintSystemSettings { UseCups = false } };
+		FakeSettingsStore store = new FakeSettingsStore
+		{
+			LoadResult = new SettingsLoadResult(saved, SettingsLoadOutcome.Loaded),
+		};
+		FakePrintServices printServices = new FakePrintServices();
+		MainWindowViewModel viewModel = MainWindowViewModelTests.Create(store, printServices);
+
+		// Act
+		await viewModel.InitializeCommand.ExecuteAsync(null);
+
+		// Assert
+		Assert.Equal([saved], printServices.Applied);
+		Assert.Same(viewModel.Pages[0], viewModel.SelectedPage);
+		Assert.True(viewModel.Pages[0].IsActive);
+		Assert.Null(viewModel.Notice);
+	}
+
+	[Fact]
+	public async Task GivenSettingsSetAsideWhenInitializedThenSaysWhereTheOldFileIs()
+	{
+		// Arrange
+		FakeSettingsStore store = new FakeSettingsStore
+		{
+			LoadResult = new SettingsLoadResult(new DemoSettings(), SettingsLoadOutcome.SetAside, "/data/settings.json.bad"),
+		};
+		MainWindowViewModel viewModel = MainWindowViewModelTests.Create(store, new FakePrintServices());
+
+		// Act
+		await viewModel.InitializeCommand.ExecuteAsync(null);
+
+		// Assert
+		Assert.NotNull(viewModel.Notice);
+		Assert.Contains("/data/settings.json.bad", viewModel.Notice, StringComparison.Ordinal);
+	}
+
+	[Fact]
+	public async Task GivenUnreadableSettingsWhenInitializedThenShowsANotice()
+	{
+		// Arrange
+		FakeSettingsStore store = new FakeSettingsStore
+		{
+			LoadResult = new SettingsLoadResult(new DemoSettings(), SettingsLoadOutcome.Unreadable),
+		};
+		MainWindowViewModel viewModel = MainWindowViewModelTests.Create(store, new FakePrintServices());
+
+		// Act
+		await viewModel.InitializeCommand.ExecuteAsync(null);
+
+		// Assert
+		Assert.False(string.IsNullOrEmpty(viewModel.Notice));
+	}
+
+	[Fact]
+	public async Task GivenANoticeWhenDismissedThenClearsIt()
+	{
+		// Arrange
+		FakeSettingsStore store = new FakeSettingsStore
+		{
+			LoadResult = new SettingsLoadResult(new DemoSettings(), SettingsLoadOutcome.Unreadable),
+		};
+		MainWindowViewModel viewModel = MainWindowViewModelTests.Create(store, new FakePrintServices());
+
+		await viewModel.InitializeCommand.ExecuteAsync(null);
+
+		// Act
+		viewModel.DismissNoticeCommand.Execute(null);
+
+		// Assert
+		Assert.Null(viewModel.Notice);
+	}
+
+	[Fact]
+	public async Task GivenAnOpenPageWhenAnotherIsSelectedThenClosesTheFirstAndOpensTheOther()
+	{
+		// Arrange
+		MainWindowViewModel viewModel = MainWindowViewModelTests.Create(new FakeSettingsStore(), new FakePrintServices());
+
+		await viewModel.InitializeCommand.ExecuteAsync(null);
+
+		PageViewModel first = viewModel.Pages[0];
+		PageViewModel second = viewModel.Pages[1];
+
+		// Act
+		viewModel.SelectedPage = second;
+
+		// Assert
+		Assert.False(first.IsActive);
+		Assert.True(second.IsActive);
+	}
+
+	private static MainWindowViewModel Create(FakeSettingsStore store, FakePrintServices printServices)
+	{
+		PageViewModel[] pages =
+		[
+			new PrintersPageViewModel(),
+			new JobsPageViewModel(),
+			new SettingsPageViewModel(),
+			new DiagnosticsPageViewModel(),
+		];
+
+		return new MainWindowViewModel(store, printServices, pages, MainWindowViewModelTests.TestAppInfo);
+	}
+}

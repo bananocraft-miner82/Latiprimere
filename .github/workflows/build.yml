@@ -17,6 +17,11 @@ on:
 permissions:
   contents: read
 
+# The demo app's projects already keep Avalonia's build-time telemetry task out of the build
+# (samples/Directory.Build.props, ADR 0068). Opting out here too means a project that forgets to can't send it from CI.
+env:
+  AVALONIA_TELEMETRY_OPTOUT: 1
+
 # A new push to a pull request cancels the build still running for its previous push, whose result no longer
 # matters. Every other run, including pushes to main, release builds and builds started by hand, has a group of its
 # own, so it's never cancelled or held back by another.

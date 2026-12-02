@@ -1,0 +1,103 @@
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using Latiprimere.Demo.Hosting;
+using Latiprimere.Demo.Printing;
+using Latiprimere.Demo.Resources;
+using Latiprimere.Demo.Settings;
+
+namespace Latiprimere.Demo.ViewModels;
+
+/// <summary>
+/// The main window: its pages, a notice when something needs the user's attention, and the status bar.
+/// </summary>
+internal sealed partial class MainWindowViewModel : ObservableObject
+{
+	private readonly ISettingsStore settingsStore; // Reads the saved settings at start-up
+	private readonly IPrintServices printServices; // Latiprimere, built from the settings
+
+	/// <summary>
+	/// Initialises a new instance of the <see cref="MainWindowViewModel"/> class.
+	/// </summary>
+	/// <param name="settingsStore">Reads the saved settings at start-up.</param>
+	/// <param name="printServices">Latiprimere, built from the settings.</param>
+	/// <param name="pages">The pages, in the order of their tabs.</param>
+	/// <param name="appInfo">What the demo is running on.</param>
+	public MainWindowViewModel(
+		ISettingsStore settingsStore,
+		IPrintServices printServices,
+		IEnumerable<PageViewModel> pages,
+		AppInfo appInfo)
+	{
+		ArgumentNullException.ThrowIfNull(settingsStore);
+		ArgumentNullException.ThrowIfNull(printServices);
+		ArgumentNullException.ThrowIfNull(pages);
+		ArgumentNullException.ThrowIfNull(appInfo);
+
+		this.settingsStore = settingsStore;
+		this.printServices = printServices;
+		this.Pages = [.. pages];
+		this.StatusText = DemoStrings.FormatStatusBar(
+			appInfo.LatiprimereVersion,
+			appInfo.OperatingSystem,
+			appInfo.Architecture,
+			appInfo.Runtime);
+	}
+
+	/// <summary>Gets the pages, in the order of their tabs.</summary>
+	public IReadOnlyList<PageViewModel> Pages { get; }
+
+	/// <summary>Gets what the status bar says: Latiprimere's version and what the demo runs on.</summary>
+	public string StatusText { get; }
+
+	/// <summary>Gets or sets the page whose tab is open, or null before the demo has started.</summary>
+	[ObservableProperty]
+	public partial PageViewModel? SelectedPage { get; set; }
+
+	/// <summary>Gets or sets a notice for the user above the pages, or null when there is none.</summary>
+	[ObservableProperty]
+	public partial string? Notice { get; set; }
+
+	/// <summary>
+	/// Starts the demo: reads the settings, builds Latiprimere's print systems from them, and opens the first page.
+	/// </summary>
+	/// <param name="cancellationToken">Cancels starting.</param>
+	/// <returns>A task that completes once the first page is open.</returns>
+	[RelayCommand]
+	private async Task InitializeAsync(CancellationToken cancellationToken)
+	{
+		// Read the saved settings; when they can't be read, the defaults are used and the user told why
+		SettingsLoadResult loaded = await this.settingsStore.LoadAsync(cancellationToken);
+
+		this.Notice = loaded.Outcome switch
+		{
+			SettingsLoadOutcome.SetAside => DemoStrings.FormatSettingsSetAsideNotice(loaded.SetAsidePath),
+			SettingsLoadOutcome.Unreadable => DemoStrings.SettingsUnreadableNotice,
+			_ => null,
+		};
+
+		// Build the print systems from them, and only then open the first page, which uses them
+		await this.printServices.ApplyAsync(loaded.Settings, cancellationToken);
+
+		this.SelectedPage = this.Pages[0];
+	}
+
+	/// <summary>
+	/// Closes the notice.
+	/// </summary>
+	[RelayCommand]
+	private void DismissNotice()
+	{
+		this.Notice = null;
+	}
+
+	/// <summary>
+	/// Closes the page that was open and opens the one selected, so only the open page does any work.
+	/// </summary>
+	/// <param name="oldValue">The page that was open, if any.</param>
+	/// <param name="newValue">The page now open, if any.</param>
+	partial void OnSelectedPageChanged(PageViewModel? oldValue, PageViewModel? newValue)
+	{
+		oldValue?.Deactivate();
+		newValue?.Activate();
+	}
+}

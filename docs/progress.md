@@ -8,9 +8,43 @@ Newest entries first. Each entry records what was done, what was learned, and wh
 |---|---|
 | Phase | 4: PCLm, images and text, and events, before 1.0 ([phase-4-plan.md](phase-4-plan.md), accepted 2026-11-20). P4-1 to P4-6 and P4-8 to P4-10 done ([ADR 0045](decisions/0045-pdf-writer.md) to [ADR 0049](decisions/0049-following-printers-and-jobs.md), [ADR 0054](decisions/0054-rasteriser-options.md) to [ADR 0057](decisions/0057-api-review-phase-4.md)), with printable area and borderless printing brought into 1.0 ([ADR 0061](decisions/0061-printable-area-and-borderless-printing.md), [ADR 0062](decisions/0062-api-review-printable-area.md)). P4-7, the sign-off's additions, to come. Phase 3 ([phase-3-plan.md](phase-3-plan.md)) is done but for its checks on the HP, the Mac (P3-8) and the stable switch, which wait for the sign-off |
 | Released | `11.0.13-preview`, tagged 2026-11-30, with printable area and borderless printing and the fixes from the audit of 30 November. The next release is a preview, or the first stable one, 1.0, after the sign-off ([releasing.md](releasing.md#the-first-stable-release-10)) |
-| State | Common paper sizes and skipped print systems ([ADR 0064](decisions/0064-common-paper-sizes-and-skipped-print-systems.md)) and tracing, metrics and health checks ([ADR 0065](decisions/0065-tracing-and-metrics.md)) are merged into `main`. Supplies and alerts ([ADR 0066](decisions/0066-supplies-and-alerts.md)) is committed on `feature/supplies-and-alerts`. Reverse orientations and more colour modes ([ADR 0067](decisions/0067-reverse-orientations-and-more-colour-modes.md)) built on `feature/reverse-orientations-more-colour-modes`, which starts from it, uncommitted. |
-| Next step | Owner: commit ADR 0067's work, and merge both branches. Then the next item from plan.md's later work, none of which now waits for 1.0. The sign-off, as [releasing.md](releasing.md#1-the-sign-off) lists it, extended by P4-7: the HP over IPP, IPPS and its Windows queue (each sheet only when you say), and the Mac. Then the stable switch, once the licence is complete. |
+| State | Supplies and alerts ([ADR 0066](decisions/0066-supplies-and-alerts.md)) and reverse orientations and more colour modes ([ADR 0067](decisions/0067-reverse-orientations-and-more-colour-modes.md)) are merged into `main`. A cross-platform demo app ([ADR 0068](decisions/0068-demo-app.md)) is accepted, and its skeleton, DA-1, built on `feature/demo-app-skeleton`, uncommitted. |
+| Next step | Owner: commit DA-1. Then the review of DA-2 (Printers, Overview, Status and Capabilities) before it is built, and each work package after it the same way. The sign-off, as [releasing.md](releasing.md#1-the-sign-off) lists it, extended by P4-7: the HP over IPP, IPPS and its Windows queue (each sheet only when you say), and the Mac. Then the stable switch, once the licence is complete. |
 | Blockers | The sign-off waits on the HP being on and on time at a Mac; 1.0 also waits on the completed licence. Owner: delete the leftover branches `post-release/v11.0.4-preview` and `post-release/v11.0.6-preview`, and reserve the `Latiprimere.` ID prefix on nuget.org ([releasing.md](releasing.md#one-time-setup-owner)). |
+---
+
+## 2026-12-01: The demo app's skeleton (DA-1)
+
+**Decided:** DA-1 as reviewed (owner: "Build DA-1"). Avalonia's build-time telemetry kept out of the build (owner: "Exclude the task"), added to ADR 0068's D1.
+
+**Built** (uncommitted, on `feature/demo-app-skeleton`):
+- **`samples/Latiprimere.Demo`:** Avalonia 12.2.1, `net10.0`, in the solution. A host with the demo's services; `PrintServices`, which builds Latiprimere's print systems in a container of their own from the settings and builds them again when they change; settings as JSON in the user's application data folder, saved in one move, an unreadable file renamed `settings.json.bad`; the window with a tab for each page, a notice and a status bar; each page with a cancellation token for while it is open; every string in `Resources/DemoStrings.resx`.
+- **`samples/Latiprimere.Demo.Tests`:** 33 tests: the settings store, the paths, `PrintServices`, the pages, the window's view model, and the window itself on Avalonia's headless platform.
+- **Build:** `samples/Directory.Build.props` sets the demo's framework and keeps `Avalonia.BuildServices`' telemetry task out; `.editorconfig` files drop the documentation rule for the demo only; CI sets `AVALONIA_TELEMETRY_OPTOUT`; Dependabot groups the Avalonia packages.
+- **Docs:** the demo's README; CONTRIBUTING.md on the demo's documentation, Avalonia's telemetry and a place in the demo for every new public member; ADR 0068's D1 and what building found.
+
+**Learned:** see ADR 0068's "What building found": `Avalonia.Headless.XUnit` doesn't run under xUnit v3 4.x, so the window test uses the headless session directly; source-generated JSON gives a missing `init` property `false`, not its default; a catalog with no print system throws when listing.
+
+**Checked:** the solution builds in Release with no warnings; the demo's 33 tests pass on Windows; the demo starts on Windows and its window opens. Linux and macOS run in CI's build and tests; the Mac by hand later.
+
+**Next:** the owner commits DA-1, then DA-2's review.
+
+---
+
+## 2026-12-01: A cross-platform demo app planned
+
+**Asked** (owner): "a demo app that will implement as many features of Latiprimere as we can reasonably fit in - ideally all of them. It must be fully cross-platform and purely focus on printers and printing".
+
+**Planned** (owner: "Use recommendations"): recorded in [ADR 0068](decisions/0068-demo-app.md), proposed. Avalonia 12 with CommunityToolkit.Mvvm and Microsoft.Extensions.Hosting, as `samples/Latiprimere.Demo`, with project references; `net10.0` only; warnings as errors, without required XML documentation; strings in resx; passwords in memory for the session only; no fake printer, the virtual printers instead; zipped self-contained builds for six targets, no installers; everything in scope. The ADR maps every public type to where the demo shows it, and splits the work into DA-1 to DA-7.
+
+**Learned:** Avalonia 12.2.0 is the current stable release (23 November 2026). `IPdfRasterizer` is registered on every platform by `AddLatiprimerePdfium`, so PDF previews can use Latiprimere's own rendering everywhere. Text previews can't match the printout exactly until the plan's preview without a UI framework exists, as Latiprimere's text layout is internal.
+
+**Legal:** two questions for the owner's private list: the licence and notices for ready-built copies, which bundle third-party components, and whether the Cyber Resilience Act treats them as a product of their own.
+
+**Decided** (owner: "Accept all open points as recommended"): ADR 0068 accepted. The layout, print form and coverage table as drafted; the name "Latiprimere Demo"; builds as CI artifacts only until the redistribution question is answered; DA-1 to DA-7 in order, each reviewed before it starts.
+
+**Next:** the owner's review of DA-1, the skeleton.
+
 ---
 
 ## 2026-12-01: Reverse orientations and more colour modes built

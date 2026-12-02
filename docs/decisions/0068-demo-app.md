@@ -1,0 +1,195 @@
+# 0068: A cross-platform demo app
+
+- Status: Accepted
+- Date: 2026-12-01
+
+## Context
+
+Owner, 2026-12-01: "I'd like to add a demo app that will implement as many features of Latiprimere as we can reasonably fit in - ideally all of them. It must be fully cross-platform and purely focus on printers and printing, including finding and listing printers, displaying their attributes, status etc and as far as printing documents and images."
+
+What exists:
+- **The CLI sample** (`samples/Latiprimere.Cli`) lists printers, shows capabilities and status, and prints. It shows a subset, one command at a time, and nothing live.
+- **The Examples sample** (`samples/Latiprimere.Examples`) runs each guide's example. Each shows one feature on its own.
+- **Nothing shows the whole library at once,** or what it looks like behind a desktop app's Print button, one of the plan's four scenarios ("Cross-platform desktop apps: Avalonia/MAUI app needs a 'Print' button").
+- **The plan's UI add-ons** (print dialogs and preview for Avalonia, MAUI, WPF and WinForms) have no app to try them in. Neither does the planned preview without a UI framework.
+- **Avalonia and MAUI ship no desktop printing API** ([feasibility.md](../feasibility.md)), which is the gap Latiprimere fills.
+
+Which desktop UI runs on all three platforms:
+- **Avalonia** runs on Windows, macOS and Linux (X11, and Wayland through XWayland), is MIT-licensed, supports Native AOT with compiled bindings, and is the framework the plan names first for UI add-ons. 12.2.0 is the current stable release (23 November 2026).
+- **MAUI** has no Linux desktop.
+- **Uno Platform** runs on all three, but is less proven on the Linux desktop.
+- **A local web app** (ASP.NET Core and a browser) runs everywhere, but shows the web scenario, which the Examples sample's web service already covers, not a desktop app.
+
+## Decision
+
+Owner, 2026-12-01: "Use recommendations", for the stack and for questions Q1 to Q7 put with it. D1 to D12 record them. Then, on the five points the draft left open: "Accept all open points as recommended" (see "Settled on review").
+
+**D1. The stack.**
+
+| Layer | Choice |
+|---|---|
+| UI | Avalonia 12, the current stable release when the skeleton is built, with its Fluent theme, light or dark as the system is |
+| Pattern | MVVM with `CommunityToolkit.Mvvm`, whose source generators need no reflection, and Avalonia's compiled bindings |
+| Hosting | `Microsoft.Extensions.Hosting`: dependency injection, logging and configuration as an application has them |
+| Settings | JSON through a `System.Text.Json` source-generated context, so it trims |
+
+New dependencies, all MIT: `Avalonia`, `Avalonia.Desktop`, `Avalonia.Themes.Fluent`, `Avalonia.Fonts.Inter`, `CommunityToolkit.Mvvm`, `Microsoft.Extensions.Hosting`, and `Avalonia.Headless` for the tests. They go in `Directory.Packages.props`, for the demo only; nothing in `src/` gains a dependency. Dependabot already watches the file, with the Avalonia packages in a group of their own.
+
+**Avalonia's build-time telemetry is kept out** (owner, 2026-12-01: "Exclude the task"). Every Avalonia package depends on `Avalonia.BuildServices`, whose build task sends Avalonia a record of each build: a hashed project name, the target framework, the operating system, a random ID for the machine, its processor count and memory, whether it is a virtual machine or server, the IDE, and whether an AI coding agent ran the build. Its README says a build with no Avalonia licence is always free to opt out; the demo uses only Avalonia's MIT packages, with no licence. So:
+- **`samples/Directory.Build.props`** references `Avalonia.BuildServices` without its build assets in every project whose name starts with `Latiprimere.Demo`, so its targets are never imported and the task never runs, on any machine, without anyone setting anything. Each project needs it, as an exclusion doesn't flow through a project reference.
+- **CI sets `AVALONIA_TELEMETRY_OPTOUT=1`** as a backstop, for a project that forgets.
+- **CONTRIBUTING.md says** any other project that references Avalonia needs the same exclusion.
+
+**D2. Where it lives.** `samples/Latiprimere.Demo`, in the solution's `/samples/` folder, with project references to every package in `src/`, as the CLI sample has, so it always shows `main`. Its tests in `samples/Latiprimere.Demo.Tests`.
+
+**D3. Build rules (Q1, Q2).**
+- **`net10.0` only,** the LTS release, set in its project file over the repository's `net10.0;net11.0`. A desktop app gains nothing from both.
+- **Warnings stay errors,** with the analysers as for the rest of the repository.
+- **XML documentation not required** in the demo, as view models, views and Avalonia's generated code would need it on every member for no reader: `GenerateDocumentationFile` off and StyleCop's documentation rules off for the demo's two projects only. Comments still explain anything not obvious, as CONTRIBUTING.md asks.
+
+**D4. Strings (Q3).** Every string the user sees in `.resx` files, through the source generator, as the CLI sample does, so a translation needs no code change. English only for now.
+
+**D5. Credentials (Q4).** Passwords for CUPS, IPP printers and PDFs are asked for when needed and kept in memory for the session only: never written to the settings file, the logs or the diagnostics. User names are saved. No OS secure store, so no platform-specific dependency.
+
+**D6. Without printers (Q5).** No fake printer in the demo: the scripted printer is test code and pulls in ASP.NET Core. To try it without paper, the virtual printers ([tools/virtual-printers](../../tools/virtual-printers/README.md)) give CUPS queues on Linux and macOS, and `ippeveprinter` on `127.0.0.1` as a network printer on any platform. The demo's README says how.
+
+**D7. Packaging (Q6).** A self-contained build for each platform and architecture, zipped: `win-x64`, `win-arm64`, `linux-x64`, `linux-arm64`, `osx-x64`, `osx-arm64`. No installers, and no signing. Native AOT where it holds up (see DA-7), otherwise trimmed. Built by CI and kept as workflow artifacts for a few days, not attached to GitHub releases (see "Settled on review").
+
+**D8. Scope (Q7).** Everything in the coverage table, including the Windows Print Ticket viewer and the raw ZPL and ESC/POS samples.
+
+**D9. Settings and the print systems.**
+- **Saved in** the user's application data folder (`%APPDATA%`, `~/.config` or `~/Library/Application Support`), under `Latiprimere.Demo/settings.json`.
+- **A service owns the container:** the demo builds its `ServiceProvider` from the settings, with `AddLatiprimere()`, `AddLatiprimereCups()`, `AddLatiprimereWindows()`, `AddLatiprimereIpp(…)` and `AddLatiprimerePdfium(…)` as each is turned on, as the README shows. Applying changed settings stops every watch, disposes the old provider and builds a new one; the views then read again.
+- **Jobs survive a rebuild** by their printer and job IDs: the Jobs tab looks each up again with `GetJobAsync`, which shows that member too.
+- **The IPP address store** (`IppNetworkOptions.AddressStorePath`, [ADR 0038](0038-remembered-addresses.md)) is a file in the same folder, so remembered addresses work as in an application.
+
+**D10. Previews.**
+- **PDF:** pages rendered through `IPdfRasterizer`, Latiprimere's own, registered on every platform by `AddLatiprimerePdfium`, in bands into an Avalonia `WriteableBitmap`, at a resolution for the screen. A password-protected PDF asks for its password (`PdfOpenOptions.Password`).
+- **JPEG and PNG:** Avalonia's own decoder, placed on the chosen paper size inside its printable area, as fit, fill or actual size (`ScalingMode`).
+- **Text:** shown in a monospaced font on the paper. Latiprimere's layout of text is internal, so the preview is close to the printout, not the same; the plan's "preview without a UI framework" would make it exact, and the demo uses it when it exists.
+- **Raw:** no preview; the data is shown as text with control codes escaped.
+
+**D11. Tests.** View-model tests with xunit.v3, against the fakes of `tests/Latiprimere.Testing`: the options form built from capabilities, the coverage of exceptions, settings round trips, a rebuild keeping jobs. No UI automation unless a view has logic a view model can't hold. The demo is also started on each platform by hand before each release, as part of the manual tests.
+
+**D12. Diagnostics.**
+- **Logs:** an `ILoggerProvider` of the demo's own fills a list, filterable by level and category.
+- **Traces and metrics:** an `ActivityListener` and a `MeterListener` on `LatiprimereTelemetry.Name` ([ADR 0065](0065-tracing-and-metrics.md)) show spans as they end, with their tags, and each instrument's latest values. No OpenTelemetry dependency.
+- **Health:** `AddLatiprimerePrinter` for the chosen printer, run through `HealthCheckService` on request, with its result's data.
+- Nothing in diagnostics shows a password, as Latiprimere's own telemetry never records one.
+
+### The layout
+
+One window. On the left, the printers; on the right, tabs for the chosen printer; along the top, Jobs, Settings and Diagnostics, each a page of its own.
+
+```
+┌───────────────────────────────────────────────────────────────────────────┐
+│ Latiprimere Demo            [Printers] [Jobs (2)] [Settings] [Diagnostics] │
+├──────────────────────┬────────────────────────────────────────────────────┤
+│ ⟳ Refresh  + Add…    │ HP ENVY 5640   ● Idle · accepting jobs             │
+│ ⚠ Windows skipped ▸  │ [Overview] [Status] [Capabilities] [Print]         │
+│ CUPS                 │ ┌────────────────────────────────────────────────┐ │
+│  ★ PDF        ● Idle │ │                                                │ │
+│    Office HP  ● Busy │ │            (the chosen tab)                    │ │
+│ Network (IPP)        │ │                                                │ │
+│    HP ENVY    ● Idle │ └────────────────────────────────────────────────┘ │
+├──────────────────────┴────────────────────────────────────────────────────┤
+│ 3 printers · 1 print system skipped                    Last read 18:42:07 │
+└───────────────────────────────────────────────────────────────────────────┘
+```
+
+- **Printers:** the catalog's listing, grouped by print system, the default starred, each with its state. A banner for each print system skipped, with its reason. Refresh; Add a network printer by URI (added to the IPP settings, then applied as D9); mDNS discovery on or off.
+- **Overview:** the printer's info and details: make and model, location, description, firmware, icons, its web page and supplies page as links, and a button for each way it can identify itself, with a message where it shows one.
+- **Status:** followed live while the tab is open: state, message, reasons with their severity, whether it takes jobs, and supplies as level bars in their colours, receptacles marked as filling.
+- **Capabilities:** every list, with defaults marked. Paper sizes with a drawing of each one's printable area and whether it prints borderless; custom and roll size ranges; vendor options with their kinds, choices and limits; the options the print system applies. On Windows, the queue name and the Print Capabilities and default Print Ticket as XML.
+- **Print:** the content on the left, the options in the middle, the preview on the right; Print and Print test page. Whether jobs are validated first is an IPP setting (`ValidateJobs`), not a button.
+- **Jobs:** the session's jobs, each with its state, a timeline of its statuses, pages done, reasons and message, and Cancel; and a lookup by printer and job ID.
+- **Settings:** each print system on or off, with its options. Apply rebuilds, as D9.
+- **Diagnostics:** logs, spans, metrics and health, as D12.
+
+### The print form
+
+- **Content:** a PDF (and its password), JPEG, PNG, text (from a file in a chosen encoding, or typed), or raw data (a file, or a built-in ZPL label or ESC/POS receipt). A format the printer doesn't list in `DocumentFormats` is marked, not refused, as Latiprimere converts most.
+- **Options built from the capabilities:** each list offers only what the printer reports, with its default first as "Printer default". An option the print system doesn't apply (`AppliedOptions`) is disabled, with the reason. Copies limited by `MaxCopies`; page ranges typed as `1-3, 7`; a custom paper size checked against the ranges; borderless only where the paper size's printable area allows it; finishings as a list of checkboxes.
+- **Vendor options** as editors made from each option's kind: a list for choices (several where it allows), a number within its limits, or text.
+- **Print to file:** a path for `OutputFile`, where the print system writes one.
+- **Errors explained, not only shown:** see "Errors" below.
+
+### Errors
+
+Each of Latiprimere's exceptions has its own response, so the demo shows how an application should handle it:
+
+| Exception | The demo |
+|---|---|
+| `PrintCertificateException` | Shows the certificate's fingerprint and the printer's URI, and offers to trust it: added to `PrinterCertificateFingerprints` (or `IppPrinterCertificateFingerprints` on Windows), saved, and applied |
+| `PrintAuthenticationException` | Asks for a user name and password, kept as D5, and tries again |
+| `PrinterNotFoundException` | Says the printer has gone, and refreshes the list |
+| `PrintSystemUnavailableException` | Says which print system isn't available, as the skipped banner does |
+| `NotSupportedException` from `SubmitAsync` | Names the setting the printer can't apply |
+| `PrintException` | Its message, and its native error code where there is one |
+
+### What it covers
+
+Every public type, by where the demo uses it:
+
+| Area | Members | Where |
+|---|---|---|
+| Catalog | `IPrinterCatalog.GetPrinterListingAsync`, `GetPrintersAsync`, `GetPrinterAsync`, `GetDefaultPrinterAsync`; `PrinterListing`, `SkippedPrintSystem`, `PrinterInfo` | Printers |
+| Details | `GetDetailsAsync`, `PrinterDetails`, `PrinterFirmware`, `IdentifyAsync`, `IdentifyAction` | Overview |
+| Status | `GetStatusAsync`, `WatchStatusAsync` (both, with the poll interval from Settings), `PrinterStatus`, `PrinterState`, `PrinterSupply` | Status, Printers |
+| Capabilities | `GetCapabilitiesAsync`, `PrinterCapabilities` (every property), `FindPrintableArea`, `GetPrintableAreaAsync`, `PrintableArea`, `PageMargins`, `MediaSize` (named sizes, `FromPwgName`, `Custom`), `MediaSizeRange.Contains`, `MediaType`, `InputTray`, `OutputBin`, `VendorOption`, `VendorOptionChoice`, `VendorOptionKind`, `AppliedOptions`, `PrintOptionKinds` | Capabilities, Print |
+| Content | `PrintContent.FromPdf` (both), `FromJpeg`, `FromPng`, `FromText` (both), `FromRaw`; `DocumentFormat` | Print |
+| Options | `PrintOptions` (every property), `ColorMode`, `DuplexMode`, `PageOrientation`, `PrintQuality`, `ScalingMode`, `Finishing`, `PageRange` | Print |
+| Jobs | `SubmitAsync`, `PrintTestPageAsync`, `GetJobAsync`, `IPrintJob` (`GetStatusAsync`, `WatchStatusAsync`, `CancelAsync`, `GetFeature<T>()`), `PrintJobExtensions`, `PrintJobStatus`, `PrintJobState` | Print, Jobs |
+| Platform features | `GetFeature<T>()`, `IWindowsPrinter` (`QueueName`, `GetPrintCapabilitiesAsync`, `GetDefaultPrintTicketAsync`) | Capabilities |
+| Errors | `PrintException` and its four subclasses | Everywhere, as "Errors" |
+| CUPS | `CupsOptions` (every property), `CupsEncryption` | Settings |
+| IPP | `IppNetworkOptions` (every property), `IppRasterFormat` | Settings, Printers |
+| Windows | `WindowsOptions` (every property) | Settings |
+| Rendering | `PdfiumOptions`, `IPdfRasterizer`, `IRasterDocument`, `PdfOpenOptions`, `RasterRenderOptions`, `RasterBand`, `RasterPixelFormat`, `PageSize` | Settings, Print's preview |
+| Telemetry | `LatiprimereTelemetry.Name`, `AddLatiprimerePrinter` | Diagnostics |
+
+Not covered:
+- **The factories' `Create` methods:** the demo registers its print systems through dependency injection, as applications do; the Examples sample shows the factories.
+- **A server certificate callback** (`ServerCertificateValidationCallback`): it is code, not a setting. Trusting a fingerprint (above) shows the same thing.
+- **A printer's whole queue of jobs,** which the library doesn't have yet (the plan's `GetJobsAsync`). The Jobs tab gains it when it does.
+
+### Work packages
+
+Each starts only once the owner has reviewed it; each ends with the demo building on all three platforms in CI.
+
+| | Work | Done when |
+|---|---|---|
+| DA-1 | The skeleton: projects, host, settings, the shell window, the resource strings, CI | It starts on Windows, Linux and macOS, with empty pages |
+| DA-2 | Printers, Overview, Status and Capabilities | Every catalog, details, status and capabilities member shows |
+| DA-3 | Print: content, the options form, vendor options, preview, test page | A PDF, image, text and raw job prints on the virtual printers and the HP |
+| DA-4 | Jobs | Jobs followed live, cancelled, and looked up after a rebuild |
+| DA-5 | Settings, trusting a certificate, credentials | Every option of every print system can be set, and IPPS with a self-signed certificate works from the prompt |
+| DA-6 | Diagnostics | Logs, spans, metrics and health show for a job |
+| DA-7 | Publishing, Native AOT, docs | Zipped builds for all six targets from CI; the README; this ADR, plan.md and progress.md updated; a changelog line |
+
+### Settled on review
+
+Owner, 2026-12-01: "Accept all open points as recommended".
+
+1. **The layout and the print form** as above.
+2. **The coverage table** as above, nothing left out or moved.
+3. **The name:** "Latiprimere Demo", project `Latiprimere.Demo`.
+4. **The builds:** CI artifacts only, until the question about redistributing third-party components on the owner's private list is answered. Attaching them to releases then needs an amendment here.
+5. **The work packages** in the order above, each reviewed by the owner before it starts.
+
+### What building found
+
+**DA-1, the skeleton** (owner: "Build DA-1", 2026-12-01). Built on `feature/demo-app-skeleton`:
+- **Avalonia 12.2.1** targets `net10.0`, and compiled bindings and `x:Static` reach the demo's internal view models and its generated, internal strings class, so nothing in the demo is public but the app and its views.
+- **The headless test package doesn't run under xUnit v3 4.x:** `Avalonia.Headless.XUnit` 12.2.1 is built for xUnit v3's 3.x releases, and its `[AvaloniaFact]` fails to find its tests with a missing method. The window test uses `Avalonia.Headless`'s `HeadlessUnitTestSession` directly instead, from an ordinary `[Fact]`, through an assembly fixture. Disposing the session hangs the test run, waiting for its dispatcher's thread, so it is left to end with the process, as `Avalonia.Headless.XUnit` does with its own.
+- **`init` properties lose their defaults in source-generated JSON:** a settings file missing a property read it as `false`, not the `true` it starts with, which would have turned a print system off. The settings records have setters instead, and a test reads a file with a property missing.
+- **A catalog with no print system throws `PrintSystemUnavailableException`** when listing, not an empty list, as documented. The Printers page (DA-2) shows it as "no print system", for a user who turned them all off.
+- **macOS's folder for application data** is what .NET calls `LocalApplicationData`, `~/Library/Application Support`; its `ApplicationData` there is `~/.config`, which Mac apps don't use. Not yet run on a Mac: that waits for the time at the Mac the sign-off needs.
+
+## Consequences
+
+- **An app that shows every feature,** on all three platforms, and a place to build and try the UI add-ons and the preview without a UI framework.
+- **New dependencies in the samples only:** Avalonia, CommunityToolkit.Mvvm and Microsoft.Extensions.Hosting. The packages in `src/` are unchanged, and none of these is in their SBOMs.
+- **CI builds a desktop app** on all three platforms, which adds a few minutes to each run.
+- **Every new public member** gets a place in the demo, as it gets an example. DA-1 adds that rule to CONTRIBUTING.md, and the coverage table here is kept up to date.
+- **A second place for a public API change to break,** as the CLI and Examples samples already are; the compiler finds it in the same build.

@@ -1,0 +1,37 @@
+# Latiprimere Demo
+
+A desktop app that shows what Latiprimere does, on Windows, Linux and macOS: finding printers, their details, status and capabilities, printing documents and images, and following the jobs. It is built with [Avalonia](https://avaloniaui.net/) and uses Latiprimere's projects directly, so it always shows `main`. The design is in [ADR 0068](../../docs/decisions/0068-demo-app.md).
+
+> **Status:** the skeleton (work package DA-1). The window, its pages and the settings are in place; the pages fill in from DA-2 on.
+
+## Run it
+
+```bash
+dotnet run --project samples/Latiprimere.Demo
+```
+
+It needs the .NET 10 SDK or later. On Linux it needs an X11 or XWayland display, and CUPS for the printers it manages.
+
+## Without a printer
+
+Start the virtual printers ([tools/virtual-printers](../../tools/virtual-printers/README.md)):
+
+```bash
+docker compose -f tools/virtual-printers/compose.yaml up -d --build --wait
+```
+
+On Linux and macOS, their CUPS queues appear through CUPS. On any platform, their `ippeveprinter` can be added as a network printer by its URI, from the Settings page once it is built (DA-5).
+
+## Where it keeps its settings
+
+| Platform | Folder |
+|---|---|
+| Windows | `%APPDATA%\Latiprimere.Demo` |
+| Linux | `~/.config/Latiprimere.Demo` |
+| macOS | `~/Library/Application Support/Latiprimere.Demo` |
+
+The settings are in `settings.json`. A file the demo can't read is renamed `settings.json.bad`, and the defaults are used. Passwords are never saved: the demo asks for them when they're needed and forgets them when it closes.
+
+## Avalonia's telemetry
+
+Every Avalonia package brings Avalonia's build-time telemetry, which sends Avalonia details of each build. The demo's projects keep it out of the build ([samples/Directory.Build.props](../Directory.Build.props)), so building the demo sends nothing. The demo itself, as it runs, sends nothing either.

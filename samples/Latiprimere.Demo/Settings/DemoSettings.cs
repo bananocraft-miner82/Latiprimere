@@ -1,0 +1,21 @@
+namespace Latiprimere.Demo.Settings;
+
+/// <summary>
+/// Everything the demo remembers between runs, saved as JSON in the user's application data folder. Passwords are
+/// never part of it (ADR 0068, D5).
+/// </summary>
+/// <remarks>
+/// The properties have setters for the JSON reader, as <see cref="PrintSystemSettings"/> explains. Treat the settings
+/// as unchanging all the same, and change them with <c>with</c>.
+/// </remarks>
+internal sealed record DemoSettings
+{
+	/// <summary>The version of the settings' shape this build writes, for a later build to read older files by.</summary>
+	public const int CurrentVersion = 1;
+
+	/// <summary>Gets or sets the version of the settings' shape the file was written in.</summary>
+	public int Version { get; set; } = DemoSettings.CurrentVersion;
+
+	/// <summary>Gets or sets which print systems the demo registers.</summary>
+	public PrintSystemSettings PrintSystems { get; set; } = new PrintSystemSettings();
+}
