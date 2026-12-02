@@ -5,6 +5,8 @@ Latiprimere.IPrinterCatalog.GetPrinterListingAsync(System.Threading.Cancellation
 Latiprimere.LatiprimereTelemetry
 Latiprimere.PageOrientation.ReverseLandscape = 3 -> Latiprimere.PageOrientation
 Latiprimere.PageOrientation.ReversePortrait = 4 -> Latiprimere.PageOrientation
+Latiprimere.PrinterInfo.PrintSystemName.get -> string?
+Latiprimere.PrinterInfo.PrintSystemName.init -> void
 Latiprimere.PrinterListing
 Latiprimere.PrinterListing.<Clone>$() -> Latiprimere.PrinterListing!
 Latiprimere.PrinterListing.Equals(Latiprimere.PrinterListing? other) -> bool

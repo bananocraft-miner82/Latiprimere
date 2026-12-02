@@ -14,6 +14,9 @@
 	<!-- Each page's view, chosen by its view model's type. A page without a view of its own yet shows the placeholder.
 	     Templates are matched in order, so a page's own view goes above the placeholder. -->
 	<Window.DataTemplates>
+		<DataTemplate DataType="vm:PrintersPageViewModel">
+			<views:PrintersPageView />
+		</DataTemplate>
 		<DataTemplate DataType="vm:PageViewModel">
 			<views:PlaceholderPageView />
 		</DataTemplate>

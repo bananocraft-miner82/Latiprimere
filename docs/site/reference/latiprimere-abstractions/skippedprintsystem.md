@@ -36,4 +36,4 @@ Gets why it failed. Its message says what went wrong, in a sentence that can be 
 public required string PrintSystemName { get; init; }
 ```
 
-Gets the print system's name, such as "CUPS" or "Windows spooler", as [IPrintSystem.Name](/docs/reference/latiprimere-abstractions/iprintsystem/#name) gives it.
+Gets the print system's name, such as "CUPS" or "Windows", as [IPrintSystem.Name](/docs/reference/latiprimere-abstractions/iprintsystem/#name) gives it: the name its printers have in [PrinterInfo.PrintSystemName](/docs/reference/latiprimere-abstractions/printerinfo/#printsystemname).

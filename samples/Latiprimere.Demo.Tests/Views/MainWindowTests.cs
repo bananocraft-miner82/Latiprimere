@@ -2,7 +2,10 @@ using Avalonia.Controls;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Latiprimere.Demo.Hosting;
+using Latiprimere.Demo.Printing;
 using Latiprimere.Demo.Settings;
+using Latiprimere.Demo.Tests.Builders;
+using Latiprimere.Demo.Tests.Fakes;
 using Latiprimere.Demo.Tests.Fixtures;
 using Latiprimere.Demo.ViewModels;
 using Latiprimere.Demo.Views;
@@ -12,8 +15,8 @@ using Xunit;
 
 namespace Latiprimere.Demo.Tests.Views;
 
-// Loads the real window, with the real services, on Avalonia's headless platform, so XAML that fails to load or bind
-// fails CI on each operating system
+// Loads the real window, with the real services but fake printers, on Avalonia's headless platform, so XAML that fails
+// to load or bind fails CI on each operating system
 public sealed class MainWindowTests
 {
 	private readonly HeadlessSessionFixture headless; // Avalonia without a screen, shared by the window tests
@@ -24,35 +27,100 @@ public sealed class MainWindowTests
 	}
 
 	[Fact]
-	public async Task GivenTheDemoWhenItsWindowOpensThenShowsATabForEachPageAndTheFirstPage()
+	public async Task GivenTheDemoWhenItsWindowOpensThenShowsATabForEachPageAndThePrinters()
 	{
 		await this.headless.Session.Dispatch(
 			async () =>
 			{
 				// Arrange
 				using TemporaryDirectory folder = new TemporaryDirectory();
-				using IHost host = DemoHost.Create(new DemoPaths(folder.FullPath));
+				using IHost host = MainWindowTests.CreateHost(folder);
 				MainWindowViewModel viewModel = host.Services.GetRequiredService<MainWindowViewModel>();
 				MainWindow window = new MainWindow { DataContext = viewModel };
 
 				// Act
 				window.Show();
 				await viewModel.InitializeCommand.ExecuteAsync(null);
-				Dispatcher.UIThread.RunJobs();
+				await MainWindowTests.SettleAsync(viewModel);
 
 				// Assert
-				TabControl tabs = Assert.Single(window.GetVisualDescendants().OfType<TabControl>());
-				PlaceholderPageView page = Assert.Single(window.GetVisualDescendants().OfType<PlaceholderPageView>());
+				TabControl pages = Assert.Single(window.GetVisualDescendants().OfType<TabControl>(), tabs => tabs.ItemCount == 4 && tabs.SelectedItem is PageViewModel);
+				ListBox printers = Assert.Single(window.GetVisualDescendants().OfType<ListBox>());
 
 				Assert.Equal("Latiprimere Demo", window.Title);
-				Assert.Equal(4, tabs.ItemCount);
-				Assert.Same(viewModel.Pages[0], tabs.SelectedItem);
-				Assert.Same(viewModel.Pages[0], page.DataContext);
+				Assert.Same(viewModel.Pages[0], pages.SelectedItem);
+				Assert.Single(window.GetVisualDescendants().OfType<PrintersPageView>());
+				Assert.Equal(4, printers.ItemCount);
+				Assert.Single(window.GetVisualDescendants().OfType<PrinterDetailView>());
+				Assert.Single(window.GetVisualDescendants().OfType<OverviewTabView>());
+				Assert.Null(((PrintersPageViewModel)viewModel.Pages[0]).Error);
 
 				window.Close();
 
 				return true;
 			},
 			TestContext.Current.CancellationToken);
+	}
+
+	[Fact]
+	public async Task GivenThePrinterShownWhenEachOfItsTabsIsOpenedThenEachShowsItsView()
+	{
+		await this.headless.Session.Dispatch(
+			async () =>
+			{
+				// Arrange
+				using TemporaryDirectory folder = new TemporaryDirectory();
+				using IHost host = MainWindowTests.CreateHost(folder);
+				MainWindowViewModel viewModel = host.Services.GetRequiredService<MainWindowViewModel>();
+				MainWindow window = new MainWindow { DataContext = viewModel };
+
+				window.Show();
+				await viewModel.InitializeCommand.ExecuteAsync(null);
+				await MainWindowTests.SettleAsync(viewModel);
+
+				PrintersPageViewModel page = (PrintersPageViewModel)viewModel.Pages[0];
+
+				// Act: the Status tab follows the printer until it closes, so it is only shown, not waited for
+				page.Detail!.SelectedTab = page.Detail.Tabs[1];
+				Dispatcher.UIThread.RunJobs();
+				bool status = window.GetVisualDescendants().OfType<StatusTabView>().Any();
+
+				page.Detail.SelectedTab = page.Detail.Tabs[2];
+				await page.Detail.SelectedTab.ActivationTask;
+				Dispatcher.UIThread.RunJobs();
+				bool capabilities = window.GetVisualDescendants().OfType<CapabilitiesTabView>().Any();
+
+				// Assert
+				Assert.True(status);
+				Assert.True(capabilities);
+
+				window.Close();
+
+				return true;
+			},
+			TestContext.Current.CancellationToken);
+	}
+
+	private static IHost CreateHost(TemporaryDirectory folder)
+	{
+		// Fake printers from two print systems, so the test doesn't depend on the machine's
+		FakePrinterCatalog catalog = new FakePrinterCatalog();
+
+		catalog.Printers.Add(TestPrinters.Printer("cups:Office", "CUPS"));
+		catalog.Printers.Add(TestPrinters.Printer("ipp:Labels", "IPP"));
+
+		return DemoHost.Create(
+			new DemoPaths(folder.FullPath),
+			services => services.AddSingleton<IPrintServices>(new FakePrintServices(catalog)));
+	}
+
+	private static async Task SettleAsync(MainWindowViewModel viewModel)
+	{
+		// The Printers page reads its list and shows the printer chosen, then the view catches up
+		PrintersPageViewModel page = (PrintersPageViewModel)viewModel.Pages[0];
+
+		await page.ActivationTask;
+		await page.SelectionTask;
+		Dispatcher.UIThread.RunJobs();
 	}
 }

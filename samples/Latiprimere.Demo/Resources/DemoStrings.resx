@@ -72,4 +72,636 @@
 		<value>The print systems haven't been built yet: apply the settings first.</value>
 		<comment>An error when the printer catalog is asked for before the settings were applied.</comment>
 	</data>
+	<data name="Yes" xml:space="preserve">
+		<value>Yes</value>
+		<comment>An answer shown for a yes-or-no property.</comment>
+	</data>
+	<data name="No" xml:space="preserve">
+		<value>No</value>
+		<comment>An answer shown for a yes-or-no property.</comment>
+	</data>
+	<data name="NotReported" xml:space="preserve">
+		<value>Not reported</value>
+		<comment>Shown where the printer or print system doesn't report something.</comment>
+	</data>
+	<data name="PrinterDefault" xml:space="preserve">
+		<value>Printer default</value>
+		<comment>An option left to the printer.</comment>
+	</data>
+	<data name="DefaultMarked" xml:space="preserve">
+		<value>{0} (default)</value>
+		<comment>A value marked as the printer's default. {0} is the value.</comment>
+	</data>
+	<data name="NamedId" xml:space="preserve">
+		<value>{0} ({1})</value>
+		<comment>A tray, bin or media type: {0} is its name, {1} its ID.</comment>
+	</data>
+	<data name="SizeMillimetres" xml:space="preserve">
+		<value>{0} × {1} mm</value>
+		<comment>A paper size: {0} is the width, {1} the height, in millimetres.</comment>
+	</data>
+	<data name="MarginsMillimetres" xml:space="preserve">
+		<value>{0} / {1} / {2} / {3} mm</value>
+		<comment>A paper size's margins in millimetres: {0} top, {1} right, {2} bottom, {3} left.</comment>
+	</data>
+	<data name="OtherPrintSystem" xml:space="preserve">
+		<value>Other</value>
+		<comment>The heading for printers whose print system has no name.</comment>
+	</data>
+	<data name="StateIdle" xml:space="preserve">
+		<value>Idle</value>
+		<comment>A printer's state.</comment>
+	</data>
+	<data name="StateProcessing" xml:space="preserve">
+		<value>Printing</value>
+		<comment>A printer's state.</comment>
+	</data>
+	<data name="StateStopped" xml:space="preserve">
+		<value>Stopped</value>
+		<comment>A printer's state.</comment>
+	</data>
+	<data name="StateUnknown" xml:space="preserve">
+		<value>Unknown</value>
+		<comment>A printer's state.</comment>
+	</data>
+	<data name="ColorModeMonochrome" xml:space="preserve">
+		<value>Monochrome</value>
+		<comment>A colour mode.</comment>
+	</data>
+	<data name="ColorModeColor" xml:space="preserve">
+		<value>Colour</value>
+		<comment>A colour mode.</comment>
+	</data>
+	<data name="ColorModeAuto" xml:space="preserve">
+		<value>Automatic</value>
+		<comment>A colour mode: each page in colour or grey as it needs.</comment>
+	</data>
+	<data name="ColorModeBiLevel" xml:space="preserve">
+		<value>Black and white only</value>
+		<comment>A colour mode: no grey, for labels and barcodes.</comment>
+	</data>
+	<data name="DuplexOneSided" xml:space="preserve">
+		<value>One-sided</value>
+		<comment>A duplex mode.</comment>
+	</data>
+	<data name="DuplexLongEdge" xml:space="preserve">
+		<value>Two-sided, long edge</value>
+		<comment>A duplex mode.</comment>
+	</data>
+	<data name="DuplexShortEdge" xml:space="preserve">
+		<value>Two-sided, short edge</value>
+		<comment>A duplex mode.</comment>
+	</data>
+	<data name="OrientationPortrait" xml:space="preserve">
+		<value>Portrait</value>
+		<comment>An orientation.</comment>
+	</data>
+	<data name="OrientationLandscape" xml:space="preserve">
+		<value>Landscape</value>
+		<comment>An orientation.</comment>
+	</data>
+	<data name="OrientationReverseLandscape" xml:space="preserve">
+		<value>Reverse landscape</value>
+		<comment>An orientation.</comment>
+	</data>
+	<data name="OrientationReversePortrait" xml:space="preserve">
+		<value>Reverse portrait</value>
+		<comment>An orientation.</comment>
+	</data>
+	<data name="QualityDraft" xml:space="preserve">
+		<value>Draft</value>
+		<comment>A print quality.</comment>
+	</data>
+	<data name="QualityNormal" xml:space="preserve">
+		<value>Normal</value>
+		<comment>A print quality.</comment>
+	</data>
+	<data name="QualityHigh" xml:space="preserve">
+		<value>High</value>
+		<comment>A print quality.</comment>
+	</data>
+	<data name="DocumentPdf" xml:space="preserve">
+		<value>PDF</value>
+		<comment>A document format.</comment>
+	</data>
+	<data name="DocumentRaw" xml:space="preserve">
+		<value>Raw printer language</value>
+		<comment>A document format.</comment>
+	</data>
+	<data name="DocumentJpeg" xml:space="preserve">
+		<value>JPEG</value>
+		<comment>A document format.</comment>
+	</data>
+	<data name="DocumentPng" xml:space="preserve">
+		<value>PNG</value>
+		<comment>A document format.</comment>
+	</data>
+	<data name="DocumentText" xml:space="preserve">
+		<value>Plain text</value>
+		<comment>A document format.</comment>
+	</data>
+	<data name="FinishingStaple" xml:space="preserve">
+		<value>Staple</value>
+		<comment>A finishing.</comment>
+	</data>
+	<data name="FinishingStapleTopLeft" xml:space="preserve">
+		<value>Staple top left</value>
+		<comment>A finishing.</comment>
+	</data>
+	<data name="FinishingStapleBottomLeft" xml:space="preserve">
+		<value>Staple bottom left</value>
+		<comment>A finishing.</comment>
+	</data>
+	<data name="FinishingStapleTopRight" xml:space="preserve">
+		<value>Staple top right</value>
+		<comment>A finishing.</comment>
+	</data>
+	<data name="FinishingStapleBottomRight" xml:space="preserve">
+		<value>Staple bottom right</value>
+		<comment>A finishing.</comment>
+	</data>
+	<data name="FinishingStapleDualLeft" xml:space="preserve">
+		<value>Two staples, left</value>
+		<comment>A finishing.</comment>
+	</data>
+	<data name="FinishingStapleDualTop" xml:space="preserve">
+		<value>Two staples, top</value>
+		<comment>A finishing.</comment>
+	</data>
+	<data name="FinishingPunch" xml:space="preserve">
+		<value>Punch</value>
+		<comment>A finishing.</comment>
+	</data>
+	<data name="FinishingPunchDualLeft" xml:space="preserve">
+		<value>Two holes, left</value>
+		<comment>A finishing.</comment>
+	</data>
+	<data name="FinishingPunchDualTop" xml:space="preserve">
+		<value>Two holes, top</value>
+		<comment>A finishing.</comment>
+	</data>
+	<data name="FinishingFold" xml:space="preserve">
+		<value>Fold</value>
+		<comment>A finishing.</comment>
+	</data>
+	<data name="IdentifyDisplay" xml:space="preserve">
+		<value>Shows a message</value>
+		<comment>A way a printer identifies itself.</comment>
+	</data>
+	<data name="IdentifyFlash" xml:space="preserve">
+		<value>Flashes</value>
+		<comment>A way a printer identifies itself.</comment>
+	</data>
+	<data name="IdentifySound" xml:space="preserve">
+		<value>Makes a sound</value>
+		<comment>A way a printer identifies itself.</comment>
+	</data>
+	<data name="IdentifySpeak" xml:space="preserve">
+		<value>Speaks</value>
+		<comment>A way a printer identifies itself.</comment>
+	</data>
+	<data name="VendorKindChoice" xml:space="preserve">
+		<value>Choice</value>
+		<comment>A kind of vendor option.</comment>
+	</data>
+	<data name="VendorKindNumber" xml:space="preserve">
+		<value>Number</value>
+		<comment>A kind of vendor option.</comment>
+	</data>
+	<data name="VendorKindText" xml:space="preserve">
+		<value>Text</value>
+		<comment>A kind of vendor option.</comment>
+	</data>
+	<data name="VendorRange" xml:space="preserve">
+		<value>{0} to {1}</value>
+		<comment>A vendor option's limits: {0} the smallest, {1} the largest; either may be empty.</comment>
+	</data>
+	<data name="VendorAnyValue" xml:space="preserve">
+		<value>Any</value>
+		<comment>A vendor option that takes any text.</comment>
+	</data>
+	<data name="ReasonMediaEmpty" xml:space="preserve">
+		<value>Out of paper</value>
+	</data>
+	<data name="ReasonMediaNeeded" xml:space="preserve">
+		<value>The paper the job needs isn't loaded</value>
+	</data>
+	<data name="ReasonMediaLow" xml:space="preserve">
+		<value>Paper is low</value>
+	</data>
+	<data name="ReasonMediaJam" xml:space="preserve">
+		<value>Paper jam</value>
+	</data>
+	<data name="ReasonTonerLow" xml:space="preserve">
+		<value>Toner is low</value>
+	</data>
+	<data name="ReasonTonerEmpty" xml:space="preserve">
+		<value>Out of toner</value>
+	</data>
+	<data name="ReasonMarkerSupplyLow" xml:space="preserve">
+		<value>Ink or another supply is low</value>
+	</data>
+	<data name="ReasonMarkerSupplyEmpty" xml:space="preserve">
+		<value>Ink or another supply has run out</value>
+	</data>
+	<data name="ReasonMarkerWasteAlmostFull" xml:space="preserve">
+		<value>The waste tank is nearly full</value>
+	</data>
+	<data name="ReasonMarkerWasteFull" xml:space="preserve">
+		<value>The waste tank is full</value>
+	</data>
+	<data name="ReasonDoorOpen" xml:space="preserve">
+		<value>A door is open</value>
+	</data>
+	<data name="ReasonCoverOpen" xml:space="preserve">
+		<value>A cover is open</value>
+	</data>
+	<data name="ReasonInputTrayMissing" xml:space="preserve">
+		<value>A paper tray is missing</value>
+	</data>
+	<data name="ReasonOutputAreaAlmostFull" xml:space="preserve">
+		<value>The output tray is nearly full</value>
+	</data>
+	<data name="ReasonOutputAreaFull" xml:space="preserve">
+		<value>The output tray is full</value>
+	</data>
+	<data name="ReasonOffline" xml:space="preserve">
+		<value>The printer can't be reached</value>
+	</data>
+	<data name="ReasonPaused" xml:space="preserve">
+		<value>The queue is paused</value>
+	</data>
+	<data name="ReasonMovingToPaused" xml:space="preserve">
+		<value>The queue is pausing</value>
+	</data>
+	<data name="ReasonConnectingToDevice" xml:space="preserve">
+		<value>Connecting to the printer</value>
+	</data>
+	<data name="ReasonTimedOut" xml:space="preserve">
+		<value>The printer didn't answer in time</value>
+	</data>
+	<data name="ReasonShutdown" xml:space="preserve">
+		<value>The printer is switched off</value>
+	</data>
+	<data name="ReasonInterpreterResourceUnavailable" xml:space="preserve">
+		<value>The printer lacks a font or other resource the job needs</value>
+	</data>
+	<data name="ReasonOther" xml:space="preserve">
+		<value>Something else; the printer's message may say what</value>
+	</data>
+	<data name="ErrorCertificateTitle" xml:space="preserve">
+		<value>The printer's certificate isn't trusted</value>
+		<comment>An error's title.</comment>
+	</data>
+	<data name="ErrorCertificateMessage" xml:space="preserve">
+		<value>{0} Its fingerprint is {1}.</value>
+		<comment>{0} is the exception's message, {1} the certificate's SHA-256 fingerprint.</comment>
+	</data>
+	<data name="ErrorAuthenticationTitle" xml:space="preserve">
+		<value>The printer wants a user name and password</value>
+		<comment>An error's title.</comment>
+	</data>
+	<data name="ErrorPrinterGoneTitle" xml:space="preserve">
+		<value>The printer has gone</value>
+		<comment>An error's title.</comment>
+	</data>
+	<data name="ErrorNoPrintSystemTitle" xml:space="preserve">
+		<value>No print system is available</value>
+		<comment>An error's title.</comment>
+	</data>
+	<data name="ErrorNoPrintSystemMessage" xml:space="preserve">
+		<value>None of the print systems turned on can work on this computer. Turn on the one for this system in Settings: CUPS on Linux and macOS, Windows on Windows, or IPP for network printers.</value>
+		<comment>Shown for PrintSystemUnavailableException.</comment>
+	</data>
+	<data name="ErrorNotSupportedTitle" xml:space="preserve">
+		<value>Not supported</value>
+		<comment>An error's title.</comment>
+	</data>
+	<data name="ErrorPrintTitle" xml:space="preserve">
+		<value>The print system failed</value>
+		<comment>An error's title.</comment>
+	</data>
+	<data name="ErrorWithNativeCode" xml:space="preserve">
+		<value>{0} (Error code {1}.)</value>
+		<comment>{0} is the exception's message, {1} the operating system's error code.</comment>
+	</data>
+	<data name="ErrorUnexpectedTitle" xml:space="preserve">
+		<value>Something went wrong</value>
+		<comment>An error's title for an exception the demo doesn't expect.</comment>
+	</data>
+	<data name="Refresh" xml:space="preserve">
+		<value>Refresh</value>
+		<comment>The button that reads the printer list again.</comment>
+	</data>
+	<data name="LookingForPrinters" xml:space="preserve">
+		<value>Looking for printers…</value>
+		<comment>Shown while the printer list is read.</comment>
+	</data>
+	<data name="NoPrintersTitle" xml:space="preserve">
+		<value>No printers found</value>
+		<comment>Shown when no print system has a printer.</comment>
+	</data>
+	<data name="NoPrintersMessage" xml:space="preserve">
+		<value>No print system turned on has a printer. Network printers appear here when they announce themselves on the network.</value>
+		<comment>Shown when no print system has a printer.</comment>
+	</data>
+	<data name="PrintSystemSkipped" xml:space="preserve">
+		<value>{0} was skipped: {1}</value>
+		<comment>A banner for a print system that failed. {0} is its name, {1} why.</comment>
+	</data>
+	<data name="AcceptingJobsLabel" xml:space="preserve">
+		<value>Taking jobs</value>
+		<comment>A label in the printer's header.</comment>
+	</data>
+	<data name="OverviewTabTitle" xml:space="preserve">
+		<value>Overview</value>
+		<comment>A printer's tab.</comment>
+	</data>
+	<data name="StatusTabTitle" xml:space="preserve">
+		<value>Status</value>
+		<comment>A printer's tab.</comment>
+	</data>
+	<data name="CapabilitiesTabTitle" xml:space="preserve">
+		<value>Capabilities</value>
+		<comment>A printer's tab.</comment>
+	</data>
+	<data name="PrintTabTitle" xml:space="preserve">
+		<value>Print</value>
+		<comment>A printer's tab.</comment>
+	</data>
+	<data name="PrintTabDescription" xml:space="preserve">
+		<value>Printing documents and images to this printer is still to be built.</value>
+		<comment>The Print tab's placeholder.</comment>
+	</data>
+	<data name="LabelName" xml:space="preserve">
+		<value>Name</value>
+	</data>
+	<data name="LabelId" xml:space="preserve">
+		<value>ID</value>
+	</data>
+	<data name="LabelDescription" xml:space="preserve">
+		<value>Description</value>
+	</data>
+	<data name="LabelLocation" xml:space="preserve">
+		<value>Location</value>
+	</data>
+	<data name="LabelMakeAndModel" xml:space="preserve">
+		<value>Make and model</value>
+	</data>
+	<data name="LabelDefault" xml:space="preserve">
+		<value>Default printer</value>
+	</data>
+	<data name="LabelPrintSystem" xml:space="preserve">
+		<value>Print system</value>
+	</data>
+	<data name="CopyButton" xml:space="preserve">
+		<value>Copy</value>
+		<comment>A button that copies text.</comment>
+	</data>
+	<data name="DetailsHeading" xml:space="preserve">
+		<value>What the printer reports</value>
+	</data>
+	<data name="ReadingDetails" xml:space="preserve">
+		<value>Reading the printer's details…</value>
+	</data>
+	<data name="LabelWebPage" xml:space="preserve">
+		<value>Web page</value>
+	</data>
+	<data name="LabelSuppliesPage" xml:space="preserve">
+		<value>Supplies page</value>
+	</data>
+	<data name="FirmwareHeading" xml:space="preserve">
+		<value>Firmware</value>
+	</data>
+	<data name="NoDetailsMessage" xml:space="preserve">
+		<value>This printer reports no details. A Windows queue reports them only through its network printer, with “Print PDFs over IPP” turned on in Settings.</value>
+	</data>
+	<data name="IdentifyHeading" xml:space="preserve">
+		<value>Identify</value>
+	</data>
+	<data name="IdentifyWatermark" xml:space="preserve">
+		<value>A message for the printer's display (optional)</value>
+	</data>
+	<data name="IdentifyButton" xml:space="preserve">
+		<value>Identify</value>
+	</data>
+	<data name="IdentifyNotListed" xml:space="preserve">
+		<value>This printer doesn't say how it can identify itself.</value>
+	</data>
+	<data name="IdentifyAsked" xml:space="preserve">
+		<value>The printer was asked to identify itself.</value>
+	</data>
+	<data name="IdentifyMessageTooLong" xml:space="preserve">
+		<value>The message is {0} bytes in UTF-8; the most is {1}.</value>
+		<comment>{0} is the message's length, {1} the limit.</comment>
+	</data>
+	<data name="LabelState" xml:space="preserve">
+		<value>State</value>
+	</data>
+	<data name="LabelMessage" xml:space="preserve">
+		<value>Message</value>
+	</data>
+	<data name="LabelReadAt" xml:space="preserve">
+		<value>Read at</value>
+	</data>
+	<data name="ReasonsHeading" xml:space="preserve">
+		<value>Reasons</value>
+	</data>
+	<data name="NoReasons" xml:space="preserve">
+		<value>None</value>
+	</data>
+	<data name="SuppliesHeading" xml:space="preserve">
+		<value>Supplies</value>
+	</data>
+	<data name="NoSupplies" xml:space="preserve">
+		<value>None reported</value>
+	</data>
+	<data name="LevelUnknown" xml:space="preserve">
+		<value>Level unknown</value>
+	</data>
+	<data name="LevelLeft" xml:space="preserve">
+		<value>{0}% left</value>
+		<comment>A supply's level. {0} is the percentage.</comment>
+	</data>
+	<data name="LevelFull" xml:space="preserve">
+		<value>{0}% full</value>
+		<comment>A waste tank's level. {0} is the percentage.</comment>
+	</data>
+	<data name="ChangesHeading" xml:space="preserve">
+		<value>Statuses this session</value>
+	</data>
+	<data name="WaitingForStatus" xml:space="preserve">
+		<value>Reading the printer's status…</value>
+	</data>
+	<data name="Following" xml:space="preserve">
+		<value>Followed while this tab is open, and read every {0} seconds where the print system can't say when it changes.</value>
+		<comment>{0} is the poll interval in seconds.</comment>
+	</data>
+	<data name="ChangeFirst" xml:space="preserve">
+		<value>First read: {0}</value>
+		<comment>The first status read. {0} is the state.</comment>
+	</data>
+	<data name="ChangeState" xml:space="preserve">
+		<value>State {0} → {1}</value>
+		<comment>{0} the state before, {1} after.</comment>
+	</data>
+	<data name="ChangeMessage" xml:space="preserve">
+		<value>Message: {0}</value>
+		<comment>{0} is the new message.</comment>
+	</data>
+	<data name="ChangeAcceptingJobs" xml:space="preserve">
+		<value>Taking jobs: {0}</value>
+		<comment>{0} is yes, no or not reported.</comment>
+	</data>
+	<data name="ChangeReasonAdded" xml:space="preserve">
+		<value>+ {0}</value>
+		<comment>A reason added. {0} is its keyword.</comment>
+	</data>
+	<data name="ChangeReasonRemoved" xml:space="preserve">
+		<value>− {0}</value>
+		<comment>A reason gone. {0} is its keyword.</comment>
+	</data>
+	<data name="ChangeSupplies" xml:space="preserve">
+		<value>Supply levels changed</value>
+	</data>
+	<data name="ChangeOther" xml:space="preserve">
+		<value>Something else changed</value>
+	</data>
+	<data name="ReadingCapabilities" xml:space="preserve">
+		<value>Reading what the printer can do…</value>
+	</data>
+	<data name="CapabilityFormats" xml:space="preserve">
+		<value>Document formats</value>
+	</data>
+	<data name="CapabilityColorModes" xml:space="preserve">
+		<value>Colour</value>
+	</data>
+	<data name="CapabilityDuplexModes" xml:space="preserve">
+		<value>Two-sided</value>
+	</data>
+	<data name="CapabilityQualities" xml:space="preserve">
+		<value>Quality</value>
+	</data>
+	<data name="CapabilityOrientations" xml:space="preserve">
+		<value>Orientation</value>
+	</data>
+	<data name="CapabilityFinishings" xml:space="preserve">
+		<value>Finishing</value>
+	</data>
+	<data name="CapabilityMediaTypes" xml:space="preserve">
+		<value>Media types</value>
+	</data>
+	<data name="CapabilityInputTrays" xml:space="preserve">
+		<value>Trays</value>
+	</data>
+	<data name="CapabilityOutputBins" xml:space="preserve">
+		<value>Output bins</value>
+	</data>
+	<data name="PaperSizesHeading" xml:space="preserve">
+		<value>Paper sizes</value>
+	</data>
+	<data name="ColumnName" xml:space="preserve">
+		<value>Name</value>
+	</data>
+	<data name="ColumnSize" xml:space="preserve">
+		<value>Size</value>
+	</data>
+	<data name="ColumnMargins" xml:space="preserve">
+		<value>Margins: top / right / bottom / left</value>
+	</data>
+	<data name="ColumnBorderless" xml:space="preserve">
+		<value>Borderless</value>
+	</data>
+	<data name="PrintableAreaCaption" xml:space="preserve">
+		<value>Where the printer can print on the size chosen, inside its margins.</value>
+	</data>
+	<data name="CustomSizesHeading" xml:space="preserve">
+		<value>Custom and roll paper</value>
+	</data>
+	<data name="CustomSizeSheet" xml:space="preserve">
+		<value>Sheets {0} mm wide, {1} mm high</value>
+		<comment>{0} and {1} are ranges of millimetres.</comment>
+	</data>
+	<data name="CustomSizeRoll" xml:space="preserve">
+		<value>Roll {0} mm wide, {1} mm long</value>
+		<comment>{0} and {1} are ranges of millimetres.</comment>
+	</data>
+	<data name="CheckSizeHeading" xml:space="preserve">
+		<value>Check a size</value>
+	</data>
+	<data name="CheckSizeWatermark" xml:space="preserve">
+		<value>A PWG name, such as iso_a5_148x210mm, or millimetres, such as 100 x 150</value>
+	</data>
+	<data name="CheckSizeButton" xml:space="preserve">
+		<value>Check</value>
+	</data>
+	<data name="SizeCheckNotASize" xml:space="preserve">
+		<value>That isn't a size: give a PWG name, or a width and height in millimetres.</value>
+	</data>
+	<data name="SizeCheckSize" xml:space="preserve">
+		<value>{0}: {1}</value>
+		<comment>The size checked. {0} its name, {1} its dimensions.</comment>
+	</data>
+	<data name="SizeCheckRanges" xml:space="preserve">
+		<value>{0} of the printer's {1} custom ranges take it.</value>
+		<comment>{0} and {1} are counts.</comment>
+	</data>
+	<data name="SizeCheckNoArea" xml:space="preserve">
+		<value>The printer doesn't say where it can print on this size, or doesn't take it.</value>
+	</data>
+	<data name="SizeCheckArea" xml:space="preserve">
+		<value>Margins: {0}. Borderless: {1}.</value>
+		<comment>{0} the margins, {1} yes or no.</comment>
+	</data>
+	<data name="CopiesHeading" xml:space="preserve">
+		<value>Copies and pages</value>
+	</data>
+	<data name="LabelMaxCopies" xml:space="preserve">
+		<value>Most copies</value>
+	</data>
+	<data name="LabelPageRanges" xml:space="preserve">
+		<value>Some pages, not all</value>
+	</data>
+	<data name="VendorOptionsHeading" xml:space="preserve">
+		<value>Vendor options</value>
+	</data>
+	<data name="ColumnKey" xml:space="preserve">
+		<value>Key</value>
+	</data>
+	<data name="ColumnKind" xml:space="preserve">
+		<value>Kind</value>
+	</data>
+	<data name="ColumnValues" xml:space="preserve">
+		<value>Takes</value>
+	</data>
+	<data name="ColumnDefault" xml:space="preserve">
+		<value>Default</value>
+	</data>
+	<data name="ColumnSeveral" xml:space="preserve">
+		<value>Several</value>
+	</data>
+	<data name="AppliedOptionsHeading" xml:space="preserve">
+		<value>Settings this print system applies</value>
+	</data>
+	<data name="AppliedOptionsNote" xml:space="preserve">
+		<value>A job that sets one it doesn't apply is refused before anything is sent.</value>
+	</data>
+	<data name="WindowsHeading" xml:space="preserve">
+		<value>Windows driver</value>
+	</data>
+	<data name="LabelQueueName" xml:space="preserve">
+		<value>Queue</value>
+	</data>
+	<data name="WindowsPrintCapabilities" xml:space="preserve">
+		<value>Print Capabilities</value>
+	</data>
+	<data name="WindowsDefaultPrintTicket" xml:space="preserve">
+		<value>Default Print Ticket</value>
+	</data>
+	<data name="ShowPrintCapabilities" xml:space="preserve">
+		<value>Show Print Capabilities</value>
+	</data>
+	<data name="ShowDefaultPrintTicket" xml:space="preserve">
+		<value>Show default Print Ticket</value>
+	</data>
 </root>

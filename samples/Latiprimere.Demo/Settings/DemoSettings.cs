@@ -18,4 +18,7 @@ internal sealed record DemoSettings
 
 	/// <summary>Gets or sets which print systems the demo registers.</summary>
 	public PrintSystemSettings PrintSystems { get; set; } = new PrintSystemSettings();
+
+	/// <summary>Gets or sets the ID of the printer chosen last on the Printers page, to choose it again.</summary>
+	public string? LastPrinterId { get; set; }
 }

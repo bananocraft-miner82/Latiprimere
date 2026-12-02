@@ -1,3 +1,4 @@
+using Latiprimere.Demo.Presentation;
 using Latiprimere.Demo.Printing;
 using Latiprimere.Demo.Settings;
 using Latiprimere.Demo.ViewModels;
@@ -17,8 +18,10 @@ internal static class DemoHost
 	/// Builds the host.
 	/// </summary>
 	/// <param name="paths">Where the demo keeps its files.</param>
+	/// <param name="replace">Registers services in place of the demo's, as the tests replace the print systems with
+	/// fakes; or null.</param>
 	/// <returns>The host, which the caller disposes when the demo closes.</returns>
-	public static IHost Create(IDemoPaths paths)
+	public static IHost Create(IDemoPaths paths, Action<IServiceCollection>? replace = null)
 	{
 		ArgumentNullException.ThrowIfNull(paths);
 
@@ -35,9 +38,15 @@ internal static class DemoHost
 		services.AddSingleton(AppInfo.ForCurrentProcess());
 		services.AddSingleton(paths);
 		services.AddSingleton<ISettingsStore, JsonSettingsStore>();
+		services.AddSingleton<ICurrentSettings, CurrentSettings>();
 
 		// Latiprimere, built from the settings
 		services.AddSingleton<IPrintServices, PrintServices>();
+
+		// Printers' pictures, fetched within limits; their web pages; the clipboard
+		services.AddSingleton<IIconLoader>(_ => new HttpIconLoader(HttpIconLoader.CreateClient()));
+		services.AddSingleton<ILinkOpener, AvaloniaLinkOpener>();
+		services.AddSingleton<IClipboardWriter, AvaloniaClipboardWriter>();
 
 		// The pages, in the order of their tabs, and the window
 		services.AddSingleton<PageViewModel, PrintersPageViewModel>();
@@ -45,6 +54,9 @@ internal static class DemoHost
 		services.AddSingleton<PageViewModel, SettingsPageViewModel>();
 		services.AddSingleton<PageViewModel, DiagnosticsPageViewModel>();
 		services.AddSingleton<MainWindowViewModel>();
+
+		// Registered last, so they are the ones resolved
+		replace?.Invoke(services);
 
 		return builder.Build();
 	}

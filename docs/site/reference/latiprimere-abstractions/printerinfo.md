@@ -38,7 +38,7 @@ public required string Id { get; init; }
 
 Gets the identifier used to look up the printer. Unique within the printer catalog.
 
-Treat it as opaque: store it and pass it to [IPrinterCatalog.GetPrinterAsync](/docs/reference/latiprimere-abstractions/iprintercatalog/#getprinterasync) later, even after a restart, but don't parse it. It stays the same for as long as the printer keeps its name in its print system. A network printer found by discovery is identified by its announced name, so renaming it changes its identifier; configure it by URI where an identifier must never change.
+Treat it as opaque: store it and pass it to [IPrinterCatalog.GetPrinterAsync](/docs/reference/latiprimere-abstractions/iprintercatalog/#getprinterasync) later, even after a restart, but don't parse it. It stays the same for as long as the printer keeps its name in its print system. A network printer found by discovery is identified by its announced name, so renaming it changes its identifier; configure it by URI where an identifier must never change. To know which print system the printer belongs to, read [PrinterInfo.PrintSystemName](/docs/reference/latiprimere-abstractions/printerinfo/#printsystemname), not the identifier.
 
 ### IsDefault
 
@@ -71,6 +71,16 @@ public required string Name { get; init; }
 ```
 
 Gets the printer's display name.
+
+### PrintSystemName
+
+```csharp
+public string? PrintSystemName { get; init; }
+```
+
+Gets the name of the print system the printer belongs to, such as "CUPS", "Windows" or "IPP", as [IPrintSystem.Name](/docs/reference/latiprimere-abstractions/iprintsystem/#name) gives it; or `null` when the printer didn't come from the [IPrinterCatalog](/docs/reference/latiprimere-abstractions/iprintercatalog/).
+
+The catalog sets it on every printer it gives, in listings and on the printers it looks up, so printers can be grouped by where they come from. It is the name [SkippedPrintSystem.PrintSystemName](/docs/reference/latiprimere-abstractions/skippedprintsystem/#printsystemname) gives, so the printers a skipped print system leaves out can be told. The same printer reached two ways, such as a Windows queue and the network printer behind it, has a different name for each.
 
 ### State
 

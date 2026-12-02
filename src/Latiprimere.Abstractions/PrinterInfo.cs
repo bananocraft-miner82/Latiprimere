@@ -12,7 +12,8 @@ public sealed record PrinterInfo
 	/// Treat it as opaque: store it and pass it to <see cref="IPrinterCatalog.GetPrinterAsync"/> later, even after a
 	/// restart, but don't parse it. It stays the same for as long as the printer keeps its name in its print system.
 	/// A network printer found by discovery is identified by its announced name, so renaming it changes its
-	/// identifier; configure it by URI where an identifier must never change.
+	/// identifier; configure it by URI where an identifier must never change. To know which print system the printer
+	/// belongs to, read <see cref="PrintSystemName"/>, not the identifier.
 	/// </remarks>
 	public required string Id { get; init; }
 
@@ -45,4 +46,17 @@ public sealed record PrinterInfo
 	/// Gets a value indicating whether this is the default printer of its print system.
 	/// </summary>
 	public bool IsDefault { get; init; }
+
+	/// <summary>
+	/// Gets the name of the print system the printer belongs to, such as "CUPS", "Windows" or "IPP", as
+	/// <see cref="IPrintSystem.Name"/> gives it; or <see langword="null"/> when the printer didn't come from the
+	/// <see cref="IPrinterCatalog"/>.
+	/// </summary>
+	/// <remarks>
+	/// The catalog sets it on every printer it gives, in listings and on the printers it looks up, so printers can be
+	/// grouped by where they come from. It is the name <see cref="SkippedPrintSystem.PrintSystemName"/> gives, so the
+	/// printers a skipped print system leaves out can be told. The same printer reached two ways, such as a Windows
+	/// queue and the network printer behind it, has a different name for each.
+	/// </remarks>
+	public string? PrintSystemName { get; init; }
 }

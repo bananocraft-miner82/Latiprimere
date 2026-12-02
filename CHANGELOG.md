@@ -22,6 +22,8 @@ Each release is a heading in the form `## <version> - <yyyy-mm-dd>`, with `###` 
 - **`ColorMode.Auto`:** each page in colour or grey as its content needs. Sent as IPP's `auto` where the printer lists it; PDFs rendered as raster are rendered in colour for the printer to decide; on Windows, Latiprimere checks each page for colour and sets the driver to colour or monochrome for it.
 - **`ColorMode.BiLevel`:** black and white only, with no grey, for labels, receipts and barcodes. Sent as IPP's `bi-level`, or `process-bi-level`, or `monochrome` to a printer that lists neither; where Latiprimere renders the pages, they are rendered without smoothing and each pixel made black or white at half grey, not dithered. Windows printers list it wherever they list monochrome.
 - **The CLI sample's `print`** takes `--color auto` and `--color bw`, and `--orientation portrait|landscape|reverse-landscape|reverse-portrait`.
+- **Which print system a printer belongs to:** `PrinterInfo.PrintSystemName`, such as `CUPS`, `Windows` or `IPP`, set by the catalog on every printer it gives, in listings and on the printers it looks up, so printers can be grouped by where they come from without reading their IDs. It is the name a skipped print system has in `SkippedPrintSystem.PrintSystemName`, so the printers it leaves out can be told. `null` for a printer that didn't come from the catalog.
+- **The CLI sample's `list`** names each printer's print system.
 
 ### Changed
 

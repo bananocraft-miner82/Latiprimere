@@ -25,6 +25,7 @@ internal static class FindingPrinters
 
 			Console.WriteLine($"{marker} {printer.Name}");
 			Console.WriteLine($"    ID:       {printer.Id}");
+			Console.WriteLine($"    System:   {printer.PrintSystemName}");
 			Console.WriteLine($"    State:    {printer.State}");
 			Console.WriteLine($"    Model:    {printer.MakeAndModel ?? "not reported"}");
 			Console.WriteLine($"    Location: {printer.Location ?? "not reported"}");

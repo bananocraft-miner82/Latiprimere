@@ -8,9 +8,50 @@ Newest entries first. Each entry records what was done, what was learned, and wh
 |---|---|
 | Phase | 4: PCLm, images and text, and events, before 1.0 ([phase-4-plan.md](phase-4-plan.md), accepted 2026-11-20). P4-1 to P4-6 and P4-8 to P4-10 done ([ADR 0045](decisions/0045-pdf-writer.md) to [ADR 0049](decisions/0049-following-printers-and-jobs.md), [ADR 0054](decisions/0054-rasteriser-options.md) to [ADR 0057](decisions/0057-api-review-phase-4.md)), with printable area and borderless printing brought into 1.0 ([ADR 0061](decisions/0061-printable-area-and-borderless-printing.md), [ADR 0062](decisions/0062-api-review-printable-area.md)). P4-7, the sign-off's additions, to come. Phase 3 ([phase-3-plan.md](phase-3-plan.md)) is done but for its checks on the HP, the Mac (P3-8) and the stable switch, which wait for the sign-off |
 | Released | `11.0.13-preview`, tagged 2026-11-30, with printable area and borderless printing and the fixes from the audit of 30 November. The next release is a preview, or the first stable one, 1.0, after the sign-off ([releasing.md](releasing.md#the-first-stable-release-10)) |
-| State | Supplies and alerts ([ADR 0066](decisions/0066-supplies-and-alerts.md)) and reverse orientations and more colour modes ([ADR 0067](decisions/0067-reverse-orientations-and-more-colour-modes.md)) are merged into `main`. A cross-platform demo app ([ADR 0068](decisions/0068-demo-app.md)) is accepted, and its skeleton, DA-1, built on `feature/demo-app-skeleton`, uncommitted. |
-| Next step | Owner: commit DA-1. Then the review of DA-2 (Printers, Overview, Status and Capabilities) before it is built, and each work package after it the same way. The sign-off, as [releasing.md](releasing.md#1-the-sign-off) lists it, extended by P4-7: the HP over IPP, IPPS and its Windows queue (each sheet only when you say), and the Mac. Then the stable switch, once the licence is complete. |
+| State | Supplies and alerts ([ADR 0066](decisions/0066-supplies-and-alerts.md)) and reverse orientations and more colour modes ([ADR 0067](decisions/0067-reverse-orientations-and-more-colour-modes.md)) are merged into `main`. A cross-platform demo app ([ADR 0068](decisions/0068-demo-app.md)) is accepted, its skeleton, DA-1, committed on `feature/demo-app-skeleton`, waiting for CI. ADR 0069 (`PrinterInfo.PrintSystemName`) and DA-2, the Printers page, are built on `feature/demo-app-overview-status-capabilities`, uncommitted. |
+| Next step | Owner: commit ADR 0069 and DA-2. Then the review of DA-3 (Print) before it is built, and each work package after it the same way. The sign-off, as [releasing.md](releasing.md#1-the-sign-off) lists it, extended by P4-7: the HP over IPP, IPPS and its Windows queue (each sheet only when you say), and the Mac. Then the stable switch, once the licence is complete. |
 | Blockers | The sign-off waits on the HP being on and on time at a Mac; 1.0 also waits on the completed licence. Owner: delete the leftover branches `post-release/v11.0.4-preview` and `post-release/v11.0.6-preview`, and reserve the `Latiprimere.` ID prefix on nuget.org ([releasing.md](releasing.md#one-time-setup-owner)). |
+---
+
+## 2026-12-02: The demo app's Printers page built (DA-2)
+
+**Decided** (owner: "Build DA-2").
+
+**Built** (uncommitted, on `feature/demo-app-overview-status-capabilities`):
+- **The list:** printers grouped by `PrintSystemName`, the default starred, each with its state; skipped print systems as banners; "No printers found", "No print system is available" and failures explained; the printer chosen last remembered (`LastPrinterId`), else the catalog's default, else the first; a printer gone since listing said so, and the list read again, once; the list read again when the print systems are rebuilt.
+- **The printer:** a header with its state and whether it takes jobs, from `GetStatusAsync`, then following the Status tab; tabs for Overview, Status, Capabilities and Print (a placeholder until DA-3), each with its work cancelled when closed.
+- **Overview:** the info with its ID to copy and print system; details, with web pages opened only as `http` and `https`, firmware, the 128-pixel icon fetched within limits (`HttpIconLoader`: no redirects, 1 MB, 5 seconds, decoded at 128 pixels wide), and Identify with the message's 127-byte limit checked as typed.
+- **Status:** `WatchStatusAsync` at the default interval while open; reasons with their severity and plain words for the common ones; supplies as bars in their colours; the last 20 statuses with what changed.
+- **Capabilities:** every list with defaults marked; paper sizes with margins and a drawing to scale, asking `GetPrintableAreaAsync` for a size the capabilities give no area for; custom ranges; "Check a size"; vendor options; the settings the print system applies; on Windows the queue and its driver's documents.
+- **Shared:** `ActivatableViewModel`, `ICurrentSettings`, display names for every enum value, `ErrorPresenter`, `StateReasons`, the link opener and clipboard.
+- **Tests:** 109 in the demo's tests, 76 more than DA-1: the list, the printer, each tab, the presentation pieces, the icon loader against a fake HTTP handler, and the window with fake printers on the headless platform.
+
+**Found by running it,** in ADR 0068's "What building found": the window's tabs opened the Printers page before the print systems were built, which left an error above the list; Windows queues' capabilities give no printable areas, so the tab now asks for the chosen size; the margins needed a shorter form.
+
+**Checked:** the solution builds with no warnings; the demo's 109 tests pass; the demo, run on this machine against its Windows queues, the HP's among them, shows the list, Overview, Status and Capabilities as designed. Not tried: icons, supplies and identifying, which need the HP over IPP (DA-5), and Linux and macOS, beyond CI's build and tests.
+
+**Next:** the owner commits, then DA-3's review.
+
+---
+
+## 2026-12-02: The demo app's Printers page designed (DA-2), and which print system a printer belongs to
+
+**Decided** (owner: "Use recommendations"): DA-2's design, written into ADR 0068 as "DA-2 in detail": printers grouped by print system, through a new library property rather than by reading IDs; icons fetched with limits; only the selected printer followed live; adding network printers and discovery left to DA-5; `GetPrintersAsync` not called separately.
+
+**Learned:** `PrinterInfo` doesn't say which print system a printer belongs to, and its ID is opaque, so the approved layout's grouping needs the library. The catalog already knows each printer's print system, for its telemetry. `SkippedPrintSystem.PrintSystemName`'s documentation gives "Windows spooler" as an example, but the Windows print system calls itself "Windows".
+
+**Planned:** [ADR 0069](decisions/0069-print-system-name-on-printer-info.md), proposed, with four decisions for the owner: `PrinterInfo.PrintSystemName`, a nullable string; the catalog setting it on every printer it gives, over anything a print system set; its values `IPrintSystem.Name`'s, "CUPS", "Windows" and "IPP", the same as skipped print systems and the telemetry tag, with their documentation saying they are shown to people; and the ID staying opaque.
+
+**Decided** (owner: "Accept ADR 0069"): ADR 0069 accepted, D1 to D4 as recommended.
+
+**Built** (owner: "Build it here"; uncommitted, on `feature/demo-app-overview-status-capabilities`):
+- **Abstractions:** `PrinterInfo.PrintSystemName`; the documentation of `PrinterInfo.Id`, `IPrintSystem.Name` (now shown to people) and `SkippedPrintSystem.PrintSystemName` (its example now "Windows").
+- **Catalog:** listings name each printer's print system, replacing any name a print system gave; `CatalogPrinter.Info` is the print system's info with the name, made once.
+- **Tests:** six in `PrinterCatalogTests`: two print systems named, a skipped one matching no printer, a print system's own name replaced, a looked-up and a default printer named, a print system used directly naming none. `CatalogPrinterTests` checks the info is equal, not the same object. The end-to-end CLI scenario checks `list` names IPP.
+- **Samples and docs:** the CLI's `list`; "Finding printers" and its example, with a repeated sentence fixed; the changelog; the API reference.
+
+**Next:** DA-2, on the same branch.
+
 ---
 
 ## 2026-12-01: The demo app's skeleton (DA-1)

@@ -6,7 +6,8 @@ namespace Latiprimere;
 public sealed record SkippedPrintSystem
 {
 	/// <summary>
-	/// Gets the print system's name, such as "CUPS" or "Windows spooler", as <see cref="IPrintSystem.Name"/> gives it.
+	/// Gets the print system's name, such as "CUPS" or "Windows", as <see cref="IPrintSystem.Name"/> gives it: the
+	/// name its printers have in <see cref="PrinterInfo.PrintSystemName"/>.
 	/// </summary>
 	public required string PrintSystemName { get; init; }
 

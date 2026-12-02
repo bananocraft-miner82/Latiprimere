@@ -2,7 +2,7 @@
 
 A desktop app that shows what Latiprimere does, on Windows, Linux and macOS: finding printers, their details, status and capabilities, printing documents and images, and following the jobs. It is built with [Avalonia](https://avaloniaui.net/) and uses Latiprimere's projects directly, so it always shows `main`. The design is in [ADR 0068](../../docs/decisions/0068-demo-app.md).
 
-> **Status:** the skeleton (work package DA-1). The window, its pages and the settings are in place; the pages fill in from DA-2 on.
+> **Status:** DA-2 of seven work packages. The Printers page is built: the printers by print system, with each one's details, status and capabilities. Printing, jobs, settings and diagnostics come in DA-3 to DA-6.
 
 ## Run it
 

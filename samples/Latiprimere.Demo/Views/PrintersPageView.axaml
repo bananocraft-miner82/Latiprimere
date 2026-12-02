@@ -1,0 +1,77 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:conv="using:Latiprimere.Demo.Views.Converters"
+             xmlns:pvm="using:Latiprimere.Demo.ViewModels.Printers"
+             xmlns:res="using:Latiprimere.Demo.Resources"
+             xmlns:vm="using:Latiprimere.Demo.ViewModels"
+             x:Class="Latiprimere.Demo.Views.PrintersPageView"
+             x:DataType="vm:PrintersPageViewModel">
+
+	<Grid ColumnDefinitions="320,8,*">
+
+		<!-- The printers, grouped by print system -->
+		<DockPanel Grid.Column="0">
+			<DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+				<Button DockPanel.Dock="Right"
+				        Content="{x:Static res:DemoStrings.Refresh}"
+				        Command="{Binding RefreshCommand}" />
+				<TextBlock Text="{Binding Title}" FontSize="20" FontWeight="SemiBold" VerticalAlignment="Center" />
+			</DockPanel>
+
+			<StackPanel DockPanel.Dock="Top">
+				<StackPanel IsVisible="{Binding IsLoading}" Spacing="4" Margin="0,0,0,8">
+					<TextBlock Text="{x:Static res:DemoStrings.LookingForPrinters}" />
+					<ProgressBar IsIndeterminate="True" />
+				</StackPanel>
+				<ItemsControl ItemsSource="{Binding SkippedPrintSystems}">
+					<ItemsControl.ItemTemplate>
+						<DataTemplate DataType="pvm:SkippedPrintSystemViewModel">
+							<Border Classes="warning">
+								<TextBlock Text="{Binding Text}" TextWrapping="Wrap" />
+							</Border>
+						</DataTemplate>
+					</ItemsControl.ItemTemplate>
+				</ItemsControl>
+				<ContentControl Content="{Binding ListMessage}" />
+				<ContentControl Content="{Binding Error}" />
+			</StackPanel>
+
+			<ListBox ItemsSource="{Binding Entries}" SelectedItem="{Binding SelectedEntry}">
+				<ListBox.Styles>
+					<!-- Print systems' headings can't be chosen -->
+					<Style Selector="ListBoxItem" x:DataType="pvm:PrinterListEntryViewModel">
+						<Setter Property="IsEnabled" Value="{Binding IsSelectable}" />
+					</Style>
+				</ListBox.Styles>
+				<ListBox.DataTemplates>
+					<DataTemplate DataType="pvm:PrinterGroupHeaderViewModel">
+						<TextBlock Text="{Binding Title}" FontWeight="SemiBold" Opacity="0.8" Margin="0,6,0,0" />
+					</DataTemplate>
+					<DataTemplate DataType="pvm:PrinterItemViewModel">
+						<StackPanel Spacing="2">
+							<StackPanel Orientation="Horizontal" Spacing="6">
+								<Ellipse Width="10" Height="10" VerticalAlignment="Center"
+								         Fill="{Binding State, Converter={x:Static conv:DemoConverters.PrinterStateBrush}}"
+								         ToolTip.Tip="{Binding StateText}" />
+								<TextBlock Text="{Binding Name}" FontWeight="SemiBold" />
+								<TextBlock Text="★" IsVisible="{Binding IsDefault}" />
+							</StackPanel>
+							<TextBlock Text="{Binding Details}" FontSize="12" Opacity="0.7" TextWrapping="Wrap"
+							           IsVisible="{Binding HasDetails}" />
+						</StackPanel>
+					</DataTemplate>
+				</ListBox.DataTemplates>
+			</ListBox>
+		</DockPanel>
+
+		<GridSplitter Grid.Column="1" ResizeDirection="Columns" Background="Transparent" />
+
+		<!-- The printer chosen -->
+		<DockPanel Grid.Column="2">
+			<ContentControl DockPanel.Dock="Top" Content="{Binding SelectionMessage}" />
+			<ContentControl Content="{Binding Detail}" />
+		</DockPanel>
+
+	</Grid>
+
+</UserControl>

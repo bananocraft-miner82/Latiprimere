@@ -34,14 +34,14 @@ internal static class ListCommand
 			return listing.SkippedPrintSystems.Count > 0 ? ExitCodes.PrintFailed : ExitCodes.Success;
 		}
 
-		// One entry per printer, marking the default and showing whatever details the print system gave
+		// One entry per printer, marking the default and naming its print system, with whatever details it gave
 		Console.WriteLine(CliMessages.PrintersHeading);
 
 		foreach (PrinterInfo printer in printers)
 		{
 			string defaultMarker = printer.IsDefault ? CliMessages.DefaultMarker : string.Empty;
 
-			ConsoleOutput.Write(CliMessages.PrinterLine, printer.Name, defaultMarker, printer.Id, printer.State);
+			ConsoleOutput.Write(CliMessages.PrinterLine, printer.Name, defaultMarker, printer.Id, printer.State, printer.PrintSystemName);
 
 			ListCommand.WriteDetails(printer.Description, printer.Location, printer.MakeAndModel);
 		}

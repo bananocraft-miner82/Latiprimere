@@ -25,7 +25,7 @@ public sealed class CatalogPrinterTests
 		Assert.Same(adapterPrinter, printer.GetFeature<FakePrinter>());
 		Assert.Same(printer, printer.GetFeature<IPrinter>());
 		Assert.Null(printer.GetFeature<IDisposable>());
-		Assert.Same(adapterPrinter.Info, printer.Info);
+		Assert.Equal(adapterPrinter.Info with { PrintSystemName = "Fake" }, printer.Info);
 	}
 
 	[Fact]
