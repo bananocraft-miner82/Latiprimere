@@ -90,9 +90,18 @@ public sealed class MainWindowTests
 				Dispatcher.UIThread.RunJobs();
 				bool capabilities = window.GetVisualDescendants().OfType<CapabilitiesTabView>().Any();
 
+				page.Detail.SelectedTab = page.Detail.Tabs[3];
+				await page.Detail.SelectedTab.ActivationTask;
+				Dispatcher.UIThread.RunJobs();
+				bool print = window.GetVisualDescendants().OfType<PrintTabView>().Any();
+				bool preview = window.GetVisualDescendants().OfType<PreviewView>().Any();
+
 				// Assert
 				Assert.True(status);
 				Assert.True(capabilities);
+				Assert.True(print);
+				Assert.True(preview);
+				Assert.Null(page.Detail.SelectedTab.Error);
 
 				window.Close();
 

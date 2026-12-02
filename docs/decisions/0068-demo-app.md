@@ -203,6 +203,29 @@ Reviewed 2026-12-02 (owner: "Use recommendations", on the five questions below).
 
 **Tests.** View models against a fake catalog and printer whose statuses the test scripts: every state of the list, skipped print systems, the remembered and the default choice, a printer gone, status changes and the watch stopping when the tab closes, reason severities, supply levels, empty capabilities, "Check a size", the identify message's limit, and printers with and without the Windows feature. The headless window test shows the Printers page with fake printers.
 
+### DA-3 in detail
+
+Reviewed 2026-12-02 (owner: "Use recommendations", on the five questions below). Done when a PDF, a JPEG, a PNG, text and raw data each print from the demo, and a test page: on Windows to Microsoft Print to PDF, as a file, and the HP's queue, each sheet on the HP only when the owner says; the virtual CUPS printers wait for Linux. Every member in the coverage table's Content and Options rows is used, and the Rendering row through the preview.
+
+**Decided on review:**
+1. **The print services hand out the `IPdfRasterizer`** from Latiprimere's own container, or none when PDFium is turned off, so the preview uses the rasteriser applications get; without it, a PDF's preview says it needs PDFium.
+2. **The last job stays on the Print tab,** followed live with Cancel, and goes into a list of the session's jobs (`ISessionJobs`) that the Jobs page (DA-4) shows.
+3. **A list the printer doesn't report offers every value Latiprimere knows,** marked "not listed by the printer": the enums' values, and the common paper sizes, `MediaSize.A4`, `Letter` and the rest. A printer that lists values is offered only those.
+4. **Files can be dropped** on the Content column, as well as picked.
+5. **Two raw samples are built in,** as resources: a small ZPL label, and an ESC/POS receipt that cuts the paper.
+
+**The layout.** Three columns, Content, Options and Preview; under them Print, Print test page, and the last job.
+
+**Content.** A PDF, with a password if it has one (`FromPdf`, both); a JPEG or PNG (`FromJpeg`, `FromPng`); text from a file in UTF-8, UTF-16, Windows-1252 or ISO-8859-1 (`FromText(stream, encoding)`), or typed (`FromText(string)`); raw data from a file or a built-in sample (`FromRaw`). The format comes from the file's extension, and can be changed. A format the printer's `DocumentFormats` don't list is marked, not refused, as Latiprimere converts most; raw data goes as it is, with a warning that a printer that doesn't speak its language prints nonsense. The file is opened when Print is pressed and disposed once `SubmitAsync` returns, as `PrintContent` asks; one changed or gone since it was chosen is explained.
+
+**Options.** Every control starts at the printer's default, so nothing is set, as the catalog compares with `PrintOptions.Default`, until it is changed. Job name (the file's name by default); copies, 1 to `MaxCopies`; collate, enabled with more than one copy; page ranges typed as `1-3, 7`, parsed into `PageRange`s and checked as typed, disabled for raw; paper size from the listed sizes, or Custom, checked against `CustomMediaSizes`; media type, tray and bin; duplex, orientation, colour and quality; scaling, for images only; finishings as checkboxes; borderless, enabled only for a size whose printable area allows it (`PrintableAreas`, else `GetPrintableAreaAsync`); vendor options, edited by kind (a list, several where allowed; a number within its limits; text); print to file, a path from a save dialog. A setting the print system doesn't apply (`AppliedOptions`) is disabled, with why.
+
+**Preview.** The chosen paper in the chosen orientation, with its printable area. A PDF's pages rendered by `IPdfRasterizer` in bands at the preview's size, page by page, pages outside the ranges dimmed; monochrome in grey (`Gray8`), black and white only without smoothing (`RasterRenderOptions`); a password-protected PDF opened with its password (`PdfOpenOptions`). Images decoded by Avalonia and placed as the scaling says. Text in a monospaced font at 10 points within half-inch margins. Both are close to the printout, not the same, as Latiprimere's layout is internal, and the preview says so; raw data is shown as text with its control characters escaped.
+
+**Printing.** Print calls `SubmitAsync`; Print test page calls `PrintTestPageAsync` with the same options. Failures are explained by the error presenter, a `NotSupportedException` naming the setting, an `ArgumentException` its field. The last job shows its ID, its status followed with `IPrintJob.WatchStatusAsync` until it ends, pages done and reasons, and Cancel (`CancelAsync`).
+
+**Tests.** The options built from the controls, untouched ones left at their defaults, and settings the print system doesn't apply disabled; page ranges parsed and wrong ones refused; a custom size against the ranges; borderless only where allowed; each vendor option kind's value; each content kind's factory and encoding, and the file opened and disposed around the submission; the test page with the same options; failures explained; the last job followed and cancelled; PDF pages rendered through a fake rasteriser with the band size, pixel format and options expected; the headless window showing the Print tab.
+
 ### What building found
 
 **DA-1, the skeleton** (owner: "Build DA-1", 2026-12-01). Built on `feature/demo-app-skeleton`:
@@ -219,6 +242,18 @@ Reviewed 2026-12-02 (owner: "Use recommendations", on the five questions below).
 - **Pages and tabs share one base,** `ActivatableViewModel`: a token for while each is open, its work started when it opens, and anything that work doesn't handle shown as its error rather than lost.
 - **The settings in use are shared** through `ICurrentSettings`, which the main window reads at start-up and the Printers page saves the printer chosen to; a save that fails is logged, and the settings stay in use.
 - **Tried by hand** on this machine's Windows queues, the HP's among them, through UI Automation and window captures: the list grouped under Windows, the default starred, a paused queue stopped with its reason, the Overview's info, and both tabs above. Not tried: a printer with icons, supplies or identify actions, which needs the HP over IPP, so DA-5's adding of network printers, or a CUPS queue on Linux or the Mac.
+
+**DA-3, the Print tab** (owner: "Build DA-3", 2026-12-02). Built on `feature/da-three-print-tab`:
+- **Two columns, not three:** with the printer list beside it, three fixed columns left the preview about 120 pixels wide. Content and Options now share one scrolling column on the left, and the preview takes the rest; the window starts at 1280 by 820, not 1100 by 720.
+- **Printed by hand on this machine,** through UI Automation and Win32 messages to the file dialogs: the built-in ZPL label to the "Latiprimere Raw" test queue, whose file then held the sample's bytes unchanged; typed text to Microsoft Print to PDF, a 190 KB PDF; the ESC/POS receipt to the paused test queue, then cancelled from the tab, which left the queue empty. A three-page PDF chosen through the open dialog previewed through PDFium, page by page. No sheet went to the HP.
+- **Text to a "Generic / Text Only" queue is refused before anything is sent,** as on Windows Latiprimere lays text out as a PDF, which that driver can't print; the tab says so in Latiprimere's own words. The demo needed no change: it is the library behaving as documented.
+- **Microsoft Print to PDF asks where to save** when no file is chosen to print to, with Windows' own dialog, as virtual printers do in an application with a window; `OutputFile` avoids it.
+- **Windows changes its default printer to the one printed to last** when "Let Windows manage my default printer" is on, so printing from the demo moves the default star in the list. That is Windows, not the demo.
+- **Printing a file mustn't let go of it before the job is submitted:** the first draft returned `SubmitAsync`'s task without awaiting it, so the file would have been disposed while it was read. Caught in review before any test ran.
+- **A printable area the printer doesn't give stays unknown,** rather than read as no margins, and is asked for once for each paper chosen.
+- **Raw data shows no paper** behind its text in the preview, and the last job's panel wraps, so Cancel stays in view beside a long message.
+- **DA-2's Status tab said it had a status before filling it in,** so for a moment it could read "Unknown" beside "read at"; a test running it on another thread found it. It now says so last.
+- **Not tried by hand:** a JPEG or PNG printed, borderless, finishings and vendor options on a printer that takes them, and the HP, which waits for the owner's word; the preview's image placement and every option are covered by the tests.
 
 ## Consequences
 

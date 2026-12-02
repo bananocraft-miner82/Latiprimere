@@ -1,0 +1,245 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:pg="using:Latiprimere.Demo.ViewModels.Printing"
+             xmlns:pvm="using:Latiprimere.Demo.ViewModels.Printers"
+             xmlns:res="using:Latiprimere.Demo.Resources"
+             xmlns:views="using:Latiprimere.Demo.Views"
+             x:Class="Latiprimere.Demo.Views.PrintTabView"
+             x:DataType="pvm:PrintTabViewModel">
+
+	<UserControl.DataTemplates>
+
+		<!-- An option chosen from a list, disabled with why when the print system doesn't apply it -->
+		<DataTemplate DataType="pg:ChoiceOptionViewModel">
+			<StackPanel Spacing="2" Margin="0,0,0,8">
+				<TextBlock Classes="label" Text="{Binding Title}" />
+				<ComboBox ItemsSource="{Binding Choices}" SelectedItem="{Binding Selected}" IsEnabled="{Binding IsApplied}" HorizontalAlignment="Stretch">
+					<ComboBox.ItemTemplate>
+						<DataTemplate DataType="pg:OptionChoice">
+							<TextBlock Text="{Binding Label}" />
+						</DataTemplate>
+					</ComboBox.ItemTemplate>
+				</ComboBox>
+				<TextBlock Classes="hint" FontSize="12" Text="{Binding NotAppliedText}"
+				           IsVisible="{Binding NotAppliedText, Converter={x:Static ObjectConverters.IsNotNull}}" />
+			</StackPanel>
+		</DataTemplate>
+
+		<!-- A vendor option, edited as its kind says -->
+		<DataTemplate DataType="pg:VendorOptionEditorViewModel">
+			<StackPanel Spacing="2" Margin="0,0,0,8">
+				<TextBlock Classes="label" Text="{Binding Title}" TextWrapping="Wrap" />
+				<ComboBox ItemsSource="{Binding Choices}" SelectedItem="{Binding SelectedChoice}" IsVisible="{Binding IsSingleChoice}" HorizontalAlignment="Stretch">
+					<ComboBox.ItemTemplate>
+						<DataTemplate DataType="pg:OptionChoice">
+							<TextBlock Text="{Binding Label}" />
+						</DataTemplate>
+					</ComboBox.ItemTemplate>
+				</ComboBox>
+				<ItemsControl ItemsSource="{Binding SeveralChoices}" IsVisible="{Binding IsSeveralChoices}">
+					<ItemsControl.ItemTemplate>
+						<DataTemplate DataType="pg:CheckChoiceViewModel">
+							<CheckBox Content="{Binding Label}" IsChecked="{Binding IsChecked}" />
+						</DataTemplate>
+					</ItemsControl.ItemTemplate>
+				</ItemsControl>
+				<NumericUpDown Value="{Binding Number}" Minimum="{Binding Minimum}" Maximum="{Binding Maximum}" FormatString="0"
+				               PlaceholderText="{Binding DefaultText}" IsVisible="{Binding IsNumber}" />
+				<TextBox Text="{Binding Text}" PlaceholderText="{Binding DefaultText}" IsVisible="{Binding IsText}" />
+			</StackPanel>
+		</DataTemplate>
+
+	</UserControl.DataTemplates>
+
+	<Grid RowDefinitions="*,Auto" ColumnDefinitions="360,*" Margin="0,8,0,0">
+
+		<!-- What to print, then how, from the printer's capabilities; files can be dropped here -->
+		<ScrollViewer Grid.Column="0" Name="ContentColumn" DragDrop.AllowDrop="True" Background="Transparent">
+			<StackPanel>
+				<ContentControl Content="{Binding Content}">
+					<ContentControl.ContentTemplate>
+						<DataTemplate x:DataType="pg:ContentViewModel">
+							<StackPanel Spacing="8" Margin="0,0,12,8">
+								<TextBlock Classes="heading" Text="{x:Static res:DemoStrings.ContentHeading}" />
+								<ComboBox ItemsSource="{Binding Kinds}" SelectedItem="{Binding SelectedKind}" HorizontalAlignment="Stretch">
+									<ComboBox.ItemTemplate>
+										<DataTemplate DataType="pg:OptionChoice">
+											<TextBlock Text="{Binding Label}" />
+										</DataTemplate>
+									</ComboBox.ItemTemplate>
+								</ComboBox>
+
+								<CheckBox Content="{x:Static res:DemoStrings.TypeTheText}" IsChecked="{Binding UseTypedText}" IsVisible="{Binding IsText}" />
+								<ComboBox ItemsSource="{Binding RawSources}" SelectedItem="{Binding SelectedRawSource}" IsVisible="{Binding IsRaw}" HorizontalAlignment="Stretch">
+									<ComboBox.ItemTemplate>
+										<DataTemplate DataType="pg:OptionChoice">
+											<TextBlock Text="{Binding Label}" />
+										</DataTemplate>
+									</ComboBox.ItemTemplate>
+								</ComboBox>
+
+								<StackPanel Spacing="4" IsVisible="{Binding NeedsFile}">
+									<Button Content="{x:Static res:DemoStrings.ChooseFile}" Command="{Binding PickFileCommand}" />
+									<TextBlock Text="{Binding FileName}" TextWrapping="Wrap" FontWeight="SemiBold" />
+									<TextBlock Classes="hint" Text="{x:Static res:DemoStrings.DropHint}" />
+								</StackPanel>
+
+								<TextBox Text="{Binding TypedText}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="140" FontFamily="monospace"
+								         IsVisible="{Binding IsText}" IsEnabled="{Binding UseTypedText}" />
+
+								<StackPanel Spacing="2" IsVisible="{Binding IsText}">
+									<TextBlock Classes="label" Text="{x:Static res:DemoStrings.EncodingLabel}" />
+									<ComboBox ItemsSource="{Binding Encodings}" SelectedItem="{Binding SelectedEncoding}" HorizontalAlignment="Stretch">
+										<ComboBox.ItemTemplate>
+											<DataTemplate DataType="pg:OptionChoice">
+												<TextBlock Text="{Binding Label}" />
+											</DataTemplate>
+										</ComboBox.ItemTemplate>
+									</ComboBox>
+								</StackPanel>
+
+								<StackPanel Spacing="2" IsVisible="{Binding IsPdf}">
+									<TextBlock Classes="label" Text="{x:Static res:DemoStrings.PdfPasswordLabel}" />
+									<TextBox Text="{Binding Password}" PasswordChar="•" PlaceholderText="{x:Static res:DemoStrings.PdfPasswordHint}" />
+								</StackPanel>
+							</StackPanel>
+						</DataTemplate>
+					</ContentControl.ContentTemplate>
+				</ContentControl>
+
+				<StackPanel Margin="0,0,12,8">
+					<TextBlock Classes="heading" Text="{x:Static res:DemoStrings.OptionsHeading}" />
+					<StackPanel IsVisible="{Binding IsLoading}" Spacing="4">
+						<TextBlock Text="{x:Static res:DemoStrings.ReadingCapabilities}" />
+						<ProgressBar IsIndeterminate="True" />
+					</StackPanel>
+					<ContentControl Content="{Binding Error}" />
+
+					<ContentControl Content="{Binding Options}">
+						<ContentControl.ContentTemplate>
+							<DataTemplate x:DataType="pg:OptionsViewModel">
+								<StackPanel>
+
+									<TextBlock Classes="label" Text="{x:Static res:DemoStrings.OptionJobName}" />
+									<TextBox Text="{Binding JobName}" IsEnabled="{Binding JobNameApplied}" Margin="0,0,0,8"
+									         PlaceholderText="{x:Static res:DemoStrings.JobNameHint}" />
+
+									<TextBlock Classes="label" Text="{x:Static res:DemoStrings.OptionCopies}" />
+									<NumericUpDown Value="{Binding Copies}" Minimum="1" Maximum="{Binding MaxCopies}" FormatString="0"
+									               IsEnabled="{Binding CopiesApplied}" Margin="0,0,0,8" />
+
+									<ContentControl Content="{Binding Collate}" IsEnabled="{Binding CollateEnabled}" />
+
+									<TextBlock Classes="label" Text="{x:Static res:DemoStrings.OptionPageRanges}" />
+									<TextBox Text="{Binding PageRangesText}" IsEnabled="{Binding PageRangesEnabled}"
+									         PlaceholderText="{x:Static res:DemoStrings.PageRangesHint}" />
+									<TextBlock Text="{Binding PageRangesError}" Foreground="Firebrick" TextWrapping="Wrap" Margin="0,0,0,8"
+									           IsVisible="{Binding PageRangesError, Converter={x:Static ObjectConverters.IsNotNull}}" />
+
+									<ContentControl Content="{Binding PaperSize}" Margin="0,8,0,0" />
+									<Grid ColumnDefinitions="*,8,*" IsVisible="{Binding IsCustomSize}" Margin="0,0,0,4">
+										<NumericUpDown Grid.Column="0" Value="{Binding CustomWidth}" Minimum="1" Maximum="5000" FormatString="0.#"
+										               PlaceholderText="{x:Static res:DemoStrings.CustomWidthHint}" />
+										<NumericUpDown Grid.Column="2" Value="{Binding CustomHeight}" Minimum="1" Maximum="50000" FormatString="0.#"
+										               PlaceholderText="{x:Static res:DemoStrings.CustomHeightHint}" />
+									</Grid>
+									<TextBlock Classes="hint" Text="{Binding CustomSizeWarning}" Margin="0,0,0,8"
+									           IsVisible="{Binding CustomSizeWarning, Converter={x:Static ObjectConverters.IsNotNull}}" />
+
+									<CheckBox Content="{x:Static res:DemoStrings.OptionBorderless}" IsChecked="{Binding Borderless}"
+									          IsEnabled="{Binding BorderlessAllowed}" Margin="0,0,0,8" />
+
+									<ContentControl Content="{Binding MediaType}" />
+									<ContentControl Content="{Binding InputTray}" />
+									<ContentControl Content="{Binding OutputBin}" />
+									<ContentControl Content="{Binding Duplex}" />
+									<ContentControl Content="{Binding Orientation}" />
+									<ContentControl Content="{Binding ColorMode}" />
+									<ContentControl Content="{Binding Quality}" />
+									<ContentControl Content="{Binding Scaling}" IsEnabled="{Binding ScalingEnabled}" />
+
+									<TextBlock Classes="label" Text="{x:Static res:DemoStrings.CapabilityFinishings}" />
+									<ItemsControl ItemsSource="{Binding Finishings}" IsEnabled="{Binding FinishingsApplied}" Margin="0,0,0,8">
+										<ItemsControl.ItemTemplate>
+											<DataTemplate DataType="pg:CheckChoiceViewModel">
+												<CheckBox Content="{Binding Label}" IsChecked="{Binding IsChecked}" />
+											</DataTemplate>
+										</ItemsControl.ItemTemplate>
+									</ItemsControl>
+
+									<TextBlock Classes="label" Text="{x:Static res:DemoStrings.VendorOptionsHeading}" IsVisible="{Binding !!VendorOptions.Count}" />
+									<ItemsControl ItemsSource="{Binding VendorOptions}" IsEnabled="{Binding VendorOptionsApplied}" />
+
+									<TextBlock Classes="label" Text="{x:Static res:DemoStrings.OptionOutputFile}" />
+									<DockPanel IsEnabled="{Binding OutputFileApplied}" Margin="0,0,0,8">
+										<Button DockPanel.Dock="Right" Content="{x:Static res:DemoStrings.ClearButton}" Command="{Binding ClearOutputFileCommand}" Margin="4,0,0,0" />
+										<Button DockPanel.Dock="Right" Content="{x:Static res:DemoStrings.ChooseFile}" Command="{Binding PickOutputFileCommand}" Margin="4,0,0,0" />
+										<TextBlock Text="{Binding OutputFile, TargetNullValue={x:Static res:DemoStrings.OutputFileNone}}" TextWrapping="Wrap" VerticalAlignment="Center" />
+									</DockPanel>
+								</StackPanel>
+							</DataTemplate>
+						</ContentControl.ContentTemplate>
+					</ContentControl>
+				</StackPanel>
+			</StackPanel>
+		</ScrollViewer>
+
+		<!-- The preview -->
+		<ContentControl Grid.Column="1" Content="{Binding Preview}" Margin="12,0,0,0">
+			<ContentControl.ContentTemplate>
+				<DataTemplate x:DataType="pg:PreviewViewModel">
+					<DockPanel>
+						<TextBlock DockPanel.Dock="Top" Classes="heading" Text="{x:Static res:DemoStrings.PreviewHeading}" />
+						<StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center" Margin="0,4">
+							<Button Content="‹" Command="{Binding PreviousPageCommand}" />
+							<TextBlock Text="{Binding PageText}" VerticalAlignment="Center" />
+							<Button Content="›" Command="{Binding NextPageCommand}" />
+						</StackPanel>
+						<TextBlock DockPanel.Dock="Bottom" Classes="hint" Text="{Binding Note}" TextAlignment="Center"
+						           IsVisible="{Binding Note, Converter={x:Static ObjectConverters.IsNotNull}}" />
+						<TextBlock DockPanel.Dock="Top" Text="{Binding Message}" Foreground="Firebrick" TextWrapping="Wrap"
+						           IsVisible="{Binding Message, Converter={x:Static ObjectConverters.IsNotNull}}" />
+						<Panel>
+							<views:PreviewView Picture="{Binding Picture}" MinHeight="300" />
+							<TextBox Text="{Binding RawText, Mode=OneWay}" IsReadOnly="True" TextWrapping="Wrap" FontFamily="monospace" FontSize="12"
+							         IsVisible="{Binding RawText, Converter={x:Static ObjectConverters.IsNotNull}}" />
+						</Panel>
+					</DockPanel>
+				</DataTemplate>
+			</ContentControl.ContentTemplate>
+		</ContentControl>
+
+		<!-- Printing, and the job printed last -->
+		<StackPanel Grid.Row="1" Grid.ColumnSpan="2" Spacing="6" Margin="0,8,0,0">
+			<TextBlock Classes="hint" Text="{Binding FormatWarning}"
+			           IsVisible="{Binding FormatWarning, Converter={x:Static ObjectConverters.IsNotNull}}" />
+			<ContentControl Content="{Binding PrintError}" />
+			<StackPanel Orientation="Horizontal" Spacing="8">
+				<Button Classes="accent" Content="{x:Static res:DemoStrings.PrintButton}" Command="{Binding PrintCommand}" />
+				<Button Content="{x:Static res:DemoStrings.PrintTestPageButton}" Command="{Binding PrintTestPageCommand}" />
+				<ProgressBar IsIndeterminate="True" Width="120" IsVisible="{Binding IsPrinting}" VerticalAlignment="Center" />
+			</StackPanel>
+			<Border Classes="chip" HorizontalAlignment="Left" Padding="12,6"
+			        IsVisible="{Binding LastJob, Converter={x:Static ObjectConverters.IsNotNull}}">
+				<ContentControl Content="{Binding LastJob}">
+					<ContentControl.ContentTemplate>
+						<DataTemplate x:DataType="pg:LastJobViewModel">
+							<WrapPanel ItemSpacing="12" LineSpacing="4">
+								<TextBlock Text="{Binding ContentName}" FontWeight="SemiBold" VerticalAlignment="Center" />
+								<TextBlock Text="{Binding JobId, StringFormat='#{0}'}" Opacity="0.7" VerticalAlignment="Center" />
+								<TextBlock Text="{Binding StateText}" VerticalAlignment="Center" />
+								<TextBlock Text="{Binding PagesText}" Opacity="0.8" VerticalAlignment="Center" />
+								<TextBlock Text="{Binding MessageText}" Opacity="0.8" VerticalAlignment="Center" />
+								<TextBlock Text="{Binding ReasonsText}" Opacity="0.6" FontFamily="monospace" VerticalAlignment="Center" />
+								<Button Content="{x:Static res:DemoStrings.CancelJobButton}" Command="{Binding CancelCommand}" />
+								<TextBlock Text="{Binding CancelResult}" VerticalAlignment="Center" />
+							</WrapPanel>
+						</DataTemplate>
+					</ContentControl.ContentTemplate>
+				</ContentControl>
+			</Border>
+		</StackPanel>
+
+	</Grid>
+
+</UserControl>

@@ -37,7 +37,7 @@ internal sealed partial class PrinterDetailViewModel : ActivatableViewModel
 			new OverviewTabViewModel(printer, services),
 			new StatusTabViewModel(printer, this.ApplyStatus),
 			new CapabilitiesTabViewModel(printer, services.Clipboard),
-			new PrintTabViewModel(),
+			new PrintTabViewModel(printer, services),
 		];
 	}
 

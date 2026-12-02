@@ -8,9 +8,39 @@ Newest entries first. Each entry records what was done, what was learned, and wh
 |---|---|
 | Phase | 4: PCLm, images and text, and events, before 1.0 ([phase-4-plan.md](phase-4-plan.md), accepted 2026-11-20). P4-1 to P4-6 and P4-8 to P4-10 done ([ADR 0045](decisions/0045-pdf-writer.md) to [ADR 0049](decisions/0049-following-printers-and-jobs.md), [ADR 0054](decisions/0054-rasteriser-options.md) to [ADR 0057](decisions/0057-api-review-phase-4.md)), with printable area and borderless printing brought into 1.0 ([ADR 0061](decisions/0061-printable-area-and-borderless-printing.md), [ADR 0062](decisions/0062-api-review-printable-area.md)). P4-7, the sign-off's additions, to come. Phase 3 ([phase-3-plan.md](phase-3-plan.md)) is done but for its checks on the HP, the Mac (P3-8) and the stable switch, which wait for the sign-off |
 | Released | `11.0.13-preview`, tagged 2026-11-30, with printable area and borderless printing and the fixes from the audit of 30 November. The next release is a preview, or the first stable one, 1.0, after the sign-off ([releasing.md](releasing.md#the-first-stable-release-10)) |
-| State | Supplies and alerts ([ADR 0066](decisions/0066-supplies-and-alerts.md)) and reverse orientations and more colour modes ([ADR 0067](decisions/0067-reverse-orientations-and-more-colour-modes.md)) are merged into `main`. A cross-platform demo app ([ADR 0068](decisions/0068-demo-app.md)) is accepted, its skeleton, DA-1, committed on `feature/demo-app-skeleton`, waiting for CI. ADR 0069 (`PrinterInfo.PrintSystemName`) and DA-2, the Printers page, are built on `feature/demo-app-overview-status-capabilities`, uncommitted. |
-| Next step | Owner: commit ADR 0069 and DA-2. Then the review of DA-3 (Print) before it is built, and each work package after it the same way. The sign-off, as [releasing.md](releasing.md#1-the-sign-off) lists it, extended by P4-7: the HP over IPP, IPPS and its Windows queue (each sheet only when you say), and the Mac. Then the stable switch, once the licence is complete. |
+| State | Supplies and alerts ([ADR 0066](decisions/0066-supplies-and-alerts.md)) and reverse orientations and more colour modes ([ADR 0067](decisions/0067-reverse-orientations-and-more-colour-modes.md)) are merged into `main`. A cross-platform demo app ([ADR 0068](decisions/0068-demo-app.md)) is accepted, its skeleton, DA-1, and ADR 0069 (`PrinterInfo.PrintSystemName`) with DA-2, the Printers page, are committed. DA-3, the Print tab, is built on `feature/da-three-print-tab`, uncommitted. |
+| Next step | Owner: commit DA-3. Then the review of DA-4 (Jobs) before it is built, and each work package after it the same way. The sign-off, as [releasing.md](releasing.md#1-the-sign-off) lists it, extended by P4-7: the HP over IPP, IPPS and its Windows queue (each sheet only when you say), and the Mac. Then the stable switch, once the licence is complete. |
 | Blockers | The sign-off waits on the HP being on and on time at a Mac; 1.0 also waits on the completed licence. Owner: delete the leftover branches `post-release/v11.0.4-preview` and `post-release/v11.0.6-preview`, and reserve the `Latiprimere.` ID prefix on nuget.org ([releasing.md](releasing.md#one-time-setup-owner)). |
+---
+
+## 2026-12-02: The demo app's Print tab built (DA-3)
+
+**Decided** (owner: "Build DA-3").
+
+**Built** (uncommitted, on `feature/da-three-print-tab`):
+- **Content:** a PDF with its password, a JPEG, a PNG, text from a file in UTF-8, UTF-16, Windows-1252 or ISO-8859-1 or typed, and raw data from a file or a built-in ZPL label or ESC/POS receipt (embedded resources); picked or dropped; opened when printing, disposed once submitted; a warning for raw data and for a format the printer doesn't list.
+- **Options:** every `PrintOptions` setting, each starting at the printer's default; lists the printer doesn't report offered in full and marked; settings the print system doesn't apply disabled with why; page ranges checked as typed; custom sizes against the ranges; borderless only where the paper's printable area allows it, asked of the printer where the capabilities don't say; vendor options edited by kind; print to file through a save dialog.
+- **Preview:** PDF pages rendered by Latiprimere's own `IPdfRasterizer`, in grey for monochrome and thresholded without smoothing for black and white only; images placed by Latiprimere's rule; text laid out as Latiprimere lays it out; raw data as text with its other bytes in angle brackets; pages outside the ranges dimmed.
+- **Printing:** `SubmitAsync` and `PrintTestPageAsync`; failures explained; the last job followed with `IPrintJob.WatchStatusAsync` until it ends, with Cancel; every job recorded in the session's list for DA-4.
+- **Around it:** the print services hand out the rasteriser; `ISessionJobs`; file dialogs through Avalonia's storage provider; display names for `ScalingMode` and `PrintJobState`.
+- **Tests:** 188 in the demo's tests, 79 more than DA-2, the Print tab in the headless window test among them.
+
+**Found:** in ADR 0068's "What building found": two columns rather than three, so the preview has room; a document that would have been disposed while being submitted, caught in review; DA-2's Status tab saying it had a status before filling it in. And from Windows: text to a "Generic / Text Only" queue refused before anything is sent, Microsoft Print to PDF's own save dialog without a file to print to, and Windows moving its default printer to the one printed to last.
+
+**Checked:** the solution builds with no warnings and its tests pass; on this machine, the ZPL sample printed to the raw test queue byte for byte, typed text to Microsoft Print to PDF, a three-page PDF previewed through PDFium, and a job on the paused test queue cancelled from the tab. Nothing went to the HP.
+
+**Next:** the owner commits, then DA-4's review.
+
+---
+
+## 2026-12-02: The demo app's Print tab designed (DA-3)
+
+**Decided** (owner: "Use recommendations"): DA-3's design, written into ADR 0068 as "DA-3 in detail": the print services hand out Latiprimere's own `IPdfRasterizer` for the preview, or none without PDFium; the last job stays on the Print tab, followed with Cancel, and goes into a list of the session's jobs for DA-4; a list the printer doesn't report offers every value Latiprimere knows, marked as not listed; files can be dropped as well as picked; a ZPL label and an ESC/POS receipt are built in as raw samples.
+
+**Learned:** the catalog counts an option as set when it differs from `PrintOptions.Default`, so a form that starts every control at the printer's default never trips the refusal of settings a print system doesn't apply, and need disable only those in `AppliedOptions`.
+
+**Next:** DA-3 built, once the owner says, on `feature/da-three-print-tab`.
+
 ---
 
 ## 2026-12-02: The demo app's Printers page built (DA-2)

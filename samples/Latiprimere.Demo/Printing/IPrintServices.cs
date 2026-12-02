@@ -1,4 +1,5 @@
 using Latiprimere.Demo.Settings;
+using Latiprimere.Rendering;
 
 namespace Latiprimere.Demo.Printing;
 
@@ -18,6 +19,12 @@ internal interface IPrintServices
 	/// </summary>
 	/// <exception cref="InvalidOperationException">The settings haven't been applied yet.</exception>
 	IPrinterCatalog Catalog { get; }
+
+	/// <summary>
+	/// Gets the PDF rasteriser the print systems built last use, for previews: the one applications get, or null when
+	/// PDFium is turned off or the settings haven't been applied yet.
+	/// </summary>
+	IPdfRasterizer? Rasterizer { get; }
 
 	/// <summary>
 	/// Builds the print systems the settings ask for, replacing and disposing any built before.

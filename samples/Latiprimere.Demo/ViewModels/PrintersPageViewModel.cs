@@ -35,12 +35,16 @@ internal sealed partial class PrintersPageViewModel : PageViewModel
 	/// <param name="iconLoader">Fetches printers' pictures.</param>
 	/// <param name="linkOpener">Opens printers' web pages.</param>
 	/// <param name="clipboard">Copies text.</param>
+	/// <param name="fileDialogs">Asks for a file to print, or to print to.</param>
+	/// <param name="jobs">The jobs printed in this session.</param>
 	public PrintersPageViewModel(
 		IPrintServices printServices,
 		ICurrentSettings settings,
 		IIconLoader iconLoader,
 		ILinkOpener linkOpener,
-		IClipboardWriter clipboard)
+		IClipboardWriter clipboard,
+		IFileDialogs fileDialogs,
+		ISessionJobs jobs)
 		: base(DemoStrings.PrintersPageTitle, DemoStrings.PrintersPageDescription)
 	{
 		ArgumentNullException.ThrowIfNull(printServices);
@@ -48,7 +52,7 @@ internal sealed partial class PrintersPageViewModel : PageViewModel
 
 		this.printServices = printServices;
 		this.settings = settings;
-		this.viewServices = new PrinterViewServices(iconLoader, linkOpener, clipboard);
+		this.viewServices = new PrinterViewServices(iconLoader, linkOpener, clipboard, fileDialogs, jobs, printServices);
 		this.printServices.Changed += this.OnPrintServicesChanged;
 	}
 

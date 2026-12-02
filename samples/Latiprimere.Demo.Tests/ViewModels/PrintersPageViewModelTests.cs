@@ -1,3 +1,4 @@
+using Latiprimere.Demo.Printing;
 using Latiprimere.Demo.Settings;
 using Latiprimere.Demo.Tests.Builders;
 using Latiprimere.Demo.Tests.Fakes;
@@ -208,7 +209,7 @@ public sealed class PrintersPageViewModelTests
 		FakePrintServices services = new FakePrintServices(catalog);
 		CurrentSettings settings = TestPrinters.Settings(new FakeSettingsStore());
 		FakeViewServices view = new FakeViewServices();
-		using PrintersPageViewModel page = new PrintersPageViewModel(services, settings, view, view, view);
+		using PrintersPageViewModel page = new PrintersPageViewModel(services, settings, view, view, view, view, new SessionJobs());
 
 		page.Activate();
 		await page.ActivationTask;
@@ -230,7 +231,7 @@ public sealed class PrintersPageViewModelTests
 		FakePrintServices services = new FakePrintServices(catalog);
 		CurrentSettings settings = TestPrinters.Settings(new FakeSettingsStore());
 		FakeViewServices view = new FakeViewServices();
-		using PrintersPageViewModel page = new PrintersPageViewModel(services, settings, view, view, view);
+		using PrintersPageViewModel page = new PrintersPageViewModel(services, settings, view, view, view, view, new SessionJobs());
 
 		page.Activate();
 		await page.ActivationTask;

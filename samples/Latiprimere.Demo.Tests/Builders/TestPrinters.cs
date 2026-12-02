@@ -1,3 +1,4 @@
+using Latiprimere.Demo.Printing;
 using Latiprimere.Demo.Settings;
 using Latiprimere.Demo.Tests.Fakes;
 using Latiprimere.Demo.ViewModels;
@@ -73,7 +74,7 @@ internal static class TestPrinters
 	{
 		FakeViewServices view = services ?? new FakeViewServices();
 
-		return new PrintersPageViewModel(new FakePrintServices(catalog), settings ?? TestPrinters.Settings(new FakeSettingsStore()), view, view, view);
+		return new PrintersPageViewModel(new FakePrintServices(catalog), settings ?? TestPrinters.Settings(new FakeSettingsStore()), view, view, view, view, new SessionJobs());
 	}
 
 	/// <summary>
@@ -90,10 +91,12 @@ internal static class TestPrinters
 	/// Makes the view services a printer's tabs use.
 	/// </summary>
 	/// <param name="services">The fake behind them.</param>
+	/// <param name="jobs">The session's jobs, or null for a new list.</param>
+	/// <param name="printServices">The print services, for the rasteriser, or null for ones without.</param>
 	/// <returns>The services.</returns>
-	public static PrinterViewServices ViewServices(FakeViewServices services)
+	public static PrinterViewServices ViewServices(FakeViewServices services, ISessionJobs? jobs = null, FakePrintServices? printServices = null)
 	{
-		return new PrinterViewServices(services, services, services);
+		return new PrinterViewServices(services, services, services, services, jobs ?? new SessionJobs(), printServices ?? new FakePrintServices());
 	}
 
 	/// <summary>

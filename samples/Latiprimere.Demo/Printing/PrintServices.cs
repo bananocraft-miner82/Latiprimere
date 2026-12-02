@@ -1,5 +1,6 @@
 using Latiprimere.Demo.Resources;
 using Latiprimere.Demo.Settings;
+using Latiprimere.Rendering;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
@@ -44,6 +45,15 @@ internal sealed class PrintServices : IPrintServices, IDisposable, IAsyncDisposa
 				?? throw new InvalidOperationException(DemoStrings.PrintServicesNotApplied);
 
 			return provider.GetRequiredService<IPrinterCatalog>();
+		}
+	}
+
+	/// <inheritdoc/>
+	public IPdfRasterizer? Rasterizer
+	{
+		get
+		{
+			return this.disposed ? null : this.provider?.GetService<IPdfRasterizer>();
 		}
 	}
 

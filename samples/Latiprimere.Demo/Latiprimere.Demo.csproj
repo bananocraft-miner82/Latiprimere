@@ -39,6 +39,11 @@
 		<AvaloniaResource Include="Assets\**" />
 	</ItemGroup>
 
+	<!-- The raw printer-language samples the Print tab offers: a ZPL label and an ESC/POS receipt -->
+	<ItemGroup>
+		<EmbeddedResource Include="Samples\**" LogicalName="Latiprimere.Demo.Samples.%(Filename)%(Extension)" />
+	</ItemGroup>
+
 	<!-- The tests reach the view models and services, which are internal -->
 	<ItemGroup>
 		<InternalsVisibleTo Include="Latiprimere.Demo.Tests" />

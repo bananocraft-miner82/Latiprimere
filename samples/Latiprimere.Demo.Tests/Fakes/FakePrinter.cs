@@ -50,10 +50,48 @@ internal class FakePrinter : IPrinter
 	/// <summary>Gets a value indicating whether the last watch has ended.</summary>
 	public bool WatchEnded { get; private set; }
 
+	/// <summary>Gets the jobs submitted, in order.</summary>
+	public List<SubmittedJob> Submitted { get; } = [];
+
+	/// <summary>Gets the options each test page was printed with, in order.</summary>
+	public List<PrintOptions> TestPages { get; } = [];
+
+	/// <summary>Gets or sets an exception submitting throws, or null.</summary>
+	public Exception? SubmitFailure { get; set; }
+
+	/// <summary>Gets the jobs given back, in order.</summary>
+	public List<FakePrintJob> Jobs { get; } = [];
+
 	/// <inheritdoc/>
 	public Task<IPrintJob> SubmitAsync(PrintContent content, PrintOptions options, CancellationToken cancellationToken = default)
 	{
-		throw new NotSupportedException("The fake printer doesn't print.");
+		ArgumentNullException.ThrowIfNull(content);
+
+		if (this.SubmitFailure != null)
+		{
+			throw this.SubmitFailure;
+		}
+
+		// Read now, as a print system reads it before the caller may dispose the stream
+		using MemoryStream document = new MemoryStream();
+
+		content.Content.CopyTo(document);
+		this.Submitted.Add(new SubmittedJob(content.Format, document.ToArray(), content.Password, options));
+
+		return Task.FromResult<IPrintJob>(this.NewJob());
+	}
+
+	/// <inheritdoc/>
+	public Task<IPrintJob> PrintTestPageAsync(PrintOptions options, CancellationToken cancellationToken = default)
+	{
+		if (this.SubmitFailure != null)
+		{
+			throw this.SubmitFailure;
+		}
+
+		this.TestPages.Add(options);
+
+		return Task.FromResult<IPrintJob>(this.NewJob());
 	}
 
 	/// <inheritdoc/>
@@ -126,6 +164,19 @@ internal class FakePrinter : IPrinter
 		this.IdentifyMessages.Add(message);
 
 		return Task.CompletedTask;
+	}
+
+	/// <summary>
+	/// Makes the next job.
+	/// </summary>
+	/// <returns>The job.</returns>
+	private FakePrintJob NewJob()
+	{
+		FakePrintJob job = new FakePrintJob((this.Jobs.Count + 1).ToString(System.Globalization.CultureInfo.InvariantCulture));
+
+		this.Jobs.Add(job);
+
+		return job;
 	}
 
 	/// <summary>

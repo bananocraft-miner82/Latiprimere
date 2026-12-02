@@ -1,0 +1,226 @@
+using System.Text;
+using Latiprimere.Demo.Printing;
+using Latiprimere.Demo.Tests.Builders;
+using Latiprimere.Demo.Tests.Fakes;
+using Latiprimere.Demo.ViewModels.Printers;
+using Latiprimere.Demo.ViewModels.Printing;
+using Xunit;
+
+namespace Latiprimere.Demo.Tests.ViewModels.Printers;
+
+public sealed class PrintTabViewModelTests
+{
+	[Fact]
+	public async Task GivenThePrintersCapabilitiesWhenOpenedThenBuildsTheOptionsFromThem()
+	{
+		// Arrange
+		FakePrinter printer = PrintTabViewModelTests.Printer();
+		using PrintTabViewModel tab = new PrintTabViewModel(printer, TestPrinters.ViewServices(new FakeViewServices()));
+
+		// Act
+		tab.Activate();
+		await tab.ActivationTask;
+
+		// Assert
+		Assert.NotNull(tab.Options);
+		Assert.Equal(["Printer default", "Monochrome"], tab.Options.ColorMode.Choices.Select(choice => choice.Label));
+		Assert.True(tab.PrintTestPageCommand.CanExecute(null));
+		Assert.False(tab.PrintCommand.CanExecute(null));
+	}
+
+	[Fact]
+	public async Task GivenTypedTextWhenPrintedThenSubmitsItRecordsTheJobAndFollowsIt()
+	{
+		// Arrange
+		FakePrinter printer = PrintTabViewModelTests.Printer();
+		SessionJobs jobs = new SessionJobs();
+		using PrintTabViewModel tab = new PrintTabViewModel(printer, TestPrinters.ViewServices(new FakeViewServices(), jobs));
+
+		tab.Activate();
+		await tab.ActivationTask;
+		tab.Content.SelectedKind = tab.Content.Kinds.Single(choice => (ContentKind)choice.Value! == ContentKind.Text);
+		tab.Content.UseTypedText = true;
+		tab.Content.TypedText = "Hello";
+		tab.Options!.Copies = 2;
+
+		// Act
+		await tab.PrintCommand.ExecuteAsync(null);
+
+		// Assert
+		SubmittedJob submitted = Assert.Single(printer.Submitted);
+
+		Assert.Equal(DocumentFormat.Text, submitted.Format);
+		Assert.Equal("Hello", Encoding.UTF8.GetString(submitted.Document));
+		Assert.Equal(2, submitted.Options.Copies);
+		Assert.Equal("Typed text", submitted.Options.JobName);
+		Assert.Equal("1", tab.LastJob?.JobId);
+		Assert.True(tab.LastJob?.IsActive);
+		Assert.Equal("Typed text", Assert.Single(jobs.Jobs).ContentName);
+		Assert.Null(tab.PrintError);
+	}
+
+	[Fact]
+	public async Task GivenOptionsChosenWhenATestPageIsPrintedThenItHasThoseOptions()
+	{
+		// Arrange
+		FakePrinter printer = PrintTabViewModelTests.Printer();
+		using PrintTabViewModel tab = new PrintTabViewModel(printer, TestPrinters.ViewServices(new FakeViewServices()));
+
+		tab.Activate();
+		await tab.ActivationTask;
+		tab.Options!.PaperSize.Selected = tab.Options.PaperSize.Choices.Single(choice => MediaSize.Letter.Equals(choice.Value));
+
+		// Act
+		await tab.PrintTestPageCommand.ExecuteAsync(null);
+
+		// Assert
+		PrintOptions options = Assert.Single(printer.TestPages);
+
+		Assert.Equal(MediaSize.Letter, options.MediaSize);
+		Assert.Equal("Test page", options.JobName);
+	}
+
+	[Fact]
+	public async Task GivenOptionsThatAreWrongWhenPrintedThenSaysWhyAndSubmitsNothing()
+	{
+		// Arrange
+		FakePrinter printer = PrintTabViewModelTests.Printer();
+		using PrintTabViewModel tab = new PrintTabViewModel(printer, TestPrinters.ViewServices(new FakeViewServices()));
+
+		tab.Activate();
+		await tab.ActivationTask;
+		tab.Options!.PageRangesText = "4-2";
+
+		// Act
+		await tab.PrintTestPageCommand.ExecuteAsync(null);
+
+		// Assert
+		Assert.Empty(printer.TestPages);
+		Assert.Equal("Check the options", tab.PrintError?.Title);
+	}
+
+	[Fact]
+	public async Task GivenAPrinterThatRefusesWhenPrintedThenExplainsWhy()
+	{
+		// Arrange
+		FakePrinter printer = PrintTabViewModelTests.Printer();
+		using PrintTabViewModel tab = new PrintTabViewModel(printer, TestPrinters.ViewServices(new FakeViewServices()));
+
+		printer.SubmitFailure = new NotSupportedException("The printer can't apply Finishings.");
+		tab.Activate();
+		await tab.ActivationTask;
+
+		// Act
+		await tab.PrintTestPageCommand.ExecuteAsync(null);
+
+		// Assert
+		Assert.Equal("Not supported", tab.PrintError?.Title);
+		Assert.Contains("Finishings", tab.PrintError?.Message, StringComparison.Ordinal);
+		Assert.Null(tab.LastJob);
+		Assert.False(tab.IsPrinting);
+	}
+
+	[Fact]
+	public async Task GivenAFileGoneSinceItWasChosenWhenPrintedThenSaysItCannotBeRead()
+	{
+		// Arrange
+		FakePrinter printer = PrintTabViewModelTests.Printer();
+		using PrintTabViewModel tab = new PrintTabViewModel(printer, TestPrinters.ViewServices(new FakeViewServices()));
+
+		tab.Activate();
+		await tab.ActivationTask;
+		tab.Content.SetFile(Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".pdf"));
+
+		// Act
+		await tab.PrintCommand.ExecuteAsync(null);
+
+		// Assert
+		Assert.Equal("The file can't be read", tab.PrintError?.Title);
+		Assert.Empty(printer.Submitted);
+	}
+
+	[Fact]
+	public async Task GivenAPaperTheCapabilitiesGiveNoAreaForWhenChosenThenAsksThePrinter()
+	{
+		// Arrange — as for a Windows queue, whose driver answers for one size at a time
+		FakePrinter printer = PrintTabViewModelTests.Printer();
+		using PrintTabViewModel tab = new PrintTabViewModel(printer, TestPrinters.ViewServices(new FakeViewServices()));
+
+		printer.PrintableAreaFor = size => new PrintableArea { Size = size, Margins = PageMargins.None, CanPrintBorderless = true };
+		tab.Activate();
+		await tab.ActivationTask;
+
+		// Act
+		tab.Options!.PaperSize.Selected = tab.Options.PaperSize.Choices.Single(choice => MediaSize.Letter.Equals(choice.Value));
+		await tab.AreaTask;
+
+		// Assert
+		Assert.Equal(MediaSize.Letter, tab.Options.Area?.Size);
+		Assert.True(tab.Options.BorderlessAllowed);
+	}
+
+	[Fact]
+	public async Task GivenRawDataChosenWhenTheFormIsShownThenWarnsAndTurnsPagesOff()
+	{
+		// Arrange
+		FakePrinter printer = PrintTabViewModelTests.Printer();
+		using PrintTabViewModel tab = new PrintTabViewModel(printer, TestPrinters.ViewServices(new FakeViewServices()));
+
+		tab.Activate();
+		await tab.ActivationTask;
+
+		// Act
+		tab.Content.SelectedKind = tab.Content.Kinds.Single(choice => (ContentKind)choice.Value! == ContentKind.Raw);
+
+		// Assert
+		Assert.NotNull(tab.FormatWarning);
+		Assert.False(tab.Options!.PageRangesEnabled);
+	}
+
+	[Fact]
+	public async Task GivenAPdfChosenWhenTheFormSettlesThenThePreviewIsDrawnWithTheRasteriser()
+	{
+		// Arrange
+		FakePrinter printer = PrintTabViewModelTests.Printer();
+		FakeRasterizer rasterizer = new FakeRasterizer();
+		FakePrintServices printServices = new FakePrintServices { Rasterizer = rasterizer };
+		using PrintTabViewModel tab = new PrintTabViewModel(printer, TestPrinters.ViewServices(new FakeViewServices(), printServices: printServices));
+		string path = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".pdf");
+
+		await File.WriteAllTextAsync(path, "%PDF-1.7", TestContext.Current.CancellationToken);
+		tab.Activate();
+		await tab.ActivationTask;
+
+		try
+		{
+			// Act
+			tab.Content.SetFile(path);
+			await tab.PreviewTask;
+
+			// Assert
+			Assert.NotEmpty(rasterizer.Rendered);
+			Assert.Equal(2, tab.Preview.PageCount);
+		}
+		finally
+		{
+			File.Delete(path);
+		}
+	}
+
+	private static FakePrinter Printer()
+	{
+		FakePrinter printer = TestPrinters.Printer("office");
+
+		printer.AppliedOptions = (PrintOptionKinds)0x1FFFF;
+		printer.Capabilities = new PrinterCapabilities
+		{
+			MediaSizes = [MediaSize.A4, MediaSize.Letter],
+			DefaultMediaSize = MediaSize.A4,
+			PrintableAreas = [new PrintableArea { Size = MediaSize.A4, Margins = PageMargins.None }],
+			ColorModes = [ColorMode.Monochrome],
+			DocumentFormats = [DocumentFormat.Pdf],
+		};
+
+		return printer;
+	}
+}

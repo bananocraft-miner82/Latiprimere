@@ -1,0 +1,8 @@
+^XA
+^CI28
+^CF0,40
+^FO40,40^FDLatiprimere Demo^FS
+^CF0,28
+^FO40,100^FDA sample label in ZPL^FS
+^FO40,150^BY2^BCN,80,Y,N,N^FD1234567890^FS
+^XZ
