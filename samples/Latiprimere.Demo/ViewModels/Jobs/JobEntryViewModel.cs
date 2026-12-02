@@ -337,7 +337,7 @@ internal sealed partial class JobEntryViewModel : ObservableObject, IDisposable
 		{
 			// The printer has gone, or its print system failed: explained, and tried again at the next rebuild
 			this.Lookup = JobLookup.Unreachable;
-			this.Problem = ErrorPresenter.Describe(exception);
+			this.Problem = ErrorPresenter.Describe(exception, this.PrintSystemName);
 			this.ShowState();
 		}
 	}
@@ -503,7 +503,7 @@ internal sealed partial class JobEntryViewModel : ObservableObject, IDisposable
 		}
 		catch (PrintException exception)
 		{
-			this.Problem = ErrorPresenter.Describe(exception);
+			this.Problem = ErrorPresenter.Describe(exception, this.PrintSystemName);
 		}
 		finally
 		{
@@ -574,7 +574,7 @@ internal sealed partial class JobEntryViewModel : ObservableObject, IDisposable
 		}
 		catch (PrintException exception)
 		{
-			this.Problem = ErrorPresenter.Describe(exception);
+			this.Problem = ErrorPresenter.Describe(exception, this.PrintSystemName);
 		}
 	}
 

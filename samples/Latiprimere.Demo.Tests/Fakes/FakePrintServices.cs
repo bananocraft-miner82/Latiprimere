@@ -1,3 +1,4 @@
+using Latiprimere.Demo.Presentation;
 using Latiprimere.Demo.Printing;
 using Latiprimere.Demo.Settings;
 using Latiprimere.Rendering;
@@ -30,6 +31,10 @@ internal sealed class FakePrintServices : IPrintServices
 	/// <inheritdoc/>
 	public IPdfRasterizer? Rasterizer { get; set; }
 
+	public IReadOnlyList<ErrorInfo> RefusedSettings { get; set; } = [];
+
+	public IReadOnlyList<SkippedPrintSystem> SkippedPrintSystems { get; set; } = [];
+
 	/// <inheritdoc/>
 	public Task ApplyAsync(DemoSettings settings, CancellationToken cancellationToken)
 	{
@@ -37,5 +42,10 @@ internal sealed class FakePrintServices : IPrintServices
 		this.Changed?.Invoke(this, EventArgs.Empty);
 
 		return Task.CompletedTask;
+	}
+
+	public void RecordListing(PrinterListing listing)
+	{
+		this.SkippedPrintSystems = listing.SkippedPrintSystems;
 	}
 }

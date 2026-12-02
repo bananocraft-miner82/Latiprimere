@@ -144,7 +144,7 @@ internal sealed partial class CapabilitiesTabViewModel : PrinterTabViewModel
 		}
 		catch (PrintException exception)
 		{
-			this.Error = ErrorPresenter.Describe(exception);
+			this.Error = ErrorPresenter.Describe(exception, this.printer.Info.PrintSystemName);
 			this.CapabilitiesState = LoadState.Failed;
 
 			return;

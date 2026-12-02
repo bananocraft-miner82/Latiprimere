@@ -1,0 +1,536 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:opt="using:Latiprimere.Demo.ViewModels.Options"
+             xmlns:pvm="using:Latiprimere.Demo.ViewModels.Printers"
+             xmlns:res="using:Latiprimere.Demo.Resources"
+             xmlns:vm="using:Latiprimere.Demo.ViewModels"
+             x:Class="Latiprimere.Demo.Views.SettingsPageView"
+             x:DataType="vm:SettingsPageViewModel">
+
+	<UserControl.Styles>
+		<!-- A section: one print system's options -->
+		<Style Selector="Border.section">
+			<Setter Property="Background" Value="#0F808080" />
+			<Setter Property="CornerRadius" Value="6" />
+			<Setter Property="Padding" Value="14,10" />
+		</Style>
+		<!-- A field: its label, what is edited, why it was refused, and a hint -->
+		<Style Selector="StackPanel.field">
+			<Setter Property="Spacing" Value="3" />
+			<Setter Property="Margin" Value="0,8,0,0" />
+		</Style>
+		<!-- Why the library refused a value -->
+		<Style Selector="TextBlock.fieldError">
+			<Setter Property="Foreground" Value="#E53935" />
+			<Setter Property="TextWrapping" Value="Wrap" />
+		</Style>
+	</UserControl.Styles>
+
+	<DockPanel>
+
+		<!-- Apply or revert every edit at once, and what was refused -->
+		<StackPanel DockPanel.Dock="Top" Spacing="6" Margin="0,0,0,8">
+			<DockPanel>
+				<StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8">
+					<ProgressBar IsIndeterminate="True" Width="80" VerticalAlignment="Center" IsVisible="{Binding IsApplying}" />
+					<Button Content="{x:Static res:DemoStrings.RevertButton}" Command="{Binding RevertCommand}" />
+					<Button Classes="accent" Content="{x:Static res:DemoStrings.ApplyButton}" Command="{Binding ApplyCommand}" />
+				</StackPanel>
+				<TextBlock Text="{Binding Title}" FontSize="20" FontWeight="SemiBold" VerticalAlignment="Center" />
+			</DockPanel>
+			<TextBlock Classes="hint" Text="{Binding Description}" />
+			<Border Classes="warning" IsVisible="{Binding Notice, Converter={x:Static ObjectConverters.IsNotNull}}">
+				<TextBlock Text="{Binding Notice}" TextWrapping="Wrap" />
+			</Border>
+			<Border Classes="error" IsVisible="{Binding HasRefusals}">
+				<StackPanel Spacing="2">
+					<TextBlock Text="{x:Static res:DemoStrings.SettingsRefusedSummary}" FontWeight="SemiBold" TextWrapping="Wrap" />
+					<ItemsControl ItemsSource="{Binding OtherErrors}">
+						<ItemsControl.ItemTemplate>
+							<DataTemplate DataType="x:String">
+								<SelectableTextBlock Text="{Binding}" TextWrapping="Wrap" />
+							</DataTemplate>
+						</ItemsControl.ItemTemplate>
+					</ItemsControl>
+				</StackPanel>
+			</Border>
+			<ContentControl Content="{Binding Error}" />
+		</StackPanel>
+
+		<!-- Every option, by print system -->
+		<ScrollViewer>
+			<StackPanel Spacing="12" Margin="0,0,16,12">
+
+				<!-- Demo -->
+				<Border Classes="section" DataContext="{Binding Demo}" x:DataType="opt:DemoSectionViewModel">
+					<StackPanel>
+						<DockPanel>
+							<Button DockPanel.Dock="Right" Content="{x:Static res:DemoStrings.OptRestoreDefaults}" Command="{Binding RestoreDefaultsCommand}" />
+							<TextBlock Classes="heading" Text="{Binding Title}" />
+						</DockPanel>
+						<TextBlock Classes="hint" Text="{x:Static res:DemoStrings.OptDemoSectionHint}" />
+						<TextBlock Classes="fieldError" Text="{Binding Error}" IsVisible="{Binding Error, Converter={x:Static ObjectConverters.IsNotNull}}" />
+						<StackPanel Classes="field">
+							<CheckBox IsChecked="{Binding UseCups}" Content="{x:Static res:DemoStrings.OptUseCups}" />
+							<TextBlock Classes="hint" Text="{x:Static res:DemoStrings.OptUseCupsHint}" />
+						</StackPanel>
+						<StackPanel Classes="field">
+							<CheckBox IsChecked="{Binding UseWindows}" Content="{x:Static res:DemoStrings.OptUseWindows}" />
+							<TextBlock Classes="hint" Text="{x:Static res:DemoStrings.OptUseWindowsHint}" />
+						</StackPanel>
+						<StackPanel Classes="field">
+							<CheckBox IsChecked="{Binding UseIpp}" Content="{x:Static res:DemoStrings.OptUseIpp}" />
+							<TextBlock Classes="hint" Text="{x:Static res:DemoStrings.OptUseIppHint}" />
+						</StackPanel>
+						<StackPanel Classes="field">
+							<CheckBox IsChecked="{Binding UsePdfium}" Content="{x:Static res:DemoStrings.OptUsePdfium}" />
+							<TextBlock Classes="hint" Text="{x:Static res:DemoStrings.OptUsePdfiumHint}" />
+						</StackPanel>
+						<StackPanel Classes="field">
+							<TextBlock Classes="label" Text="{x:Static res:DemoStrings.OptStatusPollInterval}" />
+							<NumericUpDown Value="{Binding StatusPollInterval.Value}" FormatString="0.###" Increment="1" Width="220" HorizontalAlignment="Left" />
+							<TextBlock Classes="fieldError" Text="{Binding StatusPollInterval.Error}" IsVisible="{Binding StatusPollInterval.Error, Converter={x:Static ObjectConverters.IsNotNull}}" />
+							<TextBlock Classes="hint" Text="{x:Static res:DemoStrings.OptStatusPollIntervalHint}" />
+						</StackPanel>
+						<ItemsControl ItemsSource="{Binding $parent[UserControl].((vm:SettingsPageViewModel)DataContext).RefusedSettings}" />
+						<ItemsControl ItemsSource="{Binding $parent[UserControl].((vm:SettingsPageViewModel)DataContext).SkippedPrintSystems}">
+							<ItemsControl.ItemTemplate>
+								<DataTemplate DataType="pvm:SkippedPrintSystemViewModel">
+									<Border Classes="warning">
+										<StackPanel Spacing="4">
+											<TextBlock Text="{Binding Text}" TextWrapping="Wrap" />
+											<Button Content="{Binding Fix.Label}"
+											        IsVisible="{Binding Fix, Converter={x:Static ObjectConverters.IsNotNull}}"
+											        Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).Prompts.OpenCommand}"
+											        CommandParameter="{Binding Fix}" />
+										</StackPanel>
+									</Border>
+								</DataTemplate>
+							</ItemsControl.ItemTemplate>
+						</ItemsControl>
+						<StackPanel Classes="field">
+							<TextBlock Classes="label" Text="{x:Static res:DemoStrings.SettingsFileLabel}" />
+							<SelectableTextBlock Text="{Binding $parent[UserControl].((vm:SettingsPageViewModel)DataContext).SettingsFile}" TextWrapping="Wrap" />
+							<TextBlock Classes="label" Text="{x:Static res:DemoStrings.AddressStoreLabel}" />
+							<SelectableTextBlock Text="{Binding $parent[UserControl].((vm:SettingsPageViewModel)DataContext).AddressStoreFile}" TextWrapping="Wrap" />
+						</StackPanel>
+					</StackPanel>
+				</Border>
+
+				<!-- Cups -->
+				<Border Classes="section" DataContext="{Binding Cups}" x:DataType="opt:CupsSectionViewModel">
+					<StackPanel>
+						<DockPanel>
+							<Button DockPanel.Dock="Right" Content="{x:Static res:DemoStrings.OptRestoreDefaults}" Command="{Binding RestoreDefaultsCommand}" />
+							<TextBlock Classes="heading" Text="{Binding Title}" />
+						</DockPanel>
+						<TextBlock Classes="hint" Text="{x:Static res:DemoStrings.OptCupsSectionHint}" />
+						<TextBlock Classes="fieldError" Text="{Binding Error}" IsVisible="{Binding Error, Converter={x:Static ObjectConverters.IsNotNull}}" />
+						<StackPanel Classes="field">
+							<TextBlock Classes="label" Text="{x:Static res:DemoStrings.OptCupsServer}" />
+							<TextBox Text="{Binding Server.Text}" PlaceholderText="{x:Static res:DemoStrings.OptCupsServerPlaceholder}" />
+							<TextBlock Classes="fieldError" Text="{Binding Server.Error}" IsVisible="{Binding Server.Error, Converter={x:Static ObjectConverters.IsNotNull}}" />
+							<TextBlock Classes="hint" Text="{x:Static res:DemoStrings.OptCupsServerHint}" />
+						</StackPanel>
+						<StackPanel Classes="field">
+							<TextBlock Classes="label" Text="{x:Static res:DemoStrings.OptCupsUserName}" />
+							<TextBox Text="{Binding UserName.Text}" />
+							<TextBlock Classes="fieldError" Text="{Binding UserName.Error}" IsVisible="{Binding UserName.Error, Converter={x:Static ObjectConverters.IsNotNull}}" />
+							<TextBlock Classes="hint" Text="{x:Static res:DemoStrings.OptCupsUserNameHint}" />
+						</StackPanel>
+						<StackPanel Classes="field">
+							<TextBlock Classes="label" Text="{x:Static res:DemoStrings.OptCupsSignIn}" />
+							<StackPanel Orientation="Horizontal" Spacing="6">
+								<TextBox Text="{Binding SignIn.UserName.Text}" Width="220" PlaceholderText="{x:Static res:DemoStrings.OptUserNamePlaceholder}" />
+								<TextBox Text="{Binding SignIn.Password}" Width="160" PasswordChar="●" Classes="revealPasswordButton" PlaceholderText="{x:Static res:DemoStrings.OptPasswordPlaceholder}" />
+							</StackPanel>
+							<TextBlock Classes="fieldError" Text="{Binding SignIn.UserName.Error}" IsVisible="{Binding SignIn.UserName.Error, Converter={x:Static ObjectConverters.IsNotNull}}" />
+							<TextBlock Classes="hint" IsVisible="{Binding SignIn.PasswordGiven}" Text="{x:Static res:DemoStrings.OptPasswordGiven}" />
+							<TextBlock Classes="hint" IsVisible="{Binding !SignIn.PasswordGiven}" Text="{x:Static res:DemoStrings.OptPasswordNotGiven}" />
+							<TextBlock Classes="hint" Text="{x:Static res:DemoStrings.OptCupsSignInHint}" />
+						</StackPanel>
+						<StackPanel Classes="field">
+							<TextBlock Classes="label" Text="{x:Static res:DemoStrings.OptCupsEncryption}" />
+							<ComboBox ItemsSource="{x:Static opt:CupsSectionViewModel.Encryptions}" SelectedItem="{Binding Encryption}" MinWidth="220" />
+							<TextBlock Classes="hint" Text="{x:Static res:DemoStrings.OptCupsEncryptionHint}" />
+						</StackPanel>
+						<StackPanel Classes="field">
+							<CheckBox IsChecked="{Binding AllowDocumentPasswordOverPlainIpp}" Content="{x:Static res:DemoStrings.OptCupsDocumentPassword}" />
+							<TextBlock Classes="hint" Text="{x:Static res:DemoStrings.OptCupsDocumentPasswordHint}" />
+						</StackPanel>
+						<StackPanel Classes="field">
+							<TextBlock Classes="label" Text="{x:Static res:DemoStrings.OptCupsConnectTimeout}" />
+							<NumericUpDown Value="{Binding ConnectTimeout.Value}" FormatString="0.###" Increment="1" Width="220" HorizontalAlignment="Left" />
+							<TextBlock Classes="fieldError" Text="{Binding ConnectTimeout.Error}" IsVisible="{Binding ConnectTimeout.Error, Converter={x:Static ObjectConverters.IsNotNull}}" />
+						</StackPanel>
+						<StackPanel Classes="field">
+							<TextBlock Classes="label" Text="{x:Static res:DemoStrings.OptCupsFingerprints}" />
+							<TextBlock Classes="fieldError" Text="{Binding Fingerprints.Error}" IsVisible="{Binding Fingerprints.Error, Converter={x:Static ObjectConverters.IsNotNull}}" />
+							<ItemsControl ItemsSource="{Binding Fingerprints.Rows}">
+								<ItemsControl.ItemTemplate>
+									<DataTemplate DataType="opt:RowViewModel">
+										<StackPanel Margin="0,0,0,4">
+											<StackPanel Orientation="Horizontal" Spacing="6">
+												<TextBox Text="{Binding First}" Width="420" PlaceholderText="{x:Static res:DemoStrings.OptFingerprintPlaceholder}" />
+												<Button Content="{x:Static res:DemoStrings.OptRemoveRow}" Command="{Binding RemoveCommand}" />
+											</StackPanel>
+											<TextBlock Classes="fieldError" Text="{Binding Error}" IsVisible="{Binding Error, Converter={x:Static ObjectConverters.IsNotNull}}" />
+										</StackPanel>
+									</DataTemplate>
+								</ItemsControl.ItemTemplate>
+							</ItemsControl>
+							<Button Content="{x:Static res:DemoStrings.OptAddRow}" Command="{Binding Fingerprints.AddCommand}" />
+							<TextBlock Classes="hint" Text="{x:Static res:DemoStrings.OptCupsFingerprintsHint}" />
+						</StackPanel>
+					</StackPanel>
+				</Border>
+
+				<!-- Windows -->
+				<Border Classes="section" DataContext="{Binding Windows}" x:DataType="opt:WindowsSectionViewModel">
+					<StackPanel>
+						<DockPanel>
+							<Button DockPanel.Dock="Right" Content="{x:Static res:DemoStrings.OptRestoreDefaults}" Command="{Binding RestoreDefaultsCommand}" />
+							<TextBlock Classes="heading" Text="{Binding Title}" />
+						</DockPanel>
+						<TextBlock Classes="hint" Text="{x:Static res:DemoStrings.OptWindowsSectionHint}" />
+						<TextBlock Classes="fieldError" Text="{Binding Error}" IsVisible="{Binding Error, Converter={x:Static ObjectConverters.IsNotNull}}" />
+						<StackPanel Classes="field">
+							<CheckBox IsChecked="{Binding AllowAnyPrinterName}" Content="{x:Static res:DemoStrings.OptWindowsAnyName}" />
+							<TextBlock Classes="hint" Text="{x:Static res:DemoStrings.OptWindowsAnyNameHint}" />
+						</StackPanel>
+						<StackPanel Classes="field">
+							<CheckBox IsChecked="{Binding PrintPdfOverIpp}" Content="{x:Static res:DemoStrings.OptWindowsPdfOverIpp}" />
+							<TextBlock Classes="hint" Text="{x:Static res:DemoStrings.OptWindowsPdfOverIppHint}" />
+						</StackPanel>
+						<StackPanel Classes="field">
+							<TextBlock Classes="label" Text="{x:Static res:DemoStrings.OptWindowsQueueUris}" />
+							<TextBlock Classes="fieldError" Text="{Binding QueueUris.Error}" IsVisible="{Binding QueueUris.Error, Converter={x:Static ObjectConverters.IsNotNull}}" />
+							<ItemsControl ItemsSource="{Binding QueueUris.Rows}">
+								<ItemsControl.ItemTemplate>
+									<DataTemplate DataType="opt:RowViewModel">
+										<StackPanel Margin="0,0,0,4">
+											<StackPanel Orientation="Horizontal" Spacing="6">
+												<TextBox Text="{Binding First}" Width="220" PlaceholderText="{x:Static res:DemoStrings.OptQueueNamePlaceholder}" />
+												<TextBox Text="{Binding Second}" Width="300" PlaceholderText="{x:Static res:DemoStrings.OptPrinterUriPlaceholder}" />
+												<Button Content="{x:Static res:DemoStrings.OptRemoveRow}" Command="{Binding RemoveCommand}" />
+											</StackPanel>
+											<TextBlock Classes="fieldError" Text="{Binding Error}" IsVisible="{Binding Error, Converter={x:Static ObjectConverters.IsNotNull}}" />
+										</StackPanel>
+									</DataTemplate>
+								</ItemsControl.ItemTemplate>
+							</ItemsControl>
+							<Button Content="{x:Static res:DemoStrings.OptAddRow}" Command="{Binding QueueUris.AddCommand}" />
+							<TextBlock Classes="hint" Text="{x:Static res:DemoStrings.OptWindowsQueueUrisHint}" />
+						</StackPanel>
+						<StackPanel Classes="field">
+							<TextBlock Classes="label" Text="{x:Static res:DemoStrings.OptWindowsFingerprints}" />
+							<TextBlock Classes="fieldError" Text="{Binding Fingerprints.Error}" IsVisible="{Binding Fingerprints.Error, Converter={x:Static ObjectConverters.IsNotNull}}" />
+							<ItemsControl ItemsSource="{Binding Fingerprints.Rows}">
+								<ItemsControl.ItemTemplate>
+									<DataTemplate DataType="opt:RowViewModel">
+										<StackPanel Margin="0,0,0,4">
+											<StackPanel Orientation="Horizontal" Spacing="6">
+												<TextBox Text="{Binding First}" Width="420" PlaceholderText="{x:Static res:DemoStrings.OptFingerprintPlaceholder}" />
+												<Button Content="{x:Static res:DemoStrings.OptRemoveRow}" Command="{Binding RemoveCommand}" />
+											</StackPanel>
+											<TextBlock Classes="fieldError" Text="{Binding Error}" IsVisible="{Binding Error, Converter={x:Static ObjectConverters.IsNotNull}}" />
+										</StackPanel>
+									</DataTemplate>
+								</ItemsControl.ItemTemplate>
+							</ItemsControl>
+							<Button Content="{x:Static res:DemoStrings.OptAddRow}" Command="{Binding Fingerprints.AddCommand}" />
+							<TextBlock Classes="hint" Text="{x:Static res:DemoStrings.OptWindowsFingerprintsHint}" />
+						</StackPanel>
+						<StackPanel Classes="field">
+							<TextBlock Classes="label" Text="{x:Static res:DemoStrings.OptWindowsPrinterFingerprints}" />
+							<TextBlock Classes="fieldError" Text="{Binding PrinterFingerprints.Error}" IsVisible="{Binding PrinterFingerprints.Error, Converter={x:Static ObjectConverters.IsNotNull}}" />
+							<ItemsControl ItemsSource="{Binding PrinterFingerprints.Rows}">
+								<ItemsControl.ItemTemplate>
+									<DataTemplate DataType="opt:RowViewModel">
+										<StackPanel Margin="0,0,0,4">
+											<StackPanel Orientation="Horizontal" Spacing="6">
+												<TextBox Text="{Binding First}" Width="300" PlaceholderText="{x:Static res:DemoStrings.OptPrinterUriPlaceholder}" />
+												<TextBox Text="{Binding Second}" Width="420" PlaceholderText="{x:Static res:DemoStrings.OptFingerprintPlaceholder}" />
+												<Button Content="{x:Static res:DemoStrings.OptRemoveRow}" Command="{Binding RemoveCommand}" />
+											</StackPanel>
+											<TextBlock Classes="fieldError" Text="{Binding Error}" IsVisible="{Binding Error, Converter={x:Static ObjectConverters.IsNotNull}}" />
+										</StackPanel>
+									</DataTemplate>
+								</ItemsControl.ItemTemplate>
+							</ItemsControl>
+							<Button Content="{x:Static res:DemoStrings.OptAddRow}" Command="{Binding PrinterFingerprints.AddCommand}" />
+							<TextBlock Classes="hint" Text="{x:Static res:DemoStrings.OptWindowsPrinterFingerprintsHint}" />
+						</StackPanel>
+						<StackPanel Classes="field">
+							<TextBlock Classes="label" Text="{x:Static res:DemoStrings.OptWindowsSignIn}" />
+							<StackPanel Orientation="Horizontal" Spacing="6">
+								<TextBox Text="{Binding SignIn.UserName.Text}" Width="220" PlaceholderText="{x:Static res:DemoStrings.OptUserNamePlaceholder}" />
+								<TextBox Text="{Binding SignIn.Password}" Width="160" PasswordChar="●" Classes="revealPasswordButton" PlaceholderText="{x:Static res:DemoStrings.OptPasswordPlaceholder}" />
+							</StackPanel>
+							<TextBlock Classes="fieldError" Text="{Binding SignIn.UserName.Error}" IsVisible="{Binding SignIn.UserName.Error, Converter={x:Static ObjectConverters.IsNotNull}}" />
+							<TextBlock Classes="hint" IsVisible="{Binding SignIn.PasswordGiven}" Text="{x:Static res:DemoStrings.OptPasswordGiven}" />
+							<TextBlock Classes="hint" IsVisible="{Binding !SignIn.PasswordGiven}" Text="{x:Static res:DemoStrings.OptPasswordNotGiven}" />
+							<TextBlock Classes="hint" Text="{x:Static res:DemoStrings.OptWindowsSignInHint}" />
+						</StackPanel>
+						<StackPanel Classes="field">
+							<TextBlock Classes="label" Text="{x:Static res:DemoStrings.OptWindowsSignInPrinters}" />
+							<TextBlock Classes="fieldError" Text="{Binding SignIn.PrinterSignIns.Error}" IsVisible="{Binding SignIn.PrinterSignIns.Error, Converter={x:Static ObjectConverters.IsNotNull}}" />
+							<ItemsControl ItemsSource="{Binding SignIn.PrinterSignIns.Rows}">
+								<ItemsControl.ItemTemplate>
+									<DataTemplate DataType="opt:RowViewModel">
+										<StackPanel Margin="0,0,0,4">
+											<StackPanel Orientation="Horizontal" Spacing="6">
+												<TextBox Text="{Binding First}" Width="300" PlaceholderText="{x:Static res:DemoStrings.OptPrinterUriPlaceholder}" />
+												<TextBox Text="{Binding Second}" Width="160" PlaceholderText="{x:Static res:DemoStrings.OptUserNamePlaceholder}" />
+												<TextBox Text="{Binding Password}" Width="160" PasswordChar="●" Classes="revealPasswordButton" PlaceholderText="{x:Static res:DemoStrings.OptPasswordPlaceholder}" />
+												<TextBlock VerticalAlignment="Center" Classes="hint" IsVisible="{Binding PasswordGiven}" Text="{x:Static res:DemoStrings.OptPasswordGivenShort}" />
+												<Button Content="{x:Static res:DemoStrings.OptRemoveRow}" Command="{Binding RemoveCommand}" />
+											</StackPanel>
+											<TextBlock Classes="fieldError" Text="{Binding Error}" IsVisible="{Binding Error, Converter={x:Static ObjectConverters.IsNotNull}}" />
+										</StackPanel>
+									</DataTemplate>
+								</ItemsControl.ItemTemplate>
+							</ItemsControl>
+							<Button Content="{x:Static res:DemoStrings.OptAddRow}" Command="{Binding SignIn.PrinterSignIns.AddCommand}" />
+							<TextBlock Classes="hint" Text="{x:Static res:DemoStrings.OptWindowsSignInPrintersHint}" />
+						</StackPanel>
+						<StackPanel Classes="field">
+							<CheckBox IsChecked="{Binding AllowDocumentPasswordOverPlainIpp}" Content="{x:Static res:DemoStrings.OptWindowsDocumentPassword}" />
+						</StackPanel>
+						<StackPanel Classes="field">
+							<TextBlock Classes="label" Text="{x:Static res:DemoStrings.OptWindowsRaster}" />
+							<ItemsControl ItemsSource="{Binding RasterFormats.Formats}">
+								<ItemsControl.ItemTemplate>
+									<DataTemplate DataType="opt:RasterFormatViewModel">
+										<StackPanel Orientation="Horizontal" Spacing="6" Margin="0,0,0,2">
+											<CheckBox IsChecked="{Binding IsOn}" Content="{Binding Name}" MinWidth="160" />
+											<Button Content="↑" Command="{Binding MoveUpCommand}" ToolTip.Tip="{x:Static res:DemoStrings.OptMoveUp}" />
+											<Button Content="↓" Command="{Binding MoveDownCommand}" ToolTip.Tip="{x:Static res:DemoStrings.OptMoveDown}" />
+										</StackPanel>
+									</DataTemplate>
+								</ItemsControl.ItemTemplate>
+							</ItemsControl>
+							<TextBlock Classes="hint" Text="{x:Static res:DemoStrings.OptWindowsRasterHint}" />
+						</StackPanel>
+						<StackPanel Classes="field">
+							<TextBlock Classes="label" Text="{x:Static res:DemoStrings.OptWindowsMaxDpi}" />
+							<NumericUpDown Value="{Binding MaxRenderDpi.Value}" FormatString="0" Increment="50" Width="220" HorizontalAlignment="Left" />
+							<TextBlock Classes="fieldError" Text="{Binding MaxRenderDpi.Error}" IsVisible="{Binding MaxRenderDpi.Error, Converter={x:Static ObjectConverters.IsNotNull}}" />
+							<TextBlock Classes="hint" Text="{x:Static res:DemoStrings.OptWindowsMaxDpiHint}" />
+						</StackPanel>
+					</StackPanel>
+				</Border>
+
+				<!-- Ipp -->
+				<Border Classes="section" DataContext="{Binding Ipp}" x:DataType="opt:IppSectionViewModel">
+					<StackPanel>
+						<DockPanel>
+							<Button DockPanel.Dock="Right" Content="{x:Static res:DemoStrings.OptRestoreDefaults}" Command="{Binding RestoreDefaultsCommand}" />
+							<TextBlock Classes="heading" Text="{Binding Title}" />
+						</DockPanel>
+						<TextBlock Classes="hint" Text="{x:Static res:DemoStrings.OptIppSectionHint}" />
+						<TextBlock Classes="fieldError" Text="{Binding Error}" IsVisible="{Binding Error, Converter={x:Static ObjectConverters.IsNotNull}}" />
+						<StackPanel Classes="field">
+							<CheckBox IsChecked="{Binding EnableDiscovery}" Content="{x:Static res:DemoStrings.OptIppDiscovery}" />
+							<TextBlock Classes="hint" Text="{x:Static res:DemoStrings.OptIppDiscoveryHint}" />
+						</StackPanel>
+						<StackPanel Classes="field">
+							<TextBlock Classes="label" Text="{x:Static res:DemoStrings.OptIppDiscoveryDuration}" />
+							<NumericUpDown Value="{Binding DiscoveryDuration.Value}" FormatString="0.###" Increment="1" Width="220" HorizontalAlignment="Left" />
+							<TextBlock Classes="fieldError" Text="{Binding DiscoveryDuration.Error}" IsVisible="{Binding DiscoveryDuration.Error, Converter={x:Static ObjectConverters.IsNotNull}}" />
+						</StackPanel>
+						<StackPanel Classes="field">
+							<TextBlock Classes="label" Text="{x:Static res:DemoStrings.OptIppPrinterUris}" />
+							<TextBlock Classes="fieldError" Text="{Binding PrinterUris.Error}" IsVisible="{Binding PrinterUris.Error, Converter={x:Static ObjectConverters.IsNotNull}}" />
+							<ItemsControl ItemsSource="{Binding PrinterUris.Rows}">
+								<ItemsControl.ItemTemplate>
+									<DataTemplate DataType="opt:RowViewModel">
+										<StackPanel Margin="0,0,0,4">
+											<StackPanel Orientation="Horizontal" Spacing="6">
+												<TextBox Text="{Binding First}" Width="420" PlaceholderText="{x:Static res:DemoStrings.OptPrinterUriPlaceholder}" />
+												<Button Content="{x:Static res:DemoStrings.OptRemoveRow}" Command="{Binding RemoveCommand}" />
+											</StackPanel>
+											<TextBlock Classes="fieldError" Text="{Binding Error}" IsVisible="{Binding Error, Converter={x:Static ObjectConverters.IsNotNull}}" />
+										</StackPanel>
+									</DataTemplate>
+								</ItemsControl.ItemTemplate>
+							</ItemsControl>
+							<Button Content="{x:Static res:DemoStrings.OptAddRow}" Command="{Binding PrinterUris.AddCommand}" />
+							<TextBlock Classes="hint" Text="{x:Static res:DemoStrings.OptIppPrinterUrisHint}" />
+						</StackPanel>
+						<StackPanel Classes="field">
+							<CheckBox IsChecked="{Binding AllowAnyPrinterUri}" Content="{x:Static res:DemoStrings.OptIppAnyUri}" />
+							<TextBlock Classes="hint" Text="{x:Static res:DemoStrings.OptIppAnyUriHint}" />
+						</StackPanel>
+						<StackPanel Classes="field">
+							<TextBlock Classes="label" Text="{x:Static res:DemoStrings.OptIppConnectTimeout}" />
+							<NumericUpDown Value="{Binding ConnectTimeout.Value}" FormatString="0.###" Increment="1" Width="220" HorizontalAlignment="Left" />
+							<TextBlock Classes="fieldError" Text="{Binding ConnectTimeout.Error}" IsVisible="{Binding ConnectTimeout.Error, Converter={x:Static ObjectConverters.IsNotNull}}" />
+						</StackPanel>
+						<StackPanel Classes="field">
+							<TextBlock Classes="label" Text="{x:Static res:DemoStrings.OptIppUploadStall}" />
+							<NumericUpDown Value="{Binding UploadStallTimeout.Value}" FormatString="0.###" Increment="1" Width="220" HorizontalAlignment="Left" />
+							<TextBlock Classes="fieldError" Text="{Binding UploadStallTimeout.Error}" IsVisible="{Binding UploadStallTimeout.Error, Converter={x:Static ObjectConverters.IsNotNull}}" />
+							<TextBlock Classes="hint" Text="{x:Static res:DemoStrings.OptIppUploadStallHint}" />
+						</StackPanel>
+						<StackPanel Classes="field">
+							<TextBlock Classes="label" Text="{x:Static res:DemoStrings.OptIppBusyRetry}" />
+							<NumericUpDown Value="{Binding BusyRetryDuration.Value}" FormatString="0.###" Increment="1" Width="220" HorizontalAlignment="Left" />
+							<TextBlock Classes="fieldError" Text="{Binding BusyRetryDuration.Error}" IsVisible="{Binding BusyRetryDuration.Error, Converter={x:Static ObjectConverters.IsNotNull}}" />
+							<TextBlock Classes="hint" Text="{x:Static res:DemoStrings.OptIppBusyRetryHint}" />
+						</StackPanel>
+						<StackPanel Classes="field">
+							<TextBlock Classes="label" Text="{x:Static res:DemoStrings.OptIppUserName}" />
+							<TextBox Text="{Binding UserName.Text}" />
+							<TextBlock Classes="fieldError" Text="{Binding UserName.Error}" IsVisible="{Binding UserName.Error, Converter={x:Static ObjectConverters.IsNotNull}}" />
+							<TextBlock Classes="hint" Text="{x:Static res:DemoStrings.OptIppUserNameHint}" />
+						</StackPanel>
+						<StackPanel Classes="field">
+							<CheckBox IsChecked="{Binding ValidateJobs}" Content="{x:Static res:DemoStrings.OptIppValidate}" />
+							<TextBlock Classes="hint" Text="{x:Static res:DemoStrings.OptIppValidateHint}" />
+						</StackPanel>
+						<StackPanel Classes="field">
+							<TextBlock Classes="label" Text="{x:Static res:DemoStrings.OptIppRaster}" />
+							<ItemsControl ItemsSource="{Binding RasterFormats.Formats}">
+								<ItemsControl.ItemTemplate>
+									<DataTemplate DataType="opt:RasterFormatViewModel">
+										<StackPanel Orientation="Horizontal" Spacing="6" Margin="0,0,0,2">
+											<CheckBox IsChecked="{Binding IsOn}" Content="{Binding Name}" MinWidth="160" />
+											<Button Content="↑" Command="{Binding MoveUpCommand}" ToolTip.Tip="{x:Static res:DemoStrings.OptMoveUp}" />
+											<Button Content="↓" Command="{Binding MoveDownCommand}" ToolTip.Tip="{x:Static res:DemoStrings.OptMoveDown}" />
+										</StackPanel>
+									</DataTemplate>
+								</ItemsControl.ItemTemplate>
+							</ItemsControl>
+							<TextBlock Classes="hint" Text="{x:Static res:DemoStrings.OptIppRasterHint}" />
+						</StackPanel>
+						<StackPanel Classes="field">
+							<TextBlock Classes="label" Text="{x:Static res:DemoStrings.OptIppMaxDpi}" />
+							<NumericUpDown Value="{Binding MaxRenderDpi.Value}" FormatString="0" Increment="50" Width="220" HorizontalAlignment="Left" />
+							<TextBlock Classes="fieldError" Text="{Binding MaxRenderDpi.Error}" IsVisible="{Binding MaxRenderDpi.Error, Converter={x:Static ObjectConverters.IsNotNull}}" />
+							<TextBlock Classes="hint" Text="{x:Static res:DemoStrings.OptIppMaxDpiHint}" />
+						</StackPanel>
+						<StackPanel Classes="field">
+							<TextBlock Classes="label" Text="{x:Static res:DemoStrings.OptIppFingerprints}" />
+							<TextBlock Classes="fieldError" Text="{Binding Fingerprints.Error}" IsVisible="{Binding Fingerprints.Error, Converter={x:Static ObjectConverters.IsNotNull}}" />
+							<ItemsControl ItemsSource="{Binding Fingerprints.Rows}">
+								<ItemsControl.ItemTemplate>
+									<DataTemplate DataType="opt:RowViewModel">
+										<StackPanel Margin="0,0,0,4">
+											<StackPanel Orientation="Horizontal" Spacing="6">
+												<TextBox Text="{Binding First}" Width="420" PlaceholderText="{x:Static res:DemoStrings.OptFingerprintPlaceholder}" />
+												<Button Content="{x:Static res:DemoStrings.OptRemoveRow}" Command="{Binding RemoveCommand}" />
+											</StackPanel>
+											<TextBlock Classes="fieldError" Text="{Binding Error}" IsVisible="{Binding Error, Converter={x:Static ObjectConverters.IsNotNull}}" />
+										</StackPanel>
+									</DataTemplate>
+								</ItemsControl.ItemTemplate>
+							</ItemsControl>
+							<Button Content="{x:Static res:DemoStrings.OptAddRow}" Command="{Binding Fingerprints.AddCommand}" />
+							<TextBlock Classes="hint" Text="{x:Static res:DemoStrings.OptIppFingerprintsHint}" />
+						</StackPanel>
+						<StackPanel Classes="field">
+							<TextBlock Classes="label" Text="{x:Static res:DemoStrings.OptIppPrinterFingerprints}" />
+							<TextBlock Classes="fieldError" Text="{Binding PrinterFingerprints.Error}" IsVisible="{Binding PrinterFingerprints.Error, Converter={x:Static ObjectConverters.IsNotNull}}" />
+							<ItemsControl ItemsSource="{Binding PrinterFingerprints.Rows}">
+								<ItemsControl.ItemTemplate>
+									<DataTemplate DataType="opt:RowViewModel">
+										<StackPanel Margin="0,0,0,4">
+											<StackPanel Orientation="Horizontal" Spacing="6">
+												<TextBox Text="{Binding First}" Width="300" PlaceholderText="{x:Static res:DemoStrings.OptPrinterUriPlaceholder}" />
+												<TextBox Text="{Binding Second}" Width="420" PlaceholderText="{x:Static res:DemoStrings.OptFingerprintPlaceholder}" />
+												<Button Content="{x:Static res:DemoStrings.OptRemoveRow}" Command="{Binding RemoveCommand}" />
+											</StackPanel>
+											<TextBlock Classes="fieldError" Text="{Binding Error}" IsVisible="{Binding Error, Converter={x:Static ObjectConverters.IsNotNull}}" />
+										</StackPanel>
+									</DataTemplate>
+								</ItemsControl.ItemTemplate>
+							</ItemsControl>
+							<Button Content="{x:Static res:DemoStrings.OptAddRow}" Command="{Binding PrinterFingerprints.AddCommand}" />
+							<TextBlock Classes="hint" Text="{x:Static res:DemoStrings.OptIppPrinterFingerprintsHint}" />
+						</StackPanel>
+						<StackPanel Classes="field">
+							<CheckBox IsChecked="{Binding RequireEncryption}" Content="{x:Static res:DemoStrings.OptIppRequireEncryption}" />
+						</StackPanel>
+						<StackPanel Classes="field">
+							<CheckBox IsChecked="{Binding AllowPlainIppAfterIpps}" Content="{x:Static res:DemoStrings.OptIppPlainAfterIpps}" />
+							<TextBlock Classes="hint" Text="{x:Static res:DemoStrings.OptIppPlainAfterIppsHint}" />
+						</StackPanel>
+						<StackPanel Classes="field">
+							<CheckBox IsChecked="{Binding AllowDocumentPasswordOverPlainIpp}" Content="{x:Static res:DemoStrings.OptIppDocumentPassword}" />
+						</StackPanel>
+						<StackPanel Classes="field">
+							<CheckBox IsChecked="{Binding AllowRememberedAddressWithoutUuid}" Content="{x:Static res:DemoStrings.OptIppAddressWithoutUuid}" />
+							<TextBlock Classes="hint" Text="{x:Static res:DemoStrings.OptIppAddressWithoutUuidHint}" />
+						</StackPanel>
+						<StackPanel Classes="field">
+							<TextBlock Classes="label" Text="{x:Static res:DemoStrings.OptIppSignIn}" />
+							<StackPanel Orientation="Horizontal" Spacing="6">
+								<TextBox Text="{Binding SignIn.UserName.Text}" Width="220" PlaceholderText="{x:Static res:DemoStrings.OptUserNamePlaceholder}" />
+								<TextBox Text="{Binding SignIn.Password}" Width="160" PasswordChar="●" Classes="revealPasswordButton" PlaceholderText="{x:Static res:DemoStrings.OptPasswordPlaceholder}" />
+							</StackPanel>
+							<TextBlock Classes="fieldError" Text="{Binding SignIn.UserName.Error}" IsVisible="{Binding SignIn.UserName.Error, Converter={x:Static ObjectConverters.IsNotNull}}" />
+							<TextBlock Classes="hint" IsVisible="{Binding SignIn.PasswordGiven}" Text="{x:Static res:DemoStrings.OptPasswordGiven}" />
+							<TextBlock Classes="hint" IsVisible="{Binding !SignIn.PasswordGiven}" Text="{x:Static res:DemoStrings.OptPasswordNotGiven}" />
+							<TextBlock Classes="hint" Text="{x:Static res:DemoStrings.OptIppSignInHint}" />
+						</StackPanel>
+						<StackPanel Classes="field">
+							<TextBlock Classes="label" Text="{x:Static res:DemoStrings.OptIppSignInPrinters}" />
+							<TextBlock Classes="fieldError" Text="{Binding SignIn.PrinterSignIns.Error}" IsVisible="{Binding SignIn.PrinterSignIns.Error, Converter={x:Static ObjectConverters.IsNotNull}}" />
+							<ItemsControl ItemsSource="{Binding SignIn.PrinterSignIns.Rows}">
+								<ItemsControl.ItemTemplate>
+									<DataTemplate DataType="opt:RowViewModel">
+										<StackPanel Margin="0,0,0,4">
+											<StackPanel Orientation="Horizontal" Spacing="6">
+												<TextBox Text="{Binding First}" Width="300" PlaceholderText="{x:Static res:DemoStrings.OptPrinterUriPlaceholder}" />
+												<TextBox Text="{Binding Second}" Width="160" PlaceholderText="{x:Static res:DemoStrings.OptUserNamePlaceholder}" />
+												<TextBox Text="{Binding Password}" Width="160" PasswordChar="●" Classes="revealPasswordButton" PlaceholderText="{x:Static res:DemoStrings.OptPasswordPlaceholder}" />
+												<TextBlock VerticalAlignment="Center" Classes="hint" IsVisible="{Binding PasswordGiven}" Text="{x:Static res:DemoStrings.OptPasswordGivenShort}" />
+												<Button Content="{x:Static res:DemoStrings.OptRemoveRow}" Command="{Binding RemoveCommand}" />
+											</StackPanel>
+											<TextBlock Classes="fieldError" Text="{Binding Error}" IsVisible="{Binding Error, Converter={x:Static ObjectConverters.IsNotNull}}" />
+										</StackPanel>
+									</DataTemplate>
+								</ItemsControl.ItemTemplate>
+							</ItemsControl>
+							<Button Content="{x:Static res:DemoStrings.OptAddRow}" Command="{Binding SignIn.PrinterSignIns.AddCommand}" />
+							<TextBlock Classes="hint" Text="{x:Static res:DemoStrings.OptIppSignInPrintersHint}" />
+						</StackPanel>
+					</StackPanel>
+				</Border>
+
+				<!-- Pdfium -->
+				<Border Classes="section" DataContext="{Binding Pdfium}" x:DataType="opt:PdfiumSectionViewModel">
+					<StackPanel>
+						<DockPanel>
+							<Button DockPanel.Dock="Right" Content="{x:Static res:DemoStrings.OptRestoreDefaults}" Command="{Binding RestoreDefaultsCommand}" />
+							<TextBlock Classes="heading" Text="{Binding Title}" />
+						</DockPanel>
+						<TextBlock Classes="hint" Text="{x:Static res:DemoStrings.OptPdfiumSectionHint}" />
+						<TextBlock Classes="fieldError" Text="{Binding Error}" IsVisible="{Binding Error, Converter={x:Static ObjectConverters.IsNotNull}}" />
+						<StackPanel Classes="field">
+							<TextBlock Classes="label" Text="{x:Static res:DemoStrings.OptPdfiumMaxBytes}" />
+							<NumericUpDown Value="{Binding MaxDocumentBytes.Value}" FormatString="0" Increment="1048576" Width="220" HorizontalAlignment="Left" />
+							<TextBlock Classes="fieldError" Text="{Binding MaxDocumentBytes.Error}" IsVisible="{Binding MaxDocumentBytes.Error, Converter={x:Static ObjectConverters.IsNotNull}}" />
+						</StackPanel>
+						<StackPanel Classes="field">
+							<TextBlock Classes="label" Text="{x:Static res:DemoStrings.OptPdfiumMaxOpenBytes}" />
+							<NumericUpDown Value="{Binding MaxOpenDocumentBytes.Value}" FormatString="0" Increment="1048576" Width="220" HorizontalAlignment="Left" />
+							<TextBlock Classes="fieldError" Text="{Binding MaxOpenDocumentBytes.Error}" IsVisible="{Binding MaxOpenDocumentBytes.Error, Converter={x:Static ObjectConverters.IsNotNull}}" />
+							<TextBlock Classes="hint" Text="{x:Static res:DemoStrings.OptPdfiumMaxOpenBytesHint}" />
+						</StackPanel>
+						<StackPanel Classes="field">
+							<TextBlock Classes="label" Text="{x:Static res:DemoStrings.OptPdfiumRenderTimeout}" />
+							<NumericUpDown Value="{Binding RenderTimeout.Value}" FormatString="0.###" Increment="1" Width="220" HorizontalAlignment="Left" />
+							<TextBlock Classes="fieldError" Text="{Binding RenderTimeout.Error}" IsVisible="{Binding RenderTimeout.Error, Converter={x:Static ObjectConverters.IsNotNull}}" />
+							<TextBlock Classes="hint" Text="{x:Static res:DemoStrings.OptPdfiumRenderTimeoutHint}" />
+						</StackPanel>
+					</StackPanel>
+				</Border>
+
+			</StackPanel>
+		</ScrollViewer>
+
+	</DockPanel>
+
+</UserControl>

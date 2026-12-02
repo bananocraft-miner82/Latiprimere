@@ -162,10 +162,10 @@ public sealed class MainWindowViewModelTests
 		[
 			new PrintersPageViewModel(printServices, settings, view, view, view, view, new SessionJobs()),
 			new JobsPageViewModel(printServices, settings, new SessionJobs()),
-			new SettingsPageViewModel(),
+			new SettingsPageViewModel(TestPrinters.Changes(settings, printServices), printServices, new SessionPasswords(), TestPrinters.Paths),
 			new DiagnosticsPageViewModel(),
 		];
 
-		return new MainWindowViewModel(settings, printServices, pages, MainWindowViewModelTests.TestAppInfo);
+		return new MainWindowViewModel(settings, printServices, pages, MainWindowViewModelTests.TestAppInfo, TestPrinters.Prompts(settings, printServices));
 	}
 }

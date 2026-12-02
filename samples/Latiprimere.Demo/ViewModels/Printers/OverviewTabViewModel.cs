@@ -180,7 +180,7 @@ internal sealed partial class OverviewTabViewModel : PrinterTabViewModel
 		}
 		catch (PrintException exception)
 		{
-			this.Error = ErrorPresenter.Describe(exception);
+			this.Error = ErrorPresenter.Describe(exception, this.printer.Info.PrintSystemName);
 			this.DetailsState = LoadState.Failed;
 
 			return;

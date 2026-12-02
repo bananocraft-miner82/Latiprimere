@@ -1,0 +1,14 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:pmt="using:Latiprimere.Demo.ViewModels.Prompts"
+             xmlns:res="using:Latiprimere.Demo.Resources"
+             x:Class="Latiprimere.Demo.Views.AddPrinterPromptView"
+             x:DataType="pmt:AddPrinterPromptViewModel">
+
+	<StackPanel Spacing="8">
+		<TextBlock Classes="hint" Text="{x:Static res:DemoStrings.AddPrinterExplanation}" />
+		<TextBlock Classes="label" Text="{x:Static res:DemoStrings.AddPrinterUriLabel}" />
+		<TextBox Text="{Binding UriText}" PlaceholderText="ipp://192.168.1.20/ipp/print" />
+	</StackPanel>
+
+</UserControl>
