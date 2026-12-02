@@ -110,6 +110,45 @@ public sealed class MainWindowTests
 			TestContext.Current.CancellationToken);
 	}
 
+	[Fact]
+	public async Task GivenAJobPrintedWhenTheJobsPageIsOpenedThenShowsItsViewAndTheJob()
+	{
+		await this.headless.Session.Dispatch(
+			async () =>
+			{
+				// Arrange
+				using TemporaryDirectory folder = new TemporaryDirectory();
+				using IHost host = MainWindowTests.CreateHost(folder);
+				MainWindowViewModel viewModel = host.Services.GetRequiredService<MainWindowViewModel>();
+				MainWindow window = new MainWindow { DataContext = viewModel };
+
+				window.Show();
+				await viewModel.InitializeCommand.ExecuteAsync(null);
+				await MainWindowTests.SettleAsync(viewModel);
+				host.Services.GetRequiredService<ISessionJobs>().Add(
+					new SessionJob(new FakePrintJob("1", "cups:Office"), "Office", "CUPS", "Invoice.pdf", DateTimeOffset.Now));
+
+				// Act: the page follows the job until it closes, so its work is waited for only as far as its printers
+				viewModel.SelectedPage = viewModel.Pages[1];
+				await viewModel.Pages[1].ActivationTask;
+				Dispatcher.UIThread.RunJobs();
+
+				// Assert
+				JobsPageViewModel page = Assert.IsType<JobsPageViewModel>(viewModel.Pages[1]);
+
+				Assert.Single(window.GetVisualDescendants().OfType<JobsPageView>());
+				Assert.Contains(window.GetVisualDescendants().OfType<TextBlock>(), text => text.Text == "Invoice.pdf");
+				Assert.Equal(2, page.FindPrinters.Count);
+				Assert.Null(page.Error);
+
+				viewModel.SelectedPage = viewModel.Pages[0];
+				window.Close();
+
+				return true;
+			},
+			TestContext.Current.CancellationToken);
+	}
+
 	private static IHost CreateHost(TemporaryDirectory folder)
 	{
 		// Fake printers from two print systems, so the test doesn't depend on the machine's

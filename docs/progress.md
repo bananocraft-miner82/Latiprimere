@@ -8,9 +8,39 @@ Newest entries first. Each entry records what was done, what was learned, and wh
 |---|---|
 | Phase | 4: PCLm, images and text, and events, before 1.0 ([phase-4-plan.md](phase-4-plan.md), accepted 2026-11-20). P4-1 to P4-6 and P4-8 to P4-10 done ([ADR 0045](decisions/0045-pdf-writer.md) to [ADR 0049](decisions/0049-following-printers-and-jobs.md), [ADR 0054](decisions/0054-rasteriser-options.md) to [ADR 0057](decisions/0057-api-review-phase-4.md)), with printable area and borderless printing brought into 1.0 ([ADR 0061](decisions/0061-printable-area-and-borderless-printing.md), [ADR 0062](decisions/0062-api-review-printable-area.md)). P4-7, the sign-off's additions, to come. Phase 3 ([phase-3-plan.md](phase-3-plan.md)) is done but for its checks on the HP, the Mac (P3-8) and the stable switch, which wait for the sign-off |
 | Released | `11.0.13-preview`, tagged 2026-11-30, with printable area and borderless printing and the fixes from the audit of 30 November. The next release is a preview, or the first stable one, 1.0, after the sign-off ([releasing.md](releasing.md#the-first-stable-release-10)) |
-| State | Supplies and alerts ([ADR 0066](decisions/0066-supplies-and-alerts.md)) and reverse orientations and more colour modes ([ADR 0067](decisions/0067-reverse-orientations-and-more-colour-modes.md)) are merged into `main`. A cross-platform demo app ([ADR 0068](decisions/0068-demo-app.md)) is accepted, its skeleton, DA-1, and ADR 0069 (`PrinterInfo.PrintSystemName`) with DA-2, the Printers page, are committed. DA-3, the Print tab, is built on `feature/da-three-print-tab`, uncommitted. |
-| Next step | Owner: commit DA-3. Then the review of DA-4 (Jobs) before it is built, and each work package after it the same way. The sign-off, as [releasing.md](releasing.md#1-the-sign-off) lists it, extended by P4-7: the HP over IPP, IPPS and its Windows queue (each sheet only when you say), and the Mac. Then the stable switch, once the licence is complete. |
+| State | Supplies and alerts ([ADR 0066](decisions/0066-supplies-and-alerts.md)) and reverse orientations and more colour modes ([ADR 0067](decisions/0067-reverse-orientations-and-more-colour-modes.md)) are merged into `main`. A cross-platform demo app ([ADR 0068](decisions/0068-demo-app.md)) is accepted, its skeleton, DA-1, and ADR 0069 (`PrinterInfo.PrintSystemName`) with DA-2, the Printers page, and DA-3, the Print tab, are committed. DA-4, the Jobs page, is built on `feature/DA-4-jobs-page`, uncommitted. |
+| Next step | The owner commits DA-4, then DA-5's review (Settings); each work package after it reviewed the same way. The sign-off, as [releasing.md](releasing.md#1-the-sign-off) lists it, extended by P4-7: the HP over IPP, IPPS and its Windows queue (each sheet only when you say), and the Mac. Then the stable switch, once the licence is complete. |
 | Blockers | The sign-off waits on the HP being on and on time at a Mac; 1.0 also waits on the completed licence. Owner: delete the leftover branches `post-release/v11.0.4-preview` and `post-release/v11.0.6-preview`, and reserve the `Latiprimere.` ID prefix on nuget.org ([releasing.md](releasing.md#one-time-setup-owner)). |
+---
+
+## 2026-12-02: The demo app's Jobs page built (DA-4)
+
+**Decided** (owner: "Build DA-4").
+
+**Built** (uncommitted, on `feature/DA-4-jobs-page`):
+- **The list:** the jobs printed from the Print tab, jobs found by their IDs and jobs from earlier runs, newest first, each marked by where it came from, with its printer, when, its state and pages printed; "Clear finished" removes and forgets the printed, cancelled, failed and no-longer-known.
+- **Following:** every unfinished job followed with `PrintJobExtensions.WatchStatusAsync` while the page is open, stopped when it closes; a finished one isn't followed.
+- **The job chosen:** its IDs, printer, state, the print system's message, reasons as keywords or, on Windows, that the spooler gives none, pages and when read; every status read, with what changed; Cancel (`CancelAsync`), Read again (`GetStatusAsync`), and what `GetFeature<IPrintJob>()` gives.
+- **Find a job:** a printer from the catalog's listing and an ID, `GetPrinterAsync` then `GetJobAsync`; a job not known, a printer gone and a print system failing each explained.
+- **Reconnecting:** after the print systems are rebuilt, every job looked up again by its printer and job IDs, shown as "Reconnecting…" meanwhile and as no longer known if it isn't found; at start-up, the last 20 jobs remembered in the settings listed and looked up the same way.
+- **Tests:** 224 in the demo's tests, 36 more than DA-3, the Jobs page in the headless window test among them.
+
+**Found:** in ADR 0068's "What building found": `IPrintJob` already carries its printer's ID, so `SessionJob` gains the print system's name instead, to say a Windows job gives no reasons; settings holding a list compare by reference, so the settings tests compare them by their contents; `GetFeature<IPrintJob>()` gives the catalog's own wrapper, `CatalogPrintJob`.
+
+**Checked:** the demo and its tests build with no warnings in Debug and Release, and pass three runs in a row; on this machine, a job on the paused test queue found by its ID, followed, and cancelled from the page, leaving the queue empty; a printed job kept by "Latiprimere Retained" found as printed; an ID no queue knows explained; after a restart, both looked up again, the cancelled one as no longer known; "Clear finished" then emptied the list and the saved jobs. Nothing went to the HP.
+
+**Next:** the owner commits, then DA-5's review.
+
+---
+
+## 2026-12-02: The demo app's Jobs page designed (DA-4)
+
+**Decided** (owner: "Use recommendations except for third - call GetFeature for show"): DA-4's design, written into ADR 0068 as "DA-4 in detail": every unfinished job followed while the Jobs page is open; the last 20 jobs' IDs remembered between runs and looked up again at start-up with `GetJobAsync`; `IPrintJob.GetFeature<T>()` called for show, giving the job itself, as no print system offers a job feature yet; the Print tab keeping its last job.
+
+**Learned:** since ADR 0043, a job's `StateMessage` already explains its most telling reason, so the page shows the job's own message rather than wording reason keywords itself. Jobs are polled every 500 ms by default where the print system can't say when they change.
+
+**Next:** DA-4 built, once the owner says, on `feature/DA-4-jobs-page`.
+
 ---
 
 ## 2026-12-02: The demo app's Print tab built (DA-3)

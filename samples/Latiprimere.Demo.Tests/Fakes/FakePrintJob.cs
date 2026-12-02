@@ -12,16 +12,30 @@ internal sealed class FakePrintJob : IPrintJob
 	/// Initialises a new instance of the <see cref="FakePrintJob"/> class.
 	/// </summary>
 	/// <param name="id">The job's ID.</param>
-	public FakePrintJob(string id)
+	/// <param name="printerId">Its printer's ID.</param>
+	public FakePrintJob(string id, string printerId = "office")
 	{
 		this.Id = id;
+		this.PrinterId = printerId;
 	}
 
 	/// <inheritdoc/>
 	public string Id { get; }
 
 	/// <inheritdoc/>
-	public string PrinterId { get; } = "office";
+	public string PrinterId { get; }
+
+	/// <summary>Gets or sets what reading the status once answers: a waiting job unless the test sets one.</summary>
+	public PrintJobStatus? StatusAnswer { get; set; }
+
+	/// <summary>Gets or sets what reading the status once or cancelling throws, or null.</summary>
+	public Exception? Failure { get; set; }
+
+	/// <summary>Gets how many times the job was followed.</summary>
+	public int WatchCount { get; private set; }
+
+	/// <summary>Gets a value indicating whether the last watch has ended.</summary>
+	public bool WatchEnded { get; private set; }
 
 	/// <summary>Gets the statuses the watch gives, as the test writes them.</summary>
 	public Channel<PrintJobStatus> StatusFeed { get; } = Channel.CreateUnbounded<PrintJobStatus>();
@@ -46,7 +60,12 @@ internal sealed class FakePrintJob : IPrintJob
 	/// <inheritdoc/>
 	public Task<PrintJobStatus> GetStatusAsync(CancellationToken cancellationToken = default)
 	{
-		return Task.FromResult(this.Status(PrintJobState.Pending));
+		if (this.Failure != null)
+		{
+			throw this.Failure;
+		}
+
+		return Task.FromResult(this.StatusAnswer ?? this.Status(PrintJobState.Pending));
 	}
 
 	/// <inheritdoc/>
@@ -54,21 +73,36 @@ internal sealed class FakePrintJob : IPrintJob
 	{
 		this.CancelCount++;
 
+		if (this.Failure != null)
+		{
+			throw this.Failure;
+		}
+
 		return Task.FromResult(this.CancelAnswer);
 	}
 
 	/// <inheritdoc/>
 	public async IAsyncEnumerable<PrintJobStatus> WatchStatusAsync(TimeSpan pollInterval, [EnumeratorCancellation] CancellationToken cancellationToken = default)
 	{
-		// As a real watch, it ends with the job
-		await foreach (PrintJobStatus status in this.StatusFeed.Reader.ReadAllAsync(cancellationToken))
-		{
-			yield return status;
+		this.WatchCount++;
+		this.WatchEnded = false;
 
-			if (status.IsTerminal)
+		try
+		{
+			// As a real watch, it ends with the job; a feed completed with an exception throws it, as a failed read
+			await foreach (PrintJobStatus status in this.StatusFeed.Reader.ReadAllAsync(cancellationToken))
 			{
-				yield break;
+				yield return status;
+
+				if (status.IsTerminal)
+				{
+					yield break;
+				}
 			}
+		}
+		finally
+		{
+			this.WatchEnded = true;
 		}
 	}
 }

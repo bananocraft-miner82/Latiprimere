@@ -992,4 +992,137 @@
 		<value>Printed</value>
 		<comment>A job's state.</comment>
 	</data>
+	<data name="FindJobHeading" xml:space="preserve">
+		<value>Find a job</value>
+		<comment>Above the printer and job ID to look a job up by.</comment>
+	</data>
+	<data name="FindJobPrinterHint" xml:space="preserve">
+		<value>Printer</value>
+		<comment>Placeholder for the printer to find a job on.</comment>
+	</data>
+	<data name="FindJobIdHint" xml:space="preserve">
+		<value>Job ID</value>
+		<comment>Placeholder for the job's ID.</comment>
+	</data>
+	<data name="FindJobButton" xml:space="preserve">
+		<value>Find</value>
+		<comment>Looks the job up.</comment>
+	</data>
+	<data name="JobFindPrinter" xml:space="preserve">
+		<value>{0} ({1})</value>
+		<comment>A printer to find a job on. {0} is its name, {1} its print system.</comment>
+	</data>
+	<data name="JobNotKnownTitle" xml:space="preserve">
+		<value>Not known</value>
+		<comment>When a job looked up isn't found.</comment>
+	</data>
+	<data name="JobNotKnownMessage" xml:space="preserve">
+		<value>{1} doesn't know job {0}. It has most likely finished, but whether it printed can't be told: print systems forget finished jobs, and a Windows queue as soon as the job has printed, unless it keeps printed documents.</value>
+		<comment>{0} is the job's ID, {1} the printer's name.</comment>
+	</data>
+	<data name="JobFoundName" xml:space="preserve">
+		<value>Job {0}</value>
+		<comment>What a job found by its ID is called, as what was printed isn't known. {0} is its ID.</comment>
+	</data>
+	<data name="JobsHeading" xml:space="preserve">
+		<value>Jobs</value>
+		<comment>Above the list of jobs.</comment>
+	</data>
+	<data name="ClearFinishedButton" xml:space="preserve">
+		<value>Clear finished</value>
+		<comment>Removes the jobs that have finished, and forgets them.</comment>
+	</data>
+	<data name="NoJobs" xml:space="preserve">
+		<value>No jobs yet. Print from a printer's Print tab, or find a job by its ID.</value>
+	</data>
+	<data name="ChooseJobHint" xml:space="preserve">
+		<value>Choose a job to see it here.</value>
+	</data>
+	<data name="JobOriginThisSession" xml:space="preserve">
+		<value>This session</value>
+		<comment>Where a job came from.</comment>
+	</data>
+	<data name="JobOriginLookedUp" xml:space="preserve">
+		<value>Looked up</value>
+		<comment>Where a job came from: found by its ID.</comment>
+	</data>
+	<data name="JobOriginEarlierRun" xml:space="preserve">
+		<value>From an earlier run</value>
+		<comment>Where a job came from: remembered between runs.</comment>
+	</data>
+	<data name="JobPrinter" xml:space="preserve">
+		<value>{0} ({1})</value>
+		<comment>A job's printer. {0} is its name, {1} its ID.</comment>
+	</data>
+	<data name="JobReconnecting" xml:space="preserve">
+		<value>Reconnecting…</value>
+		<comment>A job being looked up again.</comment>
+	</data>
+	<data name="JobNotReadYet" xml:space="preserve">
+		<value>Not read yet</value>
+		<comment>A job whose status hasn't been read.</comment>
+	</data>
+	<data name="JobNoLongerKnown" xml:space="preserve">
+		<value>No longer known</value>
+		<comment>A job the print system has forgotten.</comment>
+	</data>
+	<data name="JobNoLongerKnownTitle" xml:space="preserve">
+		<value>No longer known</value>
+	</data>
+	<data name="JobNoLongerKnownMessage" xml:space="preserve">
+		<value>The print system no longer knows this job. It has most likely finished, but whether it printed can't be told.</value>
+	</data>
+	<data name="JobUnreachable" xml:space="preserve">
+		<value>Can't be reached</value>
+		<comment>A job that couldn't be looked up, as its printer has gone.</comment>
+	</data>
+	<data name="JobReasonsWindows" xml:space="preserve">
+		<value>None: the Windows spooler gives no reasons for jobs</value>
+	</data>
+	<data name="JobFollowing" xml:space="preserve">
+		<value>Followed while this page is open, until it finishes.</value>
+	</data>
+	<data name="ReadAgainButton" xml:space="preserve">
+		<value>Read again</value>
+		<comment>Reads the job's status once.</comment>
+	</data>
+	<data name="JobFeatureHeading" xml:space="preserve">
+		<value>GetFeature</value>
+		<comment>Above what IPrintJob.GetFeature gives. Not translated: it is the method's name.</comment>
+	</data>
+	<data name="JobFeatureSelf" xml:space="preserve">
+		<value>GetFeature&lt;IPrintJob&gt;() gives the job itself, a {0}. No print system offers a feature of its own for jobs yet; one would be found here the same way, as printers' features are.</value>
+		<comment>{0} is the job's type.</comment>
+	</data>
+	<data name="JobFeatureNone" xml:space="preserve">
+		<value>GetFeature&lt;IPrintJob&gt;() gives nothing.</value>
+	</data>
+	<data name="JobChangesHeading" xml:space="preserve">
+		<value>Statuses read</value>
+		<comment>Above every status read, newest first.</comment>
+	</data>
+	<data name="ChangePages" xml:space="preserve">
+		<value>Pages: {0}</value>
+		<comment>{0} is the pages printed.</comment>
+	</data>
+	<data name="ChangeNone" xml:space="preserve">
+		<value>Read again: no change</value>
+		<comment>A status the same as the one before.</comment>
+	</data>
+	<data name="LabelJobId" xml:space="preserve">
+		<value>Job ID</value>
+	</data>
+	<data name="LabelPrinter" xml:space="preserve">
+		<value>Printer</value>
+	</data>
+	<data name="LabelFrom" xml:space="preserve">
+		<value>From</value>
+		<comment>Where the job came from.</comment>
+	</data>
+	<data name="LabelSubmitted" xml:space="preserve">
+		<value>Submitted</value>
+	</data>
+	<data name="LabelPages" xml:space="preserve">
+		<value>Pages</value>
+	</data>
 </root>

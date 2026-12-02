@@ -161,7 +161,7 @@ public sealed class MainWindowViewModelTests
 		PageViewModel[] pages =
 		[
 			new PrintersPageViewModel(printServices, settings, view, view, view, view, new SessionJobs()),
-			new JobsPageViewModel(),
+			new JobsPageViewModel(printServices, settings, new SessionJobs()),
 			new SettingsPageViewModel(),
 			new DiagnosticsPageViewModel(),
 		];

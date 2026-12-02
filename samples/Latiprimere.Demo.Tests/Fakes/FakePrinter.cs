@@ -94,10 +94,38 @@ internal class FakePrinter : IPrinter
 		return Task.FromResult<IPrintJob>(this.NewJob());
 	}
 
+	/// <summary>
+	/// Adds a job the printer knows, as one submitted earlier, to look up.
+	/// </summary>
+	/// <param name="jobId">The job's ID.</param>
+	/// <returns>The job.</returns>
+	public FakePrintJob AddJob(string jobId)
+	{
+		FakePrintJob job = new FakePrintJob(jobId, this.Info.Id);
+
+		this.Jobs.Add(job);
+
+		return job;
+	}
+
+	/// <summary>Gets the IDs of jobs the print system has forgotten, which <see cref="GetJobAsync"/> doesn't find.</summary>
+	public HashSet<string> Forgotten { get; } = [];
+
+	/// <summary>Gets or sets what looking a job up throws, or null.</summary>
+	public Exception? JobLookupFailure { get; set; }
+
 	/// <inheritdoc/>
 	public Task<IPrintJob?> GetJobAsync(string jobId, CancellationToken cancellationToken = default)
 	{
-		return Task.FromResult<IPrintJob?>(null);
+		if (this.JobLookupFailure != null)
+		{
+			throw this.JobLookupFailure;
+		}
+
+		// Its own jobs, unless forgotten, as a print system forgets finished ones
+		FakePrintJob? job = this.Forgotten.Contains(jobId) ? null : this.Jobs.Find(listed => listed.Id == jobId);
+
+		return Task.FromResult<IPrintJob?>(job);
 	}
 
 	/// <inheritdoc/>
@@ -172,7 +200,7 @@ internal class FakePrinter : IPrinter
 	/// <returns>The job.</returns>
 	private FakePrintJob NewJob()
 	{
-		FakePrintJob job = new FakePrintJob((this.Jobs.Count + 1).ToString(System.Globalization.CultureInfo.InvariantCulture));
+		FakePrintJob job = new FakePrintJob((this.Jobs.Count + 1).ToString(System.Globalization.CultureInfo.InvariantCulture), this.Info.Id);
 
 		this.Jobs.Add(job);
 

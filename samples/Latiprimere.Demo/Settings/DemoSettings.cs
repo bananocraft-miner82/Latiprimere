@@ -21,4 +21,7 @@ internal sealed record DemoSettings
 
 	/// <summary>Gets or sets the ID of the printer chosen last on the Printers page, to choose it again.</summary>
 	public string? LastPrinterId { get; set; }
+
+	/// <summary>Gets or sets the jobs the Jobs page lists, newest first, at most <c>JobsPageViewModel.MaxRememberedJobs</c>.</summary>
+	public IReadOnlyList<RememberedJob> RecentJobs { get; set; } = [];
 }

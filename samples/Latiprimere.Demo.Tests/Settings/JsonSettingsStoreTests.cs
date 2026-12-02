@@ -41,7 +41,7 @@ public sealed class JsonSettingsStoreTests
 
 		// Assert
 		Assert.Equal(SettingsLoadOutcome.Loaded, result.Outcome);
-		Assert.Equal(saved, result.Settings);
+		Assert.Equivalent(saved, result.Settings, strict: true);
 	}
 
 	[Fact]
@@ -142,7 +142,32 @@ public sealed class JsonSettingsStoreTests
 		// Assert
 		SettingsLoadResult result = await store.LoadAsync(TestContext.Current.CancellationToken);
 
-		Assert.Equal(changed, result.Settings);
+		Assert.Equivalent(changed, result.Settings, strict: true);
+	}
+
+	[Fact]
+	public async Task GivenJobsToRememberWhenSavedAndLoadedThenGivesThemBackInOrder()
+	{
+		// Arrange
+		using TemporaryDirectory folder = new TemporaryDirectory();
+		JsonSettingsStore store = JsonSettingsStoreTests.CreateStore(folder);
+		DateTimeOffset submitted = new DateTimeOffset(2026, 12, 2, 9, 30, 0, TimeSpan.FromHours(1));
+		DemoSettings saved = new DemoSettings
+		{
+			RecentJobs =
+			[
+				new RememberedJob { PrinterId = "office", JobId = "7", PrinterName = "Office", ContentName = "Invoice.pdf", SubmittedAt = submitted },
+				new RememberedJob { PrinterId = "labels", JobId = "3", PrinterName = "Labels", ContentName = "Test page", SubmittedAt = submitted.AddMinutes(-5) },
+			],
+		};
+
+		// Act
+		await store.SaveAsync(saved, TestContext.Current.CancellationToken);
+		SettingsLoadResult result = await store.LoadAsync(TestContext.Current.CancellationToken);
+
+		// Assert
+		Assert.Equal(SettingsLoadOutcome.Loaded, result.Outcome);
+		Assert.Equal(saved.RecentJobs, result.Settings.RecentJobs);
 	}
 
 	private static JsonSettingsStore CreateStore(TemporaryDirectory folder)
