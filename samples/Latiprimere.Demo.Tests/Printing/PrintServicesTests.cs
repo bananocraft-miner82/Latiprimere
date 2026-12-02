@@ -1,5 +1,6 @@
 using Latiprimere.Demo.Printing;
 using Latiprimere.Demo.Settings;
+using Latiprimere.Demo.Tests.Builders;
 using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
 
@@ -17,7 +18,7 @@ public sealed class PrintServicesTests
 	public void GivenNothingAppliedWhenCatalogReadThenThrowsInvalidOperationException()
 	{
 		// Arrange
-		using PrintServices services = new PrintServices(NullLoggerFactory.Instance);
+		using PrintServices services = PrintServicesTests.Create();
 
 		// Act
 		Exception? exception = Record.Exception(() => services.Catalog);
@@ -30,7 +31,7 @@ public sealed class PrintServicesTests
 	public async Task GivenEveryPrintSystemWhenAppliedThenGivesACatalog()
 	{
 		// Arrange
-		using PrintServices services = new PrintServices(NullLoggerFactory.Instance);
+		using PrintServices services = PrintServicesTests.Create();
 
 		// Act
 		await services.ApplyAsync(new DemoSettings(), TestContext.Current.CancellationToken);
@@ -43,7 +44,7 @@ public sealed class PrintServicesTests
 	public async Task GivenNoPrintSystemsWhenListedThenThrowsPrintSystemUnavailableException()
 	{
 		// Arrange — with every print system turned off, the catalog has none to list, which the Printers page shows
-		using PrintServices services = new PrintServices(NullLoggerFactory.Instance);
+		using PrintServices services = PrintServicesTests.Create();
 
 		await services.ApplyAsync(PrintServicesTests.NoPrintSystems, TestContext.Current.CancellationToken);
 
@@ -59,7 +60,7 @@ public sealed class PrintServicesTests
 	public async Task GivenAppliedSettingsWhenAppliedAgainThenGivesANewCatalogAndRaisesChanged()
 	{
 		// Arrange
-		using PrintServices services = new PrintServices(NullLoggerFactory.Instance);
+		using PrintServices services = PrintServicesTests.Create();
 
 		await services.ApplyAsync(PrintServicesTests.NoPrintSystems, TestContext.Current.CancellationToken);
 
@@ -80,7 +81,7 @@ public sealed class PrintServicesTests
 	public async Task GivenACancelledTokenWhenAppliedThenKeepsTheCatalogItHad()
 	{
 		// Arrange
-		using PrintServices services = new PrintServices(NullLoggerFactory.Instance);
+		using PrintServices services = PrintServicesTests.Create();
 
 		await services.ApplyAsync(PrintServicesTests.NoPrintSystems, TestContext.Current.CancellationToken);
 
@@ -99,7 +100,7 @@ public sealed class PrintServicesTests
 	public async Task GivenAppliedSettingsWhenDisposedThenCatalogThrowsObjectDisposedException()
 	{
 		// Arrange
-		PrintServices services = new PrintServices(NullLoggerFactory.Instance);
+		PrintServices services = PrintServicesTests.Create();
 
 		await services.ApplyAsync(PrintServicesTests.NoPrintSystems, TestContext.Current.CancellationToken);
 
@@ -108,5 +109,10 @@ public sealed class PrintServicesTests
 
 		// Assert
 		Assert.Throws<ObjectDisposedException>(() => services.Catalog);
+	}
+
+	private static PrintServices Create()
+	{
+		return new PrintServices(NullLoggerFactory.Instance, new SessionPasswords(), new CupsCertificateTrust(), TestPrinters.Paths);
 	}
 }

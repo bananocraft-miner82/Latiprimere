@@ -3,6 +3,7 @@
         xmlns:res="using:Latiprimere.Demo.Resources"
         xmlns:views="using:Latiprimere.Demo.Views"
         xmlns:vm="using:Latiprimere.Demo.ViewModels"
+        xmlns:pmt="using:Latiprimere.Demo.ViewModels.Prompts"
         x:Class="Latiprimere.Demo.Views.MainWindow"
         x:DataType="vm:MainWindowViewModel"
         Title="{x:Static res:DemoStrings.AppTitle}"
@@ -20,49 +21,90 @@
 		<DataTemplate DataType="vm:JobsPageViewModel">
 			<views:JobsPageView />
 		</DataTemplate>
+		<DataTemplate DataType="vm:SettingsPageViewModel">
+			<views:SettingsPageView />
+		</DataTemplate>
 		<DataTemplate DataType="vm:PageViewModel">
 			<views:PlaceholderPageView />
 		</DataTemplate>
+		<DataTemplate DataType="pmt:SignInPromptViewModel">
+			<views:SignInPromptView />
+		</DataTemplate>
+		<DataTemplate DataType="pmt:TrustCertificatePromptViewModel">
+			<views:TrustCertificatePromptView />
+		</DataTemplate>
+		<DataTemplate DataType="pmt:AddPrinterPromptViewModel">
+			<views:AddPrinterPromptView />
+		</DataTemplate>
 	</Window.DataTemplates>
 
-	<DockPanel>
+	<Panel>
 
-		<!-- The status bar: Latiprimere's version and what the demo runs on -->
-		<Border DockPanel.Dock="Bottom"
-		        Padding="12,6"
-		        BorderThickness="0,1,0,0"
-		        BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}">
-			<TextBlock Text="{Binding StatusText}" FontSize="12" Opacity="0.8" />
-		</Border>
+		<DockPanel>
 
-		<!-- A notice, such as settings that couldn't be read -->
-		<Border DockPanel.Dock="Top"
-		        Margin="12,12,12,0"
-		        Padding="12,8"
-		        CornerRadius="4"
-		        Background="#33FFB900"
-		        IsVisible="{Binding Notice, Converter={x:Static ObjectConverters.IsNotNull}}">
-			<DockPanel>
-				<Button DockPanel.Dock="Right"
-				        Margin="12,0,0,0"
-				        VerticalAlignment="Center"
-				        Content="{x:Static res:DemoStrings.DismissNotice}"
-				        Command="{Binding DismissNoticeCommand}" />
-				<TextBlock Text="{Binding Notice}" TextWrapping="Wrap" VerticalAlignment="Center" />
-			</DockPanel>
-		</Border>
+			<!-- The status bar: Latiprimere's version and what the demo runs on -->
+			<Border DockPanel.Dock="Bottom"
+			        Padding="12,6"
+			        BorderThickness="0,1,0,0"
+			        BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}">
+				<TextBlock Text="{Binding StatusText}" FontSize="12" Opacity="0.8" />
+			</Border>
 
-		<!-- The pages, one tab each -->
-		<TabControl ItemsSource="{Binding Pages}"
-		            SelectedItem="{Binding SelectedPage}"
-		            Padding="12">
-			<TabControl.ItemTemplate>
-				<DataTemplate DataType="vm:PageViewModel">
-					<TextBlock Text="{Binding Title}" />
-				</DataTemplate>
-			</TabControl.ItemTemplate>
-		</TabControl>
+			<!-- A notice, such as settings that couldn't be read -->
+			<Border DockPanel.Dock="Top"
+			        Margin="12,12,12,0"
+			        Padding="12,8"
+			        CornerRadius="4"
+			        Background="#33FFB900"
+			        IsVisible="{Binding Notice, Converter={x:Static ObjectConverters.IsNotNull}}">
+				<DockPanel>
+					<Button DockPanel.Dock="Right"
+					        Margin="12,0,0,0"
+					        VerticalAlignment="Center"
+					        Content="{x:Static res:DemoStrings.DismissNotice}"
+					        Command="{Binding DismissNoticeCommand}" />
+					<TextBlock Text="{Binding Notice}" TextWrapping="Wrap" VerticalAlignment="Center" />
+				</DockPanel>
+			</Border>
 
-	</DockPanel>
+			<!-- The pages, one tab each -->
+			<TabControl ItemsSource="{Binding Pages}"
+			            SelectedItem="{Binding SelectedPage}"
+			            Padding="12">
+				<TabControl.ItemTemplate>
+					<DataTemplate DataType="vm:PageViewModel">
+						<TextBlock Text="{Binding Title}" />
+					</DataTemplate>
+				</TabControl.ItemTemplate>
+			</TabControl>
+
+		</DockPanel>
+
+		<!-- A prompt over the pages, such as signing in: the pages can't be used while it is open -->
+		<Grid Background="#80000000" IsVisible="{Binding Prompts.IsOpen}">
+			<Border Width="560"
+			        HorizontalAlignment="Center"
+			        VerticalAlignment="Center"
+			        Padding="20"
+			        CornerRadius="6"
+			        Background="{DynamicResource SystemControlBackgroundAltHighBrush}"
+			        DataContext="{Binding Prompts.Current}"
+			        x:DataType="pmt:PromptViewModel">
+				<StackPanel Spacing="10">
+					<TextBlock Text="{Binding Title}" FontSize="18" FontWeight="SemiBold" />
+					<ContentControl Content="{Binding}" />
+					<Border Classes="error" IsVisible="{Binding Error, Converter={x:Static ObjectConverters.IsNotNull}}">
+						<SelectableTextBlock Text="{Binding Error}" TextWrapping="Wrap" />
+					</Border>
+					<StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+						<ProgressBar IsIndeterminate="True" Width="80" VerticalAlignment="Center" IsVisible="{Binding IsBusy}" />
+						<Button Content="{x:Static res:DemoStrings.PromptCancel}" Command="{Binding CancelCommand}" IsCancel="True" />
+						<Button Classes="accent" Content="{Binding ConfirmLabel}" Command="{Binding ConfirmCommand}" IsDefault="True" />
+					</StackPanel>
+				</StackPanel>
+			</Border>
+		</Grid>
+
+	</Panel>
 
 </Window>

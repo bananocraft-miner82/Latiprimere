@@ -8,9 +8,55 @@ Newest entries first. Each entry records what was done, what was learned, and wh
 |---|---|
 | Phase | 4: PCLm, images and text, and events, before 1.0 ([phase-4-plan.md](phase-4-plan.md), accepted 2026-11-20). P4-1 to P4-6 and P4-8 to P4-10 done ([ADR 0045](decisions/0045-pdf-writer.md) to [ADR 0049](decisions/0049-following-printers-and-jobs.md), [ADR 0054](decisions/0054-rasteriser-options.md) to [ADR 0057](decisions/0057-api-review-phase-4.md)), with printable area and borderless printing brought into 1.0 ([ADR 0061](decisions/0061-printable-area-and-borderless-printing.md), [ADR 0062](decisions/0062-api-review-printable-area.md)). P4-7, the sign-off's additions, to come. Phase 3 ([phase-3-plan.md](phase-3-plan.md)) is done but for its checks on the HP, the Mac (P3-8) and the stable switch, which wait for the sign-off |
 | Released | `11.0.13-preview`, tagged 2026-11-30, with printable area and borderless printing and the fixes from the audit of 30 November. The next release is a preview, or the first stable one, 1.0, after the sign-off ([releasing.md](releasing.md#the-first-stable-release-10)) |
-| State | Supplies and alerts ([ADR 0066](decisions/0066-supplies-and-alerts.md)) and reverse orientations and more colour modes ([ADR 0067](decisions/0067-reverse-orientations-and-more-colour-modes.md)) are merged into `main`. A cross-platform demo app ([ADR 0068](decisions/0068-demo-app.md)) is accepted, its skeleton, DA-1, and ADR 0069 (`PrinterInfo.PrintSystemName`) with DA-2, the Printers page, and DA-3, the Print tab, are committed. DA-4, the Jobs page, is built on `feature/DA-4-jobs-page`, uncommitted. |
-| Next step | The owner commits DA-4, then DA-5's review (Settings); each work package after it reviewed the same way. The sign-off, as [releasing.md](releasing.md#1-the-sign-off) lists it, extended by P4-7: the HP over IPP, IPPS and its Windows queue (each sheet only when you say), and the Mac. Then the stable switch, once the licence is complete. |
+| State | Supplies and alerts ([ADR 0066](decisions/0066-supplies-and-alerts.md)) and reverse orientations and more colour modes ([ADR 0067](decisions/0067-reverse-orientations-and-more-colour-modes.md)) are merged into `main`. A cross-platform demo app ([ADR 0068](decisions/0068-demo-app.md)) is accepted, its skeleton, DA-1, and ADR 0069 (`PrinterInfo.PrintSystemName`) with DA-2, the Printers page, DA-3, the Print tab, and DA-4, the Jobs page, are committed. DA-5 (Settings, trusting a certificate, signing in) is built, on `feature/DA-5-settings-page`, uncommitted. |
+| Next step | The owner commits DA-5; then DA-6 (Diagnostics), reviewed before it is built, as each work package is. The sign-off, as [releasing.md](releasing.md#1-the-sign-off) lists it, extended by P4-7: the HP over IPP, IPPS and its Windows queue (each sheet only when you say), and the Mac. Then the stable switch, once the licence is complete. |
 | Blockers | The sign-off waits on the HP being on and on time at a Mac; 1.0 also waits on the completed licence. Owner: delete the leftover branches `post-release/v11.0.4-preview` and `post-release/v11.0.6-preview`, and reserve the `Latiprimere.` ID prefix on nuget.org ([releasing.md](releasing.md#one-time-setup-owner)). |
+---
+
+## 2026-12-02: The demo app's Settings page built (DA-5)
+
+**Decided** (owner: "Build DA-5").
+
+**Built** (uncommitted, on `feature/DA-5-settings-page`):
+- **The Settings page:** a section for the print systems and the demo, then one each for CUPS, Windows, network printers (IPP) and PDFium, with every option of each, "Restore defaults" for each section, and one Apply and Revert. Apply checks the edits with the same configure code the print systems are built with. Only if every value is accepted does it save them and build the print systems again; otherwise each refusal is shown beside its field. Afterwards it lists printers once, to show which print systems are skipped and why.
+- **The prompts,** over the main window:
+  - **Trust a certificate,** at the printer's address or at any address, offered by a refused certificate on any page. For CUPS, it works through the demo's own callback, which records the fingerprint it refused.
+  - **Sign in,** setting the print system's credentials. The password is kept for the session only.
+  - **Add a printer,** by URI, from the Printers page.
+- **Around it:** `SettingsChanges` (check, save, apply), the print systems' configure code callable on its own, the skipped print systems remembered from the last listing, and about 145 strings.
+- **Tests:** 289 in the demo's tests, 65 more than DA-4, the Settings page and the prompts in the headless window test among them.
+
+**Found:** see ADR 0068's "What building found":
+- The sections are stacked on one page, not chosen from a list.
+- The library's options aren't services, so the check runs the configure code on throwaway service collections.
+- The page now shows the library's refusals and its own together.
+- A refused certificate's fingerprint was given twice.
+- The Settings page couldn't say what was skipped after Apply until the Printers page listed printers again.
+- The HP speaks IPPS on port 443, not 631.
+- A DA-4 test checked a moment too soon.
+
+**Checked:**
+- The demo and its tests build with no warnings in Debug and Release, and pass three runs in a row.
+- By hand, with the virtual printers in Docker:
+  - CUPS with encryption always, trusted from the prompt with the container's own fingerprint.
+  - The Secure queue signed in to from the prompt, and its label received byte for byte.
+  - `ippeveprinter` added by URI and chosen.
+- By hand, on the HP over IPPS: its certificate trusted at its address, then its Overview and Capabilities read. Nothing went to the HP.
+
+**Next:** the owner commits, then DA-6's review.
+
+---
+
+## 2026-12-02: The demo app's Settings page designed (DA-5)
+
+**Decided** (owner: "Use recommendations"): DA-5's design, written into ADR 0068 as "DA-5 in detail": a Settings page with every option of CUPS, Windows, network printers and PDFium, and the demo's own poll interval, checked against the library's own options objects and applied by rebuilding the print systems; prompts over the main window to trust a printer's certificate, at its address or at any, and to sign in, with passwords kept for the session only; "Add a printer…" on the Printers page.
+
+**Learned:** `CupsOptions` has no list of trusted fingerprints, only a callback, and a refused CUPS certificate comes back without its fingerprint, so trusting one needs the demo's own callback (decision 1). `PrintAuthenticationException` doesn't say which printer refused, so a password from the prompt sets the print system's credentials, not one printer's (decision 2). The CUPS print system works on Windows when a server is named, so the virtual printers' password-protected queue can be tried here, through Docker.
+
+**Decided on the five questions:** a CUPS server's self-signed certificate trusted through the demo's own callback, which moves `CupsOptions.ServerCertificateValidationCallback` into the coverage table; a password from the prompt setting its print system's credentials, one printer's set on the Settings page by URI; trusting or signing in rebuilding the print systems, with no job sent again by itself; "Add a printer…" on the Printers page; one Apply and Revert for the whole page.
+
+**Next:** DA-5 built, once the owner says, on `feature/DA-5-settings-page`.
+
 ---
 
 ## 2026-12-02: The demo app's Jobs page built (DA-4)

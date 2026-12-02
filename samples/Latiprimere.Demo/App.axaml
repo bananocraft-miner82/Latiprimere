@@ -3,6 +3,7 @@
              xmlns:pres="using:Latiprimere.Demo.Presentation"
              xmlns:pvm="using:Latiprimere.Demo.ViewModels.Printers"
              xmlns:views="using:Latiprimere.Demo.Views"
+             xmlns:vm="using:Latiprimere.Demo.ViewModels"
              x:Class="Latiprimere.Demo.App"
              RequestedThemeVariant="Default">
 
@@ -13,6 +14,12 @@
 				<StackPanel Spacing="2">
 					<TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextWrapping="Wrap" />
 					<SelectableTextBlock Text="{Binding Message}" TextWrapping="Wrap" />
+					<!-- What can be done about it, such as signing in, in a prompt over the window -->
+					<Button Margin="0,4,0,0"
+					        Content="{Binding Fix.Label}"
+					        IsVisible="{Binding Fix, Converter={x:Static ObjectConverters.IsNotNull}}"
+					        Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).Prompts.OpenCommand}"
+					        CommandParameter="{Binding Fix}" />
 				</StackPanel>
 			</Border>
 		</DataTemplate>

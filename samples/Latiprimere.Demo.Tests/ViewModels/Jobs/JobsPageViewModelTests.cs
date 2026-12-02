@@ -73,9 +73,11 @@ public sealed class JobsPageViewModelTests
 		page.Deactivate();
 		await TestPrinters.WaitUntilAsync(() => printing.WatchEnded);
 
+		// The entry lets go of the job once its watch has returned, just after the watch ends
+		await TestPrinters.WaitUntilAsync(() => page.Entries.All(entry => !entry.IsFollowing));
+
 		// Assert
 		Assert.Equal(0, printed.WatchCount);
-		Assert.All(page.Entries, entry => Assert.False(entry.IsFollowing));
 	}
 
 	[Fact]

@@ -52,7 +52,7 @@ internal sealed partial class PrintersPageViewModel : PageViewModel
 
 		this.printServices = printServices;
 		this.settings = settings;
-		this.viewServices = new PrinterViewServices(iconLoader, linkOpener, clipboard, fileDialogs, jobs, printServices);
+		this.viewServices = new PrinterViewServices(iconLoader, linkOpener, clipboard, fileDialogs, jobs, printServices, settings);
 		this.printServices.Changed += this.OnPrintServicesChanged;
 	}
 
@@ -182,7 +182,10 @@ internal sealed partial class PrintersPageViewModel : PageViewModel
 			return;
 		}
 
-		// Say why printers may be missing, then list the rest by print system, in the order the catalog gave them
+		// Say why printers may be missing, here and on the Settings page, then list the rest by print system, in the
+		// order the catalog gave them
+		this.printServices.RecordListing(listing);
+
 		foreach (SkippedPrintSystem skipped in listing.SkippedPrintSystems)
 		{
 			this.SkippedPrintSystems.Add(new SkippedPrintSystemViewModel(skipped));
@@ -288,12 +291,12 @@ internal sealed partial class PrintersPageViewModel : PageViewModel
 		catch (PrinterNotFoundException exception)
 		{
 			// Gone since the list was read: say so, and read the list again, once
-			this.SelectionMessage = ErrorPresenter.Describe(exception);
+			this.SelectionMessage = ErrorPresenter.Describe(exception, item.Info.PrintSystemName);
 			await this.ReloadAfterPrinterGoneAsync(cancellationToken);
 		}
 		catch (PrintException exception)
 		{
-			this.SelectionMessage = ErrorPresenter.Describe(exception);
+			this.SelectionMessage = ErrorPresenter.Describe(exception, item.Info.PrintSystemName);
 		}
 		catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
 		{

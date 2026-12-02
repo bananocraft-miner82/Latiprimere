@@ -19,6 +19,23 @@ internal sealed record DemoSettings
 	/// <summary>Gets or sets which print systems the demo registers.</summary>
 	public PrintSystemSettings PrintSystems { get; set; } = new PrintSystemSettings();
 
+	/// <summary>Gets or sets the options for CUPS.</summary>
+	public CupsSettings Cups { get; set; } = new CupsSettings();
+
+	/// <summary>Gets or sets the options for the Windows spooler.</summary>
+	public WindowsSettings Windows { get; set; } = new WindowsSettings();
+
+	/// <summary>Gets or sets the options for network printers.</summary>
+	public IppSettings Ipp { get; set; } = new IppSettings();
+
+	/// <summary>Gets or sets the options for PDFium.</summary>
+	public PdfiumSettings Pdfium { get; set; } = new PdfiumSettings();
+
+	/// <summary>
+	/// Gets or sets how often the Status tab reads a printer whose print system can't say when its status changes.
+	/// </summary>
+	public TimeSpan StatusPollInterval { get; set; } = PrinterExtensions.DefaultPollInterval;
+
 	/// <summary>Gets or sets the ID of the printer chosen last on the Printers page, to choose it again.</summary>
 	public string? LastPrinterId { get; set; }
 

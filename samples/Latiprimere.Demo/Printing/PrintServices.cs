@@ -1,3 +1,4 @@
+using Latiprimere.Demo.Presentation;
 using Latiprimere.Demo.Resources;
 using Latiprimere.Demo.Settings;
 using Latiprimere.Rendering;
@@ -17,6 +18,9 @@ namespace Latiprimere.Demo.Printing;
 internal sealed class PrintServices : IPrintServices, IDisposable, IAsyncDisposable
 {
 	private readonly ILoggerFactory loggerFactory; // The demo's logging, which Latiprimere logs through
+	private readonly ISessionPasswords passwords;  // The passwords given this session
+	private readonly CupsCertificateTrust cupsTrust; // The demo's check of a CUPS server's certificate
+	private readonly string addressStorePath;      // Where network printers' addresses are remembered
 	private ServiceProvider? provider;             // The print systems built last, or null before the first build
 	private bool disposed;                         // Whether this has been disposed
 
@@ -24,11 +28,20 @@ internal sealed class PrintServices : IPrintServices, IDisposable, IAsyncDisposa
 	/// Initialises a new instance of the <see cref="PrintServices"/> class.
 	/// </summary>
 	/// <param name="loggerFactory">The demo's logging, which Latiprimere logs through.</param>
-	public PrintServices(ILoggerFactory loggerFactory)
+	/// <param name="passwords">The passwords given this session, handed to the print systems as they are built.</param>
+	/// <param name="cupsTrust">The demo's check of a CUPS server's certificate.</param>
+	/// <param name="paths">Where the demo keeps its files, among them the network printers' addresses.</param>
+	public PrintServices(ILoggerFactory loggerFactory, ISessionPasswords passwords, CupsCertificateTrust cupsTrust, IDemoPaths paths)
 	{
 		ArgumentNullException.ThrowIfNull(loggerFactory);
+		ArgumentNullException.ThrowIfNull(passwords);
+		ArgumentNullException.ThrowIfNull(cupsTrust);
+		ArgumentNullException.ThrowIfNull(paths);
 
 		this.loggerFactory = loggerFactory;
+		this.passwords = passwords;
+		this.cupsTrust = cupsTrust;
+		this.addressStorePath = Path.Combine(paths.DataDirectory, PrintSystemSetup.AddressStoreFileName);
 	}
 
 	/// <inheritdoc/>
@@ -49,6 +62,12 @@ internal sealed class PrintServices : IPrintServices, IDisposable, IAsyncDisposa
 	}
 
 	/// <inheritdoc/>
+	public IReadOnlyList<ErrorInfo> RefusedSettings { get; private set; } = [];
+
+	/// <inheritdoc/>
+	public IReadOnlyList<SkippedPrintSystem> SkippedPrintSystems { get; private set; } = [];
+
+	/// <inheritdoc/>
 	public IPdfRasterizer? Rasterizer
 	{
 		get
@@ -64,7 +83,7 @@ internal sealed class PrintServices : IPrintServices, IDisposable, IAsyncDisposa
 		ObjectDisposedException.ThrowIf(this.disposed, this);
 
 		// Build the new print systems before letting go of the old, so the catalog is never missing
-		ServiceProvider built = this.Build(settings.PrintSystems);
+		ServiceProvider built = this.Build(settings);
 
 		if (cancellationToken.IsCancellationRequested)
 		{
@@ -73,6 +92,7 @@ internal sealed class PrintServices : IPrintServices, IDisposable, IAsyncDisposa
 		}
 
 		ServiceProvider? previous = Interlocked.Exchange(ref this.provider, built);
+		this.SkippedPrintSystems = [];
 
 		// Tell the pages first, so they stop using the old print systems before they are disposed
 		this.Changed?.Invoke(this, EventArgs.Empty);
@@ -81,6 +101,14 @@ internal sealed class PrintServices : IPrintServices, IDisposable, IAsyncDisposa
 		{
 			await previous.DisposeAsync().ConfigureAwait(false);
 		}
+	}
+
+	/// <inheritdoc/>
+	public void RecordListing(PrinterListing listing)
+	{
+		ArgumentNullException.ThrowIfNull(listing);
+
+		this.SkippedPrintSystems = listing.SkippedPrintSystems;
 	}
 
 	/// <inheritdoc/>
@@ -115,13 +143,16 @@ internal sealed class PrintServices : IPrintServices, IDisposable, IAsyncDisposa
 	}
 
 	/// <summary>
-	/// Registers the print systems the settings ask for in a new container.
+	/// Registers the print systems the settings ask for in a new container, each with its options. A print system
+	/// whose saved options the library refuses, as from a file edited by hand, is registered with its defaults
+	/// instead, and the Settings page says so.
 	/// </summary>
-	/// <param name="printSystems">Which print systems to register.</param>
+	/// <param name="settings">The settings.</param>
 	/// <returns>The container.</returns>
-	private ServiceProvider Build(PrintSystemSettings printSystems)
+	private ServiceProvider Build(DemoSettings settings)
 	{
 		ServiceCollection services = new ServiceCollection();
+		List<ErrorInfo> refused = [];
 
 		// Latiprimere logs through the demo's logging, so Diagnostics can show it
 		services.AddSingleton(this.loggerFactory);
@@ -130,26 +161,77 @@ internal sealed class PrintServices : IPrintServices, IDisposable, IAsyncDisposa
 		// The catalog, and each print system that is turned on; one that can't work here is skipped by the catalog
 		services.AddLatiprimere();
 
-		if (printSystems.UseCups)
+		if (settings.PrintSystems.UseCups)
 		{
-			services.AddLatiprimereCups();
+			PrintServices.AddOrDefault(
+				services,
+				refused,
+				DemoStrings.CupsSectionTitle,
+				target => PrintSystemSetup.AddCups(target, settings.Cups, this.passwords, this.cupsTrust),
+				target => PrintSystemSetup.AddCups(target, new CupsSettings(), this.passwords, this.cupsTrust));
 		}
 
-		if (printSystems.UseWindows)
+		if (settings.PrintSystems.UseWindows)
 		{
-			services.AddLatiprimereWindows();
+			PrintServices.AddOrDefault(
+				services,
+				refused,
+				DemoStrings.WindowsSectionTitle,
+				target => PrintSystemSetup.AddWindows(target, settings.Windows, this.passwords),
+				target => PrintSystemSetup.AddWindows(target, new WindowsSettings(), this.passwords));
 		}
 
-		if (printSystems.UseIpp)
+		if (settings.PrintSystems.UseIpp)
 		{
-			services.AddLatiprimereIpp();
+			PrintServices.AddOrDefault(
+				services,
+				refused,
+				DemoStrings.IppSectionTitle,
+				target => PrintSystemSetup.AddIpp(target, settings.Ipp, this.passwords, this.addressStorePath),
+				target => PrintSystemSetup.AddIpp(target, new IppSettings(), this.passwords, this.addressStorePath));
 		}
 
-		if (printSystems.UsePdfium)
+		if (settings.PrintSystems.UsePdfium)
 		{
-			services.AddLatiprimerePdfium();
+			PrintServices.AddOrDefault(
+				services,
+				refused,
+				DemoStrings.PdfiumSectionTitle,
+				target => PrintSystemSetup.AddPdfium(target, settings.Pdfium),
+				target => PrintSystemSetup.AddPdfium(target, new PdfiumSettings()));
 		}
+
+		this.RefusedSettings = refused;
 
 		return services.BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true, ValidateScopes = true });
+	}
+
+	/// <summary>
+	/// Registers a print system with its saved options, checked first on a container of their own, or with its
+	/// defaults if the library refuses them.
+	/// </summary>
+	/// <param name="services">Where to register it.</param>
+	/// <param name="refused">Where to say its options were refused.</param>
+	/// <param name="name">The print system, as the Settings page names it.</param>
+	/// <param name="add">Registers it with its saved options.</param>
+	/// <param name="addDefaults">Registers it with its defaults.</param>
+	private static void AddOrDefault(
+		ServiceCollection services,
+		List<ErrorInfo> refused,
+		string name,
+		Func<IServiceCollection, OptionsCheck> add,
+		Func<IServiceCollection, OptionsCheck> addDefaults)
+	{
+		OptionsCheck check = add(new ServiceCollection());
+
+		if (check.HasErrors)
+		{
+			refused.Add(new ErrorInfo(DemoStrings.FormatSettingsRefusedTitle(name), check.Errors.Values.First()));
+			addDefaults(services);
+		}
+		else
+		{
+			add(services);
+		}
 	}
 }

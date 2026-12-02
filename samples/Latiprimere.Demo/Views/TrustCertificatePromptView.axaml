@@ -1,0 +1,39 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:pmt="using:Latiprimere.Demo.ViewModels.Prompts"
+             xmlns:res="using:Latiprimere.Demo.Resources"
+             x:Class="Latiprimere.Demo.Views.TrustCertificatePromptView"
+             x:DataType="pmt:TrustCertificatePromptViewModel">
+
+	<StackPanel Spacing="8">
+		<TextBlock Classes="hint" Text="{x:Static res:DemoStrings.TrustPromptExplanation}" />
+
+		<!-- Where it goes, when the print system that asked isn't known -->
+		<StackPanel Spacing="4" IsVisible="{Binding CanChooseTarget}">
+			<TextBlock Classes="label" Text="{x:Static res:DemoStrings.PromptTargetLabel}" />
+			<ComboBox ItemsSource="{x:Static pmt:PrintSystemChoice.All}" SelectedItem="{Binding Target}" HorizontalAlignment="Stretch">
+				<ComboBox.ItemTemplate>
+					<DataTemplate DataType="pmt:PrintSystemChoice">
+						<TextBlock Text="{Binding Label}" />
+					</DataTemplate>
+				</ComboBox.ItemTemplate>
+			</ComboBox>
+		</StackPanel>
+		<TextBlock IsVisible="{Binding !CanChooseTarget}" Text="{Binding Target.Label}" FontWeight="SemiBold" />
+
+		<StackPanel Spacing="4" IsVisible="{Binding HasFingerprint}">
+			<TextBlock Classes="label" Text="{x:Static res:DemoStrings.TrustFingerprintLabel}" />
+			<SelectableTextBlock Text="{Binding Fingerprint}" FontFamily="{DynamicResource ContentControlThemeFontFamily}" TextWrapping="Wrap" />
+			<RadioButton GroupName="TrustWhere"
+			             IsVisible="{Binding CanTrustAtAddress}"
+			             IsChecked="{Binding TrustAtAddress}"
+			             Content="{Binding TrustAtAddressLabel}" />
+			<RadioButton GroupName="TrustWhere"
+			             IsVisible="{Binding CanTrustAtAddress}"
+			             IsChecked="{Binding !TrustAtAddress}"
+			             Content="{x:Static res:DemoStrings.TrustAtAnyAddress}" />
+		</StackPanel>
+		<TextBlock Classes="hint" IsVisible="{Binding !HasFingerprint}" Text="{x:Static res:DemoStrings.TrustNoFingerprint}" />
+	</StackPanel>
+
+</UserControl>

@@ -142,7 +142,7 @@ Every public type, by where the demo uses it:
 | Jobs | `SubmitAsync`, `PrintTestPageAsync`, `GetJobAsync`, `IPrintJob` (`GetStatusAsync`, `WatchStatusAsync`, `CancelAsync`, `GetFeature<T>()`), `PrintJobExtensions`, `PrintJobStatus`, `PrintJobState` | Print, Jobs |
 | Platform features | `GetFeature<T>()`, `IWindowsPrinter` (`QueueName`, `GetPrintCapabilitiesAsync`, `GetDefaultPrintTicketAsync`) | Capabilities |
 | Errors | `PrintException` and its four subclasses | Everywhere, as "Errors" |
-| CUPS | `CupsOptions` (every property), `CupsEncryption` | Settings |
+| CUPS | `CupsOptions` (every property, its certificate callback included, DA-5), `CupsEncryption` | Settings |
 | IPP | `IppNetworkOptions` (every property), `IppRasterFormat` | Settings, Printers |
 | Windows | `WindowsOptions` (every property) | Settings |
 | Rendering | `PdfiumOptions`, `IPdfRasterizer`, `IRasterDocument`, `PdfOpenOptions`, `RasterRenderOptions`, `RasterBand`, `RasterPixelFormat`, `PageSize` | Settings, Print's preview |
@@ -151,7 +151,7 @@ Every public type, by where the demo uses it:
 Not covered:
 - **`IPrinterCatalog.GetPrintersAsync`:** the listing gives the same printers and the print systems skipped too, so the demo doesn't call it separately (owner, 2026-12-02).
 - **The factories' `Create` methods:** the demo registers its print systems through dependency injection, as applications do; the Examples sample shows the factories.
-- **A server certificate callback** (`ServerCertificateValidationCallback`): it is code, not a setting. Trusting a fingerprint (above) shows the same thing.
+- **The IPP and Windows certificate callbacks** (`IppNetworkOptions.ServerCertificateValidationCallback`, `WindowsOptions.IppServerCertificateValidationCallback`): they are code, not settings, and trusting a fingerprint (above) shows the same thing. CUPS has no list of fingerprints, so the demo trusts a CUPS server's certificate through its own callback (DA-5, decision 1).
 - **A printer's whole queue of jobs,** which the library doesn't have yet (the plan's `GetJobsAsync`). The Jobs tab gains it when it does.
 
 ### Work packages
@@ -250,6 +250,37 @@ Reviewed 2026-12-02 (owner: "Use recommendations except for third - call GetFeat
 
 **Tests.** Jobs added from the session list followed, finished ones not, and leaving the page stopping all of it; rows and the history following statuses; "Clear finished" removing only finished jobs and forgetting them; Cancel, including one refused, and Read again; Find with a job found, one not known, a printer gone, and no ID; every job found again after a rebuild, or shown as no longer known; jobs saved, at most 20, and looked up at start-up; `GetFeature` shown; the headless window showing the Jobs page.
 
+### DA-5 in detail
+
+Reviewed 2026-12-02 (owner: "Use recommendations", on the five questions below). Done when every option of every print system can be set from the Settings page, saved and applied; a network printer can be added by its URI; and from the prompts, a printer's self-signed certificate can be trusted over IPPS and a password given. Tried by hand on this machine with the virtual printers in Docker (CUPS reached as a server, as it can be from Windows), and with the HP over IPPS, reading only: no sheet goes to the HP without the owner's word.
+
+**Decided on review:**
+1. **A CUPS server's self-signed certificate is trusted through the demo's own callback.** `CupsOptions` has no list of fingerprints, only `ServerCertificateValidationCallback`, and a refused CUPS certificate comes back as a plain `PrintException`, without a fingerprint. So the demo sets its own callback, which trusts a certificate whose SHA-256 fingerprint is saved in the CUPS settings, and otherwise records the one it refused, so the prompt can show it and offer to trust it, as for IPP. `CupsOptions.ServerCertificateValidationCallback` moves from "Not covered" into the coverage table; the IPP and Windows callbacks stay out, as their fingerprint lists do the same.
+2. **A password from the prompt sets its print system's credentials.** `PrintAuthenticationException` doesn't say which printer refused, and a printer's ID is opaque, so the demo can't read a URI from it. The sign-in prompt sets the credentials of the print system the printer belongs to (`PrinterInfo.PrintSystemName`): the CUPS server's (`CupsOptions.Credentials`), every IPPS printer's (`IppNetworkOptions.Credentials`), or those of Windows' PDF over IPP (`WindowsOptions.IppCredentials`). One printer's own (`PrinterCredentials`, `IppPrinterCredentials`) are set on the Settings page, by URI.
+3. **Trusting or signing in rebuilds the print systems, and nothing is sent again by itself.** The options are read when the print systems are built (D9), so the rebuild makes the pages read again, as any rebuild does; a job that failed isn't submitted again: the user presses Print again.
+4. **"Add a printer…" is on the Printers page,** as the layout shows: it asks for a URI, adds it to the IPP settings, saves, applies, and chooses the printer. The Settings page lists the URIs added, to remove them, and has discovery on or off with the other IPP settings.
+5. **One Apply and Revert for the whole page:** a section for each print system and one for the demo, Apply disabled until something changes; a value the library refuses is shown beside its field, and nothing is saved until every value is accepted.
+
+**The settings.** The saved file gains a section of options for each print system, beside the four switches it has. It stays at version 1, as every addition reads as its default from an older file. Saved: every option below, user names, URIs and fingerprints. Never saved (D5): passwords, which a service of the demo's own holds in memory for the session and hands to the print systems when they are built. A user name without a password this session says so beside it.
+
+**The page.** On the left, the sections: the print systems, CUPS, Windows, network printers (IPP), PDFium, and the demo. On the right, the section chosen:
+- **The print systems:** each on or off, with a line on what it is for, and which are skipped on this machine and why, from the last listing.
+- **CUPS** (`CupsOptions`, every property): the server (blank for `CUPS_SERVER` or the local scheduler, as documented); the user name sent as `requesting-user-name`; the user name and password to sign in with; encryption (`CupsEncryption`: automatic, always or never); sending a PDF's password over plain IPP; the connection timeout; the certificates trusted (decision 1).
+- **Windows** (`WindowsOptions`, every property): any printer name allowed, for print servers not yet connected; printing PDFs over IPP, with each queue's IPP URI by queue name; for that, the certificates trusted, at any address and by printer URI, the user name and password for every printer and by printer URI, sending a PDF's password over plain IPP, and the raster formats in order; the highest render resolution.
+- **Network printers** (`IppNetworkOptions`, every property): discovery on or off and how long to listen; the printers added by URI; any printer URI allowed as an ID; the connection, upload stall and busy retry timeouts; the user name sent with jobs; Validate-Job first (`ValidateJobs`); the raster formats in order (`IppRasterFormat`); the highest render resolution; the certificates trusted, at any address and by printer URI; IPPS only (`RequireEncryption`); plain IPP after IPPS; a PDF's password over plain IPP; remembered addresses without a UUID; the user name and password for every printer and by printer URI. The address store (`AddressStorePath`) is the demo's own file in its settings folder, as D9 says: shown with its path, not a setting.
+- **PDFium** (`PdfiumOptions`, every property): the largest PDF opened, the memory all open PDFs may hold together, and the longest a band may take to render.
+- **The demo:** how often the Status tab reads a printer that can't say when its status changes, as `WatchStatusAsync`'s poll interval.
+
+Each field starts at the library's default and says so, and each section has "Restore defaults". Values are checked by setting them on the library's own options objects, so the limits aren't written twice: a timeout out of range, a URI that isn't an absolute `ipp`, `ipps`, `http` or `https` one, or a fingerprint that isn't 32 bytes of hexadecimal is refused, with the library's message. Apply saves the settings and rebuilds the print systems (`IPrintServices.ApplyAsync`); the Printers page then reads its list again and the Jobs page looks its jobs up again, as they already do.
+
+**Trusting a certificate.** Wherever a page meets `PrintCertificateException`, the error says so and offers "Trust this certificate…". That opens a prompt with the printer's address (`PrinterUri`) and the certificate's fingerprint (`CertificateFingerprint`), to compare with the printer's own web page or control panel, and three choices: "Trust at this address" (`PrinterCertificateFingerprints`, or on Windows `IppPrinterCertificateFingerprints`), the default; "Trust at any address" (`TrustedCertificateFingerprints`, `IppTrustedCertificateFingerprints`), for printers of one model that share a certificate; or Cancel. The fingerprint is saved and applied. Without a fingerprint or an address, the prompt explains why it can't offer to trust the certificate. For CUPS, see decision 1.
+
+**Signing in.** Wherever a page meets `PrintAuthenticationException`, the error offers "Sign in…". That opens a prompt for a user name and password, which says which credentials they set (decision 2), that the password is kept until the demo closes and never saved, and that over IPP it is sent only over IPPS, as the library does. The user name is saved; the credentials are applied (decision 3).
+
+**The prompts** are panels over the main window, not windows of their own, so the headless tests can answer them. The error presenter gains the two actions, and the pages that show errors offer them without knowing what they do.
+
+**Tests.** Every option saved, read back, and reaching its options object in the print systems built; a password never written to the settings file; a refused value shown and nothing saved; Revert and Restore defaults; adding a printer by URI, and a wrong URI refused; trusting a certificate at an address and at any address, for IPP and for Windows, and for CUPS through the callback; signing in for each print system; a rebuild after each; the headless window showing the Settings page and each prompt.
+
 ### What building found
 
 **DA-1, the skeleton** (owner: "Build DA-1", 2026-12-01). Built on `feature/demo-app-skeleton`:
@@ -286,3 +317,22 @@ Reviewed 2026-12-02 (owner: "Use recommendations except for third - call GetFeat
 - **A status read again can be the same as the one before,** which the watch never gives, so the history says "no change" for it rather than that something it doesn't show changed.
 - **Tried by hand** on this machine's test queues, through UI Automation: a job put on "Latiprimere Paused" from outside the demo found by its ID, followed, and cancelled from the page, which the queue showed empty; a printed job kept by "Latiprimere Retained" found as printed, with no pages counted, as that queue reports none; an ID no queue knows explained in `GetJobAsync`'s words; after a restart, both listed as from an earlier run and looked up again, the cancelled one as no longer known; "Clear finished" then emptied the list and the saved jobs. No sheet went to the HP.
 - **Not tried by hand:** a job with reasons, which needs CUPS or a network printer, and a rebuild, which waits for DA-5's Settings page; the tests cover both.
+
+**DA-5, Settings, trusting a certificate, signing in** (owner: "Build DA-5", 2026-12-02). Built on `feature/DA-5-settings-page`:
+- **The sections are stacked on one scrolling page,** not chosen from a list on the left as the layout above has it: with one Apply for the whole page (decision 5), refusals in several sections are seen together, each beside its field.
+- **The library's options objects aren't services:** each `AddLatiprimere…(configure)` builds its own options and checks them. So the demo's check (`SettingsChanges.Check`) runs the same configure code the print systems are built with, on throwaway service collections, and the tests call it on fresh options objects. Nothing is saved until all four print systems and the demo's own settings pass.
+- **The page first skipped the library's check when its own reading had refused something,** so a second refusal showed only after the first was fixed; both checks now run, and every refusal is shown at once.
+- **What the library's rules mean on the page:** an empty field for a timeout that may have no limit reads as `Timeout.InfiniteTimeSpan`; a busy retry of zero sends each job once; and IPPS only (`RequireEncryption`) refuses a plain `ipp://` printer added by URI, beside that URI.
+- **The fingerprint was given twice** when a certificate was refused: the library's message already names it, and the demo added it again. It is now added only when the message doesn't give it.
+- **The Settings page couldn't say which print systems were skipped after Apply:** it showed the last listing, which a rebuild clears, and only the Printers page lists printers, when it opens. The page now lists printers once after applying, so turning on CUPS's encryption shows CUPS skipped, with "Trust this certificate…", on the page where it was turned on.
+- **Tried by hand** against the virtual printers in Docker, through UI Automation and window captures:
+  - **CUPS with encryption always:** CUPS was skipped with "Trust this certificate…". The prompt showed the fingerprint the container's own certificate has (read with `openssl` inside it), and once it was trusted the queues were listed over TLS.
+  - **The Secure queue:** printing the ZPL label gave "The printer wants a user name and password" with "Sign in…". After signing in as `latiprimere` from the prompt, only the user name was in the settings file, and the label reached the queue's output byte for byte.
+  - **Adding ippeveprinter:** added by `ipp://localhost:8631/ipp/print` with "Add a printer…", it was saved, listed and chosen. The list names it by its host, "localhost", while its Overview reads "Virtual IPP Printer".
+  - **Refusals:** an empty URI was refused inside the prompt. A poll interval out of range was refused beside its field, with Apply and Revert enabled. A URI removed on the Settings page was saved once applied.
+- **The HP over IPPS, reading only:**
+  - The HP speaks IPPS on port 443; its port 631 is plain IPP only. `ipps://192.168.178.222/ipp/print`, which means port 631, waited out the connection timeout, since the port answers but never starts TLS.
+  - At `ipps://192.168.178.222:443/ipp/print`, its self-signed certificate (CN=HPA495A2, TLS 1.2) was refused. The fingerprint was the one read from the HP separately, and the HP was trusted at that address.
+  - Its Overview, firmware and Capabilities were then read over IPPS. No sheet went to the HP.
+- **DA-4's test of following jobs until the page closes failed once in nine runs:** it checked that the entries had let go of their jobs as soon as the fake's watch ended, a moment before they do. It now waits for that.
+- **Not tried by hand:** Windows' PDF over IPP with its fingerprints and credentials, a printer's own credentials by URI, a rebuild while the Jobs page follows a job, and the IPP and Windows sign-in prompts against a printer that asks for a password; the tests cover each.

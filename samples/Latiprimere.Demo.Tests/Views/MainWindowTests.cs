@@ -8,6 +8,7 @@ using Latiprimere.Demo.Tests.Builders;
 using Latiprimere.Demo.Tests.Fakes;
 using Latiprimere.Demo.Tests.Fixtures;
 using Latiprimere.Demo.ViewModels;
+using Latiprimere.Demo.ViewModels.Prompts;
 using Latiprimere.Demo.Views;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -149,13 +150,137 @@ public sealed class MainWindowTests
 			TestContext.Current.CancellationToken);
 	}
 
-	private static IHost CreateHost(TemporaryDirectory folder)
+	[Fact]
+	public async Task GivenTheSettingsPageWhenOpenedThenShowsEachPrintSystemsSectionAndAppliesAnEdit()
+	{
+		await this.headless.Session.Dispatch(
+			async () =>
+			{
+				// Arrange
+				using TemporaryDirectory folder = new TemporaryDirectory();
+				using IHost host = MainWindowTests.CreateHost(folder);
+				MainWindowViewModel viewModel = host.Services.GetRequiredService<MainWindowViewModel>();
+				MainWindow window = new MainWindow { DataContext = viewModel };
+
+				window.Show();
+				await viewModel.InitializeCommand.ExecuteAsync(null);
+				await MainWindowTests.SettleAsync(viewModel);
+
+				// Act
+				viewModel.SelectedPage = viewModel.Pages[2];
+				await viewModel.Pages[2].ActivationTask;
+				Dispatcher.UIThread.RunJobs();
+
+				SettingsPageViewModel page = Assert.IsType<SettingsPageViewModel>(viewModel.Pages[2]);
+
+				page.Ipp.DiscoveryDuration.Value = 1;
+				await page.ApplyCommand.ExecuteAsync(null);
+				Dispatcher.UIThread.RunJobs();
+
+				// Assert
+				Assert.Single(window.GetVisualDescendants().OfType<SettingsPageView>());
+				Assert.Contains(window.GetVisualDescendants().OfType<TextBlock>(), text => text.Text == "Network printers (IPP)");
+				Assert.Contains(window.GetVisualDescendants().OfType<TextBlock>(), text => text.Text == "PDFium");
+				Assert.Equal(TimeSpan.FromSeconds(1), host.Services.GetRequiredService<ICurrentSettings>().Current.Ipp.DiscoveryDuration);
+				Assert.False(page.IsDirty);
+				Assert.Null(page.Error);
+
+				viewModel.SelectedPage = viewModel.Pages[0];
+				window.Close();
+
+				return true;
+			},
+			TestContext.Current.CancellationToken);
+	}
+
+	[Fact]
+	public async Task GivenAPrintSystemSkippedForWantOfAPasswordWhenItsButtonIsPressedThenTheSignInPromptOpensOverTheWindow()
+	{
+		await this.headless.Session.Dispatch(
+			async () =>
+			{
+				// Arrange: a print system that asked for a password, so the Printers page offers to sign in
+				using TemporaryDirectory folder = new TemporaryDirectory();
+				FakePrinterCatalog catalog = new FakePrinterCatalog();
+
+				catalog.Printers.Add(TestPrinters.Printer("ipp:Labels", "IPP"));
+				catalog.Skipped.Add(new SkippedPrintSystem { PrintSystemName = "CUPS", Exception = new PrintAuthenticationException("CUPS asked for a password.") });
+
+				using IHost host = MainWindowTests.CreateHost(folder, catalog);
+				MainWindowViewModel viewModel = host.Services.GetRequiredService<MainWindowViewModel>();
+				MainWindow window = new MainWindow { DataContext = viewModel };
+
+				window.Show();
+				await viewModel.InitializeCommand.ExecuteAsync(null);
+				await MainWindowTests.SettleAsync(viewModel);
+
+				Button signIn = Assert.Single(window.GetVisualDescendants().OfType<Button>(), button => Equals(button.Content, "Sign in…"));
+
+				// Act
+				signIn.Command?.Execute(signIn.CommandParameter);
+				Dispatcher.UIThread.RunJobs();
+
+				// Assert
+				SignInPromptViewModel prompt = Assert.IsType<SignInPromptViewModel>(viewModel.Prompts.Current);
+
+				Assert.Equal(PrintSystemScope.CupsServer, prompt.Target.Scope);
+				Assert.Single(window.GetVisualDescendants().OfType<SignInPromptView>());
+
+				prompt.CancelCommand.Execute(null);
+				Dispatcher.UIThread.RunJobs();
+
+				Assert.Null(viewModel.Prompts.Current);
+				Assert.Empty(window.GetVisualDescendants().OfType<SignInPromptView>());
+
+				window.Close();
+
+				return true;
+			},
+			TestContext.Current.CancellationToken);
+	}
+
+	[Fact]
+	public async Task GivenThePrintersPageWhenAddAPrinterIsPressedThenItsPromptOpensOverTheWindow()
+	{
+		await this.headless.Session.Dispatch(
+			async () =>
+			{
+				// Arrange
+				using TemporaryDirectory folder = new TemporaryDirectory();
+				using IHost host = MainWindowTests.CreateHost(folder);
+				MainWindowViewModel viewModel = host.Services.GetRequiredService<MainWindowViewModel>();
+				MainWindow window = new MainWindow { DataContext = viewModel };
+
+				window.Show();
+				await viewModel.InitializeCommand.ExecuteAsync(null);
+				await MainWindowTests.SettleAsync(viewModel);
+
+				Button add = Assert.Single(window.GetVisualDescendants().OfType<Button>(), button => Equals(button.Content, "Add a printer…"));
+
+				// Act
+				add.Command?.Execute(add.CommandParameter);
+				Dispatcher.UIThread.RunJobs();
+
+				// Assert
+				Assert.IsType<AddPrinterPromptViewModel>(viewModel.Prompts.Current);
+				Assert.Single(window.GetVisualDescendants().OfType<AddPrinterPromptView>());
+
+				window.Close();
+
+				return true;
+			},
+			TestContext.Current.CancellationToken);
+	}
+
+	private static IHost CreateHost(TemporaryDirectory folder, FakePrinterCatalog? catalog = null)
 	{
 		// Fake printers from two print systems, so the test doesn't depend on the machine's
-		FakePrinterCatalog catalog = new FakePrinterCatalog();
-
-		catalog.Printers.Add(TestPrinters.Printer("cups:Office", "CUPS"));
-		catalog.Printers.Add(TestPrinters.Printer("ipp:Labels", "IPP"));
+		if (catalog == null)
+		{
+			catalog = new FakePrinterCatalog();
+			catalog.Printers.Add(TestPrinters.Printer("cups:Office", "CUPS"));
+			catalog.Printers.Add(TestPrinters.Printer("ipp:Labels", "IPP"));
+		}
 
 		return DemoHost.Create(
 			new DemoPaths(folder.FullPath),

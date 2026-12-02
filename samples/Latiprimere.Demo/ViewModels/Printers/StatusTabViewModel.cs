@@ -27,7 +27,9 @@ internal sealed partial class StatusTabViewModel : PrinterTabViewModel
 	/// </summary>
 	/// <param name="printer">The printer.</param>
 	/// <param name="onStatus">Called with each status, for the header and the list.</param>
-	public StatusTabViewModel(IPrinter printer, Action<PrinterStatus> onStatus)
+	/// <param name="pollInterval">How often to read a printer whose print system can't say when it changes, from the
+	/// settings; or null for the library's default.</param>
+	public StatusTabViewModel(IPrinter printer, Action<PrinterStatus> onStatus, TimeSpan? pollInterval = null)
 		: base(DemoStrings.StatusTabTitle)
 	{
 		ArgumentNullException.ThrowIfNull(printer);
@@ -35,6 +37,8 @@ internal sealed partial class StatusTabViewModel : PrinterTabViewModel
 
 		this.printer = printer;
 		this.onStatus = onStatus;
+		this.PollInterval = pollInterval ?? PrinterExtensions.DefaultPollInterval;
+		this.FollowingText = DemoStrings.FormatFollowing(this.PollInterval.TotalSeconds.ToString(CultureInfo.CurrentCulture));
 		this.StateText = DemoStrings.StateUnknown;
 		this.MessageText = DemoStrings.NotReported;
 		this.AcceptingJobsText = DemoStrings.NotReported;
@@ -42,17 +46,10 @@ internal sealed partial class StatusTabViewModel : PrinterTabViewModel
 	}
 
 	/// <summary>Gets the poll interval: how often the printer is read when its print system can't say when it changes.</summary>
-	public static TimeSpan PollInterval
-	{
-		get
-		{
-			return PrinterExtensions.DefaultPollInterval;
-		}
-	}
+	public TimeSpan PollInterval { get; }
 
 	/// <summary>Gets how the printer is followed, for the tab to say.</summary>
-	public string FollowingText { get; } =
-		DemoStrings.FormatFollowing(StatusTabViewModel.PollInterval.TotalSeconds.ToString(CultureInfo.CurrentCulture));
+	public string FollowingText { get; }
 
 	/// <summary>Gets why the printer is in its state, with how serious each reason is.</summary>
 	public ObservableCollection<StateReason> Reasons { get; } = [];
@@ -87,7 +84,7 @@ internal sealed partial class StatusTabViewModel : PrinterTabViewModel
 	protected override async Task OnActivatedAsync(CancellationToken cancellationToken)
 	{
 		// Follows the printer until the tab closes; a printer that can't be read is given as Unknown, with why
-		await foreach (PrinterStatus status in this.printer.WatchStatusAsync(StatusTabViewModel.PollInterval, cancellationToken))
+		await foreach (PrinterStatus status in this.printer.WatchStatusAsync(this.PollInterval, cancellationToken))
 		{
 			this.Apply(status);
 		}

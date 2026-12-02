@@ -216,7 +216,7 @@ internal sealed partial class PrintTabViewModel : PrinterTabViewModel
 		}
 		catch (Exception exception) when (exception is PrintException or NotSupportedException or ArgumentException)
 		{
-			this.PrintError = ErrorPresenter.Describe(exception);
+			this.PrintError = ErrorPresenter.Describe(exception, this.printer.Info.PrintSystemName);
 		}
 		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
 		{

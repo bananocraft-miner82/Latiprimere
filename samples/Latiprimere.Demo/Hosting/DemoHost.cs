@@ -2,6 +2,7 @@ using Latiprimere.Demo.Presentation;
 using Latiprimere.Demo.Printing;
 using Latiprimere.Demo.Settings;
 using Latiprimere.Demo.ViewModels;
+using Latiprimere.Demo.ViewModels.Prompts;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 
@@ -40,8 +41,11 @@ internal static class DemoHost
 		services.AddSingleton<ISettingsStore, JsonSettingsStore>();
 		services.AddSingleton<ICurrentSettings, CurrentSettings>();
 
-		// Latiprimere, built from the settings
+		// Latiprimere, built from the settings and the passwords given this session, which are never saved
+		services.AddSingleton<ISessionPasswords, SessionPasswords>();
+		services.AddSingleton<CupsCertificateTrust>();
 		services.AddSingleton<IPrintServices, PrintServices>();
+		services.AddSingleton<SettingsChanges>();
 
 		// Printers' pictures, fetched within limits; their web pages; the clipboard
 		services.AddSingleton<IIconLoader>(_ => new HttpIconLoader(HttpIconLoader.CreateClient()));
@@ -57,6 +61,7 @@ internal static class DemoHost
 		services.AddSingleton<PageViewModel, JobsPageViewModel>();
 		services.AddSingleton<PageViewModel, SettingsPageViewModel>();
 		services.AddSingleton<PageViewModel, DiagnosticsPageViewModel>();
+		services.AddSingleton<PromptHostViewModel>();
 		services.AddSingleton<MainWindowViewModel>();
 
 		// Registered last, so they are the ones resolved

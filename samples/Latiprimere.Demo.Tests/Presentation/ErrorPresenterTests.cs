@@ -24,6 +24,23 @@ public sealed class ErrorPresenterTests
 	}
 
 	[Fact]
+	public void GivenAnUntrustedCertificateWhoseMessageGivesItsFingerprintWhenDescribedThenGivesItOnce()
+	{
+		// Arrange: the library's own message names the fingerprint
+		PrintCertificateException exception = new PrintCertificateException("The printer presented a certificate with SHA-256 fingerprint AB:CD.")
+		{
+			PrinterUri = new Uri("ipps://printer.local/ipp/print"),
+			CertificateFingerprint = "AB:CD",
+		};
+
+		// Act
+		ErrorInfo error = ErrorPresenter.Describe(exception);
+
+		// Assert
+		Assert.Equal(exception.Message, error.Message);
+	}
+
+	[Fact]
 	public void GivenAPrintExceptionWithANativeCodeWhenDescribedThenGivesTheCode()
 	{
 		// Arrange
@@ -67,5 +84,62 @@ public sealed class ErrorPresenterTests
 		// Assert
 		Assert.Equal(title, error.Title);
 		Assert.Equal("What went wrong.", error.Message);
+	}
+
+	[Fact]
+	public void GivenAnUntrustedCertificateWhenDescribedThenOffersToTrustItWithItsFingerprintAndAddress()
+	{
+		// Arrange
+		PrintCertificateException exception = new PrintCertificateException("The printer's certificate isn't trusted.")
+		{
+			PrinterUri = new Uri("ipps://printer.local/ipp/print"),
+			CertificateFingerprint = "AB:CD",
+		};
+
+		// Act
+		ErrorFix? fix = ErrorPresenter.Describe(exception, "IPP").Fix;
+
+		// Assert
+		Assert.Equal(new ErrorFix(ErrorFixKind.TrustCertificate, "IPP", "AB:CD", new Uri("ipps://printer.local/ipp/print")), fix);
+		Assert.Equal("Trust this certificate…", fix?.Label);
+	}
+
+	[Fact]
+	public void GivenAPasswordAskedForWhenDescribedThenOffersToSignInToThatPrintSystem()
+	{
+		// Act
+		ErrorFix? fix = ErrorPresenter.Describe(new PrintAuthenticationException("A password is needed."), "Windows").Fix;
+
+		// Assert
+		Assert.Equal(new ErrorFix(ErrorFixKind.SignIn, "Windows"), fix);
+		Assert.Equal("Sign in…", fix?.Label);
+	}
+
+	[Fact]
+	public void GivenAnEncryptedConnectionToCupsThatFailedWhenDescribedThenOffersToTrustTheServersCertificate()
+	{
+		// Arrange
+		PrintException exception = new PrintException(
+			"CUPS couldn't be reached.",
+			new HttpRequestException(HttpRequestError.SecureConnectionError, "The SSL connection could not be established."));
+
+		// Act
+		ErrorInfo fromCups = ErrorPresenter.Describe(exception, "CUPS");
+		ErrorInfo fromIpp = ErrorPresenter.Describe(exception, "IPP");
+
+		// Assert
+		Assert.Equal(ErrorFixKind.TrustCupsCertificate, fromCups.Fix?.Kind);
+		Assert.Equal("The printer's certificate isn't trusted", fromCups.Title);
+		Assert.Null(fromIpp.Fix);
+	}
+
+	[Fact]
+	public void GivenAnErrorNothingCanBeDoneAboutWhenDescribedThenOffersNothing()
+	{
+		// Act
+		ErrorInfo error = ErrorPresenter.Describe(new PrinterNotFoundException("Gone."), "IPP");
+
+		// Assert
+		Assert.Null(error.Fix);
 	}
 }

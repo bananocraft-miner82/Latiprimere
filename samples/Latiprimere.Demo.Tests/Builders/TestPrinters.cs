@@ -3,6 +3,7 @@ using Latiprimere.Demo.Settings;
 using Latiprimere.Demo.Tests.Fakes;
 using Latiprimere.Demo.ViewModels;
 using Latiprimere.Demo.ViewModels.Printers;
+using Latiprimere.Demo.ViewModels.Prompts;
 using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
 
@@ -15,6 +16,9 @@ internal static class TestPrinters
 {
 	/// <summary>The longest a test waits for work on another thread, such as a status arriving.</summary>
 	public static readonly TimeSpan WaitLimit = TimeSpan.FromSeconds(10);
+
+	/// <summary>Where the tests' demo keeps its files: only named, as the fakes never write there.</summary>
+	public static readonly DemoPaths Paths = new DemoPaths(Path.Combine(Path.GetTempPath(), "Latiprimere.Demo.Tests", "paths"));
 
 	/// <summary>
 	/// Describes a printer as a catalog lists it.
@@ -88,6 +92,34 @@ internal static class TestPrinters
 	}
 
 	/// <summary>
+	/// Makes where the tests' settings are changed: checked by the library's rules, saved in the settings given, and
+	/// applied to the print services given.
+	/// </summary>
+	/// <param name="settings">The settings.</param>
+	/// <param name="printServices">The print services.</param>
+	/// <param name="passwords">The session's passwords, or null for new ones.</param>
+	/// <param name="cupsTrust">The CUPS certificate check, or null for a new one.</param>
+	/// <returns>The changes.</returns>
+	public static SettingsChanges Changes(ICurrentSettings settings, IPrintServices printServices, ISessionPasswords? passwords = null, CupsCertificateTrust? cupsTrust = null)
+	{
+		return new SettingsChanges(settings, printServices, passwords ?? new SessionPasswords(), cupsTrust ?? new CupsCertificateTrust(), TestPrinters.Paths);
+	}
+
+	/// <summary>
+	/// Makes the prompts' host.
+	/// </summary>
+	/// <param name="settings">The settings.</param>
+	/// <param name="printServices">The print services.</param>
+	/// <returns>The host.</returns>
+	public static PromptHostViewModel Prompts(ICurrentSettings settings, IPrintServices printServices)
+	{
+		SessionPasswords passwords = new SessionPasswords();
+		CupsCertificateTrust cupsTrust = new CupsCertificateTrust();
+
+		return new PromptHostViewModel(TestPrinters.Changes(settings, printServices, passwords, cupsTrust), passwords, cupsTrust);
+	}
+
+	/// <summary>
 	/// Makes the view services a printer's tabs use.
 	/// </summary>
 	/// <param name="services">The fake behind them.</param>
@@ -96,7 +128,7 @@ internal static class TestPrinters
 	/// <returns>The services.</returns>
 	public static PrinterViewServices ViewServices(FakeViewServices services, ISessionJobs? jobs = null, FakePrintServices? printServices = null)
 	{
-		return new PrinterViewServices(services, services, services, services, jobs ?? new SessionJobs(), printServices ?? new FakePrintServices());
+		return new PrinterViewServices(services, services, services, services, jobs ?? new SessionJobs(), printServices ?? new FakePrintServices(), TestPrinters.Settings(new FakeSettingsStore()));
 	}
 
 	/// <summary>

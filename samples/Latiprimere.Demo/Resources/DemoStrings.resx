@@ -1125,4 +1125,457 @@
 	<data name="LabelPages" xml:space="preserve">
 		<value>Pages</value>
 	</data>
+	<data name="PrinterUriInvalid" xml:space="preserve">
+		<value>“{0}” isn't a printer's URI: give a whole address starting ipp://, ipps://, http:// or https://, such as ipp://192.168.1.20/ipp/print.</value>
+		<comment>{0} is what was typed.</comment>
+	</data>
+	<data name="FingerprintInvalid" xml:space="preserve">
+		<value>Not a SHA-256 fingerprint: give 64 hexadecimal digits, with or without colons between pairs.</value>
+	</data>
+	<data name="QueueNameMissing" xml:space="preserve">
+		<value>Give the Windows queue's name.</value>
+	</data>
+	<data name="UserNameMissing" xml:space="preserve">
+		<value>Give a user name.</value>
+	</data>
+	<data name="PasswordMissing" xml:space="preserve">
+		<value>Give the password.</value>
+	</data>
+	<data name="PollIntervalInvalid" xml:space="preserve">
+		<value>Give a time longer than zero.</value>
+	</data>
+	<data name="SettingsRefusedTitle" xml:space="preserve">
+		<value>The saved settings for {0} were refused, so its defaults are used</value>
+		<comment>{0} is the print system, as the Settings page names it.</comment>
+	</data>
+	<data name="CupsSectionTitle" xml:space="preserve">
+		<value>CUPS</value>
+		<comment>Not translated: the print system's name.</comment>
+	</data>
+	<data name="WindowsSectionTitle" xml:space="preserve">
+		<value>Windows spooler</value>
+	</data>
+	<data name="IppSectionTitle" xml:space="preserve">
+		<value>Network printers (IPP)</value>
+	</data>
+	<data name="PdfiumSectionTitle" xml:space="preserve">
+		<value>PDFium</value>
+		<comment>Not translated: the library's name.</comment>
+	</data>
+	<data name="SignInButton" xml:space="preserve">
+		<value>Sign in…</value>
+		<comment>Beside an error: opens the prompt to give a user name and password.</comment>
+	</data>
+	<data name="TrustCertificateButton" xml:space="preserve">
+		<value>Trust this certificate…</value>
+		<comment>Beside an error: opens the prompt to trust a certificate.</comment>
+	</data>
+	<data name="AddPrinterButton" xml:space="preserve">
+		<value>Add a printer…</value>
+		<comment>Opens the prompt to add a network printer by its URI.</comment>
+	</data>
+	<data name="PromptCancel" xml:space="preserve">
+		<value>Cancel</value>
+	</data>
+	<data name="PromptTargetLabel" xml:space="preserve">
+		<value>For</value>
+		<comment>Above the choice of where a password or certificate goes.</comment>
+	</data>
+	<data name="ScopeIppPrinters" xml:space="preserve">
+		<value>Network printers reached over IPP</value>
+	</data>
+	<data name="ScopeCupsServer" xml:space="preserve">
+		<value>The CUPS server</value>
+	</data>
+	<data name="ScopeWindowsIpp" xml:space="preserve">
+		<value>Windows printers' PDFs sent over IPP</value>
+	</data>
+	<data name="SignInPromptTitle" xml:space="preserve">
+		<value>Sign in</value>
+	</data>
+	<data name="SignInPromptExplanation" xml:space="preserve">
+		<value>The user name is saved with the settings. The password is kept only until the demo closes, and given to the print system as its credentials. The print systems are then set up again; a job that failed isn't sent again.</value>
+	</data>
+	<data name="SignInUserNameLabel" xml:space="preserve">
+		<value>User name</value>
+	</data>
+	<data name="SignInPasswordLabel" xml:space="preserve">
+		<value>Password</value>
+	</data>
+	<data name="SignInConfirm" xml:space="preserve">
+		<value>Sign in</value>
+	</data>
+	<data name="TrustPromptTitle" xml:space="preserve">
+		<value>Trust a certificate</value>
+	</data>
+	<data name="TrustPromptExplanation" xml:space="preserve">
+		<value>The certificate isn't one the system trusts, as a printer's own self-signed one isn't. Trust it only if this is the fingerprint the printer itself shows, as on its web page or a configuration page it prints. It is saved with the settings, and the print systems are set up again.</value>
+	</data>
+	<data name="TrustFingerprintLabel" xml:space="preserve">
+		<value>SHA-256 fingerprint</value>
+	</data>
+	<data name="TrustAtAddress" xml:space="preserve">
+		<value>Only at {0}</value>
+		<comment>{0} is the printer's address.</comment>
+	</data>
+	<data name="TrustAtAnyAddress" xml:space="preserve">
+		<value>At any address</value>
+	</data>
+	<data name="TrustNoFingerprint" xml:space="preserve">
+		<value>The certificate's fingerprint isn't known, so it can't be trusted from here. Try again, so the print system meets it, or add its fingerprint on the Settings page.</value>
+	</data>
+	<data name="TrustConfirm" xml:space="preserve">
+		<value>Trust</value>
+	</data>
+	<data name="AddPrinterPromptTitle" xml:space="preserve">
+		<value>Add a printer</value>
+	</data>
+	<data name="AddPrinterExplanation" xml:space="preserve">
+		<value>A network printer that isn't found by looking, by its IPP address. It is saved with the settings, network printers are turned on, and it is chosen once found.</value>
+	</data>
+	<data name="AddPrinterUriLabel" xml:space="preserve">
+		<value>The printer's URI</value>
+	</data>
+	<data name="AddPrinterConfirm" xml:space="preserve">
+		<value>Add</value>
+	</data>
+	<data name="ValueMissing" xml:space="preserve">
+		<value>Give a value.</value>
+	</data>
+	<data name="ValueTooLarge" xml:space="preserve">
+		<value>Too large.</value>
+	</data>
+	<data name="WholeNumberNeeded" xml:space="preserve">
+		<value>Give a whole number.</value>
+	</data>
+	<data name="DemoSectionTitle" xml:space="preserve">
+		<value>Print systems and the demo</value>
+		<comment>The Settings page's first section.</comment>
+	</data>
+	<data name="SettingsChangedElsewhere" xml:space="preserve">
+		<value>The settings were changed elsewhere, as from a prompt, while you edited them here. Apply keeps your edits over them; Revert shows them.</value>
+	</data>
+	<data name="OptRestoreDefaults" xml:space="preserve">
+		<value>Restore defaults</value>
+		<comment>Puts a section back to its defaults; nothing is saved until applied.</comment>
+	</data>
+	<data name="OptAddRow" xml:space="preserve">
+		<value>Add</value>
+		<comment>Adds a row to a list.</comment>
+	</data>
+	<data name="OptRemoveRow" xml:space="preserve">
+		<value>Remove</value>
+		<comment>Removes a row from a list.</comment>
+	</data>
+	<data name="OptMoveUp" xml:space="preserve">
+		<value>Try earlier</value>
+		<comment>Moves a raster format up the order.</comment>
+	</data>
+	<data name="OptMoveDown" xml:space="preserve">
+		<value>Try later</value>
+		<comment>Moves a raster format down the order.</comment>
+	</data>
+	<data name="OptUserNamePlaceholder" xml:space="preserve">
+		<value>User name</value>
+	</data>
+	<data name="OptPasswordPlaceholder" xml:space="preserve">
+		<value>Password</value>
+	</data>
+	<data name="OptPasswordGiven" xml:space="preserve">
+		<value>A password was given this session; type another to replace it.</value>
+	</data>
+	<data name="OptPasswordGivenShort" xml:space="preserve">
+		<value>Password given</value>
+		<comment>Beside a printer whose password was given this session.</comment>
+	</data>
+	<data name="OptPasswordNotGiven" xml:space="preserve">
+		<value>No password given this session: one typed here is kept until the demo closes, never saved.</value>
+	</data>
+	<data name="OptPrinterUriPlaceholder" xml:space="preserve">
+		<value>ipps://192.168.1.20/ipp/print</value>
+		<comment>Not translated: an example URI.</comment>
+	</data>
+	<data name="OptFingerprintPlaceholder" xml:space="preserve">
+		<value>3A:7F:…</value>
+		<comment>An example fingerprint, cut short.</comment>
+	</data>
+	<data name="ApplyButton" xml:space="preserve">
+		<value>Apply</value>
+	</data>
+	<data name="RevertButton" xml:space="preserve">
+		<value>Revert</value>
+	</data>
+	<data name="SettingsRefusedSummary" xml:space="preserve">
+		<value>Nothing was saved: the library refused the values marked below.</value>
+	</data>
+	<data name="SettingsFileLabel" xml:space="preserve">
+		<value>Settings file</value>
+	</data>
+	<data name="AddressStoreLabel" xml:space="preserve">
+		<value>Network printers' remembered addresses</value>
+	</data>
+	<data name="OptDemoSectionHint" xml:space="preserve">
+		<value>Which of Latiprimere's print systems the demo registers, each with AddLatiprimere…() as an application does. One that can't work here is skipped by the catalog, and the Printers page says why.</value>
+	</data>
+	<data name="OptUseCups" xml:space="preserve">
+		<value>CUPS</value>
+	</data>
+	<data name="OptUseCupsHint" xml:space="preserve">
+		<value>On Linux and macOS, or a CUPS server reached from anywhere.</value>
+	</data>
+	<data name="OptUseWindows" xml:space="preserve">
+		<value>Windows spooler</value>
+	</data>
+	<data name="OptUseWindowsHint" xml:space="preserve">
+		<value>On Windows.</value>
+	</data>
+	<data name="OptUseIpp" xml:space="preserve">
+		<value>Network printers, reached directly over IPP</value>
+	</data>
+	<data name="OptUseIppHint" xml:space="preserve">
+		<value>Anywhere: found on the network, or added by URI.</value>
+	</data>
+	<data name="OptUsePdfium" xml:space="preserve">
+		<value>PDFium, to render PDFs</value>
+	</data>
+	<data name="OptUsePdfiumHint" xml:space="preserve">
+		<value>For printers that can't take PDF, and for previews.</value>
+	</data>
+	<data name="OptStatusPollInterval" xml:space="preserve">
+		<value>Status tab: read a printer every (seconds)</value>
+	</data>
+	<data name="OptStatusPollIntervalHint" xml:space="preserve">
+		<value>For a print system that can't say when a printer's status changes. Passed to WatchStatusAsync.</value>
+	</data>
+	<data name="OptCupsSectionHint" xml:space="preserve">
+		<value>CupsOptions. On Windows, CUPS works only as a server named here.</value>
+	</data>
+	<data name="OptCupsServerPlaceholder" xml:space="preserve">
+		<value>localhost:631</value>
+	</data>
+	<data name="OptCupsServer" xml:space="preserve">
+		<value>Server</value>
+	</data>
+	<data name="OptCupsServerHint" xml:space="preserve">
+		<value>As CUPS_SERVER gives it: a socket's path, or a host with an optional port. Blank for the system's own.</value>
+	</data>
+	<data name="OptCupsUserName" xml:space="preserve">
+		<value>User name jobs are sent as</value>
+	</data>
+	<data name="OptCupsUserNameHint" xml:space="preserve">
+		<value>Not a login: CUPS takes it without a password. Blank for the user signed in.</value>
+	</data>
+	<data name="OptCupsSignIn" xml:space="preserve">
+		<value>Sign in to the server</value>
+	</data>
+	<data name="OptCupsSignInHint" xml:space="preserve">
+		<value>Credentials, for a server that asks for a password.</value>
+	</data>
+	<data name="OptCupsEncryption" xml:space="preserve">
+		<value>Encryption</value>
+	</data>
+	<data name="OptCupsEncryptionHint" xml:space="preserve">
+		<value>Automatic encrypts once credentials are set. A server's self-signed certificate is trusted below.</value>
+	</data>
+	<data name="OptCupsDocumentPassword" xml:space="preserve">
+		<value>Send a PDF's password unencrypted</value>
+	</data>
+	<data name="OptCupsDocumentPasswordHint" xml:space="preserve">
+		<value>Off: a password-protected PDF's password is sent only over an encrypted connection.</value>
+	</data>
+	<data name="OptCupsConnectTimeout" xml:space="preserve">
+		<value>Connection timeout (seconds)</value>
+	</data>
+	<data name="OptCupsFingerprints" xml:space="preserve">
+		<value>Server certificates trusted</value>
+	</data>
+	<data name="OptCupsFingerprintsHint" xml:space="preserve">
+		<value>SHA-256 fingerprints, for a server whose certificate the system doesn't trust, as CUPS's own self-signed one. The demo checks them in ServerCertificateValidationCallback.</value>
+	</data>
+	<data name="OptWindowsSectionHint" xml:space="preserve">
+		<value>WindowsOptions.</value>
+	</data>
+	<data name="OptWindowsAnyName" xml:space="preserve">
+		<value>Allow any printer name</value>
+	</data>
+	<data name="OptWindowsAnyNameHint" xml:space="preserve">
+		<value>Lets a printer ID name a printer Windows doesn't list, as on a print server not connected to.</value>
+	</data>
+	<data name="OptWindowsPdfOverIpp" xml:space="preserve">
+		<value>Send PDFs straight to the printer over IPP</value>
+	</data>
+	<data name="OptWindowsPdfOverIppHint" xml:space="preserve">
+		<value>When the queue's IPP printer is known: the PDF reaches the printer as it is, not as pictures of its pages.</value>
+	</data>
+	<data name="OptWindowsQueueUris" xml:space="preserve">
+		<value>Queues' IPP URIs</value>
+	</data>
+	<data name="OptQueueNamePlaceholder" xml:space="preserve">
+		<value>Queue name</value>
+	</data>
+	<data name="OptWindowsQueueUrisHint" xml:space="preserve">
+		<value>For queues whose port doesn't give the printer's address, such as WSD and Standard TCP/IP ports.</value>
+	</data>
+	<data name="OptWindowsFingerprints" xml:space="preserve">
+		<value>Printer certificates trusted at any address</value>
+	</data>
+	<data name="OptWindowsFingerprintsHint" xml:space="preserve">
+		<value>SHA-256 fingerprints, for PDFs sent over IPPS.</value>
+	</data>
+	<data name="OptWindowsPrinterFingerprints" xml:space="preserve">
+		<value>Printer certificates trusted at one address</value>
+	</data>
+	<data name="OptWindowsPrinterFingerprintsHint" xml:space="preserve">
+		<value>Matched by the URI's host.</value>
+	</data>
+	<data name="OptWindowsSignIn" xml:space="preserve">
+		<value>Sign in to every printer</value>
+	</data>
+	<data name="OptWindowsSignInHint" xml:space="preserve">
+		<value>Credentials for PDFs sent over IPPS, never over plain IPP.</value>
+	</data>
+	<data name="OptWindowsSignInPrinters" xml:space="preserve">
+		<value>Sign in to particular printers</value>
+	</data>
+	<data name="OptWindowsSignInPrintersHint" xml:space="preserve">
+		<value>Each a printer's URI, a user name, and a password for this session. They take the place of the above for that printer, matched by host and port, and are sent only over IPPS.</value>
+	</data>
+	<data name="OptWindowsDocumentPassword" xml:space="preserve">
+		<value>Send a PDF's password over plain IPP</value>
+	</data>
+	<data name="OptWindowsRaster" xml:space="preserve">
+		<value>Raster formats, in the order tried</value>
+	</data>
+	<data name="OptWindowsRasterHint" xml:space="preserve">
+		<value>For a printer that can't take PDF. None turned on: such a printer's PDFs print through its driver.</value>
+	</data>
+	<data name="OptWindowsMaxDpi" xml:space="preserve">
+		<value>Highest resolution pages are rendered at (dpi)</value>
+	</data>
+	<data name="OptWindowsMaxDpiHint" xml:space="preserve">
+		<value>Empty for the printer's own.</value>
+	</data>
+	<data name="OptIppSectionHint" xml:space="preserve">
+		<value>IppNetworkOptions. The address store is the demo's own file, named below the print systems.</value>
+	</data>
+	<data name="OptIppDiscovery" xml:space="preserve">
+		<value>Find printers on the network</value>
+	</data>
+	<data name="OptIppDiscoveryHint" xml:space="preserve">
+		<value>With DNS-SD (Bonjour), each time printers are listed.</value>
+	</data>
+	<data name="OptIppDiscoveryDuration" xml:space="preserve">
+		<value>Listen for printers for (seconds)</value>
+	</data>
+	<data name="OptIppPrinterUris" xml:space="preserve">
+		<value>Printers added by URI</value>
+	</data>
+	<data name="OptIppPrinterUrisHint" xml:space="preserve">
+		<value>Listed even if they don't announce themselves. "Add a printer…" on the Printers page adds one here.</value>
+	</data>
+	<data name="OptIppAnyUri" xml:space="preserve">
+		<value>Allow any printer URI</value>
+	</data>
+	<data name="OptIppAnyUriHint" xml:space="preserve">
+		<value>Lets a printer ID name any IPP URI (ipp:ipp://host/path), not only those listed or found.</value>
+	</data>
+	<data name="OptIppConnectTimeout" xml:space="preserve">
+		<value>Connection timeout (seconds)</value>
+	</data>
+	<data name="OptIppUploadStall" xml:space="preserve">
+		<value>Give up on a printer that stops taking a document after (seconds)</value>
+	</data>
+	<data name="OptIppUploadStallHint" xml:space="preserve">
+		<value>Empty for no limit.</value>
+	</data>
+	<data name="OptIppBusyRetry" xml:space="preserve">
+		<value>Keep resending a job to a busy printer for (seconds)</value>
+	</data>
+	<data name="OptIppBusyRetryHint" xml:space="preserve">
+		<value>Zero sends each job once.</value>
+	</data>
+	<data name="OptIppUserName" xml:space="preserve">
+		<value>User name jobs are sent as</value>
+	</data>
+	<data name="OptIppUserNameHint" xml:space="preserve">
+		<value>Not a login: printers don't check it. Blank for the user signed in.</value>
+	</data>
+	<data name="OptIppValidate" xml:space="preserve">
+		<value>Ask the printer to check a job first</value>
+	</data>
+	<data name="OptIppValidateHint" xml:space="preserve">
+		<value>With Validate-Job, so a job it can't carry out is refused before its document is sent.</value>
+	</data>
+	<data name="OptIppRaster" xml:space="preserve">
+		<value>Raster formats, in the order tried</value>
+	</data>
+	<data name="OptIppRasterHint" xml:space="preserve">
+		<value>For a printer that can't take PDF; the first it lists is used.</value>
+	</data>
+	<data name="OptIppMaxDpi" xml:space="preserve">
+		<value>Highest resolution pages are rendered at (dpi)</value>
+	</data>
+	<data name="OptIppMaxDpiHint" xml:space="preserve">
+		<value>Empty for the printer's default.</value>
+	</data>
+	<data name="OptIppFingerprints" xml:space="preserve">
+		<value>Printer certificates trusted at any address</value>
+	</data>
+	<data name="OptIppFingerprintsHint" xml:space="preserve">
+		<value>SHA-256 fingerprints, for printers reached over IPPS.</value>
+	</data>
+	<data name="OptIppPrinterFingerprints" xml:space="preserve">
+		<value>Printer certificates trusted at one address</value>
+	</data>
+	<data name="OptIppPrinterFingerprintsHint" xml:space="preserve">
+		<value>Matched by the URI's host.</value>
+	</data>
+	<data name="OptIppRequireEncryption" xml:space="preserve">
+		<value>Only encrypted connections (IPPS)</value>
+	</data>
+	<data name="OptIppPlainAfterIpps" xml:space="preserve">
+		<value>Allow plain IPP after IPPS</value>
+	</data>
+	<data name="OptIppPlainAfterIppsHint" xml:space="preserve">
+		<value>For a printer found on the network, once its IPPS address stops working.</value>
+	</data>
+	<data name="OptIppDocumentPassword" xml:space="preserve">
+		<value>Send a PDF's password over plain IPP</value>
+	</data>
+	<data name="OptIppAddressWithoutUuid" xml:space="preserve">
+		<value>Use a remembered address that reports no UUID</value>
+	</data>
+	<data name="OptIppAddressWithoutUuidHint" xml:space="preserve">
+		<value>For a printer that announced a UUID, when the printer at its remembered address reports none.</value>
+	</data>
+	<data name="OptIppSignIn" xml:space="preserve">
+		<value>Sign in to every printer</value>
+	</data>
+	<data name="OptIppSignInHint" xml:space="preserve">
+		<value>Credentials, sent only over IPPS.</value>
+	</data>
+	<data name="OptIppSignInPrinters" xml:space="preserve">
+		<value>Sign in to particular printers</value>
+	</data>
+	<data name="OptIppSignInPrintersHint" xml:space="preserve">
+		<value>Each a printer's URI, a user name, and a password for this session. They take the place of the above for that printer, matched by host and port, and are sent only over IPPS.</value>
+	</data>
+	<data name="OptPdfiumSectionHint" xml:space="preserve">
+		<value>PdfiumOptions: limits on the PDFs PDFium opens and renders.</value>
+	</data>
+	<data name="OptPdfiumMaxBytes" xml:space="preserve">
+		<value>Largest PDF opened (bytes)</value>
+	</data>
+	<data name="OptPdfiumMaxOpenBytes" xml:space="preserve">
+		<value>Most the open PDFs may hold together (bytes)</value>
+	</data>
+	<data name="OptPdfiumMaxOpenBytesHint" xml:space="preserve">
+		<value>Empty for no limit.</value>
+	</data>
+	<data name="OptPdfiumRenderTimeout" xml:space="preserve">
+		<value>Longest a band of a page may take to render (seconds)</value>
+	</data>
+	<data name="OptPdfiumRenderTimeoutHint" xml:space="preserve">
+		<value>Empty for no limit.</value>
+	</data>
 </root>

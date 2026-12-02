@@ -19,7 +19,7 @@ public sealed class JsonSettingsStoreTests
 
 		// Assert
 		Assert.Equal(SettingsLoadOutcome.NoneSaved, result.Outcome);
-		Assert.Equal(new DemoSettings(), result.Settings);
+		Assert.Equivalent(new DemoSettings(), result.Settings, strict: true);
 		Assert.Null(result.SetAsidePath);
 	}
 
@@ -82,7 +82,7 @@ public sealed class JsonSettingsStoreTests
 
 		// Assert
 		Assert.Equal(SettingsLoadOutcome.SetAside, result.Outcome);
-		Assert.Equal(new DemoSettings(), result.Settings);
+		Assert.Equivalent(new DemoSettings(), result.Settings, strict: true);
 		Assert.Equal(settingsFile + ".bad", result.SetAsidePath);
 		Assert.False(File.Exists(settingsFile));
 		Assert.Equal(contents, await File.ReadAllTextAsync(settingsFile + ".bad", TestContext.Current.CancellationToken));
@@ -107,7 +107,7 @@ public sealed class JsonSettingsStoreTests
 
 		// Assert
 		Assert.Equal(SettingsLoadOutcome.Unreadable, result.Outcome);
-		Assert.Equal(new DemoSettings(), result.Settings);
+		Assert.Equivalent(new DemoSettings(), result.Settings, strict: true);
 		Assert.True(File.Exists(settingsFile));
 	}
 

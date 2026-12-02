@@ -9,7 +9,8 @@ namespace Latiprimere.Demo.Settings;
 [JsonSourceGenerationOptions(
 	WriteIndented = true,
 	PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase,
-	RespectNullableAnnotations = true)]
+	RespectNullableAnnotations = true,
+	UseStringEnumConverter = true)]
 [JsonSerializable(typeof(DemoSettings))]
 internal sealed partial class DemoSettingsJsonContext : JsonSerializerContext
 {

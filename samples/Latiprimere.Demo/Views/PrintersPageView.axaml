@@ -15,6 +15,10 @@
 				<Button DockPanel.Dock="Right"
 				        Content="{x:Static res:DemoStrings.Refresh}"
 				        Command="{Binding RefreshCommand}" />
+				<Button DockPanel.Dock="Right"
+				        Margin="0,0,6,0"
+				        Content="{x:Static res:DemoStrings.AddPrinterButton}"
+				        Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).Prompts.AddPrinterCommand}" />
 				<TextBlock Text="{Binding Title}" FontSize="20" FontWeight="SemiBold" VerticalAlignment="Center" />
 			</DockPanel>
 
@@ -27,7 +31,13 @@
 					<ItemsControl.ItemTemplate>
 						<DataTemplate DataType="pvm:SkippedPrintSystemViewModel">
 							<Border Classes="warning">
-								<TextBlock Text="{Binding Text}" TextWrapping="Wrap" />
+								<StackPanel Spacing="4">
+									<TextBlock Text="{Binding Text}" TextWrapping="Wrap" />
+									<Button Content="{Binding Fix.Label}"
+									        IsVisible="{Binding Fix, Converter={x:Static ObjectConverters.IsNotNull}}"
+									        Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).Prompts.OpenCommand}"
+									        CommandParameter="{Binding Fix}" />
+								</StackPanel>
 							</Border>
 						</DataTemplate>
 					</ItemsControl.ItemTemplate>

@@ -4,6 +4,7 @@ using Latiprimere.Demo.Hosting;
 using Latiprimere.Demo.Printing;
 using Latiprimere.Demo.Resources;
 using Latiprimere.Demo.Settings;
+using Latiprimere.Demo.ViewModels.Prompts;
 
 namespace Latiprimere.Demo.ViewModels;
 
@@ -23,20 +24,24 @@ internal sealed partial class MainWindowViewModel : ObservableObject
 	/// <param name="printServices">Latiprimere, built from the settings.</param>
 	/// <param name="pages">The pages, in the order of their tabs.</param>
 	/// <param name="appInfo">What the demo is running on.</param>
+	/// <param name="prompts">The prompt shown over the window, such as signing in.</param>
 	public MainWindowViewModel(
 		ICurrentSettings settings,
 		IPrintServices printServices,
 		IEnumerable<PageViewModel> pages,
-		AppInfo appInfo)
+		AppInfo appInfo,
+		PromptHostViewModel prompts)
 	{
 		ArgumentNullException.ThrowIfNull(settings);
 		ArgumentNullException.ThrowIfNull(printServices);
 		ArgumentNullException.ThrowIfNull(pages);
 		ArgumentNullException.ThrowIfNull(appInfo);
+		ArgumentNullException.ThrowIfNull(prompts);
 
 		this.settings = settings;
 		this.printServices = printServices;
 		this.Pages = [.. pages];
+		this.Prompts = prompts;
 		this.StatusText = DemoStrings.FormatStatusBar(
 			appInfo.LatiprimereVersion,
 			appInfo.OperatingSystem,
@@ -46,6 +51,9 @@ internal sealed partial class MainWindowViewModel : ObservableObject
 
 	/// <summary>Gets the pages, in the order of their tabs.</summary>
 	public IReadOnlyList<PageViewModel> Pages { get; }
+
+	/// <summary>Gets the prompt shown over the window, such as signing in, and the commands that open one.</summary>
+	public PromptHostViewModel Prompts { get; }
 
 	/// <summary>Gets what the status bar says: Latiprimere's version and what the demo runs on.</summary>
 	public string StatusText { get; }

@@ -1,5 +1,6 @@
 using Latiprimere.Demo.Presentation;
 using Latiprimere.Demo.Printing;
+using Latiprimere.Demo.Settings;
 
 namespace Latiprimere.Demo.ViewModels.Printers;
 
@@ -12,10 +13,12 @@ namespace Latiprimere.Demo.ViewModels.Printers;
 /// <param name="FileDialogs">Asks for a file to print, or to print to.</param>
 /// <param name="Jobs">The jobs printed in this session, which the Print tab adds to.</param>
 /// <param name="PrintServices">Latiprimere as built from the settings, for the preview's PDF rasteriser.</param>
+/// <param name="Settings">The settings, for the Status tab's poll interval.</param>
 internal sealed record PrinterViewServices(
 	IIconLoader IconLoader,
 	ILinkOpener LinkOpener,
 	IClipboardWriter Clipboard,
 	IFileDialogs FileDialogs,
 	ISessionJobs Jobs,
-	IPrintServices PrintServices);
+	IPrintServices PrintServices,
+	ICurrentSettings Settings);
