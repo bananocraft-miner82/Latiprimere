@@ -8,6 +8,7 @@ internal sealed class PrinterInfoBuilder
 	private string id = "printer-1";          // Printer identifier
 	private string name = "Test Printer";     // Printer display name
 	private bool isDefault = false;           // Whether the printer is its print system's default
+	private string? printSystemName = null;   // The print system's name, as a print system might wrongly give it
 
 	/// <summary>
 	/// Sets the identifier of the printer being built.
@@ -45,6 +46,18 @@ internal sealed class PrinterInfoBuilder
 	}
 
 	/// <summary>
+	/// Sets the print system's name on the printer being built, as only the catalog should.
+	/// </summary>
+	/// <param name="printSystemName">The print system's name.</param>
+	/// <returns>This builder, for chaining.</returns>
+	public PrinterInfoBuilder WithPrintSystemName(string printSystemName)
+	{
+		this.printSystemName = printSystemName;
+
+		return this;
+	}
+
+	/// <summary>
 	/// Builds and returns the configured <see cref="PrinterInfo"/>.
 	/// </summary>
 	/// <returns>The printer information.</returns>
@@ -52,10 +65,11 @@ internal sealed class PrinterInfoBuilder
 	{
 		return new PrinterInfo
 		{
-			Id        = this.id,
-			Name      = this.name,
-			State     = PrinterState.Idle,
-			IsDefault = this.isDefault
+			Id              = this.id,
+			Name            = this.name,
+			State           = PrinterState.Idle,
+			IsDefault       = this.isDefault,
+			PrintSystemName = this.printSystemName
 		};
 	}
 }

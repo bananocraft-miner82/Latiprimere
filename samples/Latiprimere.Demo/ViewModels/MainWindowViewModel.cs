@@ -12,28 +12,29 @@ namespace Latiprimere.Demo.ViewModels;
 /// </summary>
 internal sealed partial class MainWindowViewModel : ObservableObject
 {
-	private readonly ISettingsStore settingsStore; // Reads the saved settings at start-up
+	private readonly ICurrentSettings settings;     // Reads the saved settings at start-up
 	private readonly IPrintServices printServices; // Latiprimere, built from the settings
+	private bool started;                          // Whether the settings are read and the print systems built
 
 	/// <summary>
 	/// Initialises a new instance of the <see cref="MainWindowViewModel"/> class.
 	/// </summary>
-	/// <param name="settingsStore">Reads the saved settings at start-up.</param>
+	/// <param name="settings">The settings in use, read at start-up.</param>
 	/// <param name="printServices">Latiprimere, built from the settings.</param>
 	/// <param name="pages">The pages, in the order of their tabs.</param>
 	/// <param name="appInfo">What the demo is running on.</param>
 	public MainWindowViewModel(
-		ISettingsStore settingsStore,
+		ICurrentSettings settings,
 		IPrintServices printServices,
 		IEnumerable<PageViewModel> pages,
 		AppInfo appInfo)
 	{
-		ArgumentNullException.ThrowIfNull(settingsStore);
+		ArgumentNullException.ThrowIfNull(settings);
 		ArgumentNullException.ThrowIfNull(printServices);
 		ArgumentNullException.ThrowIfNull(pages);
 		ArgumentNullException.ThrowIfNull(appInfo);
 
-		this.settingsStore = settingsStore;
+		this.settings = settings;
 		this.printServices = printServices;
 		this.Pages = [.. pages];
 		this.StatusText = DemoStrings.FormatStatusBar(
@@ -66,7 +67,7 @@ internal sealed partial class MainWindowViewModel : ObservableObject
 	private async Task InitializeAsync(CancellationToken cancellationToken)
 	{
 		// Read the saved settings; when they can't be read, the defaults are used and the user told why
-		SettingsLoadResult loaded = await this.settingsStore.LoadAsync(cancellationToken);
+		SettingsLoadResult loaded = await this.settings.LoadAsync(cancellationToken);
 
 		this.Notice = loaded.Outcome switch
 		{
@@ -75,10 +76,20 @@ internal sealed partial class MainWindowViewModel : ObservableObject
 			_ => null,
 		};
 
-		// Build the print systems from them, and only then open the first page, which uses them
+		// Build the print systems from them, and only then open a page, which uses them: the one the window's tabs
+		// chose while starting, else the first
 		await this.printServices.ApplyAsync(loaded.Settings, cancellationToken);
 
-		this.SelectedPage = this.Pages[0];
+		this.started = true;
+
+		if (this.SelectedPage == null)
+		{
+			this.SelectedPage = this.Pages[0];
+		}
+		else
+		{
+			this.SelectedPage.Activate();
+		}
 	}
 
 	/// <summary>
@@ -91,13 +102,18 @@ internal sealed partial class MainWindowViewModel : ObservableObject
 	}
 
 	/// <summary>
-	/// Closes the page that was open and opens the one selected, so only the open page does any work.
+	/// Closes the page that was open and opens the one selected, so only the open page does any work. Before the demo
+	/// has started, a page chosen, as the window's tabs choose their first as soon as they have pages, waits for it.
 	/// </summary>
 	/// <param name="oldValue">The page that was open, if any.</param>
 	/// <param name="newValue">The page now open, if any.</param>
 	partial void OnSelectedPageChanged(PageViewModel? oldValue, PageViewModel? newValue)
 	{
 		oldValue?.Deactivate();
-		newValue?.Activate();
+
+		if (this.started)
+		{
+			newValue?.Activate();
+		}
 	}
 }

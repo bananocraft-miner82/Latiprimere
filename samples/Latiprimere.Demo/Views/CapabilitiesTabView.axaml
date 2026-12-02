@@ -1,0 +1,219 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:pvm="using:Latiprimere.Demo.ViewModels.Printers"
+             xmlns:res="using:Latiprimere.Demo.Resources"
+             xmlns:views="using:Latiprimere.Demo.Views"
+             x:Class="Latiprimere.Demo.Views.CapabilitiesTabView"
+             x:DataType="pvm:CapabilitiesTabViewModel">
+
+	<ScrollViewer>
+		<StackPanel Spacing="8" Margin="0,8,8,8">
+
+			<ContentControl Content="{Binding Error}" />
+			<StackPanel IsVisible="{Binding IsLoading}" Spacing="4">
+				<TextBlock Text="{x:Static res:DemoStrings.ReadingCapabilities}" />
+				<ProgressBar IsIndeterminate="True" />
+			</StackPanel>
+
+			<!-- Paper sizes, with a drawing of the chosen one's printable area -->
+			<Expander Header="{x:Static res:DemoStrings.PaperSizesHeading}" IsExpanded="True" HorizontalAlignment="Stretch">
+				<StackPanel Spacing="6">
+					<TextBlock Classes="hint" Text="{x:Static res:DemoStrings.NotReported}" IsVisible="{Binding !PaperSizes.Count}" />
+					<StackPanel IsVisible="{Binding !!PaperSizes.Count}" Grid.IsSharedSizeScope="True" Spacing="8">
+
+						<!-- The sizes, as a table with headings -->
+						<Grid Margin="12,0,12,0">
+							<Grid.ColumnDefinitions>
+								<ColumnDefinition Width="Auto" SharedSizeGroup="PaperName" />
+								<ColumnDefinition Width="Auto" SharedSizeGroup="PaperSize" />
+								<ColumnDefinition Width="Auto" SharedSizeGroup="PaperMargins" />
+								<ColumnDefinition Width="Auto" SharedSizeGroup="PaperBorderless" />
+							</Grid.ColumnDefinitions>
+							<TextBlock Grid.Column="0" Classes="label" Text="{x:Static res:DemoStrings.ColumnName}" />
+							<TextBlock Grid.Column="1" Classes="label" Text="{x:Static res:DemoStrings.ColumnSize}" />
+							<TextBlock Grid.Column="2" Classes="label" Text="{x:Static res:DemoStrings.ColumnMargins}" />
+							<TextBlock Grid.Column="3" Classes="label" Text="{x:Static res:DemoStrings.ColumnBorderless}" />
+						</Grid>
+						<ListBox ItemsSource="{Binding PaperSizes}" SelectedItem="{Binding SelectedPaperSize}" MaxHeight="320">
+							<ListBox.ItemTemplate>
+								<DataTemplate DataType="pvm:PaperSizeRowViewModel">
+									<Grid ToolTip.Tip="{Binding Name}">
+										<Grid.ColumnDefinitions>
+											<ColumnDefinition Width="Auto" SharedSizeGroup="PaperName" />
+											<ColumnDefinition Width="Auto" SharedSizeGroup="PaperSize" />
+											<ColumnDefinition Width="Auto" SharedSizeGroup="PaperMargins" />
+											<ColumnDefinition Width="Auto" SharedSizeGroup="PaperBorderless" />
+										</Grid.ColumnDefinitions>
+										<TextBlock Grid.Column="0" Text="{Binding DisplayName}" Margin="0,0,16,0" />
+										<TextBlock Grid.Column="1" Text="{Binding SizeText}" Margin="0,0,16,0" />
+										<TextBlock Grid.Column="2" Text="{Binding MarginsText}" Margin="0,0,16,0" Opacity="0.8" />
+										<TextBlock Grid.Column="3" Text="{Binding BorderlessText}" Opacity="0.8" />
+									</Grid>
+								</DataTemplate>
+							</ListBox.ItemTemplate>
+						</ListBox>
+
+						<!-- The size chosen, drawn to scale, below the table so the table keeps the width -->
+						<StackPanel Orientation="Horizontal" Spacing="16">
+							<views:PrintableAreaView Width="200" Height="260"
+							                         PaperWidth="{Binding SelectedPaperSize.WidthMillimeters, FallbackValue=0}"
+							                         PaperHeight="{Binding SelectedPaperSize.HeightMillimeters, FallbackValue=0}"
+							                         PaperMargins="{Binding SelectedPaperSize.Margins, FallbackValue={x:Null}}" />
+							<StackPanel Width="260" Spacing="4" VerticalAlignment="Center">
+								<TextBlock Classes="hint" Text="{x:Static res:DemoStrings.PrintableAreaCaption}" />
+								<TextBlock Text="{Binding SelectedPaperSize.Name, FallbackValue={x:Null}}" FontFamily="monospace" Opacity="0.7" TextWrapping="Wrap" />
+							</StackPanel>
+						</StackPanel>
+					</StackPanel>
+				</StackPanel>
+			</Expander>
+
+			<!-- Custom and roll sizes, and checking any size -->
+			<Expander Header="{x:Static res:DemoStrings.CustomSizesHeading}" HorizontalAlignment="Stretch">
+				<StackPanel Spacing="4">
+					<TextBlock Classes="hint" Text="{x:Static res:DemoStrings.NotReported}" IsVisible="{Binding !CustomSizes.Count}" />
+					<ItemsControl ItemsSource="{Binding CustomSizes}">
+						<ItemsControl.ItemTemplate>
+							<DataTemplate x:DataType="x:String">
+								<TextBlock Text="{Binding}" />
+							</DataTemplate>
+						</ItemsControl.ItemTemplate>
+					</ItemsControl>
+				</StackPanel>
+			</Expander>
+			<Expander Header="{x:Static res:DemoStrings.CheckSizeHeading}" HorizontalAlignment="Stretch">
+				<StackPanel Spacing="6">
+					<DockPanel>
+						<Button DockPanel.Dock="Right" Margin="8,0,0,0"
+						        Content="{x:Static res:DemoStrings.CheckSizeButton}"
+						        Command="{Binding CheckSizeCommand}" />
+						<TextBox Text="{Binding SizeToCheck}" PlaceholderText="{x:Static res:DemoStrings.CheckSizeWatermark}" />
+					</DockPanel>
+					<SelectableTextBlock Text="{Binding SizeCheckResult}" TextWrapping="Wrap" />
+				</StackPanel>
+			</Expander>
+
+			<!-- Formats, colour, two-sided, quality, orientation, finishing, media types, trays and bins -->
+			<ItemsControl ItemsSource="{Binding Lists}">
+				<ItemsControl.ItemTemplate>
+					<DataTemplate DataType="pvm:CapabilityListViewModel">
+						<Expander Header="{Binding Title}" HorizontalAlignment="Stretch" Margin="0,0,0,8">
+							<StackPanel>
+								<TextBlock Classes="hint" Text="{x:Static res:DemoStrings.NotReported}" IsVisible="{Binding !IsReported}" />
+								<ItemsControl ItemsSource="{Binding Items}">
+									<ItemsControl.ItemsPanel>
+										<ItemsPanelTemplate>
+											<WrapPanel />
+										</ItemsPanelTemplate>
+									</ItemsControl.ItemsPanel>
+									<ItemsControl.ItemTemplate>
+										<DataTemplate x:DataType="x:String">
+											<Border Classes="chip">
+												<TextBlock Text="{Binding}" />
+											</Border>
+										</DataTemplate>
+									</ItemsControl.ItemTemplate>
+								</ItemsControl>
+							</StackPanel>
+						</Expander>
+					</DataTemplate>
+				</ItemsControl.ItemTemplate>
+			</ItemsControl>
+
+			<!-- Copies and pages -->
+			<Expander Header="{x:Static res:DemoStrings.CopiesHeading}" HorizontalAlignment="Stretch">
+				<Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto">
+					<TextBlock Grid.Row="0" Classes="label" Text="{x:Static res:DemoStrings.LabelMaxCopies}" />
+					<TextBlock Grid.Row="0" Grid.Column="1" Text="{Binding MaxCopiesText}" />
+					<TextBlock Grid.Row="1" Classes="label" Text="{x:Static res:DemoStrings.LabelPageRanges}" />
+					<TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding PageRangesText}" />
+				</Grid>
+			</Expander>
+
+			<!-- Vendor options -->
+			<Expander Header="{x:Static res:DemoStrings.VendorOptionsHeading}" HorizontalAlignment="Stretch">
+				<StackPanel Grid.IsSharedSizeScope="True">
+					<TextBlock Classes="hint" Text="{x:Static res:DemoStrings.NotReported}" IsVisible="{Binding !VendorOptions.Count}" />
+					<Grid IsVisible="{Binding !!VendorOptions.Count}" Margin="0,0,0,4">
+						<Grid.ColumnDefinitions>
+							<ColumnDefinition Width="Auto" SharedSizeGroup="VendorKey" />
+							<ColumnDefinition Width="Auto" SharedSizeGroup="VendorName" />
+							<ColumnDefinition Width="Auto" SharedSizeGroup="VendorKind" />
+							<ColumnDefinition Width="Auto" SharedSizeGroup="VendorDefault" />
+							<ColumnDefinition Width="Auto" SharedSizeGroup="VendorSeveral" />
+							<ColumnDefinition Width="*" />
+						</Grid.ColumnDefinitions>
+						<TextBlock Grid.Column="0" Classes="label" Text="{x:Static res:DemoStrings.ColumnKey}" />
+						<TextBlock Grid.Column="1" Classes="label" Text="{x:Static res:DemoStrings.ColumnName}" />
+						<TextBlock Grid.Column="2" Classes="label" Text="{x:Static res:DemoStrings.ColumnKind}" />
+						<TextBlock Grid.Column="3" Classes="label" Text="{x:Static res:DemoStrings.ColumnDefault}" />
+						<TextBlock Grid.Column="4" Classes="label" Text="{x:Static res:DemoStrings.ColumnSeveral}" />
+						<TextBlock Grid.Column="5" Classes="label" Text="{x:Static res:DemoStrings.ColumnValues}" />
+					</Grid>
+					<ItemsControl ItemsSource="{Binding VendorOptions}">
+						<ItemsControl.ItemTemplate>
+							<DataTemplate DataType="pvm:VendorOptionRowViewModel">
+								<Grid Margin="0,2">
+									<Grid.ColumnDefinitions>
+										<ColumnDefinition Width="Auto" SharedSizeGroup="VendorKey" />
+										<ColumnDefinition Width="Auto" SharedSizeGroup="VendorName" />
+										<ColumnDefinition Width="Auto" SharedSizeGroup="VendorKind" />
+										<ColumnDefinition Width="Auto" SharedSizeGroup="VendorDefault" />
+										<ColumnDefinition Width="Auto" SharedSizeGroup="VendorSeveral" />
+										<ColumnDefinition Width="*" />
+									</Grid.ColumnDefinitions>
+									<SelectableTextBlock Grid.Column="0" Text="{Binding Key}" FontFamily="monospace" Margin="0,0,16,0" />
+									<TextBlock Grid.Column="1" Text="{Binding DisplayName}" Margin="0,0,16,0" />
+									<TextBlock Grid.Column="2" Text="{Binding KindText}" Margin="0,0,16,0" />
+									<TextBlock Grid.Column="3" Text="{Binding DefaultText}" Margin="0,0,16,0" />
+									<TextBlock Grid.Column="4" Text="{Binding SeveralText}" Margin="0,0,16,0" />
+									<TextBlock Grid.Column="5" Text="{Binding ValuesText}" TextWrapping="Wrap" />
+								</Grid>
+							</DataTemplate>
+						</ItemsControl.ItemTemplate>
+					</ItemsControl>
+				</StackPanel>
+			</Expander>
+
+			<!-- Which of PrintOptions' settings this print system applies -->
+			<Expander Header="{x:Static res:DemoStrings.AppliedOptionsHeading}" HorizontalAlignment="Stretch">
+				<StackPanel Spacing="4">
+					<TextBlock Classes="hint" Text="{x:Static res:DemoStrings.AppliedOptionsNote}" />
+					<ItemsControl ItemsSource="{Binding AppliedOptions}">
+						<ItemsControl.ItemsPanel>
+							<ItemsPanelTemplate>
+								<WrapPanel />
+							</ItemsPanelTemplate>
+						</ItemsControl.ItemsPanel>
+						<ItemsControl.ItemTemplate>
+							<DataTemplate DataType="pvm:AppliedOptionViewModel">
+								<CheckBox Content="{Binding Name}" IsChecked="{Binding IsApplied, Mode=OneWay}" IsHitTestVisible="False" Margin="0,0,16,0" />
+							</DataTemplate>
+						</ItemsControl.ItemTemplate>
+					</ItemsControl>
+				</StackPanel>
+			</Expander>
+
+			<!-- A Windows queue's driver documents -->
+			<Expander Header="{x:Static res:DemoStrings.WindowsHeading}" HorizontalAlignment="Stretch" IsVisible="{Binding IsWindows}">
+				<StackPanel Spacing="6">
+					<StackPanel Orientation="Horizontal">
+						<TextBlock Classes="label" Text="{x:Static res:DemoStrings.LabelQueueName}" />
+						<SelectableTextBlock Text="{Binding QueueName}" />
+					</StackPanel>
+					<WrapPanel>
+						<Button Content="{x:Static res:DemoStrings.ShowPrintCapabilities}" Command="{Binding LoadPrintCapabilitiesCommand}" Margin="0,0,8,8" />
+						<Button Content="{x:Static res:DemoStrings.ShowDefaultPrintTicket}" Command="{Binding LoadDefaultPrintTicketCommand}" Margin="0,0,8,8" />
+						<Button Content="{x:Static res:DemoStrings.CopyButton}" Command="{Binding CopyWindowsXmlCommand}" Margin="0,0,8,8" />
+					</WrapPanel>
+					<TextBlock Text="{Binding WindowsXmlTitle}" FontWeight="SemiBold" TextWrapping="Wrap" />
+					<TextBox Text="{Binding WindowsXml, Mode=OneWay}" IsReadOnly="True" AcceptsReturn="True" TextWrapping="NoWrap"
+					         FontFamily="monospace" FontSize="12" MaxHeight="420"
+					         IsVisible="{Binding WindowsXml, Converter={x:Static ObjectConverters.IsNotNull}}" />
+				</StackPanel>
+			</Expander>
+
+		</StackPanel>
+	</ScrollViewer>
+
+</UserControl>

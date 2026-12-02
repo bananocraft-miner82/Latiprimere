@@ -17,6 +17,7 @@ internal sealed class CatalogPrinter : IPrinter
 {
 	private readonly IPrinter printer;       // The print system's printer
 	private readonly string printSystemName; // Its print system, as telemetry names it
+	private readonly PrinterInfo info;       // The printer's info, with its print system's name (ADR 0069)
 
 	/// <summary>
 	/// Initialises a new instance of the <see cref="CatalogPrinter"/> class.
@@ -27,14 +28,19 @@ internal sealed class CatalogPrinter : IPrinter
 	{
 		this.printer = printer;
 		this.printSystemName = printSystemName;
+
+		// The info is as read when the printer was looked up, so it is named once, here; the catalog's name replaces
+		// any a print system gave, so a print system can't claim to be another
+		this.info = printer.Info with { PrintSystemName = printSystemName };
 	}
 
 	/// <inheritdoc/>
+	/// <remarks>It names the printer's print system, in <see cref="PrinterInfo.PrintSystemName"/>.</remarks>
 	public PrinterInfo Info
 	{
 		get
 		{
-			return this.printer.Info;
+			return this.info;
 		}
 	}
 

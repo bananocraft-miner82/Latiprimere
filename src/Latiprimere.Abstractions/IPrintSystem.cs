@@ -21,7 +21,9 @@ namespace Latiprimere;
 public interface IPrintSystem : IDisposable
 {
 	/// <summary>
-	/// Gets the name of the print system, used in diagnostics.
+	/// Gets the print system's name, such as "CUPS", "Windows" or "IPP": short, as it is shown to people, in
+	/// <see cref="PrinterInfo.PrintSystemName"/> and <see cref="SkippedPrintSystem.PrintSystemName"/>, and used in
+	/// logs, traces and metrics.
 	/// </summary>
 	string Name { get; }
 

@@ -4,10 +4,19 @@ using Latiprimere.Demo.Settings;
 namespace Latiprimere.Demo.Tests.Fakes;
 
 /// <summary>
-/// Print services that record the settings applied, and have no catalog.
+/// Print services with the catalog the test gives, recording the settings applied.
 /// </summary>
 internal sealed class FakePrintServices : IPrintServices
 {
+	/// <summary>
+	/// Initialises a new instance of the <see cref="FakePrintServices"/> class.
+	/// </summary>
+	/// <param name="catalog">The catalog, or null for an empty one.</param>
+	public FakePrintServices(IPrinterCatalog? catalog = null)
+	{
+		this.Catalog = catalog ?? new FakePrinterCatalog();
+	}
+
 	/// <inheritdoc/>
 	public event EventHandler? Changed;
 
@@ -15,13 +24,7 @@ internal sealed class FakePrintServices : IPrintServices
 	public List<DemoSettings> Applied { get; } = [];
 
 	/// <inheritdoc/>
-	public IPrinterCatalog Catalog
-	{
-		get
-		{
-			throw new NotSupportedException("The fake print services have no catalog.");
-		}
-	}
+	public IPrinterCatalog Catalog { get; set; }
 
 	/// <inheritdoc/>
 	public Task ApplyAsync(DemoSettings settings, CancellationToken cancellationToken)

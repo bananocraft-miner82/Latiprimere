@@ -441,6 +441,115 @@ public sealed class PrinterCatalogTests
 	}
 
 	[Fact]
+	public async Task GivenTwoPrintSystemsWhenGetPrinterListingThenEachPrinterNamesItsPrintSystem()
+	{
+		// Arrange
+		PrinterCatalog catalog = new PrinterCatalog(new IPrintSystem[]
+		{
+			new FakePrintSystem("CUPS", true, new FakePrinter(new PrinterInfoBuilder().WithId("cups:Office").Build())),
+			new FakePrintSystem("IPP", true, new FakePrinter(new PrinterInfoBuilder().WithId("ipp:Office").Build())),
+		});
+
+		// Act
+		PrinterListing listing = await catalog.GetPrinterListingAsync(TestContext.Current.CancellationToken);
+
+		// Assert
+		Assert.Equal
+		(
+			[("cups:Office", "CUPS"), ("ipp:Office", "IPP")],
+			listing.Printers.Select(printer => (printer.Id, printer.PrintSystemName))
+		);
+	}
+
+	[Fact]
+	public async Task GivenOnePrintSystemSkippedWhenGetPrinterListingThenItsNameMatchesNoListedPrinter()
+	{
+		// Arrange — an application can tell which printers the skipped print system leaves out
+		PrinterCatalog catalog = new PrinterCatalog(new IPrintSystem[]
+		{
+			new FakePrintSystem("CUPS", true) { FailureToThrow = new PrintException("CUPS unreachable.") },
+			new FakePrintSystem("IPP", true, new FakePrinter(new PrinterInfoBuilder().WithId("ipp:Office").Build())),
+		});
+
+		// Act
+		PrinterListing listing = await catalog.GetPrinterListingAsync(TestContext.Current.CancellationToken);
+
+		// Assert
+		string skippedName = Assert.Single(listing.SkippedPrintSystems).PrintSystemName;
+
+		Assert.Equal("CUPS", skippedName);
+		Assert.DoesNotContain(listing.Printers, printer => printer.PrintSystemName == skippedName);
+	}
+
+	[Fact]
+	public async Task GivenAPrintSystemNamingItsPrintersAsAnotherWhenGetPrintersThenTheCatalogsNameReplacesIt()
+	{
+		// Arrange
+		FakePrinter printer = new FakePrinter
+		(
+			new PrinterInfoBuilder().WithId("office").WithPrintSystemName("Windows").Build()
+		);
+		PrinterCatalog catalog = new PrinterCatalog(new IPrintSystem[] { new FakePrintSystem("Plugin", true, printer) });
+
+		// Act
+		IReadOnlyList<PrinterInfo> printers = await catalog.GetPrintersAsync(TestContext.Current.CancellationToken);
+
+		// Assert
+		Assert.Equal("Plugin", Assert.Single(printers).PrintSystemName);
+	}
+
+	[Fact]
+	public async Task GivenAPrinterLookedUpWhenItsInfoIsReadThenItNamesItsPrintSystem()
+	{
+		// Arrange
+		FakePrinter office = new FakePrinter(new PrinterInfoBuilder().WithId("office").WithPrintSystemName("Windows").Build());
+		PrinterCatalog catalog = new PrinterCatalog(new IPrintSystem[]
+		{
+			new FakePrintSystem("CUPS", true),
+			new FakePrintSystem("IPP", true, office),
+		});
+
+		// Act
+		IPrinter printer = await catalog.GetPrinterAsync("office", TestContext.Current.CancellationToken);
+
+		// Assert
+		Assert.Equal("IPP", printer.Info.PrintSystemName);
+		Assert.Equal("office", printer.Info.Id);
+	}
+
+	[Fact]
+	public async Task GivenADefaultPrinterWhenItsInfoIsReadThenItNamesItsPrintSystem()
+	{
+		// Arrange
+		FakePrinter office = new FakePrinter(new PrinterInfoBuilder().WithId("office").AsDefault().Build());
+		PrinterCatalog catalog = new PrinterCatalog(new IPrintSystem[] { new FakePrintSystem("Windows", true, office) });
+
+		// Act
+		IPrinter? printer = await catalog.GetDefaultPrinterAsync(TestContext.Current.CancellationToken);
+
+		// Assert
+		Assert.Equal("Windows", printer?.Info.PrintSystemName);
+	}
+
+	[Fact]
+	public async Task GivenAPrintSystemUsedDirectlyWhenItListsThenItsPrintersHaveNoPrintSystemName()
+	{
+		// Arrange — only the catalog names print systems
+		FakePrintSystem printSystem = new FakePrintSystem
+		(
+			"Windows",
+			true,
+			new FakePrinter(new PrinterInfoBuilder().WithId("office").Build())
+		);
+
+		// Act
+		IReadOnlyList<PrinterInfo> printers = await printSystem.GetPrintersAsync(TestContext.Current.CancellationToken);
+
+		// Assert
+		Assert.Null(Assert.Single(printers).PrintSystemName);
+	}
+
+	[Fact]
 	public async Task GivenPrintSystemThrowsNonPrintExceptionWhenGetPrinterListingThenItPropagates()
 	{
 		// Arrange — a bug, not a failure of the print system's surroundings

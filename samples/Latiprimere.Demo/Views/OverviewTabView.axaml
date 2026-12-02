@@ -1,0 +1,109 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:conv="using:Latiprimere.Demo.Views.Converters"
+             xmlns:lp="using:Latiprimere"
+             xmlns:pvm="using:Latiprimere.Demo.ViewModels.Printers"
+             xmlns:res="using:Latiprimere.Demo.Resources"
+             x:Class="Latiprimere.Demo.Views.OverviewTabView"
+             x:DataType="pvm:OverviewTabViewModel">
+
+	<ScrollViewer>
+		<StackPanel Spacing="12" Margin="0,8,8,8">
+
+			<ContentControl Content="{Binding Error}" />
+
+			<!-- The printer's picture, and what the listing says about it -->
+			<Grid ColumnDefinitions="Auto,*">
+				<Panel Width="96" Height="96" VerticalAlignment="Top" Margin="0,0,16,0">
+					<Image Source="{Binding Icon, Converter={x:Static conv:DemoConverters.IconBitmap}}" />
+					<TextBlock Text="🖨" FontSize="56" HorizontalAlignment="Center" VerticalAlignment="Center"
+					           IsVisible="{Binding Icon, Converter={x:Static ObjectConverters.IsNull}}" />
+				</Panel>
+				<Grid Grid.Column="1" ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto">
+					<TextBlock Grid.Row="0" Classes="label" Text="{x:Static res:DemoStrings.LabelName}" />
+					<SelectableTextBlock Grid.Row="0" Grid.Column="1" Text="{Binding Name}" TextWrapping="Wrap" />
+					<TextBlock Grid.Row="1" Classes="label" Text="{x:Static res:DemoStrings.LabelId}" VerticalAlignment="Center" />
+					<StackPanel Grid.Row="1" Grid.Column="1" Orientation="Horizontal" Spacing="8">
+						<SelectableTextBlock Text="{Binding Id}" FontFamily="monospace" VerticalAlignment="Center" />
+						<Button Content="{x:Static res:DemoStrings.CopyButton}" Command="{Binding CopyIdCommand}" Padding="8,2" />
+					</StackPanel>
+					<TextBlock Grid.Row="2" Classes="label" Text="{x:Static res:DemoStrings.LabelPrintSystem}" />
+					<TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding PrintSystemName}" />
+					<TextBlock Grid.Row="3" Classes="label" Text="{x:Static res:DemoStrings.LabelMakeAndModel}" />
+					<TextBlock Grid.Row="3" Grid.Column="1" Text="{Binding MakeAndModel}" TextWrapping="Wrap" />
+					<TextBlock Grid.Row="4" Classes="label" Text="{x:Static res:DemoStrings.LabelLocation}" />
+					<TextBlock Grid.Row="4" Grid.Column="1" Text="{Binding Location}" TextWrapping="Wrap" />
+					<TextBlock Grid.Row="5" Classes="label" Text="{x:Static res:DemoStrings.LabelDescription}" />
+					<TextBlock Grid.Row="5" Grid.Column="1" Text="{Binding Description}" TextWrapping="Wrap" />
+					<TextBlock Grid.Row="6" Classes="label" Text="{x:Static res:DemoStrings.LabelDefault}" />
+					<TextBlock Grid.Row="6" Grid.Column="1" Text="{Binding IsDefaultText}" />
+				</Grid>
+			</Grid>
+
+			<!-- What GetDetailsAsync adds -->
+			<TextBlock Classes="heading" Text="{x:Static res:DemoStrings.DetailsHeading}" />
+			<StackPanel IsVisible="{Binding IsLoading}" Spacing="4">
+				<TextBlock Text="{x:Static res:DemoStrings.ReadingDetails}" />
+				<ProgressBar IsIndeterminate="True" />
+			</StackPanel>
+			<TextBlock Classes="hint" Text="{x:Static res:DemoStrings.NoDetailsMessage}" IsVisible="{Binding HasNoDetails}" />
+
+			<StackPanel Spacing="4">
+				<StackPanel Orientation="Horizontal" Spacing="8"
+				            IsVisible="{Binding WebPage, Converter={x:Static ObjectConverters.IsNotNull}}">
+					<TextBlock Classes="label" Text="{x:Static res:DemoStrings.LabelWebPage}" VerticalAlignment="Center" />
+					<HyperlinkButton Content="{Binding WebPage}" Command="{Binding OpenLinkCommand}" CommandParameter="{Binding WebPage}" />
+				</StackPanel>
+				<StackPanel Orientation="Horizontal" Spacing="8"
+				            IsVisible="{Binding SuppliesWebPage, Converter={x:Static ObjectConverters.IsNotNull}}">
+					<TextBlock Classes="label" Text="{x:Static res:DemoStrings.LabelSuppliesPage}" VerticalAlignment="Center" />
+					<HyperlinkButton Content="{Binding SuppliesWebPage}" Command="{Binding OpenLinkCommand}" CommandParameter="{Binding SuppliesWebPage}" />
+				</StackPanel>
+			</StackPanel>
+
+			<StackPanel IsVisible="{Binding !!Firmware.Count}">
+				<TextBlock Classes="heading" Text="{x:Static res:DemoStrings.FirmwareHeading}" />
+				<ItemsControl ItemsSource="{Binding Firmware}">
+					<ItemsControl.ItemTemplate>
+						<DataTemplate DataType="lp:PrinterFirmware">
+							<StackPanel Orientation="Horizontal">
+								<TextBlock Classes="label" Text="{Binding Name}" />
+								<SelectableTextBlock Text="{Binding Version}" />
+							</StackPanel>
+						</DataTemplate>
+					</ItemsControl.ItemTemplate>
+				</ItemsControl>
+			</StackPanel>
+
+			<!-- Identify -->
+			<TextBlock Classes="heading" Text="{x:Static res:DemoStrings.IdentifyHeading}" />
+			<TextBlock Classes="hint" Text="{x:Static res:DemoStrings.IdentifyNotListed}" IsVisible="{Binding !IdentifyActions.Count}" />
+			<ItemsControl ItemsSource="{Binding IdentifyActions}">
+				<ItemsControl.ItemsPanel>
+					<ItemsPanelTemplate>
+						<WrapPanel />
+					</ItemsPanelTemplate>
+				</ItemsControl.ItemsPanel>
+				<ItemsControl.ItemTemplate>
+					<DataTemplate x:DataType="x:String">
+						<Border Classes="chip">
+							<TextBlock Text="{Binding}" />
+						</Border>
+					</DataTemplate>
+				</ItemsControl.ItemTemplate>
+			</ItemsControl>
+			<DockPanel>
+				<Button DockPanel.Dock="Right" Margin="8,0,0,0"
+				        Content="{x:Static res:DemoStrings.IdentifyButton}"
+				        Command="{Binding IdentifyCommand}" />
+				<TextBox Text="{Binding IdentifyMessage}" PlaceholderText="{x:Static res:DemoStrings.IdentifyWatermark}" />
+			</DockPanel>
+			<TextBlock Text="{Binding IdentifyMessageError}" Foreground="Firebrick" TextWrapping="Wrap"
+			           IsVisible="{Binding IdentifyMessageError, Converter={x:Static ObjectConverters.IsNotNull}}" />
+			<TextBlock Text="{Binding IdentifyResult}" TextWrapping="Wrap"
+			           IsVisible="{Binding IdentifyResult, Converter={x:Static ObjectConverters.IsNotNull}}" />
+
+		</StackPanel>
+	</ScrollViewer>
+
+</UserControl>

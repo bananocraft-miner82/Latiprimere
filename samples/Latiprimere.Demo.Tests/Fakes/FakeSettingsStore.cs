@@ -13,6 +13,9 @@ internal sealed class FakeSettingsStore : ISettingsStore
 	/// <summary>Gets the settings saved, in order.</summary>
 	public List<DemoSettings> Saved { get; } = [];
 
+	/// <summary>Gets or sets an exception every save throws, or null.</summary>
+	public Exception? SaveFailure { get; set; }
+
 	/// <inheritdoc/>
 	public Task<SettingsLoadResult> LoadAsync(CancellationToken cancellationToken)
 	{
@@ -22,6 +25,11 @@ internal sealed class FakeSettingsStore : ISettingsStore
 	/// <inheritdoc/>
 	public Task SaveAsync(DemoSettings settings, CancellationToken cancellationToken)
 	{
+		if (this.SaveFailure != null)
+		{
+			throw this.SaveFailure;
+		}
+
 		this.Saved.Add(settings);
 
 		return Task.CompletedTask;

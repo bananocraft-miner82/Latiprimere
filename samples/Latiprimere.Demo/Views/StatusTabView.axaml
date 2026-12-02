@@ -1,0 +1,90 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:conv="using:Latiprimere.Demo.Views.Converters"
+             xmlns:pres="using:Latiprimere.Demo.Presentation"
+             xmlns:pvm="using:Latiprimere.Demo.ViewModels.Printers"
+             xmlns:res="using:Latiprimere.Demo.Resources"
+             x:Class="Latiprimere.Demo.Views.StatusTabView"
+             x:DataType="pvm:StatusTabViewModel">
+
+	<ScrollViewer>
+		<StackPanel Spacing="12" Margin="0,8,8,8">
+
+			<ContentControl Content="{Binding Error}" />
+			<TextBlock Classes="hint" Text="{Binding FollowingText}" />
+
+			<StackPanel IsVisible="{Binding !HasStatus}" Spacing="4">
+				<TextBlock Text="{x:Static res:DemoStrings.WaitingForStatus}" />
+				<ProgressBar IsIndeterminate="True" />
+			</StackPanel>
+
+			<!-- The status -->
+			<Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto" IsVisible="{Binding HasStatus}">
+				<TextBlock Grid.Row="0" Classes="label" Text="{x:Static res:DemoStrings.LabelState}" />
+				<TextBlock Grid.Row="0" Grid.Column="1" Text="{Binding StateText}" FontWeight="SemiBold" />
+				<TextBlock Grid.Row="1" Classes="label" Text="{x:Static res:DemoStrings.LabelMessage}" />
+				<SelectableTextBlock Grid.Row="1" Grid.Column="1" Text="{Binding MessageText}" TextWrapping="Wrap" />
+				<TextBlock Grid.Row="2" Classes="label" Text="{x:Static res:DemoStrings.AcceptingJobsLabel}" />
+				<TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding AcceptingJobsText}" />
+				<TextBlock Grid.Row="3" Classes="label" Text="{x:Static res:DemoStrings.LabelReadAt}" />
+				<TextBlock Grid.Row="3" Grid.Column="1" Text="{Binding ReadAtText}" />
+			</Grid>
+
+			<!-- Why it is in its state -->
+			<TextBlock Classes="heading" Text="{x:Static res:DemoStrings.ReasonsHeading}" />
+			<TextBlock Classes="hint" Text="{x:Static res:DemoStrings.NoReasons}" IsVisible="{Binding !Reasons.Count}" />
+			<ItemsControl ItemsSource="{Binding Reasons}">
+				<ItemsControl.ItemTemplate>
+					<DataTemplate DataType="pres:StateReason">
+						<StackPanel Orientation="Horizontal" Spacing="8" Margin="0,2">
+							<Ellipse Width="10" Height="10" VerticalAlignment="Center"
+							         Fill="{Binding Severity, Converter={x:Static conv:DemoConverters.SeverityBrush}}"
+							         ToolTip.Tip="{Binding Severity}" />
+							<TextBlock Text="{Binding Text}" />
+							<TextBlock Text="{Binding Keyword}" Opacity="0.6" FontFamily="monospace" />
+						</StackPanel>
+					</DataTemplate>
+				</ItemsControl.ItemTemplate>
+			</ItemsControl>
+
+			<!-- Ink, toner, waste tanks -->
+			<TextBlock Classes="heading" Text="{x:Static res:DemoStrings.SuppliesHeading}" />
+			<TextBlock Classes="hint" Text="{x:Static res:DemoStrings.NoSupplies}" IsVisible="{Binding !Supplies.Count}" />
+			<ItemsControl ItemsSource="{Binding Supplies}" Grid.IsSharedSizeScope="True">
+				<ItemsControl.ItemTemplate>
+					<DataTemplate DataType="pvm:SupplyViewModel">
+						<Grid Margin="0,3">
+							<Grid.ColumnDefinitions>
+								<ColumnDefinition Width="Auto" SharedSizeGroup="SupplyName" />
+								<ColumnDefinition Width="220" />
+								<ColumnDefinition Width="Auto" SharedSizeGroup="SupplyLevel" />
+								<ColumnDefinition Width="*" />
+							</Grid.ColumnDefinitions>
+							<TextBlock Grid.Column="0" Text="{Binding Name}" Margin="0,0,12,0" VerticalAlignment="Center" />
+							<ProgressBar Grid.Column="1" Minimum="0" Maximum="100" Height="14" MinHeight="14"
+							             Value="{Binding Level}" Opacity="{Binding HasLevel, Converter={x:Static conv:DemoConverters.KnownOpacity}}"
+							             Foreground="{Binding Colors, Converter={x:Static conv:DemoConverters.SupplyBrush}}" />
+							<TextBlock Grid.Column="2" Text="{Binding LevelText}" Margin="12,0" VerticalAlignment="Center" />
+							<TextBlock Grid.Column="3" Text="{Binding Type}" Opacity="0.6" FontFamily="monospace" VerticalAlignment="Center" />
+						</Grid>
+					</DataTemplate>
+				</ItemsControl.ItemTemplate>
+			</ItemsControl>
+
+			<!-- The statuses the watch gave, newest first -->
+			<TextBlock Classes="heading" Text="{x:Static res:DemoStrings.ChangesHeading}" />
+			<ItemsControl ItemsSource="{Binding Changes}">
+				<ItemsControl.ItemTemplate>
+					<DataTemplate DataType="pvm:StatusChangeViewModel">
+						<StackPanel Orientation="Horizontal" Spacing="12" Margin="0,1">
+							<TextBlock Text="{Binding Time}" Opacity="0.7" FontFamily="monospace" />
+							<TextBlock Text="{Binding Text}" TextWrapping="Wrap" />
+						</StackPanel>
+					</DataTemplate>
+				</ItemsControl.ItemTemplate>
+			</ItemsControl>
+
+		</StackPanel>
+	</ScrollViewer>
+
+</UserControl>

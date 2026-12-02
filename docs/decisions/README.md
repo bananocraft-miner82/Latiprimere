@@ -74,6 +74,7 @@ Statuses: **Proposed** → **Accepted** / **Rejected**, or later **Superseded by
 | [0066](0066-supplies-and-alerts.md) | Supplies and alerts | Accepted |
 | [0067](0067-reverse-orientations-and-more-colour-modes.md) | Reverse orientations and more colour modes | Accepted |
 | [0068](0068-demo-app.md) | A cross-platform demo app | Accepted |
+| [0069](0069-print-system-name-on-printer-info.md) | Which print system a printer belongs to | Accepted |
 
 ## Template
 

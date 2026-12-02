@@ -163,7 +163,8 @@ public sealed partial class PrinterCatalog : IPrinterCatalog
 
 		(IReadOnlyList<PrinterInfo>? Printers, PrintException? Failure)[] results = await Task.WhenAll(listings).ConfigureAwait(false);
 
-		// Combine the printers from every print system that answered, in the order the print systems were registered
+		// Combine the printers from every print system that answered, in the order the print systems were registered,
+		// each named with its print system (ADR 0069), replacing any name a print system gave
 		List<PrinterInfo> printers = new List<PrinterInfo>();
 		List<SkippedPrintSystem> skipped = new List<SkippedPrintSystem>();
 
@@ -172,10 +173,14 @@ public sealed partial class PrinterCatalog : IPrinterCatalog
 			if (results[index].Failure is PrintException failure)
 			{
 				this.RecordFailure(this.printSystems[index], failure, skipped);
+				continue;
 			}
-			else
+
+			string printSystemName = this.printSystems[index].Name;
+
+			foreach (PrinterInfo printer in results[index].Printers ?? [])
 			{
-				printers.AddRange(results[index].Printers ?? []);
+				printers.Add(printer with { PrintSystemName = printSystemName });
 			}
 		}
 

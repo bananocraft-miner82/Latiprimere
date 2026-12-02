@@ -62,6 +62,7 @@ public static class CliScenarios
 		SampleRun list = await Samples.RunAsync(context, Samples.Cli, ["list"], environment);
 		context.CheckEqual("'list' exits with 0", 0, list.ExitCode);
 		context.Check("'list' shows the IPP printer", list.Output.Contains(printerId, StringComparison.Ordinal));
+		context.Check("'list' names its print system", list.Output.Contains(", IPP)", StringComparison.Ordinal));
 
 		SampleRun capabilities = await Samples.RunAsync(context, Samples.Cli, ["caps", printerId], environment);
 		context.CheckEqual("'caps' exits with 0", 0, capabilities.ExitCode);

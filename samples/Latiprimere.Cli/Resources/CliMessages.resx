@@ -45,8 +45,8 @@ fingerprints, checked against each printer's own web page, in LATIPRIMERE_IPP_FI
 		<comment>Heading above the printer list.</comment>
 	</data>
 	<data name="PrinterLine" xml:space="preserve">
-		<value>  {0}{1}  ({2}, {3})</value>
-		<comment>{0} is the printer name, {1} is the default marker or empty, {2} is the printer ID, {3} is the printer state.</comment>
+		<value>  {0}{1}  ({2}, {3}, {4})</value>
+		<comment>{0} is the printer name, {1} is the default marker or empty, {2} is the printer ID, {3} is the printer state, {4} is its print system, such as CUPS.</comment>
 	</data>
 	<data name="PrinterDetailLine" xml:space="preserve">
 		<value>      {0}</value>

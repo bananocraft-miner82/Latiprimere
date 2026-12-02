@@ -26,6 +26,7 @@ static async Task ListAsync(IPrinterCatalog catalog)
 
 		Console.WriteLine($"{marker} {printer.Name}");
 		Console.WriteLine($"    ID:       {printer.Id}");
+		Console.WriteLine($"    System:   {printer.PrintSystemName}");
 		Console.WriteLine($"    State:    {printer.State}");
 		Console.WriteLine($"    Model:    {printer.MakeAndModel ?? "not reported"}");
 		Console.WriteLine($"    Location: {printer.Location ?? "not reported"}");
@@ -38,11 +39,13 @@ On a Windows machine this prints something like:
 ```text
 * Microsoft Print to PDF
     ID:       windows:Microsoft Print to PDF
+    System:   Windows
     State:    Idle
     Model:    Microsoft Print To PDF
     Location: not reported
   Office Laser
     ID:       windows:Office Laser
+    System:   Windows
     State:    Stopped
     Model:    HP LaserJet Pro M404
     Location: Second floor
@@ -54,11 +57,12 @@ Each `PrinterInfo` describes the printer as it was when listed:
 | -------------- | ----------------------------------------------------------------------------- |
 | `Id`           | The ID to look the printer up with later                                      |
 | `Name`         | The name to show people                                                       |
+| `PrintSystemName` | The print system it belongs to: `CUPS`, `Windows` or `IPP`, to group printers by |
 | `State`        | `Idle`, `Processing`, `Stopped` or `Unknown`                                  |
 | `IsDefault`    | Whether it is the default printer of its print system                         |
 | `MakeAndModel`, `Location`, `Description` | Extra details, when the print system reports them  |
 
-The catalog asks every print system at once, so listing takes as long as the slowest one. With network discovery registered, that's about two seconds, the time it listens for printers announcing themselves. If one print system fails, for example because CUPS isn't running, its printers are left out and a warning is logged; listing fails only if every print system does. `GetPrinterListingAsync` returns the print systems it left out too, and why: see [when one print system fails](/docs/guides/errors-and-troubleshooting/#when-one-print-system-fails). `GetPrinterListingAsync` returns the print systems it left out too, and why: see [when one print system fails](/docs/guides/errors-and-troubleshooting/#when-one-print-system-fails).
+The catalog asks every print system at once, so listing takes as long as the slowest one. With network discovery registered, that's about two seconds, the time it listens for printers announcing themselves. If one print system fails, for example because CUPS isn't running, its printers are left out and a warning is logged; listing fails only if every print system does. `GetPrinterListingAsync` returns the print systems it left out too, and why: see [when one print system fails](/docs/guides/errors-and-troubleshooting/#when-one-print-system-fails). Each skipped print system has the name its printers have in `PrintSystemName`, so you can tell which printers are missing.
 
 ## Printer IDs
 

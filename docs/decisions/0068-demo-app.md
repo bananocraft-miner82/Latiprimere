@@ -97,7 +97,7 @@ One window. On the left, the printers; on the right, tabs for the chosen printer
 └───────────────────────────────────────────────────────────────────────────┘
 ```
 
-- **Printers:** the catalog's listing, grouped by print system, the default starred, each with its state. A banner for each print system skipped, with its reason. Refresh; Add a network printer by URI (added to the IPP settings, then applied as D9); mDNS discovery on or off.
+- **Printers:** the catalog's listing, grouped by print system (`PrinterInfo.PrintSystemName`, [ADR 0069](0069-print-system-name-on-printer-info.md)), the default starred, each with its state. A banner for each print system skipped, with its reason. Refresh; Add a network printer by URI (added to the IPP settings, then applied as D9) and mDNS discovery on or off, both from DA-5.
 - **Overview:** the printer's info and details: make and model, location, description, firmware, icons, its web page and supplies page as links, and a button for each way it can identify itself, with a message where it shows one.
 - **Status:** followed live while the tab is open: state, message, reasons with their severity, whether it takes jobs, and supplies as level bars in their colours, receptacles marked as filling.
 - **Capabilities:** every list, with defaults marked. Paper sizes with a drawing of each one's printable area and whether it prints borderless; custom and roll size ranges; vendor options with their kinds, choices and limits; the options the print system applies. On Windows, the queue name and the Print Capabilities and default Print Ticket as XML.
@@ -133,7 +133,7 @@ Every public type, by where the demo uses it:
 
 | Area | Members | Where |
 |---|---|---|
-| Catalog | `IPrinterCatalog.GetPrinterListingAsync`, `GetPrintersAsync`, `GetPrinterAsync`, `GetDefaultPrinterAsync`; `PrinterListing`, `SkippedPrintSystem`, `PrinterInfo` | Printers |
+| Catalog | `IPrinterCatalog.GetPrinterListingAsync`, `GetPrinterAsync`, `GetDefaultPrinterAsync`; `PrinterListing`, `SkippedPrintSystem`, `PrinterInfo` (with `PrintSystemName`, ADR 0069) | Printers |
 | Details | `GetDetailsAsync`, `PrinterDetails`, `PrinterFirmware`, `IdentifyAsync`, `IdentifyAction` | Overview |
 | Status | `GetStatusAsync`, `WatchStatusAsync` (both, with the poll interval from Settings), `PrinterStatus`, `PrinterState`, `PrinterSupply` | Status, Printers |
 | Capabilities | `GetCapabilitiesAsync`, `PrinterCapabilities` (every property), `FindPrintableArea`, `GetPrintableAreaAsync`, `PrintableArea`, `PageMargins`, `MediaSize` (named sizes, `FromPwgName`, `Custom`), `MediaSizeRange.Contains`, `MediaType`, `InputTray`, `OutputBin`, `VendorOption`, `VendorOptionChoice`, `VendorOptionKind`, `AppliedOptions`, `PrintOptionKinds` | Capabilities, Print |
@@ -149,6 +149,7 @@ Every public type, by where the demo uses it:
 | Telemetry | `LatiprimereTelemetry.Name`, `AddLatiprimerePrinter` | Diagnostics |
 
 Not covered:
+- **`IPrinterCatalog.GetPrintersAsync`:** the listing gives the same printers and the print systems skipped too, so the demo doesn't call it separately (owner, 2026-12-02).
 - **The factories' `Create` methods:** the demo registers its print systems through dependency injection, as applications do; the Examples sample shows the factories.
 - **A server certificate callback** (`ServerCertificateValidationCallback`): it is code, not a setting. Trusting a fingerprint (above) shows the same thing.
 - **A printer's whole queue of jobs,** which the library doesn't have yet (the plan's `GetJobsAsync`). The Jobs tab gains it when it does.
@@ -177,6 +178,31 @@ Owner, 2026-12-01: "Accept all open points as recommended".
 4. **The builds:** CI artifacts only, until the question about redistributing third-party components on the owner's private list is answered. Attaching them to releases then needs an amendment here.
 5. **The work packages** in the order above, each reviewed by the owner before it starts.
 
+### DA-2 in detail
+
+Reviewed 2026-12-02 (owner: "Use recommendations", on the five questions below). Done when every catalog, details, status and capabilities member in the coverage table shows, tried by hand on the Windows queues at hand and the HP.
+
+**Decided on review:**
+1. **Grouping by print system** through a new `PrinterInfo.PrintSystemName`, built first in the library ([ADR 0069](0069-print-system-name-on-printer-info.md)). Not a flat list, and never by reading the IDs, which their documentation calls opaque.
+2. **Printer icons are fetched,** the 128-pixel one, guarded: `http` and `https` only, at most 1 MB, 5 seconds, the system's certificate trust; anything else gives a generic icon. `PrinterDetails` asks that an icon be trusted no more than the printer.
+3. **Only the selected printer is followed live.** The others keep the state the listing gave, until Refresh.
+4. **Adding a network printer and discovery on or off come in DA-5,** with the other IPP settings.
+5. **`GetPrintersAsync` isn't called separately** (see "Not covered").
+
+**The list.** Read with `GetPrinterListingAsync` when the page first opens, on Refresh, and when the settings rebuild the print systems. It shows "Looking for printers…", the printers grouped by print system, "No printers found", "No print system is available" for `PrintSystemUnavailableException` (every print system turned off included), or a failure with its message; and a banner for each print system skipped, with its exception's message. Each row: the default's star, the name, a state dot, make and model and location. The printer chosen is the last one chosen (a new setting, `LastPrinterId`), else the catalog's default (`GetDefaultPrinterAsync`), else the first; it is looked up with `GetPrinterAsync`, and `PrinterNotFoundException` says the printer has gone and reads the list again. The selected row's state follows the Status tab's watch.
+
+**The printer.** A header with its name, state and whether it takes jobs; tabs for Overview, Status, Capabilities, and Print (DA-3). Each tab reads when first opened and on Refresh, with a cancellation token of its own, as pages have, so leaving a tab or changing printer stops its work.
+
+**Overview.** The name, ID (with Copy), description, location, make and model, default, and print system. From `GetDetailsAsync`: the web page and supplies page as links opened in the browser (`http` and `https` only), the firmware as a table, the icon (decision 2), and Identify: the printer's identify actions as chips, a message checked against the 127-byte UTF-8 limit as it's typed, and a button, disabled when the printer lists no actions, that calls `IdentifyAsync`. Empty details are explained, such as a Windows queue's, which come only through its IPP printer.
+
+**Status.** Followed with `WatchStatusAsync` at the default interval (5 seconds; a setting from DA-5) while the tab is open: the state, the message, whether it takes jobs (yes, no or unknown) and when it was read. Reasons with a severity from their suffix (`-error`, `-warning`, `-report`, else information) and plain words for the common ones, from the strings; others as their keyword. Supplies as level bars in their colours, striped for several, grey for none; "Unknown" without a level; a receptacle shown as how full it is, drawn apart from ink and toner. The last 20 statuses received, with their time and what changed.
+
+**Capabilities.** Read once with `GetCapabilitiesAsync`, in sections that fold, each list that isn't reported saying so: document formats; paper sizes, with each size's dimensions, margins, borderless and the default, and a drawing of the chosen size's printable area (`FindPrintableArea`); custom and roll ranges; "Check a size", which reads a PWG name (`FromPwgName`) or a width and height (`Custom`), and gives the ranges that contain it (`Contains`) and its printable area (`GetPrintableAreaAsync`, the only source on Windows); media types, trays, bins; orientations, duplex, colour and quality, with defaults; copies and page ranges; finishings; vendor options with their key, name, kind, choices or limits, default and whether they take several; every `PrintOptionKinds` flag, ticked where `AppliedOptions` has it. On Windows, through `GetFeature<IWindowsPrinter>()`: the queue name, and the Print Capabilities and default Print Ticket on request, as XML to read and copy.
+
+**Shared, for the later packages:** display names for enum values in the strings, falling back to the value itself for the enums that may grow; an error presenter giving each of Latiprimere's exceptions its title and explanation as "Errors" above, with a certificate's fingerprint shown (the actions to trust it and to give credentials come in DA-5); links opened through Avalonia's launcher, `http` and `https` only.
+
+**Tests.** View models against a fake catalog and printer whose statuses the test scripts: every state of the list, skipped print systems, the remembered and the default choice, a printer gone, status changes and the watch stopping when the tab closes, reason severities, supply levels, empty capabilities, "Check a size", the identify message's limit, and printers with and without the Windows feature. The headless window test shows the Printers page with fake printers.
+
 ### What building found
 
 **DA-1, the skeleton** (owner: "Build DA-1", 2026-12-01). Built on `feature/demo-app-skeleton`:
@@ -185,6 +211,14 @@ Owner, 2026-12-01: "Accept all open points as recommended".
 - **`init` properties lose their defaults in source-generated JSON:** a settings file missing a property read it as `false`, not the `true` it starts with, which would have turned a print system off. The settings records have setters instead, and a test reads a file with a property missing.
 - **A catalog with no print system throws `PrintSystemUnavailableException`** when listing, not an empty list, as documented. The Printers page (DA-2) shows it as "no print system", for a user who turned them all off.
 - **macOS's folder for application data** is what .NET calls `LocalApplicationData`, `~/Library/Application Support`; its `ApplicationData` there is `~/.config`, which Mac apps don't use. Not yet run on a Mac: that waits for the time at the Mac the sign-off needs.
+
+**DA-2, Printers, Overview, Status and Capabilities** (owner: "Build DA-2", 2026-12-02). Built on `feature/demo-app-overview-status-capabilities`, after [ADR 0069](0069-print-system-name-on-printer-info.md) on the same branch:
+- **The window's tabs choose their first page as soon as they have pages,** before the demo has read its settings and built its print systems, so the Printers page opened early and showed "The print systems haven't been built yet" above a list that then loaded. The main window now opens a page only once it has started. Found by running it; a test now chooses a page before starting.
+- **A Windows queue's capabilities list no printable areas,** as `GetPrintableAreaAsync`'s documentation says, so every margin read "Not reported". The Capabilities tab now asks `GetPrintableAreaAsync` for the size chosen when the capabilities don't say, once for each size, and fills in its row: Microsoft Print to PDF answers no margins, and the HP ENVY's queue 3.3, 3.3, 16 and 3.3 mm on A4.
+- **The margins didn't fit beside the drawing,** so they are given as `top / right / bottom / left mm` under a heading that says so, and the drawing is below the table.
+- **Pages and tabs share one base,** `ActivatableViewModel`: a token for while each is open, its work started when it opens, and anything that work doesn't handle shown as its error rather than lost.
+- **The settings in use are shared** through `ICurrentSettings`, which the main window reads at start-up and the Printers page saves the printer chosen to; a save that fails is logged, and the settings stay in use.
+- **Tried by hand** on this machine's Windows queues, the HP's among them, through UI Automation and window captures: the list grouped under Windows, the default starred, a paused queue stopped with its reason, the Overview's info, and both tabs above. Not tried: a printer with icons, supplies or identify actions, which needs the HP over IPP, so DA-5's adding of network printers, or a CUPS queue on Linux or the Mac.
 
 ## Consequences
 

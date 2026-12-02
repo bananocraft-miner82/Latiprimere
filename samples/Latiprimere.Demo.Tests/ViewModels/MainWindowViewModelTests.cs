@@ -1,5 +1,6 @@
 using Latiprimere.Demo.Hosting;
 using Latiprimere.Demo.Settings;
+using Latiprimere.Demo.Tests.Builders;
 using Latiprimere.Demo.Tests.Fakes;
 using Latiprimere.Demo.ViewModels;
 using Xunit;
@@ -132,16 +133,38 @@ public sealed class MainWindowViewModelTests
 		Assert.True(second.IsActive);
 	}
 
+	[Fact]
+	public async Task GivenAPageChosenBeforeTheDemoStartedWhenStartedThenItOpensOnlyThen()
+	{
+		// Arrange — the window's tabs choose their first page as soon as they have pages, before the settings are read
+		FakePrintServices printServices = new FakePrintServices();
+		MainWindowViewModel viewModel = MainWindowViewModelTests.Create(new FakeSettingsStore(), printServices);
+
+		viewModel.SelectedPage = viewModel.Pages[0];
+
+		bool openBeforeStarting = viewModel.Pages[0].IsActive;
+
+		// Act
+		await viewModel.InitializeCommand.ExecuteAsync(null);
+
+		// Assert
+		Assert.False(openBeforeStarting);
+		Assert.True(viewModel.Pages[0].IsActive);
+		Assert.Single(printServices.Applied);
+	}
+
 	private static MainWindowViewModel Create(FakeSettingsStore store, FakePrintServices printServices)
 	{
+		CurrentSettings settings = TestPrinters.Settings(store);
+		FakeViewServices view = new FakeViewServices();
 		PageViewModel[] pages =
 		[
-			new PrintersPageViewModel(),
+			new PrintersPageViewModel(printServices, settings, view, view, view),
 			new JobsPageViewModel(),
 			new SettingsPageViewModel(),
 			new DiagnosticsPageViewModel(),
 		];
 
-		return new MainWindowViewModel(store, printServices, pages, MainWindowViewModelTests.TestAppInfo);
+		return new MainWindowViewModel(settings, printServices, pages, MainWindowViewModelTests.TestAppInfo);
 	}
 }
