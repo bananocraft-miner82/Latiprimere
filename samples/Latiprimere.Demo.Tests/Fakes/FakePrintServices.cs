@@ -1,5 +1,6 @@
 using Latiprimere.Demo.Printing;
 using Latiprimere.Demo.Settings;
+using Latiprimere.Rendering;
 
 namespace Latiprimere.Demo.Tests.Fakes;
 
@@ -25,6 +26,9 @@ internal sealed class FakePrintServices : IPrintServices
 
 	/// <inheritdoc/>
 	public IPrinterCatalog Catalog { get; set; }
+
+	/// <inheritdoc/>
+	public IPdfRasterizer? Rasterizer { get; set; }
 
 	/// <inheritdoc/>
 	public Task ApplyAsync(DemoSettings settings, CancellationToken cancellationToken)

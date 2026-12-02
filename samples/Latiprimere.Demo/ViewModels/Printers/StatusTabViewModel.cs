@@ -99,7 +99,6 @@ internal sealed partial class StatusTabViewModel : PrinterTabViewModel
 	/// <param name="status">The status.</param>
 	private void Apply(PrinterStatus status)
 	{
-		this.HasStatus = true;
 		this.StateText = DisplayNames.For(status.State);
 		this.MessageText = DisplayNames.OrNotReported(status.StateMessage);
 		this.AcceptingJobsText = DisplayNames.ForYesNo(status.IsAcceptingJobs);
@@ -127,7 +126,9 @@ internal sealed partial class StatusTabViewModel : PrinterTabViewModel
 			this.Changes.RemoveAt(this.Changes.Count - 1);
 		}
 
+		// Last, so nothing sees a status half shown
 		this.last = status;
+		this.HasStatus = true;
 		this.onStatus(status);
 	}
 

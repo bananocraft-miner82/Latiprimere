@@ -1,4 +1,5 @@
 using Latiprimere.Demo.Hosting;
+using Latiprimere.Demo.Printing;
 using Latiprimere.Demo.Settings;
 using Latiprimere.Demo.Tests.Builders;
 using Latiprimere.Demo.Tests.Fakes;
@@ -159,7 +160,7 @@ public sealed class MainWindowViewModelTests
 		FakeViewServices view = new FakeViewServices();
 		PageViewModel[] pages =
 		[
-			new PrintersPageViewModel(printServices, settings, view, view, view),
+			new PrintersPageViewModel(printServices, settings, view, view, view, view, new SessionJobs()),
 			new JobsPageViewModel(),
 			new SettingsPageViewModel(),
 			new DiagnosticsPageViewModel(),

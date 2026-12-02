@@ -1,0 +1,74 @@
+using System.Runtime.CompilerServices;
+using System.Threading.Channels;
+
+namespace Latiprimere.Demo.Tests.Fakes;
+
+/// <summary>
+/// A job whose watch gives what the test writes to <see cref="StatusFeed"/>, and that records being cancelled.
+/// </summary>
+internal sealed class FakePrintJob : IPrintJob
+{
+	/// <summary>
+	/// Initialises a new instance of the <see cref="FakePrintJob"/> class.
+	/// </summary>
+	/// <param name="id">The job's ID.</param>
+	public FakePrintJob(string id)
+	{
+		this.Id = id;
+	}
+
+	/// <inheritdoc/>
+	public string Id { get; }
+
+	/// <inheritdoc/>
+	public string PrinterId { get; } = "office";
+
+	/// <summary>Gets the statuses the watch gives, as the test writes them.</summary>
+	public Channel<PrintJobStatus> StatusFeed { get; } = Channel.CreateUnbounded<PrintJobStatus>();
+
+	/// <summary>Gets or sets what cancelling answers.</summary>
+	public bool CancelAnswer { get; set; } = true;
+
+	/// <summary>Gets how many times the job was cancelled.</summary>
+	public int CancelCount { get; private set; }
+
+	/// <summary>
+	/// Makes a status of this job.
+	/// </summary>
+	/// <param name="state">Its state.</param>
+	/// <param name="pages">The pages printed, or null.</param>
+	/// <returns>The status.</returns>
+	public PrintJobStatus Status(PrintJobState state, int? pages = null)
+	{
+		return new PrintJobStatus { JobId = this.Id, State = state, PagesCompleted = pages, Timestamp = DateTimeOffset.Now };
+	}
+
+	/// <inheritdoc/>
+	public Task<PrintJobStatus> GetStatusAsync(CancellationToken cancellationToken = default)
+	{
+		return Task.FromResult(this.Status(PrintJobState.Pending));
+	}
+
+	/// <inheritdoc/>
+	public Task<bool> CancelAsync(CancellationToken cancellationToken = default)
+	{
+		this.CancelCount++;
+
+		return Task.FromResult(this.CancelAnswer);
+	}
+
+	/// <inheritdoc/>
+	public async IAsyncEnumerable<PrintJobStatus> WatchStatusAsync(TimeSpan pollInterval, [EnumeratorCancellation] CancellationToken cancellationToken = default)
+	{
+		// As a real watch, it ends with the job
+		await foreach (PrintJobStatus status in this.StatusFeed.Reader.ReadAllAsync(cancellationToken))
+		{
+			yield return status;
+
+			if (status.IsTerminal)
+			{
+				yield break;
+			}
+		}
+	}
+}

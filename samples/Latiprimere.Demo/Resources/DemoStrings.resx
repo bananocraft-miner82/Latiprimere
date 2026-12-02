@@ -704,4 +704,292 @@
 	<data name="ShowDefaultPrintTicket" xml:space="preserve">
 		<value>Show default Print Ticket</value>
 	</data>
+	<data name="ContentHeading" xml:space="preserve">
+		<value>Content</value>
+		<comment>The Print tab's first column.</comment>
+	</data>
+	<data name="TypeTheText" xml:space="preserve">
+		<value>Type the text</value>
+		<comment>Chooses typed text rather than a file.</comment>
+	</data>
+	<data name="TypedTextName" xml:space="preserve">
+		<value>Typed text</value>
+		<comment>What typed text is called, as a job's name.</comment>
+	</data>
+	<data name="ChooseFile" xml:space="preserve">
+		<value>Choose a file…</value>
+		<comment>Opens a file dialog.</comment>
+	</data>
+	<data name="DropHint" xml:space="preserve">
+		<value>Or drop a file here.</value>
+		<comment>Below the button that chooses a file.</comment>
+	</data>
+	<data name="EncodingLabel" xml:space="preserve">
+		<value>Encoding</value>
+		<comment>Label for a text file's encoding.</comment>
+	</data>
+	<data name="EncodingUtf8" xml:space="preserve">
+		<value>UTF-8</value>
+		<comment>An encoding.</comment>
+	</data>
+	<data name="EncodingUtf16" xml:space="preserve">
+		<value>UTF-16</value>
+		<comment>An encoding.</comment>
+	</data>
+	<data name="EncodingWindows1252" xml:space="preserve">
+		<value>Windows-1252 (Western European)</value>
+		<comment>An encoding.</comment>
+	</data>
+	<data name="EncodingLatin1" xml:space="preserve">
+		<value>ISO-8859-1 (Latin-1)</value>
+		<comment>An encoding.</comment>
+	</data>
+	<data name="PdfPasswordLabel" xml:space="preserve">
+		<value>Password</value>
+		<comment>Label for a PDF's password.</comment>
+	</data>
+	<data name="PdfPasswordHint" xml:space="preserve">
+		<value>Only for a password-protected PDF</value>
+		<comment>Placeholder in the PDF's password box.</comment>
+	</data>
+	<data name="RawFromFile" xml:space="preserve">
+		<value>From a file</value>
+		<comment>Raw data from a file of the user's own.</comment>
+	</data>
+	<data name="RawSampleZpl" xml:space="preserve">
+		<value>Sample: a ZPL label</value>
+		<comment>A built-in raw sample.</comment>
+	</data>
+	<data name="RawSampleEscPos" xml:space="preserve">
+		<value>Sample: an ESC/POS receipt</value>
+		<comment>A built-in raw sample.</comment>
+	</data>
+	<data name="RawWarning" xml:space="preserve">
+		<value>Raw data goes to the printer as it is: a printer that doesn't speak its language prints nonsense, or nothing.</value>
+		<comment>A warning for raw data.</comment>
+	</data>
+	<data name="DocumentFormatNotListed" xml:space="preserve">
+		<value>The printer doesn't list {0}: Latiprimere converts it where it can.</value>
+		<comment>{0} is a document format.</comment>
+	</data>
+	<data name="NothingToPrint" xml:space="preserve">
+		<value>Choose something to print first.</value>
+		<comment>An error when printing with no document chosen.</comment>
+	</data>
+	<data name="FileTypePrintable" xml:space="preserve">
+		<value>Documents and images</value>
+		<comment>A file dialog's filter.</comment>
+	</data>
+	<data name="FileTypeAll" xml:space="preserve">
+		<value>All files</value>
+		<comment>A file dialog's filter.</comment>
+	</data>
+	<data name="PickFileTitle" xml:space="preserve">
+		<value>Choose a file to print</value>
+		<comment>The open dialog's title.</comment>
+	</data>
+	<data name="PickOutputFileTitle" xml:space="preserve">
+		<value>Print to a file</value>
+		<comment>The save dialog's title.</comment>
+	</data>
+	<data name="FileUnreadableTitle" xml:space="preserve">
+		<value>The file can't be read</value>
+		<comment>An error's title.</comment>
+	</data>
+	<data name="OptionsHeading" xml:space="preserve">
+		<value>Options</value>
+		<comment>The Print tab's second column.</comment>
+	</data>
+	<data name="OptionJobName" xml:space="preserve">
+		<value>Job name</value>
+	</data>
+	<data name="JobNameHint" xml:space="preserve">
+		<value>The document's name</value>
+		<comment>Placeholder for the job's name.</comment>
+	</data>
+	<data name="OptionCopies" xml:space="preserve">
+		<value>Copies</value>
+	</data>
+	<data name="OptionCollate" xml:space="preserve">
+		<value>Collate</value>
+	</data>
+	<data name="CollateOn" xml:space="preserve">
+		<value>Collated: 1, 2, 3, 1, 2, 3</value>
+	</data>
+	<data name="CollateOff" xml:space="preserve">
+		<value>Not collated: 1, 1, 2, 2, 3, 3</value>
+	</data>
+	<data name="OptionPageRanges" xml:space="preserve">
+		<value>Pages</value>
+	</data>
+	<data name="PageRangesHint" xml:space="preserve">
+		<value>All, or such as 1-3, 7, 10-</value>
+		<comment>Placeholder for the pages.</comment>
+	</data>
+	<data name="PageRangeInvalid" xml:space="preserve">
+		<value>“{0}” isn't a page or a range of pages, such as 3 or 1-5.</value>
+		<comment>{0} is what was typed.</comment>
+	</data>
+	<data name="PageRangeOrder" xml:space="preserve">
+		<value>“{0}” comes before or overlaps the range before it: give the pages in order.</value>
+		<comment>{0} is what was typed.</comment>
+	</data>
+	<data name="OptionPaperSize" xml:space="preserve">
+		<value>Paper size</value>
+	</data>
+	<data name="CustomSizeChoice" xml:space="preserve">
+		<value>Custom size…</value>
+		<comment>The paper size choice for typing a size.</comment>
+	</data>
+	<data name="CustomWidthHint" xml:space="preserve">
+		<value>Width, mm</value>
+	</data>
+	<data name="CustomHeightHint" xml:space="preserve">
+		<value>Height, mm</value>
+	</data>
+	<data name="CustomSizeInvalid" xml:space="preserve">
+		<value>Give a custom size's width and height in millimetres.</value>
+	</data>
+	<data name="CustomSizeNoRanges" xml:space="preserve">
+		<value>The printer doesn't say which custom sizes it takes.</value>
+	</data>
+	<data name="CustomSizeOutsideRanges" xml:space="preserve">
+		<value>None of the printer's custom size ranges takes this size.</value>
+	</data>
+	<data name="OptionBorderless" xml:space="preserve">
+		<value>Print to the edge (borderless)</value>
+	</data>
+	<data name="OptionMediaType" xml:space="preserve">
+		<value>Media type</value>
+	</data>
+	<data name="OptionInputTray" xml:space="preserve">
+		<value>Tray</value>
+	</data>
+	<data name="OptionOutputBin" xml:space="preserve">
+		<value>Output bin</value>
+	</data>
+	<data name="OptionDuplex" xml:space="preserve">
+		<value>Two-sided</value>
+	</data>
+	<data name="OptionOrientation" xml:space="preserve">
+		<value>Orientation</value>
+	</data>
+	<data name="OptionColorMode" xml:space="preserve">
+		<value>Colour</value>
+	</data>
+	<data name="OptionQuality" xml:space="preserve">
+		<value>Quality</value>
+	</data>
+	<data name="OptionScaling" xml:space="preserve">
+		<value>Image size</value>
+	</data>
+	<data name="ScalingFit" xml:space="preserve">
+		<value>Fit the paper</value>
+		<comment>A scaling.</comment>
+	</data>
+	<data name="ScalingFill" xml:space="preserve">
+		<value>Fill the paper</value>
+		<comment>A scaling.</comment>
+	</data>
+	<data name="ScalingNone" xml:space="preserve">
+		<value>Actual size</value>
+		<comment>A scaling.</comment>
+	</data>
+	<data name="OptionOutputFile" xml:space="preserve">
+		<value>Print to a file</value>
+	</data>
+	<data name="OutputFileNone" xml:space="preserve">
+		<value>On paper</value>
+		<comment>Shown when no output file is chosen.</comment>
+	</data>
+	<data name="OutputFileSuggestedName" xml:space="preserve">
+		<value>Printed.pdf</value>
+		<comment>The file name the save dialog suggests.</comment>
+	</data>
+	<data name="ClearButton" xml:space="preserve">
+		<value>Clear</value>
+	</data>
+	<data name="NotListed" xml:space="preserve">
+		<value>{0} (not listed by the printer)</value>
+		<comment>{0} is a value the printer doesn't list.</comment>
+	</data>
+	<data name="OptionNotApplied" xml:space="preserve">
+		<value>This print system doesn't apply this setting.</value>
+	</data>
+	<data name="OptionsInvalidTitle" xml:space="preserve">
+		<value>Check the options</value>
+		<comment>An error's title.</comment>
+	</data>
+	<data name="PreviewHeading" xml:space="preserve">
+		<value>Preview</value>
+		<comment>The Print tab's third column.</comment>
+	</data>
+	<data name="PreviewPage" xml:space="preserve">
+		<value>Page {0} of {1}</value>
+		<comment>{0} is the page shown, {1} the number of pages.</comment>
+	</data>
+	<data name="PreviewApproximate" xml:space="preserve">
+		<value>Close to the printout, not the same: Latiprimere lays this out itself.</value>
+	</data>
+	<data name="PreviewRaw" xml:space="preserve">
+		<value>Raw data can't be previewed; here it is as text, its other bytes in angle brackets.</value>
+	</data>
+	<data name="PreviewNeedsPdfium" xml:space="preserve">
+		<value>A PDF's preview needs PDFium: turn it on in Settings.</value>
+	</data>
+	<data name="PreviewImageUnreadable" xml:space="preserve">
+		<value>The image's size can't be read: it isn't a PNG or JPEG the preview knows.</value>
+	</data>
+	<data name="PrintButton" xml:space="preserve">
+		<value>Print</value>
+	</data>
+	<data name="PrintTestPageButton" xml:space="preserve">
+		<value>Print test page</value>
+	</data>
+	<data name="TestPageName" xml:space="preserve">
+		<value>Test page</value>
+		<comment>What a test page is called, as a job's name.</comment>
+	</data>
+	<data name="CancelJobButton" xml:space="preserve">
+		<value>Cancel</value>
+		<comment>Cancels the job.</comment>
+	</data>
+	<data name="JobCancelled" xml:space="preserve">
+		<value>Cancelled.</value>
+	</data>
+	<data name="JobNotCancelled" xml:space="preserve">
+		<value>It couldn't be cancelled: it has most likely finished.</value>
+	</data>
+	<data name="JobPages" xml:space="preserve">
+		<value>{0} pages printed</value>
+		<comment>{0} is a count.</comment>
+	</data>
+	<data name="JobStatePending" xml:space="preserve">
+		<value>Waiting</value>
+		<comment>A job's state.</comment>
+	</data>
+	<data name="JobStateHeld" xml:space="preserve">
+		<value>Held</value>
+		<comment>A job's state.</comment>
+	</data>
+	<data name="JobStateProcessing" xml:space="preserve">
+		<value>Printing</value>
+		<comment>A job's state.</comment>
+	</data>
+	<data name="JobStateStopped" xml:space="preserve">
+		<value>Stopped</value>
+		<comment>A job's state.</comment>
+	</data>
+	<data name="JobStateCanceled" xml:space="preserve">
+		<value>Cancelled</value>
+		<comment>A job's state.</comment>
+	</data>
+	<data name="JobStateAborted" xml:space="preserve">
+		<value>Failed</value>
+		<comment>A job's state.</comment>
+	</data>
+	<data name="JobStateCompleted" xml:space="preserve">
+		<value>Printed</value>
+		<comment>A job's state.</comment>
+	</data>
 </root>

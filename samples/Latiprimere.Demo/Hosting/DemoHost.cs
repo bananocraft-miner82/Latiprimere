@@ -47,6 +47,10 @@ internal static class DemoHost
 		services.AddSingleton<IIconLoader>(_ => new HttpIconLoader(HttpIconLoader.CreateClient()));
 		services.AddSingleton<ILinkOpener, AvaloniaLinkOpener>();
 		services.AddSingleton<IClipboardWriter, AvaloniaClipboardWriter>();
+		services.AddSingleton<IFileDialogs, AvaloniaFileDialogs>();
+
+		// The jobs printed in this session, for the Jobs page
+		services.AddSingleton<ISessionJobs, SessionJobs>();
 
 		// The pages, in the order of their tabs, and the window
 		services.AddSingleton<PageViewModel, PrintersPageViewModel>();

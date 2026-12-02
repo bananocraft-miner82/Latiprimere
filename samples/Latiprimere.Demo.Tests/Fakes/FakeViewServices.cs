@@ -3,9 +3,9 @@ using Latiprimere.Demo.Presentation;
 namespace Latiprimere.Demo.Tests.Fakes;
 
 /// <summary>
-/// The picture loader, link opener and clipboard in one, recording what they were asked.
+/// The picture loader, link opener, clipboard and file dialogs in one, recording what they were asked.
 /// </summary>
-internal sealed class FakeViewServices : IIconLoader, ILinkOpener, IClipboardWriter
+internal sealed class FakeViewServices : IIconLoader, ILinkOpener, IClipboardWriter, IFileDialogs
 {
 	/// <summary>Gets or sets the picture every load gives, or null for none.</summary>
 	public byte[]? Icon { get; set; }
@@ -18,6 +18,12 @@ internal sealed class FakeViewServices : IIconLoader, ILinkOpener, IClipboardWri
 
 	/// <summary>Gets the text last copied, or null.</summary>
 	public string? Copied { get; private set; }
+
+	/// <summary>Gets or sets the file the open dialog gives, or null as if cancelled.</summary>
+	public string? FileToPrint { get; set; }
+
+	/// <summary>Gets or sets the file the save dialog gives, or null as if cancelled.</summary>
+	public string? OutputFile { get; set; }
 
 	/// <inheritdoc/>
 	public Task<byte[]?> LoadAsync(Uri uri, CancellationToken cancellationToken)
@@ -41,5 +47,17 @@ internal sealed class FakeViewServices : IIconLoader, ILinkOpener, IClipboardWri
 		this.Copied = text;
 
 		return Task.CompletedTask;
+	}
+
+	/// <inheritdoc/>
+	public Task<string?> PickFileToPrintAsync()
+	{
+		return Task.FromResult(this.FileToPrint);
+	}
+
+	/// <inheritdoc/>
+	public Task<string?> PickOutputFileAsync(string suggestedName)
+	{
+		return Task.FromResult(this.OutputFile);
 	}
 }

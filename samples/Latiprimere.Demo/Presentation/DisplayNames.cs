@@ -126,6 +126,40 @@ internal static class DisplayNames
 		};
 	}
 
+	/// <summary>Names how an image is sized on the paper.</summary>
+	/// <param name="scaling">The scaling.</param>
+	/// <returns>Its name.</returns>
+	public static string For(ScalingMode scaling)
+	{
+		return scaling switch
+		{
+			ScalingMode.PrinterDefault => DemoStrings.PrinterDefault,
+			ScalingMode.Fit => DemoStrings.ScalingFit,
+			ScalingMode.Fill => DemoStrings.ScalingFill,
+			ScalingMode.None => DemoStrings.ScalingNone,
+			_ => scaling.ToString(),
+		};
+	}
+
+	/// <summary>Names a job's state.</summary>
+	/// <param name="state">The state.</param>
+	/// <returns>Its name.</returns>
+	public static string For(PrintJobState state)
+	{
+		return state switch
+		{
+			PrintJobState.Pending => DemoStrings.JobStatePending,
+			PrintJobState.Held => DemoStrings.JobStateHeld,
+			PrintJobState.Processing => DemoStrings.JobStateProcessing,
+			PrintJobState.Stopped => DemoStrings.JobStateStopped,
+			PrintJobState.Canceled => DemoStrings.JobStateCanceled,
+			PrintJobState.Aborted => DemoStrings.JobStateAborted,
+			PrintJobState.Completed => DemoStrings.JobStateCompleted,
+			PrintJobState.Unknown => DemoStrings.StateUnknown,
+			_ => state.ToString(),
+		};
+	}
+
 	/// <summary>Names a way a printer can identify itself.</summary>
 	/// <param name="action">The action.</param>
 	/// <returns>Its name.</returns>

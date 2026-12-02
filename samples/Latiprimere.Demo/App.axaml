@@ -29,7 +29,7 @@
 			<views:CapabilitiesTabView />
 		</DataTemplate>
 		<DataTemplate DataType="pvm:PrintTabViewModel">
-			<TextBlock Margin="0,8" Text="{Binding Description}" Opacity="0.7" FontStyle="Italic" TextWrapping="Wrap" />
+			<views:PrintTabView />
 		</DataTemplate>
 	</Application.DataTemplates>
 
