@@ -205,7 +205,7 @@ internal sealed partial class PrintTabViewModel : PrinterTabViewModel
 		{
 			IPrintJob job = await submit(options);
 
-			this.services.Jobs.Add(new SessionJob(job, this.printer.Info.Name, contentName, DateTimeOffset.Now));
+			this.services.Jobs.Add(new SessionJob(job, this.printer.Info.Name, this.printer.Info.PrintSystemName, contentName, DateTimeOffset.Now));
 			this.LastJob?.Dispose();
 			this.LastJob = new LastJobViewModel(job, contentName);
 

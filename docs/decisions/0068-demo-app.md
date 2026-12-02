@@ -102,7 +102,7 @@ One window. On the left, the printers; on the right, tabs for the chosen printer
 - **Status:** followed live while the tab is open: state, message, reasons with their severity, whether it takes jobs, and supplies as level bars in their colours, receptacles marked as filling.
 - **Capabilities:** every list, with defaults marked. Paper sizes with a drawing of each one's printable area and whether it prints borderless; custom and roll size ranges; vendor options with their kinds, choices and limits; the options the print system applies. On Windows, the queue name and the Print Capabilities and default Print Ticket as XML.
 - **Print:** the content on the left, the options in the middle, the preview on the right; Print and Print test page. Whether jobs are validated first is an IPP setting (`ValidateJobs`), not a button.
-- **Jobs:** the session's jobs, each with its state, a timeline of its statuses, pages done, reasons and message, and Cancel; and a lookup by printer and job ID.
+- **Jobs:** the session's jobs, and the last 20 from earlier runs (DA-4), each with its state, a timeline of its statuses, pages done, reasons and message, and Cancel; and a lookup by printer and job ID.
 - **Settings:** each print system on or off, with its options. Apply rebuilds, as D9.
 - **Diagnostics:** logs, spans, metrics and health, as D12.
 
@@ -226,6 +226,30 @@ Reviewed 2026-12-02 (owner: "Use recommendations", on the five questions below).
 
 **Tests.** The options built from the controls, untouched ones left at their defaults, and settings the print system doesn't apply disabled; page ranges parsed and wrong ones refused; a custom size against the ranges; borderless only where allowed; each vendor option kind's value; each content kind's factory and encoding, and the file opened and disposed around the submission; the test page with the same options; failures explained; the last job followed and cancelled; PDF pages rendered through a fake rasteriser with the band size, pixel format and options expected; the headless window showing the Print tab.
 
+### DA-4 in detail
+
+Reviewed 2026-12-02 (owner: "Use recommendations except for third - call GetFeature for show", on the four questions below). Done when jobs are followed live, cancelled, looked up by their IDs, and found again after the print systems are rebuilt and after the demo restarts, with every member of the coverage table's Jobs row used, tried by hand on the test queues at hand.
+
+**Decided on review:**
+1. **Every unfinished job is followed while the Jobs page is open,** so the list stays current; a finished job isn't followed.
+2. **The last 20 jobs are remembered between runs:** their printer and job IDs, what was printed and when, never the documents, in the settings; at start-up they are listed as from an earlier run and looked up again with `GetJobAsync`, which is what that member is for. This widens D9's "the session's jobs".
+3. **`IPrintJob.GetFeature<T>()` is called for show:** no print system offers a job feature yet, so the job chosen shows what `GetFeature<IPrintJob>()` gives, the job itself, and says that platform features for jobs would appear there. It stays in the coverage table.
+4. **The Print tab keeps its last job,** as DA-3 built it; this page has them all.
+
+**The layout.** Along the top, "Find a job": a printer from the catalog's listing, a job ID, and Find. On the left, the jobs, newest first, each with what was printed, the printer, when, its state and pages printed, and "Clear finished" above them. On the right, the job chosen.
+
+**The list.** Jobs printed from the Print tab (from `ISessionJobs`), jobs found with Find, marked as looked up, and jobs from earlier runs, marked so. Each row follows its job's status; a finished job (printed, cancelled or failed) stays until "Clear finished", which also forgets it between runs.
+
+**The job chosen.** Its ID, printer by name and ID, state, the print system's message, its reasons as keywords, pages printed and when it was read: the message is Latiprimere's own explanation of the most telling reason ([ADR 0043](0043-job-state-reasons.md)), so the demo doesn't word the keywords itself, and a Windows job, which gives no reasons, says so. Every status received, newest first, with what changed. Cancel (`CancelAsync`), saying what came of it: a job the print system no longer knows has most likely finished, in the documentation's words. Read again (`GetStatusAsync`). And `GetFeature<IPrintJob>()`, as decided.
+
+**Following.** With `PrintJobExtensions.WatchStatusAsync`, at its default interval of 500 ms, while the page is open; the Print tab's last job uses the `IPrintJob` member with an interval, so both are used.
+
+**Find a job.** `GetPrinterAsync` for the printer chosen, then `GetJobAsync` with the ID. `null` says the print system no longer knows the job: it has most likely finished, and whether it printed can't be told; a Windows queue forgets a job as soon as it has printed, unless it keeps printed documents, as "Latiprimere Retained" does. A printer gone, or a print system failing, is explained by the error presenter.
+
+**After a rebuild, and at start-up.** Each job keeps its printer ID (`IPrintJob.PrinterId`, which `SessionJob` gains) and job ID. When the settings rebuild the print systems, every job's `IPrintJob` belongs to the old ones, so each is shown as "Reconnecting…" and looked up again: `GetPrinterAsync`, then `GetJobAsync`. A job no longer known is shown so, and isn't followed.
+
+**Tests.** Jobs added from the session list followed, finished ones not, and leaving the page stopping all of it; rows and the history following statuses; "Clear finished" removing only finished jobs and forgetting them; Cancel, including one refused, and Read again; Find with a job found, one not known, a printer gone, and no ID; every job found again after a rebuild, or shown as no longer known; jobs saved, at most 20, and looked up at start-up; `GetFeature` shown; the headless window showing the Jobs page.
+
 ### What building found
 
 **DA-1, the skeleton** (owner: "Build DA-1", 2026-12-01). Built on `feature/demo-app-skeleton`:
@@ -255,10 +279,10 @@ Reviewed 2026-12-02 (owner: "Use recommendations", on the five questions below).
 - **DA-2's Status tab said it had a status before filling it in,** so for a moment it could read "Unknown" beside "read at"; a test running it on another thread found it. It now says so last.
 - **Not tried by hand:** a JPEG or PNG printed, borderless, finishings and vendor options on a printer that takes them, and the HP, which waits for the owner's word; the preview's image placement and every option are covered by the tests.
 
-## Consequences
-
-- **An app that shows every feature,** on all three platforms, and a place to build and try the UI add-ons and the preview without a UI framework.
-- **New dependencies in the samples only:** Avalonia, CommunityToolkit.Mvvm and Microsoft.Extensions.Hosting. The packages in `src/` are unchanged, and none of these is in their SBOMs.
-- **CI builds a desktop app** on all three platforms, which adds a few minutes to each run.
-- **Every new public member** gets a place in the demo, as it gets an example. DA-1 adds that rule to CONTRIBUTING.md, and the coverage table here is kept up to date.
-- **A second place for a public API change to break,** as the CLI and Examples samples already are; the compiler finds it in the same build.
+**DA-4, the Jobs page** (owner: "Build DA-4", 2026-12-02). Built on `feature/DA-4-jobs-page`:
+- **`IPrintJob` already carries its printer's ID,** so `SessionJob` didn't need to gain it, as the design said; it gains the printer's print system's name instead, so a job printed here can say that Windows gives no reasons before it is ever looked up.
+- **Settings holding a list no longer compare equal after a round trip,** as a record compares a list by reference: the settings tests compare the settings by their contents, and a test saves and reads back the jobs to remember.
+- **`GetFeature<IPrintJob>()` gives the catalog's own wrapper,** `CatalogPrintJob`, not the print system's job: the job an application holds is the catalog's, which is what asking for `IPrintJob` gives. The page names the type it gets.
+- **A status read again can be the same as the one before,** which the watch never gives, so the history says "no change" for it rather than that something it doesn't show changed.
+- **Tried by hand** on this machine's test queues, through UI Automation: a job put on "Latiprimere Paused" from outside the demo found by its ID, followed, and cancelled from the page, which the queue showed empty; a printed job kept by "Latiprimere Retained" found as printed, with no pages counted, as that queue reports none; an ID no queue knows explained in `GetJobAsync`'s words; after a restart, both listed as from an earlier run and looked up again, the cancelled one as no longer known; "Clear finished" then emptied the list and the saved jobs. No sheet went to the HP.
+- **Not tried by hand:** a job with reasons, which needs CUPS or a network printer, and a rebuild, which waits for DA-5's Settings page; the tests cover both.

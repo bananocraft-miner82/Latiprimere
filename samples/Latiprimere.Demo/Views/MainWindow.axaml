@@ -17,6 +17,9 @@
 		<DataTemplate DataType="vm:PrintersPageViewModel">
 			<views:PrintersPageView />
 		</DataTemplate>
+		<DataTemplate DataType="vm:JobsPageViewModel">
+			<views:JobsPageView />
+		</DataTemplate>
 		<DataTemplate DataType="vm:PageViewModel">
 			<views:PlaceholderPageView />
 		</DataTemplate>
