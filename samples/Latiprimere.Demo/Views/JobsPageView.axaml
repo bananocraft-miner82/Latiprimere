@@ -1,0 +1,140 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:jvm="using:Latiprimere.Demo.ViewModels.Jobs"
+             xmlns:pvm="using:Latiprimere.Demo.ViewModels.Printers"
+             xmlns:res="using:Latiprimere.Demo.Resources"
+             xmlns:vm="using:Latiprimere.Demo.ViewModels"
+             x:Class="Latiprimere.Demo.Views.JobsPageView"
+             x:DataType="vm:JobsPageViewModel">
+
+	<DockPanel>
+
+		<!-- Find a job by its ID -->
+		<StackPanel DockPanel.Dock="Top" Spacing="6" Margin="0,0,0,12">
+			<TextBlock Text="{Binding Title}" FontSize="20" FontWeight="SemiBold" />
+			<TextBlock Classes="heading" Text="{x:Static res:DemoStrings.FindJobHeading}" />
+			<WrapPanel Orientation="Horizontal">
+				<ComboBox ItemsSource="{Binding FindPrinters}" SelectedItem="{Binding FindPrinter}"
+				          MinWidth="280" Margin="0,0,8,4"
+				          PlaceholderText="{x:Static res:DemoStrings.FindJobPrinterHint}">
+					<ComboBox.ItemTemplate>
+						<DataTemplate DataType="jvm:JobPrinterChoice">
+							<TextBlock Text="{Binding Text}" />
+						</DataTemplate>
+					</ComboBox.ItemTemplate>
+				</ComboBox>
+				<TextBox Text="{Binding FindJobId}" Width="200" Margin="0,0,8,4"
+				         PlaceholderText="{x:Static res:DemoStrings.FindJobIdHint}" />
+				<Button Content="{x:Static res:DemoStrings.FindJobButton}" Command="{Binding FindCommand}" Margin="0,0,8,4" />
+				<ProgressBar IsIndeterminate="True" Width="80" IsVisible="{Binding IsFinding}" VerticalAlignment="Center" />
+			</WrapPanel>
+			<ContentControl Content="{Binding FindMessage}" />
+			<ContentControl Content="{Binding Error}" />
+		</StackPanel>
+
+		<Grid ColumnDefinitions="380,8,*">
+
+			<!-- The jobs, newest first -->
+			<DockPanel Grid.Column="0">
+				<DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+					<Button DockPanel.Dock="Right"
+					        Content="{x:Static res:DemoStrings.ClearFinishedButton}"
+					        Command="{Binding ClearFinishedCommand}" />
+					<TextBlock Classes="heading" Text="{x:Static res:DemoStrings.JobsHeading}" VerticalAlignment="Center" />
+				</DockPanel>
+				<TextBlock DockPanel.Dock="Top" Classes="hint" TextWrapping="Wrap"
+				           Text="{x:Static res:DemoStrings.NoJobs}" IsVisible="{Binding !HasEntries}" />
+				<ListBox ItemsSource="{Binding Entries}" SelectedItem="{Binding SelectedEntry}">
+					<ListBox.ItemTemplate>
+						<DataTemplate DataType="jvm:JobEntryViewModel">
+							<StackPanel Spacing="2">
+								<DockPanel>
+									<TextBlock DockPanel.Dock="Right" Text="{Binding StateText}" FontWeight="SemiBold" Margin="8,0,0,0" />
+									<TextBlock Text="{Binding ContentName}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+								</DockPanel>
+								<TextBlock Text="{Binding PrinterName}" FontSize="12" Opacity="0.8" TextTrimming="CharacterEllipsis" />
+								<StackPanel Orientation="Horizontal" Spacing="8">
+									<TextBlock Text="{Binding SubmittedText}" FontSize="12" Opacity="0.7" />
+									<TextBlock Text="{Binding PagesText}" FontSize="12" Opacity="0.7" />
+									<TextBlock Text="{Binding OriginText}" FontSize="12" Opacity="0.7" FontStyle="Italic" />
+								</StackPanel>
+							</StackPanel>
+						</DataTemplate>
+					</ListBox.ItemTemplate>
+				</ListBox>
+			</DockPanel>
+
+			<GridSplitter Grid.Column="1" ResizeDirection="Columns" Background="Transparent" />
+
+			<!-- The job chosen -->
+			<TextBlock Grid.Column="2" Classes="hint" Text="{x:Static res:DemoStrings.ChooseJobHint}"
+			           IsVisible="{Binding SelectedEntry, Converter={x:Static ObjectConverters.IsNull}}" />
+			<ContentControl Grid.Column="2" Content="{Binding SelectedEntry}">
+				<ContentControl.ContentTemplate>
+					<DataTemplate DataType="jvm:JobEntryViewModel">
+						<ScrollViewer>
+							<StackPanel Spacing="12" Margin="0,0,8,8">
+
+								<TextBlock Text="{Binding ContentName}" FontSize="18" FontWeight="SemiBold" TextWrapping="Wrap" />
+								<ContentControl Content="{Binding Problem}" />
+
+								<Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto">
+									<TextBlock Grid.Row="0" Classes="label" Text="{x:Static res:DemoStrings.LabelJobId}" />
+									<SelectableTextBlock Grid.Row="0" Grid.Column="1" Text="{Binding JobId}" FontFamily="monospace" />
+									<TextBlock Grid.Row="1" Classes="label" Text="{x:Static res:DemoStrings.LabelPrinter}" />
+									<SelectableTextBlock Grid.Row="1" Grid.Column="1" Text="{Binding PrinterText}" TextWrapping="Wrap" />
+									<TextBlock Grid.Row="2" Classes="label" Text="{x:Static res:DemoStrings.LabelFrom}" />
+									<TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding OriginText}" />
+									<TextBlock Grid.Row="3" Classes="label" Text="{x:Static res:DemoStrings.LabelSubmitted}" />
+									<TextBlock Grid.Row="3" Grid.Column="1" Text="{Binding SubmittedText}" />
+									<TextBlock Grid.Row="4" Classes="label" Text="{x:Static res:DemoStrings.LabelState}" />
+									<TextBlock Grid.Row="4" Grid.Column="1" Text="{Binding StateText}" FontWeight="SemiBold" />
+									<TextBlock Grid.Row="5" Classes="label" Text="{x:Static res:DemoStrings.LabelMessage}" />
+									<SelectableTextBlock Grid.Row="5" Grid.Column="1" TextWrapping="Wrap"
+									                     Text="{Binding MessageText, TargetNullValue={x:Static res:DemoStrings.NotReported}}" />
+									<TextBlock Grid.Row="6" Classes="label" Text="{x:Static res:DemoStrings.ReasonsHeading}" />
+									<SelectableTextBlock Grid.Row="6" Grid.Column="1" Text="{Binding ReasonsText}" TextWrapping="Wrap" FontFamily="monospace" />
+									<TextBlock Grid.Row="7" Classes="label" Text="{x:Static res:DemoStrings.LabelPages}" />
+									<TextBlock Grid.Row="7" Grid.Column="1" Text="{Binding PagesText}" />
+									<TextBlock Grid.Row="8" Classes="label" Text="{x:Static res:DemoStrings.LabelReadAt}" />
+									<TextBlock Grid.Row="8" Grid.Column="1" Text="{Binding ReadAtText}" />
+								</Grid>
+
+								<TextBlock Classes="hint" Text="{x:Static res:DemoStrings.JobFollowing}" TextWrapping="Wrap"
+								           IsVisible="{Binding IsFollowing}" />
+
+								<WrapPanel Orientation="Horizontal">
+									<Button Content="{x:Static res:DemoStrings.CancelJobButton}" Command="{Binding CancelCommand}" Margin="0,0,8,4" />
+									<Button Content="{x:Static res:DemoStrings.ReadAgainButton}" Command="{Binding ReadAgainCommand}" Margin="0,0,8,4" />
+									<TextBlock Text="{Binding CancelResult}" TextWrapping="Wrap" VerticalAlignment="Center" />
+								</WrapPanel>
+
+								<!-- GetFeature, for show -->
+								<TextBlock Classes="heading" Text="{x:Static res:DemoStrings.JobFeatureHeading}" />
+								<TextBlock Text="{Binding FeatureText}" TextWrapping="Wrap" />
+
+								<!-- Every status read, newest first -->
+								<TextBlock Classes="heading" Text="{x:Static res:DemoStrings.JobChangesHeading}" />
+								<TextBlock Classes="hint" Text="{x:Static res:DemoStrings.JobNotReadYet}" IsVisible="{Binding !Changes.Count}" />
+								<ItemsControl ItemsSource="{Binding Changes}">
+									<ItemsControl.ItemTemplate>
+										<DataTemplate DataType="pvm:StatusChangeViewModel">
+											<StackPanel Orientation="Horizontal" Spacing="12" Margin="0,1">
+												<TextBlock Text="{Binding Time}" Opacity="0.7" FontFamily="monospace" />
+												<TextBlock Text="{Binding Text}" TextWrapping="Wrap" />
+											</StackPanel>
+										</DataTemplate>
+									</ItemsControl.ItemTemplate>
+								</ItemsControl>
+
+							</StackPanel>
+						</ScrollViewer>
+					</DataTemplate>
+				</ContentControl.ContentTemplate>
+			</ContentControl>
+
+		</Grid>
+
+	</DockPanel>
+
+</UserControl>

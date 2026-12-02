@@ -9,7 +9,7 @@ public sealed class PageViewModelTests
 	public void GivenAClosedPageWhenActivatedThenIsActiveWithALiveToken()
 	{
 		// Arrange
-		using JobsPageViewModel page = new JobsPageViewModel();
+		using DiagnosticsPageViewModel page = new DiagnosticsPageViewModel();
 
 		// Act
 		page.Activate();
@@ -23,7 +23,7 @@ public sealed class PageViewModelTests
 	public void GivenAClosedPageWhenTokenReadThenIsCancelled()
 	{
 		// Arrange
-		using JobsPageViewModel page = new JobsPageViewModel();
+		using DiagnosticsPageViewModel page = new DiagnosticsPageViewModel();
 
 		// Act
 		CancellationToken token = page.ActiveToken;
@@ -37,7 +37,7 @@ public sealed class PageViewModelTests
 	public void GivenAnOpenPageWhenDeactivatedThenCancelsItsToken()
 	{
 		// Arrange
-		using JobsPageViewModel page = new JobsPageViewModel();
+		using DiagnosticsPageViewModel page = new DiagnosticsPageViewModel();
 
 		page.Activate();
 
@@ -55,7 +55,7 @@ public sealed class PageViewModelTests
 	public void GivenAnOpenPageWhenActivatedAgainThenCancelsTheOldTokenAndGivesANewOne()
 	{
 		// Arrange
-		using JobsPageViewModel page = new JobsPageViewModel();
+		using DiagnosticsPageViewModel page = new DiagnosticsPageViewModel();
 
 		page.Activate();
 
@@ -73,7 +73,7 @@ public sealed class PageViewModelTests
 	public void GivenAClosedPageWhenDeactivatedThenStaysClosedWithoutNotifying()
 	{
 		// Arrange
-		using JobsPageViewModel page = new JobsPageViewModel();
+		using DiagnosticsPageViewModel page = new DiagnosticsPageViewModel();
 		List<string?> changed = [];
 
 		page.PropertyChanged += (_, e) => changed.Add(e.PropertyName);

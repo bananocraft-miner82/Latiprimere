@@ -2,7 +2,7 @@
 
 A desktop app that shows what Latiprimere does, on Windows, Linux and macOS: finding printers, their details, status and capabilities, printing documents and images, and following the jobs. It is built with [Avalonia](https://avaloniaui.net/) and uses Latiprimere's projects directly, so it always shows `main`. The design is in [ADR 0068](../../docs/decisions/0068-demo-app.md).
 
-> **Status:** DA-3 of seven work packages. The Printers page is built: the printers by print system, with each one's details, status and capabilities, and a Print tab that prints documents, images, text and raw data with every option, and previews them. Jobs, settings and diagnostics come in DA-4 to DA-6.
+> **Status:** DA-4 of seven work packages. The Printers page is built: the printers by print system, with each one's details, status and capabilities, and a Print tab that prints documents, images, text and raw data with every option, and previews them. So is the Jobs page: the jobs printed, followed as they print and cancelled, jobs found by their IDs, and the last 20 found again when the demo restarts. Settings and diagnostics come in DA-5 and DA-6.
 
 ## Run it
 
@@ -30,7 +30,7 @@ On Linux and macOS, their CUPS queues appear through CUPS. On any platform, thei
 | Linux | `~/.config/Latiprimere.Demo` |
 | macOS | `~/Library/Application Support/Latiprimere.Demo` |
 
-The settings are in `settings.json`. A file the demo can't read is renamed `settings.json.bad`, and the defaults are used. Passwords are never saved: the demo asks for them when they're needed and forgets them when it closes.
+The settings are in `settings.json`. A file the demo can't read is renamed `settings.json.bad`, and the defaults are used. Passwords are never saved: the demo asks for them when they're needed and forgets them when it closes. The Jobs page keeps the last 20 jobs' printer and job IDs there, with what was printed and when, to look them up again; never the documents. "Clear finished" forgets the jobs it clears.
 
 ## Avalonia's telemetry
 
