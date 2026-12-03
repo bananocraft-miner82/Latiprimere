@@ -1,0 +1,100 @@
+name: Demo app
+
+# Builds the demo app for each platform with Native AOT, starts each build with its start-up check, and keeps the
+# downloads as this run's artifacts for a few days (ADR 0068, "DA-7 in detail"). They aren't attached to releases.
+# Pull requests check the demo's build for their own runners in build.yml instead, but for one that changes how the
+# demo is published, which runs this too.
+on:
+  push:
+    branches: [main]
+  pull_request:
+    paths:
+      - .github/workflows/demo.yml
+      - tools/demo-publishing/**
+      - samples/Latiprimere.Demo/Publishing/**
+      - samples/Latiprimere.Demo/Latiprimere.Demo.csproj
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# The demo app's projects already keep Avalonia's build-time telemetry task out of the build
+# (samples/Directory.Build.props, ADR 0068). Opting out here too means a project that forgets to can't send it from CI.
+env:
+  AVALONIA_TELEMETRY_OPTOUT: 1
+
+# Only the latest commit's builds matter, so a newer push cancels an older run still going
+concurrency:
+  group: demo-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  publish:
+    name: Publish (${{ matrix.rid }})
+    strategy:
+      fail-fast: false
+      matrix:
+        # Native AOT builds for the operating system it runs on, so each target has its own runner; the arm64 Mac
+        # builds osx-x64 too, which Xcode can, and runs it under Rosetta
+        include:
+          - rid: win-x64
+            runner: windows-latest
+          - rid: win-arm64
+            runner: windows-11-arm
+          - rid: linux-x64
+            runner: ubuntu-latest
+          - rid: linux-arm64
+            runner: ubuntu-24.04-arm
+          - rid: osx-arm64
+            runner: macos-latest
+          - rid: osx-x64
+            runner: macos-latest
+    runs-on: ${{ matrix.runner }}
+    # A publish takes a few minutes; without a limit, a hang would hold the runner for six hours
+    timeout-minutes: 30
+
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # The .NET 11 SDK (from global.json) builds the demo's net10.0 target; the .NET 10 runtime is installed beside it,
+      # as build.yml does
+      - name: Set up .NET
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+          dotnet-version: 10.0.x
+
+      # Downloaded NuGet packages, kept between runs, by operating system and architecture, as Native AOT's compiler
+      # and the native libraries differ between them
+      - name: Cache NuGet packages
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.nuget/packages
+          key: nuget-demo-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('Directory.Packages.props', 'global.json', 'nuget.config', '**/*.csproj') }}
+          restore-keys: nuget-demo-${{ runner.os }}-${{ runner.arch }}-
+
+      # Native AOT needs the platform's linker: the Windows and macOS runners have Visual Studio's C++ tools and Xcode,
+      # and Linux needs clang and zlib. The start-up check needs a display, which xvfb gives Linux, and the libraries
+      # Avalonia draws with there.
+      - name: Install Native AOT and display prerequisites
+        if: runner.os == 'Linux'
+        run: >
+          sudo apt-get update && sudo apt-get install -y --no-install-recommends
+          clang zlib1g-dev xvfb xauth libfontconfig1 libice6 libsm6 libx11-6
+
+      - name: Publish, pack and start
+        shell: bash
+        run: bash tools/demo-publishing/publish-demo.sh ${{ matrix.rid }} --startup-check
+
+      # The archive the script packed, which keeps the macOS bundle's signature and the Linux executable bit; GitHub
+      # zips it once more for the download
+      - name: Keep the download
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: Latiprimere.Demo-${{ matrix.rid }}
+          path: |
+            out/demo/Latiprimere.Demo-*-${{ matrix.rid }}.zip
+            out/demo/Latiprimere.Demo-*-${{ matrix.rid }}.tar.gz
+          retention-days: 7
+          if-no-files-found: error

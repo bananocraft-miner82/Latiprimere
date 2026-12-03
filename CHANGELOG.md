@@ -24,6 +24,7 @@ Each release is a heading in the form `## <version> - <yyyy-mm-dd>`, with `###` 
 - **The CLI sample's `print`** takes `--color auto` and `--color bw`, and `--orientation portrait|landscape|reverse-landscape|reverse-portrait`.
 - **Which print system a printer belongs to:** `PrinterInfo.PrintSystemName`, such as `CUPS`, `Windows` or `IPP`, set by the catalog on every printer it gives, in listings and on the printers it looks up, so printers can be grouped by where they come from without reading their IDs. It is the name a skipped print system has in `SkippedPrintSystem.PrintSystemName`, so the printers it leaves out can be told. `null` for a printer that didn't come from the catalog.
 - **The CLI sample's `list`** names each printer's print system.
+- **A demo app, `samples/Latiprimere.Demo`:** every feature of Latiprimere in one desktop app, on Windows, Linux and macOS, built with Avalonia. Its pages find and list printers with their details, status and capabilities, print documents, images, text and raw data with every option and a preview, follow and cancel jobs, set every option of every print system, and show Latiprimere's logs, traces, metrics and health checks. Ready-built copies for Windows, Linux and macOS, on x64 and arm64, published with Native AOT, are kept for a few days as artifacts of each build of `main`; they aren't attached to releases ([ADR 0068](docs/decisions/0068-demo-app.md)).
 
 ### Changed
 

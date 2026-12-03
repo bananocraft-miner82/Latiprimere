@@ -950,6 +950,12 @@ So:
   and add a scenario to its list when the new path has one.
   It needs the platform's native toolchain, as the script's header says. `tools/test-harness/run.ps1 -Aot` (or
   `run.sh --aot`) runs every scenario natively.
+- In a pull request, CI also publishes the demo app with Native AOT for each runner, and starts it with its
+  start-up check, which opens each page; from `main`, the Demo app workflow does so for all six targets
+  (`tools/demo-publishing/publish-demo.sh`, ADR 0068). Run the script yourself for your platform, such as
+  `bash tools/demo-publishing/publish-demo.sh win-x64 --startup-check`. A native library new to the demo's build
+  must be named in `samples/Latiprimere.Demo/Publishing/THIRD-PARTY-NOTICES.txt`, with its licence, or the script
+  fails.
 - Convert native errors into Latiprimere exceptions at the interop boundary, keeping the native code in the exception.
 
 ---

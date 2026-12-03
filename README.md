@@ -104,6 +104,7 @@ catch (OperationCanceledException) when (timeout.IsCancellationRequested)
 
 - **[Developer documentation](https://latiprimere.com/docs/)**: installation, guides and the print systems, from easy to advanced. The pages are in [docs/site/](docs/site/).
 - **[Examples](samples/Latiprimere.Examples/)**: every example from the documentation, as a program built with every change. Run one with `dotnet run --project samples/Latiprimere.Examples -f net10.0 -- list`.
+- **[Demo app](samples/Latiprimere.Demo/)**: every feature in one desktop app, on Windows, Linux and macOS. Run it with `dotnet run --project samples/Latiprimere.Demo`, or take a ready-built copy from CI, as its README says.
 - **[Project documents](docs/README.md)**: the feasibility research, project plan, decision records and progress log.
 
 ## Security
