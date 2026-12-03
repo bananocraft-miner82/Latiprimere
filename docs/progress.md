@@ -8,9 +8,63 @@ Newest entries first. Each entry records what was done, what was learned, and wh
 |---|---|
 | Phase | 4: PCLm, images and text, and events, before 1.0 ([phase-4-plan.md](phase-4-plan.md), accepted 2026-11-20). P4-1 to P4-6 and P4-8 to P4-10 done ([ADR 0045](decisions/0045-pdf-writer.md) to [ADR 0049](decisions/0049-following-printers-and-jobs.md), [ADR 0054](decisions/0054-rasteriser-options.md) to [ADR 0057](decisions/0057-api-review-phase-4.md)), with printable area and borderless printing brought into 1.0 ([ADR 0061](decisions/0061-printable-area-and-borderless-printing.md), [ADR 0062](decisions/0062-api-review-printable-area.md)). P4-7, the sign-off's additions, to come. Phase 3 ([phase-3-plan.md](phase-3-plan.md)) is done but for its checks on the HP, the Mac (P3-8) and the stable switch, which wait for the sign-off |
 | Released | `11.0.13-preview`, tagged 2026-11-30, with printable area and borderless printing and the fixes from the audit of 30 November. The next release is a preview, or the first stable one, 1.0, after the sign-off ([releasing.md](releasing.md#the-first-stable-release-10)) |
-| State | Supplies and alerts ([ADR 0066](decisions/0066-supplies-and-alerts.md)) and reverse orientations and more colour modes ([ADR 0067](decisions/0067-reverse-orientations-and-more-colour-modes.md)) are merged into `main`. A cross-platform demo app ([ADR 0068](decisions/0068-demo-app.md)) is accepted, its skeleton, DA-1, and ADR 0069 (`PrinterInfo.PrintSystemName`) with DA-2, the Printers page, DA-3, the Print tab, DA-4, the Jobs page, and DA-5, the Settings page, are committed. DA-6, the Diagnostics page, is built, uncommitted, on `feature/da-6-diagnostics`. |
-| Next step | The owner commits DA-6; then DA-7 (publishing, Native AOT, docs), reviewed before it is built, as each work package is. The sign-off, as [releasing.md](releasing.md#1-the-sign-off) lists it, extended by P4-7: the HP over IPP, IPPS and its Windows queue (each sheet only when you say), and the Mac. Then the stable switch, once the licence is complete. |
+| State | Supplies and alerts ([ADR 0066](decisions/0066-supplies-and-alerts.md)) and reverse orientations and more colour modes ([ADR 0067](decisions/0067-reverse-orientations-and-more-colour-modes.md)) are merged into `main`. A cross-platform demo app ([ADR 0068](decisions/0068-demo-app.md)) is accepted, its skeleton, DA-1, and ADR 0069 (`PrinterInfo.PrintSystemName`) with DA-2, the Printers page, DA-3, the Print tab, DA-4, the Jobs page, and DA-5, the Settings page, and DA-6, the Diagnostics page, are committed. DA-7 (publishing, Native AOT, docs) is built, uncommitted, on `feature/da-7-publishing-native-aot-docs`, which completes the demo; its pull request's first run of the Demo app workflow is the first try of the Linux, macOS and arm64 builds. |
+| Next step | The owner commits DA-7 and opens its pull request, whose Demo app run builds all six targets. The sign-off, as [releasing.md](releasing.md#1-the-sign-off) lists it, extended by P4-7: the HP over IPP, IPPS and its Windows queue (each sheet only when you say), and the Mac. Then the stable switch, once the licence is complete. |
 | Blockers | The sign-off waits on the HP being on and on time at a Mac; 1.0 also waits on the completed licence. Owner: delete the leftover branches `post-release/v11.0.4-preview` and `post-release/v11.0.6-preview`, and reserve the `Latiprimere.` ID prefix on nuget.org ([releasing.md](releasing.md#one-time-setup-owner)). |
+---
+
+## 2026-12-03: The demo app's publishing built (DA-7)
+
+**Decided** (owner: "Build DA-7").
+
+**Built** (uncommitted, on `feature/da-7-publishing-native-aot-docs`):
+- **Native AOT in the demo's project,** with the symbols and XML documentation left out of a published build, and a readme, Latiprimere's licence and `THIRD-PARTY-NOTICES.txt` put in.
+- **The start-up check:** `--startup-check` starts the demo with its settings in a temporary folder, opens each page, and exits with 0, or with 1 and the reason.
+- **`tools/demo-publishing/publish-demo.sh <rid> [--startup-check]`:** publishes one target, fails on any trimming or AOT warning or a native library the notices don't name, packs it (a zip on Windows, a `.tar.gz` on Linux, an ad hoc signed `Latiprimere Demo.app` in a zip on macOS), and starts it with the check.
+- **CI:** `demo.yml` builds the six targets on their own runners from `main`, by hand, and in a pull request that changes how the demo is published, keeping them 7 days; `build.yml` checks each runner's own target in every pull request, and ShellCheck covers the script.
+- **The notices,** from the packages' own licence and notice files, with the Inter typeface and PDFium linked to where their licences are.
+- **Docs:** the demo's README (the downloads, starting each, publishing one), CONTRIBUTING, the root README, the changelog and plan.md.
+- **Tests:** 328 in the demo's tests, 4 more than DA-6, for the check opening every page, a page that fails, and an exception nothing handled.
+
+**Found:** see ADR 0068's "What building found":
+- A publish carried about 260 MB of symbols and documentation.
+- Clearing the selected page has the tabs choose the first again, so the check closes the last page instead.
+- The script's time limit held its output open for five minutes.
+- The macOS bundle's libraries need signing one by one.
+- GitHub zips each artifact again.
+- The Inter typeface is under the OFL, and the PDFium packages carry no licence file: both added to the private question about ready-built copies.
+
+**Checked:**
+- The whole solution builds with no warnings in Release, and the demo's tests pass three runs in a row in Debug and Release.
+- The `win-x64` build published, packed and started by the script, every page opening: 68 MB, a 27.8 MB zip.
+- The notices check failed when `pdfium.dll` was taken out of the notices.
+- Not tried here: the Linux, macOS and arm64 builds, which only CI can build.
+
+**Next:** the owner commits, and opens the pull request, whose Demo app run is the first try of the other five targets.
+
+---
+
+## 2026-12-03: The demo app's publishing designed (DA-7)
+
+**Decided** (owner: "Use recommendations"): DA-7's design, written into ADR 0068 as "DA-7 in detail". The demo is built with Native AOT for all six targets, by a workflow of its own on each target's own runner, and started there by itself. Each download carries its licences, and the docs say where the builds are and how to start them.
+
+**Learned:**
+- The demo publishes with Native AOT on `win-x64` with no trimming or AOT warning, and runs natively: listing, capabilities, settings and a health check. It is about 71 MB without the PDBs and XML documentation.
+- Publishing needs `--framework net10.0`, as the demo's one framework is set in `TargetFrameworks`.
+- `actions/upload-artifact` drops the executable bit, so Linux and macOS builds are packed before they are uploaded.
+- The repository is public, so GitHub's arm64 runners are free.
+- The Windows build carries ANGLE (`av_libglesv2.dll`), which the private question about ready-built copies didn't list; it does now.
+
+**Decided on the six questions:**
+1. Native AOT for all six targets, failing on any trimming or AOT warning.
+2. `demo.yml` on pushes to `main` and by hand, a runner for each target, with the artifacts kept 7 days. In pull requests, each build job publishes the demo for its own runner and starts it.
+3. A zip on Windows, a `.tar.gz` on Linux, and an ad hoc signed `.app` on macOS.
+4. `LICENSE`, `THIRD-PARTY-NOTICES.txt` and a short readme in each download, with CI checking that every native library is named in the notices.
+5. A `--startup-check` switch that opens each page and exits, run on every target.
+6. The demo's README, CONTRIBUTING, the root README and the changelog; no website page until the builds are attached to releases.
+
+**Next:** DA-7 built, once the owner says, on `feature/da-7-publishing-native-aot-docs`.
+
 ---
 
 ## 2026-12-03: The demo app's Diagnostics page built (DA-6)

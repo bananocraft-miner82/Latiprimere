@@ -1778,4 +1778,24 @@
 		<value>No data.</value>
 		<comment>Under the data heading of a check that gave none.</comment>
 	</data>
+	<data name="StartupCheckPageOpened" xml:space="preserve">
+		<value>Opened the {0} page.</value>
+		<comment>Written by --startup-check for each page that opened. {0} is the page's title.</comment>
+	</data>
+	<data name="StartupCheckPageFailed" xml:space="preserve">
+		<value>The {0} page failed to open: {1} {2}</value>
+		<comment>Written by --startup-check when a page shows an error. {0} is the page's title, {1} the error's title, {2} its details.</comment>
+	</data>
+	<data name="StartupCheckUnhandled" xml:space="preserve">
+		<value>Something went wrong that nothing handled: {0}</value>
+		<comment>Written by --startup-check when an exception reached the UI thread unhandled. {0} is the exception.</comment>
+	</data>
+	<data name="StartupCheckTimedOut" xml:space="preserve">
+		<value>The start-up check didn't finish within {0} seconds.</value>
+		<comment>Written by --startup-check when it ran out of time. {0} is its time limit.</comment>
+	</data>
+	<data name="StartupCheckPassed" xml:space="preserve">
+		<value>The demo started, and every page opened.</value>
+		<comment>Written by --startup-check when it passed.</comment>
+	</data>
 </root>

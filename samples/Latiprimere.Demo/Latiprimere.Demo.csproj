@@ -44,6 +44,32 @@
 		<EmbeddedResource Include="Samples\**" LogicalName="Latiprimere.Demo.Samples.%(Filename)%(Extension)" />
 	</ItemGroup>
 
+	<!-- Publishing (ADR 0068, "DA-7 in detail"): Native AOT, so a published build carries the .NET runtime built in, and
+	     its build analyses the code for trimming and AOT as it compiles. Published with a runtime identifier, such as
+	     dotnet publish samples/Latiprimere.Demo -f net10.0 -r linux-x64; CI publishes each target with
+	     tools/demo-publishing/publish-demo.sh, which also packs it. -->
+	<PropertyGroup>
+		<PublishAot>true</PublishAot>
+		<!-- Every trimming or AOT warning on its own, so the log says what to fix -->
+		<TrimmerSingleWarn>false</TrimmerSingleWarn>
+		<!-- No symbols beside the executable: the native ones stay in the build's obj folder -->
+		<CopyOutputSymbolsToPublishDirectory>false</CopyOutputSymbolsToPublishDirectory>
+	</PropertyGroup>
+
+	<!-- What a published build carries beside the app: a readme, Latiprimere's licence and the third-party notices -->
+	<ItemGroup>
+		<None Include="Publishing\README.txt" Link="README.txt" CopyToPublishDirectory="PreserveNewest" />
+		<None Include="Publishing\THIRD-PARTY-NOTICES.txt" Link="THIRD-PARTY-NOTICES.txt" CopyToPublishDirectory="PreserveNewest" />
+		<None Include="..\..\LICENSE" Link="LICENSE.txt" CopyToPublishDirectory="PreserveNewest" />
+	</ItemGroup>
+
+	<!-- The packages' and projects' symbols and XML documentation are for developers, not for a published build -->
+	<Target Name="LeaveOutSymbolsAndDocumentation" AfterTargets="ComputeResolvedFilesToPublishList">
+		<ItemGroup>
+			<ResolvedFileToPublish Remove="@(ResolvedFileToPublish)" Condition="'%(Extension)' == '.pdb' or '%(Extension)' == '.xml' or '%(Extension)' == '.dbg' or '%(Extension)' == '.dSYM'" />
+		</ItemGroup>
+	</Target>
+
 	<!-- The tests reach the view models and services, which are internal -->
 	<ItemGroup>
 		<InternalsVisibleTo Include="Latiprimere.Demo.Tests" />

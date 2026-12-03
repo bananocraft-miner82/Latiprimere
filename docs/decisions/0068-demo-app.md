@@ -314,6 +314,38 @@ Reviewed 2026-12-03 (owner: "Use recommendations", on the five questions below).
 
 **Tests.** Log entries collected from start-up, capped with the dropped counted, and filtered by level, category and text; spans with their tags and events, a failure, a caller's cancellation and a print system skipped, emitted in the tests through an `ActivitySource` and `Meter` named as the library's, with its span, instrument and tag names; metric totals and the submit duration's figures, and Clear; the health check healthy, degraded and unhealthy with the printer's data, against fake printers; no password in anything collected; the headless window showing the page.
 
+### DA-7 in detail
+
+Reviewed 2026-12-03 (owner: "Use recommendations", on the six questions below). Done when CI builds the demo for all six targets as workflow artifacts, each started by itself on its own runner, and the README, the changelog, this ADR, plan.md and progress.md say so.
+
+**Found before the review:**
+- **Native AOT holds up on `win-x64`:** published with no trimming or AOT warning in 1 minute 41 seconds, a 44 MB executable beside Skia, HarfBuzz, ANGLE (`av_libglesv2.dll`) and PDFium, about 71 MB in all without the PDBs and XML documentation the publish also writes. Started natively, it listed the printers and read a queue's capabilities, the settings and a health check, degraded for the paused test queue.
+- **PDFium, Skia and HarfBuzz have native libraries for all six targets.**
+- **Publishing needs `--framework net10.0`,** as the demo's one target framework is set in `TargetFrameworks`, over the repository's two.
+- **Native AOT builds for the operating system it runs on only,** so each operating system builds its own targets; another architecture is possible on macOS with Xcode, and on Windows and Linux needs more setup.
+- **`actions/upload-artifact` drops file permissions,** so an executable put in an artifact as it is loses its executable bit on Linux and macOS.
+- **The repository is public,** so GitHub's arm64 runners, `ubuntu-24.04-arm` and `windows-11-arm`, are free.
+- **The question about ready-built copies on the owner's private list is still open:** their licence, the notices, and whether they are a product of their own under the Cyber Resilience Act. ANGLE (BSD-3-Clause) was added to it. So the builds stay CI artifacts, as "Settled on review" has it.
+
+**Decided on review:**
+1. **Native AOT for all six targets,** each publish failing on any trimming or AOT warning, as `tools/aot-check/check-aot.sh` does for the CLI. A target that can't be built that way falls back to a trimmed, self-contained build, and the reason is written here.
+2. **A workflow of its own, `demo.yml`,** run on each push to `main` and by hand, with each target built on its own runner: `windows-latest` (`win-x64`), `windows-11-arm` (`win-arm64`), `ubuntu-latest` (`linux-x64`), `ubuntu-24.04-arm` (`linux-arm64`), and `macos-latest` for both `osx-arm64` and `osx-x64`. The artifacts are kept 7 days, as the packages are. In pull requests, each of `build.yml`'s three jobs also publishes the demo for its own runner with Native AOT and starts it (decision 5), so a change that breaks the demo natively is seen before it is merged; about two minutes more each.
+3. **A download for each platform as it is used there:**
+   - **Windows:** a zip of the executable and its native libraries.
+   - **Linux:** a `.tar.gz`, which keeps the executable bit, rather than D7's zip.
+   - **macOS:** `Latiprimere Demo.app`, a bundle with its `Info.plist` and an icon made from the demo's own, signed ad hoc and zipped with `ditto`, not notarised. An arm64 Mac runs no code without a signature; an ad hoc one has no identity behind it, so D7's "no signing" holds. Gatekeeper still stops it on first opening, which the README explains.
+4. **Each download carries its licences:** Latiprimere's `LICENSE`, a `THIRD-PARTY-NOTICES.txt` with the licence of each component bundled (the .NET runtime, Avalonia, SkiaSharp, HarfBuzzSharp, ANGLE on Windows, PDFium, CommunityToolkit.Mvvm and Microsoft.Extensions), and a short `README.txt`. That is the draft the private question is answered against; attaching builds to releases still waits for its answer.
+5. **A start-up check:** a switch, `--startup-check`, that starts the demo with its settings in a temporary folder, opens each page in turn, waits for each to finish opening, and exits with 0, or with 1 and the error on standard error if anything throws or a page fails to open. CI runs it on each target's own runner, under `xvfb-run` on Linux, and `osx-x64` under Rosetta where the runner has it, saying so where it doesn't.
+6. **Docs:** the demo's README says where the builds are (an Actions run's artifacts, which need a GitHub sign-in), how to start each one (SmartScreen's "More info" on Windows, "Open Anyway" on macOS, the libraries Linux needs) and how to publish one locally; CONTRIBUTING says how to publish locally too; a line in the root README and one in the changelog. No page on the website until the builds are attached to releases, as one now would send readers to a sign-in.
+
+**Publishing.** Set in the demo's project, so a local `dotnet publish -f net10.0 -r <rid>` gives what CI does: Native AOT, and no PDBs or XML documentation in the output. Each download is named `Latiprimere.Demo-<version>-<rid>`, with the version the status bar shows. The workflow sets `AVALONIA_TELEMETRY_OPTOUT`, as `build.yml` does, and pins each action by its commit, as the other workflows do.
+
+**The notices.** `THIRD-PARTY-NOTICES.txt` is kept in the demo's folder, each component with its full licence text, and CI checks that every native library in each publish's output is named in it, so a library Avalonia or PDFium adds later can't ship unnamed.
+
+**The start-up check.** Not a test of what the pages show, which the tests cover, but of what only the native build can get wrong: a native library that doesn't load on a target, or code the trimmer removed that something still reaches. A print system that isn't there, such as CUPS on a Windows runner, is skipped as it would be for a user, and isn't a failure.
+
+**Tests.** The start-up check's sequence in the headless window: every page opened and the exit code 0, and 1 when a page fails to open.
+
 ### What building found
 
 **DA-1, the skeleton** (owner: "Build DA-1", 2026-12-01). Built on `feature/demo-app-skeleton`:
@@ -388,3 +420,20 @@ Reviewed 2026-12-03 (owner: "Use recommendations", on the five questions below).
   - **The page itself:** the start-up logs, the text filter narrowing the logs to the IPP printer's entry, Clear emptying the spans, and the tab's intro and counts.
   - No sheet went to the HP, and its health check wasn't run.
 - **Not tried by hand:** a cancellation, which the paused queue's refusal of text kept from being printed, a busy retry, a caller's cancellation, a print system skipped and the Copy buttons; the tests cover each.
+
+**DA-7, publishing, Native AOT, docs** (owner: "Build DA-7", 2026-12-03). Built on `feature/da-7-publishing-native-aot-docs`:
+- **Native AOT is set in the demo's project,** so its build analyses the code for trimming and AOT as it compiles, and a plain `dotnet publish -f net10.0 -r <rid>` gives what CI packs. The whole solution still builds with no warnings, and the tests run as before.
+- **A publish carried about 260 MB it doesn't need:** the projects' PDBs and XML documentation, the native PDBs of Skia and HarfBuzz (about 105 MB), and the executable's own 168 MB of symbols. `CopyOutputSymbolsToPublishDirectory` and a target that drops `.pdb`, `.xml` and `.dbg` files leave a `win-x64` build of the executable, four native libraries and three text files: 68 MB, and a 27.8 MB zip.
+- **The start-up check couldn't clear the selected page:** with the window shown, its tabs choose the first page again as soon as none is selected, so the Printers page opened a second time. The check closes the last page instead.
+- **The Diagnostics page never finishes opening,** as it reads what was collected until it closes, so the check waits its 15 seconds for it; the whole check takes about 20 seconds natively. The tests give each page a second.
+- **The script's time limit held its output open:** the watchdog's `sleep` kept the pipe the script's output went to, so a run that passed in 30 seconds ended after five minutes. The watchdog's output now goes nowhere. macOS has no `timeout` command, so the limit is kept by hand.
+- **Signing the macOS bundle doesn't sign the libraries loose in it,** so each `.dylib` is signed ad hoc first, then the bundle.
+- **Windows zips are made with Windows' own `tar.exe`,** which every Windows machine has; Git Bash has no `zip`.
+- **GitHub zips each artifact again,** so a download is a zip holding the build's archive, which keeps the macOS bundle's signature and the Linux executable bit. The README says so.
+- **The notices:** SkiaSharp and HarfBuzzSharp share one notices file, and so do the .NET runtime, Microsoft.Extensions and System.Diagnostics.EventLog; each is appended once, as shipped, after the list of components and the MIT licence. Two found for the private question about ready-built copies:
+  - **The Inter typeface,** which `Avalonia.Fonts.Inter` embeds, is under the SIL Open Font License 1.1, though the package says MIT. The notices name it and link to its licence.
+  - **The PDFium packages carry no licence file,** so the notices link to the pdfium-binaries release that holds PDFium's and its libraries' licences.
+- **The notices check works:** taking `pdfium.dll` out of the notices failed the script, naming it.
+- **`demo.yml` also runs on a pull request that changes how the demo is published,** this one included, so all six targets are tried before it is merged, not only after.
+- **Checked here,** on Windows: the `win-x64` build published, packed and started by the script with its start-up check, every page opening; and earlier, by hand, its printers, capabilities, settings and a health check. The tests: 328 in the demo's tests, 4 more than DA-6, passing three runs in a row in Debug and Release.
+- **Not tried here:** `win-arm64`, both Linux builds and both macOS builds, which only CI can build, as this machine has no .NET SDK image for Docker and there is no Mac: the bundle's icon, signature and first opening, the libraries Linux needs, and ShellCheck on the script. The first run of `demo.yml`, on this branch's pull request, is their first try.
