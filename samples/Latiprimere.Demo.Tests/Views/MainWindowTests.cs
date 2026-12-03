@@ -272,6 +272,53 @@ public sealed class MainWindowTests
 			TestContext.Current.CancellationToken);
 	}
 
+	[Fact]
+	public async Task GivenTheDemoStartedWhenTheDiagnosticsPageIsOpenedThenShowsItsViewWithEachTab()
+	{
+		await this.headless.Session.Dispatch(
+			async () =>
+			{
+				// Arrange
+				using TemporaryDirectory folder = new TemporaryDirectory();
+				using IHost host = MainWindowTests.CreateHost(folder);
+				MainWindowViewModel viewModel = host.Services.GetRequiredService<MainWindowViewModel>();
+				MainWindow window = new MainWindow { DataContext = viewModel };
+
+				window.Show();
+				await viewModel.InitializeCommand.ExecuteAsync(null);
+				await MainWindowTests.SettleAsync(viewModel);
+
+				DiagnosticsPageViewModel page = Assert.IsType<DiagnosticsPageViewModel>(viewModel.Pages[3]);
+
+				// Act: the page refreshes until it closes, so it is only shown, not waited for; each tab is opened
+				viewModel.SelectedPage = page;
+				await page.Health.PrintersTask;
+				page.Refresh();
+				Dispatcher.UIThread.RunJobs();
+
+				TabControl tabs = Assert.Single(window.GetVisualDescendants().OfType<DiagnosticsPageView>()).GetVisualDescendants().OfType<TabControl>().First();
+				List<string> headers = [.. tabs.Items.OfType<TabItem>().Select(tab => (string)tab.Header!)];
+
+				for (int index = 0; index < tabs.ItemCount; index++)
+				{
+					tabs.SelectedIndex = index;
+					Dispatcher.UIThread.RunJobs();
+				}
+
+				// Assert
+				Assert.Equal(["Logs", "Traces", "Metrics", "Health"], headers);
+				Assert.Equal(2, page.Health.Printers.Count);
+				Assert.Contains(window.GetVisualDescendants().OfType<Button>(), button => Equals(button.Content, "Check"));
+				Assert.Null(page.Error);
+
+				viewModel.SelectedPage = viewModel.Pages[0];
+				window.Close();
+
+				return true;
+			},
+			TestContext.Current.CancellationToken);
+	}
+
 	private static IHost CreateHost(TemporaryDirectory folder, FakePrinterCatalog? catalog = null)
 	{
 		// Fake printers from two print systems, so the test doesn't depend on the machine's

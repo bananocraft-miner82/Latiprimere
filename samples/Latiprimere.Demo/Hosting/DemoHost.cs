@@ -1,3 +1,4 @@
+using Latiprimere.Demo.Diagnostics;
 using Latiprimere.Demo.Presentation;
 using Latiprimere.Demo.Printing;
 using Latiprimere.Demo.Settings;
@@ -5,14 +6,19 @@ using Latiprimere.Demo.ViewModels;
 using Latiprimere.Demo.ViewModels.Prompts;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
 
 namespace Latiprimere.Demo.Hosting;
 
 /// <summary>
-/// Builds the demo's own container: its settings, Latiprimere's print systems, logging and the view models.
+/// Builds the demo's own container: its diagnostics and logging, its settings, Latiprimere's print systems and the
+/// view models.
 /// </summary>
 internal static class DemoHost
 {
+	/// <summary>The start of the log categories collected at Debug and up: Latiprimere's and the demo's own.</summary>
+	internal const string LatiprimereCategories = "Latiprimere";
+
 	private const string ApplicationName = "Latiprimere.Demo"; // The host's name for the demo
 
 	/// <summary>
@@ -34,6 +40,17 @@ internal static class DemoHost
 		});
 
 		IServiceCollection services = builder.Services;
+
+		// Diagnostics, collected from the start (ADR 0068, "DA-6 in detail"): the demo's own log provider, at Debug
+		// and up for Latiprimere and the demo and Warning and up for the rest; Latiprimere's spans and metrics; and
+		// its health check, run for a printer on request
+		services.AddSingleton<LogCollector>();
+		services.AddSingleton<ILoggerProvider>(provider => provider.GetRequiredService<LogCollector>());
+		builder.Logging.SetMinimumLevel(LogLevel.Warning);
+		builder.Logging.AddFilter(DemoHost.LatiprimereCategories, LogLevel.Debug);
+		services.AddSingleton<SpanCollector>();
+		services.AddSingleton<MetricCollector>();
+		services.AddSingleton<PrinterHealthCheckRunner>();
 
 		// What the demo runs on, where it keeps its files, and its settings
 		services.AddSingleton(AppInfo.ForCurrentProcess());

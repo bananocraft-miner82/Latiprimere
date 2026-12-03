@@ -50,11 +50,7 @@
 	</data>
 	<data name="DiagnosticsPageDescription" xml:space="preserve">
 		<value>Latiprimere's logs, traces and metrics, and a health check for each printer.</value>
-		<comment>What the Diagnostics page will show.</comment>
-	</data>
-	<data name="PageNotBuiltYet" xml:space="preserve">
-		<value>This page is still to be built.</value>
-		<comment>Shown on a page that has no content yet.</comment>
+		<comment>What the Diagnostics page shows.</comment>
 	</data>
 	<data name="SettingsSetAsideNotice" xml:space="preserve">
 		<value>Your settings couldn't be read, so the defaults are in use. The old file was kept as {0}.</value>
@@ -1577,5 +1573,209 @@
 	</data>
 	<data name="OptPdfiumRenderTimeoutHint" xml:space="preserve">
 		<value>Empty for no limit.</value>
+	</data>
+	<data name="DiagnosticsLogsTab" xml:space="preserve">
+		<value>Logs</value>
+		<comment>The Diagnostics page's tab of log entries.</comment>
+	</data>
+	<data name="DiagnosticsTracesTab" xml:space="preserve">
+		<value>Traces</value>
+		<comment>The Diagnostics page's tab of spans.</comment>
+	</data>
+	<data name="DiagnosticsMetricsTab" xml:space="preserve">
+		<value>Metrics</value>
+		<comment>The Diagnostics page's tab of metrics.</comment>
+	</data>
+	<data name="DiagnosticsHealthTab" xml:space="preserve">
+		<value>Health</value>
+		<comment>The Diagnostics page's tab with the printer health check.</comment>
+	</data>
+	<data name="DiagnosticsFilterHint" xml:space="preserve">
+		<value>Filter by any text, such as a job's or printer's ID</value>
+		<comment>The watermark of each Diagnostics tab's text filter.</comment>
+	</data>
+	<data name="DiagnosticsClearButton" xml:space="preserve">
+		<value>Clear</value>
+		<comment>Forgets everything a Diagnostics tab has collected so far.</comment>
+	</data>
+	<data name="DiagnosticsCopyButton" xml:space="preserve">
+		<value>Copy</value>
+		<comment>Copies the entry chosen on a Diagnostics tab.</comment>
+	</data>
+	<data name="DiagnosticsCopyAllButton" xml:space="preserve">
+		<value>Copy all shown</value>
+		<comment>Copies every entry a Diagnostics tab shows, as text.</comment>
+	</data>
+	<data name="DiagnosticsNothingMatches" xml:space="preserve">
+		<value>Nothing collected matches the filters.</value>
+		<comment>Shown on a Diagnostics tab when entries were collected but the filters hide them all.</comment>
+	</data>
+	<data name="DiagnosticsDropped" xml:space="preserve">
+		<value>{0} older entries were dropped, as only the latest are kept.</value>
+		<comment>Above a Diagnostics list when it was full. {0} is how many were dropped.</comment>
+	</data>
+	<data name="DiagnosticsSeconds" xml:space="preserve">
+		<value>{0} s</value>
+		<comment>A duration in seconds. {0} is the number.</comment>
+	</data>
+	<data name="DiagnosticsMilliseconds" xml:space="preserve">
+		<value>{0} ms</value>
+		<comment>A duration in milliseconds. {0} is the number.</comment>
+	</data>
+	<data name="DiagnosticsSupply" xml:space="preserve">
+		<value>{0} ({1}): {2}%</value>
+		<comment>A supply in a health check's data. {0} is its name, {1} its kind, {2} its level.</comment>
+	</data>
+	<data name="DiagnosticsSupplyUnknown" xml:space="preserve">
+		<value>{0} ({1}): level unknown</value>
+		<comment>A supply without a level in a health check's data. {0} is its name, {1} its kind.</comment>
+	</data>
+	<data name="LogsIntro" xml:space="preserve">
+		<value>Latiprimere's and the demo's log entries at Debug and up, and others' at Warning and up, since the demo started. The last {0} are kept.</value>
+		<comment>What the Logs tab shows. {0} is how many entries are kept.</comment>
+	</data>
+	<data name="LogsNothingYet" xml:space="preserve">
+		<value>Nothing has been logged yet.</value>
+		<comment>The Logs tab before anything is logged.</comment>
+	</data>
+	<data name="LogLevelAndUp" xml:space="preserve">
+		<value>{0} and up</value>
+		<comment>A choice of the lowest log level shown. {0} is the level, such as Warning.</comment>
+	</data>
+	<data name="LogAllCategories" xml:space="preserve">
+		<value>All categories</value>
+		<comment>The choice that shows log entries of every category.</comment>
+	</data>
+	<data name="TracesIntro" xml:space="preserve">
+		<value>Latiprimere's spans since the demo started, newest first, as each ends; the last {0} are kept. Latiprimere traces listing printers, finding one, reading capabilities or a printable area, submitting a job or test page, and cancelling one. Reading a status or details, identifying and finding a job by its ID aren't traced: they show in the logs.</value>
+		<comment>What the Traces tab shows. {0} is how many spans are kept.</comment>
+	</data>
+	<data name="TracesNothingYet" xml:space="preserve">
+		<value>No span has ended yet.</value>
+		<comment>The Traces tab before any span has ended.</comment>
+	</data>
+	<data name="ChooseSpanHint" xml:space="preserve">
+		<value>Choose a span to see its tags and events.</value>
+		<comment>Beside the spans when none is chosen.</comment>
+	</data>
+	<data name="SpanSucceeded" xml:space="preserve">
+		<value>Succeeded</value>
+		<comment>A span that ended without a failure.</comment>
+	</data>
+	<data name="SpanFailed" xml:space="preserve">
+		<value>Failed</value>
+		<comment>A span that failed.</comment>
+	</data>
+	<data name="SpanCanceledByCaller" xml:space="preserve">
+		<value>Cancelled by the caller</value>
+		<comment>A span the application cancelled, which isn't a failure.</comment>
+	</data>
+	<data name="SpanLabelStarted" xml:space="preserve">
+		<value>Started</value>
+		<comment>Label for when a span started.</comment>
+	</data>
+	<data name="SpanLabelDuration" xml:space="preserve">
+		<value>Took</value>
+		<comment>Label for how long a span or check took.</comment>
+	</data>
+	<data name="SpanLabelOutcome" xml:space="preserve">
+		<value>Outcome</value>
+		<comment>Label for how a span ended.</comment>
+	</data>
+	<data name="SpanTagsHeading" xml:space="preserve">
+		<value>Tags</value>
+		<comment>Heading over a span's tags.</comment>
+	</data>
+	<data name="SpanEventsHeading" xml:space="preserve">
+		<value>Events</value>
+		<comment>Heading over a span's events.</comment>
+	</data>
+	<data name="SpanNoEvents" xml:space="preserve">
+		<value>No events.</value>
+		<comment>Under the events heading of a span that has none.</comment>
+	</data>
+	<data name="MetricsIntro" xml:space="preserve">
+		<value>What Latiprimere's instruments have measured since the demo started, or since Clear, for each set of tags.</value>
+		<comment>What the Metrics tab shows.</comment>
+	</data>
+	<data name="MetricsNothingYet" xml:space="preserve">
+		<value>No instrument yet: Latiprimere's appear when they are first used.</value>
+		<comment>The Metrics tab before any instrument is published.</comment>
+	</data>
+	<data name="MetricTitle" xml:space="preserve">
+		<value>{0} ({1})</value>
+		<comment>An instrument's name and unit. {0} is the name, {1} the unit, such as s.</comment>
+	</data>
+	<data name="MetricNoTags" xml:space="preserve">
+		<value>no tags</value>
+		<comment>A metric measured without tags.</comment>
+	</data>
+	<data name="MetricNothingMeasured" xml:space="preserve">
+		<value>Nothing measured yet</value>
+		<comment>An instrument that hasn't measured anything.</comment>
+	</data>
+	<data name="MetricTotal" xml:space="preserve">
+		<value>Total {0}</value>
+		<comment>A counter's total. {0} is the number.</comment>
+	</data>
+	<data name="MetricSummary" xml:space="preserve">
+		<value>{0} measured, latest {1}, average {2}, largest {3}</value>
+		<comment>A histogram's figures. {0} is how many were measured, {1} the latest, {2} the average, {3} the largest.</comment>
+	</data>
+	<data name="HealthIntro" xml:space="preserve">
+		<value>Latiprimere's health check, AddLatiprimerePrinter, run for one printer on request. It is healthy when the printer is idle or printing and takes jobs, degraded when it answers but can't print now, and unhealthy when it can't be found or read. Each check reads the printer's status, so it asks the printer itself, and may take up to {0} seconds.</value>
+		<comment>What the Health tab does. {0} is the check's timeout in seconds.</comment>
+	</data>
+	<data name="HealthPrinterHint" xml:space="preserve">
+		<value>Choose a printer</value>
+		<comment>The watermark of the Health tab's printer list.</comment>
+	</data>
+	<data name="HealthPrinter" xml:space="preserve">
+		<value>{0} ({1})</value>
+		<comment>A printer to check. {0} is its name, {1} its print system.</comment>
+	</data>
+	<data name="HealthCheckButton" xml:space="preserve">
+		<value>Check</value>
+		<comment>Runs the health check for the printer chosen.</comment>
+	</data>
+	<data name="HealthNoResult" xml:space="preserve">
+		<value>Choose a printer and press Check.</value>
+		<comment>The Health tab before a check has run.</comment>
+	</data>
+	<data name="HealthHealthy" xml:space="preserve">
+		<value>Healthy</value>
+		<comment>A health check's result.</comment>
+	</data>
+	<data name="HealthDegraded" xml:space="preserve">
+		<value>Degraded</value>
+		<comment>A health check's result.</comment>
+	</data>
+	<data name="HealthUnhealthy" xml:space="preserve">
+		<value>Unhealthy</value>
+		<comment>A health check's result.</comment>
+	</data>
+	<data name="HealthLabelName" xml:space="preserve">
+		<value>Check</value>
+		<comment>Label for a health check's name.</comment>
+	</data>
+	<data name="HealthLabelStatus" xml:space="preserve">
+		<value>Result</value>
+		<comment>Label for a health check's result.</comment>
+	</data>
+	<data name="HealthLabelDescription" xml:space="preserve">
+		<value>Description</value>
+		<comment>Label for a health check's description.</comment>
+	</data>
+	<data name="HealthLabelException" xml:space="preserve">
+		<value>Exception</value>
+		<comment>Label for the exception a health check gave.</comment>
+	</data>
+	<data name="HealthDataHeading" xml:space="preserve">
+		<value>Data</value>
+		<comment>Heading over a health check's data.</comment>
+	</data>
+	<data name="HealthNoData" xml:space="preserve">
+		<value>No data.</value>
+		<comment>Under the data heading of a check that gave none.</comment>
 	</data>
 </root>

@@ -3,7 +3,7 @@ namespace Latiprimere.Demo.Tests.Fakes;
 /// <summary>
 /// A catalog of fake printers, with the skipped print systems, default and failures the test sets.
 /// </summary>
-internal sealed class FakePrinterCatalog : IPrinterCatalog
+internal sealed class FakePrinterCatalog : IPrinterCatalog, IDisposable
 {
 	/// <summary>Gets the printers, in the order listed.</summary>
 	public List<FakePrinter> Printers { get; } = [];
@@ -22,6 +22,15 @@ internal sealed class FakePrinterCatalog : IPrinterCatalog
 
 	/// <summary>Gets how many times the printers were listed.</summary>
 	public int ListingCount { get; private set; }
+
+	/// <summary>Gets a value indicating whether it was disposed, which only its owner should do.</summary>
+	public bool IsDisposed { get; private set; }
+
+	/// <inheritdoc/>
+	public void Dispose()
+	{
+		this.IsDisposed = true;
+	}
 
 	/// <inheritdoc/>
 	public async Task<IReadOnlyList<PrinterInfo>> GetPrintersAsync(CancellationToken cancellationToken = default)

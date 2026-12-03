@@ -281,6 +281,39 @@ Each field starts at the library's default and says so, and each section has "Re
 
 **Tests.** Every option saved, read back, and reaching its options object in the print systems built; a password never written to the settings file; a refused value shown and nothing saved; Revert and Restore defaults; adding a printer by URI, and a wrong URI refused; trusting a certificate at an address and at any address, for IPP and for Windows, and for CUPS through the callback; signing in for each print system; a rebuild after each; the headless window showing the Settings page and each prompt.
 
+### DA-6 in detail
+
+Reviewed 2026-12-03 (owner: "Use recommendations", on the five questions below). Done when logs, spans, metrics and health show for jobs printed to Microsoft Print to PDF, the "Latiprimere Raw" test queue, and ippeveprinter in Docker, which shows what only IPP adds: the format a document was sent in, busy retries and IPP's own logs. No sheet goes to the HP; its health check, which only reads its status, may be run.
+
+**What the library gives** ([ADR 0065](0065-tracing-and-metrics.md)):
+- **Spans** for five operations: listing printers (`latiprimere.catalog.list`), finding one (`latiprimere.catalog.get_printer`), reading capabilities or a printable area (`latiprimere.printer.get_capabilities`), submitting a job or test page (`latiprimere.job.submit`) and cancelling one (`latiprimere.job.cancel`). Reading a status, details, identifying and `GetJobAsync` have none, so the Status tab's and the Jobs page's watches show only in the logs. The page says which operations are traced.
+- **Four instruments:** `latiprimere.job.submit.duration`, whose count is the jobs submitted and, with `error.type`, those that failed; `latiprimere.job.finished`, counted when the application reads a final status, as the Jobs page does; `latiprimere.catalog.print_system.skipped`; and `latiprimere.ipp.busy_retries`.
+- **40 log messages,** 12 at Debug, 14 at Information and 14 at Warning. The demo's host is built empty, with no log provider, so until now they went nowhere; and the default lowest level, Information, would drop the Debug ones.
+- **`AddLatiprimerePrinter`** registers a check for one printer ID, fixed when the services are built, while the demo's chosen printer changes as it runs.
+
+**Decided on review:**
+1. **Collected from start-up, always,** the last 1,000 log entries and 500 spans, the oldest dropped and counted, so the start-up logs saying which print systems are available or skipped are there, and a job printed before the page opens shows on it. The instruments are listened to from start-up too.
+2. **Debug and up for categories starting `Latiprimere`,** the library's and the demo's own, and Warning and up for the rest, such as .NET's hosting. The page filters by the lowest level and by category, and starts by showing everything collected.
+3. **The health check runs for a printer picked on the page,** starting at the one chosen on the Printers page. Each Check builds a throwaway container: the current catalog, the demo's logging, and `AddHealthChecks().AddLatiprimerePrinter(id, timeout: 10 s)`, run through `HealthCheckService`, as DA-5's check runs the configure code on throwaway service collections. The catalog stays the print services' own and isn't disposed with the container.
+4. **Metrics as a table:** a row for each instrument and set of tags, counters as their totals, the submit duration as its count, latest, average and longest. Clear resets it.
+5. **A text filter on each tab,** matching any value, so a job's or printer's ID narrows the list. No link from the Jobs page.
+
+**The page.** Four tabs: Logs, Traces, Metrics and Health. Each tab has its filter, Clear (but Health), Copy for the entry chosen and "Copy all shown", as text to paste into an issue. Dropped entries are counted above the list.
+
+**Logs.** An `ILoggerProvider` of the demo's own, registered in the demo's host, which the print services' container already logs through. Each entry: time, level, category, message, and an exception's type and message where there is one. Newest first.
+
+**Traces.** An `ActivityListener` on `LatiprimereTelemetry.Name`, recording every span, shown as each ends: newest first, with its name, duration, status, print system and printer. The span chosen shows every tag, such as the job's ID and the document's format, the format it was sent in over IPP, a caller's cancellation, and its events: an exception by its type, a print system skipped, a busy retry and its delay.
+
+**Metrics.** A `MeterListener` on the instruments of `LatiprimereTelemetry.Name`, as decision 4, each with its unit and the library's description.
+
+**Health.** The printer picker from the last listing, and Check. The result: healthy, degraded or unhealthy, its description, how long it took, and its data: state, message, reasons, whether it takes jobs, and supplies; an exception's type and message where the printer couldn't be found or read.
+
+**Threads.** Spans, measurements and log entries arrive on whatever thread made them; they are put in the lists on the UI thread, a batch at a time, so a burst of polling doesn't flood the dispatcher.
+
+**Never shown:** a password. Latiprimere never records one, and the demo's own logs don't either; a test signs in and looks for the password in all that was collected.
+
+**Tests.** Log entries collected from start-up, capped with the dropped counted, and filtered by level, category and text; spans with their tags and events, a failure, a caller's cancellation and a print system skipped, emitted in the tests through an `ActivitySource` and `Meter` named as the library's, with its span, instrument and tag names; metric totals and the submit duration's figures, and Clear; the health check healthy, degraded and unhealthy with the printer's data, against fake printers; no password in anything collected; the headless window showing the page.
+
 ### What building found
 
 **DA-1, the skeleton** (owner: "Build DA-1", 2026-12-01). Built on `feature/demo-app-skeleton`:
@@ -336,3 +369,22 @@ Each field starts at the library's default and says so, and each section has "Re
   - Its Overview, firmware and Capabilities were then read over IPPS. No sheet went to the HP.
 - **DA-4's test of following jobs until the page closes failed once in nine runs:** it checked that the entries had let go of their jobs as soon as the fake's watch ended, a moment before they do. It now waits for that.
 - **Not tried by hand:** Windows' PDF over IPP with its fingerprints and credentials, a printer's own credentials by URI, a rebuild while the Jobs page follows a job, and the IPP and Windows sign-in prompts against a printer that asks for a password; the tests cover each.
+
+**DA-6, the Diagnostics page** (owner: "Build DA-6", 2026-12-03). Built on `feature/da-6-diagnostics`:
+- **The placeholder page is gone:** Diagnostics was the last page using it, so `PlaceholderPageView` and its "not built yet" string were removed.
+- **Metrics are a list, not a grid:** each row gives the instrument's name and unit, its description, its tags and its figures on lines of their own, as a table's columns left the tags too narrow to read. A row can be chosen and copied like a log entry or a span.
+- **Health has no filter,** as the page above gives every tab one: it shows one result, for the printer picked. Copy copies that result.
+- **A result stayed when another printer was picked,** so the tab showed the last printer's result under the new one's name, until Check was pressed. Found by hand when the picker followed the Printers page to another printer; the result is now cleared when another printer is picked, and a check that ends after the pick isn't shown. A test picks a second printer.
+- **The Health tab's listing is traced too:** reading its printers lists them, so a `latiprimere.catalog.list` span shows each time the print systems are rebuilt, beside the Printers page's own.
+- **An instrument shows once the library has created it:** `latiprimere.catalog.print_system.skipped` is listed from start-up with "Nothing measured yet", as on Windows no print system was skipped; `latiprimere.ipp.busy_retries` belongs to the IPP print system's telemetry and wasn't listed, as ippeveprinter never answered busy.
+- **Spans carry what earlier packages added:** a Windows job's submit shows DA-4's `latiprimere.windows.route`, `driver` for each queue printed to here.
+- **A submit to Microsoft Print to PDF lasts while its save dialog is open:** 11.8 s by hand, as the driver asks where to save before the job is in the queue.
+- **The chosen tab isn't kept between visits,** as on the Printers page: each page's view is made again when it is opened, and opens at its first tab.
+- **Tried by hand** on this machine and the virtual printers in Docker, through window captures:
+  - **"Latiprimere Raw":** the ZPL label as job 35. Its submit span's tags gave the print system, printer, format `raw`, route and the job's ID; the submit duration and `latiprimere.job.finished` (Total 1) were measured; the health check said healthy, idle and taking jobs.
+  - **ippeveprinter:** typed text as job 1. IPP's Debug log said the text was laid out and sent as a PDF, and the submit span gave `latiprimere.document.format` `text` and `latiprimere.document.format_sent` `application/pdf`. Its health check gave its state message and both toners' levels.
+  - **Microsoft Print to PDF:** typed text as job 36, saved through Windows' dialog; its submit span as above.
+  - **A failure:** typed text to "Latiprimere Paused", refused as DA-3 found, gave a failed span with `error.type` `System.NotSupportedException` and its exception event. No log entry was written for it, as the library throws it to the caller.
+  - **The page itself:** the start-up logs, the text filter narrowing the logs to the IPP printer's entry, Clear emptying the spans, and the tab's intro and counts.
+  - No sheet went to the HP, and its health check wasn't run.
+- **Not tried by hand:** a cancellation, which the paused queue's refusal of text kept from being printed, a busy retry, a caller's cancellation, a print system skipped and the Copy buttons; the tests cover each.
