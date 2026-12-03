@@ -1,9 +1,11 @@
+using Latiprimere.Demo.Diagnostics;
 using Latiprimere.Demo.Hosting;
 using Latiprimere.Demo.Printing;
 using Latiprimere.Demo.Settings;
 using Latiprimere.Demo.Tests.Builders;
 using Latiprimere.Demo.Tests.Fakes;
 using Latiprimere.Demo.ViewModels;
+using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
 
 namespace Latiprimere.Demo.Tests.ViewModels;
@@ -11,6 +13,10 @@ namespace Latiprimere.Demo.Tests.ViewModels;
 public sealed class MainWindowViewModelTests
 {
 	private static readonly AppInfo TestAppInfo = new AppInfo("11.0.13-preview", "Test OS 1.0", "X64", ".NET 10.0.0");
+
+	// Listeners for the Diagnostics page, shared by the tests here, which don't read them
+	private static readonly SpanCollector Spans = new SpanCollector();
+	private static readonly MetricCollector Metrics = new MetricCollector();
 
 	[Fact]
 	public void GivenAppInfoWhenCreatedThenTheStatusBarGivesItAll()
@@ -163,7 +169,14 @@ public sealed class MainWindowViewModelTests
 			new PrintersPageViewModel(printServices, settings, view, view, view, view, new SessionJobs()),
 			new JobsPageViewModel(printServices, settings, new SessionJobs()),
 			new SettingsPageViewModel(TestPrinters.Changes(settings, printServices), printServices, new SessionPasswords(), TestPrinters.Paths),
-			new DiagnosticsPageViewModel(),
+			new DiagnosticsPageViewModel(
+				new LogCollector(),
+				MainWindowViewModelTests.Spans,
+				MainWindowViewModelTests.Metrics,
+				new PrinterHealthCheckRunner(NullLoggerFactory.Instance),
+				printServices,
+				settings,
+				view),
 		];
 
 		return new MainWindowViewModel(settings, printServices, pages, MainWindowViewModelTests.TestAppInfo, TestPrinters.Prompts(settings, printServices));

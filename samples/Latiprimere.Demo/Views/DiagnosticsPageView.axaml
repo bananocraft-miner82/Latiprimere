@@ -1,0 +1,248 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:diag="using:Latiprimere.Demo.Diagnostics"
+             xmlns:dvm="using:Latiprimere.Demo.ViewModels.Diagnostics"
+             xmlns:res="using:Latiprimere.Demo.Resources"
+             xmlns:vm="using:Latiprimere.Demo.ViewModels"
+             x:Class="Latiprimere.Demo.Views.DiagnosticsPageView"
+             x:DataType="vm:DiagnosticsPageViewModel">
+
+	<DockPanel>
+
+		<StackPanel DockPanel.Dock="Top" Spacing="4" Margin="0,0,0,8">
+			<TextBlock Text="{Binding Title}" FontSize="20" FontWeight="SemiBold" />
+			<TextBlock Text="{Binding Description}" TextWrapping="Wrap" />
+			<ContentControl Content="{Binding Error}" />
+		</StackPanel>
+
+		<TabControl Padding="0,8,0,0">
+
+			<!-- Logs: from the demo's own log provider -->
+			<TabItem Header="{x:Static res:DemoStrings.DiagnosticsLogsTab}">
+				<DockPanel DataContext="{Binding Logs}" x:DataType="dvm:LogsViewModel">
+					<StackPanel DockPanel.Dock="Top" Spacing="6" Margin="0,0,0,8">
+						<TextBlock Classes="hint" Text="{x:Static dvm:LogsViewModel.IntroText}" />
+						<WrapPanel Orientation="Horizontal">
+							<ComboBox ItemsSource="{Binding Levels}" SelectedItem="{Binding MinimumLevel}" MinWidth="170" Margin="0,0,8,4">
+								<ComboBox.ItemTemplate>
+									<DataTemplate DataType="dvm:LogLevelChoice">
+										<TextBlock Text="{Binding Text}" />
+									</DataTemplate>
+								</ComboBox.ItemTemplate>
+							</ComboBox>
+							<ComboBox ItemsSource="{Binding Categories}" SelectedItem="{Binding SelectedCategory}" MinWidth="260" MaxWidth="420" Margin="0,0,8,4">
+								<ComboBox.ItemTemplate>
+									<DataTemplate DataType="dvm:CategoryChoice">
+										<TextBlock Text="{Binding Text}" TextTrimming="CharacterEllipsis" />
+									</DataTemplate>
+								</ComboBox.ItemTemplate>
+							</ComboBox>
+							<TextBox Text="{Binding FilterText}" Width="300" Margin="0,0,8,4"
+							         PlaceholderText="{x:Static res:DemoStrings.DiagnosticsFilterHint}" />
+							<Button Content="{x:Static res:DemoStrings.DiagnosticsClearButton}" Command="{Binding ClearCommand}" Margin="0,0,8,4" />
+							<Button Content="{x:Static res:DemoStrings.DiagnosticsCopyButton}" Command="{Binding CopySelectedCommand}" Margin="0,0,8,4" />
+							<Button Content="{x:Static res:DemoStrings.DiagnosticsCopyAllButton}" Command="{Binding CopyAllCommand}" Margin="0,0,8,4" />
+						</WrapPanel>
+						<Border Classes="warning" IsVisible="{Binding DroppedText, Converter={x:Static ObjectConverters.IsNotNull}}">
+							<TextBlock Text="{Binding DroppedText}" TextWrapping="Wrap" />
+						</Border>
+						<TextBlock Classes="hint" Text="{Binding EmptyText}"
+						           IsVisible="{Binding EmptyText, Converter={x:Static ObjectConverters.IsNotNull}}" />
+					</StackPanel>
+					<ListBox ItemsSource="{Binding Entries}" SelectedItem="{Binding SelectedEntry}">
+						<ListBox.ItemTemplate>
+							<DataTemplate DataType="diag:LogEntry">
+								<StackPanel Spacing="1">
+									<StackPanel Orientation="Horizontal" Spacing="10">
+										<TextBlock Text="{Binding TimeText}" FontFamily="monospace" Opacity="0.7" />
+										<TextBlock Text="{Binding Level}" FontWeight="SemiBold" />
+										<TextBlock Text="{Binding Category}" FontSize="12" Opacity="0.7" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+									</StackPanel>
+									<TextBlock Text="{Binding Message}" TextWrapping="Wrap" />
+									<TextBlock Text="{Binding ExceptionText}" TextWrapping="Wrap" FontSize="12" Opacity="0.8" FontFamily="monospace"
+									           IsVisible="{Binding ExceptionText, Converter={x:Static ObjectConverters.IsNotNull}}" />
+								</StackPanel>
+							</DataTemplate>
+						</ListBox.ItemTemplate>
+					</ListBox>
+				</DockPanel>
+			</TabItem>
+
+			<!-- Traces: Latiprimere's spans as each ends, and the span chosen -->
+			<TabItem Header="{x:Static res:DemoStrings.DiagnosticsTracesTab}">
+				<DockPanel DataContext="{Binding Traces}" x:DataType="dvm:TracesViewModel">
+					<StackPanel DockPanel.Dock="Top" Spacing="6" Margin="0,0,0,8">
+						<TextBlock Classes="hint" Text="{x:Static dvm:TracesViewModel.IntroText}" />
+						<WrapPanel Orientation="Horizontal">
+							<TextBox Text="{Binding FilterText}" Width="300" Margin="0,0,8,4"
+							         PlaceholderText="{x:Static res:DemoStrings.DiagnosticsFilterHint}" />
+							<Button Content="{x:Static res:DemoStrings.DiagnosticsClearButton}" Command="{Binding ClearCommand}" Margin="0,0,8,4" />
+							<Button Content="{x:Static res:DemoStrings.DiagnosticsCopyButton}" Command="{Binding CopySelectedCommand}" Margin="0,0,8,4" />
+							<Button Content="{x:Static res:DemoStrings.DiagnosticsCopyAllButton}" Command="{Binding CopyAllCommand}" Margin="0,0,8,4" />
+						</WrapPanel>
+						<Border Classes="warning" IsVisible="{Binding DroppedText, Converter={x:Static ObjectConverters.IsNotNull}}">
+							<TextBlock Text="{Binding DroppedText}" TextWrapping="Wrap" />
+						</Border>
+						<TextBlock Classes="hint" Text="{Binding EmptyText}"
+						           IsVisible="{Binding EmptyText, Converter={x:Static ObjectConverters.IsNotNull}}" />
+					</StackPanel>
+					<Grid ColumnDefinitions="440,8,*">
+						<ListBox Grid.Column="0" ItemsSource="{Binding Entries}" SelectedItem="{Binding SelectedEntry}">
+							<ListBox.ItemTemplate>
+								<DataTemplate DataType="diag:SpanRecord">
+									<StackPanel Spacing="1">
+										<DockPanel>
+											<TextBlock DockPanel.Dock="Right" Text="{Binding DurationText}" Margin="8,0,0,0" Opacity="0.8" />
+											<TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+										</DockPanel>
+										<StackPanel Orientation="Horizontal" Spacing="8">
+											<TextBlock Text="{Binding StartText}" FontFamily="monospace" FontSize="12" Opacity="0.7" />
+											<TextBlock Text="{Binding OutcomeText}" FontSize="12" FontWeight="SemiBold" />
+										</StackPanel>
+										<TextBlock Text="{Binding Subject}" FontSize="12" Opacity="0.7" TextTrimming="CharacterEllipsis" />
+									</StackPanel>
+								</DataTemplate>
+							</ListBox.ItemTemplate>
+						</ListBox>
+						<GridSplitter Grid.Column="1" ResizeDirection="Columns" Background="Transparent" />
+						<TextBlock Grid.Column="2" Classes="hint" Text="{x:Static res:DemoStrings.ChooseSpanHint}"
+						           IsVisible="{Binding SelectedEntry, Converter={x:Static ObjectConverters.IsNull}}" />
+						<ContentControl Grid.Column="2" Content="{Binding SelectedEntry}">
+							<ContentControl.ContentTemplate>
+								<DataTemplate DataType="diag:SpanRecord">
+									<ScrollViewer>
+										<StackPanel Spacing="10" Margin="0,0,8,8">
+											<SelectableTextBlock Text="{Binding Name}" FontSize="18" FontWeight="SemiBold" TextWrapping="Wrap" />
+											<Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto">
+												<TextBlock Grid.Row="0" Classes="label" Text="{x:Static res:DemoStrings.SpanLabelStarted}" />
+												<TextBlock Grid.Row="0" Grid.Column="1" Text="{Binding StartText}" FontFamily="monospace" />
+												<TextBlock Grid.Row="1" Classes="label" Text="{x:Static res:DemoStrings.SpanLabelDuration}" />
+												<TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding DurationText}" />
+												<TextBlock Grid.Row="2" Classes="label" Text="{x:Static res:DemoStrings.SpanLabelOutcome}" />
+												<TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding OutcomeText}" FontWeight="SemiBold" />
+											</Grid>
+											<TextBlock Classes="heading" Text="{x:Static res:DemoStrings.SpanTagsHeading}" />
+											<ItemsControl ItemsSource="{Binding Tags}">
+												<ItemsControl.ItemTemplate>
+													<DataTemplate DataType="diag:TelemetryTag">
+														<Grid ColumnDefinitions="280,*" Margin="0,1">
+															<SelectableTextBlock Text="{Binding Key}" FontFamily="monospace" Opacity="0.7" TextWrapping="Wrap" />
+															<SelectableTextBlock Grid.Column="1" Text="{Binding Value}" FontFamily="monospace" TextWrapping="Wrap" />
+														</Grid>
+													</DataTemplate>
+												</ItemsControl.ItemTemplate>
+											</ItemsControl>
+											<TextBlock Classes="heading" Text="{x:Static res:DemoStrings.SpanEventsHeading}" />
+											<TextBlock Classes="hint" Text="{x:Static res:DemoStrings.SpanNoEvents}" IsVisible="{Binding !Events.Count}" />
+											<ItemsControl ItemsSource="{Binding Events}">
+												<ItemsControl.ItemTemplate>
+													<DataTemplate DataType="diag:SpanEventRecord">
+														<SelectableTextBlock Text="{Binding Text}" FontFamily="monospace" TextWrapping="Wrap" Margin="0,1" />
+													</DataTemplate>
+												</ItemsControl.ItemTemplate>
+											</ItemsControl>
+										</StackPanel>
+									</ScrollViewer>
+								</DataTemplate>
+							</ContentControl.ContentTemplate>
+						</ContentControl>
+					</Grid>
+				</DockPanel>
+			</TabItem>
+
+			<!-- Metrics: a row for each instrument and set of tags -->
+			<TabItem Header="{x:Static res:DemoStrings.DiagnosticsMetricsTab}">
+				<DockPanel DataContext="{Binding Metrics}" x:DataType="dvm:MetricsViewModel">
+					<StackPanel DockPanel.Dock="Top" Spacing="6" Margin="0,0,0,8">
+						<TextBlock Classes="hint" Text="{x:Static res:DemoStrings.MetricsIntro}" />
+						<WrapPanel Orientation="Horizontal">
+							<TextBox Text="{Binding FilterText}" Width="300" Margin="0,0,8,4"
+							         PlaceholderText="{x:Static res:DemoStrings.DiagnosticsFilterHint}" />
+							<Button Content="{x:Static res:DemoStrings.DiagnosticsClearButton}" Command="{Binding ClearCommand}" Margin="0,0,8,4" />
+							<Button Content="{x:Static res:DemoStrings.DiagnosticsCopyButton}" Command="{Binding CopySelectedCommand}" Margin="0,0,8,4" />
+							<Button Content="{x:Static res:DemoStrings.DiagnosticsCopyAllButton}" Command="{Binding CopyAllCommand}" Margin="0,0,8,4" />
+						</WrapPanel>
+						<TextBlock Classes="hint" Text="{Binding EmptyText}"
+						           IsVisible="{Binding EmptyText, Converter={x:Static ObjectConverters.IsNotNull}}" />
+					</StackPanel>
+					<ListBox ItemsSource="{Binding Rows}" SelectedItem="{Binding SelectedRow}">
+						<ListBox.ItemTemplate>
+							<DataTemplate DataType="dvm:MetricRow">
+								<StackPanel Spacing="1">
+									<TextBlock Text="{Binding Title}" FontWeight="SemiBold" FontFamily="monospace" />
+									<TextBlock Text="{Binding Description}" FontSize="12" Opacity="0.7" TextWrapping="Wrap" />
+									<TextBlock Text="{Binding TagsText}" FontSize="12" FontFamily="monospace" TextWrapping="Wrap"
+									           IsVisible="{Binding TagsText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+									<TextBlock Text="{Binding ValuesText}" TextWrapping="Wrap" />
+								</StackPanel>
+							</DataTemplate>
+						</ListBox.ItemTemplate>
+					</ListBox>
+				</DockPanel>
+			</TabItem>
+
+			<!-- Health: the check for a printer, on request -->
+			<TabItem Header="{x:Static res:DemoStrings.DiagnosticsHealthTab}">
+				<ScrollViewer DataContext="{Binding Health}" x:DataType="dvm:HealthViewModel">
+					<StackPanel Spacing="10" Margin="0,0,8,8">
+						<TextBlock Classes="hint" Text="{x:Static dvm:HealthViewModel.IntroText}" />
+						<WrapPanel Orientation="Horizontal">
+							<ComboBox ItemsSource="{Binding Printers}" SelectedItem="{Binding SelectedPrinter}"
+							          MinWidth="320" Margin="0,0,8,4"
+							          PlaceholderText="{x:Static res:DemoStrings.HealthPrinterHint}">
+								<ComboBox.ItemTemplate>
+									<DataTemplate DataType="dvm:HealthPrinterChoice">
+										<TextBlock Text="{Binding Text}" />
+									</DataTemplate>
+								</ComboBox.ItemTemplate>
+							</ComboBox>
+							<Button Classes="accent" Content="{x:Static res:DemoStrings.HealthCheckButton}" Command="{Binding CheckCommand}" Margin="0,0,8,4" />
+							<Button Content="{x:Static res:DemoStrings.DiagnosticsCopyButton}" Command="{Binding CopyCommand}" Margin="0,0,8,4" />
+							<ProgressBar IsIndeterminate="True" Width="80" IsVisible="{Binding IsChecking}" VerticalAlignment="Center" />
+						</WrapPanel>
+						<ContentControl Content="{Binding Error}" />
+						<TextBlock Classes="hint" Text="{x:Static res:DemoStrings.HealthNoResult}"
+						           IsVisible="{Binding Result, Converter={x:Static ObjectConverters.IsNull}}" />
+						<ContentControl Content="{Binding Result}">
+							<ContentControl.ContentTemplate>
+								<DataTemplate DataType="diag:HealthCheckOutcome">
+									<StackPanel Spacing="10">
+										<TextBlock Text="{Binding StatusText}" FontSize="18" FontWeight="SemiBold" />
+										<Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto">
+											<TextBlock Grid.Row="0" Classes="label" Text="{x:Static res:DemoStrings.HealthLabelName}" />
+											<SelectableTextBlock Grid.Row="0" Grid.Column="1" Text="{Binding CheckName}" FontFamily="monospace" TextWrapping="Wrap" />
+											<TextBlock Grid.Row="1" Classes="label" Text="{x:Static res:DemoStrings.HealthLabelDescription}" />
+											<SelectableTextBlock Grid.Row="1" Grid.Column="1" TextWrapping="Wrap"
+											                     Text="{Binding Description, TargetNullValue={x:Static res:DemoStrings.NotReported}}" />
+											<TextBlock Grid.Row="2" Classes="label" Text="{x:Static res:DemoStrings.SpanLabelDuration}" />
+											<TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding DurationText}" />
+											<TextBlock Grid.Row="3" Classes="label" Text="{x:Static res:DemoStrings.HealthLabelException}"
+											           IsVisible="{Binding ExceptionText, Converter={x:Static ObjectConverters.IsNotNull}}" />
+											<SelectableTextBlock Grid.Row="3" Grid.Column="1" Text="{Binding ExceptionText}" TextWrapping="Wrap" FontFamily="monospace"
+											                     IsVisible="{Binding ExceptionText, Converter={x:Static ObjectConverters.IsNotNull}}" />
+										</Grid>
+										<TextBlock Classes="heading" Text="{x:Static res:DemoStrings.HealthDataHeading}" />
+										<TextBlock Classes="hint" Text="{x:Static res:DemoStrings.HealthNoData}" IsVisible="{Binding !Data.Count}" />
+										<ItemsControl ItemsSource="{Binding Data}">
+											<ItemsControl.ItemTemplate>
+												<DataTemplate DataType="diag:TelemetryTag">
+													<Grid ColumnDefinitions="200,*" Margin="0,1">
+														<SelectableTextBlock Text="{Binding Key}" FontFamily="monospace" Opacity="0.7" />
+														<SelectableTextBlock Grid.Column="1" Text="{Binding Value}" TextWrapping="Wrap" />
+													</Grid>
+												</DataTemplate>
+											</ItemsControl.ItemTemplate>
+										</ItemsControl>
+									</StackPanel>
+								</DataTemplate>
+							</ContentControl.ContentTemplate>
+						</ContentControl>
+					</StackPanel>
+				</ScrollViewer>
+			</TabItem>
+
+		</TabControl>
+
+	</DockPanel>
+
+</UserControl>

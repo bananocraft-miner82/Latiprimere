@@ -9,7 +9,7 @@ public sealed class PageViewModelTests
 	public void GivenAClosedPageWhenActivatedThenIsActiveWithALiveToken()
 	{
 		// Arrange
-		using DiagnosticsPageViewModel page = new DiagnosticsPageViewModel();
+		using TestPage page = new TestPage();
 
 		// Act
 		page.Activate();
@@ -23,7 +23,7 @@ public sealed class PageViewModelTests
 	public void GivenAClosedPageWhenTokenReadThenIsCancelled()
 	{
 		// Arrange
-		using DiagnosticsPageViewModel page = new DiagnosticsPageViewModel();
+		using TestPage page = new TestPage();
 
 		// Act
 		CancellationToken token = page.ActiveToken;
@@ -37,7 +37,7 @@ public sealed class PageViewModelTests
 	public void GivenAnOpenPageWhenDeactivatedThenCancelsItsToken()
 	{
 		// Arrange
-		using DiagnosticsPageViewModel page = new DiagnosticsPageViewModel();
+		using TestPage page = new TestPage();
 
 		page.Activate();
 
@@ -55,7 +55,7 @@ public sealed class PageViewModelTests
 	public void GivenAnOpenPageWhenActivatedAgainThenCancelsTheOldTokenAndGivesANewOne()
 	{
 		// Arrange
-		using DiagnosticsPageViewModel page = new DiagnosticsPageViewModel();
+		using TestPage page = new TestPage();
 
 		page.Activate();
 
@@ -73,7 +73,7 @@ public sealed class PageViewModelTests
 	public void GivenAClosedPageWhenDeactivatedThenStaysClosedWithoutNotifying()
 	{
 		// Arrange
-		using DiagnosticsPageViewModel page = new DiagnosticsPageViewModel();
+		using TestPage page = new TestPage();
 		List<string?> changed = [];
 
 		page.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
@@ -84,5 +84,13 @@ public sealed class PageViewModelTests
 		// Assert
 		Assert.False(page.IsActive);
 		Assert.Empty(changed);
+	}
+
+	private sealed class TestPage : PageViewModel
+	{
+		public TestPage()
+			: base("Test", "A page for the tests.")
+		{
+		}
 	}
 }

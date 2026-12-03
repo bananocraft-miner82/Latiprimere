@@ -8,9 +8,60 @@ Newest entries first. Each entry records what was done, what was learned, and wh
 |---|---|
 | Phase | 4: PCLm, images and text, and events, before 1.0 ([phase-4-plan.md](phase-4-plan.md), accepted 2026-11-20). P4-1 to P4-6 and P4-8 to P4-10 done ([ADR 0045](decisions/0045-pdf-writer.md) to [ADR 0049](decisions/0049-following-printers-and-jobs.md), [ADR 0054](decisions/0054-rasteriser-options.md) to [ADR 0057](decisions/0057-api-review-phase-4.md)), with printable area and borderless printing brought into 1.0 ([ADR 0061](decisions/0061-printable-area-and-borderless-printing.md), [ADR 0062](decisions/0062-api-review-printable-area.md)). P4-7, the sign-off's additions, to come. Phase 3 ([phase-3-plan.md](phase-3-plan.md)) is done but for its checks on the HP, the Mac (P3-8) and the stable switch, which wait for the sign-off |
 | Released | `11.0.13-preview`, tagged 2026-11-30, with printable area and borderless printing and the fixes from the audit of 30 November. The next release is a preview, or the first stable one, 1.0, after the sign-off ([releasing.md](releasing.md#the-first-stable-release-10)) |
-| State | Supplies and alerts ([ADR 0066](decisions/0066-supplies-and-alerts.md)) and reverse orientations and more colour modes ([ADR 0067](decisions/0067-reverse-orientations-and-more-colour-modes.md)) are merged into `main`. A cross-platform demo app ([ADR 0068](decisions/0068-demo-app.md)) is accepted, its skeleton, DA-1, and ADR 0069 (`PrinterInfo.PrintSystemName`) with DA-2, the Printers page, DA-3, the Print tab, and DA-4, the Jobs page, are committed. DA-5 (Settings, trusting a certificate, signing in) is built, on `feature/DA-5-settings-page`, uncommitted. |
-| Next step | The owner commits DA-5; then DA-6 (Diagnostics), reviewed before it is built, as each work package is. The sign-off, as [releasing.md](releasing.md#1-the-sign-off) lists it, extended by P4-7: the HP over IPP, IPPS and its Windows queue (each sheet only when you say), and the Mac. Then the stable switch, once the licence is complete. |
+| State | Supplies and alerts ([ADR 0066](decisions/0066-supplies-and-alerts.md)) and reverse orientations and more colour modes ([ADR 0067](decisions/0067-reverse-orientations-and-more-colour-modes.md)) are merged into `main`. A cross-platform demo app ([ADR 0068](decisions/0068-demo-app.md)) is accepted, its skeleton, DA-1, and ADR 0069 (`PrinterInfo.PrintSystemName`) with DA-2, the Printers page, DA-3, the Print tab, DA-4, the Jobs page, and DA-5, the Settings page, are committed. DA-6, the Diagnostics page, is built, uncommitted, on `feature/da-6-diagnostics`. |
+| Next step | The owner commits DA-6; then DA-7 (publishing, Native AOT, docs), reviewed before it is built, as each work package is. The sign-off, as [releasing.md](releasing.md#1-the-sign-off) lists it, extended by P4-7: the HP over IPP, IPPS and its Windows queue (each sheet only when you say), and the Mac. Then the stable switch, once the licence is complete. |
 | Blockers | The sign-off waits on the HP being on and on time at a Mac; 1.0 also waits on the completed licence. Owner: delete the leftover branches `post-release/v11.0.4-preview` and `post-release/v11.0.6-preview`, and reserve the `Latiprimere.` ID prefix on nuget.org ([releasing.md](releasing.md#one-time-setup-owner)). |
+---
+
+## 2026-12-03: The demo app's Diagnostics page built (DA-6)
+
+**Decided** (owner: "Build DA-6").
+
+**Built** (uncommitted, on `feature/da-6-diagnostics`):
+- **The Diagnostics page,** with four tabs:
+  - **Logs:** filtered by the lowest level, by category and by text.
+  - **Traces:** a list of spans, with the chosen one's tags and events beside it.
+  - **Metrics:** a row for each instrument and set of tags.
+  - **Health:** Latiprimere's health check for a printer picked on the page.
+  - Each tab but Health has Clear, and each has Copy and, but Health, "Copy all shown". The page reads what was collected every quarter of a second while it is open.
+- **The collectors,** registered in the demo's host from start-up:
+  - A log provider, with Debug and up kept for `Latiprimere` categories and Warning and up for the rest.
+  - An `ActivityListener` and a `MeterListener` on `LatiprimereTelemetry.Name`.
+  - The last 1,000 entries and 500 spans are kept, with the dropped ones counted.
+- **The health check** runs in a throwaway container, through `HealthCheckService` and `AddLatiprimerePrinter`, with a 10-second timeout, without disposing the catalog.
+- **Removed:** the placeholder page, which Diagnostics was the last to use.
+- **Tests:** 324 in the demo's tests, 35 more than DA-5. They include a job printed through Latiprimere's own catalog over fake print systems showing as its logs, spans, metrics and health, and the demo signed in to CUPS and IPP at dead addresses with no password in anything collected.
+
+**Found:** see ADR 0068's "What building found":
+- Metrics are a list, not a grid.
+- Health has no filter.
+- A health result stayed when another printer was picked; it is now cleared.
+- The Health tab's listing is traced too.
+- An instrument shows once the library has created it, so IPP's busy retries didn't show.
+- A submit to Microsoft Print to PDF lasts while its save dialog is open.
+- The chosen tab isn't kept between visits, as on the Printers page.
+
+**Checked:**
+- The demo and its tests build with no warnings in Debug and Release, and pass three runs in a row.
+- By hand, logs, spans, metrics and health for jobs printed to "Latiprimere Raw", to ippeveprinter in Docker (with the format it was sent in, `application/pdf`, and IPP's own log) and to Microsoft Print to PDF.
+- A failed submit's span, with its exception.
+- The filter and Clear.
+- Nothing went to the HP.
+
+**Next:** the owner commits, then DA-7's review.
+
+---
+
+## 2026-12-03: The demo app's Diagnostics page designed (DA-6)
+
+**Decided** (owner: "Use recommendations"): DA-6's design, written into ADR 0068 as "DA-6 in detail": a Diagnostics page with tabs for Logs, Traces, Metrics and Health, collected from start-up through the demo's own log provider, an `ActivityListener` and a `MeterListener` on `LatiprimereTelemetry.Name`, with no OpenTelemetry dependency; the health check run on request for a printer picked on the page.
+
+**Learned:** the library traces five operations (listing, finding a printer, capabilities, submitting and cancelling), not status reads, details, identifying or `GetJobAsync`, so the page says which are traced. The demo's host has no log provider, so Latiprimere's logs went nowhere until now, and the default lowest level, Information, would drop its 12 Debug messages. `AddLatiprimerePrinter` fixes its printer ID when the services are built, so the demo builds a throwaway container for each check.
+
+**Decided on the five questions:** collected from start-up, always, the last 1,000 log entries and 500 spans; Debug and up for `Latiprimere` categories, Warning and up for the rest; the health check for a printer picked on the page, starting at the Printers page's, through a throwaway container with a 10-second timeout; metrics as a table of totals and the submit duration's count, latest, average and longest; a text filter on each tab, with no link from the Jobs page.
+
+**Next:** DA-6 built, once the owner says, on `feature/da-6-diagnostics`.
+
 ---
 
 ## 2026-12-02: The demo app's Settings page built (DA-5)

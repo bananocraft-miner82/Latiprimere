@@ -12,8 +12,7 @@
         MinWidth="800" MinHeight="500"
         WindowStartupLocation="CenterScreen">
 
-	<!-- Each page's view, chosen by its view model's type. A page without a view of its own yet shows the placeholder.
-	     Templates are matched in order, so a page's own view goes above the placeholder. -->
+	<!-- Each page's view, and each prompt's, chosen by its view model's type -->
 	<Window.DataTemplates>
 		<DataTemplate DataType="vm:PrintersPageViewModel">
 			<views:PrintersPageView />
@@ -24,8 +23,8 @@
 		<DataTemplate DataType="vm:SettingsPageViewModel">
 			<views:SettingsPageView />
 		</DataTemplate>
-		<DataTemplate DataType="vm:PageViewModel">
-			<views:PlaceholderPageView />
+		<DataTemplate DataType="vm:DiagnosticsPageViewModel">
+			<views:DiagnosticsPageView />
 		</DataTemplate>
 		<DataTemplate DataType="pmt:SignInPromptViewModel">
 			<views:SignInPromptView />
