@@ -86,7 +86,7 @@ public static class WindowsPrintSystemFactory
 			WindowsPrintContext windowsContext = new WindowsPrintContext
 			{
 				Spool                = new WinSpoolApi(),
-				Gdi                  = new GdiRasterPrinter(options.MaxRenderDpi ?? GdiRenderSettings.UnlimitedRenderDpi),
+				Gdi                  = new GdiRasterPrinter(options.MaxRenderDpi ?? GdiRenderSettings.UnlimitedRenderDpi, options.PdfRendering),
 				PdfRasterizer        = pdfRasterizer,
 				AllowsAnyPrinterName = options.AllowAnyPrinterName,
 				IppRoute             = options.PrintPdfOverIpp ? WindowsPrintSystemFactory.CreateIppRoute(options, pdfRasterizer, loggerFactory, logger) : null,

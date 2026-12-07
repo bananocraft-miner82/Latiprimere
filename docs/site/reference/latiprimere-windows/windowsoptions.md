@@ -130,6 +130,26 @@ A value at or above the printer's resolution changes nothing. Raw jobs aren't re
 
 - [ArgumentOutOfRangeException](https://learn.microsoft.com/dotnet/api/system.argumentoutofrangeexception): The value is zero or negative.
 
+### PdfRendering
+
+```csharp
+public WindowsPdfRendering PdfRendering { get; set; }
+```
+
+Gets or sets how PDFs, images and text are drawn through the printer's driver. Defaults to [WindowsPdfRendering.Raster](/docs/reference/latiprimere-windows/windowspdfrendering/#values).
+
+[WindowsPdfRendering.Vector](/docs/reference/latiprimere-windows/windowspdfrendering/#values) draws each page as text, shapes and images rather than as a picture. Printing 100 A4 pages to Microsoft Print to PDF took 48 seconds and 63 MiB at most, against 68 seconds and 227 MiB as pictures; a label or a page of line art was a twentieth of the size. Text is drawn as outlines, so it keeps its shape at any size, but a PDF saved this way still has no text to select, and text-heavy jobs are larger. [WindowsOptions.MaxRenderDpi](/docs/reference/latiprimere-windows/windowsoptions/#maxrenderdpi) doesn't apply to it.
+
+Drivers turn the drawing into what their printer takes, each its own way. A label printer's driver turns it into dots: a Zebra driver gave thinner small type with dots missing, where [WindowsPdfRendering.Raster](/docs/reference/latiprimere-windows/windowspdfrendering/#values) with [ColorMode.BiLevel](/docs/reference/latiprimere-abstractions/colormode/#values) gave solid type. So keep [WindowsPdfRendering.Raster](/docs/reference/latiprimere-windows/windowspdfrendering/#values) for label printers, and for output that must look the same on every printer. On the vector route, a [ColorMode.Monochrome](/docs/reference/latiprimere-abstractions/colormode/#values) or [ColorMode.BiLevel](/docs/reference/latiprimere-abstractions/colormode/#values) page is drawn in grey, as its pixels would be, and the driver set to monochrome; [ColorMode.BiLevel](/docs/reference/latiprimere-abstractions/colormode/#values) leaves the greys' dots to the driver.
+
+A page drawn as vectors can't be stopped part way: PDFium's `RenderTimeout` doesn't apply, and while a page is drawn, every other PDF in the process waits for it. Use it for PDFs from sources you trust, and keep [WindowsPdfRendering.Raster](/docs/reference/latiprimere-windows/windowspdfrendering/#values) for documents uploaded by others.
+
+PDFs sent straight to the printer over IPP ([WindowsOptions.PrintPdfOverIpp](/docs/reference/latiprimere-windows/windowsoptions/#printpdfoveripp)) and raw jobs aren't drawn through the driver, so this doesn't affect them.
+
+**Exceptions**
+
+- [ArgumentOutOfRangeException](https://learn.microsoft.com/dotnet/api/system.argumentoutofrangeexception): The value isn't one of [WindowsPdfRendering](/docs/reference/latiprimere-windows/windowspdfrendering/)'s.
+
 ### PrintPdfOverIpp
 
 ```csharp

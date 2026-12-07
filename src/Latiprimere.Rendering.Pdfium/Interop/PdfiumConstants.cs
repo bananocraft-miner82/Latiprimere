@@ -19,6 +19,9 @@ internal static class PdfiumConstants
 	/// <summary>FPDF_ANNOT: render annotations.</summary>
 	internal const int RenderAnnotations = 0x01;
 
+	/// <summary>FPDF_GRAYSCALE: render in shades of grey.</summary>
+	internal const int RenderGrayscale = 0x08;
+
 	/// <summary>FPDF_PRINTING: render for printing, honouring print-only content.</summary>
 	internal const int RenderPrinting = 0x800;
 
@@ -36,4 +39,8 @@ internal static class PdfiumConstants
 
 	/// <summary>FPDF_RENDER_TOBECONTINUED: progressive rendering paused, and can carry on.</summary>
 	internal const int RenderToBeContinued = 1;
+
+	/// <summary>FPDF_PRINTMODE_EMF: <see cref="PdfiumNative.RenderPage"/> draws a page as GDI calls, the mode Chromium
+	/// prints with (ADR 0071).</summary>
+	internal const int PrintModeEmf = 0;
 }

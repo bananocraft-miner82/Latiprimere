@@ -74,8 +74,70 @@ The spike decides D4's measurements and whether D2's default stays `Raster`. Its
 
 ## Consequences
 
-- **Applications can print sharper and smaller jobs** on Windows printers whose drivers draw text and shapes well, and save searchable PDFs through Microsoft Print to PDF.
+- **Applications can print faster, with a quarter of the memory,** and send smaller jobs for pages of shapes, labels and line art. Text-heavy jobs are larger, as text is drawn as outlines; and as it is outlines, a PDF saved through Microsoft Print to PDF still has no text to select (spike).
 - **Output depends on the driver** on the vector route, as it does for every Windows application that prints this way. The raster route stays for when it must look the same everywhere.
-- **`BiLevel` keeps its guarantee only on the raster route.** Label printing is best on `Raster` or as raw ZPL, unless the spike shows a label driver does better with vectors.
+- **`BiLevel` keeps its guarantee only on the raster route.** Label printing is best as raw ZPL, or as a PDF on `Raster` with `BiLevel`: the spike found a Zebra driver turns vectors into a bitmap with thinner, broken small type.
 - **One more public interface in the abstractions,** with a Windows device context as `nint`, implemented by one renderer.
 - **The raster route for IPP printers that don't take PDF stays raster,** as those printers take only raster formats.
+
+## What the spike found (2026-12-07)
+
+A throwaway console program, kept out of the repository, printed the same PDFs both ways. It used Latiprimere's raster route as it is, and drew the vector route with PDFium's `FPDF_SetPrintMode(FPDF_PRINTMODE_EMF)` and `FPDF_RenderPage`, each page at actual size, centred, as the raster route places it. Each run had its own process. Documents:
+- `mixed-1-page.pdf` and `mixed-100-pages.pdf`, ADR 0009's timing documents;
+- `line-art.pdf`;
+- two made for the spike: a 102 x 152 mm label with bars of 0.25 mm modules, a 25 x 25 grid of 0.5 mm modules, hairlines and a 50% grey box, and an A4 page with two 50%-opaque rectangles and an axial shading.
+
+**Microsoft Print to PDF, 600 dpi:**
+
+| Document | Raster: time, peak memory, file | Vector: time, peak memory, file |
+|---|---|---|
+| mixed, 1 page | 2.7 s, 228 MiB, 1,703 KiB | 1.2 s, 63 MiB, 220 KiB |
+| line art | 1.5 s, 129 MiB, 712 KiB | 0.8 s, 58 MiB, 9 KiB |
+| transparency | 2.1 s, 225 MiB, 797 KiB | 0.8 s, 60 MiB, 21 KiB |
+| label | 1.2 s, 91 MiB, 429 KiB | 0.8 s, 58 MiB, 21 KiB |
+| mixed, 100 pages | 68.3 s, 227 MiB, 12.6 MiB | 47.5 s, 63 MiB, 21.4 MiB |
+
+**The HP ENVY's class driver, its output written to a file, 600 dpi:**
+
+| Document | Raster: time, peak memory, driver output | Vector: time, peak memory, driver output |
+|---|---|---|
+| mixed, 1 page | 2.7 s, 222 MiB, 1,459 KiB | 0.6 s, 57 MiB, 454 KiB |
+| transparency | 2.7 s, 220 MiB, 578 KiB | 0.6 s, 55 MiB, 640 KiB |
+| label | 0.8 s, 86 MiB, 212 KiB | 0.3 s, 53 MiB, 111 KiB |
+
+What it showed:
+- **Faster, and a quarter of the memory.** The vector route's peak stays near 60 MiB, as no page is held as a bitmap.
+- **Text is drawn as outlines, not as text.** Every vector PDF from Microsoft Print to PDF has no fonts and no text objects, only filled paths, even for a page that names Arial, a Windows font. So the searchable PDFs this ADR's Context expected don't come from this route. Text keeps its shapes at any zoom, but it can't be selected or searched.
+- **Outlines make text-heavy jobs larger.** The 100-page document's file is 70% larger as vectors, as each page's glyphs are paths. Line art, labels and pages of shapes are a twentieth of the size or smaller.
+- **Transparency is drawn as one image,** for the area it covers, and the rest as vectors, as the Context said. It looks the same as the raster route's page.
+- **On paper, the HP printed both routes clearly** (owner: "Those prints for the HP printed absolutely fine and clear"): the label and the mixed page, each both ways, with no difference reported between them. On an office inkjet at 600 dpi, the route makes no visible difference.
+- **The pages look the same,** placed at the same size and position. Rendered back from the PDFs, the label's bars, grid and text match. The 0.1 mm hairline is one device pixel wide on the vector route, as GDI draws no line thinner, and lighter on the raster route.
+
+**The Zebra ZD421's driver (ZDesigner ZD421-203dpi ZPL, a version 3 driver), on a FILE: port, 203 dpi:** the label printed on a 102 x 152 mm custom size, through the raster route with the default colour mode, with `BiLevel`, and through the vector route. The ZPL each wrote was decoded and compared dot for dot.
+- **The driver sends a bitmap whatever it is given.** Every job is one `^GF` graphic field, compressed as Z64, the same size and place on each route (688 x 976 dots). No ZPL text (`^A`) or barcodes (`^BC`): the vector route's text and bars reach the printer as dots, as the raster route's do. Jobs are 6 to 8 KiB either way; the vector route drew the page in 0.2 s against 0.9 s.
+- **Bars are the same on every route:** 64 bars of 2, 4, 6 and 8 dots, as the 0.25 mm module is 2 dots.
+- **Small type is best on the raster route with `BiLevel`.** 6 pt text came out solid and even. The raster route's default colour mode gives ragged, speckled edges, as the smoothed edges are dithered. The vector route gives thinner strokes with dots missing, some characters broken, as GDI fills only the dots whose centres fall inside a glyph.
+- **Greys:** the vector route's driver fills the 50% grey box with an even pattern. `BiLevel` makes it white, as half grey falls on the white side, and the default raster route dithers it with noisy edges.
+
+So, for the developer's question: a vector route wouldn't have made their Zebra labels better. The driver turns everything into a bitmap, and Latiprimere's raster route with `BiLevel` makes a better one for text and barcodes than the driver makes from vectors. Raw ZPL, with the printer's own fonts and barcodes, is still the best.
+
+What it means for the decisions:
+- **D1 and D3 stand:** the route works through the PDFium build Latiprimere ships, with nothing else.
+- **D2 and D6 stand:** raster stays the default. The vector route's gains are speed and memory, and smaller jobs for pages without much text; not searchable text, and not better labels.
+- **D4 stands,** with `BiLevel` keeping its guarantee only on the raster route, which the spike shows is the better route for labels.
+- **The guide's advice for labels is right as it is:** raw ZPL first, else a PDF with `BiLevel` on the raster route. It gains a note that greys at half or lighter become white under `BiLevel`.
+
+## What building found (2026-12-07)
+
+Built the same day, on the spike's branch, as decided. What the code showed:
+
+- **The vector route is a second way of drawing a page in `GdiRasterPrinter`,** not a `GdiVectorPrinter` beside it, as "What it touches" had it. Everything else a job does is the same for both routes: the DEVMODE, the copies made here, the page order, the colour switching of an auto job and the page's place. So only the drawing of each page differs, and nothing is copied.
+- **`ColorMode.Auto` needed nothing new:** its colour check already renders each page at 50 dpi, which the vector route uses as it is (D4).
+- **PDFium's `RenderTimeout` (ADR 0058) can't apply.** `FPDF_RenderPage` has no progressive form for a device context, so a page can't be stopped part way, and a page built to keep PDFium busy holds its lock as long as it takes. The option's docs and the guide say so; the raster route, the default, keeps the timeout.
+- **`FPDF_SetPrintMode` is PDFium's, not a document's,** so it is set to `FPDF_PRINTMODE_EMF` each time a page is drawn, under PDFium's lock.
+- **A device context in memory tests the drawing without a printer:** a 32-bit bitmap selected into one, drawn on and read back, shows the page in place and turned, with the same pixels the band rendering gives.
+- **The fallback is logged once per print system,** as `GdiRasterPrinter` lives as long as its print system; every job without a drawer is still printed, as pictures.
+- **The option is an enum, so the demo shows it as a drop-down,** as CUPS's encryption is, and saves it by name.
+- **A review after building found the vector route leaving colour to the driver** for `Monochrome` and `BiLevel` jobs, though ADR 0054 found drivers that ignore the DEVMODE's colour. `IPdfPageDrawer.DrawPage` takes a `grayscale` argument, which PDFium turns into `FPDF_GRAYSCALE`, and a page is drawn in grey whenever its pixels would have been: for `Monochrome` and `BiLevel` jobs, and an auto job's pages without colour. A test draws the blue rectangle as an even grey.
+- **The same review found no bound on drawing a page.** Holding PDFium's lock without a timeout lets one page hold up every PDF in the process. No check before drawing can tell how long a page will take, so the option's docs, the interface's and the guide now say to use `Vector` for PDFs from trusted sources and keep `Raster` for uploads.
+- **`FPDF_RenderPage` reports nothing** once the page is loaded: content PDFium can't draw is left out. The interface's docs say so.

@@ -70,6 +70,7 @@ public sealed class PrintSystemSetupTests
 			IppAllowDocumentPasswordOverPlainIpp = true,
 			IppRasterFormats = [IppRasterFormat.Pclm, IppRasterFormat.PwgRaster],
 			MaxRenderDpi = 300,
+			PdfRendering = WindowsPdfRendering.Vector,
 		};
 		SessionPasswords passwords = new SessionPasswords();
 		WindowsOptions options = new WindowsOptions();
@@ -94,6 +95,7 @@ public sealed class PrintSystemSetupTests
 		Assert.True(options.IppAllowDocumentPasswordOverPlainIpp);
 		Assert.Equal([IppRasterFormat.Pclm, IppRasterFormat.PwgRaster], options.IppRasterFormats);
 		Assert.Equal(300, options.MaxRenderDpi);
+		Assert.Equal(WindowsPdfRendering.Vector, options.PdfRendering);
 	}
 
 	[Fact]

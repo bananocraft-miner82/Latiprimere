@@ -17,12 +17,16 @@ namespace Latiprimere.Windows.Gdi;
 /// memory, as well as the DEVMODE asking the driver for monochrome: some drivers ignore that setting (ADR 0054). A
 /// black and white job is rendered so too, without smoothing, and each pixel made black or white; an auto job sets
 /// each page to colour or monochrome as it has colour or not; and the reverse orientations are drawn upside down on
-/// the driver's portrait or landscape page (ADR 0067).
+/// the driver's portrait or landscape page (ADR 0067). With <see cref="WindowsPdfRendering.Vector"/>, a document that
+/// can draw onto a device context draws each page itself, as text, shapes and images, in the same place; the DEVMODE,
+/// copies, page order and colour switching are the same either way (ADR 0071).
 /// </remarks>
 [SupportedOSPlatform("windows")]
 internal sealed unsafe class GdiRasterPrinter : IGdiPrinter
 {
-	private readonly int maxRenderDpi; // Highest resolution pages are rendered at before GDI scales them to the device
+	private readonly int maxRenderDpi;                 // Highest resolution pages are rendered at before GDI scales them to the device
+	private readonly WindowsPdfRendering pdfRendering; // Whether pages are drawn as pixels or by the document itself
+	private int isVectorFallbackLogged;                // 1 once the fallback to pixels has been logged
 
 	/// <summary>
 	/// Initialises a new instance of the <see cref="GdiRasterPrinter"/> class.
@@ -30,10 +34,23 @@ internal sealed unsafe class GdiRasterPrinter : IGdiPrinter
 	/// <param name="maxRenderDpi">
 	/// The highest resolution to render pages at. Lower values send fewer pixels to the driver, which scales them up.
 	/// </param>
-	public GdiRasterPrinter(int maxRenderDpi = GdiRenderSettings.UnlimitedRenderDpi)
+	/// <param name="pdfRendering">Whether pages are drawn as pixels or, where the document can, as its drawing.</param>
+	public GdiRasterPrinter(int maxRenderDpi = GdiRenderSettings.UnlimitedRenderDpi, WindowsPdfRendering pdfRendering = WindowsPdfRendering.Raster)
 	{
 		ArgumentOutOfRangeException.ThrowIfLessThan(maxRenderDpi, 1);
 		this.maxRenderDpi = maxRenderDpi;
+		this.pdfRendering = pdfRendering;
+	}
+
+	/// <summary>
+	/// Gets whether pages are drawn as pixels or, where the document can, as its drawing.
+	/// </summary>
+	internal WindowsPdfRendering PdfRendering
+	{
+		get
+		{
+			return this.pdfRendering;
+		}
 	}
 
 	/// <summary>
@@ -182,6 +199,7 @@ internal sealed unsafe class GdiRasterPrinter : IGdiPrinter
 			// Copies outermost, so the output is collated, unless the job asks for each page's copies together; only
 			// the pages chosen (ADR 0056)
 			BandBuffer buffer = new BandBuffer();
+			IPdfPageDrawer? drawer = this.GetDrawer(request);
 			BiLevelRendering rendering = new BiLevelRendering(request.Options.ColorMode == ColorMode.BiLevel);
 			Dictionary<int, bool> pageHasColor = new Dictionary<int, bool>();
 			bool canSetColor = printerHandle is not null;
@@ -210,7 +228,14 @@ internal sealed unsafe class GdiRasterPrinter : IGdiPrinter
 					canSetColor = canSetColor && GdiRasterPrinter.SetPageColor(deviceContext, printerHandle!, request, devMode, hasColor);
 				}
 
-				this.PrintPage(deviceContext, request, pageIndex, area, buffer, pixelFormat, rendering);
+				if (drawer is not null)
+				{
+					GdiRasterPrinter.DrawPage(deviceContext, request, drawer, pageIndex, area, pixelFormat == RasterPixelFormat.Gray8);
+				}
+				else
+				{
+					this.PrintPage(deviceContext, request, pageIndex, area, buffer, pixelFormat, rendering);
+				}
 			}
 
 			SpoolerErrors.ThrowIfFailed
@@ -229,6 +254,87 @@ internal sealed unsafe class GdiRasterPrinter : IGdiPrinter
 		}
 
 		return jobId;
+	}
+
+	/// <summary>
+	/// Gets what draws the job's pages as their drawing: the document, with <see cref="WindowsPdfRendering.Vector"/>
+	/// and a document that can; otherwise nothing, and the pages are drawn as pixels. A document that can't is logged,
+	/// once (ADR 0071).
+	/// </summary>
+	/// <param name="request">What to print.</param>
+	/// <returns>The drawer, or <see langword="null"/> to draw pixels.</returns>
+	internal IPdfPageDrawer? GetDrawer(GdiPrintRequest request)
+	{
+		if (this.pdfRendering != WindowsPdfRendering.Vector)
+		{
+			return null;
+		}
+
+		if (request.Document is IPdfPageDrawer drawer)
+		{
+			return drawer;
+		}
+
+		if (Interlocked.Exchange(ref this.isVectorFallbackLogged, 1) == 0)
+		{
+			WindowsLog.VectorRenderingUnavailable(request.Logger, request.Document.GetType().FullName ?? request.Document.GetType().Name);
+		}
+
+		return null;
+	}
+
+	/// <summary>
+	/// Has the document draw one page onto the device context, at actual size or shrunk to fit, centred, where
+	/// <see cref="PrintPage"/> would draw its pixels (ADR 0071).
+	/// </summary>
+	/// <param name="deviceContext">The printer device context.</param>
+	/// <param name="request">What to print.</param>
+	/// <param name="drawer">The document, drawing its own pages.</param>
+	/// <param name="pageIndex">The zero-based page index.</param>
+	/// <param name="area">The printer's geometry.</param>
+	/// <param name="grayscale">Whether to draw the page in grey, as its pixels would be.</param>
+	private static void DrawPage
+	(
+		SafeDeviceContextHandle deviceContext,
+		GdiPrintRequest         request,
+		IPdfPageDrawer          drawer,
+		int                     pageIndex,
+		DeviceGeometry          area,
+		bool                    grayscale
+	)
+	{
+		SpoolerErrors.ThrowIfFailed
+		(
+			GdiNative.StartPage(deviceContext) > 0,
+			nameof(GdiNative.StartPage),
+			request.PrinterName
+		);
+
+		// The reverse orientations upside down, as for pixels (ADR 0067); a half turn keeps the page's size
+		RasterRotation rotation = PageTurns.IsReverse(request.Options.Orientation) ? RasterRotation.Half : RasterRotation.None;
+		PageLayout layout = PageLayout.Fit(request.Document.GetPageSize(pageIndex), area, GdiRenderSettings.UnlimitedRenderDpi);
+		bool isReferenced = false;
+
+		try
+		{
+			// The handle is held while the document draws on it
+			deviceContext.DangerousAddRef(ref isReferenced);
+			drawer.DrawPage(pageIndex, deviceContext.DangerousGetHandle(), layout.X, layout.Y, layout.Width, layout.Height, rotation, grayscale);
+		}
+		finally
+		{
+			if (isReferenced)
+			{
+				deviceContext.DangerousRelease();
+			}
+		}
+
+		SpoolerErrors.ThrowIfFailed
+		(
+			GdiNative.EndPage(deviceContext) > 0,
+			nameof(GdiNative.EndPage),
+			request.PrinterName
+		);
 	}
 
 	/// <summary>

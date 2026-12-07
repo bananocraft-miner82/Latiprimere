@@ -210,6 +210,24 @@ public sealed class WindowsPrintSystemTests
 		Assert.Equal(expectedDpi, Assert.IsType<GdiRasterPrinter>(windows.Gdi).MaxRenderDpi);
 	}
 
+	[Theory]
+	[InlineData(WindowsPdfRendering.Raster)]
+	[InlineData(WindowsPdfRendering.Vector)]
+	[SupportedOSPlatform("windows")] // Skipped elsewhere
+	public void GivenPdfRenderingOptionWhenCreateOnWindowsThenGdiPrinterDrawsSo(WindowsPdfRendering rendering)
+	{
+		// Arrange — rendering is the option under test (provided by InlineData above)
+		Assert.SkipUnless(OperatingSystem.IsWindows(), "The GDI printer is only created on Windows.");
+		WindowsOptions options = new WindowsOptions { PdfRendering = rendering };
+
+		// Act
+		IPrintSystem printSystem = WindowsPrintSystemFactory.Create(pdfRasterizer: null, options);
+
+		// Assert
+		WindowsPrintSystem windows = Assert.IsType<WindowsPrintSystem>(printSystem);
+		Assert.Equal(rendering, Assert.IsType<GdiRasterPrinter>(windows.Gdi).PdfRendering);
+	}
+
 	[Fact]
 	[SupportedOSPlatform("windows")] // Skipped elsewhere
 	public void GivenPdfOverIppOffWhenCreateOnWindowsThenHasNoRoute()

@@ -45,6 +45,12 @@
 	<data name="BandOutsidePage" xml:space="preserve">
 		<value>The band must lie within the page.</value>
 	</data>
+	<data name="DeviceContextRequired" xml:space="preserve">
+		<value>A device context is needed to draw a page on.</value>
+	</data>
+	<data name="DrawingNeedsWindows" xml:space="preserve">
+		<value>Pages can be drawn onto a device context only on Windows.</value>
+	</data>
 	<data name="PdfPasswordWrong" xml:space="preserve">
 		<value>The password given for the PDF doesn't open it.</value>
 		<comment>Thrown when a PDF's password was given but is wrong. Never include the password.</comment>
