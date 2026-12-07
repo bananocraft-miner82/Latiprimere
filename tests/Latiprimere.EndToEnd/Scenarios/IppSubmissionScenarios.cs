@@ -1,3 +1,4 @@
+using Latiprimere.Documents.Commands;
 using Latiprimere.EndToEnd.Support;
 using Latiprimere.FakeIppPrinter;
 using Latiprimere.Testing.Fixtures;
@@ -44,6 +45,18 @@ public static class IppSubmissionScenarios
 		Title = "Raw data reaches the printer byte for byte as application/octet-stream",
 		Needs = TargetNeeds.None,
 		RunAsync = IppSubmissionScenarios.RawBytesAsync
+	};
+
+	/// <summary>
+	/// A label and a receipt built with Latiprimere.Documents.Commands arrive byte for byte as raw data (ADR 0072).
+	/// </summary>
+	public static readonly Scenario BuiltLabelAndReceipt = new Scenario
+	{
+		Id = "ipp.submission.built-label-and-receipt",
+		Area = ScenarioArea.Submission,
+		Title = "A ZPL label and an ESC/POS receipt built with Latiprimere.Documents.Commands, with text, barcodes, a QR code and an image, reach the printer byte for byte as application/octet-stream",
+		Needs = TargetNeeds.None,
+		RunAsync = IppSubmissionScenarios.BuiltLabelAndReceiptAsync
 	};
 
 	/// <summary>
@@ -170,6 +183,62 @@ public static class IppSubmissionScenarios
 		context.CheckEqual("document-format is application/octet-stream", "application/octet-stream", printJob.Find("document-format")?.Value);
 		context.Check("the printer received the same bytes", printJob.Document.AsSpan().SequenceEqual(expected), $"{printJob.Document.Length} bytes received, {expected.Length} sent");
 		context.CheckEqual("no job template attributes are sent for the defaults", 0, printJob.JobAttributes.Count);
+	}
+
+	/// <summary>
+	/// Runs <see cref="BuiltLabelAndReceipt"/>.
+	/// </summary>
+	/// <param name="context">The scenario's context.</param>
+	/// <returns>A task that completes when the scenario has run.</returns>
+	private static async Task BuiltLabelAndReceiptAsync(ScenarioContext context)
+	{
+		await using FakePrinter fake = await FakePrinters.StartAsync(context);
+		await using CatalogFixture fixture = FakePrinters.CreateCatalog(fake.PrinterUri);
+		IPrinter printer = await fixture.Catalog.GetPrinterAsync(FakePrinters.GetPrinterId(fake), context.CancellationToken);
+
+		// A checkerboard, so the image's dots are both black and white
+		byte[] pixels = new byte[64 * 64];
+
+		for (int index = 0; index < pixels.Length; index++)
+		{
+			pixels[index] = (byte)((((index % 64) / 8) + (index / 64 / 8)) % 2 == 0 ? 0 : 255);
+		}
+
+		MonochromeImage image = MonochromeImage.FromGray(pixels, 64, 64);
+
+		ZplLabel label = new ZplLabel(new ZplLabelSettings { WidthMillimeters = 100, LengthMillimeters = 60 })
+			.Text(40, 30, "Order 1042 ^ café", ZplFont.Scalable(40))
+			.Code128(40, 90, "1042", heightDots: 80)
+			.QrCode(500, 90, "https://example.com/track/1042")
+			.Image(300, 90, image);
+
+		EscPosReceipt receipt = new EscPosReceipt(new EscPosSettings { CodePage = EscPosCodePage.Pc858 })
+			.Bold()
+			.Line("Corner Café")
+			.Normal()
+			.Columns("Flat white", "€3.20")
+			.Ean13("4006381333931")
+			.QrCode("https://example.com/receipts/1042")
+			.Image(image)
+			.Cut();
+
+		IPrintJob labelJob = await printer.SubmitAsync(label.ToPrintContent(), PrintOptions.Default, context.CancellationToken);
+		PrintJobStatus labelStatus = await JobFollower.WaitUntilFinishedAsync(context, labelJob);
+		IPrintJob receiptJob = await printer.SubmitAsync(receipt.ToPrintContent(), PrintOptions.Default, context.CancellationToken);
+		PrintJobStatus receiptStatus = await JobFollower.WaitUntilFinishedAsync(context, receiptJob);
+		await FakePrinters.SaveRequestsAsync(context, fake);
+
+		context.CheckEqual("the label's job completes", PrintJobState.Completed, labelStatus.State);
+		context.CheckEqual("the receipt's job completes", PrintJobState.Completed, receiptStatus.State);
+
+		RecordedRequest[] printJobs = [.. fake.GetRequests(IppOperation.PrintJob)];
+		context.Require("the printer received two jobs", printJobs.Length == 2);
+
+		byte[] labelBytes = label.ToArray();
+		byte[] receiptBytes = receipt.ToArray();
+		context.CheckEqual("the label is sent as application/octet-stream", "application/octet-stream", printJobs[0].Find("document-format")?.Value);
+		context.Check("the printer received the label byte for byte", printJobs[0].Document.AsSpan().SequenceEqual(labelBytes), $"{printJobs[0].Document.Length} bytes received, {labelBytes.Length} sent");
+		context.Check("the printer received the receipt byte for byte", printJobs[1].Document.AsSpan().SequenceEqual(receiptBytes), $"{printJobs[1].Document.Length} bytes received, {receiptBytes.Length} sent");
 	}
 
 	/// <summary>

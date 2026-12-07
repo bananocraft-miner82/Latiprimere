@@ -1,0 +1,41 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+	<PropertyGroup>
+		<Description>Builders for label and receipt printers' own languages: ZPL for Zebra-compatible label printers and ESC/POS for receipt printers, with text, barcodes, QR codes, images, cutting and the cash drawer, each giving PrintContent to print with Latiprimere.</Description>
+		<PackageTags>$(PackageTags);zpl;escpos;labels;receipts;barcodes</PackageTags>
+		<!-- A new package, with no earlier release to compare with while the shared baseline is the last release before
+		     it. post-release.sh moves that baseline on after the first release that includes it, and from then on this
+		     no longer applies, so the package is compared with its own last release like every other -->
+		<PackageValidationBaselineVersion Condition="'$(PackageValidationBaselineVersion)' == '11.0.13-preview'"></PackageValidationBaselineVersion>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\Latiprimere.Abstractions\Latiprimere.Abstractions.csproj" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<InternalsVisibleTo Include="Latiprimere.Documents.Commands.Tests" />
+	</ItemGroup>
+
+	<!-- Latiprimere.Ipp's PNG reader, compiled in from the same source rather than made public, as ADR 0053 chose for
+	     the PDF writer (ADR 0072, D4). It keeps Latiprimere.Ipp's namespaces, internal to this assembly -->
+	<ItemGroup>
+		<Compile Include="..\Latiprimere.Ipp\Documents\ExifInfo.cs" Link="Shared\ExifInfo.cs" />
+		<Compile Include="..\Latiprimere.Ipp\Documents\ExifReader.cs" Link="Shared\ExifReader.cs" />
+		<Compile Include="..\Latiprimere.Ipp\Documents\PngCrc.cs" Link="Shared\PngCrc.cs" />
+		<Compile Include="..\Latiprimere.Ipp\Documents\PngHeader.cs" Link="Shared\PngHeader.cs" />
+		<Compile Include="..\Latiprimere.Ipp\Documents\PngImageDataStream.cs" Link="Shared\PngImageDataStream.cs" />
+		<Compile Include="..\Latiprimere.Ipp\Documents\PngReader.cs" Link="Shared\PngReader.cs" />
+		<Compile Include="..\Latiprimere.Ipp\Documents\PngRowAction.cs" Link="Shared\PngRowAction.cs" />
+		<Compile Include="..\Latiprimere.Ipp\Documents\PngRows.cs" Link="Shared\PngRows.cs" />
+		<!-- Its messages too, read by a class of this package's own (Resources/ImageMessages.cs), as the source generator
+		     can't name a class for a file outside the project -->
+		<EmbeddedResource Include="..\Latiprimere.Ipp\Resources\ImageMessages.resx" Link="Shared\ImageMessages.resx" LogicalName="Latiprimere.Documents.Commands.Shared.ImageMessages.resources" GenerateSource="false" />
+	</ItemGroup>
+
+	<!-- The builders' messages; the source generator gives them strongly typed classes the editor sees without a build -->
+	<ItemGroup>
+		<PackageReference Include="Microsoft.CodeAnalysis.ResxSourceGenerator" PrivateAssets="all" />
+	</ItemGroup>
+
+</Project>

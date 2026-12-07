@@ -40,6 +40,7 @@ public static class AllScenarios
 		IppSubmissionScenarios.OptionsArrive,
 		IppSubmissionScenarios.TrayAndSize,
 		IppSubmissionScenarios.RawBytes,
+		IppSubmissionScenarios.BuiltLabelAndReceipt,
 		IppSubmissionScenarios.UnsupportedValueRefused,
 		TypedOptionScenarios.IppTypedOptions,
 		TypedOptionScenarios.IppPdfPasswordSent,

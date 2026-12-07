@@ -37,7 +37,10 @@
 #     custom size mapped to IPP, against the scripted printer, so on every runner (ADR 0056);
 #   - ipp.raster.pdf-password-rendered: a password-protected PDF opened by PDFium with its password and sent as
 #     raster, against the scripted printer, so on every runner (ADR 0054);
-#   - windows.pdf.password: the same PDF through PDFium and GDI to Microsoft Print to PDF, on Windows (ADR 0054).
+#   - windows.pdf.password: the same PDF through PDFium and GDI to Microsoft Print to PDF, on Windows (ADR 0054);
+#   - ipp.submission.built-label-and-receipt: a ZPL label and an ESC/POS receipt built with
+#     Latiprimere.Documents.Commands, their code pages and Z64 images included, against the scripted printer, so on
+#     every runner (ADR 0072).
 #
 # A scenario whose test printers this machine doesn't have is skipped; one that runs must pass. The first four are
 # the checks this script made with the CLI sample before the harness existed: CI runs only these (ADR 0029). Run every scenario
@@ -72,6 +75,7 @@ scenarios=(
 	ipp.submission.typed-options
 	ipp.raster.pdf-password-rendered
 	windows.pdf.password
+	ipp.submission.built-label-and-receipt
 )
 
 # The ILCompiler finds the Windows linker through vswhere, which Git Bash may not have on its path

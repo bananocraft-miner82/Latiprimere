@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\src\Latiprimere.Documents.Commands\Latiprimere.Documents.Commands.csproj" />
+	</ItemGroup>
+
+	<!-- The PNG writer and EXIF data the decoder's own tests use, written apart from the decoder -->
+	<ItemGroup>
+		<Compile Include="..\Latiprimere.Ipp.Tests\Documents\PngTestEncoder.cs" Link="Shared\PngTestEncoder.cs" />
+		<Compile Include="..\Latiprimere.Ipp.Tests\Documents\ImageTestData.cs" Link="Shared\ImageTestData.cs" />
+	</ItemGroup>
+
+</Project>

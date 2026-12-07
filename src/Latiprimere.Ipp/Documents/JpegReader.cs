@@ -259,7 +259,7 @@ internal static class JpegReader
 		// The JPEG isn't decoded here, but the PDF reader or printer would decode every pixel it declares
 		if (!PngReader.IsPrintableSize(width, height))
 		{
-			throw new PrintException(ExceptionMessages.FormatImageTooLarge(width, height));
+			throw new PrintException(ImageMessages.FormatImageTooLarge(width, height));
 		}
 
 		return (width, height, components);

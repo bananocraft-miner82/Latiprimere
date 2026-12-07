@@ -753,11 +753,11 @@
 		<comment>Raw data from a file of the user's own.</comment>
 	</data>
 	<data name="RawSampleZpl" xml:space="preserve">
-		<value>Sample: a ZPL label</value>
+		<value>Sample: a ZPL label, built with ZplLabel</value>
 		<comment>A built-in raw sample.</comment>
 	</data>
 	<data name="RawSampleEscPos" xml:space="preserve">
-		<value>Sample: an ESC/POS receipt</value>
+		<value>Sample: an ESC/POS receipt, built with EscPosReceipt</value>
 		<comment>A built-in raw sample.</comment>
 	</data>
 	<data name="RawWarning" xml:space="preserve">

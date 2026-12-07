@@ -24,6 +24,10 @@ public sealed class WindowsJobStatusMapperTests
 	[InlineData(0x0004u, PrintJobState.Canceled)]         // deleting
 	[InlineData(0x0100u, PrintJobState.Canceled)]         // deleted
 	[InlineData(0x0014u, PrintJobState.Canceled)]         // deleting while printing
+	[InlineData(0x0094u, PrintJobState.Completed)]         // printed, and deleting as the spooler removes it
+	[InlineData(0x0084u, PrintJobState.Completed)]         // printed and deleting
+	[InlineData(0x1004u, PrintJobState.Completed)]         // complete and deleting
+	[InlineData(0x0180u, PrintJobState.Completed)]         // printed and deleted
 	[InlineData(0x0011u, PrintJobState.Held)]              // paused while printing
 	public void GivenSpoolerStatusFlagsWhenToPrintJobStateThenReturnsMostDecisiveState
 	(

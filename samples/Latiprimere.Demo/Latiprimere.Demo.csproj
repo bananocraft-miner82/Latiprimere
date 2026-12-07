@@ -15,6 +15,7 @@
 	<ItemGroup>
 		<ProjectReference Include="..\..\src\Latiprimere\Latiprimere.csproj" />
 		<ProjectReference Include="..\..\src\Latiprimere.Cups\Latiprimere.Cups.csproj" />
+		<ProjectReference Include="..\..\src\Latiprimere.Documents.Commands\Latiprimere.Documents.Commands.csproj" />
 		<ProjectReference Include="..\..\src\Latiprimere.HealthChecks\Latiprimere.HealthChecks.csproj" />
 		<ProjectReference Include="..\..\src\Latiprimere.Ipp\Latiprimere.Ipp.csproj" />
 		<ProjectReference Include="..\..\src\Latiprimere.Rendering.Pdfium\Latiprimere.Rendering.Pdfium.csproj" />
@@ -37,11 +38,6 @@
 
 	<ItemGroup>
 		<AvaloniaResource Include="Assets\**" />
-	</ItemGroup>
-
-	<!-- The raw printer-language samples the Print tab offers: a ZPL label and an ESC/POS receipt -->
-	<ItemGroup>
-		<EmbeddedResource Include="Samples\**" LogicalName="Latiprimere.Demo.Samples.%(Filename)%(Extension)" />
 	</ItemGroup>
 
 	<!-- Publishing (ADR 0068, "DA-7 in detail"): Native AOT, so a published build carries the .NET runtime built in, and

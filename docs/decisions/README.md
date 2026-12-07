@@ -77,6 +77,7 @@ Statuses: **Proposed** → **Accepted** / **Rejected**, or later **Superseded by
 | [0069](0069-print-system-name-on-printer-info.md) | Which print system a printer belongs to | Accepted |
 | [0070](0070-a-printers-queue-of-jobs.md) | A printer's queue of jobs | Accepted |
 | [0071](0071-vector-pdf-printing-on-windows.md) | Vector PDF printing on Windows | Accepted |
+| [0072](0072-zpl-and-esc-pos-builders.md) | ZPL and ESC/POS builders | Accepted |
 
 ## Template
 

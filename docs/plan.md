@@ -269,7 +269,7 @@ Making documents stays out of the core packages. A companion product beside them
 Stages, each useful alone (sizes rough, from ADR 0053):
 
 - [ ] Stage 0: a guide to printing PDFs made with QuestPDF, PDFsharp/MigraDoc and HTML-to-PDF tools (a day)
-- [ ] Stage 1: ZPL and ESC/POS builders, `Latiprimere.Documents.Commands` (1–2 weeks). Next, chosen 2026-12-07: its ADR first, for the builders' API
+- [x] Stage 1: ZPL and ESC/POS builders, `Latiprimere.Documents.Commands` (1–2 weeks). Chosen 2026-12-07; accepted the same day in [ADR 0072](decisions/0072-zpl-and-esc-pos-builders.md), and built the same day on `feature/zpl-esc-pos-builders`: `ZplLabel` and `EscPosReceipt` builders ending as `PrintContent`, `MonochromeImage` from PNGs and grey pixels, barcode data checked before it reaches the printer. Tried on paper when a Zebra and a receipt printer are on hand
 - [ ] Stage 2: the page model and PDF output in the standard 14 fonts, `Latiprimere.Documents` (3–4 weeks)
 - [ ] Stage 2b: embedded TrueType and OpenType fonts, subset, for Latin, Greek, Cyrillic and CJK (2–3 weeks)
 - [ ] Stage 3: documents to label and receipt printers as ZPL or ESC/POS, `Latiprimere.Documents.Rendering` (1–2 weeks)
