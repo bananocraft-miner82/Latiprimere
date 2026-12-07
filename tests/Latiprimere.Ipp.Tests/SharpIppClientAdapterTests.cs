@@ -211,6 +211,73 @@ public sealed class SharpIppClientAdapterTests
 		Assert.True(SharpIppClientAdapterTests.Contains(body, Encoding.ASCII.GetBytes("job-printer-state-message")));
 	}
 
+	[Fact]
+	public async Task GivenSeveralJobsWhenGetJobsThenEachTakesItsOwnPrinterStateMessageWhenItHasNoStateMessage()
+	{
+		// Arrange — one group of attributes for each job, as printers answer Get-Jobs (ADR 0070)
+		byte[] answer = SharpIppClientAdapterTests.CreateGetJobsResponse
+		(
+			(3, null, "Printer cannot print with supplied options."),
+			(4, "Paper jam", "Something else"),
+			(5, null, null)
+		);
+
+		StubHttpMessageHandler stub = new StubHttpMessageHandler(HttpStatusCode.OK, "application/ipp", answer);
+		using SharpIppClientAdapter client = new SharpIppClientAdapter(new HttpClient(stub, disposeHandler: true));
+
+		GetJobsRequest request = new GetJobsRequest
+		{
+			OperationAttributes = new GetJobsOperationAttributes
+			{
+				PrinterUri          = new IppValue<Uri>(SharpIppClientAdapterTests.PrinterUri),
+				RequestingUserName  = new StringWithLanguage("ann"),
+				WhichJobs           = new IppValue<WhichJobs>(WhichJobs.Completed),
+				MyJobs              = new IppValue<bool>(true),
+				Limit               = new IppValue<int>(10),
+				RequestedAttributes = new IppValue<string[]>(IppRequestedAttributes.JobListingAttributes)
+			}
+		};
+
+		// Act
+		GetJobsResponse response = await client.GetJobsAsync(request, TestContext.Current.CancellationToken);
+
+		// Assert
+		JobDescriptionAttributes[] jobs = response.JobsAttributes ?? [];
+		Assert.Equal([3, 4, 5], jobs.Select(job => job.JobId?.Value ?? 0));
+		Assert.Equal("Printer cannot print with supplied options.", jobs[0].JobStateMessage?.Value);
+		Assert.Equal("Paper jam", jobs[1].JobStateMessage?.Value);
+		Assert.Null(jobs[2].JobStateMessage?.Value);
+		byte[] body = Assert.IsType<byte[]>(stub.LastRequestBody);
+		Assert.True(SharpIppClientAdapterTests.Contains(body, Encoding.ASCII.GetBytes("which-jobs")));
+		Assert.True(SharpIppClientAdapterTests.Contains(body, Encoding.ASCII.GetBytes("completed")));
+		Assert.True(SharpIppClientAdapterTests.Contains(body, Encoding.ASCII.GetBytes("my-jobs")));
+		Assert.True(SharpIppClientAdapterTests.Contains(body, Encoding.ASCII.GetBytes("limit")));
+	}
+
+	[Fact]
+	public async Task GivenEmptyQueueWhenGetJobsThenGivesNoJobs()
+	{
+		// Arrange
+		byte[] answer = SharpIppClientAdapterTests.CreateGetJobsResponse();
+		StubHttpMessageHandler stub = new StubHttpMessageHandler(HttpStatusCode.OK, "application/ipp", answer);
+		using SharpIppClientAdapter client = new SharpIppClientAdapter(new HttpClient(stub, disposeHandler: true));
+
+		GetJobsRequest request = new GetJobsRequest
+		{
+			OperationAttributes = new GetJobsOperationAttributes
+			{
+				PrinterUri         = new IppValue<Uri>(SharpIppClientAdapterTests.PrinterUri),
+				RequestingUserName = new StringWithLanguage("ann")
+			}
+		};
+
+		// Act
+		GetJobsResponse response = await client.GetJobsAsync(request, TestContext.Current.CancellationToken);
+
+		// Assert
+		Assert.Empty(response.JobsAttributes ?? []);
+	}
+
 	[Theory]
 	[InlineData(true)]
 	[InlineData(false)]
@@ -905,6 +972,46 @@ public sealed class SharpIppClientAdapterTests
 		writer.Write((byte)0x02);
 		SharpIppClientAdapterTests.WriteAttribute(writer, 0x21, "job-id", [0x00, 0x00, (byte)(jobId >> 8), (byte)jobId]);
 		SharpIppClientAdapterTests.WriteAttribute(writer, 0x23, "job-state", [0x00, 0x00, 0x00, 0x03]);
+		writer.Write((byte)0x03);
+		writer.Flush();
+
+		return stream.ToArray();
+	}
+
+	/// <summary>
+	/// Creates a Get-Jobs response, with one group of attributes for each job.
+	/// </summary>
+	/// <param name="jobs">Each job's <c>job-id</c>, <c>job-state-message</c> and <c>job-printer-state-message</c>,
+	/// either message <see langword="null"/> for none.</param>
+	/// <returns>The encoded response.</returns>
+	private static byte[] CreateGetJobsResponse(params (int Id, string? StateMessage, string? PrinterStateMessage)[] jobs)
+	{
+		using MemoryStream stream = new MemoryStream();
+		using BinaryWriter writer = new BinaryWriter(stream);
+
+		// Version 1.1, successful-ok, request ID 1
+		writer.Write(new byte[] { 0x01, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x01 });
+		writer.Write((byte)0x01);
+		SharpIppClientAdapterTests.WriteAttribute(writer, 0x47, "attributes-charset", "utf-8");
+		SharpIppClientAdapterTests.WriteAttribute(writer, 0x48, "attributes-natural-language", "en");
+
+		foreach ((int id, string? stateMessage, string? printerStateMessage) in jobs)
+		{
+			writer.Write((byte)0x02);
+			SharpIppClientAdapterTests.WriteAttribute(writer, 0x21, "job-id", [0x00, 0x00, 0x00, (byte)id]);
+			SharpIppClientAdapterTests.WriteAttribute(writer, 0x23, "job-state", [0x00, 0x00, 0x00, 0x07]);
+
+			if (stateMessage is not null)
+			{
+				SharpIppClientAdapterTests.WriteAttribute(writer, 0x41, "job-state-message", stateMessage);
+			}
+
+			if (printerStateMessage is not null)
+			{
+				SharpIppClientAdapterTests.WriteAttribute(writer, 0x41, "job-printer-state-message", printerStateMessage);
+			}
+		}
+
 		writer.Write((byte)0x03);
 		writer.Flush();
 

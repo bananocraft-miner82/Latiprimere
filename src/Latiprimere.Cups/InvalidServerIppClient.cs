@@ -70,6 +70,12 @@ internal sealed class InvalidServerIppClient : IIppClient
 	}
 
 	/// <inheritdoc/>
+	public Task<GetJobsResponse> GetJobsAsync(GetJobsRequest request, CancellationToken cancellationToken)
+	{
+		return Task.FromException<GetJobsResponse>(this.CreateException());
+	}
+
+	/// <inheritdoc/>
 	public Task<CancelJobResponse> CancelJobAsync(CancelJobRequest request, CancellationToken cancellationToken)
 	{
 		return Task.FromException<CancelJobResponse>(this.CreateException());

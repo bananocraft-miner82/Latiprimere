@@ -108,6 +108,10 @@ internal static class Program
 				await PrintOptionsAndJobs.ReportSuppliesAsync(await catalog.GetPrinterAsync(arguments[0]), CancellationToken.None);
 				return 0;
 
+			case "queue" when arguments.Length == 1:
+				await PrintOptionsAndJobs.ListQueueAsync(await catalog.GetPrinterAsync(arguments[0]), CancellationToken.None);
+				return 0;
+
 			case "pdf-label" when arguments.Length == 2:
 				using (FileStream label = File.OpenRead(arguments[1]))
 				{
@@ -165,6 +169,7 @@ internal static class Program
 		Console.WriteLine("  pages <printer-id> <pdf>           Print options: pages 2 and 3, collated, at draft quality");
 		Console.WriteLine("  printer-status <printer-id>        Print options: following a printer for three seconds");
 		Console.WriteLine("  supplies <printer-id>              Print options: a printer's supplies and alerts");
+		Console.WriteLine("  queue <printer-id>                 Print options: a printer's queue of jobs");
 		Console.WriteLine("  label <printer-id> <order>         Labels and receipts: a ZPL label");
 		Console.WriteLine("  pdf-label <printer-id> <pdf>       Labels and receipts: a PDF on 102 x 152 mm labels");
 		Console.WriteLine("  receipt <printer-id>               Labels and receipts: an ESC/POS receipt");

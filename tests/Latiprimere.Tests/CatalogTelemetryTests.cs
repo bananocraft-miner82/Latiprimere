@@ -206,6 +206,57 @@ public sealed class CatalogTelemetryTests
 	}
 
 	[Fact]
+	public async Task GivenAListenerWhenJobsAreListedThenTheirSpanCountsThemWithoutNamesOrUsers()
+	{
+		// Arrange
+		using TelemetryRecorder recorder = new TelemetryRecorder();
+		string system = CatalogTelemetryTests.UniqueName();
+		FakePrinter adapterPrinter = new FakePrinter(new PrinterInfoBuilder().WithId("office").Build())
+		{
+			Jobs =
+			[
+				CatalogTelemetryTests.ListedJob("1", "Payroll for Ann", "ann"),
+				CatalogTelemetryTests.ListedJob("2", "Payroll for Bob", "bob")
+			]
+		};
+
+		IPrinter printer = await CatalogTelemetryTests.GetPrinterAsync(system, adapterPrinter);
+
+		// Act
+		await printer.GetJobsAsync(cancellationToken: TestContext.Current.CancellationToken);
+
+		// Assert — a trace mustn't record what the jobs are called or who sent them (ADR 0070)
+		Activity span = Assert.Single(recorder.FindSpans("latiprimere.printer.get_jobs", "latiprimere.print_system", system));
+		Assert.Equal("office", span.GetTagItem("latiprimere.printer.id"));
+		Assert.Equal(2, span.GetTagItem("latiprimere.job.count"));
+		Assert.DoesNotContain(span.TagObjects, tag => tag.Value is string text && (text.Contains("Payroll", StringComparison.Ordinal) || text is "ann" or "bob"));
+		Assert.Empty(recorder.FindMeasurements("latiprimere.job.submit.duration", "latiprimere.print_system", system));
+	}
+
+	[Fact]
+	public async Task GivenAListenerWhenListingJobsFailsThenTheSpanRecordsTheFailure()
+	{
+		// Arrange
+		using TelemetryRecorder recorder = new TelemetryRecorder();
+		string system = CatalogTelemetryTests.UniqueName();
+		FakePrinter adapterPrinter = new FakePrinter(new PrinterInfoBuilder().WithId("office").Build())
+		{
+			JobsFailureToThrow = new PrintException("Unreachable.")
+		};
+
+		IPrinter printer = await CatalogTelemetryTests.GetPrinterAsync(system, adapterPrinter);
+
+		// Act
+		await Assert.ThrowsAsync<PrintException>(() => printer.GetJobsAsync(cancellationToken: TestContext.Current.CancellationToken));
+
+		// Assert
+		Activity span = Assert.Single(recorder.FindSpans("latiprimere.printer.get_jobs", "latiprimere.print_system", system));
+		Assert.Equal(ActivityStatusCode.Error, span.Status);
+		Assert.Equal(typeof(PrintException).FullName, span.GetTagItem("error.type"));
+		Assert.Null(span.GetTagItem("latiprimere.job.count"));
+	}
+
+	[Fact]
 	public async Task GivenAListenerWhenAPrinterIsFoundThenTheLookupsSpanNamesItsPrintSystem()
 	{
 		// Arrange
@@ -303,6 +354,25 @@ public sealed class CatalogTelemetryTests
 		Assert.Equal(ActivityStatusCode.Unset, span.Status);
 		Assert.Equal(true, span.GetTagItem("latiprimere.caller_canceled"));
 		Assert.Null(span.GetTagItem("error.type"));
+	}
+
+	/// <summary>
+	/// Creates a job as a printer lists it.
+	/// </summary>
+	/// <param name="id">The job's ID.</param>
+	/// <param name="name">Its name.</param>
+	/// <param name="user">Its user.</param>
+	/// <returns>The description.</returns>
+	private static PrintJobInfo ListedJob(string id, string name, string user)
+	{
+		return new PrintJobInfo
+		{
+			JobId     = id,
+			PrinterId = "office",
+			Name      = name,
+			UserName  = user,
+			Status    = new PrintJobStatus { JobId = id, State = PrintJobState.Pending, Timestamp = DateTimeOffset.UnixEpoch }
+		};
 	}
 
 	/// <summary>

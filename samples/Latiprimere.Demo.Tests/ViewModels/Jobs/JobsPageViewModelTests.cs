@@ -154,6 +154,115 @@ public sealed class JobsPageViewModelTests
 	}
 
 	[Fact]
+	public async Task GivenJobsInThePrintersQueueWhenListedThenShowsThemWithTheChoicesMade()
+	{
+		// Arrange (ADR 0070)
+		JobsPageTestContext context = new JobsPageTestContext();
+		context.Office.QueueJobs.Add(JobsPageViewModelTests.Queued("7", "Invoice.pdf", "ann"));
+		context.Office.QueueJobs.Add(JobsPageViewModelTests.Queued("8", name: null, user: null));
+		using JobsPageViewModel page = context.CreatePage();
+
+		await context.StartAsync(page);
+		page.QueueIncludeFinished = true;
+		page.QueueOnlyMine = true;
+
+		// Act
+		await page.ListQueueCommand.ExecuteAsync(null);
+
+		// Assert
+		Assert.Equal(["7", "8"], page.QueueJobs.Select(row => row.JobId));
+		Assert.Equal("Invoice.pdf", page.QueueJobs[0].NameText);
+		Assert.Equal(DemoStrings.NotReported, page.QueueJobs[1].NameText);
+		Assert.Contains("ann", page.QueueJobs[0].DetailText, StringComparison.Ordinal);
+		Assert.Equal(DemoStrings.FormatQueueListed(2, "office"), page.QueueSummary);
+		Assert.Null(page.QueueMessage);
+		Assert.False(page.IsListingQueue);
+		PrintJobQuery query = Assert.IsType<PrintJobQuery>(Assert.Single(context.Office.QueueQueries));
+		Assert.True(query.IncludeFinished);
+		Assert.True(query.OnlyOwnJobs);
+	}
+
+	[Fact]
+	public async Task GivenAnEmptyQueueWhenListedThenSaysSo()
+	{
+		// Arrange
+		JobsPageTestContext context = new JobsPageTestContext();
+		using JobsPageViewModel page = context.CreatePage();
+
+		await context.StartAsync(page);
+
+		// Act
+		await page.ListQueueCommand.ExecuteAsync(null);
+
+		// Assert
+		Assert.Empty(page.QueueJobs);
+		Assert.Equal(DemoStrings.FormatQueueEmpty("office"), page.QueueSummary);
+	}
+
+	[Fact]
+	public async Task GivenAPrinterThatCantListItsJobsWhenListedThenSaysWhy()
+	{
+		// Arrange
+		JobsPageTestContext context = new JobsPageTestContext();
+		context.Office.QueueFailure = new NotSupportedException("It can't list its jobs.");
+		using JobsPageViewModel page = context.CreatePage();
+
+		await context.StartAsync(page);
+
+		// Act
+		await page.ListQueueCommand.ExecuteAsync(null);
+
+		// Assert
+		Assert.Empty(page.QueueJobs);
+		Assert.Null(page.QueueSummary);
+		Assert.Equal(DemoStrings.ErrorNotSupportedTitle, page.QueueMessage?.Title);
+		Assert.Equal("It can't list its jobs.", page.QueueMessage?.Message);
+	}
+
+	[Fact]
+	public async Task GivenAJobListedFromTheQueueWhenOpenedThenListsItAsLookedUpUnderItsNameAndFollowsIt()
+	{
+		// Arrange
+		JobsPageTestContext context = new JobsPageTestContext();
+		FakePrintJob job = context.Office.AddJob("7");
+		context.Office.QueueJobs.Add(JobsPageViewModelTests.Queued("7", "Invoice.pdf", "ann"));
+		using JobsPageViewModel page = context.CreatePage();
+
+		await context.StartAsync(page);
+		await page.ListQueueCommand.ExecuteAsync(null);
+
+		// Act
+		await page.OpenQueueJobCommand.ExecuteAsync(page.QueueJobs[0]);
+		await TestPrinters.WaitUntilAsync(() => job.WatchCount == 1);
+
+		// Assert
+		JobEntryViewModel entry = Assert.Single(page.Entries);
+		Assert.Equal(JobOrigin.LookedUp, entry.Origin);
+		Assert.Equal("Invoice.pdf", entry.ContentName);
+		Assert.Same(job, entry.Job);
+		Assert.Same(entry, page.SelectedEntry);
+	}
+
+	[Fact]
+	public async Task GivenAJobListedThatHasSinceFinishedWhenOpenedThenSaysItHasMostLikelyFinished()
+	{
+		// Arrange
+		JobsPageTestContext context = new JobsPageTestContext();
+		context.Office.QueueJobs.Add(JobsPageViewModelTests.Queued("9", "Gone.pdf", "ann"));
+		using JobsPageViewModel page = context.CreatePage();
+
+		await context.StartAsync(page);
+		await page.ListQueueCommand.ExecuteAsync(null);
+
+		// Act
+		await page.OpenQueueJobCommand.ExecuteAsync(page.QueueJobs[0]);
+
+		// Assert
+		Assert.Empty(page.Entries);
+		Assert.Equal(DemoStrings.FormatJobNotKnownMessage("9", "office"), page.QueueMessage?.Message);
+	}
+
+	[Fact]
 	public async Task GivenAJobAlreadyListedWhenFoundAgainThenChoosesItWithoutListingItTwice()
 	{
 		// Arrange
@@ -364,6 +473,19 @@ public sealed class JobsPageViewModelTests
 
 		// Assert
 		Assert.Single(page.Entries);
+	}
+
+	private static PrintJobInfo Queued(string jobId, string? name, string? user)
+	{
+		return new PrintJobInfo
+		{
+			JobId       = jobId,
+			PrinterId   = "office",
+			Name        = name,
+			UserName    = user,
+			SubmittedAt = DateTimeOffset.UnixEpoch,
+			Status      = new PrintJobStatus { JobId = jobId, State = PrintJobState.Pending, Timestamp = DateTimeOffset.UnixEpoch }
+		};
 	}
 
 	private static SessionJob SessionJob(FakePrintJob job, string contentName)

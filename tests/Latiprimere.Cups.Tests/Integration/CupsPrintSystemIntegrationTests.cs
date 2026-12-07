@@ -287,6 +287,90 @@ public sealed class CupsPrintSystemIntegrationTests
 		Assert.True(await found.CancelAsync(TestContext.Current.CancellationToken));
 	}
 
+	[Fact]
+	public async Task GivenJobsWaitingOnPausedQueueWhenGetJobsThenListsThemInOrderOnTheirQueueOnly()
+	{
+		// Arrange — two jobs that wait, as the queue is disabled (ADR 0070)
+		await using CatalogFixture fixture = CupsPrintSystemIntegrationTests.CreateCatalog();
+		IPrinter printer = await CupsPrintSystemIntegrationTests.GetPrinterAsync(fixture, CupsPrintSystemIntegrationTests.PausedId);
+		IPrinter otherQueue = await CupsPrintSystemIntegrationTests.GetPrinterAsync(fixture, CupsPrintSystemIntegrationTests.RawId);
+		string name = $"Listing {Guid.NewGuid():N}";
+		List<IPrintJob> submitted = [];
+
+		try
+		{
+			for (int index = 0; index < 2; index++)
+			{
+				using MemoryStream data = new MemoryStream(CupsPrintSystemIntegrationTests.CreateRawData());
+				PrintOptions options = new PrintOptions { JobName = $"{name} {index}" };
+				submitted.Add(await printer.SubmitAsync(PrintContent.FromRaw(data), options, TestContext.Current.CancellationToken));
+			}
+
+			// Act
+			IReadOnlyList<PrintJobInfo> jobs = await printer.GetJobsAsync(cancellationToken: TestContext.Current.CancellationToken);
+			IReadOnlyList<PrintJobInfo> own = await printer.GetJobsAsync(new PrintJobQuery { OnlyOwnJobs = true }, TestContext.Current.CancellationToken);
+			IReadOnlyList<PrintJobInfo> others = await otherQueue.GetJobsAsync(cancellationToken: TestContext.Current.CancellationToken);
+
+			// Assert — the user's own jobs show their names, in the order they'll print
+			List<string> ids = submitted.Select(job => job.Id).ToList();
+			Assert.Equal(ids, jobs.Where(job => ids.Contains(job.JobId)).Select(job => job.JobId));
+			Assert.Equal(ids, own.Where(job => ids.Contains(job.JobId)).Select(job => job.JobId));
+			Assert.DoesNotContain(others, job => ids.Contains(job.JobId));
+			Assert.All(jobs.Where(job => ids.Contains(job.JobId)), job =>
+			{
+				Assert.StartsWith(name, job.Name, StringComparison.Ordinal);
+				Assert.False(string.IsNullOrEmpty(job.UserName));
+				Assert.NotNull(job.SubmittedAt);
+				Assert.Equal(PrintJobState.Pending, job.Status.State);
+			});
+		}
+		finally
+		{
+			// So the paused queue doesn't fill up
+			foreach (IPrintJob job in submitted)
+			{
+				await job.CancelAsync(TestContext.Current.CancellationToken);
+			}
+		}
+
+		// Act — once cancelled, they are in the queue's history
+		IReadOnlyList<PrintJobInfo> history = await printer.GetJobsAsync
+		(
+			new PrintJobQuery { IncludeFinished = true, Limit = PrintJobQuery.MaximumLimit },
+			TestContext.Current.CancellationToken
+		);
+
+		IReadOnlyList<PrintJobInfo> waiting = await printer.GetJobsAsync(cancellationToken: TestContext.Current.CancellationToken);
+
+		// Assert
+		Assert.All(submitted, job => Assert.Equal(PrintJobState.Canceled, Assert.Single(history, listed => listed.JobId == job.Id).Status.State));
+		Assert.DoesNotContain(waiting, listed => submitted.Any(job => job.Id == listed.JobId));
+	}
+
+	[Fact]
+	public async Task GivenJobPrintedToRawQueueWhenGetJobsIncludingFinishedThenListsItCompleted()
+	{
+		// Arrange
+		await using CatalogFixture fixture = CupsPrintSystemIntegrationTests.CreateCatalog();
+		IPrinter printer = await CupsPrintSystemIntegrationTests.GetPrinterAsync(fixture, CupsPrintSystemIntegrationTests.RawId);
+		using MemoryStream data = new MemoryStream(CupsPrintSystemIntegrationTests.CreateRawData());
+		IPrintJob job = await printer.SubmitAsync(PrintContent.FromRaw(data), PrintOptions.Default, TestContext.Current.CancellationToken);
+		await PrintJobWaiter.WaitUntilFinishedAsync(job, TestContext.Current.CancellationToken);
+
+		// Act
+		IReadOnlyList<PrintJobInfo> history = await printer.GetJobsAsync
+		(
+			new PrintJobQuery { IncludeFinished = true, Limit = PrintJobQuery.MaximumLimit },
+			TestContext.Current.CancellationToken
+		);
+
+		// Assert — finished jobs only when asked for
+		PrintJobInfo listed = Assert.Single(history, listed => listed.JobId == job.Id);
+		Assert.Equal(PrintJobState.Completed, listed.Status.State);
+		IReadOnlyList<PrintJobInfo> waiting = await printer.GetJobsAsync(cancellationToken: TestContext.Current.CancellationToken);
+		Assert.DoesNotContain(waiting, other => other.JobId == job.Id);
+	}
+
 	/// <summary>
 	/// Creates a catalog over the container's CUPS server, or skips the test when none is configured.
 	/// </summary>

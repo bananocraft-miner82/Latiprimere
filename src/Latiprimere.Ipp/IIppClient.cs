@@ -100,6 +100,16 @@ internal interface IIppClient
 	Task<GetJobAttributesResponse> GetJobAttributesAsync(GetJobAttributesRequest request, CancellationToken cancellationToken);
 
 	/// <summary>
+	/// Sends a Get-Jobs request.
+	/// </summary>
+	/// <param name="request">The request.</param>
+	/// <param name="cancellationToken">A token to cancel the operation.</param>
+	/// <returns>The response, with each job that has no <c>job-state-message</c> given its
+	/// <c>job-printer-state-message</c>, as for Get-Job-Attributes.</returns>
+	/// <exception cref="PrintException">The request failed or was rejected.</exception>
+	Task<GetJobsResponse> GetJobsAsync(GetJobsRequest request, CancellationToken cancellationToken);
+
+	/// <summary>
 	/// Sends a Cancel-Job request.
 	/// </summary>
 	/// <param name="request">The request.</param>

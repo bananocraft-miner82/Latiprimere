@@ -111,6 +111,25 @@ internal class FakePrinter : IPrinter
 	/// <summary>Gets the IDs of jobs the print system has forgotten, which <see cref="GetJobAsync"/> doesn't find.</summary>
 	public HashSet<string> Forgotten { get; } = [];
 
+	/// <summary>Gets or sets the jobs the printer's queue lists.</summary>
+	public List<PrintJobInfo> QueueJobs { get; set; } = [];
+
+	/// <summary>Gets the queries the queue was listed with.</summary>
+	public List<PrintJobQuery?> QueueQueries { get; } = [];
+
+	/// <summary>Gets or sets what listing the queue throws, or null.</summary>
+	public Exception? QueueFailure { get; set; }
+
+	/// <inheritdoc/>
+	public Task<IReadOnlyList<PrintJobInfo>> GetJobsAsync(PrintJobQuery? query = null, CancellationToken cancellationToken = default)
+	{
+		this.QueueQueries.Add(query);
+
+		return this.QueueFailure != null
+			? Task.FromException<IReadOnlyList<PrintJobInfo>>(this.QueueFailure)
+			: Task.FromResult<IReadOnlyList<PrintJobInfo>>(this.QueueJobs.ToList());
+	}
+
 	/// <summary>Gets or sets what looking a job up throws, or null.</summary>
 	public Exception? JobLookupFailure { get; set; }
 

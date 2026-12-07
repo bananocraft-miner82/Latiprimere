@@ -474,6 +474,47 @@ internal sealed class FakeIppClient : IIppClient, IDisposable
 		return Task.FromResult(new GetJobAttributesResponse { JobAttributes = this.JobAttributes! });
 	}
 
+	/// <summary>Gets or sets the unfinished jobs Get-Jobs answers with, in the order the printer gives them.</summary>
+	public JobDescriptionAttributes[] UnfinishedJobs { get; set; } = [];
+
+	/// <summary>Gets or sets the finished jobs Get-Jobs answers with, in the order the printer gives them.</summary>
+	public JobDescriptionAttributes[] FinishedJobs { get; set; } = [];
+
+	/// <summary>Gets or sets whether Get-Jobs ignores <c>limit</c>, as some printers do.</summary>
+	public bool IgnoresJobLimit { get; set; }
+
+	/// <summary>Gets or sets a failure Get-Jobs throws for a request, or <see langword="null"/> to answer it.</summary>
+	public Func<GetJobsRequest, PrintException?>? GetJobsFailureFor { get; set; }
+
+	/// <summary>Gets the Get-Jobs requests received.</summary>
+	public List<GetJobsRequest> GetJobsRequests { get; } = [];
+
+	/// <summary>Records the request, then fails as set, or answers with the jobs of the kind asked for.</summary>
+	/// <param name="request">The request, which is recorded.</param>
+	/// <param name="cancellationToken">Not used.</param>
+	/// <returns>The response.</returns>
+	public Task<GetJobsResponse> GetJobsAsync(GetJobsRequest request, CancellationToken cancellationToken)
+	{
+		this.ThrowIfFailing();
+		this.GetJobsRequests.Add(request);
+
+		if (this.GetJobsFailureFor?.Invoke(request) is { } failure)
+		{
+			throw failure;
+		}
+
+		bool isFinished = request.OperationAttributes?.WhichJobs is { IsValue: true } which
+						  && which.Value.Value == WhichJobs.Completed.Value;
+		JobDescriptionAttributes[] jobs = isFinished ? this.FinishedJobs : this.UnfinishedJobs;
+
+		if (!this.IgnoresJobLimit && request.OperationAttributes?.Limit is { IsValue: true } limit && jobs.Length > limit.Value)
+		{
+			jobs = jobs[..limit.Value];
+		}
+
+		return Task.FromResult(new GetJobsResponse { JobsAttributes = jobs });
+	}
+
 	/// <summary>Records the request.</summary>
 	/// <param name="request">The request, which is recorded.</param>
 	/// <param name="cancellationToken">Not used.</param>

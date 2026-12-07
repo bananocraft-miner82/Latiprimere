@@ -52,6 +52,39 @@ public interface IPrinter
 	Task<IPrintJob?> GetJobAsync(string jobId, CancellationToken cancellationToken = default);
 
 	/// <summary>
+	/// Lists the jobs in the printer's queue: those waiting or printing, and, if asked, the finished jobs the print
+	/// system still remembers.
+	/// </summary>
+	/// <param name="query">Which jobs to list, or <see langword="null"/> for <see cref="PrintJobQuery.Default"/>:
+	/// every user's unfinished jobs, at most <see cref="PrintJobQuery.DefaultLimit"/>.</param>
+	/// <param name="cancellationToken">A token to cancel the request.</param>
+	/// <returns>
+	/// The jobs, at most <see cref="PrintJobQuery.Limit"/>: unfinished jobs first, in the order they'll print, then
+	/// finished ones, newest first. Empty if there are none. To follow or cancel one, pass its
+	/// <see cref="PrintJobInfo.JobId"/> to <see cref="GetJobAsync"/>.
+	/// </returns>
+	/// <exception cref="NotSupportedException">The printer, or its print system, can't list its jobs.</exception>
+	/// <exception cref="PrintException">The print system or printer couldn't be asked.</exception>
+	/// <remarks>
+	/// <para>
+	/// Every user's jobs are listed, unless <see cref="PrintJobQuery.OnlyOwnJobs"/> is set, with only what the print
+	/// system shows: CUPS hides another user's job name and user name by default, so they are
+	/// <see langword="null"/>, while a Windows queue shows them. Whether another user's job can be cancelled is the
+	/// print system's decision.
+	/// </para>
+	/// <para>
+	/// CUPS queues and network printers are asked with IPP's Get-Jobs. A network printer lists jobs from every computer
+	/// that printed to it. A Windows queue lists the spooler's jobs and, with <c>WindowsOptions.PrintPdfOverIpp</c>
+	/// on, its IPP printer's too, so a job being sent from the spooler to the printer may briefly show twice. The
+	/// default implementation throws <see cref="NotSupportedException"/>.
+	/// </para>
+	/// </remarks>
+	Task<IReadOnlyList<PrintJobInfo>> GetJobsAsync(PrintJobQuery? query = null, CancellationToken cancellationToken = default)
+	{
+		throw new NotSupportedException(ExceptionMessages.FormatJobListingNotSupported(this.Info.Id));
+	}
+
+	/// <summary>
 	/// Reads what the printer can do: paper sizes, duplex, colour, copies, orientation and paper sources.
 	/// </summary>
 	/// <param name="cancellationToken">A token to cancel the request.</param>

@@ -124,6 +124,31 @@ internal sealed class CatalogPrinter : IPrinter
 	}
 
 	/// <inheritdoc/>
+	/// <remarks>
+	/// Forwarded in a span, <c>latiprimere.printer.get_jobs</c>, which records how many jobs were listed, never their
+	/// names or users. The jobs are descriptions, not jobs, so none is counted in the job metrics (ADR 0070).
+	/// </remarks>
+	public async Task<IReadOnlyList<PrintJobInfo>> GetJobsAsync(PrintJobQuery? query = null, CancellationToken cancellationToken = default)
+	{
+		using Activity? activity = CatalogTelemetry.StartSpan(CatalogTelemetry.GetJobsSpan, this.printSystemName, this.printer.Info.Id);
+
+		try
+		{
+			IReadOnlyList<PrintJobInfo> jobs = await this.printer.GetJobsAsync(query ?? PrintJobQuery.Default, cancellationToken).ConfigureAwait(false);
+			activity?.SetTag(CatalogTelemetry.JobCountTag, jobs.Count);
+
+			return jobs;
+		}
+		catch (Exception exception)
+		{
+			// Recorded and thrown on as it was
+			CatalogTelemetry.RecordException(activity, exception, cancellationToken);
+
+			throw;
+		}
+	}
+
+	/// <inheritdoc/>
 	public Task<PrinterCapabilities> GetCapabilitiesAsync(CancellationToken cancellationToken = default)
 	{
 		return this.ReadTrackedAsync(() => this.printer.GetCapabilitiesAsync(cancellationToken), cancellationToken);

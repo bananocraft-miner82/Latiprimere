@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Threading;
@@ -190,5 +191,24 @@ internal static class PrintOptionsAndJobs
 
 		PrintJobStatus status = await job.GetStatusAsync(cancellationToken);
 		Console.WriteLine(status.State);
+	}
+
+	/// <summary>
+	/// Lists a printer's queue: the jobs waiting or printing, then the finished jobs the print system remembers.
+	/// </summary>
+	/// <param name="printer">The printer whose queue to list.</param>
+	/// <param name="cancellationToken">A token to cancel the request.</param>
+	/// <returns>A task that completes when the queue has been listed.</returns>
+	public static async Task ListQueueAsync(IPrinter printer, CancellationToken cancellationToken)
+	{
+		PrintJobQuery query = new PrintJobQuery { IncludeFinished = true, Limit = 50 };
+		IReadOnlyList<PrintJobInfo> jobs = await printer.GetJobsAsync(query, cancellationToken);
+
+		foreach (PrintJobInfo job in jobs)
+		{
+			// Name and UserName are null where the print system keeps them private
+			string finished = job.Status.IsTerminal ? "finished" : "in the queue";
+			Console.WriteLine($"{job.JobId}  {job.Status.State} ({finished})  {job.Name ?? "(private)"}  {job.UserName}  {job.SubmittedAt:g}");
+		}
 	}
 }

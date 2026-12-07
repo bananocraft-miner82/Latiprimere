@@ -17,6 +17,7 @@
   Latiprimere.Cli list
   Latiprimere.Cli caps &lt;printer-id&gt;
   Latiprimere.Cli status &lt;printer-id&gt;
+  Latiprimere.Cli jobs &lt;printer-id&gt; [--all] [--mine]
   Latiprimere.Cli print-capabilities &lt;printer-id&gt; [--ticket FILE | --default-ticket]
   Latiprimere.Cli print &lt;printer-id&gt; &lt;file&gt; [--raw] [--copies N] [--duplex one|long|short] [--landscape] [--cancel]
                  [--output FILE] [--stats] [--paper NAME] [--color color|mono|auto|bw] [--tray ID] [--option KEY=VALUE]...
@@ -24,6 +25,8 @@
                  [--orientation portrait|landscape|reverse-landscape|reverse-portrait]
 
 Files ending .png, .jpg or .jpeg are sent as images, .txt as UTF-8 text, others as PDF, unless --raw is given. --cancel cancels the job straight after submitting it.
+jobs lists the jobs waiting or printing, in the order they'll print; --all adds the finished jobs the printer still
+remembers, and --mine lists only your own.
 --output prints to FILE instead of the device (Windows printers only). --stats reports time and memory used.
 --color bw prints black and white only, with no grey, for labels and barcodes; auto lets each page be colour or not.
 --orientation reverse-landscape turns pages the other way from landscape, and reverse-portrait upside down.
@@ -156,6 +159,17 @@ fingerprints, checked against each printer's own web page, in LATIPRIMERE_IPP_FI
 	</data>
 	<data name="MissingStatusArguments" xml:space="preserve">
 		<value>status needs a printer ID.</value>
+	</data>
+	<data name="MissingJobsArguments" xml:space="preserve">
+		<value>jobs needs a printer ID, then --all, --mine or both.</value>
+	</data>
+	<data name="NoJobs" xml:space="preserve">
+		<value>  No jobs.</value>
+		<comment>Shown when a printer's queue is empty.</comment>
+	</data>
+	<data name="JobLine" xml:space="preserve">
+		<value>  {0,-10} {1,-11} {2}  ({3}, {4})</value>
+		<comment>{0} is the job ID, {1} its state, {2} its name, {3} its user, {4} when it was submitted; each of the last three may be "(not reported)".</comment>
 	</data>
 	<data name="StatusState" xml:space="preserve">
 		<value>State:</value>

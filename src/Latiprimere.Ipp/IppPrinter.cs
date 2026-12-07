@@ -309,6 +309,140 @@ internal sealed class IppPrinter : IPrinter
 
 	/// <inheritdoc/>
 	/// <remarks>
+	/// Asked with Get-Jobs: once for unfinished jobs, and, if asked for, once more for finished ones, as
+	/// <c>which-jobs</c> takes one value. Finished jobs are read up to <see cref="PrintJobQuery.MaximumLimit"/> and put
+	/// newest first here, as printers don't agree on their order. A printer that won't list finished jobs, or won't take
+	/// <c>my-jobs</c>, is answered without them: no finished jobs, or the jobs filtered here by user name (ADR 0070).
+	/// </remarks>
+	public async Task<IReadOnlyList<PrintJobInfo>> GetJobsAsync(PrintJobQuery? query = null, CancellationToken cancellationToken = default)
+	{
+		query ??= PrintJobQuery.Default;
+
+		JobDescriptionAttributes[] unfinished = await this
+			.ReadJobsAsync(WhichJobs.NotCompleted, query.OnlyOwnJobs, query.Limit, cancellationToken)
+			.ConfigureAwait(false);
+
+		IEnumerable<JobDescriptionAttributes> listed = unfinished.Take(query.Limit);
+		int remaining = query.Limit - Math.Min(unfinished.Length, query.Limit);
+
+		if (query.IncludeFinished && remaining > 0)
+		{
+			JobDescriptionAttributes[] finished;
+
+			try
+			{
+				finished = await this
+					.ReadJobsAsync(WhichJobs.Completed, query.OnlyOwnJobs, PrintJobQuery.MaximumLimit, cancellationToken)
+					.ConfigureAwait(false);
+			}
+			catch (Exception exception) when (exception is NotSupportedException || (exception is PrintException refusal && IppPrinter.IsRefusedListing(refusal)))
+			{
+				// A printer that keeps no history may refuse to be asked for it
+				finished = [];
+			}
+
+			listed = listed.Concat(IppJobListingMapper.NewestFirst(finished).Take(remaining));
+		}
+
+		DateTimeOffset timestamp = this.context.TimeProvider.GetUtcNow();
+
+		try
+		{
+			return listed
+				.Select(job => IppJobListingMapper.ToPrintJobInfo(job, this.Info.Id, this.JobIdPrefix, timestamp))
+				.OfType<PrintJobInfo>()
+				.ToList();
+		}
+		catch (Exception exception) when (IppResponseErrors.IsUnreadableData(exception))
+		{
+			throw IppResponseErrors.CreateUnreadable(this.printerUri, exception);
+		}
+	}
+
+	/// <summary>
+	/// Asks the printer for one kind of its jobs with Get-Jobs.
+	/// </summary>
+	/// <param name="which">Unfinished or finished jobs.</param>
+	/// <param name="onlyOwnJobs">Whether to ask only for the requesting user's jobs.</param>
+	/// <param name="limit">The most jobs to ask for.</param>
+	/// <param name="cancellationToken">A token to cancel the request.</param>
+	/// <returns>The jobs' attributes, as the printer gave them, at most <paramref name="limit"/>.</returns>
+	/// <exception cref="NotSupportedException">The printer doesn't take Get-Jobs.</exception>
+	/// <exception cref="PrintException">The printer couldn't be asked, or refused.</exception>
+	private async Task<JobDescriptionAttributes[]> ReadJobsAsync(WhichJobs which, bool onlyOwnJobs, int limit, CancellationToken cancellationToken)
+	{
+		JobDescriptionAttributes[] jobs;
+
+		try
+		{
+			jobs = await this.SendGetJobsAsync(which, onlyOwnJobs, limit, cancellationToken).ConfigureAwait(false);
+		}
+		catch (PrintException exception)
+			when (exception.NativeErrorCode == (int)IppStatusCode.ServerErrorOperationNotSupported)
+		{
+			throw new NotSupportedException(ExceptionMessages.FormatJobListingNotSupportedByPrinter(this.printerUri), exception);
+		}
+		catch (PrintException exception)
+			when (onlyOwnJobs && exception.NativeErrorCode == (int)IppStatusCode.ClientErrorAttributesOrValuesNotSupported)
+		{
+			// A printer that doesn't take my-jobs: every user's jobs, filtered here by the name Latiprimere gives
+			jobs = await this.SendGetJobsAsync(which, onlyOwnJobs: false, PrintJobQuery.MaximumLimit, cancellationToken).ConfigureAwait(false);
+			jobs = jobs
+				.Where(job => string.Equals
+				(
+					IppValueReader.ReadString(job.JobOriginatingUserName),
+					this.context.RequestingUserName,
+					StringComparison.OrdinalIgnoreCase
+				))
+				.ToArray();
+		}
+
+		// Some printers ignore limit
+		return jobs.Length > limit ? jobs[..limit] : jobs;
+	}
+
+	/// <summary>
+	/// Sends one Get-Jobs request.
+	/// </summary>
+	/// <param name="which">Unfinished or finished jobs.</param>
+	/// <param name="onlyOwnJobs">Whether to send <c>my-jobs</c>.</param>
+	/// <param name="limit">The <c>limit</c> to send.</param>
+	/// <param name="cancellationToken">A token to cancel the request.</param>
+	/// <returns>The jobs' attributes, as the printer gave them.</returns>
+	private async Task<JobDescriptionAttributes[]> SendGetJobsAsync(WhichJobs which, bool onlyOwnJobs, int limit, CancellationToken cancellationToken)
+	{
+		GetJobsRequest request = new GetJobsRequest
+		{
+			OperationAttributes = new GetJobsOperationAttributes
+			{
+				PrinterUri          = new IppValue<Uri>(this.printerUri),
+				RequestingUserName  = new StringWithLanguage(this.context.RequestingUserName),
+				WhichJobs           = new IppValue<WhichJobs>(which),
+				MyJobs              = onlyOwnJobs ? new IppValue<bool>(true) : null,
+				Limit               = new IppValue<int>(limit),
+				RequestedAttributes = new IppValue<string[]>(IppRequestedAttributes.JobListingAttributes)
+			}
+		};
+
+		GetJobsResponse response = await this.context.Client.GetJobsAsync(request, cancellationToken).ConfigureAwait(false);
+
+		return response.JobsAttributes ?? [];
+	}
+
+	/// <summary>
+	/// Tells whether a printer refused to list one kind of job, rather than failing.
+	/// </summary>
+	/// <param name="exception">The failure.</param>
+	/// <returns><see langword="true"/> if the printer refused the request's values or the operation.</returns>
+	private static bool IsRefusedListing(PrintException exception)
+	{
+		return exception.NativeErrorCode is (int)IppStatusCode.ClientErrorAttributesOrValuesNotSupported
+										 or (int)IppStatusCode.ServerErrorOperationNotSupported
+										 or (int)IppStatusCode.ClientErrorBadRequest;
+	}
+
+	/// <inheritdoc/>
+	/// <remarks>
 	/// Read with Get-Printer-Attributes, with the printer's supplies in the same request (ADR 0066). Following the
 	/// printer with <see cref="IPrinter.WatchStatusAsync"/> polls it: CUPS doesn't wait for events when asked for
 	/// notifications, and the network printers tested offer none (ADR 0049).

@@ -345,26 +345,86 @@ internal sealed class SharpIppClientAdapter : IIppClient, IDisposable
 		IIppResponseMessage response = await this.client.SendAsync(printerUri, raw, cancellationToken).ConfigureAwait(false);
 		GetJobAttributesResponse typed = this.client.CreateResponse<GetJobAttributesResponse>(response);
 
-		if (typed.JobAttributes is { } job && string.IsNullOrWhiteSpace(job.JobStateMessage?.Value))
+		if (typed.JobAttributes is { } job)
 		{
-			string? printerMessage = response.JobAttributes
-				.SelectMany(group => group)
-				.Where(attribute => attribute.Name == IppRequestedAttributes.JobPrinterStateMessage)
-				.Select(attribute => attribute.Value switch
-				{
-					string text => text,
-					StringWithLanguage text => text.Value,
-					_ => null,
-				})
-				.FirstOrDefault(text => !string.IsNullOrWhiteSpace(text));
-
-			if (printerMessage is not null)
-			{
-				job.JobStateMessage = new StringWithLanguage(printerMessage);
-			}
+			SharpIppClientAdapter.UsePrinterStateMessage(job, response.JobAttributes.SelectMany(group => group));
 		}
 
 		return typed;
+	}
+
+	/// <inheritdoc/>
+	/// <remarks>
+	/// Sent in its raw form, as Get-Job-Attributes is, so each job without a <c>job-state-message</c> can take its
+	/// <c>job-printer-state-message</c> (ADR 0070). The printer answers with one group of attributes for each job, in
+	/// the order of the typed response's jobs.
+	/// </remarks>
+	public Task<GetJobsResponse> GetJobsAsync(GetJobsRequest request, CancellationToken cancellationToken)
+	{
+		return this.SendAsync
+		(
+			request.OperationAttributes?.PrinterUri,
+			token => this.SendRawGetJobsAsync(request, token),
+			isUpload: false,
+			cancellationToken
+		);
+	}
+
+	/// <summary>
+	/// Sends a Get-Jobs request in its raw form, reads the typed response from the answer, and gives each job without a
+	/// <c>job-state-message</c> its <c>job-printer-state-message</c>, when it has one.
+	/// </summary>
+	/// <param name="request">The typed request.</param>
+	/// <param name="cancellationToken">A token to cancel the request.</param>
+	/// <returns>The response.</returns>
+	private async Task<GetJobsResponse> SendRawGetJobsAsync(GetJobsRequest request, CancellationToken cancellationToken)
+	{
+		IIppRequestMessage raw = this.client.CreateRawRequest(request);
+
+		Uri printerUri = request.OperationAttributes?.PrinterUri?.Value
+						 ?? throw new ArgumentException(ExceptionMessages.IppRequestWithoutPrinterUri, nameof(request));
+
+		IIppResponseMessage response = await this.client.SendAsync(printerUri, raw, cancellationToken).ConfigureAwait(false);
+		GetJobsResponse typed = this.client.CreateResponse<GetJobsResponse>(response);
+
+		// An empty queue may come back with no jobs at all
+		JobDescriptionAttributes[] jobs = typed.JobsAttributes ?? [];
+		int groups = Math.Min(jobs.Length, response.JobAttributes.Count);
+
+		for (int index = 0; index < groups; index++)
+		{
+			SharpIppClientAdapter.UsePrinterStateMessage(jobs[index], response.JobAttributes[index]);
+		}
+
+		return typed;
+	}
+
+	/// <summary>
+	/// Gives a job without a <c>job-state-message</c> its <c>job-printer-state-message</c>, when it has one.
+	/// </summary>
+	/// <param name="job">The job's typed attributes.</param>
+	/// <param name="attributes">The job's attributes as the printer sent them.</param>
+	private static void UsePrinterStateMessage(JobDescriptionAttributes job, IEnumerable<IppAttribute> attributes)
+	{
+		if (!string.IsNullOrWhiteSpace(job.JobStateMessage?.Value))
+		{
+			return;
+		}
+
+		string? printerMessage = attributes
+			.Where(attribute => attribute.Name == IppRequestedAttributes.JobPrinterStateMessage)
+			.Select(attribute => attribute.Value switch
+			{
+				string text => text,
+				StringWithLanguage text => text.Value,
+				_ => null,
+			})
+			.FirstOrDefault(text => !string.IsNullOrWhiteSpace(text));
+
+		if (printerMessage is not null)
+		{
+			job.JobStateMessage = new StringWithLanguage(printerMessage);
+		}
 	}
 
 	/// <inheritdoc/>

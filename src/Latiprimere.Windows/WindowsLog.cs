@@ -154,6 +154,16 @@ internal static partial class WindowsLog
 	internal static partial void IppPrinterDetailsUnavailable(ILogger logger, string printerName, Uri printerUri, Exception exception);
 
 	/// <summary>
+	/// Logs that a queue's IPP printer couldn't be asked for its jobs, so only the spooler's are listed (ADR 0070).
+	/// </summary>
+	/// <param name="logger">The logger.</param>
+	/// <param name="printerName">The queue's name.</param>
+	/// <param name="printerUri">The printer's address.</param>
+	/// <param name="exception">Why.</param>
+	[LoggerMessage(Level = LogLevel.Warning, Message = "The IPP printer of '{PrinterName}' at {PrinterUri} couldn't be asked for its jobs, so only the spooler's are listed.")]
+	internal static partial void IppPrinterJobsUnavailable(ILogger logger, string printerName, Uri printerUri, Exception exception);
+
+	/// <summary>
 	/// Logs that a queue's IPP printer couldn't be asked for its supplies, so its driver is asked (ADR 0066).
 	/// </summary>
 	/// <param name="logger">The logger.</param>
