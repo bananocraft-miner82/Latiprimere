@@ -10,6 +10,7 @@ namespace Latiprimere.Windows;
 public sealed class WindowsOptions
 {
 	private int? maxRenderDpi; // Backs MaxRenderDpi; null renders at the printer's resolution
+	private WindowsPdfRendering pdfRendering = WindowsPdfRendering.Raster; // Backs PdfRendering
 
 	/// <summary>
 	/// Gets or sets a value indicating whether a printer identifier may name any printer, including one on a print
@@ -207,6 +208,57 @@ public sealed class WindowsOptions
 			}
 
 			this.maxRenderDpi = value;
+		}
+	}
+
+	/// <summary>
+	/// Gets or sets how PDFs, images and text are drawn through the printer's driver. Defaults to
+	/// <see cref="WindowsPdfRendering.Raster"/>.
+	/// </summary>
+	/// <remarks>
+	/// <para>
+	/// <see cref="WindowsPdfRendering.Vector"/> draws each page as text, shapes and images rather than as a picture.
+	/// Printing 100 A4 pages to Microsoft Print to PDF took 48 seconds and 63 MiB at most, against 68 seconds and
+	/// 227 MiB as pictures; a label or a page of line art was a twentieth of the size. Text is drawn as outlines, so
+	/// it keeps its shape at any size, but a PDF saved this way still has no text to select, and text-heavy jobs are
+	/// larger. <see cref="MaxRenderDpi"/> doesn't apply to it.
+	/// </para>
+	/// <para>
+	/// Drivers turn the drawing into what their printer takes, each its own way. A label printer's driver turns it
+	/// into dots: a Zebra driver gave thinner small type with dots missing, where
+	/// <see cref="WindowsPdfRendering.Raster"/> with <see cref="ColorMode.BiLevel"/> gave solid type. So keep
+	/// <see cref="WindowsPdfRendering.Raster"/> for label printers, and for output that must look the same on every
+	/// printer. On the vector route, a <see cref="ColorMode.Monochrome"/> or <see cref="ColorMode.BiLevel"/> page is
+	/// drawn in grey, as its pixels would be, and the driver set to monochrome; <see cref="ColorMode.BiLevel"/>
+	/// leaves the greys' dots to the driver.
+	/// </para>
+	/// <para>
+	/// A page drawn as vectors can't be stopped part way: PDFium's <c>RenderTimeout</c> doesn't apply, and while a
+	/// page is drawn, every other PDF in the process waits for it. Use it for PDFs from sources you trust, and keep
+	/// <see cref="WindowsPdfRendering.Raster"/> for documents uploaded by others.
+	/// </para>
+	/// <para>
+	/// PDFs sent straight to the printer over IPP (<see cref="PrintPdfOverIpp"/>) and raw jobs aren't drawn through
+	/// the driver, so this doesn't affect them.
+	/// </para>
+	/// </remarks>
+	/// <exception cref="ArgumentOutOfRangeException">The value isn't one of
+	/// <see cref="WindowsPdfRendering"/>'s.</exception>
+	public WindowsPdfRendering PdfRendering
+	{
+		get
+		{
+			return this.pdfRendering;
+		}
+
+		set
+		{
+			if (!Enum.IsDefined(value))
+			{
+				throw new ArgumentOutOfRangeException(nameof(WindowsOptions.PdfRendering), value, null);
+			}
+
+			this.pdfRendering = value;
 		}
 	}
 }

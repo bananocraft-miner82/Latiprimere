@@ -41,4 +41,7 @@ internal sealed record WindowsSettings
 
 	/// <summary>Gets or sets the highest resolution PDF pages are rendered at for the driver, or null for no limit.</summary>
 	public int? MaxRenderDpi { get; set; }
+
+	/// <summary>Gets or sets how PDFs, images and text are drawn through the driver: as pictures or as vectors.</summary>
+	public WindowsPdfRendering PdfRendering { get; set; }
 }

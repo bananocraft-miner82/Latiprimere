@@ -8,10 +8,45 @@ Newest entries first. Each entry records what was done, what was learned, and wh
 |---|---|
 | Phase | 4: PCLm, images and text, and events, before 1.0 ([phase-4-plan.md](phase-4-plan.md), accepted 2026-11-20). P4-1 to P4-6 and P4-8 to P4-10 done ([ADR 0045](decisions/0045-pdf-writer.md) to [ADR 0049](decisions/0049-following-printers-and-jobs.md), [ADR 0054](decisions/0054-rasteriser-options.md) to [ADR 0057](decisions/0057-api-review-phase-4.md)), with printable area and borderless printing brought into 1.0 ([ADR 0061](decisions/0061-printable-area-and-borderless-printing.md), [ADR 0062](decisions/0062-api-review-printable-area.md)). P4-7, the sign-off's additions, to come. Phase 3 ([phase-3-plan.md](phase-3-plan.md)) is done but for its checks on the HP, the Mac (P3-8) and the stable switch, which wait for the sign-off |
 | Released | `11.0.13-preview`, tagged 2026-11-30, with printable area and borderless printing and the fixes from the audit of 30 November. The next release is a preview, or the first stable one, 1.0, after the sign-off ([releasing.md](releasing.md#the-first-stable-release-10)) |
-| State | The demo app ([ADR 0068](decisions/0068-demo-app.md)) is complete: DA-1 to DA-7 are merged into `main`, DA-7 by #58, with ready-built copies for six targets as CI artifacts. A printer's queue of jobs, `IPrinter.GetJobsAsync` ([ADR 0070](decisions/0070-a-printers-queue-of-jobs.md)), is built on `feature/printer-job-queue`, uncommitted, with its API for review in the same PR. Vector PDF printing on Windows is accepted in [ADR 0071](decisions/0071-vector-pdf-printing-on-windows.md), with D1 to D7 as recommended, and waits for its spike. |
-| Next step | ADR 0070's branch reviewed, committed and merged by the owner, with CUPS and the IPP Everywhere printer tried by CI. ADR 0071's spike, on a branch the owner creates, with the ZDesigner driver installed on a FILE: port; then its build. The sign-off, as [releasing.md](releasing.md#1-the-sign-off) lists it, extended by P4-7: the HP over IPP, IPPS and its Windows queue (each sheet only when you say), and the Mac. Then the stable switch, once the licence is complete. |
+| State | The demo app ([ADR 0068](decisions/0068-demo-app.md)) is complete: DA-1 to DA-7 are merged into `main`, DA-7 by #58, with ready-built copies for six targets as CI artifacts. A printer's queue of jobs, `IPrinter.GetJobsAsync` ([ADR 0070](decisions/0070-a-printers-queue-of-jobs.md)), is built and committed (425f8b0), with its API for review in its PR. Vector PDF printing on Windows is accepted in [ADR 0071](decisions/0071-vector-pdf-printing-on-windows.md), with D1 to D7 as recommended, built on `feature/vector-pdf-printing-on-windows` and reviewed, with the review's fixes to both ADRs' code, uncommitted. |
+| Next step | ADR 0070's work reviewed and merged by the owner, with CUPS and the IPP Everywhere printer tried by CI. ADR 0071's branch reviewed and committed by the owner. Then the next item to build: [ADR 0053](decisions/0053-document-generation-companion.md)'s stage 1, the ZPL and ESC/POS builders, with an ADR for their API first. The sign-off, as [releasing.md](releasing.md#1-the-sign-off) lists it, extended by P4-7: the HP over IPP, IPPS and its Windows queue (each sheet only when you say), and the Mac. Then the stable switch, once the licence is complete. |
 | Blockers | The sign-off waits on the HP being on and on time at a Mac; 1.0 also waits on the completed licence. Owner: delete the leftover branches `post-release/v11.0.4-preview` and `post-release/v11.0.6-preview`, and reserve the `Latiprimere.` ID prefix on nuget.org ([releasing.md](releasing.md#one-time-setup-owner)). |
 ---
+
+## 2026-12-07: A review of ADR 0070's and ADR 0071's code
+
+**Reviewed** (owner: "Run a sweep for potential bugs, security, performance issues etc introduced"), the branch's committed queue listing and the uncommitted vector route; six findings. **Fixed** (owner: "Yes, fix them"), on the same branch:
+- **IPP's job listing could list a job twice,** when it finished between the two Get-Jobs requests. It is now listed once, as unfinished.
+- **A printer that ignores `limit` could lose its newest finished jobs:** the list was cut in the printer's order before it was sorted. Finished jobs are now sorted newest first, then cut.
+- **A printer that refuses `my-jobs` was asked with it twice,** once for each kind of job. The second request goes without it.
+- **The vector route left colour to the driver** for monochrome and bi-level jobs, though some drivers ignore it (ADR 0054). `IPdfPageDrawer.DrawPage` takes a `grayscale` argument, PDFium's `FPDF_GRAYSCALE`, set whenever the page's pixels would have been grey.
+- **A page drawn as vectors can't be stopped, and holds PDFium's lock meanwhile,** so one crafted PDF holds up every PDF in the process. No check can tell beforehand how long a page takes, so the option, the interface, the guide and the changelog say to use `Vector` for trusted PDFs and keep `Raster` for uploads.
+- **`FPDF_RenderPage` reports no errors;** the interface's docs say content PDFium can't draw is left out.
+
+**Tested:** no warnings in Debug and Release; 4,731 tests pass, none fail, seven of them new (each run on both frameworks).
+
+**Learned:** in both ADRs' "What building found". Mainly: PDFium's `FPDF_GRAYSCALE` works when drawing onto a device context, as a test in memory shows.
+
+**Next:** the owner reviews and commits the branch. Then [ADR 0053](decisions/0053-document-generation-companion.md)'s stage 1, the ZPL and ESC/POS builders, as the next item: an ADR for the builders' API first.
+
+## 2026-12-07: Vector PDF printing on Windows built (ADR 0071)
+
+**Built** (owner: "Build it"), on `feature/vector-pdf-printing-on-windows`: `IPdfPageDrawer` in the abstractions, which PDFium's documents implement through `FPDF_RenderPage` in its EMF print mode; `WindowsOptions.PdfRendering` with `WindowsPdfRendering.Raster`, the default, and `Vector`; the GDI printer drawing each page through the document when it is set, and logging once when the rasteriser can't. The demo's Settings page has the option; the Examples sample registers it. Docs: a "Drawing pages as vectors" section in "CUPS servers and the Windows spooler", a note in the labels guide, the changelog, the API reference and plan.md.
+
+**Learned:** in [ADR 0071's "What building found"](decisions/0071-vector-pdf-printing-on-windows.md#what-building-found-2026-12-07). Mainly: the route fits inside the existing GDI printer; PDFium's render timeout can't apply to drawing onto a device context.
+
+**Next:** the owner reviews and commits the branch.
+
+## 2026-12-07: ADR 0071's spike
+
+**Done** (owner: "Branch created and driver installed, start the spike"), on `feature/vector-pdf-printing-on-windows`, with a throwaway program outside the repository: the same PDFs printed through the raster route and through PDFium drawing to the printer's device context, on Microsoft Print to PDF, the HP ENVY's class driver (to files, then on paper by the owner: "Those prints for the HP printed absolutely fine and clear") and the ZDesigner ZD421 203 dpi driver on a FILE: port.
+
+**Learned:** in [ADR 0071's "What the spike found"](decisions/0071-vector-pdf-printing-on-windows.md#what-the-spike-found-2026-12-07). Mainly:
+- The vector route is faster and uses a quarter of the memory, but draws text as outlines, so Microsoft Print to PDF still gives no searchable text, and text-heavy jobs grow.
+- The Zebra driver sends one bitmap whatever it is given. Bars came out the same on every route; small type was best on the raster route with `BiLevel`, and broken on the vector route. A vector route wouldn't have helped the developer who asked.
+- `BiLevel` turns half grey white; the labels guide now says so.
+
+**Next:** ADR 0071 built on the same branch, with raster the default.
 
 ## 2026-12-07: Why labels print as dots, and vector printing on Windows accepted (ADR 0071)
 

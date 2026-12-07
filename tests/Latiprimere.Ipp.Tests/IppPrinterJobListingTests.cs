@@ -1,3 +1,4 @@
+using System.Globalization;
 using Latiprimere.Ipp.Testing.Builders;
 using Latiprimere.Ipp.Testing.Fakes;
 using SharpIpp.Models.Requests;
@@ -272,6 +273,94 @@ public sealed class IppPrinterJobListingTests
 		Assert.Equal("1", job.JobId);
 		Assert.Equal(2, client.GetJobsRequests.Count);
 		Assert.Null(client.GetJobsRequests[1].OperationAttributes?.MyJobs);
+	}
+
+	[Fact]
+	public async Task GivenPrinterRefusedMyJobsWhenGetJobsWithFinishedThenDoesNotSendItAgain()
+	{
+		// Arrange
+		FakeIppClient client = new FakeIppClient
+		{
+			UnfinishedJobs    = [IppPrinterJobListingTests.Job(1, JobState.Pending, "Mine", "tester", submitted: null)],
+			FinishedJobs      =
+			[
+				IppPrinterJobListingTests.Job(2, JobState.Completed, "Theirs", "someone", submitted: null),
+				IppPrinterJobListingTests.Job(3, JobState.Completed, "Mine too", "tester", submitted: null)
+			],
+			GetJobsFailureFor = request => request.OperationAttributes?.MyJobs is not null
+				? new PrintException("Unsupported.") { NativeErrorCode = (int)IppStatusCode.ClientErrorAttributesOrValuesNotSupported }
+				: null
+		};
+
+		IppPrinter printer = IppPrinterJobListingTests.CreatePrinter(client);
+
+		// Act
+		IReadOnlyList<PrintJobInfo> jobs = await printer.GetJobsAsync
+		(
+			new PrintJobQuery { OnlyOwnJobs = true, IncludeFinished = true },
+			TestContext.Current.CancellationToken
+		);
+
+		// Assert — my-jobs refused once, then every user's unfinished and finished jobs
+		Assert.Equal(["1", "3"], jobs.Select(job => job.JobId));
+		Assert.Equal(3, client.GetJobsRequests.Count);
+		Assert.Null(client.GetJobsRequests[2].OperationAttributes?.MyJobs);
+		Assert.Equal(WhichJobs.Completed.Value, client.GetJobsRequests[2].OperationAttributes?.WhichJobs?.Value.Value);
+	}
+
+	[Fact]
+	public async Task GivenJobFinishedBetweenTheRequestsWhenGetJobsThenListsItOnce()
+	{
+		// Arrange — job 7 was printing when the unfinished jobs were asked for, and done when the finished were
+		FakeIppClient client = new FakeIppClient
+		{
+			UnfinishedJobs = [IppPrinterJobListingTests.Job(7, JobState.Processing)],
+			FinishedJobs   =
+			[
+				IppPrinterJobListingTests.Finished(7, IppPrinterJobListingTests.Morning.AddMinutes(1)),
+				IppPrinterJobListingTests.Finished(6, IppPrinterJobListingTests.Morning)
+			]
+		};
+
+		IppPrinter printer = IppPrinterJobListingTests.CreatePrinter(client);
+
+		// Act
+		IReadOnlyList<PrintJobInfo> jobs = await printer.GetJobsAsync
+		(
+			new PrintJobQuery { IncludeFinished = true },
+			TestContext.Current.CancellationToken
+		);
+
+		// Assert
+		Assert.Equal(["7", "6"], jobs.Select(job => job.JobId));
+		Assert.Equal(PrintJobState.Processing, jobs[0].Status.State);
+	}
+
+	[Fact]
+	public async Task GivenPrinterIgnoresTheLimitAndListsOldestFirstWhenGetJobsThenKeepsTheNewestFinished()
+	{
+		// Arrange — more finished jobs than the most asked for, oldest first
+		FakeIppClient client = new FakeIppClient
+		{
+			IgnoresJobLimit = true,
+			FinishedJobs    = Enumerable.Range(1, PrintJobQuery.MaximumLimit + 5)
+				.Select(number => IppPrinterJobListingTests.Finished(number, IppPrinterJobListingTests.Morning.AddMinutes(number)))
+				.ToArray()
+		};
+
+		IppPrinter printer = IppPrinterJobListingTests.CreatePrinter(client);
+
+		// Act
+		IReadOnlyList<PrintJobInfo> jobs = await printer.GetJobsAsync
+		(
+			new PrintJobQuery { IncludeFinished = true, Limit = 2 },
+			TestContext.Current.CancellationToken
+		);
+
+		// Assert
+		string newest = (PrintJobQuery.MaximumLimit + 5).ToString(CultureInfo.InvariantCulture);
+		string next = (PrintJobQuery.MaximumLimit + 4).ToString(CultureInfo.InvariantCulture);
+		Assert.Equal([newest, next], jobs.Select(job => job.JobId));
 	}
 
 	[Theory]

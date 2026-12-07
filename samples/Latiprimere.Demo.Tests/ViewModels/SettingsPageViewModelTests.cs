@@ -10,6 +10,7 @@ using Latiprimere.Demo.ViewModels;
 using Latiprimere.Demo.ViewModels.Options;
 using Latiprimere.Demo.ViewModels.Printers;
 using Latiprimere.Ipp;
+using Latiprimere.Windows;
 using Xunit;
 
 namespace Latiprimere.Demo.Tests.ViewModels;
@@ -47,6 +48,7 @@ public sealed class SettingsPageViewModelTests
 		Assert.Equal("latiprimere", page.Cups.SignIn.UserName.Text);
 		Assert.Equal("Office", Assert.Single(page.Windows.QueueUris.Rows).First);
 		Assert.Equal(300m, page.Windows.MaxRenderDpi.Value);
+		Assert.Equal(WindowsPdfRendering.Vector, page.Windows.PdfRendering);
 		Assert.Equal(4m, page.Ipp.DiscoveryDuration.Value);
 		Assert.Null(page.Ipp.UploadStallTimeout.Value);
 		Assert.Equal(0m, page.Ipp.BusyRetryDuration.Value);

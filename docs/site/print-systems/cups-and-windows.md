@@ -82,7 +82,26 @@ CUPS takes JPEG and PNG images as they are, with `Scaling` as IPP's `print-scali
 
 The Windows spooler doesn't print PDFs or images itself. `Latiprimere.Rendering.Pdfium` renders each page with PDFium, and Latiprimere draws the pages through the printer's driver. Register it with `AddLatiprimerePdfium()`, or pass `new PdfiumRasterizer()` to `WindowsPrintSystemFactory.Create`. Raw printer data needs no rasteriser. An image is placed on a page of the job's paper, or the driver's default, as a PDF, and text laid out on such pages in Courier, and both are printed the same way, in their pages' orientation. A text-only driver is refused them, as it is a PDF: send it text as raw data instead.
 
-Because pages are drawn as images, a PDF saved with Microsoft Print to PDF holds images of the pages, not the original text.
+Pages are drawn as pictures by default, at the printer's resolution, so every driver prints them the same way, and a PDF saved with Microsoft Print to PDF holds pictures of the pages, not the original text.
+
+### Drawing pages as vectors
+
+With `PdfRendering` set to `Vector`, PDFium draws each page through the driver as text, shapes and images instead:
+
+```csharp
+services.AddLatiprimere();
+services.AddLatiprimerePdfium(); // Its documents can draw onto a printer's device context
+services.AddLatiprimereWindows(options => options.PdfRendering = WindowsPdfRendering.Vector);
+```
+
+Jobs are drawn faster and with less memory: 100 A4 pages to Microsoft Print to PDF took 48 seconds and 63 MiB at most, against 68 seconds and 227 MiB as pictures. Pages of shapes, labels and line art make much smaller jobs. But:
+
+- **Text is drawn as outlines,** so it keeps its shape at any size, but a PDF saved through Microsoft Print to PDF still has no text to select, and text-heavy jobs are larger than as pictures.
+- **Each driver turns the drawing into what its printer takes,** its own way. Transparency is drawn as an image. A label printer's driver turns it all into dots: a Zebra driver printed small type thinner, with dots missing, where pictures with `ColorMode.BiLevel` gave solid type. Keep the default for label printers, and for output that must look the same on every printer.
+- **`ColorMode.Monochrome` and `BiLevel` pages are drawn in grey** and the driver set to monochrome; `BiLevel` leaves the greys' dots to the driver. `MaxRenderDpi` doesn't apply.
+- **A page can't be stopped part way:** PDFium's `RenderTimeout` doesn't apply, and while a page is drawn every other PDF in the process waits for it. Use `Vector` for PDFs from sources you trust, and keep `Raster` for documents uploaded by others.
+
+It needs a rasteriser whose documents can draw onto a device context (`IPdfPageDrawer`), as `Latiprimere.Rendering.Pdfium`'s can; with another, pages are drawn as pictures and a warning is logged once. PDFs sent over IPP and raw data don't go through the driver, so it doesn't change them.
 
 ### Microsoft Print to PDF in a service
 

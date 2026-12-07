@@ -109,3 +109,5 @@ static readonly Latiprimere.LatiprimereTelemetry.Name -> string!
 static readonly Latiprimere.PrintJobQuery.Default -> Latiprimere.PrintJobQuery!
 static readonly Latiprimere.PrintJobQuery.DefaultLimit -> int
 static readonly Latiprimere.PrintJobQuery.MaximumLimit -> int
+Latiprimere.Rendering.IPdfPageDrawer
+Latiprimere.Rendering.IPdfPageDrawer.DrawPage(int pageIndex, nint deviceContext, int x, int y, int width, int height, Latiprimere.Rendering.RasterRotation rotation, bool grayscale) -> void

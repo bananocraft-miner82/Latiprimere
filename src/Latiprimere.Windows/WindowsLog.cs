@@ -202,4 +202,13 @@ internal static partial class WindowsLog
 	/// <param name="error">The Windows error code.</param>
 	[LoggerMessage(Level = LogLevel.Warning, Message = "The driver of '{PrinterName}' couldn't be switched between colour and monochrome for a page (error {Error}), so the rest of the job keeps the setting it has.")]
 	internal static partial void PageColorNotSet(ILogger logger, string printerName, int error);
+
+	/// <summary>
+	/// Logs that <see cref="WindowsPdfRendering.Vector"/> is set but the PDF rasteriser can't draw onto a device
+	/// context, so pages are drawn as pictures. Logged once per print system (ADR 0071).
+	/// </summary>
+	/// <param name="logger">The logger.</param>
+	/// <param name="rasterizerType">The rasteriser's document type.</param>
+	[LoggerMessage(Level = LogLevel.Warning, Message = "Vector PDF rendering is set, but the PDF rasteriser's documents ({RasterizerType}) can't draw onto a device context, so pages are drawn as pictures.")]
+	internal static partial void VectorRenderingUnavailable(ILogger logger, string rasterizerType);
 }

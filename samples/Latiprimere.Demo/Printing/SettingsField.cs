@@ -48,6 +48,9 @@ internal static class SettingsField
 	/// <summary>The Windows render resolution.</summary>
 	public const string WindowsMaxRenderDpi = "Windows.MaxRenderDpi";
 
+	/// <summary>How Windows draws PDFs through the driver.</summary>
+	public const string WindowsPdfRendering = "Windows.PdfRendering";
+
 	/// <summary>Network printers as a whole: what their registration refused.</summary>
 	public const string Ipp = "Ipp";
 

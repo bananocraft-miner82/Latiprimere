@@ -20,6 +20,7 @@ The interfaces, records, enums and exceptions every package shares, in the `Lati
 - [Finishing](/docs/reference/latiprimere-abstractions/finishing/): Something a printer does to the printed sheets: staples, holes or a fold.
 - [IdentifyAction](/docs/reference/latiprimere-abstractions/identifyaction/): Enumerates the ways a printer can make itself known when asked to with [IPrinter.IdentifyAsync](/docs/reference/latiprimere-abstractions/iprinter/#identifyasync), as IPP's `identify-actions` has them.
 - [InputTray](/docs/reference/latiprimere-abstractions/inputtray/): A paper source on a printer, such as a tray or the manual feed.
+- [IPdfPageDrawer](/docs/reference/latiprimere-abstractions/ipdfpagedrawer/): An opened document that can also draw its pages straight onto a Windows device context, as text, shapes and images rather than one picture of the page.
 - [IPdfRasterizer](/docs/reference/latiprimere-abstractions/ipdfrasterizer/): Turns PDF documents into pixels, for print systems that need images rather than PDF, such as the Windows spooler.
 - [IPrinter](/docs/reference/latiprimere-abstractions/iprinter/): A printer that can accept print jobs.
 - [IPrinterCatalog](/docs/reference/latiprimere-abstractions/iprintercatalog/): Finds the printers available to the application.
@@ -102,6 +103,7 @@ Printing through the Windows spooler and its drivers.
 - [IWindowsPrinter](/docs/reference/latiprimere-windows/iwindowsprinter/): A printer managed by the Windows spooler, with what only Windows offers: its driver's Print Capabilities and Print Tickets.
 - [LatiprimereWindowsServiceCollectionExtensions](/docs/reference/latiprimere-windows/latiprimerewindowsservicecollectionextensions/): Registers the Windows print system with a dependency injection container.
 - [WindowsOptions](/docs/reference/latiprimere-windows/windowsoptions/): Configures printing through the Windows print spooler.
+- [WindowsPdfRendering](/docs/reference/latiprimere-windows/windowspdfrendering/): Enumerates the ways PDFs, images and text are drawn through a Windows printer's driver ([WindowsOptions.PdfRendering](/docs/reference/latiprimere-windows/windowsoptions/#pdfrendering)).
 - [WindowsPrintSystemFactory](/docs/reference/latiprimere-windows/windowsprintsystemfactory/): Creates the Windows print system, for applications that don't use dependency injection.
 
 ## Latiprimere.Rendering.Pdfium

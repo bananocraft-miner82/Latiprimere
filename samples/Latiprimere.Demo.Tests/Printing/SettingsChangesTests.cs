@@ -5,6 +5,7 @@ using Latiprimere.Demo.Tests.Builders;
 using Latiprimere.Demo.Tests.Fakes;
 using Latiprimere.Demo.Tests.Fixtures;
 using Latiprimere.Ipp;
+using Latiprimere.Windows;
 using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
 
@@ -123,6 +124,7 @@ public sealed class SettingsChangesTests
 				IppAllowDocumentPasswordOverPlainIpp = true,
 				IppRasterFormats = [IppRasterFormat.Pclm],
 				MaxRenderDpi = 300,
+				PdfRendering = WindowsPdfRendering.Vector,
 			},
 			Ipp = new IppSettings
 			{

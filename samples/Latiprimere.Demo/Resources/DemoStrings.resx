@@ -1483,6 +1483,12 @@
 	<data name="OptWindowsMaxDpiHint" xml:space="preserve">
 		<value>Empty for the printer's own.</value>
 	</data>
+	<data name="OptWindowsPdfRendering" xml:space="preserve">
+		<value>Draw pages through the driver as</value>
+	</data>
+	<data name="OptWindowsPdfRenderingHint" xml:space="preserve">
+		<value>Raster: a picture of each page, the same on every printer, and best for label printers. Vector: text, shapes and images, faster and with less memory; text is drawn as outlines, and how it looks is up to the driver.</value>
+	</data>
 	<data name="OptIppSectionHint" xml:space="preserve">
 		<value>IppNetworkOptions. The address store is the demo's own file, named below the print systems.</value>
 	</data>

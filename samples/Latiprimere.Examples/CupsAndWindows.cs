@@ -4,6 +4,7 @@ using System.Net;
 using System.Security.Cryptography;
 using System.Threading.Tasks;
 using Latiprimere;
+using Latiprimere.Windows;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace LatiprimereExamples;
@@ -50,6 +51,22 @@ internal static class CupsAndWindows
 		services.AddLatiprimere();
 		services.AddLatiprimereWindows(options => options.AllowAnyPrinterName = true);
 		services.AddLatiprimerePdfium();
+
+		return services.BuildServiceProvider();
+	}
+
+	/// <summary>
+	/// Registers the Windows spooler so that PDFs, images and text are drawn through drivers as text, shapes and
+	/// images rather than as pictures of the pages.
+	/// </summary>
+	/// <returns>The service provider, which the caller disposes.</returns>
+	public static ServiceProvider BuildServiceProviderWithVectorDrawing()
+	{
+		ServiceCollection services = new ServiceCollection();
+
+		services.AddLatiprimere();
+		services.AddLatiprimerePdfium(); // Its documents can draw onto a printer's device context
+		services.AddLatiprimereWindows(options => options.PdfRendering = WindowsPdfRendering.Vector);
 
 		return services.BuildServiceProvider();
 	}

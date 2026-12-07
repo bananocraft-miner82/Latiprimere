@@ -311,19 +311,22 @@ internal sealed class IppPrinter : IPrinter
 	/// <remarks>
 	/// Asked with Get-Jobs: once for unfinished jobs, and, if asked for, once more for finished ones, as
 	/// <c>which-jobs</c> takes one value. Finished jobs are read up to <see cref="PrintJobQuery.MaximumLimit"/> and put
-	/// newest first here, as printers don't agree on their order. A printer that won't list finished jobs, or won't take
-	/// <c>my-jobs</c>, is answered without them: no finished jobs, or the jobs filtered here by user name (ADR 0070).
+	/// newest first here, as printers don't agree on their order, before the list is cut to the limit; a job that
+	/// finished between the two requests is listed once, as unfinished. A printer that won't list finished jobs, or
+	/// won't take <c>my-jobs</c>, is answered without them: no finished jobs, or every user's jobs, up to
+	/// <see cref="PrintJobQuery.MaximumLimit"/>, filtered here by user name (ADR 0070).
 	/// </remarks>
 	public async Task<IReadOnlyList<PrintJobInfo>> GetJobsAsync(PrintJobQuery? query = null, CancellationToken cancellationToken = default)
 	{
 		query ??= PrintJobQuery.Default;
 
-		JobDescriptionAttributes[] unfinished = await this
-			.ReadJobsAsync(WhichJobs.NotCompleted, query.OnlyOwnJobs, query.Limit, cancellationToken)
+		(JobDescriptionAttributes[] unfinished, bool isMyJobsRefused) = await this
+			.ReadJobsAsync(WhichJobs.NotCompleted, query.OnlyOwnJobs, query.Limit, isMyJobsRefused: false, cancellationToken)
 			.ConfigureAwait(false);
 
-		IEnumerable<JobDescriptionAttributes> listed = unfinished.Take(query.Limit);
-		int remaining = query.Limit - Math.Min(unfinished.Length, query.Limit);
+		// Some printers ignore limit
+		List<JobDescriptionAttributes> listed = unfinished.Take(query.Limit).ToList();
+		int remaining = query.Limit - listed.Count;
 
 		if (query.IncludeFinished && remaining > 0)
 		{
@@ -331,8 +334,9 @@ internal sealed class IppPrinter : IPrinter
 
 			try
 			{
-				finished = await this
-					.ReadJobsAsync(WhichJobs.Completed, query.OnlyOwnJobs, PrintJobQuery.MaximumLimit, cancellationToken)
+				// my-jobs isn't sent again to a printer that refused it
+				(finished, _) = await this
+					.ReadJobsAsync(WhichJobs.Completed, query.OnlyOwnJobs, PrintJobQuery.MaximumLimit, isMyJobsRefused, cancellationToken)
 					.ConfigureAwait(false);
 			}
 			catch (Exception exception) when (exception is NotSupportedException || (exception is PrintException refusal && IppPrinter.IsRefusedListing(refusal)))
@@ -341,7 +345,16 @@ internal sealed class IppPrinter : IPrinter
 				finished = [];
 			}
 
-			listed = listed.Concat(IppJobListingMapper.NewestFirst(finished).Take(remaining));
+			// Sorted before cutting, so a printer that ignores limit and lists oldest first loses its oldest jobs, not
+			// its newest; a job that finished between the two requests was listed as unfinished
+			HashSet<int> unfinishedIds = listed.Select(job => IppValueReader.ReadValue(job.JobId) ?? 0).ToHashSet();
+
+			listed.AddRange
+			(
+				IppJobListingMapper.NewestFirst(finished)
+					.Where(job => !unfinishedIds.Contains(IppValueReader.ReadValue(job.JobId) ?? 0))
+					.Take(remaining)
+			);
 		}
 
 		DateTimeOffset timestamp = this.context.TimeProvider.GetUtcNow();
@@ -365,28 +378,61 @@ internal sealed class IppPrinter : IPrinter
 	/// <param name="which">Unfinished or finished jobs.</param>
 	/// <param name="onlyOwnJobs">Whether to ask only for the requesting user's jobs.</param>
 	/// <param name="limit">The most jobs to ask for.</param>
+	/// <param name="isMyJobsRefused">Whether the printer has already refused <c>my-jobs</c>, so it isn't sent
+	/// again.</param>
 	/// <param name="cancellationToken">A token to cancel the request.</param>
-	/// <returns>The jobs' attributes, as the printer gave them, at most <paramref name="limit"/>.</returns>
+	/// <returns>The jobs' attributes, as the printer gave them, which may be more than <paramref name="limit"/>; and
+	/// whether the printer has refused <c>my-jobs</c>.</returns>
 	/// <exception cref="NotSupportedException">The printer doesn't take Get-Jobs.</exception>
 	/// <exception cref="PrintException">The printer couldn't be asked, or refused.</exception>
-	private async Task<JobDescriptionAttributes[]> ReadJobsAsync(WhichJobs which, bool onlyOwnJobs, int limit, CancellationToken cancellationToken)
+	private async Task<(JobDescriptionAttributes[] Jobs, bool IsMyJobsRefused)> ReadJobsAsync
+	(
+		WhichJobs         which,
+		bool              onlyOwnJobs,
+		int               limit,
+		bool              isMyJobsRefused,
+		CancellationToken cancellationToken
+	)
 	{
+		if (onlyOwnJobs && !isMyJobsRefused)
+		{
+			try
+			{
+				JobDescriptionAttributes[] ownJobs = await this.SendGetJobsAsync(which, onlyOwnJobs: true, limit, cancellationToken).ConfigureAwait(false);
+
+				return (ownJobs, false);
+			}
+			catch (PrintException exception)
+				when (exception.NativeErrorCode == (int)IppStatusCode.ClientErrorAttributesOrValuesNotSupported)
+			{
+				// A printer that doesn't take my-jobs: every user's jobs, filtered below
+				isMyJobsRefused = true;
+			}
+			catch (PrintException exception)
+				when (exception.NativeErrorCode == (int)IppStatusCode.ServerErrorOperationNotSupported)
+			{
+				throw new NotSupportedException(ExceptionMessages.FormatJobListingNotSupportedByPrinter(this.printerUri), exception);
+			}
+		}
+
 		JobDescriptionAttributes[] jobs;
 
 		try
 		{
-			jobs = await this.SendGetJobsAsync(which, onlyOwnJobs, limit, cancellationToken).ConfigureAwait(false);
+			// Every user's jobs are asked for in full when they are filtered here, so fewer of the user's are missed
+			int sentLimit = onlyOwnJobs ? PrintJobQuery.MaximumLimit : limit;
+
+			jobs = await this.SendGetJobsAsync(which, onlyOwnJobs: false, sentLimit, cancellationToken).ConfigureAwait(false);
 		}
 		catch (PrintException exception)
 			when (exception.NativeErrorCode == (int)IppStatusCode.ServerErrorOperationNotSupported)
 		{
 			throw new NotSupportedException(ExceptionMessages.FormatJobListingNotSupportedByPrinter(this.printerUri), exception);
 		}
-		catch (PrintException exception)
-			when (onlyOwnJobs && exception.NativeErrorCode == (int)IppStatusCode.ClientErrorAttributesOrValuesNotSupported)
+
+		if (onlyOwnJobs)
 		{
-			// A printer that doesn't take my-jobs: every user's jobs, filtered here by the name Latiprimere gives
-			jobs = await this.SendGetJobsAsync(which, onlyOwnJobs: false, PrintJobQuery.MaximumLimit, cancellationToken).ConfigureAwait(false);
+			// Filtered by the name Latiprimere gives
 			jobs = jobs
 				.Where(job => string.Equals
 				(
@@ -397,8 +443,7 @@ internal sealed class IppPrinter : IPrinter
 				.ToArray();
 		}
 
-		// Some printers ignore limit
-		return jobs.Length > limit ? jobs[..limit] : jobs;
+		return (jobs, isMyJobsRefused);
 	}
 
 	/// <summary>

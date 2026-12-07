@@ -58,6 +58,13 @@ internal sealed partial class WindowsSectionViewModel : SectionViewModel
 	/// <summary>Gets the highest resolution pages are rendered at: empty for the library's default.</summary>
 	public NumberSettingViewModel MaxRenderDpi { get; }
 
+	/// <summary>Gets the ways pages can be drawn through the driver, for the drop-down.</summary>
+	public static IReadOnlyList<WindowsPdfRendering> PdfRenderings { get; } = Enum.GetValues<WindowsPdfRendering>();
+
+	/// <summary>Gets or sets how PDFs, images and text are drawn through the driver: as pictures or as vectors.</summary>
+	[ObservableProperty]
+	public partial WindowsPdfRendering PdfRendering { get; set; }
+
 	/// <summary>
 	/// Shows saved settings.
 	/// </summary>
@@ -75,6 +82,7 @@ internal sealed partial class WindowsSectionViewModel : SectionViewModel
 		this.AllowDocumentPasswordOverPlainIpp = settings.IppAllowDocumentPasswordOverPlainIpp;
 		this.RasterFormats.Load(settings.IppRasterFormats);
 		this.MaxRenderDpi.Load(settings.MaxRenderDpi);
+		this.PdfRendering = settings.PdfRendering;
 	}
 
 	/// <summary>
@@ -96,6 +104,7 @@ internal sealed partial class WindowsSectionViewModel : SectionViewModel
 			IppAllowDocumentPasswordOverPlainIpp = this.AllowDocumentPasswordOverPlainIpp,
 			IppRasterFormats = this.RasterFormats.Read(),
 			MaxRenderDpi = (int?)this.MaxRenderDpi.ReadWhole(check, int.MaxValue),
+			PdfRendering = this.PdfRendering,
 		};
 	}
 

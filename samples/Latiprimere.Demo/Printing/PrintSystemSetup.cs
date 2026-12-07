@@ -180,6 +180,7 @@ internal static class PrintSystemSetup
 		options.IppAllowDocumentPasswordOverPlainIpp = settings.IppAllowDocumentPasswordOverPlainIpp;
 		PrintSystemSetup.SetRasterFormats(settings.IppRasterFormats, options.IppRasterFormats);
 		check.Set(SettingsField.WindowsMaxRenderDpi, () => options.MaxRenderDpi = settings.MaxRenderDpi);
+		check.Set(SettingsField.WindowsPdfRendering, () => options.PdfRendering = settings.PdfRendering);
 	}
 
 	/// <summary>

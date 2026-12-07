@@ -318,6 +318,11 @@
 							<TextBlock Classes="fieldError" Text="{Binding MaxRenderDpi.Error}" IsVisible="{Binding MaxRenderDpi.Error, Converter={x:Static ObjectConverters.IsNotNull}}" />
 							<TextBlock Classes="hint" Text="{x:Static res:DemoStrings.OptWindowsMaxDpiHint}" />
 						</StackPanel>
+						<StackPanel Classes="field">
+							<TextBlock Classes="label" Text="{x:Static res:DemoStrings.OptWindowsPdfRendering}" />
+							<ComboBox ItemsSource="{x:Static opt:WindowsSectionViewModel.PdfRenderings}" SelectedItem="{Binding PdfRendering}" MinWidth="220" />
+							<TextBlock Classes="hint" Text="{x:Static res:DemoStrings.OptWindowsPdfRenderingHint}" />
+						</StackPanel>
 					</StackPanel>
 				</Border>
 
