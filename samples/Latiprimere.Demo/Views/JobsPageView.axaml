@@ -29,6 +29,37 @@
 				<ProgressBar IsIndeterminate="True" Width="80" IsVisible="{Binding IsFinding}" VerticalAlignment="Center" />
 			</WrapPanel>
 			<ContentControl Content="{Binding FindMessage}" />
+
+			<!-- The chosen printer's queue (ADR 0070) -->
+			<TextBlock Classes="heading" Text="{x:Static res:DemoStrings.QueueHeading}" />
+			<WrapPanel Orientation="Horizontal">
+				<Button Content="{x:Static res:DemoStrings.QueueListButton}" Command="{Binding ListQueueCommand}" Margin="0,0,12,4" />
+				<CheckBox Content="{x:Static res:DemoStrings.QueueIncludeFinished}" IsChecked="{Binding QueueIncludeFinished}" Margin="0,0,12,4" />
+				<CheckBox Content="{x:Static res:DemoStrings.QueueOnlyMine}" IsChecked="{Binding QueueOnlyMine}" Margin="0,0,12,4" />
+				<ProgressBar IsIndeterminate="True" Width="80" IsVisible="{Binding IsListingQueue}" VerticalAlignment="Center" />
+			</WrapPanel>
+			<TextBlock Classes="hint" TextWrapping="Wrap" Text="{Binding QueueSummary}"
+			           IsVisible="{Binding QueueSummary, Converter={x:Static ObjectConverters.IsNotNull}}" />
+			<ContentControl Content="{Binding QueueMessage}" />
+			<ScrollViewer MaxHeight="180" IsVisible="{Binding QueueJobs.Count}">
+				<ItemsControl ItemsSource="{Binding QueueJobs}">
+					<ItemsControl.ItemTemplate>
+						<DataTemplate DataType="jvm:QueueJobRow">
+							<DockPanel Margin="0,1">
+								<Button DockPanel.Dock="Right" Content="{x:Static res:DemoStrings.QueueOpenButton}"
+								        Command="{Binding $parent[UserControl].((vm:JobsPageViewModel)DataContext).OpenQueueJobCommand}"
+								        CommandParameter="{Binding}" Margin="8,0,0,0" />
+								<TextBlock DockPanel.Dock="Right" Text="{Binding StateText}" FontWeight="SemiBold" Margin="8,0,0,0" VerticalAlignment="Center" />
+								<StackPanel>
+									<TextBlock Text="{Binding NameText}" TextTrimming="CharacterEllipsis" />
+									<TextBlock Text="{Binding DetailText}" FontSize="12" Opacity="0.7" TextTrimming="CharacterEllipsis" />
+								</StackPanel>
+							</DockPanel>
+						</DataTemplate>
+					</ItemsControl.ItemTemplate>
+				</ItemsControl>
+			</ScrollViewer>
+
 			<ContentControl Content="{Binding Error}" />
 		</StackPanel>
 

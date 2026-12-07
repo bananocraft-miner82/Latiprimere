@@ -237,6 +237,81 @@ internal sealed class WindowsPrinter : IWindowsPrinter
 
 	/// <inheritdoc/>
 	/// <remarks>
+	/// <para>
+	/// The spooler's jobs, read with <c>EnumJobs</c>. It lists every user's jobs to anyone who can print to the queue,
+	/// with their document names, and forgets printed jobs unless the queue keeps printed documents. Only own jobs are
+	/// those whose owner is the signed-in user.
+	/// </para>
+	/// <para>
+	/// With <see cref="WindowsOptions.PrintPdfOverIpp"/> on, the queue's IPP printer's jobs are listed too, with IDs
+	/// that start <c>ipp:</c>: the PDFs sent to it, and jobs from other computers. Its unfinished jobs come after the
+	/// spooler's, which are still to be sent; finished jobs from both are put together, newest submitted first, as the
+	/// spooler doesn't say when a job finished. A job being sent from the spooler to the printer may show twice. A
+	/// printer that can't be reached is left out, and logged (ADR 0070).
+	/// </para>
+	/// </remarks>
+	public async Task<IReadOnlyList<PrintJobInfo>> GetJobsAsync(PrintJobQuery? query = null, CancellationToken cancellationToken = default)
+	{
+		query ??= PrintJobQuery.Default;
+
+		// Spooler calls block, so run them off the caller's thread
+		IReadOnlyList<WindowsJobRecord> records = await Task
+			.Run(() => this.context.Spool.EnumerateJobs(this.printerName, PrintJobQuery.MaximumLimit), cancellationToken)
+			.ConfigureAwait(false);
+
+		DateTimeOffset timestamp = this.context.TimeProvider.GetUtcNow();
+		string userName = Environment.UserName;
+
+		List<PrintJobInfo> spooled = records
+			.Where(record => !query.OnlyOwnJobs || string.Equals(record.UserName, userName, StringComparison.OrdinalIgnoreCase))
+			.OrderBy(record => record.Position <= 0 ? int.MaxValue : record.Position)
+			.Select(record => WindowsJobListingMapper.ToPrintJobInfo(record, this.Info.Id, timestamp))
+			.Where(job => query.IncludeFinished || !job.Status.IsTerminal)
+			.ToList();
+
+		IReadOnlyList<PrintJobInfo> sent = await this.ReadIppPrinterJobsAsync(query, cancellationToken).ConfigureAwait(false);
+
+		IEnumerable<PrintJobInfo> unfinished = spooled.Where(job => !job.Status.IsTerminal)
+			.Concat(sent.Where(job => !job.Status.IsTerminal));
+
+		IEnumerable<PrintJobInfo> finished = spooled.Where(job => job.Status.IsTerminal)
+			.Concat(sent.Where(job => job.Status.IsTerminal))
+			.OrderByDescending(job => job.SubmittedAt ?? DateTimeOffset.MinValue);
+
+		return unfinished.Concat(finished).Take(query.Limit).ToList();
+	}
+
+	/// <summary>
+	/// Lists the jobs of the queue's IPP printer, with <see cref="WindowsOptions.PrintPdfOverIpp"/> on.
+	/// </summary>
+	/// <param name="query">Which jobs to list.</param>
+	/// <param name="cancellationToken">A token to cancel the request.</param>
+	/// <returns>The printer's jobs, or none when the route is off, the queue has no IPP printer, or it can't be
+	/// asked, which is logged.</returns>
+	private async Task<IReadOnlyList<PrintJobInfo>> ReadIppPrinterJobsAsync(PrintJobQuery query, CancellationToken cancellationToken)
+	{
+		IppPrinter? printer = await this.FindIppPrinterToAskAsync(cancellationToken).ConfigureAwait(false);
+
+		if (printer is null)
+		{
+			return [];
+		}
+
+		try
+		{
+			return await printer.GetJobsAsync(query, cancellationToken).ConfigureAwait(false);
+		}
+		catch (Exception exception)
+			when (exception is PrintException or NotSupportedException || IppResponseErrors.IsUnreadableData(exception))
+		{
+			WindowsLog.IppPrinterJobsUnavailable(this.context.Logger, this.printerName, printer.PrinterUri, exception);
+
+			return [];
+		}
+	}
+
+	/// <inheritdoc/>
+	/// <remarks>
 	/// The spooler gives no message, so <see cref="PrinterStatus.StateMessage"/> is <see langword="null"/>; its
 	/// status flags are given as IPP reasons, such as <c>paused</c> or <c>media-empty-error</c> (ADR 0049). The
 	/// supplies come from the queue's IPP printer, with <see cref="WindowsOptions.PrintPdfOverIpp"/> on, or from its

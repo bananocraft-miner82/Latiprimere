@@ -50,6 +50,8 @@ The interfaces, records, enums and exceptions every package shares, in the `Lati
 - [PrinterStatus](/docs/reference/latiprimere-abstractions/printerstatus/): Describes a printer's state at a point in time.
 - [PrinterSupply](/docs/reference/latiprimere-abstractions/printersupply/): A printer's supply, such as a toner cartridge, an ink tank or a waste tank, and how full it is, as the printer reports it.
 - [PrintException](/docs/reference/latiprimere-abstractions/printexception/): The exception thrown when a printing operation fails. Base class for all Latiprimere exceptions.
+- [PrintJobInfo](/docs/reference/latiprimere-abstractions/printjobinfo/): Describes a job in a printer's queue, as [IPrinter.GetJobsAsync](/docs/reference/latiprimere-abstractions/iprinter/#getjobsasync) lists it.
+- [PrintJobQuery](/docs/reference/latiprimere-abstractions/printjobquery/): Says which of a printer's jobs [IPrinter.GetJobsAsync](/docs/reference/latiprimere-abstractions/iprinter/#getjobsasync) lists.
 - [PrintJobState](/docs/reference/latiprimere-abstractions/printjobstate/): Enumerates the states a print job can be in. Modelled on the IPP job states.
 - [PrintJobStatus](/docs/reference/latiprimere-abstractions/printjobstatus/): Describes the status of a print job at a point in time.
 - [PrintOptionKinds](/docs/reference/latiprimere-abstractions/printoptionkinds/): The settings of [PrintOptions](/docs/reference/latiprimere-abstractions/printoptions/), as flags, for saying which of them a printer applies ([IPrinter.AppliedOptions](/docs/reference/latiprimere-abstractions/iprinter/#appliedoptions)).

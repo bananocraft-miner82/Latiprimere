@@ -220,6 +220,36 @@ internal sealed class FakeWinSpool : IWinSpool
 		}
 	}
 
+	/// <summary>Gets or sets a failure <see cref="EnumerateJobs"/> throws, as when the queue has gone.</summary>
+	public PrintException? JobListFailureToThrow { get; set; }
+
+	/// <summary>Gets the most jobs the last <see cref="EnumerateJobs"/> call asked for, or zero if none.</summary>
+	public int LastEnumerateJobsCount { get; private set; }
+
+	/// <summary>Returns the jobs still listed, in queue position order, then by ID, at most <paramref name="count"/>.</summary>
+	/// <param name="printerName">Not used.</param>
+	/// <param name="count">The most jobs to return.</param>
+	/// <returns>The jobs.</returns>
+	public IReadOnlyList<WindowsJobRecord> EnumerateJobs(string printerName, int count)
+	{
+		lock (this.jobs)
+		{
+			this.LastEnumerateJobsCount = count;
+
+			if (this.JobListFailureToThrow is not null)
+			{
+				throw this.JobListFailureToThrow;
+			}
+
+			return this.jobs.Values
+				.OfType<WindowsJobRecord>()
+				.OrderBy(job => job.Position)
+				.ThenBy(job => job.JobId)
+				.Take(count)
+				.ToList();
+		}
+	}
+
 	/// <summary>Deletes a job that is still listed; returns false for one that has left the queue.</summary>
 	/// <param name="printerName">Not used.</param>
 	/// <param name="jobId">The job ID.</param>

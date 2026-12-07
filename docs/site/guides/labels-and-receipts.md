@@ -99,6 +99,22 @@ For barcodes and small type on a printer that prints only black dots, add `Color
 
 A range with `IsRoll` is a roll: its heights are how long a piece the printer can cut. Network printers and CUPS are sent the size in `media-col`; Windows sets the driver's custom paper size, when its driver lists one and the size is within its limits.
 
+## Why a PDF label is printed as dots
+
+How a PDF reaches the printer depends on the print system:
+
+- **CUPS and network printers** are sent the PDF as it is, with its text and shapes, when the printer takes PDF. Latiprimere renders the pages itself only for a printer that doesn't.
+- **The Windows spooler** can't take a PDF, so Latiprimere renders each page with PDFium and draws it through the driver as a picture. With `PrintPdfOverIpp` on, a queue's printer that takes PDF over IPP is sent the PDF as it is instead ([PDFs straight to the printer over IPP](/docs/print-systems/cups-and-windows/#pdfs-straight-to-the-printer-over-ipp)).
+- **Raw data,** such as ZPL, reaches the printer byte for byte, and the printer draws it with its own fonts and barcodes.
+
+A thermal label printer prints a grid of black dots, 203 or 300 to the inch, whatever it is sent, so a page drawn as a picture can look as good as one the printer draws itself. Labels come out poorly when the picture is made at a lower resolution than the printer's and enlarged, when grey edges are dithered into speckles, or when the page is scaled to fit. Latiprimere avoids all three:
+
+- **Pages are rendered at the printer's resolution,** unless `WindowsOptions.MaxRenderDpi` (or `IppNetworkOptions.MaxRenderDpi`) is set lower. Leave it unset for labels.
+- **`ColorMode.BiLevel`** makes each dot black or white, with no smoothing and no dithering, so bars keep sharp edges.
+- **A PDF page that fits the label's printable area is printed at its actual size,** not scaled. Make the page no larger than the label, so it isn't shrunk to fit; label printers usually print to the edges.
+
+Raw ZPL is still the best choice where you can generate it: the printer uses its own fonts and draws barcodes at its own dot size, and a job is a few hundred bytes rather than a picture of the page. Use a PDF when the label comes from elsewhere, such as a carrier's shipping label.
+
 ## Label printers on the network
 
 Many label and receipt printers sit on the network with no driver installed. If they support IPP, you can print to them directly, without the Windows spooler or CUPS: see [Network printers over IPP](/docs/print-systems/network-printers/).

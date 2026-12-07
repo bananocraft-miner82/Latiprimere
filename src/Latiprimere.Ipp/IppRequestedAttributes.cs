@@ -116,6 +116,21 @@ internal static class IppRequestedAttributes
 	/// <summary>The number of impressions (page sides) printed so far.</summary>
 	internal const string JobImpressionsCompleted = "job-impressions-completed";
 
+	/// <summary>The job's name.</summary>
+	internal const string JobName = "job-name";
+
+	/// <summary>The user who submitted the job.</summary>
+	internal const string JobOriginatingUserName = "job-originating-user-name";
+
+	/// <summary>When the job was submitted.</summary>
+	internal const string DateTimeAtCreation = "date-time-at-creation";
+
+	/// <summary>When the job finished.</summary>
+	internal const string DateTimeAtCompleted = "date-time-at-completed";
+
+	/// <summary>When the job finished, in seconds since the printer started.</summary>
+	internal const string TimeAtCompleted = "time-at-completed";
+
 	/// <summary>
 	/// The printer description attributes Latiprimere reads to build a <c>PrinterInfo</c>.
 	/// </summary>
@@ -238,6 +253,25 @@ internal static class IppRequestedAttributes
 		IppRequestedAttributes.JobStateMessage,
 		IppRequestedAttributes.JobPrinterStateMessage,
 		IppRequestedAttributes.JobImpressionsCompleted
+	};
+
+	/// <summary>
+	/// The job attributes Latiprimere reads to list a printer's jobs: a status's, and the job's name, user and times
+	/// (ADR 0070).
+	/// </summary>
+	internal static readonly string[] JobListingAttributes = new string[]
+	{
+		IppRequestedAttributes.JobId,
+		IppRequestedAttributes.JobState,
+		IppRequestedAttributes.JobStateReasons,
+		IppRequestedAttributes.JobStateMessage,
+		IppRequestedAttributes.JobPrinterStateMessage,
+		IppRequestedAttributes.JobImpressionsCompleted,
+		IppRequestedAttributes.JobName,
+		IppRequestedAttributes.JobOriginatingUserName,
+		IppRequestedAttributes.DateTimeAtCreation,
+		IppRequestedAttributes.DateTimeAtCompleted,
+		IppRequestedAttributes.TimeAtCompleted
 	};
 
 	/// <summary>

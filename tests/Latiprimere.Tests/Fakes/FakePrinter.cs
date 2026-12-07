@@ -79,6 +79,30 @@ internal sealed class FakePrinter : IPrinter
 		return Task.FromResult<IPrintJob?>(null);
 	}
 
+	/// <summary>Gets or sets the jobs the printer lists.</summary>
+	public IReadOnlyList<PrintJobInfo> Jobs { get; set; } = [];
+
+	/// <summary>Gets the queries the printer was asked to list jobs with.</summary>
+	public List<PrintJobQuery?> JobQueries { get; } = [];
+
+	/// <summary>Gets or sets a failure listing the jobs throws, or <see langword="null"/> to list them.</summary>
+	public Exception? JobsFailureToThrow { get; set; }
+
+	/// <summary>
+	/// Records the query, then fails as set, or lists <see cref="Jobs"/>.
+	/// </summary>
+	/// <param name="query">The query, which is recorded.</param>
+	/// <param name="cancellationToken">Not used.</param>
+	/// <returns>The jobs.</returns>
+	public Task<IReadOnlyList<PrintJobInfo>> GetJobsAsync(PrintJobQuery? query = null, CancellationToken cancellationToken = default)
+	{
+		this.JobQueries.Add(query);
+
+		return this.JobsFailureToThrow is { } failure
+			? Task.FromException<IReadOnlyList<PrintJobInfo>>(failure)
+			: Task.FromResult(this.Jobs);
+	}
+
 	/// <summary>
 	/// Returns capabilities that report nothing.
 	/// </summary>

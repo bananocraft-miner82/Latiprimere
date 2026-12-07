@@ -139,7 +139,7 @@ Every public type, by where the demo uses it:
 | Capabilities | `GetCapabilitiesAsync`, `PrinterCapabilities` (every property), `FindPrintableArea`, `GetPrintableAreaAsync`, `PrintableArea`, `PageMargins`, `MediaSize` (named sizes, `FromPwgName`, `Custom`), `MediaSizeRange.Contains`, `MediaType`, `InputTray`, `OutputBin`, `VendorOption`, `VendorOptionChoice`, `VendorOptionKind`, `AppliedOptions`, `PrintOptionKinds` | Capabilities, Print |
 | Content | `PrintContent.FromPdf` (both), `FromJpeg`, `FromPng`, `FromText` (both), `FromRaw`; `DocumentFormat` | Print |
 | Options | `PrintOptions` (every property), `ColorMode`, `DuplexMode`, `PageOrientation`, `PrintQuality`, `ScalingMode`, `Finishing`, `PageRange` | Print |
-| Jobs | `SubmitAsync`, `PrintTestPageAsync`, `GetJobAsync`, `IPrintJob` (`GetStatusAsync`, `WatchStatusAsync`, `CancelAsync`, `GetFeature<T>()`), `PrintJobExtensions`, `PrintJobStatus`, `PrintJobState` | Print, Jobs |
+| Jobs | `SubmitAsync`, `PrintTestPageAsync`, `GetJobAsync`, `GetJobsAsync`, `PrintJobQuery`, `PrintJobInfo`, `IPrintJob` (`GetStatusAsync`, `WatchStatusAsync`, `CancelAsync`, `GetFeature<T>()`), `PrintJobExtensions`, `PrintJobStatus`, `PrintJobState` | Print, Jobs |
 | Platform features | `GetFeature<T>()`, `IWindowsPrinter` (`QueueName`, `GetPrintCapabilitiesAsync`, `GetDefaultPrintTicketAsync`) | Capabilities |
 | Errors | `PrintException` and its four subclasses | Everywhere, as "Errors" |
 | CUPS | `CupsOptions` (every property, its certificate callback included, DA-5), `CupsEncryption` | Settings |
@@ -152,7 +152,7 @@ Not covered:
 - **`IPrinterCatalog.GetPrintersAsync`:** the listing gives the same printers and the print systems skipped too, so the demo doesn't call it separately (owner, 2026-12-02).
 - **The factories' `Create` methods:** the demo registers its print systems through dependency injection, as applications do; the Examples sample shows the factories.
 - **The IPP and Windows certificate callbacks** (`IppNetworkOptions.ServerCertificateValidationCallback`, `WindowsOptions.IppServerCertificateValidationCallback`): they are code, not settings, and trusting a fingerprint (above) shows the same thing. CUPS has no list of fingerprints, so the demo trusts a CUPS server's certificate through its own callback (DA-5, decision 1).
-- **A printer's whole queue of jobs,** which the library doesn't have yet (the plan's `GetJobsAsync`). The Jobs tab gains it when it does.
+- **A printer's whole queue of jobs,** which the library didn't have when this was decided. Since built ([ADR 0070](0070-a-printers-queue-of-jobs.md)), the Jobs page lists it, and the Jobs row above includes it.
 
 ### Work packages
 

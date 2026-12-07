@@ -1024,6 +1024,38 @@
 		<value>Jobs</value>
 		<comment>Above the list of jobs.</comment>
 	</data>
+	<data name="QueueHeading" xml:space="preserve">
+		<value>The printer's queue</value>
+		<comment>Above the jobs listed from the printer chosen under "Find a job" (ADR 0070).</comment>
+	</data>
+	<data name="QueueListButton" xml:space="preserve">
+		<value>List its jobs</value>
+		<comment>Lists the jobs in the queue of the printer chosen under "Find a job".</comment>
+	</data>
+	<data name="QueueIncludeFinished" xml:space="preserve">
+		<value>Finished too</value>
+		<comment>Lists the finished jobs the print system still remembers as well.</comment>
+	</data>
+	<data name="QueueOnlyMine" xml:space="preserve">
+		<value>Only mine</value>
+		<comment>Lists only the user's own jobs.</comment>
+	</data>
+	<data name="QueueEmpty" xml:space="preserve">
+		<value>No jobs in {0}'s queue.</value>
+		<comment>{0} is the printer's name.</comment>
+	</data>
+	<data name="QueueListed" xml:space="preserve">
+		<value>{0} jobs in {1}'s queue, in the order they'll print, then the finished ones, newest first. Open one to follow it.</value>
+		<comment>{0} is the number of jobs, {1} the printer's name.</comment>
+	</data>
+	<data name="QueueJobDetail" xml:space="preserve">
+		<value>{0} · {1} · {2}</value>
+		<comment>{0} is the job's ID, {1} its user, {2} when it was submitted; the last two may be "Not reported".</comment>
+	</data>
+	<data name="QueueOpenButton" xml:space="preserve">
+		<value>Open</value>
+		<comment>Looks the job up by its ID and adds it to the jobs followed.</comment>
+	</data>
 	<data name="ClearFinishedButton" xml:space="preserve">
 		<value>Clear finished</value>
 		<comment>Removes the jobs that have finished, and forgets them.</comment>

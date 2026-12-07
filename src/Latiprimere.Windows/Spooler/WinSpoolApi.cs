@@ -305,6 +305,48 @@ internal sealed unsafe class WinSpoolApi : IWinSpool
 	}
 
 	/// <inheritdoc/>
+	public IReadOnlyList<WindowsJobRecord> EnumerateJobs(string printerName, int count)
+	{
+		using SafePrinterHandle printerHandle = PrinterHandles.Open(printerName);
+		uint returnedCount = 0;
+
+		byte[]? buffer = WinSpoolApi.CallWithBuffer
+		(
+			(byte* data, uint size, out uint needed) => WinSpoolNative.EnumJobs
+														(
+															printerHandle,
+															0,
+															(uint)count,
+															WinSpoolConstants.JobInfoLevel1,
+															data,
+															size,
+															out needed,
+															out returnedCount
+														),
+			nameof(WinSpoolNative.EnumJobs),
+			printerName
+		);
+
+		// Copy each structure out of the buffer while it is pinned
+		List<WindowsJobRecord> jobs = new List<WindowsJobRecord>();
+
+		if (buffer is not null)
+		{
+			fixed (byte* data = buffer)
+			{
+				JobInfo1* infos = (JobInfo1*)data;
+
+				for (int index = 0; index < returnedCount; index++)
+				{
+					jobs.Add(WinSpoolApi.ToJobRecord(infos[index]));
+				}
+			}
+		}
+
+		return jobs;
+	}
+
+	/// <inheritdoc/>
 	public bool DeleteJob(string printerName, int jobId)
 	{
 		using SafePrinterHandle printerHandle = PrinterHandles.Open(printerName);
@@ -562,7 +604,39 @@ internal sealed unsafe class WinSpoolApi : IWinSpool
 			Status       = (JobStatusFlags)info.Status,
 			StatusText   = Marshal.PtrToStringUni(info.StatusText),
 			TotalPages   = (int)info.TotalPages,
-			PagesPrinted = (int)info.PagesPrinted
+			PagesPrinted = (int)info.PagesPrinted,
+			DocumentName = Marshal.PtrToStringUni(info.Document),
+			UserName     = Marshal.PtrToStringUni(info.UserName),
+			Position     = (int)info.Position,
+			Submitted    = WinSpoolApi.ToSubmitted(info)
 		};
+	}
+
+	/// <summary>
+	/// Reads when a job was submitted from its <c>SYSTEMTIME</c>, which the spooler gives in UTC.
+	/// </summary>
+	/// <param name="info">The job's information.</param>
+	/// <returns>The time, or <see langword="null"/> if it isn't a valid date.</returns>
+	private static DateTimeOffset? ToSubmitted(JobInfo1 info)
+	{
+		try
+		{
+			return new DateTimeOffset
+			(
+				info.SubmittedYear,
+				info.SubmittedMonth,
+				info.SubmittedDay,
+				info.SubmittedHour,
+				info.SubmittedMinute,
+				info.SubmittedSecond,
+				info.SubmittedMilliseconds,
+				TimeSpan.Zero
+			);
+		}
+		catch (ArgumentOutOfRangeException)
+		{
+			// A driver or print server that left it empty
+			return null;
+		}
 	}
 }

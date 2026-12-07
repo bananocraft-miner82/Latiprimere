@@ -149,6 +149,78 @@ public sealed class WindowsPrintSystemIntegrationTests
 	}
 
 	[Fact]
+	public async Task GivenJobsWaitingOnPausedPrinterWhenGetJobsThenListsThemInQueueOrderWithNameAndUser()
+	{
+		// Arrange — two jobs that wait, as the queue is paused (ADR 0070)
+		WindowsPrintSystemIntegrationTests.SkipUnlessTestPrintersInstalled();
+		await using CatalogFixture fixture = WindowsPrintSystemIntegrationTests.CreateCatalog();
+		IPrinter printer = await WindowsPrintSystemIntegrationTests.GetPrinterAsync(fixture, WindowsPrintSystemIntegrationTests.PausedName);
+		string name = $"Listing {Guid.NewGuid():N}";
+		List<IPrintJob> submitted = [];
+
+		try
+		{
+			for (int index = 0; index < 2; index++)
+			{
+				using MemoryStream data = new MemoryStream(WindowsPrintSystemIntegrationTests.CreateRawData());
+				PrintOptions options = new PrintOptions { JobName = $"{name} {index}" };
+				submitted.Add(await printer.SubmitAsync(PrintContent.FromRaw(data), options, TestContext.Current.CancellationToken));
+			}
+
+			// Act
+			IReadOnlyList<PrintJobInfo> jobs = await printer.GetJobsAsync(cancellationToken: TestContext.Current.CancellationToken);
+			IReadOnlyList<PrintJobInfo> own = await printer.GetJobsAsync(new PrintJobQuery { OnlyOwnJobs = true }, TestContext.Current.CancellationToken);
+
+			// Assert — in the order submitted, with the document name, owner and time the spooler gives
+			List<PrintJobInfo> ours = jobs.Where(job => job.Name?.StartsWith(name, StringComparison.Ordinal) == true).ToList();
+			Assert.Equal(submitted.Select(job => job.Id), ours.Select(job => job.JobId));
+			Assert.All(ours, job =>
+			{
+				Assert.Equal(printer.Info.Id, job.PrinterId);
+				Assert.Equal(Environment.UserName, job.UserName, ignoreCase: true);
+				Assert.NotNull(job.SubmittedAt);
+				Assert.InRange(job.SubmittedAt.Value, DateTimeOffset.UtcNow.AddMinutes(-5), DateTimeOffset.UtcNow.AddMinutes(1));
+				Assert.False(job.Status.IsTerminal);
+			});
+
+			Assert.Equal(ours.Select(job => job.JobId), own.Where(job => ours.Any(mine => mine.JobId == job.JobId)).Select(job => job.JobId));
+		}
+		finally
+		{
+			// So the paused printer doesn't fill up
+			foreach (IPrintJob job in submitted)
+			{
+				await job.CancelAsync(TestContext.Current.CancellationToken);
+			}
+		}
+	}
+
+	[Fact]
+	public async Task GivenPrinterKeepingPrintedJobsWhenGetJobsIncludingFinishedThenListsThePrintedJob()
+	{
+		// Arrange
+		WindowsPrintSystemIntegrationTests.SkipUnlessTestPrintersInstalled();
+		await using CatalogFixture fixture = WindowsPrintSystemIntegrationTests.CreateCatalog();
+		IPrinter printer = await WindowsPrintSystemIntegrationTests.GetPrinterAsync(fixture, WindowsPrintSystemIntegrationTests.RetainedName);
+		using MemoryStream data = new MemoryStream(WindowsPrintSystemIntegrationTests.CreateRawData());
+		IPrintJob job = await printer.SubmitAsync(PrintContent.FromRaw(data), PrintOptions.Default, TestContext.Current.CancellationToken);
+		await PrintJobWaiter.WaitUntilFinishedAsync(job, TestContext.Current.CancellationToken);
+
+		// Act
+		IReadOnlyList<PrintJobInfo> unfinished = await printer.GetJobsAsync(cancellationToken: TestContext.Current.CancellationToken);
+		IReadOnlyList<PrintJobInfo> all = await printer.GetJobsAsync
+		(
+			new PrintJobQuery { IncludeFinished = true, Limit = PrintJobQuery.MaximumLimit },
+			TestContext.Current.CancellationToken
+		);
+
+		// Assert
+		Assert.DoesNotContain(unfinished, listed => listed.JobId == job.Id);
+		PrintJobInfo printed = Assert.Single(all, listed => listed.JobId == job.Id);
+		Assert.Equal(PrintJobState.Completed, printed.Status.State);
+	}
+
+	[Fact]
 	public async Task GivenOutputFileInMissingFolderWhenRawDataPrintedThenSpoolerErrorIsExplained()
 	{
 		// Arrange — the XPS Document Writer takes raw data and an output file, and needs no test printers

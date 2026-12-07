@@ -152,6 +152,34 @@ public sealed class IppNetworkPrintSystemIntegrationTests
 	}
 
 	[Fact]
+	public async Task GivenPrintedJobWhenGetJobsIncludingFinishedThenTheListedJobIsFoundById()
+	{
+		// Arrange — ippeveprinter keeps a history of finished jobs (ADR 0070)
+		Uri printerUri = IppNetworkPrintSystemIntegrationTests.GetPrinterUri();
+		await using CatalogFixture fixture = IppNetworkPrintSystemIntegrationTests.CreateCatalog(printerUri);
+		string printerId = IppNetworkPrintSystemIntegrationTests.GetPrinterId(printerUri);
+		IPrinter printer = await fixture.Catalog.GetPrinterAsync(printerId, TestContext.Current.CancellationToken);
+		using FileStream document = TestDocuments.Open(TestDocuments.ThreePages);
+		PrintOptions options = new PrintOptions { JobName = $"Listing {Guid.NewGuid():N}" };
+		IPrintJob submitted = await printer.SubmitAsync(PrintContent.FromPdf(document), options, TestContext.Current.CancellationToken);
+		await PrintJobWaiter.WaitUntilFinishedAsync(submitted, TestContext.Current.CancellationToken);
+
+		// Act
+		IReadOnlyList<PrintJobInfo> jobs = await printer.GetJobsAsync
+		(
+			new PrintJobQuery { IncludeFinished = true },
+			TestContext.Current.CancellationToken
+		);
+
+		// Assert
+		PrintJobInfo listed = Assert.Single(jobs, job => job.JobId == submitted.Id);
+		Assert.Equal(options.JobName, listed.Name);
+		Assert.Equal(printerId, listed.PrinterId);
+		Assert.True(listed.Status.IsTerminal);
+		Assert.NotNull(await printer.GetJobAsync(listed.JobId, TestContext.Current.CancellationToken));
+	}
+
+	[Fact]
 	public async Task GivenPrintedJobWhenLookedUpByIdThenFoundUntilThePrinterForgetsIt()
 	{
 		// Arrange
