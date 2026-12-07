@@ -1,10 +1,37 @@
 #nullable enable
 Latiprimere.ColorMode.Auto = 3 -> Latiprimere.ColorMode
 Latiprimere.ColorMode.BiLevel = 4 -> Latiprimere.ColorMode
+Latiprimere.IPrinter.GetJobsAsync(Latiprimere.PrintJobQuery? query = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<Latiprimere.PrintJobInfo!>!>!
 Latiprimere.IPrinterCatalog.GetPrinterListingAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Latiprimere.PrinterListing!>!
 Latiprimere.LatiprimereTelemetry
 Latiprimere.PageOrientation.ReverseLandscape = 3 -> Latiprimere.PageOrientation
 Latiprimere.PageOrientation.ReversePortrait = 4 -> Latiprimere.PageOrientation
+Latiprimere.PrintJobInfo
+Latiprimere.PrintJobInfo.<Clone>$() -> Latiprimere.PrintJobInfo!
+Latiprimere.PrintJobInfo.Equals(Latiprimere.PrintJobInfo? other) -> bool
+Latiprimere.PrintJobInfo.JobId.get -> string!
+Latiprimere.PrintJobInfo.JobId.init -> void
+Latiprimere.PrintJobInfo.Name.get -> string?
+Latiprimere.PrintJobInfo.Name.init -> void
+Latiprimere.PrintJobInfo.PrintJobInfo() -> void
+Latiprimere.PrintJobInfo.PrinterId.get -> string!
+Latiprimere.PrintJobInfo.PrinterId.init -> void
+Latiprimere.PrintJobInfo.Status.get -> Latiprimere.PrintJobStatus!
+Latiprimere.PrintJobInfo.Status.init -> void
+Latiprimere.PrintJobInfo.SubmittedAt.get -> System.DateTimeOffset?
+Latiprimere.PrintJobInfo.SubmittedAt.init -> void
+Latiprimere.PrintJobInfo.UserName.get -> string?
+Latiprimere.PrintJobInfo.UserName.init -> void
+Latiprimere.PrintJobQuery
+Latiprimere.PrintJobQuery.<Clone>$() -> Latiprimere.PrintJobQuery!
+Latiprimere.PrintJobQuery.Equals(Latiprimere.PrintJobQuery? other) -> bool
+Latiprimere.PrintJobQuery.IncludeFinished.get -> bool
+Latiprimere.PrintJobQuery.IncludeFinished.init -> void
+Latiprimere.PrintJobQuery.Limit.get -> int
+Latiprimere.PrintJobQuery.Limit.init -> void
+Latiprimere.PrintJobQuery.OnlyOwnJobs.get -> bool
+Latiprimere.PrintJobQuery.OnlyOwnJobs.init -> void
+Latiprimere.PrintJobQuery.PrintJobQuery() -> void
 Latiprimere.PrinterInfo.PrintSystemName.get -> string?
 Latiprimere.PrinterInfo.PrintSystemName.init -> void
 Latiprimere.PrinterListing
@@ -39,6 +66,12 @@ Latiprimere.SkippedPrintSystem.Exception.init -> void
 Latiprimere.SkippedPrintSystem.PrintSystemName.get -> string!
 Latiprimere.SkippedPrintSystem.PrintSystemName.init -> void
 Latiprimere.SkippedPrintSystem.SkippedPrintSystem() -> void
+override Latiprimere.PrintJobInfo.Equals(object? obj) -> bool
+override Latiprimere.PrintJobInfo.GetHashCode() -> int
+override Latiprimere.PrintJobInfo.ToString() -> string!
+override Latiprimere.PrintJobQuery.Equals(object? obj) -> bool
+override Latiprimere.PrintJobQuery.GetHashCode() -> int
+override Latiprimere.PrintJobQuery.ToString() -> string!
 override Latiprimere.PrinterListing.Equals(object? obj) -> bool
 override Latiprimere.PrinterListing.GetHashCode() -> int
 override Latiprimere.PrinterListing.ToString() -> string!
@@ -62,6 +95,10 @@ static Latiprimere.MediaSize.Letter.get -> Latiprimere.MediaSize!
 static Latiprimere.MediaSize.Photo4x6.get -> Latiprimere.MediaSize!
 static Latiprimere.MediaSize.Photo5x7.get -> Latiprimere.MediaSize!
 static Latiprimere.MediaSize.Tabloid.get -> Latiprimere.MediaSize!
+static Latiprimere.PrintJobInfo.operator !=(Latiprimere.PrintJobInfo? left, Latiprimere.PrintJobInfo? right) -> bool
+static Latiprimere.PrintJobInfo.operator ==(Latiprimere.PrintJobInfo? left, Latiprimere.PrintJobInfo? right) -> bool
+static Latiprimere.PrintJobQuery.operator !=(Latiprimere.PrintJobQuery? left, Latiprimere.PrintJobQuery? right) -> bool
+static Latiprimere.PrintJobQuery.operator ==(Latiprimere.PrintJobQuery? left, Latiprimere.PrintJobQuery? right) -> bool
 static Latiprimere.PrinterListing.operator !=(Latiprimere.PrinterListing? left, Latiprimere.PrinterListing? right) -> bool
 static Latiprimere.PrinterListing.operator ==(Latiprimere.PrinterListing? left, Latiprimere.PrinterListing? right) -> bool
 static Latiprimere.PrinterSupply.operator !=(Latiprimere.PrinterSupply? left, Latiprimere.PrinterSupply? right) -> bool
@@ -69,3 +106,6 @@ static Latiprimere.PrinterSupply.operator ==(Latiprimere.PrinterSupply? left, La
 static Latiprimere.SkippedPrintSystem.operator !=(Latiprimere.SkippedPrintSystem? left, Latiprimere.SkippedPrintSystem? right) -> bool
 static Latiprimere.SkippedPrintSystem.operator ==(Latiprimere.SkippedPrintSystem? left, Latiprimere.SkippedPrintSystem? right) -> bool
 static readonly Latiprimere.LatiprimereTelemetry.Name -> string!
+static readonly Latiprimere.PrintJobQuery.Default -> Latiprimere.PrintJobQuery!
+static readonly Latiprimere.PrintJobQuery.DefaultLimit -> int
+static readonly Latiprimere.PrintJobQuery.MaximumLimit -> int

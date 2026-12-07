@@ -62,6 +62,9 @@ internal sealed partial class JobsPageViewModel : PageViewModel
 	/// <summary>Gets the printers "Find a job" offers.</summary>
 	public ObservableCollection<JobPrinterChoice> FindPrinters { get; } = [];
 
+	/// <summary>Gets the jobs last listed from the chosen printer's queue (ADR 0070).</summary>
+	public ObservableCollection<QueueJobRow> QueueJobs { get; } = [];
+
 	/// <summary>Gets a value indicating whether any jobs are listed.</summary>
 	public bool HasEntries
 	{
@@ -87,6 +90,7 @@ internal sealed partial class JobsPageViewModel : PageViewModel
 	/// <summary>Gets or sets the printer to find a job on, or null.</summary>
 	[ObservableProperty]
 	[NotifyCanExecuteChangedFor(nameof(FindCommand))]
+	[NotifyCanExecuteChangedFor(nameof(ListQueueCommand))]
 	public partial JobPrinterChoice? FindPrinter { get; set; }
 
 	/// <summary>Gets or sets the ID of the job to find.</summary>
@@ -102,6 +106,27 @@ internal sealed partial class JobsPageViewModel : PageViewModel
 	/// <summary>Gets or sets what came of finding a job, when it wasn't found, or null.</summary>
 	[ObservableProperty]
 	public partial ErrorInfo? FindMessage { get; set; }
+
+	/// <summary>Gets or sets a value indicating whether the queue's finished jobs are listed too.</summary>
+	[ObservableProperty]
+	public partial bool QueueIncludeFinished { get; set; }
+
+	/// <summary>Gets or sets a value indicating whether only the user's own jobs are listed.</summary>
+	[ObservableProperty]
+	public partial bool QueueOnlyMine { get; set; }
+
+	/// <summary>Gets or sets a value indicating whether the queue is being listed.</summary>
+	[ObservableProperty]
+	[NotifyCanExecuteChangedFor(nameof(ListQueueCommand))]
+	public partial bool IsListingQueue { get; set; }
+
+	/// <summary>Gets or sets what the queue's listing found, or null before one.</summary>
+	[ObservableProperty]
+	public partial string? QueueSummary { get; set; }
+
+	/// <summary>Gets or sets why the queue couldn't be listed, or null.</summary>
+	[ObservableProperty]
+	public partial ErrorInfo? QueueMessage { get; set; }
 
 	/// <inheritdoc/>
 	protected override Task OnActivatedAsync(CancellationToken cancellationToken)
@@ -188,6 +213,107 @@ internal sealed partial class JobsPageViewModel : PageViewModel
 	}
 
 	/// <summary>
+	/// Lists the jobs in the queue of the printer chosen under "Find a job": <see cref="IPrinter.GetJobsAsync"/>,
+	/// with the finished jobs and only the user's own as chosen (ADR 0070).
+	/// </summary>
+	/// <returns>A task that completes once they are listed, or known not to be.</returns>
+	[RelayCommand(CanExecute = nameof(CanListQueue))]
+	private async Task ListQueueAsync()
+	{
+		if (this.FindPrinter is not JobPrinterChoice choice)
+		{
+			return;
+		}
+
+		CancellationToken cancellationToken = this.ActiveToken;
+		PrintJobQuery query = new PrintJobQuery { IncludeFinished = this.QueueIncludeFinished, OnlyOwnJobs = this.QueueOnlyMine };
+
+		this.QueueMessage = null;
+		this.IsListingQueue = true;
+
+		try
+		{
+			IPrinter printer = await this.printServices.Catalog.GetPrinterAsync(choice.Id, cancellationToken);
+			IReadOnlyList<PrintJobInfo> jobs = await printer.GetJobsAsync(query, cancellationToken);
+
+			this.QueueJobs.Clear();
+
+			foreach (PrintJobInfo job in jobs)
+			{
+				this.QueueJobs.Add(new QueueJobRow(job));
+			}
+
+			this.QueueSummary = jobs.Count == 0
+				? DemoStrings.FormatQueueEmpty(printer.Info.Name)
+				: DemoStrings.FormatQueueListed(jobs.Count, printer.Info.Name);
+		}
+		catch (Exception exception) when (exception is PrintException or NotSupportedException)
+		{
+			// The printer has gone, its print system failed, or it can't list its jobs
+			this.QueueJobs.Clear();
+			this.QueueSummary = null;
+			this.QueueMessage = ErrorPresenter.Describe(exception);
+		}
+		catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+		{
+			// The page closed while listing
+		}
+		finally
+		{
+			this.IsListingQueue = false;
+		}
+	}
+
+	/// <summary>
+	/// Says whether the queue can be listed: a printer chosen, and not already listing.
+	/// </summary>
+	/// <returns>Whether it can.</returns>
+	private bool CanListQueue()
+	{
+		return this.FindPrinter != null && !this.IsListingQueue;
+	}
+
+	/// <summary>
+	/// Opens a job listed from the queue, as "Find a job" does with its ID, so it is followed and can be cancelled.
+	/// </summary>
+	/// <param name="row">The job listed.</param>
+	/// <returns>A task that completes once it is found, or known not to be.</returns>
+	[RelayCommand]
+	private async Task OpenQueueJobAsync(QueueJobRow? row)
+	{
+		if (row == null)
+		{
+			return;
+		}
+
+		CancellationToken cancellationToken = this.ActiveToken;
+		this.QueueMessage = null;
+
+		try
+		{
+			IPrinter printer = await this.printServices.Catalog.GetPrinterAsync(row.Job.PrinterId, cancellationToken);
+			IPrintJob? job = await printer.GetJobAsync(row.JobId, cancellationToken);
+
+			if (job == null)
+			{
+				this.QueueMessage = new ErrorInfo(DemoStrings.JobNotKnownTitle, DemoStrings.FormatJobNotKnownMessage(row.JobId, printer.Info.Name));
+
+				return;
+			}
+
+			this.ShowFound(printer, job, row.Job.Name);
+		}
+		catch (PrintException exception)
+		{
+			this.QueueMessage = ErrorPresenter.Describe(exception);
+		}
+		catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+		{
+			// The page closed while looking
+		}
+	}
+
+	/// <summary>
 	/// Says whether a job can be looked up: a printer chosen, an ID given, and not already looking.
 	/// </summary>
 	/// <returns>Whether it can.</returns>
@@ -201,13 +327,14 @@ internal sealed partial class JobsPageViewModel : PageViewModel
 	/// </summary>
 	/// <param name="printer">The printer it was found on.</param>
 	/// <param name="job">The job.</param>
-	private void ShowFound(IPrinter printer, IPrintJob job)
+	/// <param name="name">The job's name, when its queue gave it, or null.</param>
+	private void ShowFound(IPrinter printer, IPrintJob job, string? name = null)
 	{
 		JobEntryViewModel? entry = this.Entries.FirstOrDefault(listed => listed.PrinterId == printer.Info.Id && listed.JobId == job.Id);
 
 		if (entry == null)
 		{
-			entry = new JobEntryViewModel(printer.Info.Id, job.Id, printer.Info.Name, DemoStrings.FormatJobFoundName(job.Id), DateTimeOffset.Now, JobOrigin.LookedUp);
+			entry = new JobEntryViewModel(printer.Info.Id, job.Id, printer.Info.Name, name ?? DemoStrings.FormatJobFoundName(job.Id), DateTimeOffset.Now, JobOrigin.LookedUp);
 			entry.Attach(job, printer.Info.PrintSystemName);
 			this.Entries.Insert(0, entry);
 			this.SaveTask = this.SaveRememberedAsync();

@@ -75,6 +75,8 @@ Statuses: **Proposed** → **Accepted** / **Rejected**, or later **Superseded by
 | [0067](0067-reverse-orientations-and-more-colour-modes.md) | Reverse orientations and more colour modes | Accepted |
 | [0068](0068-demo-app.md) | A cross-platform demo app | Accepted |
 | [0069](0069-print-system-name-on-printer-info.md) | Which print system a printer belongs to | Accepted |
+| [0070](0070-a-printers-queue-of-jobs.md) | A printer's queue of jobs | Accepted |
+| [0071](0071-vector-pdf-printing-on-windows.md) | Vector PDF printing on Windows | Accepted |
 
 ## Template
 

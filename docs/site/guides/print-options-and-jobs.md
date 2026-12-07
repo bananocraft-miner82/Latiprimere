@@ -1,6 +1,6 @@
 ---
 title: Print options and following jobs
-description: Choose copies, pages, two-sided printing, quality and paper, print images, text and password-protected PDFs, follow a job or a printer, cancel a job, and find it again after a restart.
+description: Choose copies, pages, two-sided printing, quality and paper, print images, text and password-protected PDFs, follow a job or a printer, cancel a job, find it again after a restart, and list a printer's queue.
 sidebar:
   order: 1
 ---
@@ -356,5 +356,40 @@ The job found can be followed and cancelled like the one `SubmitAsync` returned.
 - **CUPS** keeps finished jobs for a while, as its `PreserveJobHistory` setting says; a printer printed to directly, until it needs the memory.
 
 So a job that isn't found has most likely finished, but whether it printed can't be told. To know that, follow the job until it ends while your application is running.
+
+## List a printer's queue
+
+`GetJobsAsync` lists the jobs a printer holds, whoever printed them, as `PrintJobInfo`: each job's ID, name, owner, when it was submitted and its status. Jobs still waiting or printing come first, in the order they will print; with `IncludeFinished`, the finished jobs the print system remembers follow, newest first:
+
+```csharp
+static async Task ListQueueAsync(IPrinter printer, CancellationToken cancellationToken)
+{
+	PrintJobQuery query = new PrintJobQuery { IncludeFinished = true, Limit = 50 };
+	IReadOnlyList<PrintJobInfo> jobs = await printer.GetJobsAsync(query, cancellationToken);
+
+	foreach (PrintJobInfo job in jobs)
+	{
+		// Name and UserName are null where the print system keeps them private
+		string finished = job.Status.IsTerminal ? "finished" : "in the queue";
+		Console.WriteLine($"{job.JobId}  {job.Status.State} ({finished})  {job.Name ?? "(private)"}  {job.UserName}  {job.SubmittedAt:g}");
+	}
+}
+```
+
+Without a query, it lists up to 100 jobs still in the queue. `PrintJobQuery` sets:
+
+- **`IncludeFinished`:** the finished jobs too, as many as the print system keeps (see above).
+- **`OnlyOwnJobs`:** only the jobs of the user Latiprimere prints as: on Windows, the account the application runs under; on CUPS and network printers, the requesting user name.
+- **`Limit`:** at most this many jobs, from 1 to 1,000. The jobs in the queue come before the finished ones, so a limit never drops a waiting job for a finished one.
+
+A job listed is a snapshot. To follow or cancel it, pass its `JobId` to `GetJobAsync`, as above.
+
+Whose jobs each print system shows, and what of them:
+
+- **Windows** lists every job in the queue with its document name and owner. With `PrintPdfOverIpp` on, the jobs Latiprimere sent to the queue's printer over IPP are listed too, with their IDs starting `ipp:`; if that printer can't be asked, only the spooler's jobs are listed and a warning is logged.
+- **CUPS** lists every job, but by default hides the names and owners of other users' jobs, so `Name` and `UserName` are `null` for them; its `JobPrivateValues` setting says what it hides.
+- **Network printers** list what they keep; some list only the jobs not yet finished, and some don't list jobs at all, which `GetJobsAsync` reports with a `NotSupportedException`.
+
+Where a print system shows other users' job names, so does `GetJobsAsync`. Latiprimere reveals nothing the print system doesn't, but an application that shows a queue should think about who can see its screen.
 
 The code on this page is in [PrintOptionsAndJobs.cs](https://github.com/bananocraft-miner82/Latiprimere/blob/main/samples/Latiprimere.Examples/PrintOptionsAndJobs.cs).

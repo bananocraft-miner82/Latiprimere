@@ -60,6 +60,13 @@ internal sealed class UnavailableWinSpool : IWinSpool
 
 	/// <inheritdoc/>
 	/// <exception cref="PlatformNotSupportedException">Always.</exception>
+	public IReadOnlyList<WindowsJobRecord> EnumerateJobs(string printerName, int count)
+	{
+		throw UnavailableWinSpool.CreateException();
+	}
+
+	/// <inheritdoc/>
+	/// <exception cref="PlatformNotSupportedException">Always.</exception>
 	public bool DeleteJob(string printerName, int jobId)
 	{
 		throw UnavailableWinSpool.CreateException();

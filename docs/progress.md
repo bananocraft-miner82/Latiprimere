@@ -8,9 +8,51 @@ Newest entries first. Each entry records what was done, what was learned, and wh
 |---|---|
 | Phase | 4: PCLm, images and text, and events, before 1.0 ([phase-4-plan.md](phase-4-plan.md), accepted 2026-11-20). P4-1 to P4-6 and P4-8 to P4-10 done ([ADR 0045](decisions/0045-pdf-writer.md) to [ADR 0049](decisions/0049-following-printers-and-jobs.md), [ADR 0054](decisions/0054-rasteriser-options.md) to [ADR 0057](decisions/0057-api-review-phase-4.md)), with printable area and borderless printing brought into 1.0 ([ADR 0061](decisions/0061-printable-area-and-borderless-printing.md), [ADR 0062](decisions/0062-api-review-printable-area.md)). P4-7, the sign-off's additions, to come. Phase 3 ([phase-3-plan.md](phase-3-plan.md)) is done but for its checks on the HP, the Mac (P3-8) and the stable switch, which wait for the sign-off |
 | Released | `11.0.13-preview`, tagged 2026-11-30, with printable area and borderless printing and the fixes from the audit of 30 November. The next release is a preview, or the first stable one, 1.0, after the sign-off ([releasing.md](releasing.md#the-first-stable-release-10)) |
-| State | Supplies and alerts ([ADR 0066](decisions/0066-supplies-and-alerts.md)) and reverse orientations and more colour modes ([ADR 0067](decisions/0067-reverse-orientations-and-more-colour-modes.md)) are merged into `main`. A cross-platform demo app ([ADR 0068](decisions/0068-demo-app.md)) is accepted, its skeleton, DA-1, and ADR 0069 (`PrinterInfo.PrintSystemName`) with DA-2, the Printers page, DA-3, the Print tab, DA-4, the Jobs page, and DA-5, the Settings page, and DA-6, the Diagnostics page, are committed. DA-7 (publishing, Native AOT, docs) is built, uncommitted, on `feature/da-7-publishing-native-aot-docs`, which completes the demo; its pull request's first run of the Demo app workflow is the first try of the Linux, macOS and arm64 builds. |
-| Next step | The owner commits DA-7 and opens its pull request, whose Demo app run builds all six targets. The sign-off, as [releasing.md](releasing.md#1-the-sign-off) lists it, extended by P4-7: the HP over IPP, IPPS and its Windows queue (each sheet only when you say), and the Mac. Then the stable switch, once the licence is complete. |
+| State | The demo app ([ADR 0068](decisions/0068-demo-app.md)) is complete: DA-1 to DA-7 are merged into `main`, DA-7 by #58, with ready-built copies for six targets as CI artifacts. A printer's queue of jobs, `IPrinter.GetJobsAsync` ([ADR 0070](decisions/0070-a-printers-queue-of-jobs.md)), is built on `feature/printer-job-queue`, uncommitted, with its API for review in the same PR. Vector PDF printing on Windows is accepted in [ADR 0071](decisions/0071-vector-pdf-printing-on-windows.md), with D1 to D7 as recommended, and waits for its spike. |
+| Next step | ADR 0070's branch reviewed, committed and merged by the owner, with CUPS and the IPP Everywhere printer tried by CI. ADR 0071's spike, on a branch the owner creates, with the ZDesigner driver installed on a FILE: port; then its build. The sign-off, as [releasing.md](releasing.md#1-the-sign-off) lists it, extended by P4-7: the HP over IPP, IPPS and its Windows queue (each sheet only when you say), and the Mac. Then the stable switch, once the licence is complete. |
 | Blockers | The sign-off waits on the HP being on and on time at a Mac; 1.0 also waits on the completed licence. Owner: delete the leftover branches `post-release/v11.0.4-preview` and `post-release/v11.0.6-preview`, and reserve the `Latiprimere.` ID prefix on nuget.org ([releasing.md](releasing.md#one-time-setup-owner)). |
+---
+
+## 2026-12-07: Why labels print as dots, and vector printing on Windows accepted (ADR 0071)
+
+**Asked** (owner, passing on a developer's question after the announcement): why PDFs print as bitmaps on Windows, with no vectors. A PDF they printed to a Zebra looked poor as a bitmap, so they moved to ZPL. Owner: "Do both", the guide section and the ADR.
+
+**Written:** a "Why a PDF label is printed as dots" section in the labels guide: only the Windows spooler path is always raster; a thermal printer prints dots whatever it is sent; Latiprimere renders at the printer's resolution, with `BiLevel` for no dithering and no scaling of a page that fits; raw ZPL is still best where it can be generated. Drafted [ADR 0071](decisions/0071-vector-pdf-printing-on-windows.md), Proposed: a vector route through PDFium's `FPDF_RenderPage`, chosen by `WindowsOptions.PdfRendering`, with raster the default and a spike first.
+
+**Learned:**
+- The PDFium build Latiprimere ships exports `FPDF_RenderPage` and `FPDF_SetPrintMode` on Windows, so a vector route needs no other renderer.
+- The Windows adapter knows PDFium only through band rendering, so drawing to a device context needs a new contract (ADR 0071, D3).
+- `BiLevel`'s promise of no dithering needs pixels, so it holds only on the raster route.
+
+**Accepted** (owner: "Accept ADR 0071"), with D1 to D7 as recommended.
+
+**Next:** ADR 0071's spike, on a branch the owner creates, with the ZDesigner driver installed on a FILE: port.
+
+## 2026-12-07: A printer's queue of jobs built (ADR 0070)
+
+**Built** (owner: "Branch created, build") on `feature/printer-job-queue`: `IPrinter.GetJobsAsync`, `PrintJobInfo` and `PrintJobQuery` in the abstractions; Get-Jobs for CUPS and network printers; `EnumJobs` for Windows, with the IPP printer's jobs added when `PrintPdfOverIpp` is on; the catalog's `latiprimere.printer.get_jobs` span; the CLI sample's `jobs` command, the Examples sample's `queue`, and a queue on the demo's Jobs page. Docs: a "List a printer's queue" section in the Print options guide, the changelog, ADR 0068's coverage, the API reference and plan.md.
+
+**Tested:** the solution builds with no warnings in Debug and Release; 4,657 tests pass, none fail. The Windows integration tests, two of them new, pass on the local test queues; the CUPS and IPP Everywhere ones, three new, need the containers, so run only in CI.
+
+**Learned:** in [ADR 0070's "What building found"](decisions/0070-a-printers-queue-of-jobs.md#what-building-found-2026-12-07). Mainly: printers don't sort finished jobs, so Latiprimere reads up to 1,000 and sorts them itself; a refused `my-jobs` is filtered locally; and the reference generator writes LF, which shows every page as changed on Windows.
+
+**Next:** the owner reviews and commits the branch, and CI runs the CUPS and IPP tests.
+
+## 2026-12-07: A printer's queue of jobs accepted (ADR 0070)
+
+**Decided** (owner: "Draft the ADR"), as the next item while the licence is with the lawyers: the capability review's "A printer's queue of jobs", chosen as it is a small addition to the core API, which can be reviewed with the rest before 1.0, fills a gap the demo's Jobs page shows, and needs no HP.
+
+**Drafted, then accepted** (owner: "Accept ADR 0070"): [ADR 0070](decisions/0070-a-printers-queue-of-jobs.md), with all eight decisions as recommended: `IPrinter.GetJobsAsync` giving `PrintJobInfo` descriptions, each with the same `PrintJobStatus` a job's own read gives; everyone's jobs by default, with only what the print system shows; unfinished jobs in the order they'll print, and finished ones on request; at most 100 by default, and 1,000; a Windows queue's IPP printer's jobs merged in with `PrintPdfOverIpp` on; a span in the catalog's layer; built now.
+
+**Learned:**
+- SharpIppNext 5.0.3 models Get-Jobs, with `which-jobs`, `my-jobs` and `first-index`; `IIppClient` doesn't have it yet.
+- `which-jobs` takes one value, so unfinished and finished jobs take two requests.
+- `JOB_INFO_1`, already read for one Windows job, has the owner, document name, time submitted and position a listing needs.
+- PDFs a Windows queue sends over IPP never reach the spooler, so the spooler alone wouldn't list them.
+- progress.md still had DA-7 as uncommitted; it was merged as #58.
+
+**Next:** ADR 0070 built, on a branch the owner creates.
+
 ---
 
 ## 2026-12-03: The demo app's publishing built (DA-7)

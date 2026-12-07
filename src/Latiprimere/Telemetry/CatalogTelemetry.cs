@@ -24,6 +24,9 @@ internal static class CatalogTelemetry
 	/// <summary>The span for reading a printer's capabilities, or one size's printable area.</summary>
 	internal const string GetCapabilitiesSpan = "latiprimere.printer.get_capabilities";
 
+	/// <summary>The span for listing a printer's jobs (ADR 0070).</summary>
+	internal const string GetJobsSpan = "latiprimere.printer.get_jobs";
+
 	/// <summary>The span for submitting a job, or a test page.</summary>
 	internal const string SubmitSpan = "latiprimere.job.submit";
 
@@ -50,6 +53,9 @@ internal static class CatalogTelemetry
 
 	/// <summary>The job's ID.</summary>
 	internal const string JobIdTag = "latiprimere.job.id";
+
+	/// <summary>The number of jobs a listing gave; never their names or users (ADR 0070).</summary>
+	internal const string JobCountTag = "latiprimere.job.count";
 
 	/// <summary>The document's format, as <see cref="DocumentFormat"/> names it, in lower case.</summary>
 	internal const string DocumentFormatTag = "latiprimere.document.format";

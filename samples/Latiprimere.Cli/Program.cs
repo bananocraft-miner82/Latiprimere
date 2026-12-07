@@ -136,6 +136,7 @@ internal static class Program
 			PrintCommand.Name             => PrintCommand.RunAsync(catalog, commandArguments),
 			CapabilitiesCommand.Name      => CapabilitiesCommand.RunAsync(catalog, commandArguments),
 			StatusCommand.Name            => StatusCommand.RunAsync(catalog, commandArguments),
+			JobsCommand.Name              => JobsCommand.RunAsync(catalog, commandArguments),
 			PrintCapabilitiesCommand.Name => PrintCapabilitiesCommand.RunAsync(catalog, commandArguments),
 			_                             => Task.FromResult(ConsoleOutput.WriteUsage()),
 		};

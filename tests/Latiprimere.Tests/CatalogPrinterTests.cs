@@ -29,6 +29,50 @@ public sealed class CatalogPrinterTests
 	}
 
 	[Fact]
+	public async Task GivenJobsInTheQueueWhenListedThroughTheCatalogThenTheyAreThePrintSystemsAsTheyAre()
+	{
+		// Arrange
+		PrintJobInfo listed = new PrintJobInfo
+		{
+			JobId     = "7",
+			PrinterId = "office",
+			Name      = "Invoice",
+			Status    = new PrintJobStatus { JobId = "7", State = PrintJobState.Pending, Timestamp = DateTimeOffset.UnixEpoch }
+		};
+
+		FakePrinter adapterPrinter = new FakePrinter(new PrinterInfoBuilder().WithId("office").Build()) { Jobs = [listed] };
+		IPrinter printer = await CatalogPrinterTests.CreateCatalog(adapterPrinter).GetPrinterAsync("office", TestContext.Current.CancellationToken);
+		PrintJobQuery query = new PrintJobQuery { IncludeFinished = true, OnlyOwnJobs = true, Limit = 5 };
+
+		// Act
+		IReadOnlyList<PrintJobInfo> jobs = await printer.GetJobsAsync(query, TestContext.Current.CancellationToken);
+		await printer.GetJobsAsync(cancellationToken: TestContext.Current.CancellationToken);
+
+		// Assert — the query passed on as it is, the default given for none, and the printer's ID kept
+		Assert.Same(listed, Assert.Single(jobs));
+		Assert.Equal(printer.Info.Id, jobs[0].PrinterId);
+		Assert.Equal([query, PrintJobQuery.Default], adapterPrinter.JobQueries);
+	}
+
+	[Fact]
+	public async Task GivenAPrinterThatCantListJobsWhenListedThroughTheCatalogThenThrowsNotSupported()
+	{
+		// Arrange
+		FakePrinter adapterPrinter = new FakePrinter(new PrinterInfoBuilder().WithId("office").Build())
+		{
+			JobsFailureToThrow = new NotSupportedException("No.")
+		};
+
+		IPrinter printer = await CatalogPrinterTests.CreateCatalog(adapterPrinter).GetPrinterAsync("office", TestContext.Current.CancellationToken);
+
+		// Act
+		Func<Task> list = () => printer.GetJobsAsync(cancellationToken: TestContext.Current.CancellationToken);
+
+		// Assert
+		await Assert.ThrowsAsync<NotSupportedException>(list);
+	}
+
+	[Fact]
 	public async Task GivenDefaultPrinterFromTheCatalogWhenReadThenItIsTheCatalogsToo()
 	{
 		// Arrange

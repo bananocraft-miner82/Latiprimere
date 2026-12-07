@@ -69,6 +69,14 @@ internal interface IWinSpool
 	WindowsJobRecord? GetJob(string printerName, int jobId);
 
 	/// <summary>
+	/// Reads the jobs in a queue, in queue order: those waiting or printing, and printed ones the queue keeps.
+	/// </summary>
+	/// <param name="printerName">The printer whose queue to read.</param>
+	/// <param name="count">The most jobs to read.</param>
+	/// <returns>The jobs, in the order the spooler gives them.</returns>
+	IReadOnlyList<WindowsJobRecord> EnumerateJobs(string printerName, int count);
+
+	/// <summary>
 	/// Deletes (cancels) a job.
 	/// </summary>
 	/// <param name="printerName">The printer the job was sent to.</param>
