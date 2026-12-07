@@ -128,6 +128,22 @@ internal static class Program
 				await LabelsAndReceipts.PrintReceiptAsync(await catalog.GetPrinterAsync(arguments[0]));
 				return 0;
 
+			case "logo-receipt" when arguments.Length == 2:
+				using (FileStream logo = File.OpenRead(arguments[1]))
+				{
+					await LabelsAndReceipts.PrintReceiptWithLogoAsync(await catalog.GetPrinterAsync(arguments[0]), logo);
+				}
+
+				return 0;
+
+			case "hand-label" when arguments.Length == 2:
+				await LabelsAndReceipts.PrintHandWrittenLabelAsync(await catalog.GetPrinterAsync(arguments[0]), arguments[1]);
+				return 0;
+
+			case "hand-receipt" when arguments.Length == 1:
+				await LabelsAndReceipts.PrintHandWrittenReceiptAsync(await catalog.GetPrinterAsync(arguments[0]));
+				return 0;
+
 			case "errors" when arguments.Length == 2:
 				using (FileStream document = File.OpenRead(arguments[1]))
 				{
@@ -173,6 +189,9 @@ internal static class Program
 		Console.WriteLine("  label <printer-id> <order>         Labels and receipts: a ZPL label");
 		Console.WriteLine("  pdf-label <printer-id> <pdf>       Labels and receipts: a PDF on 102 x 152 mm labels");
 		Console.WriteLine("  receipt <printer-id>               Labels and receipts: an ESC/POS receipt");
+		Console.WriteLine("  logo-receipt <printer-id> <png>    Labels and receipts: an ESC/POS receipt with a logo");
+		Console.WriteLine("  hand-label <printer-id> <order>    Labels and receipts: a ZPL label written by hand");
+		Console.WriteLine("  hand-receipt <printer-id>          Labels and receipts: an ESC/POS receipt written by hand");
 		Console.WriteLine("  errors <printer-id> <pdf>          Errors and troubleshooting");
 		Console.WriteLine("  logging                            Logging: listing printers, logging at Debug");
 		Console.WriteLine("  logging-without-di                 Logging, without dependency injection");

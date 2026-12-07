@@ -344,7 +344,7 @@ public sealed class PngDecoderTests
 		inflater.CopyTo(inflated);
 
 		// Act
-		long length = PngDecoder.GetInterlacedDataLength(png);
+		long length = PngRows.GetInterlacedDataLength(png);
 
 		// Assert
 		Assert.Equal(inflated.Length, length);
@@ -358,7 +358,7 @@ public sealed class PngDecoderTests
 	private static byte[] Decode(byte[] png)
 	{
 		using MemoryStream output = new MemoryStream();
-		PngDecoder.WriteRows(PngReader.Read(png), output);
+		PngRows.WriteRows(PngReader.Read(png), output);
 
 		return output.ToArray();
 	}

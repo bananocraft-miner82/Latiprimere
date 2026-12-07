@@ -129,12 +129,37 @@ public sealed class ContentViewModelTests
 
 		opened.Content.Content.CopyTo(bytes);
 
-		// Assert: it starts with ESC @, and ends with GS V, the cut
+		// Assert: it starts with ESC @ and code page 858 (Epson's table 19), and ends with GS V, the cut
 		byte[] receipt = bytes.ToArray();
 
 		Assert.Equal(DocumentFormat.Raw, opened.Content.Format);
-		Assert.Equal([0x1B, 0x40], receipt[..2]);
-		Assert.Equal([0x1D, 0x56, 0x01], receipt[^3..]);
+		Assert.Equal([0x1B, 0x40, 0x1B, 0x74, 19], receipt[..5]);
+		Assert.Equal([0x1D, 0x56, 0x41, 0x00], receipt[^4..]);
+	}
+
+	[Fact]
+	public void GivenTheLabelSampleWhenOpenedThenItIsZplBuiltWithItsBarcodeAndQrCode()
+	{
+		// Arrange
+		ContentViewModel content = new ContentViewModel(new FakeViewServices());
+
+		content.SelectedKind = content.Kinds.Single(choice => (ContentKind)choice.Value! == ContentKind.Raw);
+		content.SelectedRawSource = content.RawSources[1];
+
+		// Act
+		using OpenedContent opened = content.Open();
+		using MemoryStream bytes = new MemoryStream();
+
+		opened.Content.Content.CopyTo(bytes);
+
+		// Assert
+		string label = Encoding.UTF8.GetString(bytes.ToArray());
+
+		Assert.StartsWith("^XA\n^CI28\n^PW799\n^LL480\n", label, StringComparison.Ordinal);
+		Assert.Contains("^FDLatiprimere Demo^FS", label, StringComparison.Ordinal);
+		Assert.Contains("^BCN,80,Y,N,N,A^FD1234567890^FS", label, StringComparison.Ordinal);
+		Assert.Contains("^BQN,2,4^FDMA,https://github.com/", label, StringComparison.Ordinal);
+		Assert.EndsWith("^XZ\n", label, StringComparison.Ordinal);
 	}
 
 	[Fact]

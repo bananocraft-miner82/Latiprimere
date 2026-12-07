@@ -119,3 +119,30 @@ Rendering PDFs with PDFium, for Windows drivers and for network printers that ca
 A health check that a printer is ready, for ASP.NET Core and worker services.
 
 - [LatiprimereHealthChecksBuilderExtensions](/docs/reference/latiprimere-healthchecks/latiprimerehealthchecksbuilderextensions/): Registers health checks for printers, with `AddHealthChecks()`.
+
+## Latiprimere.Documents.Commands
+
+Building labels in ZPL and receipts in ESC/POS, with text, barcodes, QR codes and images, to print as raw data.
+
+- [EscPosAlignment](/docs/reference/latiprimere-documents-commands/escposalignment/): Where an [EscPosReceipt](/docs/reference/latiprimere-documents-commands/escposreceipt/)'s lines, barcodes and images go across the paper (`ESC a`).
+- [EscPosBarcodeOptions](/docs/reference/latiprimere-documents-commands/escposbarcodeoptions/): How an [EscPosReceipt](/docs/reference/latiprimere-documents-commands/escposreceipt/)'s linear barcode is printed: its height, bar width and text.
+- [EscPosCodePage](/docs/reference/latiprimere-documents-commands/escposcodepage/): The code page an [EscPosReceipt](/docs/reference/latiprimere-documents-commands/escposreceipt/)'s text is encoded in, chosen on the printer with `ESC t`. Most receipt printers have no UTF-8, so a character outside the code page can't be printed.
+- [EscPosColumn](/docs/reference/latiprimere-documents-commands/escposcolumn/): A column of an [EscPosReceipt](/docs/reference/latiprimere-documents-commands/escposreceipt/)'s line, for [EscPosReceipt.Columns](/docs/reference/latiprimere-documents-commands/escposreceipt/#columns): its width in characters, and where its text goes in it.
+- [EscPosDrawerPin](/docs/reference/latiprimere-documents-commands/escposdrawerpin/): Which of the printer's drawer connector pins opens the cash drawer (`ESC p`). Most drawers use pin 2.
+- [EscPosFont](/docs/reference/latiprimere-documents-commands/escposfont/): The printer's font an [EscPosReceipt](/docs/reference/latiprimere-documents-commands/escposreceipt/)'s text is printed in (`ESC M`).
+- [EscPosReceipt](/docs/reference/latiprimere-documents-commands/escposreceipt/): Builds a receipt in ESC/POS, the command set of Epson's receipt printers and of most others': styled text in the printer's fonts, columns, barcodes and QR codes in the printer's own commands, images, feeding, cutting and the cash drawer (ADR 0072).
+- [EscPosSettings](/docs/reference/latiprimere-documents-commands/escpossettings/): An [EscPosReceipt](/docs/reference/latiprimere-documents-commands/escposreceipt/)'s paper, the characters that fit across it, and the code page its text is encoded in.
+- [EscPosTextPosition](/docs/reference/latiprimere-documents-commands/escpostextposition/): Where an [EscPosReceipt](/docs/reference/latiprimere-documents-commands/escposreceipt/)'s barcode prints its data as text (`GS H`).
+- [MonochromeConversion](/docs/reference/latiprimere-documents-commands/monochromeconversion/): How grey pixels become black or white dots when an image is made a [MonochromeImage](/docs/reference/latiprimere-documents-commands/monochromeimage/).
+- [MonochromeImage](/docs/reference/latiprimere-documents-commands/monochromeimage/): A picture of black and white dots, as label and receipt printers print images: rows of 1-bit pixels, packed eight to a byte from the most significant bit, with black as 1 (ADR 0072).
+- [MonochromeImageOptions](/docs/reference/latiprimere-documents-commands/monochromeimageoptions/): How an image is made a [MonochromeImage](/docs/reference/latiprimere-documents-commands/monochromeimage/): how its greys become dots, and the size it is scaled to.
+- [QrErrorCorrection](/docs/reference/latiprimere-documents-commands/qrerrorcorrection/): How much of a QR code can be damaged and still be read. More correction makes a larger symbol for the same data.
+- [ZplBarcodeOptions](/docs/reference/latiprimere-documents-commands/zplbarcodeoptions/): How a [ZplLabel](/docs/reference/latiprimere-documents-commands/zpllabel/)'s linear barcode is drawn: its bar width, turn and human-readable line.
+- [ZplColor](/docs/reference/latiprimere-documents-commands/zplcolor/): The colour a [ZplLabel](/docs/reference/latiprimere-documents-commands/zpllabel/)'s shape is drawn in: black dots, or white over what is drawn before it.
+- [ZplEncoding](/docs/reference/latiprimere-documents-commands/zplencoding/): How a [ZplLabel](/docs/reference/latiprimere-documents-commands/zpllabel/)'s text is encoded, set at the start of the label with `^CI`.
+- [ZplFont](/docs/reference/latiprimere-documents-commands/zplfont/): A font a [ZplLabel](/docs/reference/latiprimere-documents-commands/zpllabel/)'s text is printed in: the printer's scalable font, one of its bitmap fonts, or a font stored on it, at a size in dots.
+- [ZplImageEncoding](/docs/reference/latiprimere-documents-commands/zplimageencoding/): How a [ZplLabel](/docs/reference/latiprimere-documents-commands/zpllabel/)'s images are written in `^GF`.
+- [ZplLabel](/docs/reference/latiprimere-documents-commands/zpllabel/): Builds a label in ZPL II, the language of Zebra label printers and of many others' that emulate it: text in the printer's fonts, lines and boxes, barcodes and QR codes in the printer's own commands, and images (ADR 0072).
+- [ZplLabelSettings](/docs/reference/latiprimere-documents-commands/zpllabelsettings/): A [ZplLabel](/docs/reference/latiprimere-documents-commands/zpllabel/)'s size, the printer's resolution, and how its text and images are encoded.
+- [ZplRotation](/docs/reference/latiprimere-documents-commands/zplrotation/): How far a [ZplLabel](/docs/reference/latiprimere-documents-commands/zpllabel/)'s text or barcode is turned, clockwise.
+- [ZplTextAlignment](/docs/reference/latiprimere-documents-commands/zpltextalignment/): How the lines of a [ZplLabel.TextBlock](/docs/reference/latiprimere-documents-commands/zpllabel/#textblock) line up in its width.

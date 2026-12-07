@@ -57,5 +57,11 @@ internal static class ApiPackages
 			Assembly    = typeof(Microsoft.Extensions.DependencyInjection.LatiprimereHealthChecksBuilderExtensions).Assembly,
 			Description = "A health check that a printer is ready, for ASP.NET Core and worker services."
 		},
+		new ApiPackage
+		{
+			Name        = "Latiprimere.Documents.Commands",
+			Assembly    = typeof(Latiprimere.Documents.Commands.ZplLabel).Assembly,
+			Description = "Building labels in ZPL and receipts in ESC/POS, with text, barcodes, QR codes and images, to print as raw data."
+		},
 	];
 }

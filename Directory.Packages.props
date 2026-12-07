@@ -47,6 +47,7 @@
 	<ItemGroup Condition="'$(LatiprimereFromPackages)' != '' and '$(LatiprimerePackageVersion)' != ''">
 		<PackageVersion Include="Latiprimere" Version="$(LatiprimerePackageVersion)" />
 		<PackageVersion Include="Latiprimere.Cups" Version="$(LatiprimerePackageVersion)" />
+		<PackageVersion Include="Latiprimere.Documents.Commands" Version="$(LatiprimerePackageVersion)" />
 		<PackageVersion Include="Latiprimere.HealthChecks" Version="$(LatiprimerePackageVersion)" />
 		<PackageVersion Include="Latiprimere.Ipp" Version="$(LatiprimerePackageVersion)" />
 		<PackageVersion Include="Latiprimere.Rendering.Pdfium" Version="$(LatiprimerePackageVersion)" />

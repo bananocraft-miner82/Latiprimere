@@ -91,7 +91,7 @@ public static class ExampleScenarios
 	{
 		Id = "samples.examples.labels-and-receipts",
 		Area = ScenarioArea.Samples,
-		Title = "The label and receipt examples send their ZPL and ESC/POS to the Raw queue, which saves them unchanged",
+		Title = "The label and receipt examples, built and written by hand, send their ZPL and ESC/POS to the Raw queue, which saves them unchanged",
 		Needs = TargetNeeds.CupsServer | TargetNeeds.CupsOutput,
 		RunAsync = ExampleScenarios.LabelsAndReceiptsAsync
 	};
@@ -286,9 +286,23 @@ public static class ExampleScenarios
 
 		SampleRun receipt = await Samples.RunAsync(context, Samples.Examples, ["receipt", TestPrinters.CupsRaw]);
 		context.CheckEqual("the receipt example exits with 0", 0, receipt.ExitCode);
-		byte[] receiptStart = [0x1B, 0x40, 0x1B, 0x45, 0x01, .. Encoding.ASCII.GetBytes("Corner Cafe\n")];
-		string? receiptFile = await OutputSearch.FindNewFileContainingAsync(outputDirectory, startedAt, receiptStart, context.CancellationToken);
-		context.Check("the Raw queue saved the ESC/POS receipt, control codes included", receiptFile is not null, receiptFile ?? "not found");
+
+		// Bold, double size, then the heading in code page 858, where é is 0x82
+		byte[] heading = [0x1B, 0x45, 0x01, 0x1D, 0x21, 0x11, .. Encoding.ASCII.GetBytes("Corner Caf"), 0x82, 0x0A];
+		string? receiptFile = await OutputSearch.FindNewFileContainingAsync(outputDirectory, startedAt, heading, context.CancellationToken);
+		context.Check("the Raw queue saved the built ESC/POS receipt, control codes and code page included", receiptFile is not null, receiptFile ?? "not found");
+
+		string handOrderNumber = orderNumber + "H";
+		SampleRun handLabel = await Samples.RunAsync(context, Samples.Examples, ["hand-label", TestPrinters.CupsRaw, handOrderNumber]);
+		context.CheckEqual("the hand-written label example exits with 0", 0, handLabel.ExitCode);
+		string? handLabelFile = await OutputSearch.FindNewFileContainingAsync(outputDirectory, startedAt, Encoding.ASCII.GetBytes($"^FDOrder {handOrderNumber}^FS"), context.CancellationToken);
+		context.Check("the Raw queue saved the hand-written ZPL label", handLabelFile is not null, handLabelFile ?? "not found");
+
+		SampleRun handReceipt = await Samples.RunAsync(context, Samples.Examples, ["hand-receipt", TestPrinters.CupsRaw]);
+		context.CheckEqual("the hand-written receipt example exits with 0", 0, handReceipt.ExitCode);
+		byte[] handStart = [0x1B, 0x40, 0x1B, 0x45, 0x01, .. Encoding.ASCII.GetBytes("Corner Cafe\n")];
+		string? handReceiptFile = await OutputSearch.FindNewFileContainingAsync(outputDirectory, startedAt, handStart, context.CancellationToken);
+		context.Check("the Raw queue saved the hand-written ESC/POS receipt", handReceiptFile is not null, handReceiptFile ?? "not found");
 	}
 
 	/// <summary>

@@ -17,6 +17,7 @@
 		<ProjectReference Include="..\..\src\Latiprimere.Windows\Latiprimere.Windows.csproj" />
 		<ProjectReference Include="..\..\src\Latiprimere.Rendering.Pdfium\Latiprimere.Rendering.Pdfium.csproj" />
 		<ProjectReference Include="..\..\src\Latiprimere.HealthChecks\Latiprimere.HealthChecks.csproj" />
+		<ProjectReference Include="..\..\src\Latiprimere.Documents.Commands\Latiprimere.Documents.Commands.csproj" />
 	</ItemGroup>
 
 	<ItemGroup>

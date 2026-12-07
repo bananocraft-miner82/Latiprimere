@@ -885,6 +885,9 @@ Latiprimere is split into packages with a strict, one-way dependency hierarchy. 
   internals (`InternalsVisibleTo`), not in a public API.
 - **Extensions** such as `Latiprimere.HealthChecks` reference `Latiprimere.Abstractions` and the Microsoft.Extensions
   packages they extend, and use only its public API, as an application would.
+- **Document builders** such as `Latiprimere.Documents.Commands` reference only `Latiprimere.Abstractions`, and make
+  `PrintContent` from its public API. Code they share with an adapter, such as the PNG decoder, is compiled into them
+  from the adapter's source, not referenced ([ADR 0072](docs/decisions/0072-zpl-and-esc-pos-builders.md)).
 - **`Latiprimere`** references only `Latiprimere.Abstractions`, with the logging and dependency injection
   abstractions, and no adapter. Each adapter registers its print system through its own `AddLatiprimere…()`
   extension, and the catalog uses every registered print system that reports `IsSupported`; so an application
@@ -995,6 +998,7 @@ Each source project has a matching test project, and the folder structure inside
 | `src/Latiprimere.Cups` | `tests/Latiprimere.Cups.Tests` |
 | `src/Latiprimere.Ipp` | `tests/Latiprimere.Ipp.Tests` |
 | `src/Latiprimere.HealthChecks` | `tests/Latiprimere.HealthChecks.Tests` |
+| `src/Latiprimere.Documents.Commands` | `tests/Latiprimere.Documents.Commands.Tests` |
 
 ```
 src/Latiprimere.Cups/

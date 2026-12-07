@@ -46,7 +46,7 @@ internal static class PngReader
 
 		if (!data.AsSpan().StartsWith(PngReader.Signature))
 		{
-			throw new PrintException(ExceptionMessages.ImageNotPng);
+			throw new PrintException(ImageMessages.ImageNotPng);
 		}
 
 		int position = PngReader.Signature.Length;
@@ -63,7 +63,7 @@ internal static class PngReader
 			// Length, type, data, CRC
 			if (position + 12 > data.Length)
 			{
-				throw new PrintException(ExceptionMessages.ImagePngDataDamaged);
+				throw new PrintException(ImageMessages.ImagePngDataDamaged);
 			}
 
 			uint length = BinaryPrimitives.ReadUInt32BigEndian(data.AsSpan(position));
@@ -71,7 +71,7 @@ internal static class PngReader
 
 			if (length > int.MaxValue || position + 12L + length > data.Length)
 			{
-				throw new PrintException(ExceptionMessages.FormatImagePngChunkDamaged(type));
+				throw new PrintException(ImageMessages.FormatImagePngChunkDamaged(type));
 			}
 
 			int dataStart = position + 8;
@@ -80,7 +80,7 @@ internal static class PngReader
 
 			if (PngCrc.Compute(data.AsSpan(position + 4, 4 + (int)length)) != crc)
 			{
-				throw new PrintException(ExceptionMessages.FormatImagePngChunkDamaged(type));
+				throw new PrintException(ImageMessages.FormatImagePngChunkDamaged(type));
 			}
 
 			position = dataStart + (int)length + 4;
@@ -88,7 +88,7 @@ internal static class PngReader
 			// The header comes first, and once
 			if ((header is null) != (type == "IHDR"))
 			{
-				throw new PrintException(ExceptionMessages.FormatImagePngChunkDamaged(type));
+				throw new PrintException(ImageMessages.FormatImagePngChunkDamaged(type));
 			}
 
 			switch (type)
@@ -102,7 +102,7 @@ internal static class PngReader
 					break;
 
 				case "PLTE":
-					throw new PrintException(ExceptionMessages.FormatImagePngChunkDamaged(type));
+					throw new PrintException(ImageMessages.FormatImagePngChunkDamaged(type));
 
 				case "tRNS":
 					transparency = chunk.ToArray();
@@ -130,7 +130,7 @@ internal static class PngReader
 					// A critical chunk's first letter is upper case; it can't be skipped
 					if (char.IsAsciiLetterUpper(type[0]))
 					{
-						throw new PrintException(ExceptionMessages.FormatImagePngChunkDamaged(type));
+						throw new PrintException(ImageMessages.FormatImagePngChunkDamaged(type));
 					}
 
 					break;
@@ -139,12 +139,12 @@ internal static class PngReader
 
 		if (header is null || imageData.Count == 0)
 		{
-			throw new PrintException(ExceptionMessages.ImagePngDataDamaged);
+			throw new PrintException(ImageMessages.ImagePngDataDamaged);
 		}
 
 		if (header.ColorType == 3 && palette is null)
 		{
-			throw new PrintException(ExceptionMessages.FormatImagePngChunkDamaged("PLTE"));
+			throw new PrintException(ImageMessages.FormatImagePngChunkDamaged("PLTE"));
 		}
 
 		return header with
@@ -179,7 +179,7 @@ internal static class PngReader
 
 		if (!PngReader.IsPrintableSize(width, height))
 		{
-			throw new PrintException(ExceptionMessages.FormatImageTooLarge(width, height));
+			throw new PrintException(ImageMessages.FormatImageTooLarge(width, height));
 		}
 	}
 
@@ -205,7 +205,7 @@ internal static class PngReader
 	{
 		if (chunk.Length != 13)
 		{
-			throw new PrintException(ExceptionMessages.FormatImagePngChunkDamaged("IHDR"));
+			throw new PrintException(ImageMessages.FormatImagePngChunkDamaged("IHDR"));
 		}
 
 		uint width = BinaryPrimitives.ReadUInt32BigEndian(chunk);
@@ -224,12 +224,12 @@ internal static class PngReader
 		// Compression, filter method and interlace method
 		if (!valid || width == 0 || height == 0 || chunk[10] != 0 || chunk[11] != 0 || chunk[12] > 1)
 		{
-			throw new PrintException(ExceptionMessages.FormatImagePngHeaderInvalid(width, height, bitDepth, colorType));
+			throw new PrintException(ImageMessages.FormatImagePngHeaderInvalid(width, height, bitDepth, colorType));
 		}
 
 		if (!PngReader.IsPrintableSize(width, height))
 		{
-			throw new PrintException(ExceptionMessages.FormatImageTooLarge(width, height));
+			throw new PrintException(ImageMessages.FormatImageTooLarge(width, height));
 		}
 
 		return new PngHeader

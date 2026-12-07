@@ -4,22 +4,93 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using Latiprimere;
+using Latiprimere.Documents.Commands;
 
 namespace LatiprimereExamples;
 
 /// <summary>
-/// The examples from "Labels and receipts": raw printing in the printer's own language, and PDF labels on a custom
-/// size.
+/// The examples from "Labels and receipts": labels and receipts built in the printer's own language, the same written
+/// by hand, and PDF labels on a custom size.
 /// </summary>
 internal static class LabelsAndReceipts
 {
 	/// <summary>
-	/// Prints a shipping label with a barcode on a Zebra label printer, in ZPL.
+	/// Prints a shipping label on a Zebra label printer: the order number, a Code 128 barcode of it, and a QR code of
+	/// its tracking page, built in ZPL.
 	/// </summary>
 	/// <param name="printer">The label printer.</param>
 	/// <param name="orderNumber">The order number to print and encode in the barcode.</param>
 	/// <returns>A task that completes when the label has been sent.</returns>
 	public static async Task PrintLabelAsync(IPrinter printer, string orderNumber)
+	{
+		ZplLabel label = new ZplLabel(new ZplLabelSettings { WidthMillimeters = 102, LengthMillimeters = 152 })
+			.Text(50, 50, $"Order {orderNumber}", ZplFont.Scalable(40))
+			.Code128(50, 110, orderNumber, heightDots: 100, new ZplBarcodeOptions { ModuleWidthDots = 3 })
+			.Box(40, 280, 730, 4)
+			.QrCode(50, 310, $"https://example.com/track/{orderNumber}", magnification: 6);
+
+		IPrintJob job = await printer.SubmitAsync(label.ToPrintContent(), PrintOptions.Default);
+
+		Console.WriteLine($"Sent the label as job {job.Id}");
+	}
+
+	/// <summary>
+	/// Prints a receipt on an ESC/POS receipt printer: a large heading, priced lines in columns, a total and a QR
+	/// code, in a code page with the pound sign, then cuts the paper.
+	/// </summary>
+	/// <param name="printer">The receipt printer.</param>
+	/// <returns>A task that completes when the receipt has been sent.</returns>
+	public static async Task PrintReceiptAsync(IPrinter printer)
+	{
+		EscPosReceipt receipt = new EscPosReceipt(new EscPosSettings { CodePage = EscPosCodePage.Pc858 })
+			.Align(EscPosAlignment.Center)
+			.Bold()
+			.Size(2, 2)
+			.Line("Corner Café")
+			.Normal()
+			.Align(EscPosAlignment.Left)
+			.Columns("Flat white", "£3.20")
+			.Columns("Croissant", "£2.80")
+			.Line()
+			.Bold()
+			.Columns("Total", "£6.00")
+			.Bold(on: false)
+			.Align(EscPosAlignment.Center)
+			.QrCode("https://example.com/receipts/1042", moduleSize: 5)
+			.Feed(3)
+			.Cut();
+
+		await printer.SubmitAsync(receipt.ToPrintContent(), new PrintOptions { JobName = "Receipt" });
+	}
+
+	/// <summary>
+	/// Prints a receipt that starts with a logo, from a PNG scaled to half the paper's width and dithered.
+	/// </summary>
+	/// <param name="printer">The receipt printer.</param>
+	/// <param name="png">The logo, as a PNG.</param>
+	/// <returns>A task that completes when the receipt has been sent.</returns>
+	public static async Task PrintReceiptWithLogoAsync(IPrinter printer, Stream png)
+	{
+		MonochromeImageOptions options = new MonochromeImageOptions { WidthDots = 288, Conversion = MonochromeConversion.Dither };
+		MonochromeImage logo = MonochromeImage.FromPng(png, options);
+
+		EscPosReceipt receipt = new EscPosReceipt()
+			.Align(EscPosAlignment.Center)
+			.Image(logo)
+			.Line("Thank you for visiting")
+			.Feed(3)
+			.Cut();
+
+		await printer.SubmitAsync(receipt.ToPrintContent(), new PrintOptions { JobName = "Receipt" });
+	}
+
+	/// <summary>
+	/// Prints a shipping label with a barcode on a Zebra label printer, in ZPL written by hand.
+	/// </summary>
+	/// <param name="printer">The label printer.</param>
+	/// <param name="orderNumber">The order number to print and encode in the barcode.</param>
+	/// <returns>A task that completes when the label has been sent.</returns>
+	public static async Task PrintHandWrittenLabelAsync(IPrinter printer, string orderNumber)
 	{
 		string zpl = $"""
 			^XA
@@ -36,11 +107,12 @@ internal static class LabelsAndReceipts
 	}
 
 	/// <summary>
-	/// Prints a receipt on an ESC/POS receipt printer, with a bold heading, then cuts the paper.
+	/// Prints a receipt on an ESC/POS receipt printer, with a bold heading, then cuts the paper, in commands written by
+	/// hand.
 	/// </summary>
 	/// <param name="printer">The receipt printer.</param>
 	/// <returns>A task that completes when the receipt has been sent.</returns>
-	public static async Task PrintReceiptAsync(IPrinter printer)
+	public static async Task PrintHandWrittenReceiptAsync(IPrinter printer)
 	{
 		byte[] reset = [0x1B, 0x40];           // ESC @: reset the printer
 		byte[] boldOn = [0x1B, 0x45, 0x01];    // ESC E 1: bold on

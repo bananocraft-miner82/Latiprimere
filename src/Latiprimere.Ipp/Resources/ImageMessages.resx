@@ -1,0 +1,33 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<root>
+	<resheader name="resmimetype">
+		<value>text/microsoft-resx</value>
+	</resheader>
+	<resheader name="version">
+		<value>2.0</value>
+	</resheader>
+	<resheader name="reader">
+		<value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+	</resheader>
+	<resheader name="writer">
+		<value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+	</resheader>
+	<data name="ImageNotPng" xml:space="preserve">
+		<value>The document isn't a PNG image: it doesn't start with PNG's signature.</value>
+	</data>
+	<data name="ImagePngChunkDamaged" xml:space="preserve">
+		<value>The PNG image is damaged at its {0} chunk.</value>
+		<comment>{0} is the four-letter chunk type, such as IHDR.</comment>
+	</data>
+	<data name="ImagePngDataDamaged" xml:space="preserve">
+		<value>The PNG image is damaged: its image data ends early, or can't be decompressed.</value>
+	</data>
+	<data name="ImagePngHeaderInvalid" xml:space="preserve">
+		<value>The PNG image's header isn't valid: {0} by {1} pixels, bit depth {2}, colour type {3}.</value>
+		<comment>{0} and {1} are the width and height, {2} the bit depth and {3} the colour type.</comment>
+	</data>
+	<data name="ImageTooLarge" xml:space="preserve">
+		<value>The image is {0} by {1} pixels; images up to 100000 pixels across and down, and 300 million pixels in all, can be printed.</value>
+		<comment>{0} and {1} are the width and height in pixels.</comment>
+	</data>
+</root>

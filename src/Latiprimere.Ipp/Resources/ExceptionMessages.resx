@@ -203,24 +203,6 @@
 		<value>The JPEG image has {0} colour components; grey (1), colour (3) and CMYK (4) can be printed.</value>
 		<comment>{0} is the number of components.</comment>
 	</data>
-	<data name="ImageNotPng" xml:space="preserve">
-		<value>The document isn't a PNG image: it doesn't start with PNG's signature.</value>
-	</data>
-	<data name="ImagePngChunkDamaged" xml:space="preserve">
-		<value>The PNG image is damaged at its {0} chunk.</value>
-		<comment>{0} is the four-letter chunk type, such as IHDR.</comment>
-	</data>
-	<data name="ImagePngDataDamaged" xml:space="preserve">
-		<value>The PNG image is damaged: its image data ends early, or can't be decompressed.</value>
-	</data>
-	<data name="ImagePngHeaderInvalid" xml:space="preserve">
-		<value>The PNG image's header isn't valid: {0} by {1} pixels, bit depth {2}, colour type {3}.</value>
-		<comment>{0} and {1} are the width and height, {2} the bit depth and {3} the colour type.</comment>
-	</data>
-	<data name="ImageTooLarge" xml:space="preserve">
-		<value>The image is {0} by {1} pixels; images up to 100000 pixels across and down, and 300 million pixels in all, can be printed.</value>
-		<comment>{0} and {1} are the width and height in pixels.</comment>
-	</data>
 	<data name="ImageFileTooLarge" xml:space="preserve">
 		<value>The image is {0} bytes or more; image files up to {1} MiB can be printed.</value>
 		<comment>{0} is the file's size in bytes, or what had been read of it when it passed the limit; {1} is the limit in MiB.</comment>
