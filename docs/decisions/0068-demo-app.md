@@ -68,6 +68,7 @@ New dependencies, all MIT: `Avalonia`, `Avalonia.Desktop`, `Avalonia.Themes.Flue
 - **JPEG and PNG:** Avalonia's own decoder, placed on the chosen paper size inside its printable area, as fit, fill or actual size (`ScalingMode`).
 - **Text:** shown in a monospaced font on the paper. Latiprimere's layout of text is internal, so the preview is close to the printout, not the same; the plan's "preview without a UI framework" would make it exact, and the demo uses it when it exists.
 - **Raw:** no preview; the data is shown as text with control codes escaped.
+- **Since built** ([ADR 0074](0074-preview-without-a-ui-framework.md)): the preview of a PDF, an image or text is `Latiprimere.Preview`'s, laid out by the code that prints it, so it is the printout, not close to it. Every page is shown upright on its paper, with the printer's margins turned with it, and drawn in 32-bit whatever the job's colour. The demo's own layout of text and placing of images are gone. An image or text now needs PDFium too, as both are laid out as a PDF; without it, the preview says so.
 
 **D11. Tests.** View-model tests with xunit.v3, against the fakes of `tests/Latiprimere.Testing`: the options form built from capabilities, the coverage of exceptions, settings round trips, a rebuild keeping jobs. No UI automation unless a view has logic a view model can't hold. The demo is also started on each platform by hand before each release, as part of the manual tests.
 
@@ -147,12 +148,14 @@ Every public type, by where the demo uses it:
 | Windows | `WindowsOptions` (every property) | Settings |
 | AppSocket | `AppSocketOptions` (every property), `AppSocketPrinterSettings` ([ADR 0073](0073-appsocket-print-system.md)) | Settings |
 | Rendering | `PdfiumOptions`, `IPdfRasterizer`, `IRasterDocument`, `PdfOpenOptions`, `RasterRenderOptions`, `RasterBand`, `RasterPixelFormat`, `PageSize` | Settings, Print's preview |
+| Preview | `PrintPreview` (`OpenAsync` with capabilities), `PreviewDocument` (`PageCount`, `GetPageSize`, `GetPrinterMargins`, `IsPrinted`, `RenderBand`) ([ADR 0074](0074-preview-without-a-ui-framework.md)) | Print's preview |
 | Telemetry | `LatiprimereTelemetry.Name`, `AddLatiprimerePrinter` | Diagnostics |
 
 Not covered:
 - **`IPrinterCatalog.GetPrintersAsync`:** the listing gives the same printers and the print systems skipped too, so the demo doesn't call it separately (owner, 2026-12-02).
 - **The factories' `Create` methods:** the demo registers its print systems through dependency injection, as applications do; the Examples sample shows the factories.
 - **The IPP and Windows certificate callbacks** (`IppNetworkOptions.ServerCertificateValidationCallback`, `WindowsOptions.IppServerCertificateValidationCallback`): they are code, not settings, and trusting a fingerprint (above) shows the same thing. CUPS has no list of fingerprints, so the demo trusts a CUPS server's certificate through its own callback (DA-5, decision 1).
+- **The rest of `Latiprimere.Preview`:** the demo makes its `PrintPreview` from the rasteriser its print services hand out, which is turned off with PDFium, so it doesn't register `AddLatiprimerePreview`; and it draws each page into its own bitmap, so it doesn't use `RenderPage` or `PreviewImage`'s PNG. The CLI's `preview` command and the Examples sample show them.
 - **A printer's whole queue of jobs,** which the library didn't have when this was decided. Since built ([ADR 0070](0070-a-printers-queue-of-jobs.md)), the Jobs page lists it, and the Jobs row above includes it.
 
 ### Work packages

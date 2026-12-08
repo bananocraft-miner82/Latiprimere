@@ -114,6 +114,15 @@ Rendering PDFs with PDFium, for Windows drivers and for network printers that ca
 - [PdfiumOptions](/docs/reference/latiprimere-rendering-pdfium/pdfiumoptions/): Limits on the PDFs [PdfiumRasterizer](/docs/reference/latiprimere-rendering-pdfium/pdfiumrasterizer/) opens and renders, for applications that print PDFs from anyone, such as a web application's users.
 - [PdfiumRasterizer](/docs/reference/latiprimere-rendering-pdfium/pdfiumrasterizer/): Rasterises PDF documents with PDFium.
 
+## Latiprimere.Preview
+
+Print preview without a UI framework: each page of a PDF, image or text as it would print, as pixels or PNG, for web apps, services and UI controls.
+
+- [LatiprimerePreviewServiceCollectionExtensions](/docs/reference/latiprimere-preview/latiprimerepreviewservicecollectionextensions/): Registers the print preview with a dependency injection container.
+- [PreviewDocument](/docs/reference/latiprimere-preview/previewdocument/): A document as Latiprimere would print it: each page the paper, white, with the document's page placed on it by the code that prints it (ADR 0074). Opened with [PrintPreview.OpenAsync](/docs/reference/latiprimere-preview/printpreview/#openasync).
+- [PreviewImage](/docs/reference/latiprimere-preview/previewimage/): A whole page of a preview as pixels, from [PreviewDocument.RenderPage](/docs/reference/latiprimere-preview/previewdocument/#renderpage): rows top to bottom, in [PreviewImage.PixelFormat](/docs/reference/latiprimere-preview/previewimage/#pixelformat).
+- [PrintPreview](/docs/reference/latiprimere-preview/printpreview/): Shows what a job will print, without a UI framework: each page of a PDF, image or text as Latiprimere would print it, laid out by the code that prints it, as pixels or PNG (ADR 0074).
+
 ## Latiprimere.HealthChecks
 
 A health check that a printer is ready, for ASP.NET Core and worker services.

@@ -135,7 +135,7 @@ public static class WebServiceScenarios
 	/// Finds a free loopback port for the service.
 	/// </summary>
 	/// <returns>The port.</returns>
-	private static int GetFreePort()
+	internal static int GetFreePort()
 	{
 		using TcpListener listener = new TcpListener(IPAddress.Loopback, 0);
 		listener.Start();

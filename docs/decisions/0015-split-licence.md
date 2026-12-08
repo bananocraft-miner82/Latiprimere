@@ -46,3 +46,4 @@ Owner decision 2026-11-12:
 - **Dependencies are compatible:**
   - SharpIppNext, Tmds.MDns and the ResX source generator are MIT;
   - the PDFium binaries are Apache-2.0.
+- **Since 2026-12-08, each package also carries `THIRD-PARTY-NOTICES.txt`,** beside the licence file. It gives the licences of the packages Latiprimere depends on. PDFium turned out to be BSD-3-Clause and Apache-2.0, with libraries built into it under their own licences, so the file gives the texts its release ships (`tools/releasing/update-pdfium-notices.sh`).

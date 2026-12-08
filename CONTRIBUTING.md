@@ -886,6 +886,11 @@ Latiprimere is split into packages with a strict, one-way dependency hierarchy. 
   **`Latiprimere.AppSocket`** references no other adapter: the connection code it shares with `Latiprimere.Ipp`, which
   opens IPv6 and IPv4 together, is compiled into it from `Latiprimere.Ipp`'s source, so it carries neither SharpIppNext
   nor Tmds.MDns ([ADR 0073](docs/decisions/0073-appsocket-print-system.md)).
+- **`Latiprimere.Preview`** references `Latiprimere.Abstractions` and `Latiprimere.Ipp`, and no other adapter. It uses
+  `Latiprimere.Ipp`'s internals (`InternalsVisibleTo`), as `Latiprimere.Windows` does, for the layout of images and
+  text and the placing of pages on paper, so a preview is laid out by the code that prints it and can't differ from
+  the printout ([ADR 0074](docs/decisions/0074-preview-without-a-ui-framework.md)). It renders through
+  `IPdfRasterizer`, so it carries no renderer: the application registers one, such as `Latiprimere.Rendering.Pdfium`.
 - **Extensions** such as `Latiprimere.HealthChecks` reference `Latiprimere.Abstractions` and the Microsoft.Extensions
   packages they extend, and use only its public API, as an application would.
 - **Document builders** such as `Latiprimere.Documents.Commands` reference only `Latiprimere.Abstractions`, and make
@@ -897,6 +902,18 @@ Latiprimere is split into packages with a strict, one-way dependency hierarchy. 
   references the adapters it wants, alongside `Latiprimere`. Adapters don't reference `Latiprimere` either.
 - No package references a higher layer. Third-party types (for example, SharpIppNext or PDFium types) must never
   appear in a public API.
+- **Each third-party package that a library references, directly or through another package, is named in
+  [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt),** with:
+  - its licence and copyright;
+  - which of Latiprimere's packages bring it in.
+
+  Every package carries the file, as it carries `LICENSE`. When you add a dependency, add it there, with its licence
+  text if no licence there covers it.
+- **The PDFium packages carry no licence text of their own,** so the notices copy them from the pdfium-binaries
+  release that the packages are built from. After updating PDFium, run
+  `sh tools/releasing/update-pdfium-notices.sh`; it also updates the demo's notices. Then check the list of libraries
+  built into PDFium against the texts it copied. CI fails until the texts match the PDFium version in
+  `Directory.Packages.props`.
 
 ### No UI Types in Core Packages
 
@@ -1003,6 +1020,7 @@ Each source project has a matching test project, and the folder structure inside
 | `src/Latiprimere.HealthChecks` | `tests/Latiprimere.HealthChecks.Tests` |
 | `src/Latiprimere.Documents.Commands` | `tests/Latiprimere.Documents.Commands.Tests` |
 | `src/Latiprimere.AppSocket` | `tests/Latiprimere.AppSocket.Tests` |
+| `src/Latiprimere.Preview` | `tests/Latiprimere.Preview.Tests` |
 
 ```
 src/Latiprimere.Cups/

@@ -122,4 +122,6 @@ Latiprimere is free under the [Community Licence](LICENSE) for:
 
 Larger organisations using it in production need a [Commercial Licence](COMMERCIAL.md).
 
+The licences of the packages Latiprimere depends on, such as PDFium and SharpIppNext, are in [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt), which each package carries too.
+
 Contributors sign the [Contributor Licence Agreement](CLA.md).

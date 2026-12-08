@@ -2,12 +2,13 @@ using Latiprimere.AppSocket;
 using Latiprimere.Cli.Commands;
 using Latiprimere.Cli.Resources;
 using Latiprimere.Ipp;
+using Latiprimere.Preview;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Latiprimere.Cli;
 
 /// <summary>
-/// A command-line harness for trying Latiprimere: lists printers, shows what they can do, and prints files.
+/// A command-line harness for trying Latiprimere: lists printers, shows what they can do, and previews and prints files.
 /// </summary>
 internal static class Program
 {
@@ -34,6 +35,7 @@ internal static class Program
 		services.AddLatiprimereCups();
 		services.AddLatiprimereWindows();
 		services.AddLatiprimerePdfium();
+		services.AddLatiprimerePreview();
 
 		// The settings are checked as they are registered, so a bad printer address in the environment fails here
 		try
@@ -50,11 +52,12 @@ internal static class Program
 
 		using ServiceProvider serviceProvider = services.BuildServiceProvider();
 		IPrinterCatalog catalog = serviceProvider.GetRequiredService<IPrinterCatalog>();
+		PrintPreview preview = serviceProvider.GetRequiredService<PrintPreview>();
 
 		// Run the command, reporting print failures as messages rather than stack traces
 		try
 		{
-			return await Program.RunCommandAsync(catalog, args);
+			return await Program.RunCommandAsync(catalog, preview, args);
 		}
 		catch (PrintSystemUnavailableException exception)
 		{
@@ -70,7 +73,7 @@ internal static class Program
 		}
 		catch (NotSupportedException exception)
 		{
-			// The printer can't take this document, or the print system can't print to a file
+			// The printer can't take this document, the print system can't print to a file, or a preview can't show it
 			ConsoleOutput.WriteError(CliMessages.PrintFailed, exception.Message);
 
 			return ExitCodes.PrintFailed;
@@ -150,9 +153,10 @@ internal static class Program
 	/// Dispatches to the command named by the first argument.
 	/// </summary>
 	/// <param name="catalog">The printer catalog.</param>
+	/// <param name="preview">Opens print previews.</param>
 	/// <param name="args">The command and its arguments.</param>
 	/// <returns>The process exit code.</returns>
-	private static Task<int> RunCommandAsync(IPrinterCatalog catalog, string[] args)
+	private static Task<int> RunCommandAsync(IPrinterCatalog catalog, PrintPreview preview, string[] args)
 	{
 		string command = args.Length > 0 ? args[0] : ListCommand.Name;
 		string[] commandArguments = args.Skip(1).ToArray();
@@ -161,6 +165,7 @@ internal static class Program
 		{
 			ListCommand.Name              => ListCommand.RunAsync(catalog),
 			PrintCommand.Name             => PrintCommand.RunAsync(catalog, commandArguments),
+			PreviewCommand.Name           => PreviewCommand.RunAsync(catalog, preview, commandArguments),
 			CapabilitiesCommand.Name      => CapabilitiesCommand.RunAsync(catalog, commandArguments),
 			StatusCommand.Name            => StatusCommand.RunAsync(catalog, commandArguments),
 			JobsCommand.Name              => JobsCommand.RunAsync(catalog, commandArguments),

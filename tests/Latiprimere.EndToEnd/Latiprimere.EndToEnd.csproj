@@ -16,6 +16,7 @@
 		<ProjectReference Include="..\..\src\Latiprimere.Cups\Latiprimere.Cups.csproj" />
 		<ProjectReference Include="..\..\src\Latiprimere.Documents.Commands\Latiprimere.Documents.Commands.csproj" />
 		<ProjectReference Include="..\..\src\Latiprimere.Ipp\Latiprimere.Ipp.csproj" />
+		<ProjectReference Include="..\..\src\Latiprimere.Preview\Latiprimere.Preview.csproj" />
 		<ProjectReference Include="..\..\src\Latiprimere.Rendering.Pdfium\Latiprimere.Rendering.Pdfium.csproj" />
 		<ProjectReference Include="..\..\src\Latiprimere.Windows\Latiprimere.Windows.csproj" />
 	</ItemGroup>
@@ -26,6 +27,7 @@
 		<PackageReference Include="Latiprimere.Cups" />
 		<PackageReference Include="Latiprimere.Documents.Commands" />
 		<PackageReference Include="Latiprimere.Ipp" />
+		<PackageReference Include="Latiprimere.Preview" />
 		<PackageReference Include="Latiprimere.Rendering.Pdfium" />
 		<PackageReference Include="Latiprimere.Windows" />
 	</ItemGroup>

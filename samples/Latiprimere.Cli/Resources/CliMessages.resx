@@ -23,6 +23,7 @@
                  [--output FILE] [--stats] [--paper NAME] [--color color|mono|auto|bw] [--tray ID] [--option KEY=VALUE]...
                  [--ticket FILE] [--pages LIST] [--quality draft|normal|high]
                  [--orientation portrait|landscape|reverse-landscape|reverse-portrait]
+  Latiprimere.Cli preview &lt;printer-id&gt; &lt;file&gt; &lt;folder&gt; [print's options]
 
 Files ending .png, .jpg or .jpeg are sent as images, .txt as UTF-8 text, others as PDF, unless --raw is given. --cancel cancels the job straight after submitting it.
 jobs lists the jobs waiting or printing, in the order they'll print; --all adds the finished jobs the printer still
@@ -33,6 +34,8 @@ remembers, and --mine lists only your own.
 --paper and --tray take a paper size's name (such as iso_a4_210x297mm) and a tray's ID, as caps lists them.
 --pages prints only the pages listed, such as 1-3,5, counted from 1. A PDF with a password is opened with the one in
 LATIPRIMERE_PDF_PASSWORD.
+preview writes each page the job would print to the folder as a PNG, page-1.png and on, laid out as the printer
+would print it, on its paper and in its margins, without printing it. It takes print's options, but not --raw.
 --option sets a vendor option, such as ipp:number-up=2; repeat it for more. caps lists the printer's vendor
 options with their values. --ticket sends a Print Ticket file as windows:print-ticket (Windows printers only).
 print-capabilities writes a Windows printer driver's Print Capabilities as XML, for the defaults with any --ticket
@@ -306,6 +309,20 @@ with the port, such as socket://192.168.1.30:9100.</value>
 	<data name="TrayNotListed" xml:space="preserve">
 		<value>{0} doesn't list the tray '{1}'. Run caps to see the trays it has.</value>
 		<comment>{0} is the printer name, {1} the tray ID.</comment>
+	</data>
+	<data name="MissingPreviewArguments" xml:space="preserve">
+		<value>preview needs a printer ID, a file and a folder to write the pages to.</value>
+	</data>
+	<data name="RawNotPreviewed" xml:space="preserve">
+		<value>Raw printer data can't be previewed: only the printer can lay it out.</value>
+	</data>
+	<data name="PreviewHeading" xml:space="preserve">
+		<value>Preview on {0}, {1} page(s):</value>
+		<comment>{0} is the paper's name, such as iso_a4_210x297mm, {1} is the number of pages in the document.</comment>
+	</data>
+	<data name="PreviewPageLine" xml:space="preserve">
+		<value>  Page {0}: {1} by {2} pixels, {3}</value>
+		<comment>{0} is the page number, counted from 1, {1} and {2} are the image's width and height, {3} is the PNG's path.</comment>
 	</data>
 	<data name="InvalidOptionValue" xml:space="preserve">
 		<value>'{0}' is not a valid value for {1}.</value>

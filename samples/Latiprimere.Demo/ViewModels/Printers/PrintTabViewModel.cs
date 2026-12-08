@@ -344,7 +344,7 @@ internal sealed partial class PrintTabViewModel : PrinterTabViewModel
 					Encoding = (System.Text.Encoding)content.SelectedEncoding.Value!,
 					Password = content.Password,
 					Paper = options.EffectivePaperSize,
-					Margins = options.Area?.Margins,
+					Capabilities = options.PreviewCapabilities,
 					Orientation = options.SelectedOrientation,
 					ColorMode = options.SelectedColorMode,
 					Scaling = options.SelectedScaling,

@@ -43,7 +43,9 @@
 #     every runner (ADR 0072);
 #   - appsocket.submission.built-label-and-receipt: the same label and receipt sent over AppSocket's raw TCP
 #     connection, shut down and drained as it closes, against the scripted socket printer, so on every runner
-#     (ADR 0073).
+#     (ADR 0073);
+#   - preview.pages.match-the-printout: a PDF, text and a PNG previewed with Latiprimere.Preview and compared pixel for
+#     pixel with the PWG raster the scripted printer receives, so on every runner (ADR 0074).
 #
 # A scenario whose test printers this machine doesn't have is skipped; one that runs must pass. The first four are
 # the checks this script made with the CLI sample before the harness existed: CI runs only these (ADR 0029). Run every scenario
@@ -80,6 +82,7 @@ scenarios=(
 	windows.pdf.password
 	ipp.submission.built-label-and-receipt
 	appsocket.submission.built-label-and-receipt
+	preview.pages.match-the-printout
 )
 
 # The ILCompiler finds the Windows linker through vswhere, which Git Bash may not have on its path

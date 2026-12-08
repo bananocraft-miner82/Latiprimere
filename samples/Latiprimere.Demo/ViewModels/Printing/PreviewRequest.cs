@@ -25,8 +25,8 @@ internal sealed record PreviewRequest
 	/// <summary>Gets the paper, or null when the printer's default isn't known.</summary>
 	public MediaSize? Paper { get; init; }
 
-	/// <summary>Gets the paper's margins, or null when the printer doesn't say.</summary>
-	public PageMargins? Margins { get; init; }
+	/// <summary>Gets the printer's capabilities, which give the paper's margins, or null.</summary>
+	public PrinterCapabilities? Capabilities { get; init; }
 
 	/// <summary>Gets the orientation chosen.</summary>
 	public PageOrientation Orientation { get; init; }
@@ -34,7 +34,7 @@ internal sealed record PreviewRequest
 	/// <summary>Gets the colour mode the job prints in.</summary>
 	public ColorMode ColorMode { get; init; }
 
-	/// <summary>Gets how an image is sized.</summary>
+	/// <summary>Gets how an image or a PDF's pages are sized.</summary>
 	public ScalingMode Scaling { get; init; }
 
 	/// <summary>Gets a value indicating whether the job prints to the edge.</summary>

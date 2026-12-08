@@ -1,7 +1,9 @@
 using System.Text;
 using Latiprimere.Demo.Tests.Fakes;
 using Latiprimere.Demo.ViewModels.Printing;
+using Latiprimere.Preview;
 using Latiprimere.Rendering;
+using Latiprimere.Rendering.Pdfium;
 using Xunit;
 
 namespace Latiprimere.Demo.Tests.ViewModels.Printing;
@@ -18,19 +20,20 @@ public sealed class PreviewViewModelTests
 		// Act
 		await preview.ShowAsync(PreviewViewModelTests.Pdf(ColorMode.Color), TestContext.Current.CancellationToken);
 
-		// Assert
-		(int page, RasterBand band, _) = Assert.Single(rasterizer.Rendered);
+		// Assert: the page's content rendered, and the whole page drawn 32-bit
+		PreviewPicture picture = preview.Picture!;
 
-		Assert.Equal(0, page);
-		Assert.Equal(PreviewViewModel.RenderWidth, band.PageWidth);
-		Assert.Equal(RasterPixelFormat.Bgra32, band.PixelFormat);
+		Assert.All(rasterizer.Rendered, rendered => Assert.Equal(0, rendered.Page));
+		Assert.NotEmpty(rasterizer.Rendered);
 		Assert.Equal(2, preview.PageCount);
 		Assert.Equal("Page 1 of 2", preview.PageText);
-		Assert.Equal(PreviewViewModel.RenderWidth * band.PageHeight * 4, preview.Picture!.Pixels!.Length);
+		Assert.Equal(PreviewViewModel.RenderWidth, picture.PixelWidth);
+		Assert.Equal(picture.PixelWidth * picture.PixelHeight * 4, picture.Pixels!.Length);
+		Assert.Null(preview.Note);
 	}
 
 	[Fact]
-	public async Task GivenMonochromeWhenAPdfIsShownThenItIsRenderedInGrey()
+	public async Task GivenMonochromeWhenAPdfIsShownThenItIsRenderedInGreyAndDrawnGrey()
 	{
 		// Arrange
 		FakeRasterizer rasterizer = new FakeRasterizer();
@@ -39,9 +42,12 @@ public sealed class PreviewViewModelTests
 		// Act
 		await preview.ShowAsync(PreviewViewModelTests.Pdf(ColorMode.Monochrome), TestContext.Current.CancellationToken);
 
-		// Assert: rendered as Gray8, drawn as grey pixels
-		Assert.Equal(RasterPixelFormat.Gray8, rasterizer.Rendered[0].Band.PixelFormat);
-		Assert.Equal(FakeRasterizer.Grey, preview.Picture!.Pixels![0]);
+		// Assert: rendered as Gray8, each pixel widened to blue, green and red alike
+		byte[] pixels = preview.Picture!.Pixels!;
+
+		Assert.All(rasterizer.Rendered, rendered => Assert.Equal(RasterPixelFormat.Gray8, rendered.Band.PixelFormat));
+		Assert.True(PreviewViewModelTests.IsGrey(pixels));
+		Assert.Contains(FakeRasterizer.Grey, pixels);
 	}
 
 	[Fact]
@@ -60,7 +66,7 @@ public sealed class PreviewViewModelTests
 		Assert.False(options.SmoothText);
 		Assert.False(options.SmoothLines);
 		Assert.False(options.SmoothImages);
-		Assert.Equal(255, preview.Picture!.Pixels![0]);
+		Assert.All(preview.Picture!.Pixels!, value => Assert.True(value is 0 or 255));
 	}
 
 	[Fact]
@@ -90,21 +96,25 @@ public sealed class PreviewViewModelTests
 		// Assert
 		Assert.Equal("The PDF's password is wrong.", preview.Message);
 		Assert.Empty(rasterizer.Rendered);
+		Assert.Null(preview.Picture);
 	}
 
-	[Fact]
-	public async Task GivenNoPdfiumWhenAPdfIsShownThenSaysItIsNeeded()
+	[Theory]
+	[InlineData(false)]
+	[InlineData(true)]
+	public async Task GivenNoPdfiumWhenADocumentIsShownThenSaysItIsNeeded(bool isText)
 	{
-		// Arrange
+		// Arrange: text is laid out as a PDF, as it prints, so it needs the renderer too
 		using PreviewViewModel preview = new PreviewViewModel(() => null);
+		PreviewRequest request = PreviewViewModelTests.Pdf(ColorMode.Color) with { Kind = isText ? ContentKind.Text : ContentKind.Pdf, Text = "Hello" };
 
 		// Act
-		await preview.ShowAsync(PreviewViewModelTests.Pdf(ColorMode.Color), TestContext.Current.CancellationToken);
+		await preview.ShowAsync(request, TestContext.Current.CancellationToken);
 
 		// Assert
 		Assert.Contains("PDFium", preview.Message, StringComparison.Ordinal);
-		Assert.NotNull(preview.Picture);
-		Assert.Null(preview.Picture.Pixels);
+		Assert.Null(preview.Picture);
+		Assert.Equal(0, preview.PageCount);
 	}
 
 	[Fact]
@@ -129,7 +139,7 @@ public sealed class PreviewViewModelTests
 	}
 
 	[Fact]
-	public async Task GivenLandscapeWhenAPdfIsShownThenThePaperLiesLandscape()
+	public async Task GivenLandscapeWhenAPdfIsShownThenThePaperIsShownLandscape()
 	{
 		// Arrange
 		using PreviewViewModel preview = new PreviewViewModel(() => new FakeRasterizer());
@@ -142,47 +152,59 @@ public sealed class PreviewViewModelTests
 		Assert.Equal(210, preview.Picture.PaperHeight, 1);
 	}
 
-	[Theory]
-	[InlineData(ScalingMode.PrinterDefault, 96 * 0.2646, 0)]
-	[InlineData(ScalingMode.Fit, 0, 5)]
-	public async Task GivenAnImageWhenShownThenItIsPlacedAsTheScalingSays(ScalingMode scaling, double expectedWidth, double expectedLeft)
+	[Fact]
+	public async Task GivenThePrintersMarginsWhenAPdfIsShownThenTheyAreShownTurnedWithThePage()
 	{
-		// Arrange — a 96-pixel square PNG: at its own size an inch wide, else fitted inside the 5 mm margin
-		using PreviewViewModel preview = new PreviewViewModel(() => null);
-		byte[] png = PreviewViewModelTests.PngHeader(96, 96);
-		PreviewRequest request = new PreviewRequest
+		// Arrange: top 1, right 2, bottom 3 and left 4 mm on portrait A4
+		PrinterCapabilities capabilities = new PrinterCapabilities
 		{
-			Kind = ContentKind.Png,
-			Open = () => new MemoryStream(png),
-			Paper = MediaSize.A4,
-			Scaling = scaling,
+			PrintableAreas = [new PrintableArea { Size = MediaSize.A4, Margins = new PageMargins { TopMillimeters = 1, RightMillimeters = 2, BottomMillimeters = 3, LeftMillimeters = 4 } }]
 		};
+
+		using PreviewViewModel preview = new PreviewViewModel(() => new FakeRasterizer());
+		PreviewRequest request = PreviewViewModelTests.Pdf(ColorMode.Color) with { Capabilities = capabilities, Orientation = PageOrientation.Landscape };
 
 		// Act
 		await preview.ShowAsync(request, TestContext.Current.CancellationToken);
 
-		// Assert
-		PreviewPicture picture = preview.Picture!;
+		// Assert: a landscape page lies a quarter turn anticlockwise on the paper, so read upright, the paper's left
+		// edge is at the top
+		PageMargins margins = preview.Picture!.Margins!;
 
-		if (scaling == ScalingMode.Fit)
-		{
-			Assert.Equal(expectedLeft, picture.ContentX, 1);
-			Assert.Equal(200, picture.ContentWidth, 1);
-		}
-		else
-		{
-			Assert.Equal(expectedWidth, picture.ContentWidth, 1);
-		}
-
-		Assert.Equal(png, picture.Image);
-		Assert.NotNull(preview.Note);
+		Assert.Equal(4, margins.TopMillimeters);
+		Assert.Equal(1, margins.RightMillimeters);
+		Assert.Equal(2, margins.BottomMillimeters);
+		Assert.Equal(3, margins.LeftMillimeters);
 	}
 
 	[Fact]
-	public async Task GivenTextWhenShownThenItIsLaidOutInPages()
+	public async Task GivenAnImageWhenShownThenItIsLaidOutAsItPrints()
+	{
+		// Arrange: a PNG made by a preview of text, so it is one, laid out with Latiprimere's own PDFium
+		PdfiumRasterizer pdfium = new PdfiumRasterizer();
+		byte[] png = await PreviewViewModelTests.MakePngAsync(pdfium);
+		using PreviewViewModel preview = new PreviewViewModel(() => pdfium);
+		PreviewRequest request = new PreviewRequest { Kind = ContentKind.Png, Open = () => new MemoryStream(png), Paper = MediaSize.A4 };
+
+		// Act
+		await preview.ShowAsync(request, TestContext.Current.CancellationToken);
+
+		// Assert: one page, upright on A4, with ink on it, and nothing said about its being close
+		PreviewPicture picture = preview.Picture!;
+
+		Assert.Null(preview.Message);
+		Assert.Null(preview.Note);
+		Assert.Equal(1, preview.PageCount);
+		Assert.Equal(210, picture.PaperWidth, 1);
+		Assert.Contains(picture.Pixels!, value => value < 128);
+	}
+
+	[Fact]
+	public async Task GivenTextWhenShownThenItIsLaidOutInPagesAsItPrints()
 	{
 		// Arrange
-		using PreviewViewModel preview = new PreviewViewModel(() => null);
+		using PreviewViewModel preview = new PreviewViewModel(() => new PdfiumRasterizer());
+
 		PreviewRequest request = new PreviewRequest
 		{
 			Kind = ContentKind.Text,
@@ -194,8 +216,9 @@ public sealed class PreviewViewModelTests
 		await preview.ShowAsync(request, TestContext.Current.CancellationToken);
 
 		// Assert
+		Assert.Null(preview.Message);
 		Assert.Equal(2, preview.PageCount);
-		Assert.Equal(["First page"], preview.Picture!.Lines);
+		Assert.Contains(preview.Picture!.Pixels!, value => value < 128);
 	}
 
 	[Fact]
@@ -211,6 +234,7 @@ public sealed class PreviewViewModelTests
 
 		// Assert
 		Assert.Equal("<1B>@Hello\n", preview.RawText);
+		Assert.NotNull(preview.Note);
 	}
 
 	private static PreviewRequest Pdf(ColorMode colorMode)
@@ -224,14 +248,24 @@ public sealed class PreviewViewModelTests
 		};
 	}
 
-	private static byte[] PngHeader(int width, int height)
+	private static bool IsGrey(byte[] bgra)
 	{
-		byte[] png = new byte[24];
+		for (int pixel = 0; pixel < bgra.Length; pixel += 4)
+		{
+			if (bgra[pixel] != bgra[pixel + 1] || bgra[pixel] != bgra[pixel + 2] || bgra[pixel + 3] != 255)
+			{
+				return false;
+			}
+		}
 
-		new byte[] { 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A }.CopyTo(png, 0);
-		System.Buffers.Binary.BinaryPrimitives.WriteInt32BigEndian(png.AsSpan(16), width);
-		System.Buffers.Binary.BinaryPrimitives.WriteInt32BigEndian(png.AsSpan(20), height);
+		return true;
+	}
 
-		return png;
+	private static async Task<byte[]> MakePngAsync(PdfiumRasterizer pdfium)
+	{
+		PrintOptions options = new PrintOptions { MediaSize = MediaSize.A6 };
+		using PreviewDocument document = await new PrintPreview(pdfium).OpenAsync(PrintContent.FromText("Latiprimere\nLatiprimere"), options, null, TestContext.Current.CancellationToken);
+
+		return document.RenderPage(0, 300).ToPng();
 	}
 }

@@ -4,6 +4,7 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Latiprimere;
+using Latiprimere.Preview;
 using Microsoft.Extensions.DependencyInjection;
 
 // The examples use this namespace rather than Latiprimere.Examples, so each file needs "using Latiprimere;"
@@ -56,6 +57,27 @@ internal static class Program
 
 			case "web":
 				await WebService.RunAsync(arguments);
+				return 0;
+
+			case "preview-web":
+				await PreviewingAPrint.RunWebAsync(arguments);
+				return 0;
+
+			case "preview-text" when arguments.Length == 1:
+				using (ServiceProvider previewProvider = PreviewingAPrint.BuildServiceProvider())
+				{
+					await PreviewingAPrint.PreviewTextAsync(previewProvider.GetRequiredService<PrintPreview>(), arguments[0]);
+				}
+
+				return 0;
+
+			case "preview" when arguments.Length == 3:
+				using (ServiceProvider previewProvider = PreviewingAPrint.BuildServiceProvider())
+				{
+					IPrinter previewed = await previewProvider.GetRequiredService<IPrinterCatalog>().GetPrinterAsync(arguments[0]);
+					await PreviewingAPrint.SavePagesAsync(previewProvider.GetRequiredService<PrintPreview>(), previewed, arguments[1], arguments[2]);
+				}
+
 				return 0;
 		}
 
@@ -203,5 +225,9 @@ internal static class Program
 		Console.WriteLine("  logging-without-di                 Logging, without dependency injection");
 		Console.WriteLine("  print-to-pdf <pdf> <output-file>   CUPS servers and the Windows spooler");
 		Console.WriteLine("  web                                Printing from a web app or background service");
+		Console.WriteLine("  preview <printer-id> <pdf> <folder>");
+		Console.WriteLine("                                     Previewing a print: pages 1 and 2, landscape, as PNGs");
+		Console.WriteLine("  preview-text <folder>              Previewing a print: text on A4, before a printer is chosen");
+		Console.WriteLine("  preview-web                        Previewing a print: a web endpoint answering with PNGs");
 	}
 }
