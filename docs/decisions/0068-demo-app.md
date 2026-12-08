@@ -145,6 +145,7 @@ Every public type, by where the demo uses it:
 | CUPS | `CupsOptions` (every property, its certificate callback included, DA-5), `CupsEncryption` | Settings |
 | IPP | `IppNetworkOptions` (every property), `IppRasterFormat` | Settings, Printers |
 | Windows | `WindowsOptions` (every property) | Settings |
+| AppSocket | `AppSocketOptions` (every property), `AppSocketPrinterSettings` ([ADR 0073](0073-appsocket-print-system.md)) | Settings |
 | Rendering | `PdfiumOptions`, `IPdfRasterizer`, `IRasterDocument`, `PdfOpenOptions`, `RasterRenderOptions`, `RasterBand`, `RasterPixelFormat`, `PageSize` | Settings, Print's preview |
 | Telemetry | `LatiprimereTelemetry.Name`, `AddLatiprimerePrinter` | Diagnostics |
 

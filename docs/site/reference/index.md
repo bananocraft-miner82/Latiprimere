@@ -146,3 +146,12 @@ Building labels in ZPL and receipts in ESC/POS, with text, barcodes, QR codes an
 - [ZplLabelSettings](/docs/reference/latiprimere-documents-commands/zpllabelsettings/): A [ZplLabel](/docs/reference/latiprimere-documents-commands/zpllabel/)'s size, the printer's resolution, and how its text and images are encoded.
 - [ZplRotation](/docs/reference/latiprimere-documents-commands/zplrotation/): How far a [ZplLabel](/docs/reference/latiprimere-documents-commands/zpllabel/)'s text or barcode is turned, clockwise.
 - [ZplTextAlignment](/docs/reference/latiprimere-documents-commands/zpltextalignment/): How the lines of a [ZplLabel.TextBlock](/docs/reference/latiprimere-documents-commands/zpllabel/#textblock) line up in its width.
+
+## Latiprimere.AppSocket
+
+Printing raw data, such as ZPL or ESC/POS, to label, receipt and other printers on port 9100, with no print queue set up.
+
+- [AppSocketOptions](/docs/reference/latiprimere-appsocket/appsocketoptions/): Configures the AppSocket print system: the printers reached on port 9100, or another raw port, and how jobs are sent to them.
+- [AppSocketPrinterSettings](/docs/reference/latiprimere-appsocket/appsocketprintersettings/): A printer reached over AppSocket: its address, and how it is shown to people.
+- [AppSocketPrintSystemFactory](/docs/reference/latiprimere-appsocket/appsocketprintsystemfactory/): Creates the AppSocket print system, for applications that don't use dependency injection.
+- [LatiprimereAppSocketServiceCollectionExtensions](/docs/reference/latiprimere-appsocket/latiprimereappsocketservicecollectionextensions/): Registers the AppSocket print system with a dependency injection container.

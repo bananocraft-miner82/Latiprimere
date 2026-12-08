@@ -37,6 +37,10 @@ internal static class Program
 				await Installation.ListWithoutDependencyInjectionAsync();
 				return 0;
 
+			case "socket-label" when arguments.Length == 3:
+				await PrintersOnPort9100.PrintLabelAsync(new Uri(arguments[0]), new Uri(arguments[1]), arguments[2]);
+				return 0;
+
 			case "logging":
 				// Disposed before returning, so the console logger writes everything it was given
 				using (ServiceProvider loggingProvider = Logging.BuildServiceProvider())
@@ -192,6 +196,8 @@ internal static class Program
 		Console.WriteLine("  logo-receipt <printer-id> <png>    Labels and receipts: an ESC/POS receipt with a logo");
 		Console.WriteLine("  hand-label <printer-id> <order>    Labels and receipts: a ZPL label written by hand");
 		Console.WriteLine("  hand-receipt <printer-id>          Labels and receipts: an ESC/POS receipt written by hand");
+		Console.WriteLine("  socket-label <label-address> <receipt-address> <order>");
+		Console.WriteLine("                                     Printers on port 9100: a ZPL label sent over AppSocket");
 		Console.WriteLine("  errors <printer-id> <pdf>          Errors and troubleshooting");
 		Console.WriteLine("  logging                            Logging: listing printers, logging at Debug");
 		Console.WriteLine("  logging-without-di                 Logging, without dependency injection");

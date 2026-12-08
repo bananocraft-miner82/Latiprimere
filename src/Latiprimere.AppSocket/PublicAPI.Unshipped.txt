@@ -1,0 +1,44 @@
+#nullable enable
+Latiprimere.AppSocket.AppSocketOptions
+Latiprimere.AppSocket.AppSocketOptions.AllowAnyPrinterAddress.get -> bool
+Latiprimere.AppSocket.AppSocketOptions.AllowAnyPrinterAddress.set -> void
+Latiprimere.AppSocket.AppSocketOptions.AppSocketOptions() -> void
+Latiprimere.AppSocket.AppSocketOptions.BusyRetryDuration.get -> System.TimeSpan
+Latiprimere.AppSocket.AppSocketOptions.BusyRetryDuration.set -> void
+Latiprimere.AppSocket.AppSocketOptions.CheckConnectionForStatus.get -> bool
+Latiprimere.AppSocket.AppSocketOptions.CheckConnectionForStatus.set -> void
+Latiprimere.AppSocket.AppSocketOptions.CloseTimeout.get -> System.TimeSpan
+Latiprimere.AppSocket.AppSocketOptions.CloseTimeout.set -> void
+Latiprimere.AppSocket.AppSocketOptions.ConnectTimeout.get -> System.TimeSpan
+Latiprimere.AppSocket.AppSocketOptions.ConnectTimeout.set -> void
+Latiprimere.AppSocket.AppSocketOptions.DefaultPrinterAddress.get -> System.Uri?
+Latiprimere.AppSocket.AppSocketOptions.DefaultPrinterAddress.set -> void
+Latiprimere.AppSocket.AppSocketOptions.Printers.get -> System.Collections.Generic.IList<Latiprimere.AppSocket.AppSocketPrinterSettings!>!
+Latiprimere.AppSocket.AppSocketOptions.UploadStallTimeout.get -> System.TimeSpan
+Latiprimere.AppSocket.AppSocketOptions.UploadStallTimeout.set -> void
+Latiprimere.AppSocket.AppSocketPrintSystemFactory
+Latiprimere.AppSocket.AppSocketPrinterSettings
+Latiprimere.AppSocket.AppSocketPrinterSettings.<Clone>$() -> Latiprimere.AppSocket.AppSocketPrinterSettings!
+Latiprimere.AppSocket.AppSocketPrinterSettings.Address.get -> System.Uri!
+Latiprimere.AppSocket.AppSocketPrinterSettings.Address.init -> void
+Latiprimere.AppSocket.AppSocketPrinterSettings.AppSocketPrinterSettings() -> void
+Latiprimere.AppSocket.AppSocketPrinterSettings.Equals(Latiprimere.AppSocket.AppSocketPrinterSettings? other) -> bool
+Latiprimere.AppSocket.AppSocketPrinterSettings.Location.get -> string?
+Latiprimere.AppSocket.AppSocketPrinterSettings.Location.init -> void
+Latiprimere.AppSocket.AppSocketPrinterSettings.MakeAndModel.get -> string?
+Latiprimere.AppSocket.AppSocketPrinterSettings.MakeAndModel.init -> void
+Latiprimere.AppSocket.AppSocketPrinterSettings.Name.get -> string?
+Latiprimere.AppSocket.AppSocketPrinterSettings.Name.init -> void
+Microsoft.Extensions.DependencyInjection.LatiprimereAppSocketServiceCollectionExtensions
+const Latiprimere.AppSocket.AppSocketOptions.DefaultPort = 9100 -> int
+override Latiprimere.AppSocket.AppSocketPrinterSettings.Equals(object? obj) -> bool
+override Latiprimere.AppSocket.AppSocketPrinterSettings.GetHashCode() -> int
+override Latiprimere.AppSocket.AppSocketPrinterSettings.ToString() -> string!
+static Latiprimere.AppSocket.AppSocketPrintSystemFactory.Create(Latiprimere.AppSocket.AppSocketOptions? options = null, Microsoft.Extensions.Logging.ILoggerFactory? loggerFactory = null) -> Latiprimere.IPrintSystem!
+static Latiprimere.AppSocket.AppSocketPrinterSettings.operator !=(Latiprimere.AppSocket.AppSocketPrinterSettings? left, Latiprimere.AppSocket.AppSocketPrinterSettings? right) -> bool
+static Latiprimere.AppSocket.AppSocketPrinterSettings.operator ==(Latiprimere.AppSocket.AppSocketPrinterSettings? left, Latiprimere.AppSocket.AppSocketPrinterSettings? right) -> bool
+static Microsoft.Extensions.DependencyInjection.LatiprimereAppSocketServiceCollectionExtensions.AddLatiprimereAppSocket(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, System.Action<Latiprimere.AppSocket.AppSocketOptions!>? configure = null) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+static readonly Latiprimere.AppSocket.AppSocketOptions.DefaultBusyRetryDuration -> System.TimeSpan
+static readonly Latiprimere.AppSocket.AppSocketOptions.DefaultCloseTimeout -> System.TimeSpan
+static readonly Latiprimere.AppSocket.AppSocketOptions.DefaultConnectTimeout -> System.TimeSpan
+static readonly Latiprimere.AppSocket.AppSocketOptions.DefaultUploadStallTimeout -> System.TimeSpan

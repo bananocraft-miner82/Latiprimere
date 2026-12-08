@@ -33,6 +33,10 @@ internal sealed partial class DemoSectionViewModel : SectionViewModel
 	[ObservableProperty]
 	public partial bool UseIpp { get; set; }
 
+	/// <summary>Gets or sets a value indicating whether printers on port 9100 are reached over AppSocket.</summary>
+	[ObservableProperty]
+	public partial bool UseAppSocket { get; set; }
+
 	/// <summary>Gets or sets a value indicating whether PDFium renders PDFs.</summary>
 	[ObservableProperty]
 	public partial bool UsePdfium { get; set; }
@@ -51,6 +55,7 @@ internal sealed partial class DemoSectionViewModel : SectionViewModel
 		this.UseCups = settings.PrintSystems.UseCups;
 		this.UseWindows = settings.PrintSystems.UseWindows;
 		this.UseIpp = settings.PrintSystems.UseIpp;
+		this.UseAppSocket = settings.PrintSystems.UseAppSocket;
 		this.UsePdfium = settings.PrintSystems.UsePdfium;
 		this.StatusPollInterval.LoadSeconds(settings.StatusPollInterval);
 	}
@@ -72,6 +77,7 @@ internal sealed partial class DemoSectionViewModel : SectionViewModel
 				UseCups = this.UseCups,
 				UseWindows = this.UseWindows,
 				UseIpp = this.UseIpp,
+				UseAppSocket = this.UseAppSocket,
 				UsePdfium = this.UsePdfium,
 			},
 			StatusPollInterval = this.StatusPollInterval.ReadSeconds(check, new DemoSettings().StatusPollInterval),

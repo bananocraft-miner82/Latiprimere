@@ -1,4 +1,5 @@
 using System.Net;
+using Latiprimere.AppSocket;
 using Latiprimere.Cups;
 using Latiprimere.Demo.Resources;
 using Latiprimere.Demo.Settings;
@@ -78,6 +79,24 @@ internal static class PrintSystemSetup
 		OptionsCheck check = new OptionsCheck();
 
 		PrintSystemSetup.Register(check, SettingsField.Ipp, () => services.AddLatiprimereIpp(options => PrintSystemSetup.ConfigureIpp(options, settings, passwords, addressStorePath, check)));
+
+		return check;
+	}
+
+	/// <summary>
+	/// Registers printers on port 9100 with their options.
+	/// </summary>
+	/// <param name="services">Where to register them.</param>
+	/// <param name="settings">Their settings.</param>
+	/// <returns>What was refused; nothing is registered if the registration itself refused them.</returns>
+	public static OptionsCheck AddAppSocket(IServiceCollection services, AppSocketSettings settings)
+	{
+		ArgumentNullException.ThrowIfNull(services);
+		ArgumentNullException.ThrowIfNull(settings);
+
+		OptionsCheck check = new OptionsCheck();
+
+		PrintSystemSetup.Register(check, SettingsField.AppSocket, () => services.AddLatiprimereAppSocket(options => PrintSystemSetup.ConfigureAppSocket(options, settings, check)));
 
 		return check;
 	}
@@ -221,6 +240,37 @@ internal static class PrintSystemSetup
 		options.Credentials = PrintSystemSetup.Credential(settings.SignInUserName, passwords.Get(new PasswordKey(PrintSystemScope.IppPrinters)));
 		PrintSystemSetup.AddPrinterCredentials(check, SettingsField.IppPrinterSignIns, settings.PrinterSignIns, PrintSystemScope.IppPrinters, passwords, options.PrinterCredentials);
 		options.AddressStorePath = addressStorePath;
+	}
+
+	/// <summary>
+	/// Sets the options of printers on port 9100 from the settings, recording what the options refuse.
+	/// </summary>
+	/// <param name="options">The options.</param>
+	/// <param name="settings">Their settings.</param>
+	/// <param name="check">Where to record what is refused.</param>
+	internal static void ConfigureAppSocket(AppSocketOptions options, AppSocketSettings settings, OptionsCheck check)
+	{
+		for (int index = 0; index < settings.Printers.Count; index++)
+		{
+			SocketPrinter printer = settings.Printers[index];
+
+			if (check.ReadSocketAddress(OptionsCheck.Row(SettingsField.AppSocketPrinters, index), printer.Address) is Uri address)
+			{
+				options.Printers.Add(new AppSocketPrinterSettings { Address = address, Name = PrintSystemSetup.OrNull(printer.Name) });
+			}
+		}
+
+		if (PrintSystemSetup.OrNull(settings.DefaultPrinterAddress) is string defaultAddress)
+		{
+			options.DefaultPrinterAddress = check.ReadSocketAddress(SettingsField.AppSocketDefaultPrinter, defaultAddress);
+		}
+
+		options.AllowAnyPrinterAddress = settings.AllowAnyPrinterAddress;
+		check.Set(SettingsField.AppSocketConnectTimeout, () => options.ConnectTimeout = settings.ConnectTimeout);
+		check.Set(SettingsField.AppSocketBusyRetryDuration, () => options.BusyRetryDuration = settings.BusyRetryDuration);
+		check.Set(SettingsField.AppSocketUploadStallTimeout, () => options.UploadStallTimeout = settings.UploadStallTimeout);
+		check.Set(SettingsField.AppSocketCloseTimeout, () => options.CloseTimeout = settings.CloseTimeout);
+		options.CheckConnectionForStatus = settings.CheckConnectionForStatus;
 	}
 
 	/// <summary>

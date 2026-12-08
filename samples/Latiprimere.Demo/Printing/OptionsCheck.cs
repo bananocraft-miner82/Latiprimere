@@ -122,6 +122,27 @@ internal sealed partial class OptionsCheck
 	}
 
 	/// <summary>
+	/// Reads a printer's address on port 9100 from a field: an absolute <c>socket</c> URI. The library checks the
+	/// rest, such as that it has no path, when the print system is registered.
+	/// </summary>
+	/// <param name="field">The field.</param>
+	/// <param name="text">What was typed.</param>
+	/// <returns>The address, or null if it isn't one, which is recorded.</returns>
+	public Uri? ReadSocketAddress(string field, string text)
+	{
+		ArgumentNullException.ThrowIfNull(text);
+
+		if (Uri.TryCreate(text.Trim(), UriKind.Absolute, out Uri? uri) && uri.Scheme == "socket")
+		{
+			return uri;
+		}
+
+		this.Fail(field, DemoStrings.FormatSocketAddressInvalid(text));
+
+		return null;
+	}
+
+	/// <summary>
 	/// Checks that a field holds a SHA-256 fingerprint, recording it if not.
 	/// </summary>
 	/// <param name="field">The field.</param>

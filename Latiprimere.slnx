@@ -8,6 +8,7 @@
   </Folder>
   <Folder Name="/src/">
     <Project Path="src/Latiprimere.Abstractions/Latiprimere.Abstractions.csproj" />
+    <Project Path="src/Latiprimere.AppSocket/Latiprimere.AppSocket.csproj" />
     <Project Path="src/Latiprimere.Cups/Latiprimere.Cups.csproj" />
     <Project Path="src/Latiprimere.Documents.Commands/Latiprimere.Documents.Commands.csproj" />
     <Project Path="src/Latiprimere.HealthChecks/Latiprimere.HealthChecks.csproj" />
@@ -19,6 +20,7 @@
   <Folder Name="/tests/">
     <Project Path="tests/Latiprimere.Abstractions.Tests/Latiprimere.Abstractions.Tests.csproj" />
     <Project Path="tests/Latiprimere.ApiReference.Tests/Latiprimere.ApiReference.Tests.csproj" />
+    <Project Path="tests/Latiprimere.AppSocket.Tests/Latiprimere.AppSocket.Tests.csproj" />
     <Project Path="tests/Latiprimere.Cups.Tests/Latiprimere.Cups.Tests.csproj" />
     <Project Path="tests/Latiprimere.Documents.Commands.Tests/Latiprimere.Documents.Commands.Tests.csproj" />
     <Project Path="tests/Latiprimere.EndToEnd/Latiprimere.EndToEnd.csproj" />

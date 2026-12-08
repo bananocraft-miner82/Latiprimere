@@ -1,5 +1,6 @@
 using System.Text;
 using Latiprimere.EndToEnd.Support;
+using Latiprimere.Testing.Fakes;
 using Latiprimere.Testing.Fixtures;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -94,6 +95,18 @@ public static class ExampleScenarios
 		Title = "The label and receipt examples, built and written by hand, send their ZPL and ESC/POS to the Raw queue, which saves them unchanged",
 		Needs = TargetNeeds.CupsServer | TargetNeeds.CupsOutput,
 		RunAsync = ExampleScenarios.LabelsAndReceiptsAsync
+	};
+
+	/// <summary>
+	/// "Printers on port 9100".
+	/// </summary>
+	public static readonly Scenario PrintersOnPort9100 = new Scenario
+	{
+		Id = "samples.examples.printers-on-port-9100",
+		Area = ScenarioArea.Samples,
+		Title = "The port 9100 example checks a scripted socket printer, sends it a ZPL label, and reports the job sent",
+		Needs = TargetNeeds.None,
+		RunAsync = ExampleScenarios.PrintersOnPort9100Async
 	};
 
 	/// <summary>
@@ -303,6 +316,29 @@ public static class ExampleScenarios
 		byte[] handStart = [0x1B, 0x40, 0x1B, 0x45, 0x01, .. Encoding.ASCII.GetBytes("Corner Cafe\n")];
 		string? handReceiptFile = await OutputSearch.FindNewFileContainingAsync(outputDirectory, startedAt, handStart, context.CancellationToken);
 		context.Check("the Raw queue saved the hand-written ESC/POS receipt", handReceiptFile is not null, handReceiptFile ?? "not found");
+	}
+
+	/// <summary>
+	/// Runs <see cref="PrintersOnPort9100"/>.
+	/// </summary>
+	/// <param name="context">The scenario's context.</param>
+	/// <returns>A task that completes when the scenario has run.</returns>
+	private static async Task PrintersOnPort9100Async(ScenarioContext context)
+	{
+		await using FakeSocketPrinter labelPrinter = FakeSocketPrinter.Start();
+		await using FakeSocketPrinter receiptPrinter = FakeSocketPrinter.Start();
+		string orderNumber = "E2E" + Guid.NewGuid().ToString("N")[..8].ToUpperInvariant();
+
+		SampleRun run = await Samples.RunAsync(context, Samples.Examples, ["socket-label", labelPrinter.Address.ToString(), receiptPrinter.Address.ToString(), orderNumber]);
+		context.CheckEqual("the socket-label example exits with 0", 0, run.ExitCode);
+		context.Check("it finds the printer there", run.Output.Contains("Dock 3 labels is Idle", StringComparison.Ordinal), run.Output);
+		context.Check("it reports the job sent, and that the printer doesn't say whether it printed", run.Output.Contains("Completed", StringComparison.Ordinal) && run.Output.Contains("don't report whether a job printed", StringComparison.Ordinal), run.Output);
+
+		// The status check's connection, then the job's
+		IReadOnlyList<FakeSocketConnection> connections = await labelPrinter.WaitForEndedConnectionsAsync(2, TimeSpan.FromSeconds(30));
+		byte[] expected = Encoding.ASCII.GetBytes($"^FDOrder {orderNumber}^FS");
+		context.Check("the label printer received the ZPL label, with the order number", connections.Any(connection => connection.Data.AsSpan().IndexOf(expected) >= 0));
+		context.CheckEqual("the receipt printer was not used", 0, receiptPrinter.Connections.Count);
 	}
 
 	/// <summary>

@@ -1836,4 +1836,63 @@
 		<value>The demo started, and every page opened.</value>
 		<comment>Written by --startup-check when it passed.</comment>
 	</data>
+	<data name="AppSocketSectionTitle" xml:space="preserve">
+		<value>Printers on port 9100 (AppSocket)</value>
+	</data>
+	<data name="SocketAddressInvalid" xml:space="preserve">
+		<value>“{0}” isn't a printer's address on port 9100: give one starting socket://, such as socket://192.168.1.30 or socket://192.168.1.30:9100.</value>
+		<comment>{0} is what was typed.</comment>
+	</data>
+	<data name="OptUseAppSocket" xml:space="preserve">
+		<value>Printers on port 9100, reached over AppSocket</value>
+	</data>
+	<data name="OptUseAppSocketHint" xml:space="preserve">
+		<value>Label, receipt and office printers listed below by address, sent raw data such as ZPL or ESC/POS.</value>
+	</data>
+	<data name="OptAppSocketSectionHint" xml:space="preserve">
+		<value>AppSocketOptions. The printers take raw data only, and don't say whether a job printed.</value>
+	</data>
+	<data name="OptAppSocketPrinters" xml:space="preserve">
+		<value>Printers, by address</value>
+	</data>
+	<data name="OptAppSocketPrintersHint" xml:space="preserve">
+		<value>Port 9100 unless the address gives another. The name is optional: empty shows the address.</value>
+	</data>
+	<data name="OptSocketAddressPlaceholder" xml:space="preserve">
+		<value>socket://192.168.1.30</value>
+		<comment>Not translated: an example address.</comment>
+	</data>
+	<data name="OptPrinterNamePlaceholder" xml:space="preserve">
+		<value>Name</value>
+	</data>
+	<data name="OptAppSocketDefaultPrinter" xml:space="preserve">
+		<value>Default printer</value>
+	</data>
+	<data name="OptAppSocketDefaultPrinterHint" xml:space="preserve">
+		<value>One of the printers above, by address; empty for none.</value>
+	</data>
+	<data name="OptAppSocketAnyAddress" xml:space="preserve">
+		<value>Allow any printer address</value>
+	</data>
+	<data name="OptAppSocketAnyAddressHint" xml:space="preserve">
+		<value>Lets a printer ID name any host and port (socket://host:port), not only those listed. Leave it off where a printer ID comes from someone else: it would let them make the demo connect anywhere.</value>
+	</data>
+	<data name="OptAppSocketBusyRetry" xml:space="preserve">
+		<value>Keep trying a printer that refuses the connection for (seconds)</value>
+	</data>
+	<data name="OptAppSocketBusyRetryHint" xml:space="preserve">
+		<value>A printer busy with another computer's job refuses until it is done. Zero tries once.</value>
+	</data>
+	<data name="OptAppSocketCloseTimeout" xml:space="preserve">
+		<value>Wait for the printer to close the connection after a job for (seconds)</value>
+	</data>
+	<data name="OptAppSocketCloseTimeoutHint" xml:space="preserve">
+		<value>Zero doesn't wait.</value>
+	</data>
+	<data name="OptAppSocketCheckStatus" xml:space="preserve">
+		<value>Read a printer's status by connecting to it</value>
+	</data>
+	<data name="OptAppSocketCheckStatusHint" xml:space="preserve">
+		<value>Off, the status is Unknown unless a job is being sent.</value>
+	</data>
 </root>

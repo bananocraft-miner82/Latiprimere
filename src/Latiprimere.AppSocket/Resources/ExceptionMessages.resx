@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+	<resheader name="resmimetype">
+		<value>text/microsoft-resx</value>
+	</resheader>
+	<resheader name="version">
+		<value>2.0</value>
+	</resheader>
+	<resheader name="reader">
+		<value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+	</resheader>
+	<resheader name="writer">
+		<value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+	</resheader>
+	<data name="InvalidPrinterAddress" xml:space="preserve">
+		<value>'{0}' isn't an AppSocket printer address. It must be a socket://host or socket://host:port URI, with no path, query or user name, and a port from 1 to 65535.</value>
+		<comment>{0} is the address as given.</comment>
+	</data>
+	<data name="PrinterAddressMissing" xml:space="preserve">
+		<value>An AppSocket printer has no address. Each of AppSocketOptions.Printers needs one, such as socket://192.168.1.30.</value>
+		<comment>Thrown when a printer's settings, or the settings themselves, are null.</comment>
+	</data>
+	<data name="DuplicatePrinterAddress" xml:space="preserve">
+		<value>The AppSocket printer '{0}' is configured more than once.</value>
+		<comment>{0} is the printer's identifier.</comment>
+	</data>
+	<data name="DefaultPrinterNotConfigured" xml:space="preserve">
+		<value>The default AppSocket printer '{0}' isn't one of AppSocketOptions.Printers.</value>
+		<comment>{0} is the default printer's address as given.</comment>
+	</data>
+	<data name="ContentNotSupported" xml:space="preserve">
+		<value>The printer '{0}' is reached over AppSocket, so it takes only data in its own language, such as ZPL or ESC/POS, from PrintContent.FromRaw. {1} content can't be sent to it: print it through a Windows or CUPS queue for the printer, or build the label or receipt with Latiprimere.Documents.Commands.</value>
+		<comment>{0} is the printer's identifier; {1} is the content's DocumentFormat, such as Pdf.</comment>
+	</data>
+	<data name="ConnectionRefused" xml:space="preserve">
+		<value>The printer at {0} refused the connection. It may be busy with another computer, or not take raw jobs on port {1}.</value>
+		<comment>{0} is the printer's host and port; {1} is the port.</comment>
+	</data>
+	<data name="ConnectFailed" xml:space="preserve">
+		<value>The printer at {0} couldn't be reached: {1}</value>
+		<comment>{0} is the printer's host and port; {1} is why, from the system's error.</comment>
+	</data>
+	<data name="ConnectTimedOut" xml:space="preserve">
+		<value>The printer at {0} didn't answer within {1} seconds.</value>
+		<comment>{0} is the printer's host and port; {1} is the connect timeout in seconds.</comment>
+	</data>
+	<data name="SendStalled" xml:space="preserve">
+		<value>The printer at {0} took no more of the job for {1} seconds, after {2} bytes, so the job was stopped. It may be out of paper or have its cover open, and may have printed part of the job.</value>
+		<comment>{0} is the printer's host and port; {1} is the stall timeout in seconds; {2} is the number of bytes sent.</comment>
+	</data>
+	<data name="SendFailed" xml:space="preserve">
+		<value>The connection to the printer at {0} failed after {1} bytes of the job were sent, and the printer may have printed part of it: {2}</value>
+		<comment>{0} is the printer's host and port; {1} is the number of bytes sent; {2} is why, from the system's error.</comment>
+	</data>
+	<data name="ResetAfterSending" xml:space="preserve">
+		<value>The printer at {0} reset the connection after the whole job, {1} bytes, was sent, so it may have lost the end of the job: {2}</value>
+		<comment>{0} is the printer's host and port; {1} is the number of bytes sent; {2} is why, from the system's error.</comment>
+	</data>
+	<data name="JobSent" xml:space="preserve">
+		<value>Sent to the printer. AppSocket printers don't report whether a job printed.</value>
+		<comment>The message of a job that has been sent.</comment>
+	</data>
+	<data name="JobWaiting" xml:space="preserve">
+		<value>Waiting while another job is sent to the printer.</value>
+		<comment>The message of a job waiting for the printer's connection.</comment>
+	</data>
+	<data name="JobSending" xml:space="preserve">
+		<value>Being sent to the printer.</value>
+		<comment>The message of a job being sent.</comment>
+	</data>
+	<data name="JobCanceledBeforeSending" xml:space="preserve">
+		<value>Canceled before it was sent.</value>
+		<comment>The message of a job canceled while it waited.</comment>
+	</data>
+	<data name="JobCanceledWhileSending" xml:space="preserve">
+		<value>Canceled while it was being sent. The printer may have printed part of it.</value>
+		<comment>The message of a job canceled while it was sent.</comment>
+	</data>
+	<data name="JobCanceled" xml:space="preserve">
+		<value>The job '{0}' was canceled before it was sent to the printer '{1}'.</value>
+		<comment>The message of the OperationCanceledException SubmitAsync throws when the job is canceled; {0} is the job's identifier; {1} is the printer's.</comment>
+	</data>
+	<data name="StatusRefused" xml:space="preserve">
+		<value>The printer at {0} refused the connection, so its state isn't known. It may be busy with another computer's job, or not take raw jobs on port {1}.</value>
+		<comment>The message of a printer whose status is unknown because it refused the connection. {0} is the printer's host and port; {1} is the port.</comment>
+	</data>
+	<data name="StatusNotChecked" xml:space="preserve">
+		<value>The printer's status isn't checked, as AppSocketOptions.CheckConnectionForStatus is off.</value>
+		<comment>The message of a printer whose status is unknown because checking is off.</comment>
+	</data>
+</root>

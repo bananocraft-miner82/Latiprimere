@@ -41,7 +41,10 @@ Set CUPS_SERVER (for example localhost:631) to use a CUPS server from Windows.
 IPP printers on the network are found automatically and listed by name; quote IDs with spaces, for example
 "ipp:dnssd:Office Laser". List other printers in LATIPRIMERE_IPP_PRINTERS (comma-separated URIs, for example
 ipp://192.168.1.20/ipp/print). Trust the certificates of printers reached over ipps:// by listing their SHA-256
-fingerprints, checked against each printer's own web page, in LATIPRIMERE_IPP_FINGERPRINTS (comma-separated).</value>
+fingerprints, checked against each printer's own web page, in LATIPRIMERE_IPP_FINGERPRINTS (comma-separated).
+List label and receipt printers reached on port 9100 in LATIPRIMERE_SOCKET_PRINTERS (comma-separated addresses, for
+example socket://192.168.1.30), and send them ZPL or ESC/POS files with print --raw; their IDs are their addresses
+with the port, such as socket://192.168.1.30:9100.</value>
 	</data>
 	<data name="PrintersHeading" xml:space="preserve">
 		<value>Printers:</value>
@@ -123,6 +126,10 @@ fingerprints, checked against each printer's own web page, in LATIPRIMERE_IPP_FI
 	</data>
 	<data name="MissingPrintCapabilitiesArguments" xml:space="preserve">
 		<value>print-capabilities needs a printer ID, then --ticket FILE or --default-ticket, not both.</value>
+	</data>
+	<data name="SocketPrinterAddressInvalid" xml:space="preserve">
+		<value>{0} has '{1}', which isn't an absolute socket:// address, such as socket://192.168.1.30 or socket://192.168.1.30:9100.</value>
+		<comment>{0} is the environment variable, {1} the value in it that isn't an address.</comment>
 	</data>
 	<data name="IppPrinterUriInvalid" xml:space="preserve">
 		<value>{0} has '{1}', which isn't an absolute ipp:// or ipps:// address, such as ipp://192.168.1.20/ipp/print.</value>

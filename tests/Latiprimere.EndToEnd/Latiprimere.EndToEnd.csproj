@@ -12,6 +12,7 @@
 	<!-- Latiprimere from its projects, or in packaged mode from the packed packages (tests/Directory.Build.props) -->
 	<ItemGroup Condition="'$(LatiprimereFromPackages)' == ''">
 		<ProjectReference Include="..\..\src\Latiprimere\Latiprimere.csproj" />
+		<ProjectReference Include="..\..\src\Latiprimere.AppSocket\Latiprimere.AppSocket.csproj" />
 		<ProjectReference Include="..\..\src\Latiprimere.Cups\Latiprimere.Cups.csproj" />
 		<ProjectReference Include="..\..\src\Latiprimere.Documents.Commands\Latiprimere.Documents.Commands.csproj" />
 		<ProjectReference Include="..\..\src\Latiprimere.Ipp\Latiprimere.Ipp.csproj" />
@@ -21,6 +22,7 @@
 
 	<ItemGroup Condition="'$(LatiprimereFromPackages)' != ''">
 		<PackageReference Include="Latiprimere" />
+		<PackageReference Include="Latiprimere.AppSocket" />
 		<PackageReference Include="Latiprimere.Cups" />
 		<PackageReference Include="Latiprimere.Documents.Commands" />
 		<PackageReference Include="Latiprimere.Ipp" />

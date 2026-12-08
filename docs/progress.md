@@ -8,10 +8,47 @@ Newest entries first. Each entry records what was done, what was learned, and wh
 |---|---|
 | Phase | 4: PCLm, images and text, and events, before 1.0 ([phase-4-plan.md](phase-4-plan.md), accepted 2026-11-20). P4-1 to P4-6 and P4-8 to P4-10 done ([ADR 0045](decisions/0045-pdf-writer.md) to [ADR 0049](decisions/0049-following-printers-and-jobs.md), [ADR 0054](decisions/0054-rasteriser-options.md) to [ADR 0057](decisions/0057-api-review-phase-4.md)), with printable area and borderless printing brought into 1.0 ([ADR 0061](decisions/0061-printable-area-and-borderless-printing.md), [ADR 0062](decisions/0062-api-review-printable-area.md)). P4-7, the sign-off's additions, to come. Phase 3 ([phase-3-plan.md](phase-3-plan.md)) is done but for its checks on the HP, the Mac (P3-8) and the stable switch, which wait for the sign-off |
 | Released | `11.0.13-preview`, tagged 2026-11-30, with printable area and borderless printing and the fixes from the audit of 30 November. The next release is a preview, or the first stable one, 1.0, after the sign-off ([releasing.md](releasing.md#the-first-stable-release-10)) |
-| State | The demo app ([ADR 0068](decisions/0068-demo-app.md)) is complete: DA-1 to DA-7 are merged into `main`, DA-7 by #58, with ready-built copies for six targets as CI artifacts. A printer's queue of jobs, `IPrinter.GetJobsAsync` ([ADR 0070](decisions/0070-a-printers-queue-of-jobs.md)), is built and committed (425f8b0), with its API for review in its PR. Vector PDF printing on Windows ([ADR 0071](decisions/0071-vector-pdf-printing-on-windows.md)) is built, reviewed and committed (38ce357). The ZPL and ESC/POS builders, `Latiprimere.Documents.Commands` ([ADR 0072](decisions/0072-zpl-and-esc-pos-builders.md)), are built on `feature/zpl-esc-pos-builders`, uncommitted, not yet tried on paper. |
-| Next step | ADR 0072's branch reviewed and committed by the owner, with its API reviewed in its PR. ADR 0070's work merged, with CUPS and the IPP Everywhere printer tried by CI. The builders tried on paper when a Zebra and a receipt printer are on hand. The sign-off, as [releasing.md](releasing.md#1-the-sign-off) lists it, extended by P4-7: the HP over IPP, IPPS and its Windows queue (each sheet only when you say), and the Mac. Then the stable switch, once the licence is complete. |
+| State | The demo app ([ADR 0068](decisions/0068-demo-app.md)) is complete: DA-1 to DA-7 are merged into `main`, DA-7 by #58, with ready-built copies for six targets as CI artifacts. A printer's queue of jobs, `IPrinter.GetJobsAsync` ([ADR 0070](decisions/0070-a-printers-queue-of-jobs.md)), is built and committed (425f8b0), with its API for review in its PR. Vector PDF printing on Windows ([ADR 0071](decisions/0071-vector-pdf-printing-on-windows.md)) is built, reviewed and committed (38ce357). The ZPL and ESC/POS builders, `Latiprimere.Documents.Commands` ([ADR 0072](decisions/0072-zpl-and-esc-pos-builders.md)), are merged as #63, not yet tried on paper. A print system for printers on port 9100, `Latiprimere.AppSocket` ([ADR 0073](decisions/0073-appsocket-print-system.md)), is built on `feature/app-socket`, not yet committed or tried on paper. |
+| Next step | ADR 0073 reviewed and committed by the owner, with its API reviewed in its PR. The builders and AppSocket tried on paper when a Zebra and a receipt printer are on hand. The sign-off, as [releasing.md](releasing.md#1-the-sign-off) lists it, extended by P4-7: the HP over IPP, IPPS and its Windows queue (each sheet only when you say), and the Mac. Then the stable switch, once the licence is complete. |
 | Blockers | The sign-off waits on the HP being on and on time at a Mac; 1.0 also waits on the completed licence. Owner: delete the leftover branches `post-release/v11.0.4-preview` and `post-release/v11.0.6-preview`, and reserve the `Latiprimere.` ID prefix on nuget.org ([releasing.md](releasing.md#one-time-setup-owner)). |
 ---
+
+## 2026-12-08: A print system for printers on port 9100 built (ADR 0073)
+
+**Built** (owner: "Branch created, build"), on `feature/app-socket`, as ADR 0073 decided:
+- **The package,** `Latiprimere.AppSocket`: `AddLatiprimereAppSocket` and `AppSocketPrintSystemFactory.Create`, `AppSocketOptions` and `AppSocketPrinterSettings`, with direct IPP's connection code compiled in. Printers by `socket://` address; one connection per printer at a time; refused connections retried for `BusyRetryDuration`; a stall guard; a clean close; jobs `Completed` once sent, the last 100 finished kept in memory; status from a connection check.
+- **The scripted socket printer** in `Latiprimere.Testing`, and 154 tests, 77 on each of .NET 10 and 11, passing three runs in a row.
+- **Wiring:** the solution, the packaged-mode versions, the Native AOT check, the API reference, the package readme, the installation page and CONTRIBUTING.md.
+- **End-to-end:** three `appsocket.*` scenarios (a built label and receipt byte for byte, a busy printer, one job at a time) and `samples.examples.printers-on-port-9100`, passing on net10.0 and net11.0.
+- **Samples:** the CLI sample's `LATIPRIMERE_SOCKET_PRINTERS`, tried by hand against a listener; the Examples sample's `socket-label`; the demo's Settings page, with every AppSocket option, and ADR 0068's coverage table; 339 demo tests passing.
+- **Docs:** the new guide, [Printers on port 9100](site/guides/printers-on-port-9100.md); the labels and receipts guide pointing to it; the changelog; plan.md; and ADR 0073's "What building found".
+
+**Learned** (in full in the ADR):
+- Status throws `PrintException` for a printer that can't be reached, as IPP's does; the default watch turns that into `Unknown` with why, and the health check into unhealthy. A refusal, which may be a printer busy with another computer, is `Unknown`, as D7 decided, so the health check says degraded.
+- Reviewed (owner: "Review the changes … and report back", then "Yes, fix them"): the status check now waits its turn behind jobs, so it can't take a printer's one connection from a job of ours; a refusal is `Unknown` rather than an error; a test that could cancel before its connection was recorded, and failed once in a full run, now waits for the connection; `UploadStallTimeout` takes `Timeout.InfiniteTimeSpan`, as IPP's does; the guide no longer promises a job is never printed twice, or that a slow printer is never cut short. Left as found: printers that never close the connection hold it for `CloseTimeout` after each job, to be seen on paper; and at 256 printers looked up by address, every idle one is dropped at once.
+- A small job reset straight after the connection is accepted can't be told from one sent and closed, so only refusals are retried in the tests.
+- How a cancelled job's connection ends, reset or close, depends on the platform.
+- The options take IPP's names, `BusyRetryDuration` and `UploadStallTimeout`, and the CLI an environment variable, as it does for IPP.
+
+**Next:** the owner reviews and commits; the API is reviewed in the PR. Tried on paper when a Zebra and a receipt printer are on hand.
+
+## 2026-12-08: A print system for printers on port 9100 accepted (ADR 0073)
+
+**Chosen** as the next item (owner: "Look at the plan and progress and let's pick the next item on the roadmap"): the capability review's "Raw connections without IPP". It completes the ZPL and ESC/POS builders, merged as #63, as many label and receipt printers take raw data on port 9100 and nothing else; it is a new package, so the core's API waits for the sign-off untouched; and it can be tested with a TCP listener, needing no HP or Mac.
+
+**Drafted** (owner: "Draft the ADR"): [ADR 0073](decisions/0073-appsocket-print-system.md), Proposed, with eleven decisions: a `Latiprimere.AppSocket` package referencing only the abstractions, with direct IPP's connection code compiled in; printers configured by `socket://` address, which is also their identifier, and no discovery; raw content only; `JobName` the only option applied; one connection per printer at a time, refused connections retried for 2 minutes, a stall timeout, and a clean close as CUPS's `socket` backend does; jobs `Completed` once sent, remembered in memory; status from a connection opened and closed, so the health check works; a scripted socket printer for tests; docs, samples and the demo's Settings page; built now.
+
+**Learned:**
+- The protocol has no status, queue, cancel or capabilities, and many printers take one connection at a time.
+- Closing with a reset can lose bytes the printer hasn't read; CUPS shuts down sending and waits for the printer to close.
+- `_pdl-datastream._tcp` discovery would mostly list printers direct IPP already lists, and miss the label and receipt printers this is for.
+- The health check needs `Idle` or `Processing`, so a print system that never connects for status would always be degraded.
+- progress.md and plan.md still had ADR 0072's builders as uncommitted; they were merged as #63.
+- A question about naming "JetDirect" is added to the legal review log.
+
+**Accepted** (owner: "Accept ADR 0073"), with D1 to D11 as recommended.
+
+**Next:** ADR 0073 built, on a branch the owner creates: the package, the scripted socket printer and their tests first, then the docs, samples and the demo's Settings page.
 
 ## 2026-12-07: ZPL and ESC/POS builders built (ADR 0072)
 

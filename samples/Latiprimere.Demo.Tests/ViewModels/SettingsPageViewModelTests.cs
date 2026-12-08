@@ -239,12 +239,58 @@ public sealed class SettingsPageViewModelTests
 	}
 
 	[Fact]
+	public async Task GivenAPrinterOnPort9100AddedWhenAppliedThenItIsSavedWithItsName()
+	{
+		// Arrange
+		using SettingsPageViewModel page = this.CreatePage();
+
+		page.AppSocket.Printers.AddCommand.Execute(null);
+		page.AppSocket.Printers.Rows[0].First = " socket://192.168.1.30 ";
+		page.AppSocket.Printers.Rows[0].Second = "Dock 3 labels";
+		page.AppSocket.DefaultPrinterAddress.Text = "socket://192.168.1.30";
+		page.AppSocket.BusyRetryDuration.Value = 0;
+
+		// Act
+		await page.ApplyCommand.ExecuteAsync(null);
+
+		// Assert
+		Assert.False(page.HasRefusals);
+		SocketPrinter printer = Assert.Single(this.settings.Current.AppSocket.Printers);
+		Assert.Equal("socket://192.168.1.30", printer.Address);
+		Assert.Equal("Dock 3 labels", printer.Name);
+		Assert.Equal("socket://192.168.1.30", this.settings.Current.AppSocket.DefaultPrinterAddress);
+		Assert.Equal(TimeSpan.Zero, this.settings.Current.AppSocket.BusyRetryDuration);
+		Assert.Single(this.printServices.Applied);
+	}
+
+	[Fact]
+	public async Task GivenAPrinterOnPort9100WithABadAddressWhenAppliedThenTheRowSaysWhyAndNothingIsSaved()
+	{
+		// Arrange
+		using SettingsPageViewModel page = this.CreatePage();
+
+		page.AppSocket.Printers.AddCommand.Execute(null);
+		page.AppSocket.Printers.Rows[0].First = "192.168.1.30:9100";
+		page.AppSocket.UploadStallTimeout.Value = 0;
+
+		// Act
+		await page.ApplyCommand.ExecuteAsync(null);
+
+		// Assert
+		Assert.True(page.HasRefusals);
+		Assert.Equal(DemoStrings.FormatSocketAddressInvalid("192.168.1.30:9100"), page.AppSocket.Printers.Rows[0].Error);
+		Assert.NotNull(page.AppSocket.UploadStallTimeout.Error);
+		Assert.Empty(this.store.Saved);
+	}
+
+	[Fact]
 	public async Task GivenEmptyTimesThatMayBeWhenAppliedThenTheyHaveNoLimit()
 	{
 		// Arrange
 		using SettingsPageViewModel page = this.CreatePage();
 
 		page.Ipp.UploadStallTimeout.Value = null;
+		page.AppSocket.UploadStallTimeout.Value = null;
 		page.Pdfium.RenderTimeout.Value = null;
 		page.Pdfium.MaxOpenDocumentBytes.Value = 4_194_304;
 
@@ -253,6 +299,7 @@ public sealed class SettingsPageViewModelTests
 
 		// Assert
 		Assert.Equal(Timeout.InfiniteTimeSpan, this.settings.Current.Ipp.UploadStallTimeout);
+		Assert.Equal(Timeout.InfiniteTimeSpan, this.settings.Current.AppSocket.UploadStallTimeout);
 		Assert.Equal(Timeout.InfiniteTimeSpan, this.settings.Current.Pdfium.RenderTimeout);
 		Assert.Equal(4_194_304, this.settings.Current.Pdfium.MaxOpenDocumentBytes);
 	}

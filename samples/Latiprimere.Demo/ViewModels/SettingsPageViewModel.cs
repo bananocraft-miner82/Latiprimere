@@ -52,6 +52,7 @@ internal sealed partial class SettingsPageViewModel : PageViewModel
 		this.Cups = new CupsSectionViewModel(this.OnEdited);
 		this.Windows = new WindowsSectionViewModel(this.OnEdited);
 		this.Ipp = new IppSectionViewModel(this.OnEdited);
+		this.AppSocket = new AppSocketSectionViewModel(this.OnEdited);
 		this.Pdfium = new PdfiumSectionViewModel(this.OnEdited);
 
 		this.loaded = changes.Current;
@@ -72,6 +73,9 @@ internal sealed partial class SettingsPageViewModel : PageViewModel
 
 	/// <summary>Gets network printers' options.</summary>
 	public IppSectionViewModel Ipp { get; }
+
+	/// <summary>Gets the options of printers on port 9100.</summary>
+	public AppSocketSectionViewModel AppSocket { get; }
 
 	/// <summary>Gets PDFium's options.</summary>
 	public PdfiumSectionViewModel Pdfium { get; }
@@ -153,6 +157,7 @@ internal sealed partial class SettingsPageViewModel : PageViewModel
 			Cups = this.Cups.Read(check),
 			Windows = this.Windows.Read(check),
 			Ipp = this.Ipp.Read(check),
+			AppSocket = this.AppSocket.Read(check),
 			Pdfium = this.Pdfium.Read(check),
 		};
 	}
@@ -171,6 +176,7 @@ internal sealed partial class SettingsPageViewModel : PageViewModel
 			this.Cups.Load(this.loaded.Cups);
 			this.Windows.Load(this.loaded.Windows);
 			this.Ipp.Load(this.loaded.Ipp);
+			this.AppSocket.Load(this.loaded.AppSocket);
 			this.Pdfium.Load(this.loaded.Pdfium);
 			this.Cups.SignIn.ShowPasswords(this.passwords);
 			this.Windows.SignIn.ShowPasswords(this.passwords);
@@ -200,6 +206,7 @@ internal sealed partial class SettingsPageViewModel : PageViewModel
 		this.Cups.ShowErrors(check.Errors, shown);
 		this.Windows.ShowErrors(check.Errors, shown);
 		this.Ipp.ShowErrors(check.Errors, shown);
+		this.AppSocket.ShowErrors(check.Errors, shown);
 		this.Pdfium.ShowErrors(check.Errors, shown);
 
 		this.OtherErrors.Clear();

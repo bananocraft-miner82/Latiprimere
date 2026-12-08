@@ -28,6 +28,9 @@ internal sealed record DemoSettings
 	/// <summary>Gets or sets the options for network printers.</summary>
 	public IppSettings Ipp { get; set; } = new IppSettings();
 
+	/// <summary>Gets or sets the options for printers on port 9100.</summary>
+	public AppSocketSettings AppSocket { get; set; } = new AppSocketSettings();
+
 	/// <summary>Gets or sets the options for PDFium.</summary>
 	public PdfiumSettings Pdfium { get; set; } = new PdfiumSettings();
 

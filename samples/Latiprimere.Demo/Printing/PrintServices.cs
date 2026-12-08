@@ -191,6 +191,16 @@ internal sealed class PrintServices : IPrintServices, IDisposable, IAsyncDisposa
 				target => PrintSystemSetup.AddIpp(target, new IppSettings(), this.passwords, this.addressStorePath));
 		}
 
+		if (settings.PrintSystems.UseAppSocket)
+		{
+			PrintServices.AddOrDefault(
+				services,
+				refused,
+				DemoStrings.AppSocketSectionTitle,
+				target => PrintSystemSetup.AddAppSocket(target, settings.AppSocket),
+				target => PrintSystemSetup.AddAppSocket(target, new AppSocketSettings()));
+		}
+
 		if (settings.PrintSystems.UsePdfium)
 		{
 			PrintServices.AddOrDefault(

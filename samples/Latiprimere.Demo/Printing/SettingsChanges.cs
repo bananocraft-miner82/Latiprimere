@@ -68,6 +68,7 @@ internal sealed class SettingsChanges
 		check.Add(PrintSystemSetup.AddCups(new ServiceCollection(), settings.Cups, this.passwords, this.cupsTrust));
 		check.Add(PrintSystemSetup.AddWindows(new ServiceCollection(), settings.Windows, this.passwords));
 		check.Add(PrintSystemSetup.AddIpp(new ServiceCollection(), settings.Ipp, this.passwords, this.addressStorePath));
+		check.Add(PrintSystemSetup.AddAppSocket(new ServiceCollection(), settings.AppSocket));
 		check.Add(PrintSystemSetup.AddPdfium(new ServiceCollection(), settings.Pdfium));
 		check.Add(PrintSystemSetup.CheckDemo(settings));
 
