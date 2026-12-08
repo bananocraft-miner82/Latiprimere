@@ -80,6 +80,7 @@ Statuses: **Proposed** → **Accepted** / **Rejected**, or later **Superseded by
 | [0072](0072-zpl-and-esc-pos-builders.md) | ZPL and ESC/POS builders | Accepted |
 | [0073](0073-appsocket-print-system.md) | A print system for printers on port 9100 (AppSocket) | Accepted |
 | [0074](0074-preview-without-a-ui-framework.md) | Preview without a UI framework | Accepted |
+| [0075](0075-mit-0-licence-for-the-samples.md) | The MIT No Attribution licence for the samples | Accepted |
 
 ## Template
 

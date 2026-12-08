@@ -83,7 +83,10 @@ behaviour has to be implemented once per platform.
 **Before your first pull request is merged, sign the [Contributor Licence Agreement](CLA.md).** The CLA Assistant
 bot asks you to on the pull request. Latiprimere has a free Community Licence and a paid Commercial Licence
 ([LICENSE](LICENSE)), and the agreement lets the owner license your contribution under both. You keep the
-copyright in your work.
+copyright in your work. The samples in `samples/` are under the MIT No Attribution licence instead
+([samples/LICENSE](samples/LICENSE), ADR 0075), so a contribution to them is published under it, which the agreement
+also allows. Each sample project's folder keeps a copy of `samples/LICENSE`; a new sample project needs one too, or
+its build fails.
 
 ---
 

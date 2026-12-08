@@ -122,6 +122,8 @@ Latiprimere is free under the [Community Licence](LICENSE) for:
 
 Larger organisations using it in production need a [Commercial Licence](COMMERCIAL.md).
 
+The samples in [samples/](samples/), the examples, the CLI sample and the demo app, are under the [MIT No Attribution licence](samples/LICENSE), so their code can be copied into any application without conditions, as can the code in the website's guides. They use Latiprimere's packages, which stay under Latiprimere's licence. The demo's logo, Latiprimere's, isn't covered.
+
 The licences of the packages Latiprimere depends on, such as PDFium and SharpIppNext, are in [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt), which each package carries too.
 
 Contributors sign the [Contributor Licence Agreement](CLA.md).

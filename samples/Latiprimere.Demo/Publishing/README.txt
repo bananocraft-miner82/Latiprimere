@@ -30,5 +30,12 @@ Passwords are never saved: the demo asks for them when they're needed and forget
 
 LICENCES
 
-Latiprimere's licence is in LICENSE.txt. The components the demo is built with, and their licences, are in
-THIRD-PARTY-NOTICES.txt.
+The demo is one program built from two parts under different licences:
+
+- the demo app's own code, under the MIT No Attribution licence, in LICENSE-DEMO.txt. Its source is free to copy
+  into any application;
+- Latiprimere, which the demo is built on, under Latiprimere's licence, in LICENSE.txt. The demo's licence doesn't
+  cover it.
+
+The demo's icon is Latiprimere's logo, which may be used only to refer to Latiprimere.
+The components the demo is built with, and their licences, are in THIRD-PARTY-NOTICES.txt.
