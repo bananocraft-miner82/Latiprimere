@@ -1,3 +1,4 @@
+using Latiprimere.AppSocket;
 using Latiprimere.Cli.Commands;
 using Latiprimere.Cli.Resources;
 using Latiprimere.Ipp;
@@ -12,6 +13,9 @@ internal static class Program
 {
 	/// <summary>The environment variable listing extra IPP printer URIs.</summary>
 	private const string IppPrintersVariable = "LATIPRIMERE_IPP_PRINTERS";
+
+	/// <summary>The environment variable listing the addresses of printers reached on port 9100 (AppSocket).</summary>
+	private const string SocketPrintersVariable = "LATIPRIMERE_SOCKET_PRINTERS";
 
 	/// <summary>The environment variable listing the SHA-256 fingerprints of printer certificates to trust over IPPS.</summary>
 	internal const string IppFingerprintsVariable = "LATIPRIMERE_IPP_FINGERPRINTS";
@@ -35,6 +39,7 @@ internal static class Program
 		try
 		{
 			services.AddLatiprimereIpp(Program.ConfigureIpp);
+			services.AddLatiprimereAppSocket(Program.ConfigureAppSocket);
 		}
 		catch (ArgumentException exception)
 		{
@@ -116,6 +121,28 @@ internal static class Program
 			}
 
 			options.PrinterUris.Add(uri);
+		}
+	}
+
+	/// <summary>
+	/// Configures printing to printers on port 9100: the addresses listed (comma-separated) in the
+	/// <c>LATIPRIMERE_SOCKET_PRINTERS</c> environment variable, such as <c>socket://192.168.1.30</c>.
+	/// </summary>
+	/// <param name="options">The options to configure.</param>
+	/// <exception cref="ArgumentException">A value in the variable isn't an absolute <c>socket</c> URI. One with a path
+	/// or user name is refused as the options are registered.</exception>
+	private static void ConfigureAppSocket(AppSocketOptions options)
+	{
+		string configuredPrinters = Environment.GetEnvironmentVariable(Program.SocketPrintersVariable) ?? string.Empty;
+
+		foreach (string text in configuredPrinters.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+		{
+			if (!Uri.TryCreate(text, UriKind.Absolute, out Uri? uri) || uri.Scheme != "socket")
+			{
+				throw new ArgumentException(CliMessages.FormatSocketPrinterAddressInvalid(Program.SocketPrintersVariable, text));
+			}
+
+			options.Printers.Add(new AppSocketPrinterSettings { Address = uri });
 		}
 	}
 

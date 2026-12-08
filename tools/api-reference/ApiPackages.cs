@@ -63,5 +63,11 @@ internal static class ApiPackages
 			Assembly    = typeof(Latiprimere.Documents.Commands.ZplLabel).Assembly,
 			Description = "Building labels in ZPL and receipts in ESC/POS, with text, barcodes, QR codes and images, to print as raw data."
 		},
+		new ApiPackage
+		{
+			Name        = "Latiprimere.AppSocket",
+			Assembly    = typeof(Latiprimere.AppSocket.AppSocketOptions).Assembly,
+			Description = "Printing raw data, such as ZPL or ESC/POS, to label, receipt and other printers on port 9100, with no print queue set up."
+		},
 	];
 }

@@ -1,6 +1,8 @@
 using System.Net;
+using Latiprimere.AppSocket;
 using Latiprimere.Cups;
 using Latiprimere.Demo.Printing;
+using Latiprimere.Demo.Resources;
 using Latiprimere.Demo.Settings;
 using Latiprimere.Ipp;
 using Latiprimere.Rendering.Pdfium;
@@ -183,6 +185,85 @@ public sealed class PrintSystemSetupTests
 	}
 
 	[Fact]
+	public void GivenEveryAppSocketSettingWhenConfiguredThenEachReachesItsOption()
+	{
+		// Arrange
+		AppSocketSettings settings = new AppSocketSettings
+		{
+			Printers =
+			[
+				new SocketPrinter { Address = " socket://192.168.1.30 ", Name = "Dock 3 labels" },
+				new SocketPrinter { Address = "socket://192.168.1.31:9101", Name = " " },
+			],
+			DefaultPrinterAddress = "socket://192.168.1.30",
+			AllowAnyPrinterAddress = true,
+			ConnectTimeout = TimeSpan.FromSeconds(3),
+			BusyRetryDuration = TimeSpan.Zero,
+			UploadStallTimeout = TimeSpan.FromSeconds(30),
+			CloseTimeout = TimeSpan.FromSeconds(1),
+			CheckConnectionForStatus = false,
+		};
+
+		AppSocketOptions options = new AppSocketOptions();
+		OptionsCheck check = new OptionsCheck();
+
+		// Act
+		PrintSystemSetup.ConfigureAppSocket(options, settings, check);
+
+		// Assert
+		Assert.False(check.HasErrors);
+		Assert.Equal(2, options.Printers.Count);
+		Assert.Equal(new Uri("socket://192.168.1.30"), options.Printers[0].Address);
+		Assert.Equal("Dock 3 labels", options.Printers[0].Name);
+		Assert.Equal(new Uri("socket://192.168.1.31:9101"), options.Printers[1].Address);
+		Assert.Null(options.Printers[1].Name);
+		Assert.Equal(new Uri("socket://192.168.1.30"), options.DefaultPrinterAddress);
+		Assert.True(options.AllowAnyPrinterAddress);
+		Assert.Equal(TimeSpan.FromSeconds(3), options.ConnectTimeout);
+		Assert.Equal(TimeSpan.Zero, options.BusyRetryDuration);
+		Assert.Equal(TimeSpan.FromSeconds(30), options.UploadStallTimeout);
+		Assert.Equal(TimeSpan.FromSeconds(1), options.CloseTimeout);
+		Assert.False(options.CheckConnectionForStatus);
+	}
+
+	[Fact]
+	public void GivenAnAddressThatIsntASocketUriWhenConfiguredThenItsRowIsRefused()
+	{
+		// Arrange
+		AppSocketSettings settings = new AppSocketSettings
+		{
+			Printers = [new SocketPrinter { Address = "socket://192.168.1.30" }, new SocketPrinter { Address = "192.168.1.31" }],
+			DefaultPrinterAddress = "ipp://192.168.1.30/ipp/print",
+		};
+
+		AppSocketOptions options = new AppSocketOptions();
+		OptionsCheck check = new OptionsCheck();
+
+		// Act
+		PrintSystemSetup.ConfigureAppSocket(options, settings, check);
+
+		// Assert
+		Assert.Single(options.Printers);
+		Assert.Equal(DemoStrings.FormatSocketAddressInvalid("192.168.1.31"), check.Errors[OptionsCheck.Row(SettingsField.AppSocketPrinters, 1)]);
+		Assert.Equal(DemoStrings.FormatSocketAddressInvalid("ipp://192.168.1.30/ipp/print"), check.Errors[SettingsField.AppSocketDefaultPrinter]);
+	}
+
+	[Fact]
+	public void GivenAnAddressTheLibraryRefusesWhenAddedThenTheSectionSaysWhyAndNothingIsRegistered()
+	{
+		// Arrange
+		ServiceCollection services = new ServiceCollection();
+		AppSocketSettings settings = new AppSocketSettings { Printers = [new SocketPrinter { Address = "socket://192.168.1.30/labels" }] };
+
+		// Act
+		OptionsCheck check = PrintSystemSetup.AddAppSocket(services, settings);
+
+		// Assert
+		Assert.Contains("socket://192.168.1.30/labels", check.Errors[SettingsField.AppSocket], StringComparison.Ordinal);
+		Assert.Empty(services);
+	}
+
+	[Fact]
 	public void GivenAUserNameButNoPasswordThisSessionWhenConfiguredThenSendsNoCredentials()
 	{
 		// Arrange
@@ -291,6 +372,7 @@ public sealed class PrintSystemSetupTests
 		check.Add(PrintSystemSetup.AddCups(services, new CupsSettings(), passwords, new CupsCertificateTrust()));
 		check.Add(PrintSystemSetup.AddWindows(services, new WindowsSettings(), passwords));
 		check.Add(PrintSystemSetup.AddIpp(services, new IppSettings(), passwords, "addresses.json"));
+		check.Add(PrintSystemSetup.AddAppSocket(services, new AppSocketSettings()));
 		check.Add(PrintSystemSetup.AddPdfium(services, new PdfiumSettings()));
 		check.Add(PrintSystemSetup.CheckDemo(new DemoSettings()));
 

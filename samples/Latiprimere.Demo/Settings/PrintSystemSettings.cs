@@ -20,6 +20,9 @@ internal sealed record PrintSystemSettings
 	/// <summary>Gets or sets a value indicating whether network printers are reached directly over IPP.</summary>
 	public bool UseIpp { get; set; } = true;
 
+	/// <summary>Gets or sets a value indicating whether printers on port 9100 are reached over AppSocket.</summary>
+	public bool UseAppSocket { get; set; } = true;
+
 	/// <summary>Gets or sets a value indicating whether PDFium renders PDFs, for printers and previews that need pixels.</summary>
 	public bool UsePdfium { get; set; } = true;
 }

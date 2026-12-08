@@ -14,6 +14,7 @@
 
 	<ItemGroup>
 		<ProjectReference Include="..\..\src\Latiprimere\Latiprimere.csproj" />
+		<ProjectReference Include="..\..\src\Latiprimere.AppSocket\Latiprimere.AppSocket.csproj" />
 		<ProjectReference Include="..\..\src\Latiprimere.Cups\Latiprimere.Cups.csproj" />
 		<ProjectReference Include="..\..\src\Latiprimere.Documents.Commands\Latiprimere.Documents.Commands.csproj" />
 		<ProjectReference Include="..\..\src\Latiprimere.HealthChecks\Latiprimere.HealthChecks.csproj" />

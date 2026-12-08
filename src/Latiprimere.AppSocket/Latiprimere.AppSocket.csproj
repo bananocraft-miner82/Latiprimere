@@ -1,0 +1,43 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+	<PropertyGroup>
+		<Description>AppSocket support for Latiprimere: prints raw data, such as ZPL or ESC/POS, straight to label, receipt and other printers on port 9100, on any platform, with no print queue set up.</Description>
+		<PackageTags>$(PackageTags);appsocket;port-9100;raw;network-printer;labels;receipts</PackageTags>
+		<!-- A new package, with no earlier release to compare with while the shared baseline is the last release before
+		     it. post-release.sh moves that baseline on after the first release that includes it, and from then on this
+		     no longer applies, so the package is compared with its own last release like every other -->
+		<PackageValidationBaselineVersion Condition="'$(PackageValidationBaselineVersion)' == '11.0.13-preview'"></PackageValidationBaselineVersion>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\Latiprimere.Abstractions\Latiprimere.Abstractions.csproj" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" />
+		<!-- Diagnostics, when the application registers logging -->
+		<PackageReference Include="Microsoft.Extensions.Logging.Abstractions" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<InternalsVisibleTo Include="Latiprimere.AppSocket.Tests" />
+	</ItemGroup>
+
+	<!-- Latiprimere.Ipp's connections, IPv6 and IPv4 together, compiled in from the same source rather than referenced,
+	     so the package needs neither SharpIppNext nor Tmds.MDns (ADR 0073, D1). They keep Latiprimere.Ipp's namespace,
+	     internal to this assembly -->
+	<ItemGroup>
+		<Compile Include="..\Latiprimere.Ipp\Connections\DnsHostResolver.cs" Link="Shared\DnsHostResolver.cs" />
+		<Compile Include="..\Latiprimere.Ipp\Connections\HappyEyeballsConnector.cs" Link="Shared\HappyEyeballsConnector.cs" />
+		<Compile Include="..\Latiprimere.Ipp\Connections\IHostResolver.cs" Link="Shared\IHostResolver.cs" />
+		<Compile Include="..\Latiprimere.Ipp\Connections\ITcpConnector.cs" Link="Shared\ITcpConnector.cs" />
+		<Compile Include="..\Latiprimere.Ipp\Connections\PrinterAddressRules.cs" Link="Shared\PrinterAddressRules.cs" />
+		<Compile Include="..\Latiprimere.Ipp\Connections\TcpSocketConnector.cs" Link="Shared\TcpSocketConnector.cs" />
+	</ItemGroup>
+
+	<!-- Exception messages; the source generator gives them strongly typed classes the editor sees without a build -->
+	<ItemGroup>
+		<PackageReference Include="Microsoft.CodeAnalysis.ResxSourceGenerator" PrivateAssets="all" />
+	</ItemGroup>
+
+</Project>

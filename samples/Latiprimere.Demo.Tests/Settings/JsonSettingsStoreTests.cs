@@ -31,7 +31,14 @@ public sealed class JsonSettingsStoreTests
 		JsonSettingsStore store = JsonSettingsStoreTests.CreateStore(folder);
 		DemoSettings saved = new DemoSettings
 		{
-			PrintSystems = new PrintSystemSettings { UseCups = false, UsePdfium = false },
+			PrintSystems = new PrintSystemSettings { UseCups = false, UseAppSocket = false, UsePdfium = false },
+			AppSocket = new AppSocketSettings
+			{
+				Printers = [new SocketPrinter { Address = "socket://192.168.1.30", Name = "Dock 3 labels" }, new SocketPrinter { Address = "socket://192.168.1.31" }],
+				DefaultPrinterAddress = "socket://192.168.1.30",
+				CloseTimeout = TimeSpan.FromSeconds(2),
+				CheckConnectionForStatus = false,
+			},
 		};
 
 		await store.SaveAsync(saved, TestContext.Current.CancellationToken);

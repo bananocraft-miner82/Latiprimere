@@ -7,6 +7,8 @@ sidebar:
 
 Label and receipt printers usually have their own languages: ZPL for Zebra label printers, ESC/POS for most receipt printers. The `Latiprimere.Documents.Commands` package builds them for you, with text, barcodes, QR codes and images, and gives you the result to send with `SubmitAsync`. Latiprimere passes the bytes to the printer unchanged. A printer with a driver, or one that takes PDFs over IPP, can also print PDF labels on a size you choose: see [PDF labels on a custom size](#pdf-labels-on-a-custom-size).
 
+The examples take any `IPrinter`: a Windows or CUPS queue, a network printer over IPP, or a printer on port 9100 with no queue set up at all, through `Latiprimere.AppSocket`. For the last, see [Printers on port 9100](/docs/guides/printers-on-port-9100/).
+
 ```sh
 dotnet add package Latiprimere.Documents.Commands --prerelease
 ```
@@ -157,7 +159,7 @@ The example uses plain ASCII. For characters such as `£` or `é`, choose a code
 ## Things to know about raw printing
 
 - **The printer must understand the data.** Latiprimere can't check it. ZPL sent to an office laser printer may come out as pages of text, or not at all.
-- **Use a seekable stream,** such as a `MemoryStream` or a file; the builders' `ToPrintContent` gives one. A network printer that is busy turns the job away, and only a seekable stream can be sent again. On Windows, more than one copy of raw data also needs one, because the data is sent once for each copy.
+- **Use a seekable stream,** such as a `MemoryStream` or a file; the builders' `ToPrintContent` gives one. A network printer that is busy turns the job away, and only a seekable stream can be sent again. A printer on port 9100 is the exception: a busy one refuses the connection before any data is sent, and the start of the job is kept to send again, so any stream will do. On Windows, more than one copy of raw data also needs one, because the data is sent once for each copy.
 - **`PrintOptions` settings may have no effect.** The printer follows the commands in the data, so set paper, darkness and similar settings in the data itself.
 - **Virtual printers refuse raw data.** Microsoft Print to PDF would silently produce nothing, so Latiprimere refuses with `NotSupportedException` before anything is queued.
 - **Text-only printers refuse PDFs.** A Windows printer set up with the Generic / Text Only driver can't print a PDF's pages, and its queue would stop with an error, so Latiprimere refuses with `NotSupportedException`. Send it raw data instead.

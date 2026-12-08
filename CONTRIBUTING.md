@@ -883,6 +883,9 @@ Latiprimere is split into packages with a strict, one-way dependency hierarchy. 
   ([ADR 0027](docs/decisions/0027-direct-ipp-for-windows-queues.md)). Nothing references `Latiprimere.Cups` or
   `Latiprimere.Windows`, and `Latiprimere.Ipp` references no other adapter. Shared code goes in `Latiprimere.Ipp`'s
   internals (`InternalsVisibleTo`), not in a public API.
+  **`Latiprimere.AppSocket`** references no other adapter: the connection code it shares with `Latiprimere.Ipp`, which
+  opens IPv6 and IPv4 together, is compiled into it from `Latiprimere.Ipp`'s source, so it carries neither SharpIppNext
+  nor Tmds.MDns ([ADR 0073](docs/decisions/0073-appsocket-print-system.md)).
 - **Extensions** such as `Latiprimere.HealthChecks` reference `Latiprimere.Abstractions` and the Microsoft.Extensions
   packages they extend, and use only its public API, as an application would.
 - **Document builders** such as `Latiprimere.Documents.Commands` reference only `Latiprimere.Abstractions`, and make
@@ -999,6 +1002,7 @@ Each source project has a matching test project, and the folder structure inside
 | `src/Latiprimere.Ipp` | `tests/Latiprimere.Ipp.Tests` |
 | `src/Latiprimere.HealthChecks` | `tests/Latiprimere.HealthChecks.Tests` |
 | `src/Latiprimere.Documents.Commands` | `tests/Latiprimere.Documents.Commands.Tests` |
+| `src/Latiprimere.AppSocket` | `tests/Latiprimere.AppSocket.Tests` |
 
 ```
 src/Latiprimere.Cups/

@@ -78,6 +78,7 @@ Statuses: **Proposed** → **Accepted** / **Rejected**, or later **Superseded by
 | [0070](0070-a-printers-queue-of-jobs.md) | A printer's queue of jobs | Accepted |
 | [0071](0071-vector-pdf-printing-on-windows.md) | Vector PDF printing on Windows | Accepted |
 | [0072](0072-zpl-and-esc-pos-builders.md) | ZPL and ESC/POS builders | Accepted |
+| [0073](0073-appsocket-print-system.md) | A print system for printers on port 9100 (AppSocket) | Accepted |
 
 ## Template
 

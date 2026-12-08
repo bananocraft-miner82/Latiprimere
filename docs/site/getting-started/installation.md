@@ -18,6 +18,7 @@ Latiprimere is split into small packages: one that finds printers, and one for e
 | `Latiprimere.Ipp`              | Prints straight to network printers, without CUPS or the spooler, on any platform.  |
 | `Latiprimere.HealthChecks`     | Optional: a health check that a printer is ready, for ASP.NET Core and worker services. See [Tracing, metrics and health checks](/docs/guides/tracing-metrics-and-health-checks/#health-checks). |
 | `Latiprimere.Documents.Commands` | Optional: builds labels in ZPL and receipts in ESC/POS, with text, barcodes, QR codes and images, to print as raw data. See [Labels and receipts](/docs/guides/labels-and-receipts/). |
+| `Latiprimere.AppSocket` | Optional: prints raw data, such as ZPL or ESC/POS, to label and receipt printers on port 9100, with no print queue set up. See [Printers on port 9100](/docs/guides/printers-on-port-9100/). |
 
 `Latiprimere.Abstractions`, with the interfaces and types, comes with them. Reference it on its own only from a library that should depend on the interfaces and nothing else.
 

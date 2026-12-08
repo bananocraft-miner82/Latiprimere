@@ -11,7 +11,7 @@ public sealed class PrintServicesTests
 	// No print system at all, so a listing touches nothing on the machine running the tests
 	private static readonly DemoSettings NoPrintSystems = new DemoSettings
 	{
-		PrintSystems = new PrintSystemSettings { UseCups = false, UseWindows = false, UseIpp = false, UsePdfium = false },
+		PrintSystems = new PrintSystemSettings { UseCups = false, UseWindows = false, UseIpp = false, UseAppSocket = false, UsePdfium = false },
 	};
 
 	[Fact]

@@ -83,6 +83,10 @@
 							<TextBlock Classes="hint" Text="{x:Static res:DemoStrings.OptUseIppHint}" />
 						</StackPanel>
 						<StackPanel Classes="field">
+							<CheckBox IsChecked="{Binding UseAppSocket}" Content="{x:Static res:DemoStrings.OptUseAppSocket}" />
+							<TextBlock Classes="hint" Text="{x:Static res:DemoStrings.OptUseAppSocketHint}" />
+						</StackPanel>
+						<StackPanel Classes="field">
 							<CheckBox IsChecked="{Binding UsePdfium}" Content="{x:Static res:DemoStrings.OptUsePdfium}" />
 							<TextBlock Classes="hint" Text="{x:Static res:DemoStrings.OptUsePdfiumHint}" />
 						</StackPanel>
@@ -500,6 +504,75 @@
 							</ItemsControl>
 							<Button Content="{x:Static res:DemoStrings.OptAddRow}" Command="{Binding SignIn.PrinterSignIns.AddCommand}" />
 							<TextBlock Classes="hint" Text="{x:Static res:DemoStrings.OptIppSignInPrintersHint}" />
+						</StackPanel>
+					</StackPanel>
+				</Border>
+
+				<!-- AppSocket -->
+				<Border Classes="section" DataContext="{Binding AppSocket}" x:DataType="opt:AppSocketSectionViewModel">
+					<StackPanel>
+						<DockPanel>
+							<Button DockPanel.Dock="Right" Content="{x:Static res:DemoStrings.OptRestoreDefaults}" Command="{Binding RestoreDefaultsCommand}" />
+							<TextBlock Classes="heading" Text="{Binding Title}" />
+						</DockPanel>
+						<TextBlock Classes="hint" Text="{x:Static res:DemoStrings.OptAppSocketSectionHint}" />
+						<TextBlock Classes="fieldError" Text="{Binding Error}" IsVisible="{Binding Error, Converter={x:Static ObjectConverters.IsNotNull}}" />
+						<StackPanel Classes="field">
+							<TextBlock Classes="label" Text="{x:Static res:DemoStrings.OptAppSocketPrinters}" />
+							<TextBlock Classes="fieldError" Text="{Binding Printers.Error}" IsVisible="{Binding Printers.Error, Converter={x:Static ObjectConverters.IsNotNull}}" />
+							<ItemsControl ItemsSource="{Binding Printers.Rows}">
+								<ItemsControl.ItemTemplate>
+									<DataTemplate DataType="opt:RowViewModel">
+										<StackPanel Margin="0,0,0,4">
+											<StackPanel Orientation="Horizontal" Spacing="6">
+												<TextBox Text="{Binding First}" Width="300" PlaceholderText="{x:Static res:DemoStrings.OptSocketAddressPlaceholder}" />
+												<TextBox Text="{Binding Second}" Width="220" PlaceholderText="{x:Static res:DemoStrings.OptPrinterNamePlaceholder}" />
+												<Button Content="{x:Static res:DemoStrings.OptRemoveRow}" Command="{Binding RemoveCommand}" />
+											</StackPanel>
+											<TextBlock Classes="fieldError" Text="{Binding Error}" IsVisible="{Binding Error, Converter={x:Static ObjectConverters.IsNotNull}}" />
+										</StackPanel>
+									</DataTemplate>
+								</ItemsControl.ItemTemplate>
+							</ItemsControl>
+							<Button Content="{x:Static res:DemoStrings.OptAddRow}" Command="{Binding Printers.AddCommand}" />
+							<TextBlock Classes="hint" Text="{x:Static res:DemoStrings.OptAppSocketPrintersHint}" />
+						</StackPanel>
+						<StackPanel Classes="field">
+							<TextBlock Classes="label" Text="{x:Static res:DemoStrings.OptAppSocketDefaultPrinter}" />
+							<TextBox Text="{Binding DefaultPrinterAddress.Text}" Width="300" HorizontalAlignment="Left" PlaceholderText="{x:Static res:DemoStrings.OptSocketAddressPlaceholder}" />
+							<TextBlock Classes="fieldError" Text="{Binding DefaultPrinterAddress.Error}" IsVisible="{Binding DefaultPrinterAddress.Error, Converter={x:Static ObjectConverters.IsNotNull}}" />
+							<TextBlock Classes="hint" Text="{x:Static res:DemoStrings.OptAppSocketDefaultPrinterHint}" />
+						</StackPanel>
+						<StackPanel Classes="field">
+							<CheckBox IsChecked="{Binding AllowAnyPrinterAddress}" Content="{x:Static res:DemoStrings.OptAppSocketAnyAddress}" />
+							<TextBlock Classes="hint" Text="{x:Static res:DemoStrings.OptAppSocketAnyAddressHint}" />
+						</StackPanel>
+						<StackPanel Classes="field">
+							<TextBlock Classes="label" Text="{x:Static res:DemoStrings.OptIppConnectTimeout}" />
+							<NumericUpDown Value="{Binding ConnectTimeout.Value}" FormatString="0.###" Increment="1" Width="220" HorizontalAlignment="Left" />
+							<TextBlock Classes="fieldError" Text="{Binding ConnectTimeout.Error}" IsVisible="{Binding ConnectTimeout.Error, Converter={x:Static ObjectConverters.IsNotNull}}" />
+						</StackPanel>
+						<StackPanel Classes="field">
+							<TextBlock Classes="label" Text="{x:Static res:DemoStrings.OptAppSocketBusyRetry}" />
+							<NumericUpDown Value="{Binding BusyRetryDuration.Value}" FormatString="0.###" Increment="1" Width="220" HorizontalAlignment="Left" />
+							<TextBlock Classes="fieldError" Text="{Binding BusyRetryDuration.Error}" IsVisible="{Binding BusyRetryDuration.Error, Converter={x:Static ObjectConverters.IsNotNull}}" />
+							<TextBlock Classes="hint" Text="{x:Static res:DemoStrings.OptAppSocketBusyRetryHint}" />
+						</StackPanel>
+						<StackPanel Classes="field">
+							<TextBlock Classes="label" Text="{x:Static res:DemoStrings.OptIppUploadStall}" />
+							<NumericUpDown Value="{Binding UploadStallTimeout.Value}" FormatString="0.###" Increment="1" Width="220" HorizontalAlignment="Left" />
+							<TextBlock Classes="fieldError" Text="{Binding UploadStallTimeout.Error}" IsVisible="{Binding UploadStallTimeout.Error, Converter={x:Static ObjectConverters.IsNotNull}}" />
+							<TextBlock Classes="hint" Text="{x:Static res:DemoStrings.OptIppUploadStallHint}" />
+						</StackPanel>
+						<StackPanel Classes="field">
+							<TextBlock Classes="label" Text="{x:Static res:DemoStrings.OptAppSocketCloseTimeout}" />
+							<NumericUpDown Value="{Binding CloseTimeout.Value}" FormatString="0.###" Increment="1" Width="220" HorizontalAlignment="Left" />
+							<TextBlock Classes="fieldError" Text="{Binding CloseTimeout.Error}" IsVisible="{Binding CloseTimeout.Error, Converter={x:Static ObjectConverters.IsNotNull}}" />
+							<TextBlock Classes="hint" Text="{x:Static res:DemoStrings.OptAppSocketCloseTimeoutHint}" />
+						</StackPanel>
+						<StackPanel Classes="field">
+							<CheckBox IsChecked="{Binding CheckConnectionForStatus}" Content="{x:Static res:DemoStrings.OptAppSocketCheckStatus}" />
+							<TextBlock Classes="hint" Text="{x:Static res:DemoStrings.OptAppSocketCheckStatusHint}" />
 						</StackPanel>
 					</StackPanel>
 				</Border>

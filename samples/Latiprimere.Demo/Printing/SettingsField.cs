@@ -87,6 +87,27 @@ internal static class SettingsField
 	/// <summary>The user names by printer.</summary>
 	public const string IppPrinterSignIns = "Ipp.PrinterSignIns";
 
+	/// <summary>Printers on port 9100 as a whole: what their registration refused.</summary>
+	public const string AppSocket = "AppSocket";
+
+	/// <summary>The printers on port 9100, by address.</summary>
+	public const string AppSocketPrinters = "AppSocket.Printers";
+
+	/// <summary>The default printer on port 9100.</summary>
+	public const string AppSocketDefaultPrinter = "AppSocket.DefaultPrinterAddress";
+
+	/// <summary>The AppSocket connection timeout.</summary>
+	public const string AppSocketConnectTimeout = "AppSocket.ConnectTimeout";
+
+	/// <summary>How long to keep trying a printer that refuses the connection.</summary>
+	public const string AppSocketBusyRetryDuration = "AppSocket.BusyRetryDuration";
+
+	/// <summary>The AppSocket upload stall timeout.</summary>
+	public const string AppSocketUploadStallTimeout = "AppSocket.UploadStallTimeout";
+
+	/// <summary>The longest wait for the printer to close the connection.</summary>
+	public const string AppSocketCloseTimeout = "AppSocket.CloseTimeout";
+
 	/// <summary>The largest PDF opened.</summary>
 	public const string PdfiumMaxDocumentBytes = "Pdfium.MaxDocumentBytes";
 
