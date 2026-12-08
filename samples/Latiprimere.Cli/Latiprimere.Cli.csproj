@@ -10,6 +10,7 @@
 		<ProjectReference Include="..\..\src\Latiprimere.Cups\Latiprimere.Cups.csproj" />
 		<ProjectReference Include="..\..\src\Latiprimere.Windows\Latiprimere.Windows.csproj" />
 		<ProjectReference Include="..\..\src\Latiprimere.Rendering.Pdfium\Latiprimere.Rendering.Pdfium.csproj" />
+		<ProjectReference Include="..\..\src\Latiprimere.Preview\Latiprimere.Preview.csproj" />
 	</ItemGroup>
 
 	<ItemGroup>

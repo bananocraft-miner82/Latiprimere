@@ -10,10 +10,10 @@ namespace Latiprimere.Ipp.Raster;
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>Each page</b> is the paper's whole size at the resolution. The document's page is fitted inside it, centred,
-/// shrunk if it is larger and never enlarged, as the Windows path fits pages to paper. When the page's orientation,
-/// or the one asked for, differs from the paper's, the page is rendered turned a quarter anticlockwise, the way
-/// landscape is printed.
+/// <b>Each page</b> is the paper's whole size at the resolution. The document's page is placed on it by
+/// <see cref="PagePlacement"/>: fitted inside it, centred, shrunk if it is larger and never enlarged, as the Windows
+/// path fits pages to paper. When the page's orientation, or the one asked for, differs from the paper's, the page is
+/// rendered turned a quarter anticlockwise, the way landscape is printed.
 /// </para>
 /// <para>
 /// <b>Back sides</b> of two-sided jobs are turned as the printer asks (<see cref="RasterBackSide"/>), with libcups'
@@ -100,92 +100,6 @@ internal static class RasterDocumentEncoder
 	}
 
 	/// <summary>
-	/// Works out how a page sits on the paper: turned or not, and where.
-	/// </summary>
-	/// <param name="page">The page's size.</param>
-	/// <param name="orientation">The orientation asked for, or <see cref="PageOrientation.PrinterDefault"/> to
-	/// follow the page.</param>
-	/// <param name="mediaWidth">The paper's width in pixels.</param>
-	/// <param name="mediaHeight">The paper's height in pixels.</param>
-	/// <param name="dpi">The resolution, the same across and down.</param>
-	/// <returns>The rotation, and the content's place and size in pixels.</returns>
-	internal static (RasterRotation Rotation, int X, int Y, int Width, int Height) Layout
-	(
-		PageSize        page,
-		PageOrientation orientation,
-		int             mediaWidth,
-		int             mediaHeight,
-		int             dpi
-	)
-	{
-		return RasterDocumentEncoder.Layout(page, orientation, mediaWidth, mediaHeight, dpi, dpi);
-	}
-
-	/// <summary>
-	/// Works out how a page sits on the paper: turned or not, and where, at a resolution that may differ across and
-	/// down, as PWG raster's may.
-	/// </summary>
-	/// <param name="page">The page's size.</param>
-	/// <param name="orientation">The orientation asked for, or <see cref="PageOrientation.PrinterDefault"/> to
-	/// follow the page.</param>
-	/// <param name="mediaWidth">The paper's width in pixels.</param>
-	/// <param name="mediaHeight">The paper's height in pixels.</param>
-	/// <param name="dpiAcross">The resolution across the page.</param>
-	/// <param name="dpiDown">The resolution down the page.</param>
-	/// <returns>The rotation, and the content's place and size in pixels.</returns>
-	internal static (RasterRotation Rotation, int X, int Y, int Width, int Height) Layout
-	(
-		PageSize        page,
-		PageOrientation orientation,
-		int             mediaWidth,
-		int             mediaHeight,
-		int             dpiAcross,
-		int             dpiDown
-	)
-	{
-		bool wantsLandscape = orientation switch
-		{
-			PageOrientation.Landscape or PageOrientation.ReverseLandscape => true,
-			PageOrientation.Portrait or PageOrientation.ReversePortrait => false,
-			_ => page.IsLandscape,
-		};
-
-		bool reversed = PageTurns.IsReverse(orientation);
-
-		// Landscape on portrait paper, or the other way round, turns the page a quarter, top to the left, and the
-		// reverse orientations turn it the other way: a quarter, top to the right, or upside down (ADR 0067). The
-		// paper's shape is compared in inches: in pixels, a resolution finer down than across would make it look taller
-		bool isLandscapePaper = (double)mediaWidth / dpiAcross > (double)mediaHeight / dpiDown;
-		bool turns = wantsLandscape != isLandscapePaper;
-		double widthPoints = turns ? page.HeightPoints : page.WidthPoints;
-		double heightPoints = turns ? page.WidthPoints : page.HeightPoints;
-
-		// The page's size at the resolution, shrunk to fit the paper, never enlarged, and centred
-		double width = widthPoints / PageSize.PointsPerInch * dpiAcross;
-		double height = heightPoints / PageSize.PointsPerInch * dpiDown;
-		double scale = Math.Min(1.0, Math.Min(mediaWidth / width, mediaHeight / height));
-		int fittedWidth = Math.Clamp((int)Math.Round(width * scale), 1, mediaWidth);
-		int fittedHeight = Math.Clamp((int)Math.Round(height * scale), 1, mediaHeight);
-
-		RasterRotation rotation = (turns, reversed) switch
-		{
-			(true, false) => RasterRotation.Counterclockwise90,
-			(true, true) => RasterRotation.Clockwise90,
-			(false, true) => RasterRotation.Half,
-			_ => RasterRotation.None,
-		};
-
-		return
-		(
-			rotation,
-			(mediaWidth - fittedWidth) / 2,
-			(mediaHeight - fittedHeight) / 2,
-			fittedWidth,
-			fittedHeight
-		);
-	}
-
-	/// <summary>
 	/// Works out a page's back-side transform: libcups' table for <c>pwg-raster-document-sheet-back</c>.
 	/// </summary>
 	/// <param name="settings">The settings.</param>
@@ -234,7 +148,7 @@ internal static class RasterDocumentEncoder
 		CancellationToken cancellationToken
 	)
 	{
-		(RasterRotation rotation, int x, int y, int width, int height) = RasterDocumentEncoder.Layout
+		(RasterRotation rotation, int x, int y, int width, int height) = PagePlacement.Place
 		(
 			document.GetPageSize(page.Index), settings.Orientation, mediaWidth, mediaHeight, settings.Dpi, settings.DpiDown
 		);

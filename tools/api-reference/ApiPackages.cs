@@ -53,6 +53,12 @@ internal static class ApiPackages
 		},
 		new ApiPackage
 		{
+			Name        = "Latiprimere.Preview",
+			Assembly    = typeof(Latiprimere.Preview.PrintPreview).Assembly,
+			Description = "Print preview without a UI framework: each page of a PDF, image or text as it would print, as pixels or PNG, for web apps, services and UI controls."
+		},
+		new ApiPackage
+		{
 			Name        = "Latiprimere.HealthChecks",
 			Assembly    = typeof(Microsoft.Extensions.DependencyInjection.LatiprimereHealthChecksBuilderExtensions).Assembly,
 			Description = "A health check that a printer is ready, for ASP.NET Core and worker services."

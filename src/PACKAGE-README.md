@@ -17,6 +17,7 @@ A cross-platform printing library for .NET: find printers, read their capabiliti
 | `Latiprimere.HealthChecks` | Optional: a health check that a printer is ready, for ASP.NET Core and worker services |
 | `Latiprimere.Documents.Commands` | Optional: builds labels in ZPL and receipts in ESC/POS, to print as raw data |
 | `Latiprimere.AppSocket` | Optional: prints raw data to label, receipt and other printers on port 9100, with no print queue |
+| `Latiprimere.Preview` | Optional: shows each page of a PDF, image or text as it would print, as pixels or PNG, with no UI framework |
 
 Install `Latiprimere` and the print systems you need:
 
@@ -73,7 +74,7 @@ Latiprimere is free under the [Community Licence](https://github.com/bananocraft
 - evaluation and development;
 - use through someone else's product.
 
-Larger organisations using it in production need a [Commercial Licence](https://github.com/bananocraft-miner82/Latiprimere/blob/main/COMMERCIAL.md). The licence text is in each package.
+Larger organisations using it in production need a [Commercial Licence](https://github.com/bananocraft-miner82/Latiprimere/blob/main/COMMERCIAL.md). The licence text is in each package, with `THIRD-PARTY-NOTICES.txt`, which gives the licences of the packages Latiprimere depends on, such as PDFium and SharpIppNext.
 
 ## Links
 

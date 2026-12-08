@@ -50,7 +50,7 @@ public sealed class RasterPdfRoundTripTests
 			Assert.InRange(page.GetInk(), 0.01, 0.9);
 
 			// The page rendered directly, in one band, at the size and turn the encoder chose
-			(RasterRotation rotation, int x, int y, int width, int height) = RasterDocumentEncoder.Layout
+			(RasterRotation rotation, int x, int y, int width, int height) = PagePlacement.Place
 			(
 				document.GetPageSize(pageIndex), PageOrientation.PrinterDefault, mediaWidth, mediaHeight, dpi
 			);

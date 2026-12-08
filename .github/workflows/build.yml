@@ -184,6 +184,13 @@ jobs:
           shellcheck tools/releasing/*.sh tools/demo-publishing/*.sh
           sh tools/releasing/test-release-scripts.sh
 
+      # The packages and the demo carry PDFium's licence texts, copied from the pdfium-binaries release the PDFium
+      # packages are built from. When Dependabot updates PDFium, this fails until they're copied again from the new
+      # release, with tools/releasing/update-pdfium-notices.sh.
+      - name: Check the third-party notices
+        if: runner.os == 'Linux'
+        run: sh tools/releasing/update-pdfium-notices.sh --check
+
       # Native AOT needs the platform's linker: the runners have Visual Studio's C++ tools and Xcode, and Linux needs
       # clang and zlib. In a pull request, the demo app's start-up check below needs a display too, which xvfb gives.
       - name: Install Native AOT prerequisites
@@ -213,7 +220,7 @@ jobs:
       # Packs on one runner, so every change shows that the packages still build and pass package validation. The
       # packages are kept for a few days to inspect. When release.yml calls this, these are the ones it publishes.
       # Each package carries its CycloneDX SBOM, at sbom/<package>.cdx.json (tools/releasing/generate-sboms.sh, ADR
-      # 0051), and the step fails if one doesn't.
+      # 0051), and the step fails if one doesn't, or lacks the licence or the third-party notices.
       - name: Pack
         if: runner.os == 'Linux'
         run: |
@@ -226,6 +233,12 @@ jobs:
               echo "::error::$package has no SBOM at sbom/$id.cdx.json."
               exit 1
             fi
+            for file in LICENSE THIRD-PARTY-NOTICES.txt; do
+              if ! unzip -l "$package" "$file" > /dev/null; then
+                echo "::error::$package has no $file."
+                exit 1
+              fi
+            done
           done
 
       - name: Keep packages

@@ -51,6 +51,7 @@
 		<PackageVersion Include="Latiprimere.Documents.Commands" Version="$(LatiprimerePackageVersion)" />
 		<PackageVersion Include="Latiprimere.HealthChecks" Version="$(LatiprimerePackageVersion)" />
 		<PackageVersion Include="Latiprimere.Ipp" Version="$(LatiprimerePackageVersion)" />
+		<PackageVersion Include="Latiprimere.Preview" Version="$(LatiprimerePackageVersion)" />
 		<PackageVersion Include="Latiprimere.Rendering.Pdfium" Version="$(LatiprimerePackageVersion)" />
 		<PackageVersion Include="Latiprimere.Windows" Version="$(LatiprimerePackageVersion)" />
 	</ItemGroup>

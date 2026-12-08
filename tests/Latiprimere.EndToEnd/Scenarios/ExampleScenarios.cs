@@ -1,3 +1,5 @@
+using System.Net;
+using System.Net.Http.Headers;
 using System.Text;
 using Latiprimere.EndToEnd.Support;
 using Latiprimere.Testing.Fakes;
@@ -13,6 +15,11 @@ namespace Latiprimere.EndToEnd.Scenarios;
 /// </summary>
 public static class ExampleScenarios
 {
+	/// <summary>
+	/// The eight bytes every PNG starts with.
+	/// </summary>
+	private static readonly byte[] PngSignature = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A];
+
 	/// <summary>
 	/// "Finding printers" and "Installation": listing with and without dependency injection.
 	/// </summary>
@@ -107,6 +114,18 @@ public static class ExampleScenarios
 		Title = "The port 9100 example checks a scripted socket printer, sends it a ZPL label, and reports the job sent",
 		Needs = TargetNeeds.None,
 		RunAsync = ExampleScenarios.PrintersOnPort9100Async
+	};
+
+	/// <summary>
+	/// "Previewing a print".
+	/// </summary>
+	public static readonly Scenario PreviewingAPrint = new Scenario
+	{
+		Id = "samples.examples.previewing-a-print",
+		Area = ScenarioArea.Samples,
+		Title = "The preview examples save text on A4 as a PNG and draw it in bands; and, with Microsoft Print to PDF, save the pages a PDF job would print, and answer an endpoint's requests with PNGs, 404 and 415",
+		Needs = TargetNeeds.None,
+		RunAsync = ExampleScenarios.PreviewingAPrintAsync
 	};
 
 	/// <summary>
@@ -279,6 +298,119 @@ public static class ExampleScenarios
 		context.CheckEqual("the printer-status example exits with 0", 0, status.ExitCode);
 		context.Check("it reports the printer's state", status.Output.Contains("Idle", StringComparison.Ordinal) || status.Output.Contains("Processing", StringComparison.Ordinal), status.Output);
 		context.Check("it stops following when cancelled", status.Output.Contains("Stopped following the printer.", StringComparison.Ordinal));
+	}
+
+	/// <summary>
+	/// Runs <see cref="PreviewingAPrint"/>.
+	/// </summary>
+	/// <param name="context">The scenario's context.</param>
+	/// <returns>A task that completes when the scenario has run.</returns>
+	private static async Task PreviewingAPrintAsync(ScenarioContext context)
+	{
+		string folder = context.GetEvidencePath("previewing-a-print");
+
+		SampleRun text = await Samples.RunAsync(context, Samples.Examples, ["preview-text", folder]);
+		context.CheckEqual("the text example exits with 0", 0, text.ExitCode);
+		context.Check("it previews one page on A4", text.Output.Contains("1 page of text on A4", StringComparison.Ordinal), text.Output);
+		context.Check("and saves it as a PNG", ExampleScenarios.IsPng(Path.Combine(folder, "text-1.png")));
+		context.Check("it draws the page in bands, 600 by 849 pixels of BGRA", text.Output.Contains("Drawn in bands: 600 by 849 pixels, 2037600 bytes", StringComparison.Ordinal), text.Output);
+
+		if (!context.Targets.HasMicrosoftPrintToPdf)
+		{
+			context.Note("Microsoft Print to PDF isn't here, so the examples that preview for a printer weren't run");
+
+			return;
+		}
+
+		string document = Samples.GetDocumentPath(TestDocuments.ThreePages);
+		SampleRun pages = await Samples.RunAsync(context, Samples.Examples, ["preview", TestPrinters.MicrosoftPrintToPdf, document, folder]);
+		context.CheckEqual("the PDF example exits with 0", 0, pages.ExitCode);
+		context.Check("it saves pages 1 and 2 landscape, 800 pixels wide", pages.Output.Contains("Page 1: 800 by 566 pixels", StringComparison.Ordinal) && pages.Output.Contains("Page 2: 800 by 566 pixels", StringComparison.Ordinal), pages.Output);
+		context.Check("and not page 3, which the page ranges leave out", pages.Output.Contains("Page 3 doesn't print", StringComparison.Ordinal) && !File.Exists(Path.Combine(folder, "page-3.png")));
+		context.Check("the pages are PNGs", ExampleScenarios.IsPng(Path.Combine(folder, "page-1.png")) && ExampleScenarios.IsPng(Path.Combine(folder, "page-2.png")));
+
+		await ExampleScenarios.PreviewEndpointAsync(context, document);
+	}
+
+	/// <summary>
+	/// Runs the preview endpoint example and asks it for pages.
+	/// </summary>
+	/// <param name="context">The scenario's context.</param>
+	/// <param name="document">The path of the PDF to preview.</param>
+	/// <returns>A task that completes when the endpoint has been checked.</returns>
+	private static async Task PreviewEndpointAsync(ScenarioContext context, string document)
+	{
+		int port = WebServiceScenarios.GetFreePort();
+		Uri baseUri = new Uri($"http://127.0.0.1:{port}/");
+		string[] arguments = ["preview-web", "--urls", baseUri.AbsoluteUri.TrimEnd('/')];
+		await using RunningSample web = Samples.Start(context, Samples.Examples, arguments);
+
+		try
+		{
+			bool isListening = await web.WaitForOutputAsync("Now listening on", TimeSpan.FromSeconds(60), context.CancellationToken);
+			context.Require("the endpoint example starts", isListening, web.Output);
+
+			using HttpClient client = new HttpClient { BaseAddress = baseUri, Timeout = TimeSpan.FromSeconds(60) };
+			byte[] pdf = await File.ReadAllBytesAsync(document, context.CancellationToken);
+			string printer = Uri.EscapeDataString(TestPrinters.MicrosoftPrintToPdf);
+
+			using (HttpResponseMessage page = await ExampleScenarios.PostForPreviewAsync(client, $"preview/2?printer={printer}", pdf, "application/pdf", context.CancellationToken))
+			{
+				byte[] png = await page.Content.ReadAsByteArrayAsync(context.CancellationToken);
+				context.CheckEqual("POST /preview/2 answers 200", HttpStatusCode.OK, page.StatusCode);
+				context.CheckEqual("with a PNG", "image/png", page.Content.Headers.ContentType?.MediaType);
+				context.Check("that is one", png.AsSpan().StartsWith(ExampleScenarios.PngSignature));
+				context.CheckEqual("and the page count", "3", page.Headers.TryGetValues("X-Page-Count", out IEnumerable<string>? count) ? count.Single() : null);
+			}
+
+			using (HttpResponseMessage missing = await ExampleScenarios.PostForPreviewAsync(client, $"preview/9?printer={printer}", pdf, "application/pdf", context.CancellationToken))
+			{
+				context.CheckEqual("a page the PDF hasn't is 404", HttpStatusCode.NotFound, missing.StatusCode);
+			}
+
+			using (HttpResponseMessage unknown = await ExampleScenarios.PostForPreviewAsync(client, "preview/1?printer=nosuch%3Aprinter", pdf, "application/pdf", context.CancellationToken))
+			{
+				context.CheckEqual("a printer that doesn't exist is 404", HttpStatusCode.NotFound, unknown.StatusCode);
+			}
+
+			using (HttpResponseMessage refused = await ExampleScenarios.PostForPreviewAsync(client, $"preview/1?printer={printer}", Encoding.ASCII.GetBytes("not a PDF"), "text/plain", context.CancellationToken))
+			{
+				context.CheckEqual("text is refused as 415", HttpStatusCode.UnsupportedMediaType, refused.StatusCode);
+			}
+
+			context.Check("the endpoint is still running", !web.HasExited);
+		}
+		finally
+		{
+			await Samples.SaveOutputAsync(context, Samples.Examples, arguments, new SampleRun(web.HasExited ? -1 : 0, web.Output));
+		}
+	}
+
+	/// <summary>
+	/// Posts a document to the preview endpoint.
+	/// </summary>
+	/// <param name="client">The HTTP client.</param>
+	/// <param name="path">The path and query.</param>
+	/// <param name="body">The document.</param>
+	/// <param name="mediaType">The document's media type.</param>
+	/// <param name="cancellationToken">Cancels the request.</param>
+	/// <returns>The answer, which the caller disposes.</returns>
+	private static async Task<HttpResponseMessage> PostForPreviewAsync(HttpClient client, string path, byte[] body, string mediaType, CancellationToken cancellationToken)
+	{
+		using ByteArrayContent content = new ByteArrayContent(body);
+		content.Headers.ContentType = new MediaTypeHeaderValue(mediaType);
+
+		return await client.PostAsync(path, content, cancellationToken);
+	}
+
+	/// <summary>
+	/// Checks that a file is there and starts as a PNG does.
+	/// </summary>
+	/// <param name="path">The file's path.</param>
+	/// <returns>Whether it is a PNG.</returns>
+	private static bool IsPng(string path)
+	{
+		return File.Exists(path) && File.ReadAllBytes(path).AsSpan().StartsWith(ExampleScenarios.PngSignature);
 	}
 
 	/// <summary>

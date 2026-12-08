@@ -77,7 +77,7 @@ internal static class PrintCommand
 	/// <param name="printArguments">The parsed arguments.</param>
 	/// <returns>The arguments with the size and tray in their options, or <see langword="null"/> if the printer
 	/// doesn't list one of them, which has been reported.</returns>
-	private static async Task<PrintArguments?> ResolvePaperAndTrayAsync(IPrinter printer, PrintArguments printArguments)
+	internal static async Task<PrintArguments?> ResolvePaperAndTrayAsync(IPrinter printer, PrintArguments printArguments)
 	{
 		if (printArguments.PaperName is null && printArguments.TrayId is null)
 		{
@@ -153,7 +153,7 @@ internal static class PrintCommand
 	/// <param name="document">The open file.</param>
 	/// <param name="filePath">Its path.</param>
 	/// <returns>A PNG or JPEG for those extensions, UTF-8 text for <c>.txt</c>, otherwise a PDF.</returns>
-	private static PrintContent ToContent(FileStream document, string filePath)
+	internal static PrintContent ToContent(FileStream document, string filePath)
 	{
 		return Path.GetExtension(filePath).ToUpperInvariant() switch
 		{

@@ -8,10 +8,64 @@ Newest entries first. Each entry records what was done, what was learned, and wh
 |---|---|
 | Phase | 4: PCLm, images and text, and events, before 1.0 ([phase-4-plan.md](phase-4-plan.md), accepted 2026-11-20). P4-1 to P4-6 and P4-8 to P4-10 done ([ADR 0045](decisions/0045-pdf-writer.md) to [ADR 0049](decisions/0049-following-printers-and-jobs.md), [ADR 0054](decisions/0054-rasteriser-options.md) to [ADR 0057](decisions/0057-api-review-phase-4.md)), with printable area and borderless printing brought into 1.0 ([ADR 0061](decisions/0061-printable-area-and-borderless-printing.md), [ADR 0062](decisions/0062-api-review-printable-area.md)). P4-7, the sign-off's additions, to come. Phase 3 ([phase-3-plan.md](phase-3-plan.md)) is done but for its checks on the HP, the Mac (P3-8) and the stable switch, which wait for the sign-off |
 | Released | `11.0.13-preview`, tagged 2026-11-30, with printable area and borderless printing and the fixes from the audit of 30 November. The next release is a preview, or the first stable one, 1.0, after the sign-off ([releasing.md](releasing.md#the-first-stable-release-10)) |
-| State | The demo app ([ADR 0068](decisions/0068-demo-app.md)) is complete: DA-1 to DA-7 are merged into `main`, DA-7 by #58, with ready-built copies for six targets as CI artifacts. A printer's queue of jobs, `IPrinter.GetJobsAsync` ([ADR 0070](decisions/0070-a-printers-queue-of-jobs.md)), is built and committed (425f8b0), with its API for review in its PR. Vector PDF printing on Windows ([ADR 0071](decisions/0071-vector-pdf-printing-on-windows.md)) is built, reviewed and committed (38ce357). The ZPL and ESC/POS builders, `Latiprimere.Documents.Commands` ([ADR 0072](decisions/0072-zpl-and-esc-pos-builders.md)), are merged as #63, not yet tried on paper. A print system for printers on port 9100, `Latiprimere.AppSocket` ([ADR 0073](decisions/0073-appsocket-print-system.md)), is built on `feature/app-socket`, not yet committed or tried on paper. |
-| Next step | ADR 0073 reviewed and committed by the owner, with its API reviewed in its PR. The builders and AppSocket tried on paper when a Zebra and a receipt printer are on hand. The sign-off, as [releasing.md](releasing.md#1-the-sign-off) lists it, extended by P4-7: the HP over IPP, IPPS and its Windows queue (each sheet only when you say), and the Mac. Then the stable switch, once the licence is complete. |
+| State | The demo app ([ADR 0068](decisions/0068-demo-app.md)) is complete: DA-1 to DA-7 are merged into `main`, DA-7 by #58, with ready-built copies for six targets as CI artifacts. A printer's queue of jobs, `IPrinter.GetJobsAsync` ([ADR 0070](decisions/0070-a-printers-queue-of-jobs.md)), is built and committed (425f8b0), with its API for review in its PR. Vector PDF printing on Windows ([ADR 0071](decisions/0071-vector-pdf-printing-on-windows.md)) is built, reviewed and committed (38ce357). The ZPL and ESC/POS builders, `Latiprimere.Documents.Commands` ([ADR 0072](decisions/0072-zpl-and-esc-pos-builders.md)), are merged as #63, not yet tried on paper. A print system for printers on port 9100, `Latiprimere.AppSocket` ([ADR 0073](decisions/0073-appsocket-print-system.md)), is built and committed on `feature/app-socket` (3186571), not yet tried on paper. Preview without a UI framework, `Latiprimere.Preview` ([ADR 0074](decisions/0074-preview-without-a-ui-framework.md)), is built on `feature/preview-without-ui-framework`, not yet committed. |
+| Next step | ADR 0073's API reviewed in its PR. ADR 0074's work committed by the owner, and its API reviewed in its PR. The builders and AppSocket tried on paper when a Zebra and a receipt printer are on hand. The sign-off, as [releasing.md](releasing.md#1-the-sign-off) lists it, extended by P4-7: the HP over IPP, IPPS and its Windows queue (each sheet only when you say), and the Mac. Then the stable switch, once the licence is complete. |
 | Blockers | The sign-off waits on the HP being on and on time at a Mac; 1.0 also waits on the completed licence. Owner: delete the leftover branches `post-release/v11.0.4-preview` and `post-release/v11.0.6-preview`, and reserve the `Latiprimere.` ID prefix on nuget.org ([releasing.md](releasing.md#one-time-setup-owner)). |
 ---
+
+## 2026-12-08: Third-party notices in every package
+
+**Done** (owner: "add in a THIRD-PARTY-NOTICES file so that the third party packages such as PDFium and ippsharp have their licences properly distributed with the Latiprimere packages"), on `feature/preview-without-ui-framework`:
+- **`THIRD-PARTY-NOTICES.txt`** at the repository root, packed beside `LICENSE` in every package (`src/Directory.Build.props`). It names:
+  - the Microsoft.Extensions packages, SharpIppNext and Tmds.MDns, under MIT, with their copyright lines;
+  - PDFium, with the texts its release ships.
+- **PDFium's texts** are copied by `tools/releasing/update-pdfium-notices.sh` from the pdfium-binaries release that the PDFium packages are built from, `chromium/8193`.
+  - It reads the archives for Windows, Linux and macOS and stops if their licences differ.
+  - It writes the texts into the packages' notices and into the demo's, which only linked to them before, at an older release, `chromium/8179`.
+  - It was checked to change nothing when run a second time.
+- **CI** fails if the notices aren't for the PDFium version in `Directory.Packages.props`, so a Dependabot update of PDFium waits for the texts to be copied again. It also fails if a package lacks `LICENSE` or the notices.
+- **Docs:** the README, the package readme, CONTRIBUTING's dependency rule, the changelog, the Dependabot config, and questions in the legal review log.
+
+**Learned:**
+- The PDFium packages carry no licence text. Their release's archives do, in `licenses/`: PDFium's, the build's own (MIT, although the packages say Apache-2.0), and those of 15 libraries built into PDFium. The archives for the three platforms hold the same set. The Windows DLL in the release is byte for byte the one in the package.
+- Latiprimere's own packages contain no third-party code. They only reference these packages.
+
+**Next:** the owner reviews and commits with the preview's work. The questions go to the lawyer with the rest of the log.
+
+## 2026-12-08: Preview without a UI framework built (ADR 0074)
+
+**Built** (owner: "Branch created, build"), on `feature/preview-without-ui-framework`, as ADR 0074 decided:
+- **The package,** `Latiprimere.Preview`: `PrintPreview.OpenAsync` with a printer or capabilities, `PreviewDocument` as an `IRasterDocument` with `RenderPage`, `IsPrinted` and `GetPrinterMargins`, `PreviewImage` with its own PNG writer, `AddLatiprimerePreview`, and a span for opening. `Latiprimere.Ipp`'s `RasterDocumentEncoder.Layout` became `PagePlacement`, which both use.
+- **Tests:** 156, 78 on each of .NET 10 and 11, among them twelve jobs compared pixel for pixel with the PWG raster `Latiprimere.Ipp` writes.
+- **Wiring:** the solution, the packaged-mode versions, the Native AOT check, the API reference, the package readme, the installation page and CONTRIBUTING.md.
+- **End-to-end:** `preview.pages.match-the-printout`, a PDF, text and a PNG previewed and printed to the scripted printer as PWG raster at 600 dpi, every pixel the same; `samples.examples.previewing-a-print`; and `samples.cli.ipp-printer` with the CLI's `preview` command.
+- **Samples:** the CLI's `preview <printer-id> <file> <folder>`, tried by hand on Microsoft Print to PDF; the Examples sample's PDF, text, bands and web endpoint; the demo's Print tab previewing with the package, `TextPreviewLayout` and the copied image rule removed, and ADR 0068's coverage table; 332 demo tests passing, fewer than 339 as the tests of the removed layout went with it.
+- **Docs:** the new guide, [Previewing a print](site/guides/previewing-a-print.md); the API reference; the changelog; plan.md; and ADR 0074's "What building found".
+
+**Learned** (in full in the ADR):
+- PDFium smooths text a hair differently depending on where a band starts, so a whole page and the same page in bands differ in under 0.02% of pixels at 600 dpi, along text edges. Drawn in the bands printing uses, the preview is the printout to the pixel.
+- The public API analysers allow no optional parameters on two overloads, so both `OpenAsync` overloads take options and a token.
+- The printer's margins are per page, as pages may be shown on paper lying different ways. The demo had turned them the wrong way for landscape.
+- Windows' `PageLayout.Fit` stays: it doesn't turn pages, as the driver does, so `PagePlacement` isn't a drop-in. The arithmetic is the same.
+- The demo's preview of an image or text now needs PDFium.
+
+**Next:** the owner reviews and commits; the API is reviewed in the PR.
+
+## 2026-12-08: Preview without a UI framework accepted (ADR 0074)
+
+**Chosen** as the next item (owner: "Let's take a look at what else we can develop while we're waiting for the law firm", then "Preview, draft the ADR"): plan.md's "Preview without a UI framework". The plan puts it before the UI add-ons, which use it; it needs no HP, Mac or lawyer; and its API is best reviewed before 1.0.
+
+**Drafted:** [ADR 0074](decisions/0074-preview-without-a-ui-framework.md), Proposed, with twelve decisions: a `Latiprimere.Preview` package that uses `Latiprimere.Ipp`'s layout through its internals, as `Latiprimere.Windows` does, rather than a copy; the preview public and the converter to PDF kept internal; `PrintPreview.OpenAsync` with capabilities or a printer, needing PDFium for every format; each page the paper with the document placed by printing's own rules, shown upright, every page with `IsPrinted` for the ranges, in grey or black and white as the job prints; the documentation saying where it is exact and where close, with no flag; `PreviewDocument` as an `IRasterDocument`, with whole pages up to 64 MiB and PNG output; raw content refused; PDFium's limits and one-at-a-time rendering noted for servers; a span for opening; a test comparing the preview with the PWG raster pixel for pixel; a guide, the CLI's `preview` command, the Examples sample and the demo's Print tab; built now.
+
+**Learned:**
+- PDF pages are placed on paper by the same rule in two places, `RasterDocumentEncoder.Layout` and Windows' `PageLayout.Fit`; the ADR moves the first into a class of its own for the preview.
+- Images and text reach a page only through a PDF, and Latiprimere has no JPEG decoder or font rasteriser, so even their preview needs PDFium.
+- Who lays a document out differs by print system: Latiprimere on Windows and for what direct IPP converts; CUPS, or the printer, otherwise. So the preview is exact for the first and close for the rest.
+- The demo's preview copies Latiprimere's rules, and ADR 0068 said it would use this preview once it exists.
+
+**Accepted** (owner: "Accept ADR 0074"), with D1 to D12 as recommended.
+
+**Next:** built on a branch the owner creates.
 
 ## 2026-12-08: A print system for printers on port 9100 built (ADR 0073)
 

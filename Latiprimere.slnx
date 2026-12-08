@@ -13,6 +13,7 @@
     <Project Path="src/Latiprimere.Documents.Commands/Latiprimere.Documents.Commands.csproj" />
     <Project Path="src/Latiprimere.HealthChecks/Latiprimere.HealthChecks.csproj" />
     <Project Path="src/Latiprimere.Ipp/Latiprimere.Ipp.csproj" />
+    <Project Path="src/Latiprimere.Preview/Latiprimere.Preview.csproj" />
     <Project Path="src/Latiprimere.Rendering.Pdfium/Latiprimere.Rendering.Pdfium.csproj" />
     <Project Path="src/Latiprimere.Windows/Latiprimere.Windows.csproj" />
     <Project Path="src/Latiprimere/Latiprimere.csproj" />
@@ -29,6 +30,7 @@
     <Project Path="tests/Latiprimere.HealthChecks.Tests/Latiprimere.HealthChecks.Tests.csproj" />
     <Project Path="tests/Latiprimere.Ipp.Testing/Latiprimere.Ipp.Testing.csproj" />
     <Project Path="tests/Latiprimere.Ipp.Tests/Latiprimere.Ipp.Tests.csproj" />
+    <Project Path="tests/Latiprimere.Preview.Tests/Latiprimere.Preview.Tests.csproj" />
     <Project Path="tests/Latiprimere.Rendering.Pdfium.Tests/Latiprimere.Rendering.Pdfium.Tests.csproj" />
     <Project Path="tests/Latiprimere.Testing/Latiprimere.Testing.csproj" />
     <Project Path="tests/Latiprimere.TestHarness/Latiprimere.TestHarness.csproj" />

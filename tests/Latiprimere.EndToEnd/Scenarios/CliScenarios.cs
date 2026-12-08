@@ -18,7 +18,7 @@ public static class CliScenarios
 	{
 		Id = "samples.cli.ipp-printer",
 		Area = ScenarioArea.Samples,
-		Title = "The CLI lists an IPP printer, shows its capabilities, prints with paper, tray, colour, pages, quality and a vendor option that all reach the printer, exits with 1 when the printer refuses a value, and with 64 for a printer address that isn't one",
+		Title = "The CLI lists an IPP printer, shows its capabilities, previews the pages a job would print as PNGs without printing them, prints with paper, tray, colour, pages, quality and a vendor option that all reach the printer, exits with 1 when the printer refuses a value, and with 64 for a printer address that isn't one",
 		Needs = TargetNeeds.None,
 		RunAsync = CliScenarios.AgainstFakePrinterAsync
 	};
@@ -85,6 +85,19 @@ public static class CliScenarios
 		RecordedRequest? draftJob = fake.GetRequests(IppOperation.PrintJob).LastOrDefault(request => request.StatusCode == IppStatusCode.SuccessfulOk);
 		context.CheckEqual("'print --quality draft' exits with 0", 0, draft.ExitCode);
 		context.CheckEqual("the printer gets print-quality 3", "3", draftJob?.Find("print-quality")?.Value);
+
+		// A preview writes the pages the job would print, and sends the printer nothing
+		int jobsBefore = fake.GetRequests(IppOperation.PrintJob).Count;
+		string folder = context.GetEvidencePath("cli-preview");
+		SampleRun previewed = await Samples.RunAsync(context, Samples.Cli, ["preview", printerId, document, folder, "--pages", "2-3", "--landscape"], environment);
+		context.CheckEqual("'preview' exits with 0", 0, previewed.ExitCode);
+		context.Check("'preview' uses the printer's default paper", previewed.Output.Contains("Preview on na_letter_8.5x11in, 3 page(s)", StringComparison.Ordinal), previewed.Output);
+		context.Check("and writes the PNGs of pages 2 and 3 only", File.Exists(Path.Combine(folder, "page-2.png")) && File.Exists(Path.Combine(folder, "page-3.png")) && !File.Exists(Path.Combine(folder, "page-1.png")));
+		context.Check("at 150 dpi, upright on landscape Letter", previewed.Output.Contains("Page 2: 1650 by 1275 pixels", StringComparison.Ordinal), previewed.Output);
+		context.CheckEqual("the printer gets no job from a preview", jobsBefore, fake.GetRequests(IppOperation.PrintJob).Count);
+
+		SampleRun raw = await Samples.RunAsync(context, Samples.Cli, ["preview", printerId, document, folder, "--raw"], environment);
+		context.CheckEqual("a raw preview exits with 64", CliScenarios.InvalidArguments, raw.ExitCode);
 
 		SampleRun badPages = await Samples.RunAsync(context, Samples.Cli, ["print", printerId, document, "--pages", "3-2"], environment);
 		context.CheckEqual("pages out of order exit with 64", CliScenarios.InvalidArguments, badPages.ExitCode);

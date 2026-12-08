@@ -924,17 +924,11 @@
 		<value>Page {0} of {1}</value>
 		<comment>{0} is the page shown, {1} the number of pages.</comment>
 	</data>
-	<data name="PreviewApproximate" xml:space="preserve">
-		<value>Close to the printout, not the same: Latiprimere lays this out itself.</value>
-	</data>
 	<data name="PreviewRaw" xml:space="preserve">
 		<value>Raw data can't be previewed; here it is as text, its other bytes in angle brackets.</value>
 	</data>
 	<data name="PreviewNeedsPdfium" xml:space="preserve">
-		<value>A PDF's preview needs PDFium: turn it on in Settings.</value>
-	</data>
-	<data name="PreviewImageUnreadable" xml:space="preserve">
-		<value>The image's size can't be read: it isn't a PNG or JPEG the preview knows.</value>
+		<value>The preview needs PDFium, which draws every page as it prints: turn it on in Settings.</value>
 	</data>
 	<data name="PrintButton" xml:space="preserve">
 		<value>Print</value>
