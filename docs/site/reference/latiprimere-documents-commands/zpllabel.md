@@ -405,7 +405,7 @@ The label.
 **Exceptions**
 
 - [ArgumentNullException](https://learn.microsoft.com/dotnet/api/system.argumentnullexception): `data` is `null`.
-- [ArgumentException](https://learn.microsoft.com/dotnet/api/system.argumentexception): `data` is empty, too long, or has a character the encoding can't take.
+- [ArgumentException](https://learn.microsoft.com/dotnet/api/system.argumentexception): `data` is empty, longer than the symbol holds at its security level and columns (1,101 bytes at level 2 with the printer choosing the columns, 496 at level 8), or has a character the encoding can't take.
 - [ArgumentOutOfRangeException](https://learn.microsoft.com/dotnet/api/system.argumentoutofrangeexception): The position is off the label, or a number is out of range.
 
 ### QrCode

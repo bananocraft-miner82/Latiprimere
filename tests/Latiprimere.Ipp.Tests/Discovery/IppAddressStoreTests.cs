@@ -1,4 +1,5 @@
 using Latiprimere.Ipp.Discovery;
+using Latiprimere.Ipp.Testing.Fakes;
 using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
 
@@ -159,6 +160,85 @@ public sealed class IppAddressStoreTests : IDisposable
 	}
 
 	[Fact]
+	public void GivenTwoWritersWhenTheLaterNeverReachedThePrinterOverIppsThenTheFileStillSaysItWas()
+	{
+		// Arrange — two processes sharing the file, both started before either saved; the first then reaches the
+		// printer over IPPS, and the second only ever sees its announcement
+		string path = Path.Combine(this.directory, "printers.json");
+		IppAddressStore first = new IppAddressStore(path, NullLogger.Instance);
+		IppAddressStore second = new IppAddressStore(path, NullLogger.Instance);
+		first.Load();
+		second.Load();
+
+		// Act
+		first.Save([IppAddressStoreTests.Office(reachedOverIpps: true)]);
+		second.Save([IppAddressStoreTests.Office(reachedOverIpps: false)]);
+		IReadOnlyList<DiscoveredIppPrinter> loaded = new IppAddressStore(path, NullLogger.Instance).Load();
+
+		// Assert — once over IPPS, always over IPPS (ADR 0058), whoever wrote last
+		Assert.True(Assert.Single(loaded).ReachedOverIpps);
+	}
+
+	[Fact]
+	public void GivenTwoWritersWhenEachRemembersAPrinterTheOtherDoesntThenBothAreKept()
+	{
+		// Arrange
+		string path = Path.Combine(this.directory, "printers.json");
+		ManualTimeProvider clock = new ManualTimeProvider(new DateTimeOffset(2026, 12, 8, 9, 0, 0, TimeSpan.Zero));
+		IppAddressStore first = new IppAddressStore(path, NullLogger.Instance, clock);
+		IppAddressStore second = new IppAddressStore(path, NullLogger.Instance, clock);
+
+		DiscoveredIppPrinter labels = new DiscoveredIppPrinter
+		{
+			InstanceName = "Labels",
+			PrinterUri   = new Uri("ipp://192.168.1.30/ipp/print"),
+			LastSeen     = clock.GetUtcNow()
+		};
+
+		// Act
+		first.Save([labels]);
+		second.Save([IppAddressStoreTests.Office(reachedOverIpps: false) with { LastSeen = clock.GetUtcNow() }]);
+		IReadOnlyList<DiscoveredIppPrinter> loaded = new IppAddressStore(path, NullLogger.Instance).Load();
+
+		// Assert
+		Assert.Equal(["Labels", "Office"], loaded.Select(printer => printer.InstanceName));
+	}
+
+	[Fact]
+	public void GivenAPrinterOnlyTheFileRemembersWhenItWasSeenTooLongAgoThenItIsForgotten()
+	{
+		// Arrange — another writer's printer, last seen a day longer ago than printers are remembered
+		ManualTimeProvider clock = new ManualTimeProvider(new DateTimeOffset(2026, 12, 8, 9, 0, 0, TimeSpan.Zero));
+		DateTimeOffset seen = clock.GetUtcNow() - IppAddressStore.RememberedFor - TimeSpan.FromDays(1);
+		string path = this.WriteFile($$"""{ "version": 1, "printers": [ { "name": "Old", "printerUri": "ipp://192.168.1.40/ipp/print", "lastSeen": "{{seen:O}}" } ] }""");
+		IppAddressStore store = new IppAddressStore(path, NullLogger.Instance, clock);
+
+		// Act
+		store.Save([IppAddressStoreTests.Office(reachedOverIpps: false)]);
+		IReadOnlyList<DiscoveredIppPrinter> loaded = new IppAddressStore(path, NullLogger.Instance).Load();
+
+		// Assert
+		Assert.Equal("Office", Assert.Single(loaded).InstanceName);
+	}
+
+	[Fact]
+	public void GivenAFileALaterVersionWroteAfterItWasLoadedWhenSavedThenItIsLeftAsItIs()
+	{
+		// Arrange — read while empty, then replaced by a later version of Latiprimere sharing it
+		string path = Path.Combine(this.directory, "printers.json");
+		IppAddressStore store = new IppAddressStore(path, NullLogger.Instance);
+		store.Load();
+		const string content = """{ "version": 2, "printers": [] }""";
+		this.WriteFile(content);
+
+		// Act
+		store.Save([IppAddressStoreTests.Office(reachedOverIpps: false)]);
+
+		// Assert
+		Assert.Equal(content, File.ReadAllText(path));
+	}
+
+	[Fact]
 	public void GivenAFileWithoutAVersionWhenLoadedThenItIsReadAsTheCurrentFormat()
 	{
 		// Arrange
@@ -206,5 +286,22 @@ public sealed class IppAddressStoreTests : IDisposable
 		File.WriteAllText(path, content);
 
 		return path;
+	}
+
+	/// <summary>
+	/// Makes the office printer, with an IPPS address and a UUID, as announced.
+	/// </summary>
+	/// <param name="reachedOverIpps">Whether it has been reached over IPPS.</param>
+	/// <returns>The printer.</returns>
+	private static DiscoveredIppPrinter Office(bool reachedOverIpps)
+	{
+		return new DiscoveredIppPrinter
+		{
+			InstanceName    = "Office",
+			PrinterUri      = new Uri("ipp://192.168.1.20:631/ipp/print"),
+			SecureUri       = new Uri("ipps://192.168.1.20:631/ipp/print"),
+			Uuid            = "4509a320-00a0-008f-00b6-002507510eca",
+			ReachedOverIpps = reachedOverIpps
+		};
 	}
 }

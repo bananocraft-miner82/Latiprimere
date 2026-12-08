@@ -34,7 +34,7 @@ static async Task PrintLabelAsync(IPrinter printer, string orderNumber)
 
 Positions and sizes are in dots, from the label's top left. A printer at 203 dpi, the most common, has 8 dots to the millimetre; set `Dpi` to 300 or 600 for others, and `label.Dots(25.4)` converts millimetres at that resolution. `ZplFont.Scalable` is the printer's own smooth font at a height in dots; `ZplFont.Builtin('A')` to `'H'` are its bitmap fonts, and `ZplFont.Stored("E:ARIAL.TTF", 30)` is a font downloaded to it.
 
-The printer draws the barcodes and QR codes itself, at its own dot size, so they scan as well as anything it prints. Besides Code 128 and QR, there are Code 39, EAN-13, EAN-8, UPC-A, Interleaved 2 of 5, Data Matrix and PDF417. `TextBlock` wraps text in a block of a width, `Box`, `Line`, `Circle` and `Ellipse` draw shapes, and `Image` places a picture (see [Logos and other images](#logos-and-other-images)).
+The printer draws the barcodes and QR codes itself, at its own dot size, so they scan as well as anything it prints. Besides Code 128 and QR, there are Code 39, EAN-13, EAN-8, UPC-A, Interleaved 2 of 5, Data Matrix and PDF417. A PDF417 symbol holds less the more error correction it has, and less with few columns: 1,101 bytes at the label's default security level 2 and 496 at level 8, so data that doesn't fit is refused with `ArgumentException` rather than printing nothing. `TextBlock` wraps text in a block of a width, `Box`, `Line`, `Circle` and `Ellipse` draw shapes, and `Image` places a picture (see [Logos and other images](#logos-and-other-images)).
 
 Text is sent as UTF-8 by default, which current Zebra printers take, so accented letters and `€` print as they are, in a font that has them. For an older printer, choose `ZplEncoding.Cp850` or `ZplEncoding.Windows1252`. `ToPrintContent(copies: 10)` prints ten of the label from one job, and `ZplLabel.Combine` puts several labels in one job.
 
@@ -69,7 +69,7 @@ static async Task PrintReceiptAsync(IPrinter printer)
 
 Receipt printers print text in a code page, one byte for each character, so the receipt is encoded in the one you choose, and it tells the printer which. Code page 858 has `£`, `€` and the accented letters of Western Europe; 437, the printer's default, has `£` and `é` but not `€`. A character the code page lacks is refused when you add it; set `UnknownCharacter = '?'` to print that instead.
 
-`Columns` puts text on the left and right of one line, cutting the left to fit; give it a list of `EscPosColumn` widths and alignments for more. It counts characters with `CharactersPerLine`, 48 by default for 80 mm paper, halved by `Size(2, …)`: set `CharactersPerLine` to 32 for 58 mm paper, and `PaperWidthDots` to 384.
+`Columns` puts text on the left and right of one line, cutting the left to fit; give it a list of `EscPosColumn` widths and alignments for more. A line break in a column's text is refused with `ArgumentException`, as it would put what follows out of line, so replace those in item names or notes before passing them. It counts characters with `CharactersPerLine`, 48 by default for 80 mm paper, halved by `Size(2, …)`: set `CharactersPerLine` to 32 for 58 mm paper, and `PaperWidthDots` to 384.
 
 Barcodes and QR codes are drawn by the printer: Code 128, Code 39, EAN-13, EAN-8, UPC-A, Interleaved 2 of 5, QR and PDF417. `OpenCashDrawer` kicks the drawer plugged into the printer. Printers differ in what they support, so check the manual for yours, and use `Raw` for a command the builder doesn't have.
 

@@ -117,10 +117,12 @@ public sealed class MediaSizeTests
 	[InlineData("custom_min_25.4x25.4mm")]
 	[InlineData("roll_max_36x1188in")]
 	[InlineData("custom_zero_0x297mm")]
+	[InlineData("iso_a4_٢١٠x٢٩٧mm")]
+	[InlineData("iso_a4_２１０x２９７mm")]
 	public void GivenANameThatIsntOneSizeWhenReadThenReturnsNull(string name)
 	{
-		// Arrange — empty, a keyword, a display name, no dimensions, an unknown unit, two limits and a size no paper
-		// has (provided by InlineData above)
+		// Arrange — empty, a keyword, a display name, no dimensions, an unknown unit, two limits, a size no paper
+		// has, and dimensions in Arabic-Indic and full-width digits, which aren't PWG's (provided by InlineData above)
 
 		// Act
 		MediaSize? size = MediaSize.FromPwgName(name);

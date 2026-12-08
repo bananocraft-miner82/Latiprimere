@@ -176,7 +176,7 @@ public static PrintContent FromText(string text)
 
 Creates print content from plain text.
 
-Text is laid out in Courier at 10 points, within half-inch margins: long lines wrap at a space where they can, tabs stop every 8 columns, a vertical tab breaks the line, and a form feed starts a new page. A Ctrl-Z at the very end, as DOS-era files have, is left out. [PrintOptions.Orientation](/docs/reference/latiprimere-abstractions/printoptions/#orientation) chooses portrait or landscape pages. CUPS lays text out itself.
+Text is laid out in Courier at 10 points, within half-inch margins: long lines wrap at a space where they can, tabs stop every 8 columns, a vertical tab breaks the line, and a form feed starts a new page. A Ctrl-Z at the very end, as DOS-era files have, is left out. [PrintOptions.Orientation](/docs/reference/latiprimere-abstractions/printoptions/#orientation) chooses portrait or landscape pages. CUPS lays text out itself. Elsewhere, text that makes more than 10,000 pages is refused with [PrintException](/docs/reference/latiprimere-abstractions/printexception/).
 
 Courier shows the Windows-1252 characters, which cover Western European languages. Elsewhere than CUPS, text with any other character, or a control character other than tab, line breaks, vertical tab, form feed and a final Ctrl-Z, is refused by [IPrinter.SubmitAsync](/docs/reference/latiprimere-abstractions/iprinter/#submitasync) with [NotSupportedException](https://learn.microsoft.com/dotnet/api/system.notsupportedexception) naming it.
 

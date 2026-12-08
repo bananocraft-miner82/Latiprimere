@@ -272,6 +272,28 @@ public sealed class CatalogTelemetryTests
 		Assert.Equal(system, span.GetTagItem("latiprimere.print_system"));
 	}
 
+	[Theory]
+	[InlineData("ipp:ipps://alice:s3cret@printer.local:443/ipp/print", "ipp:ipps://printer.local:443/ipp/print")]
+	[InlineData("ipp:ipp://alice@10.0.0.5/ipp/print?x=a@b", "ipp:ipp://10.0.0.5/ipp/print?x=a@b")]
+	[InlineData("socket://user:p@ss@10.0.0.7:9100", "socket://10.0.0.7:9100")]
+	[InlineData("ipp:ipps://printer.local/ipp/print", "ipp:ipps://printer.local/ipp/print")]
+	[InlineData("windows:Office@Floor 2", "windows:Office@Floor 2")]
+	public async Task GivenAnIdWithCredentialsWhenLookedUpThenTheSpanLeavesThemOut(string printerId, string recorded)
+	{
+		// Arrange — the lookup is refused, as no print system has the printer, after its span has started (provided by
+		// InlineData above)
+		using TelemetryRecorder recorder = new TelemetryRecorder();
+		string system = CatalogTelemetryTests.UniqueName();
+		PrinterCatalog catalog = new PrinterCatalog([new FakePrintSystem(system, isSupported: true)]);
+
+		// Act
+		await Assert.ThrowsAnyAsync<Exception>(() => catalog.GetPrinterAsync(printerId, TestContext.Current.CancellationToken));
+
+		// Assert
+		Assert.NotEmpty(recorder.FindSpans("latiprimere.catalog.get_printer", "latiprimere.printer.id", recorded));
+		Assert.DoesNotContain(recorder.Spans, span => (span.GetTagItem("latiprimere.printer.id") as string)?.Contains("alice", StringComparison.Ordinal) == true);
+	}
+
 	[Fact]
 	public async Task GivenAFailingPrintSystemWhenPrintersAreListedThenItIsCountedAndAnEventOnTheListsSpan()
 	{
