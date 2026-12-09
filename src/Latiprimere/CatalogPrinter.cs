@@ -201,6 +201,8 @@ internal sealed class CatalogPrinter : IPrinter
 		set |= options.OutputBin is not null ? PrintOptionKinds.OutputBin : PrintOptionKinds.None;
 		set |= options.MediaType is not null ? PrintOptionKinds.MediaType : PrintOptionKinds.None;
 		set |= options.Borderless ? PrintOptionKinds.Borderless : PrintOptionKinds.None;
+		set |= options.Hold ? PrintOptionKinds.Hold : PrintOptionKinds.None;
+		set |= options.Priority is not null ? PrintOptionKinds.Priority : PrintOptionKinds.None;
 
 		return set;
 	}

@@ -54,7 +54,8 @@ public sealed class FakePrinterBehaviour
 	public IReadOnlyList<FakePrinterSupply> Supplies { get; set; } = [];
 
 	/// <summary>
-	/// Gets or sets how long each job stays processing before it ends.
+	/// Gets or sets how long each job stays processing before it ends. Jobs print one at a time, so the others wait:
+	/// the one with the highest priority starts next, the earliest of those first.
 	/// </summary>
 	public TimeSpan ProcessingTime { get; set; }
 
@@ -74,4 +75,22 @@ public sealed class FakePrinterBehaviour
 	/// <c>client-error-attributes-or-values-not-supported</c> or <c>client-error-document-format-not-supported</c>.
 	/// </summary>
 	public bool ValidateJobs { get; set; } = true;
+
+	/// <summary>
+	/// Gets or sets a value indicating whether the printer holds, releases and restarts jobs and changes their
+	/// priority (ADR 0077): it lists Hold-Job, Release-Job, Restart-Job and Set-Job-Attributes, and
+	/// <c>job-hold-until-supported</c> with <c>indefinite</c>. Turned off, it lists none of them and refuses them with
+	/// <c>server-error-operation-not-supported</c>, and, as a printer that doesn't know <c>job-hold-until</c> does, it
+	/// ignores that attribute: a job sent with it prints at once, answered with
+	/// <c>successful-ok-ignored-or-substituted-attributes</c>. Its <c>job-priority-supported</c> is the profile's.
+	/// </summary>
+	public bool SupportsJobControl { get; set; } = true;
+
+	/// <summary>
+	/// Gets or sets a value indicating whether the printer, while <see cref="SupportsJobControl"/> is on, can hold a
+	/// job already queued and release a held one. Turned off, it still lists <c>job-hold-until-supported</c> and holds
+	/// a job sent with <c>job-hold-until=indefinite</c>, but lists neither Hold-Job nor Release-Job and refuses both,
+	/// so such a job stays held until it's cancelled (ADR 0077).
+	/// </summary>
+	public bool SupportsReleasingJobs { get; set; } = true;
 }

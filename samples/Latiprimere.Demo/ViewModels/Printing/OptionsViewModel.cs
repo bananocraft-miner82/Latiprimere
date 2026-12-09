@@ -325,6 +325,34 @@ internal sealed partial class OptionsViewModel : ObservableObject
 	[ObservableProperty]
 	public partial bool Borderless { get; set; }
 
+	/// <summary>Gets a value indicating whether the job can be sent held: the print system applies it, and the printer
+	/// doesn't say it can't hold jobs (ADR 0077).</summary>
+	public bool HoldAllowed
+	{
+		get
+		{
+			return this.Applies(PrintOptionKinds.Hold) && this.capabilities.SupportsHoldingJobs != false;
+		}
+	}
+
+	/// <summary>Gets or sets a value indicating whether to send the job held, until it's released on the Jobs page.</summary>
+	[ObservableProperty]
+	public partial bool Hold { get; set; }
+
+	/// <summary>Gets a value indicating whether the job can be given a priority: the print system applies it, and the
+	/// printer doesn't say it has none (ADR 0077).</summary>
+	public bool PriorityAllowed
+	{
+		get
+		{
+			return this.Applies(PrintOptionKinds.Priority) && this.capabilities.SupportsJobPriority != false;
+		}
+	}
+
+	/// <summary>Gets or sets the job's priority, from 1 to 100, or null for the print system's default.</summary>
+	[ObservableProperty]
+	public partial decimal? Priority { get; set; }
+
 	/// <summary>Gets or sets the file to print to, or null to print on paper.</summary>
 	[ObservableProperty]
 	public partial string? OutputFile { get; set; }
@@ -444,7 +472,7 @@ internal sealed partial class OptionsViewModel : ObservableObject
 			PrintOptions options = new PrintOptions
 			{
 				JobName = jobName,
-				Copies = this.CopiesApplied ? (int)(this.Copies ?? 1) : 1,
+				Copies = this.CopiesApplied ? WholeNumbers.ToWhole(this.Copies ?? 1) : 1,
 				Collate = this.CollateEnabled ? this.Collate.Value as bool? : null,
 				PageRanges = ranges,
 				MediaSize = this.PaperSize.IsApplied ? size : null,
@@ -460,6 +488,8 @@ internal sealed partial class OptionsViewModel : ObservableObject
 					? [.. this.Finishings.Where(finishing => finishing.IsChecked).Select(finishing => (Finishing)finishing.Value)]
 					: [],
 				Borderless = this.BorderlessAllowed && this.Borderless,
+				Hold = this.HoldAllowed && this.Hold,
+				Priority = this.PriorityAllowed && this.Priority is decimal priority ? WholeNumbers.ToWhole(priority) : null,
 				VendorOptions = vendor,
 				OutputFile = this.OutputFileApplied ? this.OutputFile : null,
 			};

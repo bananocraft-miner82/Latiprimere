@@ -8,10 +8,115 @@ Newest entries first. Each entry records what was done, what was learned, and wh
 |---|---|
 | Phase | 4: PCLm, images and text, and events, before 1.0 ([phase-4-plan.md](phase-4-plan.md), accepted 2026-11-20). P4-1 to P4-6 and P4-8 to P4-10 done ([ADR 0045](decisions/0045-pdf-writer.md) to [ADR 0049](decisions/0049-following-printers-and-jobs.md), [ADR 0054](decisions/0054-rasteriser-options.md) to [ADR 0057](decisions/0057-api-review-phase-4.md)), with printable area and borderless printing brought into 1.0 ([ADR 0061](decisions/0061-printable-area-and-borderless-printing.md), [ADR 0062](decisions/0062-api-review-printable-area.md)). P4-7, the sign-off's additions, to come. Phase 3 ([phase-3-plan.md](phase-3-plan.md)) is done but for its checks on the HP, the Mac (P3-8) and the stable switch, which wait for the sign-off |
 | Released | `11.0.13-preview`, tagged 2026-11-30, with printable area and borderless printing and the fixes from the audit of 30 November. The next release is a preview, or the first stable one, 1.0, after the sign-off ([releasing.md](releasing.md#the-first-stable-release-10)) |
-| State | The demo app ([ADR 0068](decisions/0068-demo-app.md)) is complete: DA-1 to DA-7 are merged into `main`, DA-7 by #58, with ready-built copies for six targets as CI artifacts. A printer's queue of jobs, `IPrinter.GetJobsAsync` ([ADR 0070](decisions/0070-a-printers-queue-of-jobs.md)), is built and committed (425f8b0), with its API for review in its PR. Vector PDF printing on Windows ([ADR 0071](decisions/0071-vector-pdf-printing-on-windows.md)) is built, reviewed and committed (38ce357). The ZPL and ESC/POS builders, `Latiprimere.Documents.Commands` ([ADR 0072](decisions/0072-zpl-and-esc-pos-builders.md)), are merged as #63, not yet tried on paper. A print system for printers on port 9100, `Latiprimere.AppSocket` ([ADR 0073](decisions/0073-appsocket-print-system.md)), is built and committed on `feature/app-socket` (3186571), not yet tried on paper. Preview without a UI framework, `Latiprimere.Preview` ([ADR 0074](decisions/0074-preview-without-a-ui-framework.md)), is built on `feature/preview-without-ui-framework`, not yet committed. |
-| Next step | ADR 0073's API reviewed in its PR. ADR 0074's work committed by the owner, and its API reviewed in its PR. ADR 0075's samples licence committed by the owner. The builders and AppSocket tried on paper when a Zebra and a receipt printer are on hand. The sign-off, as [releasing.md](releasing.md#1-the-sign-off) lists it, extended by P4-7: the HP over IPP, IPPS and its Windows queue (each sheet only when you say), and the Mac. Then the stable switch, once the licence is complete. |
+| State | The demo app ([ADR 0068](decisions/0068-demo-app.md)) is complete, with ready-built copies for six targets as CI artifacts. Merged into `main` since the last release: a printer's queue of jobs ([ADR 0070](decisions/0070-a-printers-queue-of-jobs.md), #61), vector PDF printing on Windows ([ADR 0071](decisions/0071-vector-pdf-printing-on-windows.md), #62), the ZPL and ESC/POS builders ([ADR 0072](decisions/0072-zpl-and-esc-pos-builders.md), #63), AppSocket ([ADR 0073](decisions/0073-appsocket-print-system.md), #64), preview without a UI framework ([ADR 0074](decisions/0074-preview-without-a-ui-framework.md), #65), the samples under MIT-0 ([ADR 0075](decisions/0075-mit-0-licence-for-the-samples.md), #66), and the second audit's fixes ([ADR 0076](decisions/0076-second-audit-fixes.md), #69). The builders and AppSocket are not yet tried on paper. On `feature/hold-and-release-jobs`, not yet committed: [ADR 0077](decisions/0077-holding-releasing-and-restarting-jobs.md), holding, releasing and restarting jobs and job priority, built; and the Documents companion's stage 0 guide, written. |
+| Next step | The owner reviews `feature/hold-and-release-jobs` and commits it; CI runs the CUPS and `ippeveprinter` tests, which need Docker. One held sheet on the HP's queue when the owner says. The lawyer's view on the stage 0 guide's wording. The builders and AppSocket tried on paper when a Zebra and a receipt printer are on hand. The sign-off, as [releasing.md](releasing.md#1-the-sign-off) lists it, extended by P4-7: the HP over IPP, IPPS and its Windows queue (each sheet only when you say), and the Mac. Then the stable switch, once the licence is complete. |
 | Blockers | The sign-off waits on the HP being on and on time at a Mac; 1.0 also waits on the completed licence. Owner: delete the leftover branches `post-release/v11.0.4-preview` and `post-release/v11.0.6-preview`, and reserve the `Latiprimere.` ID prefix on nuget.org ([releasing.md](releasing.md#one-time-setup-owner)). |
 ---
+
+## 2026-12-09: ADR 0077 audited, and its findings fixed
+
+**Audited** (owner: an adversarial audit of the branch): eleven findings, two of them Medium and confirmed. Fixed (owner: "Yes, fix them"):
+- **One priority level was taken as ordering jobs.** `job-priority-supported` is the number of levels (RFC 8011 section 5.2.2.1), and `ippeveprinter` and many IPP Everywhere printers give 1. Such a printer was said to support `Priority`, was sent jobs with one that it then ignored, and on Windows was sent a prioritised PDF the queue would have ordered. A printer now orders jobs only when it gives more than one level.
+- **The tests couldn't catch a held job printing at once.** The fake IPP printer held any job sent with `job-hold-until`, even when it listed no way to release it. With `SupportsJobControl` off it now ignores the attribute, as a printer that doesn't know it does, prints the job and answers `successful-ok-ignored-or-substituted-attributes`. This is the profile D8 asked for.
+- **The tests:** unit tests for 0, 1, 2 and 100 levels, on IPP and on the Windows route; `ipp.jobs.priority` now orders jobs on a printer with a hundred levels, refuses them on `ippeveprinter`'s one, and shows that a hold sent to that printer directly is ignored.
+
+- **The `ipp:job-hold-until` vendor option skipped D2's check** (Low; owner: "Yes, fix H-04"). It's now checked as `Hold` is: refused before anything is sent unless the printer lists its value, and, for `indefinite`, lists Release-Job. Times of day don't need Release-Job. The fake printer gained `SupportsReleasingJobs`, a printer that holds such a job but can't release it, and `ipp.jobs.hold-release` shows both ways of asking refused on it, and the job held for good when sent to it directly. On Windows, a PDF sent over IPP whose printer refuses the key is refused too (owner: "Yes, close it"), rather than left to the queue, which ignores `ipp:` keys.
+
+**Fixed** (owner: "Pick up the remaining issues and put together fixes for them one-by-one"), the other Low findings:
+- **The jobs guide's "It prints next."** was printed for any `true` from `SetPriorityAsync`, which only means the printer took the new priority. The example is now `MoveAheadAsync`, and says so.
+- **The CLI's `hold`, `release`, `restart` and `priority` exited 0 when nothing changed.** They now exit 3, as the usage text says; the CLI scenario releases a held job twice to show 0, then 3.
+- **"Nothing was sent"** on `IPrintJob`'s four `NotSupportedException`s wasn't so for a CUPS queue, or for most network printers' priority: the printer refused the request. The docs and the guide now say so.
+- **The demo's priority and copies boxes** showed a rounded value but sent a truncated one: 50.7 showed 51 and sent 50. Both now round, away from zero.
+- **A restart could forget a cancel made while it was on its way,** and a final state read before a restart could be counted as the restart's end. A cancel now takes a mark the restart clears only if it saw it, and the catalog counts one end for each print, by the restarts made when the status was asked for. Each has a test that interleaves the two.
+- **Every held or prioritised job asked the printer what it lists first.** That's kept five minutes now, as the default paper is, and taken from a capabilities read or the Windows route's own question when there was one.
+- **The fake IPP printer** prints one job at a time, highest priority first, so `ipp.jobs.priority` shows a later job at 100 printing before an earlier one at 50.
+
+- **`Hold` on a Windows queue set to print directly blocked `SubmitAsync`** (owner: "Yes, add it", for a throwaway queue). On a temporary Generic / Text Only queue with the Direct attribute and a file port, a held raw job was still submitting after 30 seconds; unheld, it returned at once. One on `FILE:` held and released normally. `Hold` on a direct queue is now refused before anything is spooled, as with `OutputFile`, and its `SupportsHoldingJobs` is `false`. Rerun on the queue, the held job was refused at once. Both temporary queues and their port were removed.
+
+- **CUPS held a job that was printing, and printed it again from the start once released** (owner: "Return false if printing"). Confirmed in the test container with a throwaway slow queue: `HoldAsync` gave `true`, and a 12-line job came out as 3 + 12 lines. `HoldAsync` on IPP and CUPS now reads the job's state first and gives `false` for a printing job, as the docs said; rerun, the job kept printing.
+- **The CUPS integration tests crashed the test container.** Its workaround for Debian's crash on "Require user" covered Cancel-Job only, so the first hold, release, restart or priority test stopped cupsd, and 23 of 100 tests failed. `tools/virtual-printers/cupsd.conf` exempts the four operations too. With it, `Latiprimere.Cups.Tests` and `Latiprimere.Ipp.Tests` passed in full with every integration variable set: 100 and 1,308, none skipped.
+
+**Checked:** the solution builds in Release with no warnings. With the CUPS container and the Windows test queues: Ipp.Tests 1,308, Windows.Tests 572, Cups.Tests 100, Abstractions.Tests 191, Latiprimere.Tests 100 and Demo.Tests 344, none failed or skipped. The end-to-end harness: 110 passed, 0 failed, and 10 skipped, which need mDNS or a person.
+
+**Left:** nothing from the audit. One held sheet on the HP's queue when the owner says (D9).
+
+## 2026-12-09: Holding, releasing and restarting jobs built (ADR 0077), and the stage 0 guide
+
+**Built** (owner: "Yes, build", which also accepted refusing `Hold` with `OutputFile` on Windows), on `feature/hold-and-release-jobs`:
+- **The API:** `HoldAsync`, `ReleaseAsync`, `RestartAsync` and `SetPriorityAsync` on `IPrintJob`; `PrintOptions.Hold` and `Priority`; `PrintOptionKinds.Hold` and `Priority`; `PrinterCapabilities.SupportsHoldingJobs`, `SupportsJobPriority` and `SupportsRestartingJobs`; `PrintJobInfo.Priority`.
+- **IPP and CUPS:** Hold-Job, Release-Job, Restart-Job and Set-Job-Attributes, with `job-hold-until=indefinite` and `job-priority` at submission. `ipp:job-priority` is no longer a vendor option.
+- **Windows:** the job paused and its priority set straight after it starts, on the raw and GDI routes, and `SetJob` for each member. A queue printing PDFs over IPP leaves a job to the spooler when its printer can't hold or order it.
+- **AppSocket:** `false` for the three capabilities.
+- **The catalog:** four spans, and a restarted job's end counted again.
+- **The fake IPP printer** learnt the four operations.
+- **Tests:**
+  - unit tests for each package;
+  - two end-to-end scenarios, `ipp.jobs.hold-release` and `ipp.jobs.priority`;
+  - Windows integration tests on the test queues;
+  - CUPS and `ippeveprinter` integration tests, which run in CI.
+- **Samples:**
+  - **the CLI:** `hold`, `release`, `restart` and `priority`, `--hold` and `--priority` on `print`, and the priority in `jobs`;
+  - **the Examples sample:** `held`;
+  - **the demo:** Hold, Release, Restart and Set priority on the Jobs page, hold and priority on the Print tab, and the three capabilities.
+- **Docs:**
+  - a section in the jobs guide, with a table of what each print system does;
+  - the changelog, the API reference, plan.md and ADR 0068's coverage;
+  - [ADR 0077's "What building found"](decisions/0077-holding-releasing-and-restarting-jobs.md#what-building-found-2026-12-09).
+
+**Learned:**
+- `IppPrinter` used the interface's `AppliedOptions`, which leaves out the new flags, so the catalog refused them for every IPP printer until it listed them itself. The end-to-end scenarios found it.
+- SharpIppNext doesn't read `job-priority` from a job, so the client fills `job-priority-actual` from it.
+- Set-Job-Attributes is sent without reading `job-settable-attributes-supported`, which CUPS doesn't list. A refusal gives the same `NotSupportedException`.
+
+**Written** (owner: "Snippets only … for examples only"): [Printing PDFs from other libraries](site/guides/printing-pdfs-from-other-libraries.md), Documents stage 0. It has QuestPDF, PDFsharp, MigraDoc, PuppeteerSharp and Playwright snippets, each sized to the printer's paper and margins. A caution at the top, and a line in each section, say they're examples only and the reader must establish whether the licensing is right for them. The website's start page notes that this guide's code isn't in the Examples sample and doesn't change the libraries' licences. Questions on its wording are in the legal review log.
+
+**Checked:** the solution builds in Debug and Release with no warnings. 5,832 tests: 5,500 passed, none failed, and 332 skipped, mostly those needing Docker, a printer or the end-to-end switch. The Windows integration tests ran on the local test queues. The two new end-to-end scenarios passed when run on their own.
+
+**Next:** the owner reviews and commits the branch; CI runs the CUPS and `ippeveprinter` tests. One held sheet on the HP's queue when the owner says.
+
+## 2026-12-09: ADR 0077's Windows spike
+
+**Done** (owner: "Start the spike"), with a throwaway program outside the repository, on the local test queues and the Microsoft, XPS and ZDesigner drivers printing to files.
+
+**Learned** (in full in [ADR 0077's "What the spike found"](decisions/0077-holding-releasing-and-restarting-jobs.md#what-the-spike-found-2026-12-09)):
+- **A job paused straight after it starts stays held** when it goes to the queue's port. This held on the raw and GDI routes, and on 21 raw jobs, none of which reached the port until resumed. A priority set at the same point reads back as set.
+- **With an output file, `EndDoc` and `EndDocPrinter` block until the job is released,** on both routes and on v3 and v4 drivers. So Windows must refuse `Hold` with `OutputFile`, or `SubmitAsync` would never return.
+- **The queue's "print while spooling" didn't send an unpaused job early either,** so the race the spike was for wasn't seen.
+- **A v4 driver to its own port is untried:** only the HP's queue has one.
+
+**Next:** the owner decides on refusing `Hold` with `OutputFile` on Windows, and whether to try one held sheet on the HP's queue. Then the build.
+
+## 2026-12-09: Holding, releasing and restarting jobs accepted (ADR 0077), and stage 0 planned
+
+**Chosen** (owner: "Let's do both the documents stage 0 and Holding and releasing jobs (tier 2, item 7): hold, release, restart, print later and job priority. Put together a plan for review first"), on `feature/hold-and-release-jobs`. Owner's answers to the plan's questions:
+- **Stage 0:** "Snippets only, any references to third party PDF options should state that it's for examples only and that they will need to establish whether the licencing is right for them." So the guide's code isn't compiled in the Examples sample, and the guide adds no package references.
+- **Print later:** "Hold indefinitely and release."
+- **Restart:** "Yes, include restart."
+- **Changing a queued job's priority:** "Yes, include it."
+
+**Drafted** (owner: "Draft ADR0077"): [ADR 0077](decisions/0077-holding-releasing-and-restarting-jobs.md), Proposed, with nine decisions:
+- `HoldAsync`, `ReleaseAsync`, `RestartAsync` and `SetPriorityAsync` on `IPrintJob`, each giving `bool` as `CancelAsync` does;
+- `PrintOptions.Hold`, refused unless the printer can release what it holds;
+- `PrintOptions.Priority`, 1 to 100 on IPP's scale;
+- restart under the same ID, where the print system still has the document;
+- three `PrinterCapabilities` properties;
+- `ipp:job-priority` no longer a vendor option, and `ipp:job-hold-until` kept for its times of day;
+- spans in the catalog;
+- tests, samples and docs;
+- a Windows spike first, to show that a job paused straight after it starts never reaches the printer.
+
+**Learned:**
+- SharpIppNext 5.0.3 models Hold-Job, Release-Job, Restart-Job and Set-Job-Attributes; `IIppClient` has none yet.
+- IPP printers already show `ipp:job-hold-until` and `ipp:job-priority` as vendor options.
+- `IppPrinter` already reads `operations-supported`, for Validate-Job.
+- Windows declares `SetJob` and `JOB_INFO_1.Priority`, and maps a paused job to `Held`.
+- A queue sending PDFs over IPP already hands the queue a job its IPP printer can't do (`FindUnsupported`), which held and prioritised jobs can use.
+- RFC 8011 deprecates Restart-Job, but CUPS supports it while it keeps a job's files.
+- The spooler's default priority is usually 1, the lowest, where IPP's is 50, so the guide must say so.
+
+**Accepted** (owner: "Accept ADR 0077"), with D1 to D9 as recommended.
+
+**Next:** ADR 0077's Windows spike on `feature/hold-and-release-jobs`: a job paused straight after `StartDocPrinter` and `StartDoc`, on a queue that starts printing immediately, must not reach the port's file until released. Then the build. Stage 0's guide, written as snippets, with each library's licence left to the reader to check.
 
 ## 2026-12-08: The samples under MIT-0 (ADR 0075)
 

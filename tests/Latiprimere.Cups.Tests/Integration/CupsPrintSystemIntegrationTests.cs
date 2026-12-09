@@ -371,6 +371,89 @@ public sealed class CupsPrintSystemIntegrationTests
 		Assert.DoesNotContain(waiting, other => other.JobId == job.Id);
 	}
 
+	[Fact]
+	public async Task GivenRawDataHeldWhenPrintedToRawQueueThenListedHeldAndReceivedOnlyOnceReleased()
+	{
+		// Arrange (ADR 0077)
+		string? outputDirectory = IntegrationEnvironment.CupsOutputDirectory;
+		Assert.SkipWhen(outputDirectory is null, IntegrationEnvironment.GetSkipReason(IntegrationEnvironment.CupsOutputVariable));
+		await using CatalogFixture fixture = CupsPrintSystemIntegrationTests.CreateCatalog();
+		IPrinter printer = await CupsPrintSystemIntegrationTests.GetPrinterAsync(fixture, CupsPrintSystemIntegrationTests.RawId);
+		byte[] expected = CupsPrintSystemIntegrationTests.CreateRawData();
+		using MemoryStream data = new MemoryStream(expected);
+
+		// Act
+		IPrintJob job = await printer.SubmitAsync(PrintContent.FromRaw(data), new PrintOptions { Hold = true }, TestContext.Current.CancellationToken);
+		PrintJobStatus held = await job.GetStatusAsync(TestContext.Current.CancellationToken);
+		IReadOnlyList<PrintJobInfo> listed = await printer.GetJobsAsync(cancellationToken: TestContext.Current.CancellationToken);
+		bool isReleased = await job.ReleaseAsync(TestContext.Current.CancellationToken);
+		PrintJobStatus finished = await PrintJobWaiter.WaitUntilFinishedAsync(job, TestContext.Current.CancellationToken);
+		byte[]? received = await CupsPrintSystemIntegrationTests.WaitForRawOutputAsync(outputDirectory!, job, expected); // Skipped above if null
+
+		// Assert
+		Assert.Equal(PrintJobState.Held, held.State);
+		Assert.Equal(PrintJobState.Held, Assert.Single(listed, info => info.JobId == job.Id).Status.State);
+		Assert.True(isReleased);
+		Assert.Equal(PrintJobState.Completed, finished.State);
+		Assert.Equal(expected, received);
+	}
+
+	[Fact]
+	public async Task GivenJobWaitingOnPausedQueueWhenItsPriorityIsChangedThenTheListingGivesTheNewOne()
+	{
+		// Arrange (ADR 0077)
+		await using CatalogFixture fixture = CupsPrintSystemIntegrationTests.CreateCatalog();
+		IPrinter printer = await CupsPrintSystemIntegrationTests.GetPrinterAsync(fixture, CupsPrintSystemIntegrationTests.PausedId);
+		using MemoryStream data = new MemoryStream(CupsPrintSystemIntegrationTests.CreateRawData());
+		IPrintJob job = await printer.SubmitAsync(PrintContent.FromRaw(data), new PrintOptions { Priority = 30 }, TestContext.Current.CancellationToken);
+
+		try
+		{
+			// Act
+			PrintJobInfo? sent = (await printer.GetJobsAsync(cancellationToken: TestContext.Current.CancellationToken)).FirstOrDefault(info => info.JobId == job.Id);
+			bool isSet = await job.SetPriorityAsync(90, TestContext.Current.CancellationToken);
+			PrintJobInfo? changed = (await printer.GetJobsAsync(cancellationToken: TestContext.Current.CancellationToken)).FirstOrDefault(info => info.JobId == job.Id);
+
+			// Assert
+			Assert.Equal(30, sent?.Priority);
+			Assert.True(isSet);
+			Assert.Equal(90, changed?.Priority);
+		}
+		finally
+		{
+			await job.CancelAsync(TestContext.Current.CancellationToken);
+		}
+	}
+
+	[Fact]
+	public async Task GivenCancelledJobWhenRestartedThenItWaitsAgainOnThePausedQueue()
+	{
+		// Arrange: the container's CUPS keeps a cancelled job's files, which Restart-Job needs (ADR 0077)
+		CupsPrintSystemIntegrationTests.SkipUnlessContainer(CupsPrintSystemIntegrationTests.PausedId);
+		await using CatalogFixture fixture = CupsPrintSystemIntegrationTests.CreateCatalog();
+		IPrinter printer = await CupsPrintSystemIntegrationTests.GetPrinterAsync(fixture, CupsPrintSystemIntegrationTests.PausedId);
+		using MemoryStream data = new MemoryStream(CupsPrintSystemIntegrationTests.CreateRawData());
+		IPrintJob job = await printer.SubmitAsync(PrintContent.FromRaw(data), PrintOptions.Default, TestContext.Current.CancellationToken);
+		await job.CancelAsync(TestContext.Current.CancellationToken);
+		PrintJobStatus cancelled = await PrintJobWaiter.WaitUntilFinishedAsync(job, TestContext.Current.CancellationToken);
+
+		try
+		{
+			// Act
+			bool isRestarted = await job.RestartAsync(TestContext.Current.CancellationToken);
+			PrintJobStatus waiting = await job.GetStatusAsync(TestContext.Current.CancellationToken);
+
+			// Assert
+			Assert.Equal(PrintJobState.Canceled, cancelled.State);
+			Assert.True(isRestarted);
+			Assert.False(waiting.IsTerminal);
+		}
+		finally
+		{
+			await job.CancelAsync(TestContext.Current.CancellationToken);
+		}
+	}
+
 	/// <summary>
 	/// Creates a catalog over the container's CUPS server, or skips the test when none is configured.
 	/// </summary>

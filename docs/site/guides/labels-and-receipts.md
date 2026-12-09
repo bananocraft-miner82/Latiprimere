@@ -5,7 +5,7 @@ sidebar:
   order: 5
 ---
 
-Label and receipt printers usually have their own languages: ZPL for Zebra label printers, ESC/POS for most receipt printers. The `Latiprimere.Documents.Commands` package builds them for you, with text, barcodes, QR codes and images, and gives you the result to send with `SubmitAsync`. Latiprimere passes the bytes to the printer unchanged. A printer with a driver, or one that takes PDFs over IPP, can also print PDF labels on a size you choose: see [PDF labels on a custom size](#pdf-labels-on-a-custom-size).
+Label and receipt printers usually have their own languages: ZPL for Zebra label printers, ESC/POS for most receipt printers. The `Latiprimere.Documents.Commands` package builds them for you, with text, barcodes, QR codes and images, and gives you the result to send with `SubmitAsync`. Latiprimere passes the bytes to the printer unchanged. A printer with a driver, or one that takes PDFs over IPP, can also print PDF labels on a size you choose: see [PDF labels on a custom size](#pdf-labels-on-a-custom-size). To make those PDFs with another library, see [Printing PDFs from other libraries](/docs/guides/printing-pdfs-from-other-libraries/).
 
 The examples take any `IPrinter`: a Windows or CUPS queue, a network printer over IPP, or a printer on port 9100 with no queue set up at all, through `Latiprimere.AppSocket`. For the last, see [Printers on port 9100](/docs/guides/printers-on-port-9100/).
 

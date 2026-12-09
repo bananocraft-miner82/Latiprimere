@@ -18,16 +18,22 @@
   Latiprimere.Cli caps &lt;printer-id&gt;
   Latiprimere.Cli status &lt;printer-id&gt;
   Latiprimere.Cli jobs &lt;printer-id&gt; [--all] [--mine]
+  Latiprimere.Cli hold|release|restart &lt;printer-id&gt; &lt;job-id&gt;
+  Latiprimere.Cli priority &lt;printer-id&gt; &lt;job-id&gt; &lt;1-100&gt;
   Latiprimere.Cli print-capabilities &lt;printer-id&gt; [--ticket FILE | --default-ticket]
   Latiprimere.Cli print &lt;printer-id&gt; &lt;file&gt; [--raw] [--copies N] [--duplex one|long|short] [--landscape] [--cancel]
                  [--output FILE] [--stats] [--paper NAME] [--color color|mono|auto|bw] [--tray ID] [--option KEY=VALUE]...
-                 [--ticket FILE] [--pages LIST] [--quality draft|normal|high]
+                 [--ticket FILE] [--pages LIST] [--quality draft|normal|high] [--hold] [--priority 1-100]
                  [--orientation portrait|landscape|reverse-landscape|reverse-portrait]
   Latiprimere.Cli preview &lt;printer-id&gt; &lt;file&gt; &lt;folder&gt; [print's options]
 
 Files ending .png, .jpg or .jpeg are sent as images, .txt as UTF-8 text, others as PDF, unless --raw is given. --cancel cancels the job straight after submitting it.
 jobs lists the jobs waiting or printing, in the order they'll print; --all adds the finished jobs the printer still
 remembers, and --mine lists only your own.
+--hold sends the job held, so it waits until released with release; hold holds a job already waiting, and restart
+prints a job again. --priority and priority set a job's priority, 100 the highest; Windows takes 100 as 99. caps
+says which of these a printer offers. hold, release, restart and priority exit with 3 when the job's state left
+nothing to change, such as releasing a job that isn't held.
 --output prints to FILE instead of the device (Windows printers only). --stats reports time and memory used.
 --color bw prints black and white only, with no grey, for labels and barcodes; auto lets each page be colour or not.
 --orientation reverse-landscape turns pages the other way from landscape, and reverse-portrait upside down.
@@ -173,13 +179,69 @@ with the port, such as socket://192.168.1.30:9100.</value>
 	<data name="MissingJobsArguments" xml:space="preserve">
 		<value>jobs needs a printer ID, then --all, --mine or both.</value>
 	</data>
+	<data name="MissingJobArguments" xml:space="preserve">
+		<value>{0} needs a printer ID, then a job ID, as print and jobs give them.</value>
+		<comment>{0} is the command: hold, release or restart.</comment>
+	</data>
+	<data name="MissingPriorityArguments" xml:space="preserve">
+		<value>priority needs a printer ID, a job ID, then a priority from 1 to 100.</value>
+	</data>
+	<data name="JobNotFound" xml:space="preserve">
+		<value>{1} has no job {0}.</value>
+		<comment>{0} is the job ID, {1} is the printer name.</comment>
+	</data>
+	<data name="JobHeld" xml:space="preserve">
+		<value>Held job {0}.</value>
+		<comment>{0} is the job ID.</comment>
+	</data>
+	<data name="JobNotHeld" xml:space="preserve">
+		<value>Job {0} wasn't held: it has started printing or finished.</value>
+		<comment>{0} is the job ID.</comment>
+	</data>
+	<data name="JobReleased" xml:space="preserve">
+		<value>Released job {0}.</value>
+		<comment>{0} is the job ID.</comment>
+	</data>
+	<data name="JobNotReleased" xml:space="preserve">
+		<value>Job {0} wasn't released: it isn't held.</value>
+		<comment>{0} is the job ID.</comment>
+	</data>
+	<data name="JobRestarted" xml:space="preserve">
+		<value>Restarted job {0}.</value>
+		<comment>{0} is the job ID.</comment>
+	</data>
+	<data name="JobNotRestarted" xml:space="preserve">
+		<value>Job {0} wasn't restarted: the printer no longer has it, or can't restart it in its state.</value>
+		<comment>{0} is the job ID.</comment>
+	</data>
+	<data name="JobPrioritySet" xml:space="preserve">
+		<value>Set job {0}'s priority to {1}.</value>
+		<comment>{0} is the job ID, {1} the priority.</comment>
+	</data>
+	<data name="JobPriorityNotSet" xml:space="preserve">
+		<value>Job {0}'s priority wasn't set to {1}: it has started printing or finished.</value>
+		<comment>{0} is the job ID, {1} the priority.</comment>
+	</data>
+	<data name="JobSubmittedHeld" xml:space="preserve">
+		<value>Job {0} is held. Release it with: Latiprimere.Cli release "{1}" {0}</value>
+		<comment>{0} is the job ID, {1} is the printer ID.</comment>
+	</data>
+	<data name="CapabilityHolding" xml:space="preserve">
+		<value>Holding:</value>
+	</data>
+	<data name="CapabilityPriority" xml:space="preserve">
+		<value>Priority:</value>
+	</data>
+	<data name="CapabilityRestarting" xml:space="preserve">
+		<value>Restarting:</value>
+	</data>
 	<data name="NoJobs" xml:space="preserve">
 		<value>  No jobs.</value>
 		<comment>Shown when a printer's queue is empty.</comment>
 	</data>
 	<data name="JobLine" xml:space="preserve">
-		<value>  {0,-10} {1,-11} {2}  ({3}, {4})</value>
-		<comment>{0} is the job ID, {1} its state, {2} its name, {3} its user, {4} when it was submitted; each of the last three may be "(not reported)".</comment>
+		<value>  {0,-10} {1,-11} {2}  ({3}, {4}, priority {5})</value>
+		<comment>{0} is the job ID, {1} its state, {2} its name, {3} its user, {4} when it was submitted, {5} its priority; each of the last four may be "(not reported)".</comment>
 	</data>
 	<data name="StatusState" xml:space="preserve">
 		<value>State:</value>

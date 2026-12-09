@@ -108,6 +108,17 @@ internal static class IppJobTemplateMapper
 			attributes.OutputBin = new IppValue<SharpIpp.Protocol.Models.OutputBin>(new SharpIpp.Protocol.Models.OutputBin(options.OutputBin.Id, true));
 		}
 
+		// Held until Release-Job, and the job's priority (ADR 0077); IppPrinter checks first that the printer takes them
+		if (options.Hold)
+		{
+			attributes.JobHoldUntil = new IppValue<JobHoldUntil>(JobHoldUntil.Indefinite);
+		}
+
+		if (options.Priority is int priority)
+		{
+			attributes.JobPriority = new IppValue<int>(priority);
+		}
+
 		return attributes;
 	}
 

@@ -101,7 +101,9 @@ internal sealed class WindowsPrinter : IWindowsPrinter
 					| PrintOptionKinds.Collate
 					| PrintOptionKinds.Quality
 					| PrintOptionKinds.MediaType
-					| PrintOptionKinds.Borderless;
+					| PrintOptionKinds.Borderless
+					| PrintOptionKinds.Hold
+					| PrintOptionKinds.Priority;
 		}
 	}
 
@@ -156,6 +158,13 @@ internal sealed class WindowsPrinter : IWindowsPrinter
 		ArgumentNullException.ThrowIfNull(content);
 		ArgumentNullException.ThrowIfNull(options);
 
+		// The spooler finishes writing a file before the job's last call returns, which a held job never does, so the
+		// submission would wait for a release the caller couldn't yet ask for (ADR 0077's spike)
+		if (options.Hold && options.OutputFile is not null)
+		{
+			throw new NotSupportedException(ExceptionMessages.HoldNotWithOutputFile);
+		}
+
 		// Spooler and GDI calls block, so run them off the caller's thread
 		string documentName = options.JobName ?? DisplayStrings.DefaultJobName;
 		string? outputFile = options.OutputFile is null ? null : Path.GetFullPath(options.OutputFile);
@@ -177,12 +186,19 @@ internal sealed class WindowsPrinter : IWindowsPrinter
 			}
 		}
 
+		// A queue that prints directly writes each job to its port as it is submitted, so a held job's last call never
+		// returns, as for a file (H-05 of the ADR 0077 audit)
+		if (options.Hold && await this.PrintsDirectlyAsync(cancellationToken).ConfigureAwait(false))
+		{
+			throw new NotSupportedException(ExceptionMessages.FormatHoldNotOnDirectQueue(this.printerName));
+		}
+
 		WindowsTelemetry.RecordRoute(WindowsTelemetry.DriverRoute);
 
 		int jobNumber = content.Format switch
 		{
 			DocumentFormat.Raw when options.PageRanges.Count > 0 => throw new NotSupportedException(ExceptionMessages.PageRangesNotForRawData),
-			DocumentFormat.Raw => await this.SubmitRawAsync(content, options.Copies, documentName, outputFile, cancellationToken)
+			DocumentFormat.Raw => await this.SubmitRawAsync(content, options.Copies, documentName, outputFile, WindowsJobStart.From(options), cancellationToken)
 											.ConfigureAwait(false),
 			DocumentFormat.Pdf => await this.SubmitPdfAsync(content, options, vendorSettings, documentName, outputFile, cancellationToken)
 											.ConfigureAwait(false),
@@ -383,11 +399,29 @@ internal sealed class WindowsPrinter : IWindowsPrinter
 				.ToList();
 		}
 
+		// A queue that prints directly can't hold a job as it is submitted (ADR 0077)
+		bool printsDirectly = await this.PrintsDirectlyAsync(cancellationToken).ConfigureAwait(false);
+
 		return WindowsCapabilitiesMapper.ToCapabilities(record) with
 		{
-			DocumentFormats = formats,
-			VendorOptions   = this.ReadVendorOptions(record)
+			DocumentFormats     = formats,
+			VendorOptions       = this.ReadVendorOptions(record),
+			SupportsHoldingJobs = !printsDirectly
 		};
+	}
+
+	/// <summary>
+	/// Reads whether the queue prints directly to the printer, rather than spooling each job first.
+	/// </summary>
+	/// <param name="cancellationToken">A token that can cancel the read.</param>
+	/// <returns>Whether it does; <see langword="false"/> for a queue that has gone, which submitting then reports.</returns>
+	private async Task<bool> PrintsDirectlyAsync(CancellationToken cancellationToken)
+	{
+		// Spooler calls block, so run them off the caller's thread
+		WindowsPrinterRecord? printer = await Task.Run(() => this.context.Spool.GetPrinter(this.printerName), cancellationToken)
+												  .ConfigureAwait(false);
+
+		return printer?.PrintsDirectly == true;
 	}
 
 	/// <inheritdoc/>
@@ -621,11 +655,13 @@ internal sealed class WindowsPrinter : IWindowsPrinter
 
 			return null;
 		}
-		catch (NotSupportedException exception) when (documentStart is not null && exception is not TextCharacterNotSupportedException)
+		catch (NotSupportedException exception)
+			when (documentStart is not null && exception is not (TextCharacterNotSupportedException or VendorHoldNotSupportedException))
 		{
 			// A raster job the printer's attributes don't allow, such as no paper size: nothing was sent, and the
 			// driver may still print it (ADR 0036). Text with a character no layout can show isn't one: the driver
-			// would refuse it too, so that refusal is the caller's (ADR 0048)
+			// would refuse it too, so that refusal is the caller's (ADR 0048). Nor is an ipp:job-hold-until the
+			// printer can't hold and release: the queue ignores ipp: keys, so it would print the job at once (ADR 0077)
 			WindowsLog.RasterNotPossible(this.context.Logger, this.printerName, exception);
 			WindowsTelemetry.RecordIppFallback(exception);
 			document.Position = documentStart.Value;
@@ -762,8 +798,16 @@ internal sealed class WindowsPrinter : IWindowsPrinter
 			Uuid         = target.Uuid,
 			TakesPdf     = takesPdf,
 			Orientations = attributes is null ? [] : IppCapabilitiesMapper.ToCapabilities(attributes).Orientations,
-			ColorModes   = colorModes
+			ColorModes   = colorModes,
+			CanHoldJobs  = attributes is not null && IppCapabilitiesMapper.CanHoldJobs(attributes, operations ?? [], needsHoldJob: false),
+			HasPriorities = attributes is not null && IppCapabilitiesMapper.HasJobPriorities(attributes)
 		};
+
+		// The route's own question listed what it holds and orders, so a held or prioritised job asks no more (ADR 0077)
+		if (attributes is not null)
+		{
+			match.Printer.RememberJobControl(attributes);
+		}
 
 		this.ippMatch = match;
 
@@ -908,7 +952,9 @@ internal sealed class WindowsPrinter : IWindowsPrinter
 				IppRequestedAttributes.UriSecuritySupported,
 				IppRequestedAttributes.UriAuthenticationSupported,
 				IppRequestedAttributes.OrientationRequestedSupported,
-				IppRequestedAttributes.PrintColorModeSupported
+				IppRequestedAttributes.PrintColorModeSupported,
+				IppRequestedAttributes.JobHoldUntilSupported,
+				IppRequestedAttributes.JobPrioritySupported
 			],
 			cancellationToken
 		);
@@ -964,6 +1010,7 @@ internal sealed class WindowsPrinter : IWindowsPrinter
 	/// <param name="copies">The number of copies; the data is sent once for each.</param>
 	/// <param name="documentName">The name shown in the print queue.</param>
 	/// <param name="outputFile">A file to print to instead of the device, or <see langword="null"/>.</param>
+	/// <param name="start">Whether the job is held, and its priority (ADR 0077).</param>
 	/// <param name="cancellationToken">A token to abandon the submission; while data is being sent, the job is
 	/// then removed from the queue.</param>
 	/// <returns>The spooler's job ID.</returns>
@@ -975,6 +1022,7 @@ internal sealed class WindowsPrinter : IWindowsPrinter
 		int               copies,
 		string            documentName,
 		string?           outputFile,
+		WindowsJobStart   start,
 		CancellationToken cancellationToken
 	)
 	{
@@ -1004,6 +1052,7 @@ internal sealed class WindowsPrinter : IWindowsPrinter
 				content.Content,
 				copies,
 				outputFile,
+				start,
 				cancellationToken
 			),
 			cancellationToken

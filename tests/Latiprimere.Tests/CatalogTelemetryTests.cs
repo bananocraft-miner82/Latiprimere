@@ -190,6 +190,115 @@ public sealed class CatalogTelemetryTests
 	}
 
 	[Fact]
+	public async Task GivenAJobWhenHeldReleasedRestartedAndReorderedThenEachIsForwardedInASpanOfItsOwn()
+	{
+		// Arrange
+		using TelemetryRecorder recorder = new TelemetryRecorder();
+		string system = CatalogTelemetryTests.UniqueName();
+		FakePrintJob adapterJob = new FakePrintJob(new PrintJobStatusBuilder().WithState(PrintJobState.Pending).Build()) { PrinterId = "office" };
+		IPrintJob job = CatalogPrintJob.Wrap(adapterJob, system, isCountedWhenFinished: false);
+
+		// Act
+		await job.HoldAsync(TestContext.Current.CancellationToken);
+		await job.SetPriorityAsync(70, TestContext.Current.CancellationToken);
+		await job.ReleaseAsync(TestContext.Current.CancellationToken);
+		await job.RestartAsync(TestContext.Current.CancellationToken);
+
+		// Assert
+		Assert.Equal(["hold", "priority 70", "release", "restart"], adapterJob.Changes);
+
+		foreach (string name in new[] { "latiprimere.job.hold", "latiprimere.job.set_priority", "latiprimere.job.release", "latiprimere.job.restart" })
+		{
+			Activity span = Assert.Single(recorder.FindSpans(name, "latiprimere.print_system", system));
+			Assert.Equal((true, "office", job.Id), ((bool?)span.GetTagItem("latiprimere.job.changed"), span.GetTagItem("latiprimere.printer.id"), span.GetTagItem("latiprimere.job.id")));
+		}
+	}
+
+	[Fact]
+	public async Task GivenAPrintSystemThatCantHoldJobsWhenHeldThenItsSpanRecordsTheFailureAndItIsThrownOn()
+	{
+		// Arrange
+		using TelemetryRecorder recorder = new TelemetryRecorder();
+		string system = CatalogTelemetryTests.UniqueName();
+
+		FakePrintJob adapterJob = new FakePrintJob(new PrintJobStatusBuilder().WithState(PrintJobState.Pending).Build())
+		{
+			ChangeFailure = new NotSupportedException("No holding here.")
+		};
+
+		IPrintJob job = CatalogPrintJob.Wrap(adapterJob, system, isCountedWhenFinished: false);
+
+		// Act
+		Func<Task> hold = () => job.HoldAsync(TestContext.Current.CancellationToken);
+
+		// Assert
+		await Assert.ThrowsAsync<NotSupportedException>(hold);
+		Activity span = Assert.Single(recorder.FindSpans("latiprimere.job.hold", "latiprimere.print_system", system));
+		Assert.Equal(ActivityStatusCode.Error, span.Status);
+	}
+
+	[Fact]
+	public async Task GivenAFinishedJobRestartedWhenItFinishesAgainThenThatEndIsCountedToo()
+	{
+		// Arrange
+		using TelemetryRecorder recorder = new TelemetryRecorder();
+		string system = CatalogTelemetryTests.UniqueName();
+		FakePrintJob adapterJob = new FakePrintJob(new PrintJobStatusBuilder().WithState(PrintJobState.Completed).Build());
+		IPrintJob job = CatalogPrintJob.Wrap(adapterJob, system, isCountedWhenFinished: true);
+		await job.GetStatusAsync(TestContext.Current.CancellationToken);
+
+		// Act
+		await job.RestartAsync(TestContext.Current.CancellationToken);
+		await job.GetStatusAsync(TestContext.Current.CancellationToken);
+
+		// Assert
+		Assert.Equal(2, recorder.FindMeasurements("latiprimere.job.finished", "latiprimere.print_system", system).Count);
+	}
+
+	[Fact]
+	public async Task GivenAFinalStateReadBeforeARestartWhenItsAnswerComesAfterThenItIsntCountedAsTheRestartsEnd()
+	{
+		// Arrange: counted once; then a read of that same end is answered only after the restart is accepted
+		using TelemetryRecorder recorder = new TelemetryRecorder();
+		string system = CatalogTelemetryTests.UniqueName();
+		FakePrintJob adapterJob = new FakePrintJob(new PrintJobStatusBuilder().WithState(PrintJobState.Completed).Build());
+		IPrintJob job = CatalogPrintJob.Wrap(adapterJob, system, isCountedWhenFinished: true);
+		await job.GetStatusAsync(TestContext.Current.CancellationToken);
+		TaskCompletionSource answer = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+		adapterJob.StatusAnswerGate = answer.Task;
+
+		// Act
+		Task<PrintJobStatus> staleRead = job.GetStatusAsync(TestContext.Current.CancellationToken);
+		await job.RestartAsync(TestContext.Current.CancellationToken);
+		answer.SetResult();
+		await staleRead;
+		int countedBeforeTheRestartEnds = recorder.FindMeasurements("latiprimere.job.finished", "latiprimere.print_system", system).Count;
+		adapterJob.StatusAnswerGate = null;
+		await job.GetStatusAsync(TestContext.Current.CancellationToken);
+
+		// Assert: the first end once; the restart's end once it's read after it
+		Assert.Equal(1, countedBeforeTheRestartEnds);
+		Assert.Equal(2, recorder.FindMeasurements("latiprimere.job.finished", "latiprimere.print_system", system).Count);
+	}
+
+	[Theory]
+	[InlineData(0)]
+	[InlineData(101)]
+	public async Task GivenPriorityOutOfRangeWhenSetThroughTheCatalogThenThrowsWithoutAskingThePrintSystem(int priority)
+	{
+		// Arrange (provided by InlineData above)
+		FakePrintJob adapterJob = new FakePrintJob(new PrintJobStatusBuilder().WithState(PrintJobState.Pending).Build());
+		IPrintJob job = CatalogPrintJob.Wrap(adapterJob, CatalogTelemetryTests.UniqueName(), isCountedWhenFinished: false);
+
+		// Act
+		Func<Task> setPriority = () => job.SetPriorityAsync(priority, TestContext.Current.CancellationToken);
+
+		// Assert
+		await Assert.ThrowsAsync<ArgumentOutOfRangeException>(setPriority);
+		Assert.Empty(adapterJob.Changes);
+	}
+
+	[Fact]
 	public async Task GivenAListenerWhenCapabilitiesAreReadThenTheyHaveASpan()
 	{
 		// Arrange

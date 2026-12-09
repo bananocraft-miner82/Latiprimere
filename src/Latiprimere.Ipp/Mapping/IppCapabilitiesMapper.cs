@@ -26,6 +26,7 @@ internal static class IppCapabilitiesMapper
 		Sides? defaultSides = IppValueReader.ReadValue(attributes.SidesDefault);
 		PrintColorMode? defaultColorMode = IppValueReader.ReadValue(attributes.PrintColorModeDefault);
 		SharpIpp.Protocol.Models.Range? copies = IppValueReader.ReadValue(attributes.CopiesSupported);
+		IReadOnlyCollection<IppOperation>? operations = IppValueReader.ReadReference(attributes.OperationsSupported);
 
 		return new PrinterCapabilities
 		{
@@ -63,8 +64,53 @@ internal static class IppCapabilitiesMapper
 									.Distinct()
 									.Order()
 									.ToList(),
-			SupportsPageRanges = IppValueReader.ReadValue(attributes.PageRangesSupported)
+			SupportsPageRanges = IppValueReader.ReadValue(attributes.PageRangesSupported),
+			SupportsHoldingJobs = operations is null ? null : IppCapabilitiesMapper.CanHoldJobs(attributes, operations, needsHoldJob: true),
+			SupportsJobPriority = IppCapabilitiesMapper.HasJobPriorities(attributes) ? true : operations is null ? null : false,
+			SupportsRestartingJobs = operations is null ? null : IppCapabilitiesMapper.CanRestartJobs(operations)
 		};
+	}
+
+	/// <summary>
+	/// Tells whether a printer holds a job until Release-Job: it lists <c>indefinite</c> among its
+	/// <c>job-hold-until-supported</c> values and Release-Job among its operations, and, for
+	/// <see cref="PrinterCapabilities.SupportsHoldingJobs"/>, Hold-Job too (ADR 0077).
+	/// </summary>
+	/// <param name="attributes">The printer's attributes, with <c>job-hold-until-supported</c>.</param>
+	/// <param name="operations">Its <c>operations-supported</c>.</param>
+	/// <param name="needsHoldJob">Whether Hold-Job is needed too, as it isn't to hold a job when it's submitted.</param>
+	/// <returns>Whether it does.</returns>
+	internal static bool CanHoldJobs(PrinterDescriptionAttributes attributes, IReadOnlyCollection<IppOperation> operations, bool needsHoldJob)
+	{
+		JobHoldUntil[] holds = IppValueReader.ReadReference(attributes.JobHoldUntilSupported) ?? [];
+
+		return holds.Any(hold => hold.Value == JobHoldUntil.Indefinite.Value)
+			   && operations.Contains(IppOperation.ReleaseJob)
+			   && (!needsHoldJob || operations.Contains(IppOperation.HoldJob));
+	}
+
+	/// <summary>
+	/// Tells whether a printer orders jobs by priority: its <c>job-priority-supported</c>, the number of levels it has
+	/// (RFC 8011 section 5.2.2.1), is more than one. A printer with one level gives every job the same priority, as
+	/// <c>ippeveprinter</c> and many IPP Everywhere printers do, so it doesn't order them.
+	/// </summary>
+	/// <param name="attributes">The printer's attributes, with <c>job-priority-supported</c>.</param>
+	/// <returns>Whether it does.</returns>
+	internal static bool HasJobPriorities(PrinterDescriptionAttributes attributes)
+	{
+		return IppValueReader.ReadValue(attributes.JobPrioritySupported) is > 1;
+	}
+
+	/// <summary>
+	/// Tells whether a printer lists Restart-Job, which RFC 8011 deprecates (ADR 0077).
+	/// </summary>
+	/// <param name="operations">Its <c>operations-supported</c>.</param>
+	/// <returns>Whether it does.</returns>
+	private static bool CanRestartJobs(IReadOnlyCollection<IppOperation> operations)
+	{
+#pragma warning disable CS0618 // Restart-Job is deprecated by RFC 8011, but CUPS supports it (ADR 0077)
+		return operations.Contains(IppOperation.RestartJob);
+#pragma warning restore CS0618
 	}
 
 	/// <summary>

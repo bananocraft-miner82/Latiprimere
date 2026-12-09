@@ -196,6 +196,15 @@ internal sealed unsafe class GdiRasterPrinter : IGdiPrinter
 
 		try
 		{
+			// Paused, or given its priority, before any page is drawn, so a held job can't start printing (ADR 0077)
+			WindowsJobStart start = WindowsJobStart.From(request.Options);
+
+			if (start.IsSet)
+			{
+				using SafePrinterHandle startHandle = PrinterHandles.Open(request.PrinterName);
+				WinSpoolApi.ApplyJobStart(startHandle, (uint)jobId, start, request.PrinterName);
+			}
+
 			// Copies outermost, so the output is collated, unless the job asks for each page's copies together; only
 			// the pages chosen (ADR 0056)
 			BandBuffer buffer = new BandBuffer();

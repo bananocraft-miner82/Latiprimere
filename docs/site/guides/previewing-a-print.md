@@ -2,7 +2,7 @@
 title: Previewing a print
 description: Show each page of a PDF, image or text as it would print, as PNG or pixels, from a web app, a service or a desktop control, with no UI framework.
 sidebar:
-  order: 7
+  order: 8
 ---
 
 `Latiprimere.Preview` shows the pages a job would print, without printing them: each page on its paper, in the printer's margins, turned and coloured as it prints. It lays the document out with the code that prints it, so the preview of a PDF, an image or text is Latiprimere's own layout, not a copy of it. It gives pixels and PNG files, and no UI types, so a web app can send the pages to a browser, a service can return them to its client, and a desktop app can draw them in its own control.

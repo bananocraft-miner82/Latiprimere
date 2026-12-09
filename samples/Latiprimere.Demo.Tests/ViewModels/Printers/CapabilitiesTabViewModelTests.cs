@@ -28,6 +28,8 @@ public sealed class CapabilitiesTabViewModelTests
 			DocumentFormats = [DocumentFormat.Pdf, DocumentFormat.Jpeg],
 			MaxCopies = 99,
 			SupportsPageRanges = true,
+			SupportsHoldingJobs = true,
+			SupportsJobPriority = false,
 		};
 
 		using CapabilitiesTabViewModel tab = new CapabilitiesTabViewModel(printer, new FakeViewServices());
@@ -42,6 +44,9 @@ public sealed class CapabilitiesTabViewModelTests
 		Assert.Equal(["PDF", "JPEG"], tab.Lists.Single(list => list.Title == "Document formats").Items);
 		Assert.Equal("99", tab.MaxCopiesText);
 		Assert.Equal("Yes", tab.PageRangesText);
+		Assert.Equal("Yes", tab.HoldingText);
+		Assert.Equal("No", tab.PriorityText);
+		Assert.Equal("Not reported", tab.RestartingText);
 	}
 
 	[Fact]

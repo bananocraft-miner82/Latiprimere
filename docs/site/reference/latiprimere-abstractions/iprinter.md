@@ -28,7 +28,7 @@ Gets the settings of [PrintOptions](/docs/reference/latiprimere-abstractions/pri
 
 A printer from [IPrinterCatalog](/docs/reference/latiprimere-abstractions/iprintercatalog/) refuses a job that sets anything else to other than its default, with [NotSupportedException](https://learn.microsoft.com/dotnet/api/system.notsupportedexception), before anything is sent, rather than printing as if it weren't set. That matters for settings a later version of Latiprimere adds, which a print system written for this one wouldn't know to apply. A setting the printer applies may still be refused for a job, as when the printer lacks the paper size asked for.
 
-The default implementation gives every setting this version of [PrintOptions](/docs/reference/latiprimere-abstractions/printoptions/) has. A print system that applies a setting added later says so by overriding this.
+The default implementation gives every setting [PrintOptions](/docs/reference/latiprimere-abstractions/printoptions/) had before [PrintOptions.Hold](/docs/reference/latiprimere-abstractions/printoptions/#hold) and [PrintOptions.Priority](/docs/reference/latiprimere-abstractions/printoptions/#priority), which a printer written without them wouldn't apply. A print system that applies a setting added later says so by overriding this.
 
 ### Info
 

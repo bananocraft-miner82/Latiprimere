@@ -395,9 +395,34 @@ internal sealed class SharpIppClientAdapter : IIppClient, IDisposable
 		for (int index = 0; index < groups; index++)
 		{
 			SharpIppClientAdapter.UsePrinterStateMessage(jobs[index], response.JobAttributes[index]);
+			SharpIppClientAdapter.UseJobPriority(jobs[index], response.JobAttributes[index]);
 		}
 
 		return typed;
+	}
+
+	/// <summary>
+	/// Gives a job without a <c>job-priority-actual</c> its <c>job-priority</c>, which SharpIppNext doesn't read
+	/// into a job's description, so the listing has the job's priority (ADR 0077).
+	/// </summary>
+	/// <param name="job">The job's typed attributes.</param>
+	/// <param name="attributes">The job's attributes as the printer sent them.</param>
+	private static void UseJobPriority(JobDescriptionAttributes job, IEnumerable<IppAttribute> attributes)
+	{
+		if (job.JobPriorityActual is { IsValue: true })
+		{
+			return;
+		}
+
+		int? priority = attributes
+			.Where(attribute => attribute.Name == IppRequestedAttributes.JobPriority)
+			.Select(attribute => attribute.Value as int?)
+			.FirstOrDefault(value => value is not null);
+
+		if (priority is not null)
+		{
+			job.JobPriorityActual = new IppValue<int[]>([priority.Value]);
+		}
 	}
 
 	/// <summary>
@@ -435,6 +460,56 @@ internal sealed class SharpIppClientAdapter : IIppClient, IDisposable
 		(
 			request.OperationAttributes?.PrinterUri,
 			token => this.client.CancelJobAsync(request, token),
+			isUpload: false,
+			cancellationToken
+		);
+	}
+
+	/// <inheritdoc/>
+	public Task<HoldJobResponse> HoldJobAsync(HoldJobRequest request, CancellationToken cancellationToken)
+	{
+		return this.SendAsync
+		(
+			request.OperationAttributes?.PrinterUri,
+			token => this.client.HoldJobAsync(request, token),
+			isUpload: false,
+			cancellationToken
+		);
+	}
+
+	/// <inheritdoc/>
+	public Task<ReleaseJobResponse> ReleaseJobAsync(ReleaseJobRequest request, CancellationToken cancellationToken)
+	{
+		return this.SendAsync
+		(
+			request.OperationAttributes?.PrinterUri,
+			token => this.client.ReleaseJobAsync(request, token),
+			isUpload: false,
+			cancellationToken
+		);
+	}
+
+#pragma warning disable CS0618 // Restart-Job is deprecated by RFC 8011, but CUPS supports it (ADR 0077)
+	/// <inheritdoc/>
+	public Task<RestartJobResponse> RestartJobAsync(RestartJobRequest request, CancellationToken cancellationToken)
+	{
+		return this.SendAsync
+		(
+			request.OperationAttributes?.PrinterUri,
+			token => this.client.RestartJobAsync(request, token),
+			isUpload: false,
+			cancellationToken
+		);
+	}
+#pragma warning restore CS0618
+
+	/// <inheritdoc/>
+	public Task<SetJobAttributesResponse> SetJobAttributesAsync(SetJobAttributesRequest request, CancellationToken cancellationToken)
+	{
+		return this.SendAsync
+		(
+			request.OperationAttributes?.PrinterUri,
+			token => this.client.SetJobAttributesAsync(request, token),
 			isUpload: false,
 			cancellationToken
 		);

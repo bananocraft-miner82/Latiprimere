@@ -82,6 +82,7 @@ Statuses: **Proposed** → **Accepted** / **Rejected**, or later **Superseded by
 | [0074](0074-preview-without-a-ui-framework.md) | Preview without a UI framework | Accepted |
 | [0075](0075-mit-0-licence-for-the-samples.md) | The MIT No Attribution licence for the samples | Accepted |
 | [0076](0076-second-audit-fixes.md) | The second audit's fixes: text pages, shared address files, others' jobs, paper size digits, receipt columns, and four suspected weaknesses | Accepted |
+| [0077](0077-holding-releasing-and-restarting-jobs.md) | Holding, releasing and restarting jobs, and job priority | Accepted |
 
 ## Template
 

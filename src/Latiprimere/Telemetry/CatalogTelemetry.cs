@@ -33,6 +33,18 @@ internal static class CatalogTelemetry
 	/// <summary>The span for cancelling a job.</summary>
 	internal const string CancelSpan = "latiprimere.job.cancel";
 
+	/// <summary>The span for holding a job (ADR 0077).</summary>
+	internal const string HoldSpan = "latiprimere.job.hold";
+
+	/// <summary>The span for releasing a held job (ADR 0077).</summary>
+	internal const string ReleaseSpan = "latiprimere.job.release";
+
+	/// <summary>The span for restarting a job (ADR 0077).</summary>
+	internal const string RestartSpan = "latiprimere.job.restart";
+
+	/// <summary>The span for changing a job's priority (ADR 0077).</summary>
+	internal const string SetPrioritySpan = "latiprimere.job.set_priority";
+
 	/// <summary>The event for a print system skipped while listing printers or finding the default.</summary>
 	internal const string SkippedEvent = "latiprimere.print_system.skipped";
 
@@ -65,6 +77,9 @@ internal static class CatalogTelemetry
 
 	/// <summary>Whether a cancellation was in time.</summary>
 	internal const string CanceledTag = "latiprimere.job.canceled";
+
+	/// <summary>Whether the print system did what was asked of a job: held, released, restarted or reordered it.</summary>
+	internal const string JobChangedTag = "latiprimere.job.changed";
 
 	/// <summary>OpenTelemetry's attribute for the kind of failure: the exception's full type name.</summary>
 	internal const string ErrorTypeTag = "error.type";

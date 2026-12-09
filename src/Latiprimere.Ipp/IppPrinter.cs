@@ -21,6 +21,7 @@ internal sealed class IppPrinter : IPrinter
 	private const string DocumentPasswordSupported = "document-password-supported"; // Longest password, in octets
 	private const string DocumentPassword = "document-password";  // The operation attribute carrying it (PWG 5100.13)
 	private static readonly TimeSpan DefaultPaperLifetime = TimeSpan.FromMinutes(5); // How long it is kept
+	private static readonly TimeSpan JobControlLifetime = TimeSpan.FromMinutes(5);   // How long that is kept
 	private const int MaxIdentifyMessageBytes = 127;              // IPP's message is text(127)
 	private const string CupsName = "CUPS";                       // The print systems, as the test page names them
 	private const string NetworkName = "Network printer over IPP";
@@ -31,6 +32,9 @@ internal sealed class IppPrinter : IPrinter
 	private readonly Lock paperMarginsLock = new Lock();          // Guards the two fields below
 	private PrinterDescriptionAttributes? paperMargins;           // The printer's margins for its papers, once read
 	private long paperMarginsReadAt;                              // When, from the context's clock
+	private readonly Lock jobControlLock = new Lock();            // Guards the two fields below
+	private PrinterDescriptionAttributes? jobControl;             // What it lists for holds and priorities, once read
+	private long jobControlReadAt;                                // When, from the context's clock
 
 	private readonly IppPrintContext context;                     // Client and settings shared with the print system
 	private readonly Uri printerUri;                              // The printer's IPP URI
@@ -38,6 +42,7 @@ internal sealed class IppPrinter : IPrinter
 	private ListedKeywords? colorModes;                             // print-color-mode-supported, once read
 	private ListedKeywords? orientations;                           // orientation-requested-supported, once read
 	private readonly bool supportsValidateJob;                    // Whether it lists Validate-Job among its operations
+	private readonly IReadOnlyCollection<IppOperation>? supportedOperations; // Its operations, when read; else null
 	private bool refusesVendorOptions;                            // Whether it refused the vendor option request
 
 	/// <summary>
@@ -70,10 +75,43 @@ internal sealed class IppPrinter : IPrinter
 		this.Info = info;
 		this.supportedFormats = supportedFormats;
 		this.supportsValidateJob = supportedOperations?.Contains(IppOperation.ValidateJob) == true;
+		this.supportedOperations = supportedOperations;
 	}
 
 	/// <inheritdoc/>
 	public PrinterInfo Info { get; }
+
+	/// <inheritdoc/>
+	/// <remarks>
+	/// Every setting: <see cref="PrintOptions.Hold"/> and <see cref="PrintOptions.Priority"/> too, which the printer is
+	/// asked about before a job that sets them is sent, and refused if it can't (ADR 0077). A file is refused by the
+	/// printer itself, with its own reason.
+	/// </remarks>
+	public PrintOptionKinds AppliedOptions
+	{
+		get
+		{
+			return PrintOptionKinds.JobName
+					| PrintOptionKinds.Copies
+					| PrintOptionKinds.Duplex
+					| PrintOptionKinds.Orientation
+					| PrintOptionKinds.MediaSize
+					| PrintOptionKinds.ColorMode
+					| PrintOptionKinds.Scaling
+					| PrintOptionKinds.InputTray
+					| PrintOptionKinds.VendorOptions
+					| PrintOptionKinds.OutputFile
+					| PrintOptionKinds.PageRanges
+					| PrintOptionKinds.Collate
+					| PrintOptionKinds.Quality
+					| PrintOptionKinds.Finishings
+					| PrintOptionKinds.OutputBin
+					| PrintOptionKinds.MediaType
+					| PrintOptionKinds.Borderless
+					| PrintOptionKinds.Hold
+					| PrintOptionKinds.Priority;
+		}
+	}
 
 	/// <summary>
 	/// Gets the printer's IPP URI.
@@ -127,7 +165,147 @@ internal sealed class IppPrinter : IPrinter
 			options = await this.PrepareBorderlessAsync(options, cancellationToken).ConfigureAwait(false);
 		}
 
+		// A held job a printer ignored the hold of would print at once, so it is checked first, whether the hold is
+		// asked for by Hold or by the ipp:job-hold-until vendor option (ADR 0077)
+		if (options.Hold || options.Priority is not null || IppPrinter.FindVendorHold(options, this.context.VendorOptionPrefixes) is not null)
+		{
+			await this.CheckHoldAndPriorityAsync(options, cancellationToken).ConfigureAwait(false);
+		}
+
 		return await this.SubmitCoreAsync(content, options, cancellationToken).ConfigureAwait(false);
+	}
+
+	/// <summary>
+	/// Refuses a held job, or one with a priority, before anything is sent, when the printer can't do as asked: a
+	/// printer that ignored <c>job-hold-until</c> would print the job at once, and one that held it without Release-Job
+	/// would keep it for good (ADR 0077).
+	/// </summary>
+	/// <param name="options">The job's options, with <see cref="PrintOptions.Hold"/>,
+	/// <see cref="PrintOptions.Priority"/> or the <c>ipp:job-hold-until</c> vendor option set.</param>
+	/// <param name="cancellationToken">A token to cancel the request.</param>
+	/// <exception cref="NotSupportedException">The printer can't hold the job as asked, or has no priorities. For the
+	/// vendor option, a <see cref="VendorHoldNotSupportedException"/>.</exception>
+	/// <exception cref="PrintException">The printer couldn't be asked.</exception>
+	private async Task CheckHoldAndPriorityAsync(PrintOptions options, CancellationToken cancellationToken)
+	{
+		// Kept a few minutes, so a batch of held jobs asks once, yet a printer that changes is seen soon
+		PrinterDescriptionAttributes? attributes = this.FindRecentJobControl();
+
+		if (attributes is null)
+		{
+			attributes = await IppPrinterQueries
+				.GetAttributesAsync(this.context, this.printerUri, IppRequestedAttributes.JobControlAttributes, cancellationToken)
+				.ConfigureAwait(false)
+				?? throw new PrintException(ExceptionMessages.FormatPrinterNoLongerAvailable(this.printerUri));
+
+			this.RememberJobControl(attributes);
+		}
+
+		NotSupportedException? refusal = IppPrinter.FindHoldOrPriorityRefusal(options, this.context.VendorOptionPrefixes, attributes, IppPrinter.WithoutCredentials(this.printerUri));
+
+		if (refusal is not null)
+		{
+			throw refusal;
+		}
+	}
+
+	/// <summary>
+	/// Keeps what the printer lists for holding and ordering jobs, read with other attributes, so a job held or given
+	/// a priority in the next few minutes doesn't ask again (ADR 0077).
+	/// </summary>
+	/// <param name="attributes">Attributes with <see cref="IppRequestedAttributes.JobControlAttributes"/>.</param>
+	internal void RememberJobControl(PrinterDescriptionAttributes attributes)
+	{
+		lock (this.jobControlLock)
+		{
+			this.jobControl = attributes;
+			this.jobControlReadAt = this.context.TimeProvider.GetTimestamp();
+		}
+	}
+
+	/// <summary>
+	/// Finds what the printer listed for holding and ordering jobs, if it was read in the last few minutes.
+	/// </summary>
+	/// <returns>The attributes, or <see langword="null"/> if they must be read again.</returns>
+	private PrinterDescriptionAttributes? FindRecentJobControl()
+	{
+		lock (this.jobControlLock)
+		{
+			return this.jobControl is not null
+				   && this.context.TimeProvider.GetElapsedTime(this.jobControlReadAt) < IppPrinter.JobControlLifetime
+				? this.jobControl
+				: null;
+		}
+	}
+
+	/// <summary>
+	/// Tells why a printer can't hold a job until it's released, or order it by priority, as its options ask.
+	/// </summary>
+	/// <param name="options">The job's options.</param>
+	/// <param name="vendorPrefixes">The vendor option prefixes the print system reads.</param>
+	/// <param name="attributes">The printer's <see cref="IppRequestedAttributes.JobControlAttributes"/>.</param>
+	/// <param name="printerAddress">The printer's address, without credentials, for the message.</param>
+	/// <returns>The exception to refuse the job with, or <see langword="null"/> if the printer can: for the vendor
+	/// option, a <see cref="VendorHoldNotSupportedException"/>, which a Windows queue's IPP route doesn't leave to the
+	/// queue.</returns>
+	internal static NotSupportedException? FindHoldOrPriorityRefusal
+	(
+		PrintOptions          options,
+		IReadOnlyList<string> vendorPrefixes,
+		PrinterDescriptionAttributes attributes,
+		string                printerAddress
+	)
+	{
+		IReadOnlyCollection<IppOperation> operations = IppValueReader.ReadReference(attributes.OperationsSupported) ?? [];
+
+		if (options.Hold && !IppCapabilitiesMapper.CanHoldJobs(attributes, operations, needsHoldJob: false))
+		{
+			return new NotSupportedException(ExceptionMessages.FormatHoldNotSupported(printerAddress));
+		}
+
+		// The same harm by the vendor option: a value the printer doesn't list is ignored and the job printed at once,
+		// and a job held indefinitely by a printer without Release-Job never prints. A time of day releases itself
+		if (IppPrinter.FindVendorHold(options, vendorPrefixes) is var (key, value))
+		{
+			JobHoldUntil[] holds = IppValueReader.ReadReference(attributes.JobHoldUntilSupported) ?? [];
+
+			if (!holds.Any(hold => string.Equals(hold.Value, value, StringComparison.Ordinal)))
+			{
+				return new VendorHoldNotSupportedException(ExceptionMessages.FormatVendorHoldNotListed(printerAddress, value, key));
+			}
+
+			if (value == JobHoldUntil.Indefinite.Value && !operations.Contains(IppOperation.ReleaseJob))
+			{
+				return new VendorHoldNotSupportedException(ExceptionMessages.FormatVendorHoldNotReleasable(printerAddress, key));
+			}
+		}
+
+		if (options.Priority is not null && !IppCapabilitiesMapper.HasJobPriorities(attributes))
+		{
+			return new NotSupportedException(ExceptionMessages.FormatPriorityNotSupported(printerAddress));
+		}
+
+		return null;
+	}
+
+	/// <summary>
+	/// Finds a hold asked for by the <c>ipp:job-hold-until</c> vendor option, or CUPS's <c>cups:job-hold-until</c>.
+	/// <c>no-hold</c> asks for none, and a key set alongside <see cref="PrintOptions.Hold"/> is left for the vendor
+	/// mapping to refuse as set twice.
+	/// </summary>
+	/// <param name="options">The job's options.</param>
+	/// <param name="vendorPrefixes">The vendor option prefixes the print system reads.</param>
+	/// <returns>The option's key and the value it asks for, or <see langword="null"/> if it asks for no hold.</returns>
+	private static (string Key, string Value)? FindVendorHold(PrintOptions options, IReadOnlyList<string> vendorPrefixes)
+	{
+		if (options.Hold || options.VendorOptions.Count == 0)
+		{
+			return null;
+		}
+
+		(string Key, string Value)? option = IppVendorAttributeMapper.FindOption(options.VendorOptions, vendorPrefixes, "job-hold-until");
+
+		return option is { Value: not "no-hold" } ? option : null;
 	}
 
 	/// <summary>
@@ -262,7 +440,7 @@ internal sealed class IppPrinter : IPrinter
 		// isn't said to have gone this way
 		IppTelemetry.RecordFormatSent(this.GetMimeTypeSent(content, rasterPlan));
 
-		return new IppPrintJob(this.context, this.printerUri, this.Info.Id, jobNumber, this.JobIdPrefix);
+		return new IppPrintJob(this.context, this.printerUri, this.Info.Id, jobNumber, this.JobIdPrefix, this.supportedOperations);
 	}
 
 	/// <inheritdoc/>
@@ -304,7 +482,7 @@ internal sealed class IppPrinter : IPrinter
 			return null;
 		}
 
-		return new IppPrintJob(this.context, this.printerUri, this.Info.Id, jobNumber, this.JobIdPrefix);
+		return new IppPrintJob(this.context, this.printerUri, this.Info.Id, jobNumber, this.JobIdPrefix, this.supportedOperations);
 	}
 
 	/// <inheritdoc/>
@@ -543,6 +721,9 @@ internal sealed class IppPrinter : IPrinter
 		{
 			throw IppResponseErrors.CreateUnreadable(this.printerUri, exception);
 		}
+
+		// The same answer says whether it holds and orders jobs, so a job held or given a priority next asks no more
+		this.RememberJobControl(attributes);
 
 		// Afterwards, not at the same time: some printers take one connection at a time (ADR 0032). The margins are
 		// asked for apart, as media-col-database can be too large for the request above (ADR 0061)

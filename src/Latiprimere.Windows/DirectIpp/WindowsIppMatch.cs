@@ -25,6 +25,12 @@ internal sealed record WindowsIppMatch
 	/// <summary>Gets the <c>print-color-mode</c> keywords the printer lists.</summary>
 	public IReadOnlyCollection<string> ColorModes { get; init; } = Array.Empty<string>();
 
+	/// <summary>Gets a value indicating whether the printer holds a job until Release-Job (ADR 0077).</summary>
+	public bool CanHoldJobs { get; init; }
+
+	/// <summary>Gets a value indicating whether the printer orders jobs by priority (ADR 0077).</summary>
+	public bool HasPriorities { get; init; }
+
 	/// <summary>
 	/// Finds what of a job the printer can't carry out as the queue says it can (ADR 0067). The queue turns pages,
 	/// makes them black and white and checks each page's colour itself, whatever its driver does; over IPP, a PDF the
@@ -37,6 +43,17 @@ internal sealed record WindowsIppMatch
 	public string? FindUnsupported(PrintOptions options)
 	{
 		ArgumentNullException.ThrowIfNull(options);
+
+		// The spooler holds and orders jobs, so a printer that can't leaves them to the queue (ADR 0077)
+		if (options.Hold && !this.CanHoldJobs)
+		{
+			return nameof(PrintOptions.Hold);
+		}
+
+		if (options.Priority is not null && !this.HasPriorities)
+		{
+			return nameof(PrintOptions.Priority);
+		}
 
 		if (PageTurns.IsReverse(options.Orientation) && this.TakesPdf && !this.Orientations.Contains(options.Orientation))
 		{

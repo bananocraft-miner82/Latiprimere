@@ -182,12 +182,16 @@ internal sealed class AppSocketPrinter : IPrinter
 	}
 
 	/// <inheritdoc/>
-	/// <remarks>The protocol says nothing of the printer, so its capabilities list only raw data.</remarks>
+	/// <remarks>The protocol says nothing of the printer, so its capabilities list only raw data. It has no queue, so
+	/// nothing to hold, order or restart (ADR 0077).</remarks>
 	public Task<PrinterCapabilities> GetCapabilitiesAsync(CancellationToken cancellationToken = default)
 	{
 		PrinterCapabilities capabilities = new PrinterCapabilities
 		{
-			DocumentFormats = [DocumentFormat.Raw]
+			DocumentFormats        = [DocumentFormat.Raw],
+			SupportsHoldingJobs    = false,
+			SupportsJobPriority    = false,
+			SupportsRestartingJobs = false
 		};
 
 		return Task.FromResult(capabilities);

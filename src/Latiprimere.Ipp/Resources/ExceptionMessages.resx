@@ -80,6 +80,30 @@
 		<value>The print system at '{0}' accepted the job but did not return its job ID.</value>
 		<comment>{0} is the printer URI.</comment>
 	</data>
+	<data name="HoldNotSupported" xml:space="preserve">
+		<value>The printer at {0} can't hold a job until it's released, so the job isn't sent: it would print at once. Leave PrintOptions.Hold unset, or print through a CUPS queue.</value>
+		<comment>{0} is the printer's URI. The printer doesn't list job-hold-until=indefinite or Release-Job.</comment>
+	</data>
+	<data name="VendorHoldNotListed" xml:space="preserve">
+		<value>The printer at {0} doesn't list job-hold-until {1}, so the job isn't sent: it would print at once. Remove the {2} vendor option, or use a value the printer lists.</value>
+		<comment>{0} is the printer's URI, {1} the job-hold-until value asked for and {2} the vendor option's key, such as ipp:job-hold-until. The printer's job-hold-until-supported doesn't list the value.</comment>
+	</data>
+	<data name="VendorHoldNotReleasable" xml:space="preserve">
+		<value>The printer at {0} can't release a job held indefinitely, so the job isn't sent: it would never print. Remove the {1} vendor option.</value>
+		<comment>{0} is the printer's URI and {1} the vendor option's key, such as ipp:job-hold-until. The value is indefinite and the printer doesn't list Release-Job.</comment>
+	</data>
+	<data name="PriorityNotSupported" xml:space="preserve">
+		<value>The printer at {0} has no job priorities, so the job isn't sent. Leave PrintOptions.Priority unset.</value>
+		<comment>{0} is the printer's URI. The printer gives no job-priority-supported, or only one level.</comment>
+	</data>
+	<data name="JobOperationNotSupported" xml:space="preserve">
+		<value>The printer at {0} doesn't support IPP's {1} operation.</value>
+		<comment>{0} is the printer's URI; {1} the operation, such as Hold-Job.</comment>
+	</data>
+	<data name="JobPriorityNotSettable" xml:space="preserve">
+		<value>The printer at {0} can't change a job's priority once it's submitted.</value>
+		<comment>{0} is the printer's URI. Set-Job-Attributes refused job-priority.</comment>
+	</data>
 	<data name="OutputFileNotSupported" xml:space="preserve">
 		<value>IPP and CUPS printers cannot print to a file. Remove PrintOptions.OutputFile, or use a Windows printer.</value>
 	</data>

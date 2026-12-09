@@ -169,6 +169,65 @@ internal static class PrintOptionsAndJobs
 	}
 
 	/// <summary>
+	/// Sends a job held, so it waits until the application releases it, then releases it and follows it to the end,
+	/// for at most five minutes.
+	/// </summary>
+	/// <param name="printer">The printer.</param>
+	/// <param name="pdfPath">The PDF to print.</param>
+	/// <returns>A task that completes when the job has finished, or following it has stopped.</returns>
+	public static async Task PrintHeldThenReleaseAsync(IPrinter printer, string pdfPath)
+	{
+		// Not every printer can hold a job, and one that can't refuses it rather than printing it at once
+		PrinterCapabilities capabilities = await printer.GetCapabilitiesAsync();
+
+		if (capabilities.SupportsHoldingJobs == false)
+		{
+			Console.WriteLine($"{printer.Info.Name} can't hold jobs.");
+
+			return;
+		}
+
+		PrintOptions options = new PrintOptions { JobName = "Signed contract", Hold = true };
+
+		using FileStream document = File.OpenRead(pdfPath);
+		IPrintJob job = await printer.SubmitAsync(PrintContent.FromPdf(document), options);
+
+		PrintJobStatus held = await job.GetStatusAsync();
+		Console.WriteLine($"Job {job.Id} is {held.State}.");
+
+		// Later, when the user is at the printer, or the paper is loaded
+		bool released = await job.ReleaseAsync();
+		Console.WriteLine(released ? "Released it." : "It wasn't held any more.");
+
+		using CancellationTokenSource timeout = new CancellationTokenSource(TimeSpan.FromMinutes(5));
+
+		try
+		{
+			await foreach (PrintJobStatus status in job.WatchStatusAsync(timeout.Token))
+			{
+				Console.WriteLine(status.State);
+			}
+		}
+		catch (OperationCanceledException) when (timeout.IsCancellationRequested)
+		{
+			Console.WriteLine("Stopped following the job. It may still print.");
+		}
+	}
+
+	/// <summary>
+	/// Moves a job that is still waiting ahead of the waiting jobs with a lower priority, where the printer orders
+	/// jobs by priority. It doesn't make it print next: other jobs may have the same priority, and on Windows 100 is 99.
+	/// </summary>
+	/// <param name="job">The job.</param>
+	/// <returns>A task that completes when the priority has been changed, or not.</returns>
+	public static async Task MoveAheadAsync(IPrintJob job)
+	{
+		bool moved = await job.SetPriorityAsync(PrintOptions.MaximumPriority);
+
+		Console.WriteLine(moved ? "Moved it ahead of jobs with a lower priority." : "It has started printing, or has finished.");
+	}
+
+	/// <summary>
 	/// Reports the status of a job submitted before the application restarted, from the IDs it stored then.
 	/// </summary>
 	/// <param name="catalog">The printer catalog.</param>

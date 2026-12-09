@@ -2,7 +2,7 @@
 title: Tracing, metrics and health checks
 description: See Latiprimere's work in OpenTelemetry traces and metrics, and report whether a printer is ready through a health check.
 sidebar:
-  order: 10
+  order: 11
 ---
 
 Latiprimere emits traces and metrics through `System.Diagnostics`, the APIs OpenTelemetry and other monitoring tools listen to. A trace shows how long a request spent printing, down to each request to the printer. Metrics show how many jobs went out, how many failed and why, and how long printing takes. Nothing is emitted until something listens, so an application that doesn't pays almost nothing.

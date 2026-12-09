@@ -356,6 +356,45 @@ public sealed class IppNetworkPrintSystemIntegrationTests
 		Assert.All(statuses, status => Assert.Equal(PrintJobState.Completed, status.State));
 	}
 
+	[Fact]
+	public async Task GivenWhatThePrinterListsWhenJobsAreHeldOrGivenAPriorityThenTheyAreSentOrRefusedAccordingly()
+	{
+		// Arrange (ADR 0077)
+		Uri printerUri = IppNetworkPrintSystemIntegrationTests.GetPrinterUri();
+		await using CatalogFixture fixture = IppNetworkPrintSystemIntegrationTests.CreateCatalog(printerUri);
+		IPrinter printer = await fixture.Catalog.GetPrinterAsync(IppNetworkPrintSystemIntegrationTests.GetPrinterId(printerUri), TestContext.Current.CancellationToken);
+		PrinterCapabilities capabilities = await printer.GetCapabilitiesAsync(TestContext.Current.CancellationToken);
+
+		// Act and assert: whatever ippeveprinter's version lists, it is told the truth
+		Assert.NotNull(capabilities.SupportsHoldingJobs);
+		Assert.NotNull(capabilities.SupportsJobPriority);
+		Assert.NotNull(capabilities.SupportsRestartingJobs);
+
+		foreach ((PrintOptions options, bool? isSupported) in new[] { (new PrintOptions { Hold = true }, capabilities.SupportsHoldingJobs), (new PrintOptions { Priority = 80 }, capabilities.SupportsJobPriority) })
+		{
+			using FileStream document = TestDocuments.Open(TestDocuments.ThreePages);
+			Func<Task<IPrintJob>> submit = () => printer.SubmitAsync(PrintContent.FromPdf(document), options, TestContext.Current.CancellationToken);
+
+			if (isSupported == true)
+			{
+				IPrintJob job = await submit();
+				PrintJobStatus status = await job.GetStatusAsync(TestContext.Current.CancellationToken);
+
+				if (options.Hold)
+				{
+					Assert.Equal(PrintJobState.Held, status.State);
+					Assert.True(await job.ReleaseAsync(TestContext.Current.CancellationToken));
+				}
+
+				Assert.Equal(PrintJobState.Completed, (await PrintJobWaiter.WaitUntilFinishedAsync(job, TestContext.Current.CancellationToken)).State);
+			}
+			else
+			{
+				await Assert.ThrowsAsync<NotSupportedException>(submit);
+			}
+		}
+	}
+
 	/// <summary>
 	/// Prints the three-page test document with default options.
 	/// </summary>

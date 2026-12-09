@@ -321,6 +321,117 @@ public sealed class JobEntryViewModelTests
 		Assert.Equal(remembered, again);
 	}
 
+	[Fact]
+	public async Task GivenAJobWaitingWhenHeldReleasedAndReorderedThenEachIsAskedForAndSaidAndTheStatusReadAgain()
+	{
+		// Arrange (ADR 0077)
+		FakePrintJob job = new FakePrintJob("42") { StatusAnswer = null };
+		using JobEntryViewModel entry = JobEntryViewModelTests.Entry(job);
+		job.StatusAnswer = job.Status(PrintJobState.Held);
+
+		// Act
+		await entry.HoldCommand.ExecuteAsync(null);
+		string? held = entry.ChangeResult;
+		string state = entry.StateText;
+		await entry.ReleaseCommand.ExecuteAsync(null);
+		string? released = entry.ChangeResult;
+		entry.NewPriority = 80;
+		await entry.SetPriorityCommand.ExecuteAsync(null);
+
+		// Assert
+		Assert.Equal(["hold", "release", "priority 80"], job.Changes);
+		Assert.Equal("Held: it waits until released.", held);
+		Assert.Equal("Held", state);
+		Assert.Equal("Released.", released);
+		Assert.Equal("Its priority is now 80.", entry.ChangeResult);
+	}
+
+	[Fact]
+	public async Task GivenAJobThatHasStartedWhenHeldThenSaysItCouldntBe()
+	{
+		// Arrange
+		FakePrintJob job = new FakePrintJob("42") { ChangeAnswer = false };
+		using JobEntryViewModel entry = JobEntryViewModelTests.Entry(job);
+
+		// Act
+		await entry.HoldCommand.ExecuteAsync(null);
+
+		// Assert
+		Assert.Equal("It couldn't be held: it has started printing or finished.", entry.ChangeResult);
+	}
+
+	[Fact]
+	public async Task GivenAPrintSystemThatCantWhenHeldThenSaysWhy()
+	{
+		// Arrange
+		FakePrintJob job = new FakePrintJob("42") { ChangeFailure = new NotSupportedException("This printer can't hold jobs.") };
+		using JobEntryViewModel entry = JobEntryViewModelTests.Entry(job);
+
+		// Act
+		await entry.HoldCommand.ExecuteAsync(null);
+
+		// Assert
+		Assert.Equal("This printer can't hold jobs.", entry.ChangeResult);
+	}
+
+	[Fact]
+	public async Task GivenAFinishedJobWhenRestartedThenItIsFollowedAgain()
+	{
+		// Arrange: followed to the end
+		FakePrintJob job = new FakePrintJob("42");
+		using JobEntryViewModel entry = JobEntryViewModelTests.Entry(job);
+		entry.Follow(TestContext.Current.CancellationToken);
+		await job.StatusFeed.Writer.WriteAsync(job.Status(PrintJobState.Completed), TestContext.Current.CancellationToken);
+		await entry.FollowTask.WaitAsync(TestPrinters.WaitLimit, TestContext.Current.CancellationToken);
+		bool couldHold = entry.HoldCommand.CanExecute(null);
+		job.StatusAnswer = job.Status(PrintJobState.Pending);
+
+		// Act
+		await entry.RestartCommand.ExecuteAsync(null);
+
+		// Assert
+		Assert.False(couldHold);
+		Assert.Equal(["restart"], job.Changes);
+		Assert.Equal("Restarted: it prints again.", entry.ChangeResult);
+		Assert.False(entry.IsFinished);
+		Assert.True(entry.IsFollowing);
+		Assert.Equal(2, job.WatchCount);
+		entry.StopFollowing();
+	}
+
+	[Fact]
+	public async Task GivenAFractionTypedWhenThePriorityIsSetThenTheWholeNumberTheBoxShowsIsSent()
+	{
+		// Arrange: the box shows "0", which rounds 50.7 to 51
+		FakePrintJob job = new FakePrintJob("42");
+		using JobEntryViewModel entry = JobEntryViewModelTests.Entry(job);
+
+		// Act
+		entry.NewPriority = 50.7m;
+		await entry.SetPriorityCommand.ExecuteAsync(null);
+
+		// Assert
+		Assert.Equal(["priority 51"], job.Changes);
+	}
+
+	[Theory]
+	[InlineData(null, false)]
+	[InlineData(0, false)]
+	[InlineData(1, true)]
+	[InlineData(100, true)]
+	public void GivenAPriorityTypedWhenCheckedThenItCanBeSetOnlyFromOneToAHundred(int? priority, bool allowed)
+	{
+		// Arrange (provided by InlineData above)
+		FakePrintJob job = new FakePrintJob("42");
+		using JobEntryViewModel entry = JobEntryViewModelTests.Entry(job);
+
+		// Act
+		entry.NewPriority = priority;
+
+		// Assert
+		Assert.Equal(allowed, entry.SetPriorityCommand.CanExecute(null));
+	}
+
 	internal static JobEntryViewModel Entry(FakePrintJob job, string printSystemName = "CUPS")
 	{
 		return JobEntryViewModel.FromSession(new SessionJob(job, "Office", printSystemName, "Invoice.pdf", DateTimeOffset.Now));

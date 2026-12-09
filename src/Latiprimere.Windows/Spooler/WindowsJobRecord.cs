@@ -31,6 +31,9 @@ internal sealed record WindowsJobRecord
 	/// <summary>Gets the job's position in the queue, from 1, or zero if unknown.</summary>
 	public int Position { get; init; }
 
+	/// <summary>Gets <c>Priority</c>: 1 to 99, or 0 if not given.</summary>
+	public int Priority { get; init; }
+
 	/// <summary>Gets when the job was submitted, if the spooler gives a valid time.</summary>
 	public DateTimeOffset? Submitted { get; init; }
 }

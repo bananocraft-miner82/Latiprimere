@@ -38,6 +38,16 @@ public sealed record PrintJobInfo
 	public DateTimeOffset? SubmittedAt { get; init; }
 
 	/// <summary>
+	/// Gets the job's priority, from 1, the lowest, to 100, the highest, or <see langword="null"/> if the print
+	/// system doesn't give it.
+	/// </summary>
+	/// <remarks>
+	/// IPP's <c>job-priority</c>, or the Windows spooler's priority, which runs from 1 to 99. See
+	/// <see cref="PrintOptions.Priority"/>.
+	/// </remarks>
+	public int? Priority { get; init; }
+
+	/// <summary>
 	/// Gets the job's status when it was listed, as <see cref="IPrintJob.GetStatusAsync"/> would have read it.
 	/// </summary>
 	public required PrintJobStatus Status { get; init; }

@@ -82,6 +82,32 @@ internal sealed class InvalidServerIppClient : IIppClient
 	}
 
 	/// <inheritdoc/>
+	public Task<HoldJobResponse> HoldJobAsync(HoldJobRequest request, CancellationToken cancellationToken)
+	{
+		return Task.FromException<HoldJobResponse>(this.CreateException());
+	}
+
+	/// <inheritdoc/>
+	public Task<ReleaseJobResponse> ReleaseJobAsync(ReleaseJobRequest request, CancellationToken cancellationToken)
+	{
+		return Task.FromException<ReleaseJobResponse>(this.CreateException());
+	}
+
+#pragma warning disable CS0618 // Restart-Job is deprecated by RFC 8011, but CUPS supports it (ADR 0077)
+	/// <inheritdoc/>
+	public Task<RestartJobResponse> RestartJobAsync(RestartJobRequest request, CancellationToken cancellationToken)
+	{
+		return Task.FromException<RestartJobResponse>(this.CreateException());
+	}
+#pragma warning restore CS0618
+
+	/// <inheritdoc/>
+	public Task<SetJobAttributesResponse> SetJobAttributesAsync(SetJobAttributesRequest request, CancellationToken cancellationToken)
+	{
+		return Task.FromException<SetJobAttributesResponse>(this.CreateException());
+	}
+
+	/// <inheritdoc/>
 	public Task<IdentifyPrinterResponse> IdentifyPrinterAsync(IdentifyPrinterRequest request, CancellationToken cancellationToken)
 	{
 		return Task.FromException<IdentifyPrinterResponse>(this.CreateException());

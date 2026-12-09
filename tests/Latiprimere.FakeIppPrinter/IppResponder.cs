@@ -26,6 +26,7 @@ internal sealed partial class IppResponder
 		"queued-job-count",
 		"printer-up-time",
 		"operations-supported",
+		"job-hold-until-supported",
 		"printer-supply",
 		"printer-supply-description"
 	];
@@ -64,6 +65,17 @@ internal sealed partial class IppResponder
 	public Uri PrinterUri { get; set; } = new Uri("ipp://127.0.0.1/ipp/print");
 
 	/// <summary>
+	/// Gets a value indicating whether the printer holds queued jobs and releases held ones: Hold-Job and Release-Job.
+	/// </summary>
+	private bool ReleasesJobs
+	{
+		get
+		{
+			return this.behaviour.SupportsJobControl && this.behaviour.SupportsReleasingJobs;
+		}
+	}
+
+	/// <summary>
 	/// Answers a request.
 	/// </summary>
 	/// <param name="request">The request.</param>
@@ -79,10 +91,7 @@ internal sealed partial class IppResponder
 			StatusCode = IppStatusCode.SuccessfulOk
 		};
 
-		foreach (FakeJob job in this.jobs)
-		{
-			this.Advance(job, now);
-		}
+		this.Advance(now);
 
 		response.StatusCode = IppResponder.CheckRequest(request) ?? request.IppOperation switch
 		{
@@ -92,6 +101,12 @@ internal sealed partial class IppResponder
 			IppOperation.GetJobAttributes => this.AnswerGetJobAttributes(request, response, now),
 			IppOperation.GetJobs => this.AnswerGetJobs(request, response, now),
 			IppOperation.CancelJob => this.AnswerCancelJob(request, now),
+			IppOperation.HoldJob when this.ReleasesJobs => this.AnswerHoldJob(request),
+			IppOperation.ReleaseJob when this.ReleasesJobs => this.AnswerReleaseJob(request, now),
+#pragma warning disable CS0618 // Restart-Job is deprecated by RFC 8011, but CUPS supports it (ADR 0077)
+			IppOperation.RestartJob when this.behaviour.SupportsJobControl => this.AnswerRestartJob(request, now),
+#pragma warning restore CS0618
+			IppOperation.SetJobAttributes when this.behaviour.SupportsJobControl => this.AnswerSetJobAttributes(request),
 			_ => IppStatusCode.ServerErrorOperationNotSupported
 		};
 
@@ -162,6 +177,15 @@ internal sealed partial class IppResponder
 		attributes.Add(new IppAttribute(Tag.Integer, "printer-up-time", this.GetUpTime(now)));
 		attributes.AddRange(IppValues.SupportedOperations.Select(operation => new IppAttribute(Tag.Enum, "operations-supported", operation)));
 
+		if (this.behaviour.SupportsJobControl)
+		{
+			int[] holdAndRelease = [IppValues.HoldJob, IppValues.ReleaseJob];
+			IEnumerable<int> operations = this.ReleasesJobs ? IppValues.JobControlOperations : IppValues.JobControlOperations.Except(holdAndRelease);
+			attributes.AddRange(operations.Select(operation => new IppAttribute(Tag.Enum, "operations-supported", operation)));
+			attributes.Add(new IppAttribute(Tag.Keyword, "job-hold-until-supported", "no-hold"));
+			attributes.Add(new IppAttribute(Tag.Keyword, "job-hold-until-supported", "indefinite"));
+		}
+
 		if (this.behaviour.StateMessage is not null)
 		{
 			attributes.Add(new IppAttribute(Tag.TextWithoutLanguage, "printer-state-message", this.behaviour.StateMessage));
@@ -227,13 +251,37 @@ internal sealed partial class IppResponder
 
 		string? jobName = IppResponder.FindValue(request.OperationAttributes, "job-name");
 		string userName = IppResponder.FindValue(request.OperationAttributes, "requesting-user-name") ?? "anonymous";
-		FakeJob job = new FakeJob(this.nextJobId++, jobName, userName, now);
+		string? holdUntil = IppResponder.FindValue(request.JobAttributes, "job-hold-until");
+
+		// A printer ignores a job-hold-until value it doesn't list, here anything but no-hold and indefinite, and
+		// all of them when it lists none, and prints the job at once, saying so (RFC 8011 section 4.1.7): the harm
+		// ADR 0077's D2 refuses a held job to stop
+		bool isHoldListed = this.behaviour.SupportsJobControl && holdUntil is "no-hold" or "indefinite";
+		bool isHoldIgnored = holdUntil is not null && !isHoldListed;
+
+		FakeJob job = new FakeJob(this.nextJobId++, jobName, userName, now)
+		{
+			IsHeld = isHoldListed && holdUntil == "indefinite"
+		};
+
+		if (IppResponder.FindValue(request.JobAttributes, "job-priority") is string priorityText && int.TryParse(priorityText, out int priority))
+		{
+			job.Priority = priority;
+		}
+
 		this.jobs.Add(job);
-		this.Advance(job, now);
+		this.Advance(now);
 
 		// Print-Job answers with the job's ID, URI and state only (RFC 8011 section 4.2.1.2)
 		string[] answered = ["job-uri", "job-id", "job-state", "job-state-reasons", "job-state-message"];
 		response.JobAttributes.Add(IppResponder.Select(this.DescribeJob(job, now), answered, defaultGroup: null));
+
+		if (isHoldIgnored)
+		{
+			response.UnsupportedAttributes.Add(IppAttributeLists.ForWriting(request.JobAttributes.Where(attribute => attribute.Name == "job-hold-until").ToList()));
+
+			return IppStatusCode.SuccessfulOkIgnoredOrSubstitutedAttributes;
+		}
 
 		return IppStatusCode.SuccessfulOk;
 	}
@@ -320,6 +368,134 @@ internal sealed partial class IppResponder
 	}
 
 	/// <summary>
+	/// Answers Hold-Job: a job waiting to print is held; one printing or ended can't be (RFC 8011 section 4.3.5).
+	/// </summary>
+	/// <param name="request">The request.</param>
+	/// <returns>The status.</returns>
+	private IppStatusCode AnswerHoldJob(IIppRequestMessage request)
+	{
+		FakeJob? job = this.FindJob(request);
+
+		if (job is null)
+		{
+			return IppStatusCode.ClientErrorNotFound;
+		}
+
+		if (job.State is not (IppValues.JobPending or IppValues.JobPendingHeld))
+		{
+			return IppStatusCode.ClientErrorNotPossible;
+		}
+
+		IppResponder.Hold(job);
+
+		return IppStatusCode.SuccessfulOk;
+	}
+
+	/// <summary>
+	/// Answers Release-Job: a held job goes back to waiting; one that isn't held can't be released (RFC 8011 section
+	/// 4.3.6).
+	/// </summary>
+	/// <param name="request">The request.</param>
+	/// <param name="now">The time now.</param>
+	/// <returns>The status.</returns>
+	private IppStatusCode AnswerReleaseJob(IIppRequestMessage request, DateTimeOffset now)
+	{
+		FakeJob? job = this.FindJob(request);
+
+		if (job is null)
+		{
+			return IppStatusCode.ClientErrorNotFound;
+		}
+
+		if (!job.IsHeld)
+		{
+			return IppStatusCode.ClientErrorNotPossible;
+		}
+
+		job.IsHeld = false;
+		job.State = IppValues.JobPending;
+		job.StateReason = "none";
+		this.Advance(now);
+
+		return IppStatusCode.SuccessfulOk;
+	}
+
+	/// <summary>
+	/// Answers Restart-Job: an ended job prints again from the start; one that hasn't ended can't be restarted
+	/// (RFC 8011 section 4.3.7).
+	/// </summary>
+	/// <param name="request">The request.</param>
+	/// <param name="now">The time now.</param>
+	/// <returns>The status.</returns>
+	private IppStatusCode AnswerRestartJob(IIppRequestMessage request, DateTimeOffset now)
+	{
+		FakeJob? job = this.FindJob(request);
+
+		if (job is null)
+		{
+			return IppStatusCode.ClientErrorNotFound;
+		}
+
+		if (!job.IsTerminal)
+		{
+			return IppStatusCode.ClientErrorNotPossible;
+		}
+
+		job.State = IppValues.JobPending;
+		job.StateReason = "none";
+		job.StateMessage = null;
+		job.ProcessingStartedAt = null;
+		job.CompletedAt = null;
+		this.Advance(now);
+
+		return IppStatusCode.SuccessfulOk;
+	}
+
+	/// <summary>
+	/// Answers Set-Job-Attributes for <c>job-priority</c>, the one attribute it lets be set, while the job waits
+	/// (RFC 3380).
+	/// </summary>
+	/// <param name="request">The request.</param>
+	/// <returns>The status.</returns>
+	private IppStatusCode AnswerSetJobAttributes(IIppRequestMessage request)
+	{
+		FakeJob? job = this.FindJob(request);
+
+		if (job is null)
+		{
+			return IppStatusCode.ClientErrorNotFound;
+		}
+
+		if (request.JobAttributes.Any(attribute => attribute.Name != "job-priority"))
+		{
+			return IppStatusCode.ClientErrorAttributesNotSettable;
+		}
+
+		if (job.State is not (IppValues.JobPending or IppValues.JobPendingHeld))
+		{
+			return IppStatusCode.ClientErrorNotPossible;
+		}
+
+		if (IppResponder.FindValue(request.JobAttributes, "job-priority") is string text && int.TryParse(text, out int priority))
+		{
+			job.Priority = priority;
+		}
+
+		return IppStatusCode.SuccessfulOk;
+	}
+
+	/// <summary>
+	/// Holds a job that hasn't started.
+	/// </summary>
+	/// <param name="job">The job.</param>
+	private static void Hold(FakeJob job)
+	{
+		job.IsHeld = true;
+		job.State = IppValues.JobPendingHeld;
+		job.StateReason = "job-hold-until-specified";
+	}
+
+	/// <summary>
 	/// Checks a job's document format and job template attributes against the profile, as Print-Job and
 	/// Validate-Job do.
 	/// </summary>
@@ -402,41 +578,77 @@ internal sealed partial class IppResponder
 	}
 
 	/// <summary>
-	/// Moves a job on: it waits while the printer is stopped, processes for the behaviour's processing time, then
-	/// ends as the behaviour says.
+	/// Moves the jobs on, one at a time as a printer prints them: held jobs wait to be released, and every job waits
+	/// while the printer is stopped. Otherwise the job printing goes on for the behaviour's processing time, then ends
+	/// as the behaviour says, and the waiting job with the highest priority starts next, the earliest of those first.
 	/// </summary>
-	/// <param name="job">The job.</param>
 	/// <param name="now">The time now.</param>
-	private void Advance(FakeJob job, DateTimeOffset now)
+	private void Advance(DateTimeOffset now)
 	{
-		if (job.IsTerminal)
+		foreach (FakeJob job in this.jobs.Where(job => !job.IsTerminal && job.IsHeld))
 		{
-			return;
+			IppResponder.Hold(job);
 		}
 
-		if (this.behaviour.IsStopped)
-		{
-			job.State = job.ProcessingStartedAt is null ? IppValues.JobPending : IppValues.JobProcessingStopped;
-			job.StateReason = "printer-stopped";
+		FakeJob? printing = null;
 
-			return;
+		while (!this.behaviour.IsStopped && (this.FindPrinting() ?? this.FindNext()) is { } job)
+		{
+			job.ProcessingStartedAt ??= now;
+
+			if (now - job.ProcessingStartedAt.Value < this.behaviour.ProcessingTime)
+			{
+				job.State = IppValues.JobProcessing;
+				job.StateReason = "job-printing";
+				printing = job;
+
+				break;
+			}
+
+			bool isAborted = this.behaviour.JobOutcome == FakeJobOutcome.Aborted;
+			job.State = isAborted ? IppValues.JobAborted : IppValues.JobCompleted;
+			job.StateReason = isAborted ? "aborted-by-system" : "job-completed-successfully";
+			job.StateMessage = this.behaviour.JobOutcomeMessage;
+			job.CompletedAt = now;
 		}
 
-		job.ProcessingStartedAt ??= now;
-
-		if (now - job.ProcessingStartedAt.Value < this.behaviour.ProcessingTime)
+		// The rest wait: for the printer to start again, or for their turn
+		foreach (FakeJob job in this.jobs.Where(job => !job.IsTerminal && !job.IsHeld && job != printing))
 		{
-			job.State = IppValues.JobProcessing;
-			job.StateReason = "job-printing";
-
-			return;
+			if (this.behaviour.IsStopped)
+			{
+				job.State = job.ProcessingStartedAt is null ? IppValues.JobPending : IppValues.JobProcessingStopped;
+				job.StateReason = "printer-stopped";
+			}
+			else
+			{
+				job.State = IppValues.JobPending;
+				job.StateReason = "none";
+			}
 		}
+	}
 
-		bool isAborted = this.behaviour.JobOutcome == FakeJobOutcome.Aborted;
-		job.State = isAborted ? IppValues.JobAborted : IppValues.JobCompleted;
-		job.StateReason = isAborted ? "aborted-by-system" : "job-completed-successfully";
-		job.StateMessage = this.behaviour.JobOutcomeMessage;
-		job.CompletedAt = now;
+	/// <summary>
+	/// Finds the job being printed: one started, not ended and not held.
+	/// </summary>
+	/// <returns>The job, or <see langword="null"/> if none is.</returns>
+	private FakeJob? FindPrinting()
+	{
+		return this.jobs.FirstOrDefault(job => !job.IsTerminal && !job.IsHeld && job.ProcessingStartedAt is not null);
+	}
+
+	/// <summary>
+	/// Finds the job to print next: of those waiting and not held, the one with the highest priority, the earliest
+	/// of those (RFC 8011 section 5.2.1).
+	/// </summary>
+	/// <returns>The job, or <see langword="null"/> if none waits.</returns>
+	private FakeJob? FindNext()
+	{
+		return this.jobs
+				   .Where(job => !job.IsTerminal && !job.IsHeld && job.ProcessingStartedAt is null)
+				   .OrderByDescending(job => job.Priority)
+				   .ThenBy(job => job.Id)
+				   .FirstOrDefault();
 	}
 
 	/// <summary>
@@ -457,6 +669,7 @@ internal sealed partial class IppResponder
 			new IppAttribute(Tag.Keyword, "job-state-reasons", job.StateReason),
 			new IppAttribute(Tag.NameWithoutLanguage, "job-originating-user-name", job.UserName),
 			new IppAttribute(Tag.Integer, "job-printer-up-time", this.GetUpTime(now)),
+			new IppAttribute(Tag.Integer, "job-priority", job.Priority),
 			new IppAttribute(Tag.Integer, "time-at-creation", this.GetUpTime(job.CreatedAt)),
 			this.CreateTime("time-at-processing", job.ProcessingStartedAt),
 			this.CreateTime("time-at-completed", job.CompletedAt)

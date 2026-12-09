@@ -662,6 +662,136 @@ public sealed class WindowsPrintSystemIntegrationTests
 		File.Delete(outputFile);
 	}
 
+	[Fact]
+	public async Task GivenRawDataHeldWhenPrintedToFilePortPrinterThenFileGetsItOnlyOnceReleased()
+	{
+		// Arrange (ADR 0077)
+		string outputDirectory = WindowsPrintSystemIntegrationTests.SkipUnlessTestPrintersInstalled();
+		await using CatalogFixture fixture = WindowsPrintSystemIntegrationTests.CreateCatalog();
+		IPrinter printer = await WindowsPrintSystemIntegrationTests.GetPrinterAsync(fixture, WindowsPrintSystemIntegrationTests.RawName);
+		byte[] expected = WindowsPrintSystemIntegrationTests.CreateRawData();
+		using MemoryStream data = new MemoryStream(expected);
+		string outputFile = Path.Combine(outputDirectory, "Latiprimere-Raw.prn");
+		using PrinterLock printerLock = new PrinterLock(WindowsPrintSystemIntegrationTests.RawName);
+
+		// Act: held, then given time it would have taken to print
+		IPrintJob job = await printer.SubmitAsync(PrintContent.FromRaw(data), new PrintOptions { Hold = true }, TestContext.Current.CancellationToken);
+		await Task.Delay(TimeSpan.FromSeconds(2), TestContext.Current.CancellationToken);
+		PrintJobStatus held = await job.GetStatusAsync(TestContext.Current.CancellationToken);
+		bool reachedFileWhileHeld = File.Exists(outputFile) && (await File.ReadAllBytesAsync(outputFile, TestContext.Current.CancellationToken)).SequenceEqual(expected);
+		bool isReleased = await job.ReleaseAsync(TestContext.Current.CancellationToken);
+		PrintJobStatus finished = await PrintJobWaiter.WaitUntilFinishedAsync(job, TestContext.Current.CancellationToken);
+		byte[]? received = await OutputFileWaiter.WaitForContentAsync(outputFile, expected, TestContext.Current.CancellationToken);
+
+		// Assert
+		Assert.Equal(PrintJobState.Held, held.State);
+		Assert.False(reachedFileWhileHeld);
+		Assert.True(isReleased);
+		Assert.Equal(PrintJobState.Completed, finished.State);
+		Assert.Equal(expected, received);
+	}
+
+	[Fact]
+	public async Task GivenJobWaitingOnPausedPrinterWhenItsPriorityIsChangedThenTheListingGivesTheNewOne()
+	{
+		// Arrange (ADR 0077)
+		WindowsPrintSystemIntegrationTests.SkipUnlessTestPrintersInstalled();
+		await using CatalogFixture fixture = WindowsPrintSystemIntegrationTests.CreateCatalog();
+		IPrinter printer = await WindowsPrintSystemIntegrationTests.GetPrinterAsync(fixture, WindowsPrintSystemIntegrationTests.PausedName);
+		using MemoryStream data = new MemoryStream(WindowsPrintSystemIntegrationTests.CreateRawData());
+		IPrintJob job = await printer.SubmitAsync(PrintContent.FromRaw(data), new PrintOptions { Priority = 30 }, TestContext.Current.CancellationToken);
+
+		try
+		{
+			// Act
+			PrintJobInfo? sent = (await printer.GetJobsAsync(cancellationToken: TestContext.Current.CancellationToken)).FirstOrDefault(info => info.JobId == job.Id);
+			bool isSet = await job.SetPriorityAsync(100, TestContext.Current.CancellationToken);
+			PrintJobInfo? changed = (await printer.GetJobsAsync(cancellationToken: TestContext.Current.CancellationToken)).FirstOrDefault(info => info.JobId == job.Id);
+
+			// Assert: the spooler's highest is 99
+			Assert.Equal(30, sent?.Priority);
+			Assert.True(isSet);
+			Assert.Equal(99, changed?.Priority);
+		}
+		finally
+		{
+			await job.CancelAsync(TestContext.Current.CancellationToken);
+		}
+	}
+
+	[Fact]
+	public async Task GivenJobWaitingOnPausedPrinterWhenHeldReleasedAndRestartedThenEachIsAcceptedAndItStillWaits()
+	{
+		// Arrange (ADR 0077)
+		WindowsPrintSystemIntegrationTests.SkipUnlessTestPrintersInstalled();
+		await using CatalogFixture fixture = WindowsPrintSystemIntegrationTests.CreateCatalog();
+		IPrinter printer = await WindowsPrintSystemIntegrationTests.GetPrinterAsync(fixture, WindowsPrintSystemIntegrationTests.PausedName);
+		using MemoryStream data = new MemoryStream(WindowsPrintSystemIntegrationTests.CreateRawData());
+		IPrintJob job = await printer.SubmitAsync(PrintContent.FromRaw(data), PrintOptions.Default, TestContext.Current.CancellationToken);
+
+		try
+		{
+			// Act
+			bool isHeld = await job.HoldAsync(TestContext.Current.CancellationToken);
+			PrintJobStatus held = await job.GetStatusAsync(TestContext.Current.CancellationToken);
+			bool isReleased = await job.ReleaseAsync(TestContext.Current.CancellationToken);
+			bool isReleasedAgain = await job.ReleaseAsync(TestContext.Current.CancellationToken);
+			bool isRestarted = await job.RestartAsync(TestContext.Current.CancellationToken);
+			PrintJobStatus waiting = await job.GetStatusAsync(TestContext.Current.CancellationToken);
+
+			// Assert
+			Assert.True(isHeld);
+			Assert.Equal(PrintJobState.Held, held.State);
+			Assert.True(isReleased);
+			Assert.False(isReleasedAgain);
+			Assert.True(isRestarted);
+			Assert.False(waiting.IsTerminal);
+		}
+		finally
+		{
+			await job.CancelAsync(TestContext.Current.CancellationToken);
+		}
+	}
+
+	[Fact]
+	public async Task GivenPrintedJobTheQueueKeepsWhenRestartedThenItPrintsAgainAndEndsCompleted()
+	{
+		// Arrange (ADR 0077)
+		WindowsPrintSystemIntegrationTests.SkipUnlessTestPrintersInstalled();
+		await using CatalogFixture fixture = WindowsPrintSystemIntegrationTests.CreateCatalog();
+		IPrinter printer = await WindowsPrintSystemIntegrationTests.GetPrinterAsync(fixture, WindowsPrintSystemIntegrationTests.RetainedName);
+		using MemoryStream data = new MemoryStream(WindowsPrintSystemIntegrationTests.CreateRawData());
+		IPrintJob job = await printer.SubmitAsync(PrintContent.FromRaw(data), PrintOptions.Default, TestContext.Current.CancellationToken);
+		PrintJobStatus first = await PrintJobWaiter.WaitUntilFinishedAsync(job, TestContext.Current.CancellationToken);
+
+		// Act
+		bool isRestarted = await job.RestartAsync(TestContext.Current.CancellationToken);
+		PrintJobStatus again = await PrintJobWaiter.WaitUntilFinishedAsync(job, TestContext.Current.CancellationToken);
+
+		// Assert
+		Assert.Equal(PrintJobState.Completed, first.State);
+		Assert.True(isRestarted);
+		Assert.Equal(PrintJobState.Completed, again.State);
+	}
+
+	[Fact]
+	public async Task GivenHeldJobToAFileWhenSubmittedThenRefusedBeforeQueueing()
+	{
+		// Arrange: the spooler would finish the file only once the job was released (ADR 0077's spike)
+		string outputDirectory = WindowsPrintSystemIntegrationTests.SkipUnlessTestPrintersInstalled();
+		await using CatalogFixture fixture = WindowsPrintSystemIntegrationTests.CreateCatalog();
+		IPrinter printer = await WindowsPrintSystemIntegrationTests.GetPrinterAsync(fixture, WindowsPrintSystemIntegrationTests.RawName);
+		using MemoryStream data = new MemoryStream(WindowsPrintSystemIntegrationTests.CreateRawData());
+		PrintOptions options = new PrintOptions { Hold = true, OutputFile = Path.Combine(outputDirectory, "held.prn") };
+
+		// Act
+		Func<Task> submit = () => printer.SubmitAsync(PrintContent.FromRaw(data), options, TestContext.Current.CancellationToken);
+
+		// Assert
+		await Assert.ThrowsAsync<NotSupportedException>(submit);
+		Assert.False(File.Exists(options.OutputFile));
+	}
+
 	/// <summary>
 	/// Skips the test unless it runs on Windows with the test printers installed.
 	/// </summary>

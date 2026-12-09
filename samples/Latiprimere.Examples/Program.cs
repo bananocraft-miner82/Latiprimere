@@ -118,6 +118,10 @@ internal static class Program
 				await PrintOptionsAndJobs.PrintWithOptionsAsync(await catalog.GetPrinterAsync(arguments[0]), arguments[1]);
 				return 0;
 
+			case "held" when arguments.Length == 2:
+				await PrintOptionsAndJobs.PrintHeldThenReleaseAsync(await catalog.GetPrinterAsync(arguments[0]), arguments[1]);
+				return 0;
+
 			case "pages" when arguments.Length == 2:
 				await PrintOptionsAndJobs.PrintPagesAsync(await catalog.GetPrinterAsync(arguments[0]), arguments[1]);
 				return 0;
@@ -209,6 +213,7 @@ internal static class Program
 		Console.WriteLine("  test-page <printer-id>             Printer details: printing a test page");
 		Console.WriteLine("  vendor-options <printer-id>        Vendor options and Windows Print Capabilities");
 		Console.WriteLine("  pages <printer-id> <pdf>           Print options: pages 2 and 3, collated, at draft quality");
+		Console.WriteLine("  held <printer-id> <pdf>            Print options: a job printed held, then released");
 		Console.WriteLine("  printer-status <printer-id>        Print options: following a printer for three seconds");
 		Console.WriteLine("  supplies <printer-id>              Print options: a printer's supplies and alerts");
 		Console.WriteLine("  queue <printer-id>                 Print options: a printer's queue of jobs");
