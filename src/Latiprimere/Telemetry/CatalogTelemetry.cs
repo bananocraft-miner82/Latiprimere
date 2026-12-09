@@ -100,7 +100,8 @@ internal static class CatalogTelemetry
 	/// </summary>
 	/// <param name="name">The span's name.</param>
 	/// <param name="printSystem">The print system's name, or <see langword="null"/> if not known.</param>
-	/// <param name="printerId">The printer's ID, or <see langword="null"/>.</param>
+	/// <param name="printerId">The printer's ID, or <see langword="null"/>. Any user name or password in it is left
+	/// out.</param>
 	/// <returns>The span, or <see langword="null"/> if nothing listens.</returns>
 	internal static Activity? StartSpan(string name, string? printSystem = null, string? printerId = null)
 	{
@@ -109,10 +110,32 @@ internal static class CatalogTelemetry
 		if (activity is not null)
 		{
 			activity.SetTag(CatalogTelemetry.PrintSystemTag, printSystem);
-			activity.SetTag(CatalogTelemetry.PrinterIdTag, printerId);
+			activity.SetTag(CatalogTelemetry.PrinterIdTag, printerId is null ? null : CatalogTelemetry.WithoutUserInfo(printerId));
 		}
 
 		return activity;
+	}
+
+	/// <summary>
+	/// Leaves out the user name and password of an address in a printer ID, such as <c>ipp:ipps://user:secret@host/</c>.
+	/// </summary>
+	/// <param name="printerId">The printer ID, as the application gave it: a lookup's ID is recorded before any print
+	/// system has refused one with credentials in it.</param>
+	/// <returns>The ID, without the text between its address's <c>//</c> and the last <c>@</c> before the path.</returns>
+	internal static string WithoutUserInfo(string printerId)
+	{
+		int start = printerId.IndexOf("//", StringComparison.Ordinal);
+
+		if (start < 0)
+		{
+			return printerId;
+		}
+
+		start += 2;
+		int end = printerId.IndexOfAny(['/', '?', '#'], start);
+		int at = (end < 0 ? printerId.AsSpan(start) : printerId.AsSpan(start, end - start)).LastIndexOf('@');
+
+		return at < 0 ? printerId : string.Concat(printerId.AsSpan(0, start), printerId.AsSpan(start + at + 1));
 	}
 
 	/// <summary>

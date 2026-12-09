@@ -18,6 +18,13 @@ internal sealed class TextPageWriter
 	/// <summary>The margin on every side, in points: half an inch.</summary>
 	internal const double Margin = 36;
 
+	/// <summary>
+	/// The most pages a text job may have. Text is laid out in memory, and a byte of it can make a page, as a form feed
+	/// does, so without a limit a few megabytes could make millions of pages and gigabytes of PDF. Ten thousand pages
+	/// hold about 60 MB of text.
+	/// </summary>
+	internal const int MaxPages = 10_000;
+
 	private readonly PdfDocumentWriter pdf;   // Where the pages go, not owned
 	private readonly double pageWidth;        // The page's width in points
 	private readonly double pageHeight;       // Its height
@@ -79,7 +86,7 @@ internal sealed class TextPageWriter
 
 		if (!this.pageOpen)
 		{
-			this.pdf.BeginPage(this.pageWidth, this.pageHeight);
+			this.BeginPage();
 			this.pageOpen = true;
 			this.row = 0;
 		}
@@ -113,7 +120,7 @@ internal sealed class TextPageWriter
 		}
 		else if (this.PageCount == 0 || this.endedByFormFeed)
 		{
-			this.pdf.BeginPage(this.pageWidth, this.pageHeight);
+			this.BeginPage();
 			this.pageOpen = true;
 			this.EndPage(byFormFeed: true);
 		}
@@ -135,10 +142,24 @@ internal sealed class TextPageWriter
 
 		if (this.PageCount == 0)
 		{
-			this.pdf.BeginPage(this.pageWidth, this.pageHeight);
+			this.BeginPage();
 			this.pageOpen = true;
 			this.EndPage(byFormFeed: false);
 		}
+	}
+
+	/// <summary>
+	/// Starts a page, unless the job already has <see cref="MaxPages"/>.
+	/// </summary>
+	/// <exception cref="PrintException">The job already has <see cref="MaxPages"/> pages.</exception>
+	private void BeginPage()
+	{
+		if (this.PageCount >= TextPageWriter.MaxPages)
+		{
+			throw new PrintException(Resources.ExceptionMessages.FormatTextTooManyPages(TextPageWriter.MaxPages));
+		}
+
+		this.pdf.BeginPage(this.pageWidth, this.pageHeight);
 	}
 
 	/// <summary>

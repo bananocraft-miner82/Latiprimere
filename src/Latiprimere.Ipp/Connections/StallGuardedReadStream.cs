@@ -88,12 +88,21 @@ internal sealed class StallGuardedReadStream : Stream
 	/// <exception cref="IppTransferStalledException">The read took longer than the stall timeout.</exception>
 	public override int Read(Span<byte> buffer)
 	{
-		// A blocking read of a socket doesn't see a token, so it is made through the asynchronous one, which does
-		byte[] bytes = new byte[buffer.Length];
-		int read = this.ReadAsync(bytes.AsMemory(), CancellationToken.None).AsTask().GetAwaiter().GetResult();
-		bytes.AsSpan(0, read).CopyTo(buffer);
+		// A blocking read of a socket doesn't see a token, so it is made through the asynchronous one, which does,
+		// into a rented buffer, as a span can't be held across the wait
+		byte[] bytes = System.Buffers.ArrayPool<byte>.Shared.Rent(buffer.Length);
 
-		return read;
+		try
+		{
+			int read = this.ReadAsync(bytes.AsMemory(0, buffer.Length), CancellationToken.None).AsTask().GetAwaiter().GetResult();
+			bytes.AsSpan(0, read).CopyTo(buffer);
+
+			return read;
+		}
+		finally
+		{
+			System.Buffers.ArrayPool<byte>.Shared.Return(bytes);
+		}
 	}
 
 	/// <inheritdoc/>
@@ -118,7 +127,7 @@ internal sealed class StallGuardedReadStream : Stream
 		catch (Exception exception) when (this.watch.HasStalled && !cancellationToken.IsCancellationRequested)
 		{
 			// However the cancelled read failed, the cause was the stall; the reader's own cancellation passes through
-			throw new IppTransferStalledException(isAwaitingResponse: true, this.watch.StallTimeout, exception);
+			throw this.watch.CreateStalledException(exception);
 		}
 		finally
 		{

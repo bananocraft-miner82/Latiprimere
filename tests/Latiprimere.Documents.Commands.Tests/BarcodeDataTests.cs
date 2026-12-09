@@ -129,4 +129,25 @@ public sealed class BarcodeDataTests
 		Assert.Equal([0xC3, 0xA9], bytes);
 		Assert.Contains("QR", exception.Message, StringComparison.Ordinal);
 	}
+
+	[Theory]
+	[InlineData(0, 0, 1108)]
+	[InlineData(1, 0, 1106)]
+	[InlineData(2, 0, 1101)]
+	[InlineData(8, 0, 496)]
+	[InlineData(0, 30, 1108)]
+	[InlineData(5, 6, 568)]
+	[InlineData(2, 1, 96)]
+	[InlineData(8, 1, 0)]
+	public void GivenAPdf417LevelAndColumnsWhenItsCapacityIsWorkedOutThenItLeavesRoomForErrorCorrection(int level, int columns, int bytes)
+	{
+		// Arrange — 928 codewords at most, or 90 rows of the columns; one for the length, one to switch to bytes, and
+		// 2^(level + 1) for error correction; five codewords hold six bytes (provided by InlineData above)
+
+		// Act
+		int capacity = BarcodeData.Pdf417Capacity(level, columns);
+
+		// Assert
+		Assert.Equal(bytes, capacity);
+	}
 }

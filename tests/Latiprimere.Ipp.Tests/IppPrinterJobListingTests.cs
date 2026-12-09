@@ -243,6 +243,36 @@ public sealed class IppPrinterJobListingTests
 	}
 
 	[Fact]
+	public async Task GivenPrinterIgnoresMyJobsWhenGetJobsThenOtherUsersJobsAreLeftOut()
+	{
+		// Arrange — the printer takes my-jobs and answers with every user's jobs, as the scripted printer does; one
+		// it gives without an owner is kept, as it may be the user's
+		FakeIppClient client = new FakeIppClient
+		{
+			UnfinishedJobs =
+			[
+				IppPrinterJobListingTests.Job(1, JobState.Pending, "Mine", "TESTER", submitted: null),
+				IppPrinterJobListingTests.Job(2, JobState.Pending, "Payslip", "alice", submitted: null),
+				IppPrinterJobListingTests.Job(3, JobState.Pending, "Unnamed", user: null, submitted: null)
+			]
+		};
+
+		IppPrinter printer = IppPrinterJobListingTests.CreatePrinter(client);
+
+		// Act
+		IReadOnlyList<PrintJobInfo> jobs = await printer.GetJobsAsync
+		(
+			new PrintJobQuery { OnlyOwnJobs = true },
+			TestContext.Current.CancellationToken
+		);
+
+		// Assert — my-jobs was sent once, and accepted
+		Assert.Equal(["1", "3"], jobs.Select(job => job.JobId));
+		GetJobsRequest request = Assert.Single(client.GetJobsRequests);
+		Assert.True(request.OperationAttributes?.MyJobs?.Value);
+	}
+
+	[Fact]
 	public async Task GivenPrinterRefusesMyJobsWhenGetJobsThenFiltersEveryUsersJobsByTheUserName()
 	{
 		// Arrange

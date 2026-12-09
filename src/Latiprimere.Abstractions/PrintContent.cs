@@ -158,7 +158,8 @@ public sealed class PrintContent
 	/// Text is laid out in Courier at 10 points, within half-inch margins: long lines wrap at a space where they can,
 	/// tabs stop every 8 columns, a vertical tab breaks the line, and a form feed starts a new page. A Ctrl-Z at the
 	/// very end, as DOS-era files have, is left out. <see cref="PrintOptions.Orientation"/> chooses portrait or
-	/// landscape pages. CUPS lays text out itself.
+	/// landscape pages. CUPS lays text out itself. Elsewhere, text that makes more than 10,000 pages is refused with
+	/// <see cref="PrintException"/>.
 	/// </para>
 	/// <para>
 	/// Courier shows the Windows-1252 characters, which cover Western European languages. Elsewhere than CUPS, text

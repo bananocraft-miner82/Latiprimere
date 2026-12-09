@@ -400,7 +400,9 @@ internal sealed class IppPrinter : IPrinter
 			{
 				JobDescriptionAttributes[] ownJobs = await this.SendGetJobsAsync(which, onlyOwnJobs: true, limit, cancellationToken).ConfigureAwait(false);
 
-				return (ownJobs, false);
+				// Filtered here too: a printer may take my-jobs and ignore it, answering with every user's jobs. A job
+				// it gives without an owner is kept, as the printer filtered it and only it can tell
+				return (this.KeepOwnJobs(ownJobs, keepUnnamed: true), false);
 			}
 			catch (PrintException exception)
 				when (exception.NativeErrorCode == (int)IppStatusCode.ClientErrorAttributesOrValuesNotSupported)
@@ -433,17 +435,26 @@ internal sealed class IppPrinter : IPrinter
 		if (onlyOwnJobs)
 		{
 			// Filtered by the name Latiprimere gives
-			jobs = jobs
-				.Where(job => string.Equals
-				(
-					IppValueReader.ReadString(job.JobOriginatingUserName),
-					this.context.RequestingUserName,
-					StringComparison.OrdinalIgnoreCase
-				))
-				.ToArray();
+			jobs = this.KeepOwnJobs(jobs, keepUnnamed: false);
 		}
 
 		return (jobs, isMyJobsRefused);
+	}
+
+	/// <summary>
+	/// Keeps the jobs whose <c>job-originating-user-name</c> is the requesting user name, ignoring case.
+	/// </summary>
+	/// <param name="jobs">The jobs, as the printer gave them.</param>
+	/// <param name="keepUnnamed">Whether to keep a job the printer gives without an owner: for an answer to
+	/// <c>my-jobs</c>, which the printer filtered, rather than every user's jobs.</param>
+	/// <returns>The user's jobs.</returns>
+	private JobDescriptionAttributes[] KeepOwnJobs(JobDescriptionAttributes[] jobs, bool keepUnnamed)
+	{
+		return jobs
+			.Where(job => IppValueReader.ReadString(job.JobOriginatingUserName) is not { Length: > 0 } owner
+				? keepUnnamed
+				: string.Equals(owner, this.context.RequestingUserName, StringComparison.OrdinalIgnoreCase))
+			.ToArray();
 	}
 
 	/// <summary>

@@ -22,7 +22,9 @@ internal sealed class AppSocketPrintSystem : IPrintSystem
 	/// <summary>
 	/// The most printers kept that aren't configured, looked up by address with
 	/// <see cref="AppSocketOptions.AllowAnyPrinterAddress"/> on. Past it, those with no job waiting or being sent are
-	/// forgotten, with the jobs they remember, so lookups of made-up addresses can't fill memory.
+	/// forgotten, with the jobs they remember, so lookups of made-up addresses can't fill memory. A forgotten printer
+	/// the application still holds is found again by its address, so one address never has two printers, each
+	/// sending its own jobs at once.
 	/// </summary>
 	internal const int MaxUnconfiguredPrinters = 256;
 
@@ -35,6 +37,8 @@ internal sealed class AppSocketPrintSystem : IPrintSystem
 	private readonly bool allowsAnyPrinterAddress;                     // Whether any address may be looked up
 	private readonly AppSocketTransport transport;                     // Sends jobs and checks printers
 	private readonly Lock unconfiguredGate = new Lock();               // One forgetting of printers at a time
+	private readonly Dictionary<string, WeakReference<AppSocketPrinter>> forgotten =
+		new Dictionary<string, WeakReference<AppSocketPrinter>>(StringComparer.Ordinal); // Forgotten, maybe still held; under unconfiguredGate
 
 	/// <summary>
 	/// Initialises a new instance of the <see cref="AppSocketPrintSystem"/> class.
@@ -155,15 +159,48 @@ internal sealed class AppSocketPrintSystem : IPrintSystem
 
 		lock (this.unconfiguredGate)
 		{
-			if (this.unconfigured.Count >= AppSocketPrintSystem.MaxUnconfiguredPrinters)
+			if (this.unconfigured.TryGetValue(address.Id, out known))
 			{
-				foreach (KeyValuePair<string, AppSocketPrinter> idle in this.unconfigured.Where(entry => !entry.Value.HasUnfinishedJobs).ToList())
-				{
-					this.unconfigured.TryRemove(idle);
-				}
+				return known;
 			}
 
-			return this.unconfigured.GetOrAdd(address.Id, _ => this.CreatePrinter(address, settings: null, isDefault: false));
+			if (this.unconfigured.Count >= AppSocketPrintSystem.MaxUnconfiguredPrinters)
+			{
+				this.ForgetIdlePrinters();
+			}
+
+			// A printer forgotten while the application still held it is taken back, rather than a second made with
+			// its own connection gate and jobs
+			AppSocketPrinter printer = this.forgotten.Remove(address.Id, out WeakReference<AppSocketPrinter>? held) && held.TryGetTarget(out AppSocketPrinter? kept)
+				? kept
+				: this.CreatePrinter(address, settings: null, isDefault: false);
+
+			this.unconfigured[address.Id] = printer;
+
+			return printer;
+		}
+	}
+
+	/// <summary>
+	/// Forgets the printers that aren't configured and have no job waiting or being sent, keeping only a weak
+	/// reference to each, and drops the references to those no longer held. Called under the gate.
+	/// </summary>
+	private void ForgetIdlePrinters()
+	{
+		foreach (KeyValuePair<string, WeakReference<AppSocketPrinter>> entry in this.forgotten.ToList())
+		{
+			if (!entry.Value.TryGetTarget(out _))
+			{
+				this.forgotten.Remove(entry.Key);
+			}
+		}
+
+		foreach (KeyValuePair<string, AppSocketPrinter> idle in this.unconfigured.Where(entry => !entry.Value.HasUnfinishedJobs).ToList())
+		{
+			if (this.unconfigured.TryRemove(idle))
+			{
+				this.forgotten[idle.Key] = new WeakReference<AppSocketPrinter>(idle.Value);
+			}
 		}
 	}
 

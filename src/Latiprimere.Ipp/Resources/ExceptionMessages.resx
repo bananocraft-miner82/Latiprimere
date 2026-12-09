@@ -30,7 +30,7 @@
 	</data>
 	<data name="IppResponseStalled" xml:space="preserve">
 		<value>The printer at '{0}' was sent the whole document but did not answer within {1} seconds, so it is not known whether it will print it. Check the printer before printing the job again.</value>
-		<comment>{0} is the printer URI; {1} is IppNetworkOptions.UploadStallTimeout in seconds. Raised when no answer comes within the stall timeout of a Print-Job's document being sent. "Sent", not "received": the last of it may still be in the network's buffers.</comment>
+		<comment>{0} is the printer URI; {1} is IppNetworkOptions.UploadStallTimeout in seconds, or the deadline for the whole answer (100 seconds, or the stall timeout if longer). Raised when no answer comes within the stall timeout of a Print-Job's document being sent, or the whole answer doesn't come within the deadline. "Sent", not "received": the last of it may still be in the network's buffers.</comment>
 	</data>
 	<data name="IppTransferStalledSending" xml:space="preserve">
 		<value>Nothing more of the request could be sent for {0} seconds.</value>
@@ -214,6 +214,10 @@
 	<data name="TextCharacterUnsupported" xml:space="preserve">
 		<value>The text can't be printed: line {1}, column {2} has the character {0}, which Courier can't show without an embedded font. Text Latiprimere lays out is limited to the Windows-1252 characters, which cover Western European languages, and to tabs, line breaks, vertical tabs, form feeds and a final Ctrl-Z among control characters. CUPS lays text out itself, without this limit; otherwise print the text as a PDF.</value>
 		<comment>{0} is the code point, such as U+4E2D; {1} and {2} the line and column, from 1.</comment>
+	</data>
+	<data name="TextTooManyPages" xml:space="preserve">
+		<value>The text can't be printed: it makes more than {0} pages, the most a text job Latiprimere lays out may have. Split it into several jobs, or print it as a PDF.</value>
+		<comment>{0} is the limit, a number of pages.</comment>
 	</data>
 	<data name="PdfRasterFormatsExcluded" xml:space="preserve">
 		<value>The printer doesn't accept PDF documents, and the raster formats it takes, {0}, are left out of the ones PDFs may be rendered into: add them to IppNetworkOptions.RasterFormats, or WindowsOptions.IppRasterFormats, to print PDFs to it.</value>

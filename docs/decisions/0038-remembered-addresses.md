@@ -22,7 +22,7 @@ A printer found on the network is identified by its announced name, such as `ipp
   - **When:** whenever a listing or a lookup finds a printer at a new address, a new IPPS address, or with a new UUID. A listing that changes nothing writes nothing, and one that changes several writes once.
   - **How:** to a temporary file beside it, which then replaces it, so a reader never sees half a file. The folder is created if needed.
   - **Failures:** a failed write is logged as a Warning, and the next change tries again.
-  - **Concurrency:** writes from one print system are serialised. Two processes sharing a file is last-writer-wins, which is harmless, since every entry is checked when used.
+  - **Concurrency:** writes from one print system are serialised. Two processes sharing a file was last-writer-wins, thought harmless since every entry is checked when used. It wasn't: a write could drop another process's IPPS protection and printers. Since [ADR 0076](0076-second-audit-fixes.md), a write merges with the file, under a lock file beside it.
 - **Format:** JSON, through a source-generated `System.Text.Json` context, so Native AOT and trimming still work:
 
   ```json

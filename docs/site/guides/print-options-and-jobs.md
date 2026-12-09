@@ -73,7 +73,7 @@ using FileStream photo = File.OpenRead("photo.jpg");
 IPrintJob job = await printer.SubmitAsync(PrintContent.FromJpeg(photo), new PrintOptions { Scaling = ScalingMode.Fit });
 ```
 
-Text, from `PrintContent.FromText`, is set in Courier at 10 points within half-inch margins, or the printer's own where they are larger, on portrait pages unless you set `Orientation`. Long lines wrap at a space, tabs stop every 8 columns, and a form feed starts a new page. CUPS lays text out its own way.
+Text, from `PrintContent.FromText`, is set in Courier at 10 points within half-inch margins, or the printer's own where they are larger, on portrait pages unless you set `Orientation`. Long lines wrap at a space, tabs stop every 8 columns, and a form feed starts a new page. Text that makes more than 10,000 pages is refused with `PrintException`. CUPS lays text out its own way.
 
 ```csharp
 IPrintJob job = await printer.SubmitAsync(PrintContent.FromText("Order 1042\nTotal\t€42.50"), PrintOptions.Default);
@@ -379,7 +379,7 @@ static async Task ListQueueAsync(IPrinter printer, CancellationToken cancellatio
 Without a query, it lists up to 100 jobs still in the queue. `PrintJobQuery` sets:
 
 - **`IncludeFinished`:** the finished jobs too, as many as the print system keeps (see above).
-- **`OnlyOwnJobs`:** only the jobs of the user Latiprimere prints as: on Windows, the account the application runs under; on CUPS and network printers, the requesting user name.
+- **`OnlyOwnJobs`:** only the jobs of the user Latiprimere prints as: on Windows, the account the application runs under; on CUPS and network printers, the requesting user name. A job the print system lists under another user's name is left out, even from a printer that ignores the request.
 - **`Limit`:** at most this many jobs, from 1 to 1,000. The jobs in the queue come before the finished ones, so a limit never drops a waiting job for a finished one.
 
 A job listed is a snapshot. To follow or cancel it, pass its `JobId` to `GetJobAsync`, as above.

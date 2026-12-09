@@ -15,8 +15,11 @@ internal static class BarcodeData
 	/// <summary>The most bytes a Data Matrix symbol holds (ECC 200, 144 × 144).</summary>
 	internal const int DataMatrixCapacity = 1556;
 
-	/// <summary>The most bytes a PDF417 symbol holds, at the lowest security level.</summary>
-	internal const int Pdf417Capacity = 1108;
+	/// <summary>The most codewords a PDF417 symbol has, its error correction included.</summary>
+	internal const int Pdf417MaxCodewords = 928;
+
+	/// <summary>The most rows a PDF417 symbol has, which with a fixed number of columns limits its codewords.</summary>
+	internal const int Pdf417MaxRows = 90;
 
 	/// <summary>The characters Code 39 encodes.</summary>
 	private const string Code39Characters = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ -.$/+%";
@@ -118,6 +121,29 @@ internal static class BarcodeData
 		}
 
 		return data;
+	}
+
+	/// <summary>
+	/// Works out the most bytes a PDF417 symbol holds, in byte compaction, at an error correction level and with a
+	/// number of columns. Of its codewords, one gives the symbol's length, one switches to bytes, and
+	/// 2<sup>level + 1</sup> correct errors, so level 8 leaves fewer than half of what level 0 does; five codewords
+	/// hold six bytes, and a last part of fewer than six bytes takes a codeword each.
+	/// </summary>
+	/// <param name="errorCorrectionLevel">The error correction level, 0 to 8.</param>
+	/// <param name="columns">The data columns, or 0 for the printer to choose as many as are needed.</param>
+	/// <returns>The most bytes; 0 if even one doesn't fit.</returns>
+	/// <remarks>
+	/// Text and digits can be packed tighter than bytes, but a printer isn't bound to, so they are counted as bytes.
+	/// </remarks>
+	internal static int Pdf417Capacity(int errorCorrectionLevel, int columns)
+	{
+		int codewords = columns > 0
+			? Math.Min(BarcodeData.Pdf417MaxCodewords, BarcodeData.Pdf417MaxRows * columns)
+			: BarcodeData.Pdf417MaxCodewords;
+
+		int data = codewords - 2 - (1 << (errorCorrectionLevel + 1));
+
+		return data <= 0 ? 0 : ((data / 5) * 6) + (data % 5);
 	}
 
 	/// <summary>

@@ -47,9 +47,11 @@ public sealed class PwgMediaNamesTests
 	[InlineData("custom_x_1x1.99999999999999999999999999999mm")]
 	[InlineData("custom_zero_0x297mm")]
 	[InlineData("custom_long_100x200000mm")]
+	[InlineData("om_weird_١٠٠x١٥٠mm")]
 	public void GivenNameThatIsNotASizeWhenReadThenReturnsNull(string name)
 	{
-		// Arrange — keywords without dimensions, an unknown unit, custom/roll limits, and dimensions no paper has
+		// Arrange — keywords without dimensions, an unknown unit, custom/roll limits, dimensions no paper has, and
+		// dimensions in Arabic-Indic digits, which a printer could list and once made its capabilities unreadable
 		// (provided by InlineData)
 
 		// Act
