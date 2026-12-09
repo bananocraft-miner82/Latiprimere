@@ -94,7 +94,7 @@ internal sealed class IppNetworkPrintSystem : IPrintSystem
 		// Where printers were seen before a restart, if the application keeps it (ADR 0038)
 		if (!string.IsNullOrWhiteSpace(options.AddressStorePath))
 		{
-			this.addressStore = new IppAddressStore(options.AddressStorePath, context.Logger);
+			this.addressStore = new IppAddressStore(options.AddressStorePath, context.Logger, context.TimeProvider);
 			DateTimeOffset now = context.TimeProvider.GetUtcNow();
 
 			// A printer stored before last-seen times were kept counts as seen now, so it gets the full time

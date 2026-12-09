@@ -7,6 +7,23 @@ namespace Latiprimere.Documents.Commands.Tests;
 
 public sealed class ZplLabelTests
 {
+	[Theory]
+	[InlineData(96, false)]
+	[InlineData(97, true)]
+	public void GivenPdf417DataInOneColumnWhenAddedThenOnlyWhatNinetyRowsHoldIsTaken(int length, bool isRefused)
+	{
+		// Arrange — one column of at most 90 rows, less 8 codewords for security level 2 (provided by InlineData above)
+		ZplLabel label = new ZplLabel();
+		string data = new string('x', length);
+
+		// Act
+		Exception? refused = Record.Exception(() => label.Pdf417(10, 10, data, columns: 1));
+
+		// Assert
+		Assert.Equal(isRefused, refused is ArgumentException);
+		Assert.Equal(isRefused, refused is not null);
+	}
+
 	[Fact]
 	public void GivenAnEmptyLabelWhenWrittenThenItIsStartAndEndWithUtf8Chosen()
 	{

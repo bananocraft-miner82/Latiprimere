@@ -141,23 +141,36 @@ public sealed class AppSocketPrintSystemTests
 	}
 
 	[Fact]
-	public async Task GivenManyAddressesLookedUpWhenTheLimitIsPassedThenIdlePrintersAreForgotten()
+	public async Task GivenManyAddressesLookedUpWhenTheLimitIsPassedThenAPrinterStillHeldIsFoundAgainAsItself()
 	{
-		// Arrange
+		// Arrange — the application keeps the first printer while lookups of other addresses pass the limit
 		using IPrintSystem printSystem = TestPrintSystems.Create(options => options.AllowAnyPrinterAddress = true);
 		IPrinter? first = await printSystem.FindPrinterAsync("socket://10.0.0.1", TestContext.Current.CancellationToken);
 
 		// Act
-		for (int index = 2; index <= AppSocketPrintSystem.MaxUnconfiguredPrinters + 1; index++)
-		{
-			await printSystem.FindPrinterAsync($"socket://10.0.{index / 250}.{index % 250}", TestContext.Current.CancellationToken);
-		}
-
+		await AppSocketPrintSystemTests.LookUpPastTheLimitAsync(printSystem);
 		IPrinter? again = await printSystem.FindPrinterAsync("socket://10.0.0.1", TestContext.Current.CancellationToken);
 
-		// Assert — found again, but as a new printer, the first having been forgotten
-		Assert.NotNull(again);
-		Assert.NotSame(first, again);
+		// Assert — the same printer, so its jobs still go one at a time through its one connection
+		Assert.NotNull(first);
+		Assert.Same(first, again);
+	}
+
+	[Fact]
+	public async Task GivenManyAddressesLookedUpWhenTheLimitIsPassedThenPrintersNoLongerHeldCanBeCollected()
+	{
+		// Arrange
+		using IPrintSystem printSystem = TestPrintSystems.Create(options => options.AllowAnyPrinterAddress = true);
+		WeakReference<IPrinter> first = await AppSocketPrintSystemTests.LookUpWeaklyAsync(printSystem, "socket://10.0.0.1");
+
+		// Act
+		await AppSocketPrintSystemTests.LookUpPastTheLimitAsync(printSystem);
+		GC.Collect();
+		GC.WaitForPendingFinalizers();
+		GC.Collect();
+
+		// Assert — forgotten, so lookups of made-up addresses can't fill memory
+		Assert.False(first.TryGetTarget(out _));
 	}
 
 	[Fact]
@@ -186,5 +199,33 @@ public sealed class AppSocketPrintSystemTests
 		await Assert.ThrowsAsync<ObjectDisposedException>(() => printSystem.GetPrintersAsync(TestContext.Current.CancellationToken));
 		await Assert.ThrowsAsync<ObjectDisposedException>(() => printSystem.FindPrinterAsync(fake.PrinterId, TestContext.Current.CancellationToken));
 		await Assert.ThrowsAsync<ObjectDisposedException>(() => printer.SubmitAsync(TestPrintSystems.Raw([1]), PrintOptions.Default, TestContext.Current.CancellationToken));
+	}
+
+	/// <summary>
+	/// Looks up one more address than the print system keeps printers for, besides <c>socket://10.0.0.1</c>.
+	/// </summary>
+	/// <param name="printSystem">The print system.</param>
+	/// <returns>A task that completes when every address has been looked up.</returns>
+	private static async Task LookUpPastTheLimitAsync(IPrintSystem printSystem)
+	{
+		for (int index = 2; index <= AppSocketPrintSystem.MaxUnconfiguredPrinters + 1; index++)
+		{
+			await printSystem.FindPrinterAsync($"socket://10.0.{index / 250}.{index % 250}", TestContext.Current.CancellationToken);
+		}
+	}
+
+	/// <summary>
+	/// Looks up an address, keeping only a weak reference to the printer found, in a method of its own so nothing
+	/// else holds it.
+	/// </summary>
+	/// <param name="printSystem">The print system.</param>
+	/// <param name="printerId">The address.</param>
+	/// <returns>A weak reference to the printer.</returns>
+	[System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+	private static async Task<WeakReference<IPrinter>> LookUpWeaklyAsync(IPrintSystem printSystem, string printerId)
+	{
+		IPrinter? printer = await printSystem.FindPrinterAsync(printerId, TestContext.Current.CancellationToken);
+
+		return new WeakReference<IPrinter>(printer!);
 	}
 }

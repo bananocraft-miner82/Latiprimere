@@ -25,7 +25,8 @@ internal sealed class SharpIppClientAdapter : IIppClient, IDisposable
 
 	/// <summary>
 	/// How long a request other than Print-Job may take, from sending to the whole answer: HttpClient's former
-	/// default. Print-Job uploads the document, which can take much longer, so it has no limit of its own.
+	/// default. Print-Job uploads the document, which can take much longer, so it has no limit of its own; its answer,
+	/// once the document is sent, has this limit too, from <see cref="Connections.IppStallWatch"/>.
 	/// </summary>
 	internal static readonly TimeSpan DefaultResponseTimeout = TimeSpan.FromSeconds(100);
 

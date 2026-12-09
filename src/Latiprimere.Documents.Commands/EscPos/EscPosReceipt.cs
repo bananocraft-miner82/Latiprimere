@@ -254,18 +254,21 @@ public sealed class EscPosReceipt
 
 	/// <summary>
 	/// Adds a line with text on the left and on the right, such as an item and its price, padded to the line's
-	/// width in the font and size in use. Left text that doesn't fit is cut short.
+	/// width in the font and size in use. Left text that doesn't fit is cut short. A line break in either text is
+	/// refused, as it would push what follows onto a line of its own, out of line with the columns.
 	/// </summary>
 	/// <param name="left">The text on the left.</param>
 	/// <param name="right">The text on the right.</param>
 	/// <returns>The receipt.</returns>
 	/// <exception cref="ArgumentNullException">A text is <see langword="null"/>.</exception>
-	/// <exception cref="ArgumentException">The right text fills the line, or a text has a control character or one
-	/// the code page lacks.</exception>
+	/// <exception cref="ArgumentException">The right text fills the line, or a text has a control character, a line
+	/// break among them, or one the code page lacks.</exception>
 	public EscPosReceipt Columns(string left, string right)
 	{
 		ArgumentNullException.ThrowIfNull(left);
 		ArgumentNullException.ThrowIfNull(right);
+		EscPosReceipt.RefuseControlCharacters(left, nameof(left));
+		EscPosReceipt.RefuseControlCharacters(right, nameof(right));
 
 		int width = this.CharactersPerLine;
 
@@ -281,7 +284,8 @@ public sealed class EscPosReceipt
 	}
 
 	/// <summary>
-	/// Adds a line of columns, each text padded or cut short to its column's width and lined up in it.
+	/// Adds a line of columns, each text padded or cut short to its column's width and lined up in it. A line break
+	/// in a text is refused, as it would push what follows onto a line of its own, out of line with the columns.
 	/// </summary>
 	/// <param name="columns">The columns, left to right; their widths together no more than the line's.</param>
 	/// <param name="values">A text for each column.</param>
@@ -289,7 +293,7 @@ public sealed class EscPosReceipt
 	/// <exception cref="ArgumentNullException"><paramref name="columns"/>, a column or a text is
 	/// <see langword="null"/>.</exception>
 	/// <exception cref="ArgumentException">The counts differ, the columns are wider than the line, or a text has a
-	/// control character or one the code page lacks.</exception>
+	/// control character, a line break among them, or one the code page lacks.</exception>
 	/// <exception cref="ArgumentOutOfRangeException">A column is narrower than a character.</exception>
 	public EscPosReceipt Columns(IReadOnlyList<EscPosColumn> columns, params ReadOnlySpan<string> values)
 	{
@@ -307,6 +311,7 @@ public sealed class EscPosReceipt
 		{
 			EscPosColumn column = columns[index] ?? throw new ArgumentNullException(nameof(columns));
 			string value = values[index] ?? throw new ArgumentNullException(nameof(values));
+			EscPosReceipt.RefuseControlCharacters(value, nameof(values));
 
 			ArgumentOutOfRangeException.ThrowIfLessThan(column.Width, 1, nameof(columns));
 			total += column.Width;
@@ -328,6 +333,24 @@ public sealed class EscPosReceipt
 		}
 
 		return this.Line(line.ToString().TrimEnd());
+	}
+
+	/// <summary>
+	/// Refuses a column's text with a control character, line breaks included, which <see cref="Text"/> would let
+	/// through.
+	/// </summary>
+	/// <param name="text">The text.</param>
+	/// <param name="parameterName">The parameter it came from.</param>
+	/// <exception cref="ArgumentException">The text has a control character.</exception>
+	private static void RefuseControlCharacters(string text, string parameterName)
+	{
+		foreach (char character in text)
+		{
+			if (char.IsControl(character))
+			{
+				throw new ArgumentException(ExceptionMessages.FormatTextControlCharacter(CodePages.Describe(character)), parameterName);
+			}
+		}
 	}
 
 	/// <summary>
@@ -520,7 +543,9 @@ public sealed class EscPosReceipt
 	/// <param name="columns">The data columns, 1 to 30, or 0 for the printer to choose.</param>
 	/// <returns>The receipt.</returns>
 	/// <exception cref="ArgumentNullException"><paramref name="data"/> is <see langword="null"/>.</exception>
-	/// <exception cref="ArgumentException"><paramref name="data"/> is empty or too long.</exception>
+	/// <exception cref="ArgumentException"><paramref name="data"/> is empty, or longer than the symbol holds at its
+	/// error correction level and columns: 1,106 bytes at level 1 with the printer choosing the columns, 496 at
+	/// level 8.</exception>
 	/// <exception cref="ArgumentOutOfRangeException">A number is out of range.</exception>
 	public EscPosReceipt Pdf417(string data, int moduleWidth = 3, int rowHeight = 3, int errorCorrectionLevel = 1, int columns = 0)
 	{
@@ -534,7 +559,7 @@ public sealed class EscPosReceipt
 		ArgumentOutOfRangeException.ThrowIfNegative(columns);
 		ArgumentOutOfRangeException.ThrowIfGreaterThan(columns, 30);
 
-		byte[] bytes = BarcodeData.TwoDimensional(data, BarcodeData.Pdf417Capacity, "PDF417", nameof(data));
+		byte[] bytes = BarcodeData.TwoDimensional(data, BarcodeData.Pdf417Capacity(errorCorrectionLevel, columns), "PDF417", nameof(data));
 
 		this.Write2D(0x30, 0x41, (byte)columns);                           // Columns
 		this.Write2D(0x30, 0x42, 0x00);                                     // Rows: as many as needed

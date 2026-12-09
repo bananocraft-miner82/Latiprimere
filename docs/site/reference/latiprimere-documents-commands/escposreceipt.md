@@ -143,7 +143,7 @@ The receipt.
 public EscPosReceipt Columns(IReadOnlyList<EscPosColumn> columns, ReadOnlySpan<string> values)
 ```
 
-Adds a line of columns, each text padded or cut short to its column's width and lined up in it.
+Adds a line of columns, each text padded or cut short to its column's width and lined up in it. A line break in a text is refused, as it would push what follows onto a line of its own, out of line with the columns.
 
 **Parameters**
 
@@ -157,14 +157,14 @@ The receipt.
 **Exceptions**
 
 - [ArgumentNullException](https://learn.microsoft.com/dotnet/api/system.argumentnullexception): `columns`, a column or a text is `null`.
-- [ArgumentException](https://learn.microsoft.com/dotnet/api/system.argumentexception): The counts differ, the columns are wider than the line, or a text has a control character or one the code page lacks.
+- [ArgumentException](https://learn.microsoft.com/dotnet/api/system.argumentexception): The counts differ, the columns are wider than the line, or a text has a control character, a line break among them, or one the code page lacks.
 - [ArgumentOutOfRangeException](https://learn.microsoft.com/dotnet/api/system.argumentoutofrangeexception): A column is narrower than a character.
 
 ```csharp
 public EscPosReceipt Columns(string left, string right)
 ```
 
-Adds a line with text on the left and on the right, such as an item and its price, padded to the line's width in the font and size in use. Left text that doesn't fit is cut short.
+Adds a line with text on the left and on the right, such as an item and its price, padded to the line's width in the font and size in use. Left text that doesn't fit is cut short. A line break in either text is refused, as it would push what follows onto a line of its own, out of line with the columns.
 
 **Parameters**
 
@@ -178,7 +178,7 @@ The receipt.
 **Exceptions**
 
 - [ArgumentNullException](https://learn.microsoft.com/dotnet/api/system.argumentnullexception): A text is `null`.
-- [ArgumentException](https://learn.microsoft.com/dotnet/api/system.argumentexception): The right text fills the line, or a text has a control character or one the code page lacks.
+- [ArgumentException](https://learn.microsoft.com/dotnet/api/system.argumentexception): The right text fills the line, or a text has a control character, a line break among them, or one the code page lacks.
 
 ### Cut
 
@@ -438,7 +438,7 @@ The receipt.
 **Exceptions**
 
 - [ArgumentNullException](https://learn.microsoft.com/dotnet/api/system.argumentnullexception): `data` is `null`.
-- [ArgumentException](https://learn.microsoft.com/dotnet/api/system.argumentexception): `data` is empty or too long.
+- [ArgumentException](https://learn.microsoft.com/dotnet/api/system.argumentexception): `data` is empty, or longer than the symbol holds at its error correction level and columns: 1,106 bytes at level 1 with the printer choosing the columns, 496 at level 8.
 - [ArgumentOutOfRangeException](https://learn.microsoft.com/dotnet/api/system.argumentoutofrangeexception): A number is out of range.
 
 ### QrCode

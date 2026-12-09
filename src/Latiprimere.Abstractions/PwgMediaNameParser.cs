@@ -111,8 +111,9 @@ internal static partial class PwgMediaNameParser
 	/// <remarks>
 	/// The names may come from a printer. Up to six digits each side of the point covers any real medium, and keeps
 	/// a name such as <c>custom_x_99999999999999999999999999999x1mm</c> from overflowing decimal, which skips it
-	/// like any other name that isn't understood.
+	/// like any other name that isn't understood. The digits are ASCII only: <c>\d</c> would match any script's, such
+	/// as <c>٢١٠</c>, which <see cref="decimal.Parse(string, IFormatProvider)"/> then refuses.
 	/// </remarks>
-	[GeneratedRegex(@"^(?<width>\d{1,6}(\.\d{1,6})?)x(?<height>\d{1,6}(\.\d{1,6})?)(?<unit>in|mm)$", RegexOptions.CultureInvariant)]
+	[GeneratedRegex(@"^(?<width>[0-9]{1,6}(\.[0-9]{1,6})?)x(?<height>[0-9]{1,6}(\.[0-9]{1,6})?)(?<unit>in|mm)$", RegexOptions.CultureInvariant)]
 	private static partial Regex DimensionsPattern();
 }
