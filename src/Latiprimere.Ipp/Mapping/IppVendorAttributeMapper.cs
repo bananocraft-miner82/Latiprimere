@@ -160,6 +160,41 @@ internal static partial class IppVendorAttributeMapper
 	}
 
 	/// <summary>
+	/// Finds the vendor option that sets an attribute, such as <c>ipp:job-hold-until</c>, with its value as sent: any
+	/// type prefix, such as <c>keyword:</c>, taken off.
+	/// </summary>
+	/// <param name="vendorOptions">The vendor options.</param>
+	/// <param name="prefixes">The key prefixes this print system reads; other keys are ignored.</param>
+	/// <param name="name">The attribute's name.</param>
+	/// <returns>The option's key and value, or <see langword="null"/> if none sets the attribute.</returns>
+	internal static (string Key, string Value)? FindOption(IReadOnlyDictionary<string, string> vendorOptions, IReadOnlyList<string> prefixes, string name)
+	{
+		ArgumentNullException.ThrowIfNull(vendorOptions);
+		ArgumentNullException.ThrowIfNull(prefixes);
+
+		// Sorted, as the attributes are sent, so two keys for one attribute give the same answer each time; the
+		// mapping then refuses them
+		foreach (KeyValuePair<string, string> option in vendorOptions.OrderBy(option => option.Key, StringComparer.Ordinal))
+		{
+			string? prefix = prefixes.FirstOrDefault(prefix => option.Key.StartsWith(prefix, StringComparison.Ordinal));
+
+			if (prefix is null || !string.Equals(option.Key[prefix.Length..], name, StringComparison.Ordinal))
+			{
+				continue;
+			}
+
+			string value = option.Value;
+			int colon = value.IndexOf(':', StringComparison.Ordinal);
+
+			return colon > 0 && IppVendorAttributeMapper.TypePrefixes.ContainsKey(value[..colon])
+				? (option.Key, value[(colon + 1)..])
+				: (option.Key, value);
+		}
+
+		return null;
+	}
+
+	/// <summary>
 	/// Encodes one option's values, inferring each one's type.
 	/// </summary>
 	/// <param name="key">The option's key, for messages.</param>
@@ -337,6 +372,8 @@ internal static partial class IppVendorAttributeMapper
 		IppVendorAttributeMapper.AddIf(names, job?.Finishings is not null, "finishings");
 		IppVendorAttributeMapper.AddIf(names, job?.OutputBin is not null, "output-bin");
 		IppVendorAttributeMapper.AddIf(names, job?.PrintScaling is not null, "print-scaling");
+		IppVendorAttributeMapper.AddIf(names, job?.JobHoldUntil is not null, "job-hold-until");
+		IppVendorAttributeMapper.AddIf(names, job?.JobPriority is not null, "job-priority");
 
 		return names;
 	}

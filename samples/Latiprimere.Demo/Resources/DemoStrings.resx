@@ -655,6 +655,18 @@
 	<data name="LabelMaxCopies" xml:space="preserve">
 		<value>Most copies</value>
 	</data>
+	<data name="JobControlHeading" xml:space="preserve">
+		<value>Holding and ordering jobs</value>
+	</data>
+	<data name="LabelHoldsJobs" xml:space="preserve">
+		<value>Holds jobs until released</value>
+	</data>
+	<data name="LabelJobPriority" xml:space="preserve">
+		<value>Orders jobs by priority</value>
+	</data>
+	<data name="LabelRestartsJobs" xml:space="preserve">
+		<value>Prints jobs again</value>
+	</data>
 	<data name="LabelPageRanges" xml:space="preserve">
 		<value>Some pages, not all</value>
 	</data>
@@ -852,6 +864,12 @@
 	<data name="CustomSizeOutsideRanges" xml:space="preserve">
 		<value>None of the printer's custom size ranges takes this size.</value>
 	</data>
+	<data name="OptionHold" xml:space="preserve">
+		<value>Hold until released on the Jobs page</value>
+	</data>
+	<data name="PriorityHint" xml:space="preserve">
+		<value>Priority, 1 to 100 (the printer's default if empty)</value>
+	</data>
 	<data name="OptionBorderless" xml:space="preserve">
 		<value>Print to the edge (borderless)</value>
 	</data>
@@ -943,6 +961,47 @@
 	<data name="CancelJobButton" xml:space="preserve">
 		<value>Cancel</value>
 		<comment>Cancels the job.</comment>
+	</data>
+	<data name="HoldJobButton" xml:space="preserve">
+		<value>Hold</value>
+		<comment>Holds the job, so it waits until released.</comment>
+	</data>
+	<data name="ReleaseJobButton" xml:space="preserve">
+		<value>Release</value>
+		<comment>Releases a held job.</comment>
+	</data>
+	<data name="RestartJobButton" xml:space="preserve">
+		<value>Restart</value>
+		<comment>Prints the job again.</comment>
+	</data>
+	<data name="SetPriorityButton" xml:space="preserve">
+		<value>Set priority</value>
+		<comment>Gives the job the priority in the box beside it.</comment>
+	</data>
+	<data name="JobHeld" xml:space="preserve">
+		<value>Held: it waits until released.</value>
+	</data>
+	<data name="JobNotHeld" xml:space="preserve">
+		<value>It couldn't be held: it has started printing or finished.</value>
+	</data>
+	<data name="JobReleased" xml:space="preserve">
+		<value>Released.</value>
+	</data>
+	<data name="JobNotReleased" xml:space="preserve">
+		<value>It couldn't be released: it isn't held.</value>
+	</data>
+	<data name="JobRestarted" xml:space="preserve">
+		<value>Restarted: it prints again.</value>
+	</data>
+	<data name="JobNotRestarted" xml:space="preserve">
+		<value>It couldn't be restarted: the print system no longer has it, or can't restart it in its state.</value>
+	</data>
+	<data name="JobPrioritySet" xml:space="preserve">
+		<value>Its priority is now {0}.</value>
+		<comment>{0} is the priority, 1 to 100.</comment>
+	</data>
+	<data name="JobPriorityNotSet" xml:space="preserve">
+		<value>Its priority couldn't be changed: it has started printing or finished.</value>
 	</data>
 	<data name="JobCancelled" xml:space="preserve">
 		<value>Cancelled.</value>

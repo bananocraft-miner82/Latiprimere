@@ -14,6 +14,12 @@ internal static class ExitCodes
 	/// <summary>No print system is available.</summary>
 	internal const int PrintingUnavailable = 2;
 
+	/// <summary>
+	/// <c>hold</c>, <c>release</c>, <c>restart</c> or <c>priority</c> found the job, but its state left nothing to
+	/// change, such as releasing a job that isn't held (ADR 0077).
+	/// </summary>
+	internal const int NotChanged = 3;
+
 	/// <summary>The command line was not understood.</summary>
 	internal const int InvalidArguments = 64;
 }

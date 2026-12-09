@@ -6,7 +6,7 @@ namespace Latiprimere.Demo.Tests.ViewModels.Printing;
 
 public sealed class OptionsViewModelTests
 {
-	private const PrintOptionKinds Everything = (PrintOptionKinds)0x1FFFF;
+	private const PrintOptionKinds Everything = (PrintOptionKinds)0x7FFFF;
 
 	private static readonly InputTray Manual = new InputTray { Id = "manual", Name = "Manual" };
 
@@ -33,6 +33,8 @@ public sealed class OptionsViewModelTests
 		Assert.Equal(ScalingMode.PrinterDefault, built.Scaling);
 		Assert.Empty(built.Finishings);
 		Assert.False(built.Borderless);
+		Assert.False(built.Hold);
+		Assert.Null(built.Priority);
 		Assert.Empty(built.VendorOptions);
 		Assert.Null(built.OutputFile);
 	}
@@ -259,6 +261,58 @@ public sealed class OptionsViewModelTests
 		// Assert
 		Assert.Equal(offered, options.BorderlessAllowed);
 		Assert.Equal(offered, options.Build("Photo.jpg").Options!.Borderless);
+	}
+
+	[Fact]
+	public void GivenHoldAndAPriorityChosenWhenBuiltThenTheJobIsSentHeldWithThatPriority()
+	{
+		// Arrange (ADR 0077)
+		OptionsViewModel options = OptionsViewModelTests.Create(OptionsViewModelTests.FullCapabilities());
+
+		// Act
+		options.Hold = true;
+		options.Priority = 75;
+		PrintOptions built = options.Build("Invoice.pdf").Options!;
+
+		// Assert
+		Assert.True(options.HoldAllowed);
+		Assert.True(options.PriorityAllowed);
+		Assert.True(built.Hold);
+		Assert.Equal(75, built.Priority);
+	}
+
+	[Fact]
+	public void GivenAFractionTypedWhenBuiltThenTheWholeNumberTheBoxShowsIsSent()
+	{
+		// Arrange: the boxes show "0", which rounds halves away from zero; a cast would cut 50.7 to 50
+		OptionsViewModel options = OptionsViewModelTests.Create(OptionsViewModelTests.FullCapabilities());
+
+		// Act
+		options.Priority = 50.7m;
+		options.Copies = 2.5m;
+		PrintOptions built = options.Build("Invoice.pdf").Options!;
+
+		// Assert
+		Assert.Equal(51, built.Priority);
+		Assert.Equal(3, built.Copies);
+	}
+
+	[Fact]
+	public void GivenAPrinterThatSaysItCantHoldOrOrderJobsWhenBuiltThenNeitherIsSent()
+	{
+		// Arrange
+		OptionsViewModel options = OptionsViewModelTests.Create(OptionsViewModelTests.FullCapabilities() with { SupportsHoldingJobs = false, SupportsJobPriority = false });
+
+		// Act
+		options.Hold = true;
+		options.Priority = 75;
+		PrintOptions built = options.Build("Invoice.pdf").Options!;
+
+		// Assert
+		Assert.False(options.HoldAllowed);
+		Assert.False(options.PriorityAllowed);
+		Assert.False(built.Hold);
+		Assert.Null(built.Priority);
 	}
 
 	[Fact]

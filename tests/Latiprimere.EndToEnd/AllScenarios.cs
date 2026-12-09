@@ -86,6 +86,8 @@ public static class AllScenarios
 		IppLifecycleScenarios.AbortedWithReason,
 		IppLifecycleScenarios.StoppedPrinter,
 		IppLifecycleScenarios.CancelWaitingJob,
+		IppJobControlScenarios.HoldAndRelease,
+		IppJobControlScenarios.Priority,
 		IppFaultScenarios.BusyThenAccepts,
 		IppFaultScenarios.BusyPastLimit,
 		IppFaultScenarios.DroppedConnection,

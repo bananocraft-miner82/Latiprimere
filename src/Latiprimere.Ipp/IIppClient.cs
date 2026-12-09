@@ -119,6 +119,44 @@ internal interface IIppClient
 	Task<CancelJobResponse> CancelJobAsync(CancelJobRequest request, CancellationToken cancellationToken);
 
 	/// <summary>
+	/// Sends a Hold-Job request.
+	/// </summary>
+	/// <param name="request">The request.</param>
+	/// <param name="cancellationToken">A token to cancel the operation.</param>
+	/// <returns>The response.</returns>
+	/// <exception cref="PrintException">The request failed or was rejected.</exception>
+	Task<HoldJobResponse> HoldJobAsync(HoldJobRequest request, CancellationToken cancellationToken);
+
+	/// <summary>
+	/// Sends a Release-Job request.
+	/// </summary>
+	/// <param name="request">The request.</param>
+	/// <param name="cancellationToken">A token to cancel the operation.</param>
+	/// <returns>The response.</returns>
+	/// <exception cref="PrintException">The request failed or was rejected.</exception>
+	Task<ReleaseJobResponse> ReleaseJobAsync(ReleaseJobRequest request, CancellationToken cancellationToken);
+
+#pragma warning disable CS0618 // Restart-Job is deprecated by RFC 8011, but CUPS supports it (ADR 0077)
+	/// <summary>
+	/// Sends a Restart-Job request.
+	/// </summary>
+	/// <param name="request">The request.</param>
+	/// <param name="cancellationToken">A token to cancel the operation.</param>
+	/// <returns>The response.</returns>
+	/// <exception cref="PrintException">The request failed or was rejected.</exception>
+	Task<RestartJobResponse> RestartJobAsync(RestartJobRequest request, CancellationToken cancellationToken);
+#pragma warning restore CS0618
+
+	/// <summary>
+	/// Sends a Set-Job-Attributes request (RFC 3380).
+	/// </summary>
+	/// <param name="request">The request.</param>
+	/// <param name="cancellationToken">A token to cancel the operation.</param>
+	/// <returns>The response.</returns>
+	/// <exception cref="PrintException">The request failed or was rejected.</exception>
+	Task<SetJobAttributesResponse> SetJobAttributesAsync(SetJobAttributesRequest request, CancellationToken cancellationToken);
+
+	/// <summary>
 	/// Sends an Identify-Printer request (PWG 5100.13).
 	/// </summary>
 	/// <param name="request">The request.</param>

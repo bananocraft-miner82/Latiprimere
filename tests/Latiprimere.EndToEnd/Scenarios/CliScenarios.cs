@@ -18,7 +18,7 @@ public static class CliScenarios
 	{
 		Id = "samples.cli.ipp-printer",
 		Area = ScenarioArea.Samples,
-		Title = "The CLI lists an IPP printer, shows its capabilities, previews the pages a job would print as PNGs without printing them, prints with paper, tray, colour, pages, quality and a vendor option that all reach the printer, exits with 1 when the printer refuses a value, and with 64 for a printer address that isn't one",
+		Title = "The CLI lists an IPP printer, shows its capabilities, previews the pages a job would print as PNGs without printing them, prints with paper, tray, colour, pages, quality and a vendor option that all reach the printer, exits with 1 when the printer refuses a value, with 3 when release finds nothing to release, and with 64 for a printer address that isn't one",
 		Needs = TargetNeeds.None,
 		RunAsync = CliScenarios.AgainstFakePrinterAsync
 	};
@@ -44,6 +44,11 @@ public static class CliScenarios
 	/// The CLI's exit code for arguments or settings it can't use (<c>ExitCodes.InvalidArguments</c>).
 	/// </summary>
 	private const int InvalidArguments = 64;
+
+	/// <summary>
+	/// The CLI's exit code when a job's state left nothing to change (<c>ExitCodes.NotChanged</c>).
+	/// </summary>
+	private const int NotChanged = 3;
 
 	/// <summary>
 	/// Runs <see cref="AgainstFakePrinter"/>.
@@ -95,6 +100,16 @@ public static class CliScenarios
 		context.Check("and writes the PNGs of pages 2 and 3 only", File.Exists(Path.Combine(folder, "page-2.png")) && File.Exists(Path.Combine(folder, "page-3.png")) && !File.Exists(Path.Combine(folder, "page-1.png")));
 		context.Check("at 150 dpi, upright on landscape Letter", previewed.Output.Contains("Page 2: 1650 by 1275 pixels", StringComparison.Ordinal), previewed.Output);
 		context.CheckEqual("the printer gets no job from a preview", jobsBefore, fake.GetRequests(IppOperation.PrintJob).Count);
+
+		// A job sent held is released once; a second release has nothing to release, which a script can tell
+		SampleRun held = await Samples.RunAsync(context, Samples.Cli, ["print", printerId, document, "--hold"], environment);
+		string heldJobId = System.Text.RegularExpressions.Regex.Match(held.Output, @"Job (\S+) is held\.").Groups[1].Value;
+		context.CheckEqual("'print --hold' exits with 0", 0, held.ExitCode);
+		context.Check("and says how to release the job", held.Output.Contains($"release \"{printerId}\"", StringComparison.Ordinal), held.Output);
+		SampleRun released = await Samples.RunAsync(context, Samples.Cli, ["release", printerId, heldJobId], environment);
+		context.CheckEqual("'release' exits with 0", 0, released.ExitCode);
+		SampleRun releasedAgain = await Samples.RunAsync(context, Samples.Cli, ["release", printerId, heldJobId], environment);
+		context.CheckEqual("releasing it again exits with 3", CliScenarios.NotChanged, releasedAgain.ExitCode);
 
 		SampleRun raw = await Samples.RunAsync(context, Samples.Cli, ["preview", printerId, document, folder, "--raw"], environment);
 		context.CheckEqual("a raw preview exits with 64", CliScenarios.InvalidArguments, raw.ExitCode);

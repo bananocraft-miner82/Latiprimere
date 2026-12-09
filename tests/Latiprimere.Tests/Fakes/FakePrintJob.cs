@@ -84,8 +84,17 @@ internal sealed class FakePrintJob : IPrintJob
 			return Task.FromException<PrintJobStatus>(this.FailureAfterScript);
 		}
 
-		return Task.FromResult(this.lastStatus);
+		// The status is the one read now, answered once the gate opens, as a slow print system's would be
+		PrintJobStatus status = this.lastStatus;
+
+		return this.StatusAnswerGate is null ? Task.FromResult(status) : this.StatusAnswerGate.ContinueWith(_ => status, TaskScheduler.Default);
 	}
+
+	/// <summary>
+	/// Gets or sets a task the next status answers wait for, with the status read when asked; or <see langword="null"/>
+	/// to answer at once.
+	/// </summary>
+	public Task? StatusAnswerGate { get; set; }
 
 	/// <summary>
 	/// Accepts the cancellation unless the last status reported was final.
@@ -95,5 +104,66 @@ internal sealed class FakePrintJob : IPrintJob
 	public Task<bool> CancelAsync(CancellationToken cancellationToken)
 	{
 		return Task.FromResult(!this.lastStatus.IsTerminal);
+	}
+
+	/// <summary>
+	/// Gets the changes asked of the job, in order: <c>hold</c>, <c>release</c>, <c>restart</c>, or
+	/// <c>priority N</c>.
+	/// </summary>
+	public List<string> Changes { get; } = [];
+
+	/// <summary>
+	/// Gets what each change gives: whether the job was changed.
+	/// </summary>
+	public bool IsChanged { get; init; } = true;
+
+	/// <summary>
+	/// Gets a failure each change throws, or <see langword="null"/>.
+	/// </summary>
+	public Exception? ChangeFailure { get; init; }
+
+	/// <summary>Records the hold.</summary>
+	/// <param name="cancellationToken">Not used.</param>
+	/// <returns><see cref="IsChanged"/>.</returns>
+	public Task<bool> HoldAsync(CancellationToken cancellationToken)
+	{
+		return this.RecordChange("hold");
+	}
+
+	/// <summary>Records the release.</summary>
+	/// <param name="cancellationToken">Not used.</param>
+	/// <returns><see cref="IsChanged"/>.</returns>
+	public Task<bool> ReleaseAsync(CancellationToken cancellationToken)
+	{
+		return this.RecordChange("release");
+	}
+
+	/// <summary>Records the restart.</summary>
+	/// <param name="cancellationToken">Not used.</param>
+	/// <returns><see cref="IsChanged"/>.</returns>
+	public Task<bool> RestartAsync(CancellationToken cancellationToken)
+	{
+		return this.RecordChange("restart");
+	}
+
+	/// <summary>Records the priority.</summary>
+	/// <param name="priority">The priority.</param>
+	/// <param name="cancellationToken">Not used.</param>
+	/// <returns><see cref="IsChanged"/>.</returns>
+	public Task<bool> SetPriorityAsync(int priority, CancellationToken cancellationToken)
+	{
+		return this.RecordChange(string.Create(System.Globalization.CultureInfo.InvariantCulture, $"priority {priority}"));
+	}
+
+	/// <summary>
+	/// Records a change, then fails as set, or gives <see cref="IsChanged"/>.
+	/// </summary>
+	/// <param name="change">The change.</param>
+	/// <returns>Whether the job was changed.</returns>
+	private Task<bool> RecordChange(string change)
+	{
+		this.Changes.Add(change);
+
+		return this.ChangeFailure is null ? Task.FromResult(this.IsChanged) : Task.FromException<bool>(this.ChangeFailure);
 	}
 }

@@ -34,6 +34,7 @@ internal static class IppJobListingMapper
 			Name        = IppJobListingMapper.ReadText(attributes.JobName),
 			UserName    = IppJobListingMapper.ReadText(attributes.JobOriginatingUserName),
 			SubmittedAt = IppValueReader.ReadValue(attributes.DateTimeAtCreation),
+			Priority    = IppJobListingMapper.ReadPriority(attributes),
 			Status      = IppJobStatusMapper.ToPrintJobStatus(attributes, jobId, timestamp)
 		};
 	}
@@ -50,6 +51,21 @@ internal static class IppJobListingMapper
 			.OrderByDescending(job => IppValueReader.ReadValue(job.DateTimeAtCompleted) ?? DateTimeOffset.MinValue)
 			.ThenByDescending(job => IppValueReader.ReadValue(job.TimeAtCompleted) ?? int.MinValue)
 			.ThenByDescending(job => IppValueReader.ReadValue(job.JobId) ?? int.MinValue);
+	}
+
+	/// <summary>
+	/// Reads the job's priority: <c>job-priority-actual</c>, which the client fills from <c>job-priority</c> when the
+	/// printer gives only that.
+	/// </summary>
+	/// <param name="attributes">The job's attributes.</param>
+	/// <returns>The priority, or <see langword="null"/> when not given or out of IPP's range.</returns>
+	private static int? ReadPriority(JobDescriptionAttributes attributes)
+	{
+		int[]? values = IppValueReader.ReadReference(attributes.JobPriorityActual);
+
+		return values is [int priority, ..] && priority >= PrintOptions.MinimumPriority && priority <= PrintOptions.MaximumPriority
+			? priority
+			: null;
 	}
 
 	/// <summary>

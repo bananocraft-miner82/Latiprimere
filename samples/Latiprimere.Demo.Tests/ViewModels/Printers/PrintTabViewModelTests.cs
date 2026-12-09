@@ -211,7 +211,7 @@ public sealed class PrintTabViewModelTests
 	{
 		FakePrinter printer = TestPrinters.Printer("office");
 
-		printer.AppliedOptions = (PrintOptionKinds)0x1FFFF;
+		printer.AppliedOptions = (PrintOptionKinds)0x7FFFF;
 		printer.Capabilities = new PrinterCapabilities
 		{
 			MediaSizes = [MediaSize.A4, MediaSize.Letter],

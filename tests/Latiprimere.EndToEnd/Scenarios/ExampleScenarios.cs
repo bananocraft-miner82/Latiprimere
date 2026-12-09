@@ -87,7 +87,7 @@ public static class ExampleScenarios
 	{
 		Id = "samples.examples.print-options",
 		Area = ScenarioArea.Samples,
-		Title = "The print-options examples print two copies, two-sided and landscape, to CUPS-PDF and follow the job to Completed; print pages 2 and 3 collated; and follow the printer until stopped",
+		Title = "The print-options examples print two copies, two-sided and landscape, to CUPS-PDF and follow the job to Completed; print pages 2 and 3 collated; print a job held, then release it; and follow the printer until stopped",
 		Needs = TargetNeeds.CupsContainer,
 		RunAsync = ExampleScenarios.PrintOptionsAndJobsAsync
 	};
@@ -293,6 +293,11 @@ public static class ExampleScenarios
 		SampleRun pages = await Samples.RunAsync(context, Samples.Examples, ["pages", TestPrinters.CupsPdf, Samples.GetDocumentPath(TestDocuments.ThreePages)]);
 		context.CheckEqual("the pages example exits with 0", 0, pages.ExitCode);
 		context.Check("it sends pages 2 and 3", pages.Output.Contains("Printing pages 2 and 3 as job", StringComparison.Ordinal));
+
+		SampleRun held = await Samples.RunAsync(context, Samples.Examples, ["held", TestPrinters.CupsPdf, Samples.GetDocumentPath(TestDocuments.ThreePages)]);
+		context.CheckEqual("the held example exits with 0", 0, held.ExitCode);
+		context.Check("it reports the job held", held.Output.Contains("is Held.", StringComparison.Ordinal), held.Output);
+		context.Check("then released, and followed to Completed", held.Output.Contains("Released it.", StringComparison.Ordinal) && held.Output.Contains("Completed", StringComparison.Ordinal), held.Output);
 
 		SampleRun status = await Samples.RunAsync(context, Samples.Examples, ["printer-status", TestPrinters.CupsPdf]);
 		context.CheckEqual("the printer-status example exits with 0", 0, status.ExitCode);

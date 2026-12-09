@@ -70,7 +70,12 @@ internal static class WindowsCapabilitiesMapper
 			MediaTypes        = record.MediaTypes
 				.Select(type => new MediaType { Id = type.Id.ToString(CultureInfo.InvariantCulture), Name = type.Name })
 				.ToList(),
-			CustomMediaSizes  = WindowsCapabilitiesMapper.ToCustomRange(record) is { } range ? [range] : []
+			CustomMediaSizes  = WindowsCapabilitiesMapper.ToCustomRange(record) is { } range ? [range] : [],
+
+			// The spooler pauses, resumes, restarts and orders any queue's jobs (ADR 0077)
+			SupportsHoldingJobs    = true,
+			SupportsJobPriority    = true,
+			SupportsRestartingJobs = true
 		};
 	}
 

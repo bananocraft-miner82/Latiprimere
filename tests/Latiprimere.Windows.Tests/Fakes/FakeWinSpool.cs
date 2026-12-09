@@ -1,3 +1,4 @@
+using Latiprimere.Windows.Interop;
 using Latiprimere.Windows.Spooler;
 
 namespace Latiprimere.Windows.Tests.Fakes;
@@ -78,6 +79,23 @@ internal sealed class FakeWinSpool : IWinSpool
 
 	/// <summary>Gets the cancellation token the last raw job was submitted with.</summary>
 	public CancellationToken LastSubmittedCancellationToken { get; private set; }
+
+	/// <summary>Gets what the last raw job was to start with: held, or a priority (ADR 0077).</summary>
+	public WindowsJobStart LastSubmittedStart { get; private set; }
+
+	/// <summary>Gets the commands sent through <see cref="ControlJob"/>, in order.</summary>
+	public List<(int JobId, WindowsJobControl Control)> JobControls { get; } = new List<(int JobId, WindowsJobControl Control)>();
+
+	/// <summary>Gets the priorities set through <see cref="SetJobPriority"/>, in order.</summary>
+	public List<(int JobId, int Priority)> JobPriorities { get; } = new List<(int JobId, int Priority)>();
+
+	/// <summary>Gets or sets what <see cref="ControlJob"/> and <see cref="SetJobPriority"/> throw, as for another
+	/// user's job, or <see langword="null"/>.</summary>
+	public PrintException? JobChangeFailureToThrow { get; set; }
+
+	/// <summary>Gets or sets what runs once <see cref="ControlJob"/> has applied a command, before it returns, as
+	/// another thread acting while the caller waits for the spooler's answer; or <see langword="null"/>.</summary>
+	public Action<int, WindowsJobControl>? AfterJobControl { get; set; }
 
 	/// <summary>Gets the jobs deleted through <see cref="DeleteJob"/>.</summary>
 	public IReadOnlyList<int> DeletedJobIds
@@ -175,6 +193,7 @@ internal sealed class FakeWinSpool : IWinSpool
 	/// <param name="content">The data, read to the end.</param>
 	/// <param name="copies">The number of copies.</param>
 	/// <param name="outputFile">The output file, or <see langword="null"/>.</param>
+	/// <param name="start">Recorded as <see cref="LastSubmittedStart"/>.</param>
 	/// <param name="cancellationToken">Recorded, then checked before anything is recorded.</param>
 	/// <returns>The job ID.</returns>
 	/// <exception cref="PrintException">The printer does not exist.</exception>
@@ -186,10 +205,12 @@ internal sealed class FakeWinSpool : IWinSpool
 		Stream            content,
 		int               copies,
 		string?           outputFile,
+		WindowsJobStart   start,
 		CancellationToken cancellationToken
 	)
 	{
 		this.LastSubmittedCancellationToken = cancellationToken;
+		this.LastSubmittedStart = start;
 		cancellationToken.ThrowIfCancellationRequested();
 		this.LastSubmittedCopies = copies;
 
@@ -265,6 +286,94 @@ internal sealed class FakeWinSpool : IWinSpool
 		this.jobs[jobId] = null;
 
 		return true;
+	}
+
+	/// <summary>
+	/// Records a command and applies it to a listed job's status: pause sets <c>Paused</c>, resume clears it, and
+	/// restart clears what ended it. Returns false for a job that has left the queue.
+	/// </summary>
+	/// <param name="printerName">Not used.</param>
+	/// <param name="jobId">The job ID.</param>
+	/// <param name="control">The command.</param>
+	/// <returns>Whether the job was still listed.</returns>
+	public bool ControlJob(string printerName, int jobId, WindowsJobControl control)
+	{
+		bool isApplied = this.ApplyJobControl(jobId, control);
+
+		if (isApplied)
+		{
+			this.AfterJobControl?.Invoke(jobId, control);
+		}
+
+		return isApplied;
+	}
+
+	/// <summary>
+	/// Records a command and applies it to a listed job's status.
+	/// </summary>
+	/// <param name="jobId">The job ID.</param>
+	/// <param name="control">The command.</param>
+	/// <returns>Whether the job was still listed.</returns>
+	private bool ApplyJobControl(int jobId, WindowsJobControl control)
+	{
+		lock (this.jobs)
+		{
+			this.JobControls.Add((jobId, control));
+
+			if (this.JobChangeFailureToThrow is not null)
+			{
+				throw this.JobChangeFailureToThrow;
+			}
+
+			if (this.jobs.GetValueOrDefault(jobId) is not { } job)
+			{
+				return false;
+			}
+
+			const JobStatusFlags ended = JobStatusFlags.Printed | JobStatusFlags.Complete | JobStatusFlags.Error;
+
+			this.jobs[jobId] = job with
+			{
+				Status = control switch
+				{
+					WindowsJobControl.Pause   => job.Status | JobStatusFlags.Paused,
+					WindowsJobControl.Resume  => job.Status & ~JobStatusFlags.Paused,
+					WindowsJobControl.Restart => (job.Status & ~ended) | JobStatusFlags.Restart,
+					_                         => job.Status,
+				}
+			};
+
+			return true;
+		}
+	}
+
+	/// <summary>
+	/// Records a priority and sets it on a listed job. Returns false for a job that has left the queue.
+	/// </summary>
+	/// <param name="printerName">Not used.</param>
+	/// <param name="jobId">The job ID.</param>
+	/// <param name="priority">The priority.</param>
+	/// <returns>Whether the job was still listed.</returns>
+	public bool SetJobPriority(string printerName, int jobId, int priority)
+	{
+		lock (this.jobs)
+		{
+			this.JobPriorities.Add((jobId, priority));
+
+			if (this.JobChangeFailureToThrow is not null)
+			{
+				throw this.JobChangeFailureToThrow;
+			}
+
+			if (this.jobs.GetValueOrDefault(jobId) is not { } job)
+			{
+				return false;
+			}
+
+			this.jobs[jobId] = job with { Priority = priority };
+
+			return true;
+		}
 	}
 
 	/// <summary>

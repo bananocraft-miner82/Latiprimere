@@ -140,6 +140,17 @@
 									<TextBlock Text="{Binding CancelResult}" TextWrapping="Wrap" VerticalAlignment="Center" />
 								</WrapPanel>
 
+								<!-- Holding, releasing, restarting and reordering (ADR 0077) -->
+								<WrapPanel Orientation="Horizontal">
+									<Button Content="{x:Static res:DemoStrings.HoldJobButton}" Command="{Binding HoldCommand}" Margin="0,0,8,4" />
+									<Button Content="{x:Static res:DemoStrings.ReleaseJobButton}" Command="{Binding ReleaseCommand}" Margin="0,0,8,4" />
+									<Button Content="{x:Static res:DemoStrings.RestartJobButton}" Command="{Binding RestartCommand}" Margin="0,0,16,4" />
+									<NumericUpDown Value="{Binding NewPriority}" Minimum="1" Maximum="100" Increment="1" FormatString="0"
+									               Width="120" Margin="0,0,8,4" />
+									<Button Content="{x:Static res:DemoStrings.SetPriorityButton}" Command="{Binding SetPriorityCommand}" Margin="0,0,8,4" />
+								</WrapPanel>
+								<TextBlock Text="{Binding ChangeResult}" TextWrapping="Wrap" IsVisible="{Binding ChangeResult, Converter={x:Static ObjectConverters.IsNotNull}}" />
+
 								<!-- GetFeature, for show -->
 								<TextBlock Classes="heading" Text="{x:Static res:DemoStrings.JobFeatureHeading}" />
 								<TextBlock Text="{Binding FeatureText}" TextWrapping="Wrap" />

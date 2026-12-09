@@ -197,6 +197,14 @@
 		<value>The driver of '{0}' doesn't list the paper type '{1}' ({2}). Choose one of the printer's MediaTypes.</value>
 		<comment>{0} is the printer; {1} the type name; {2} its ID.</comment>
 	</data>
+	<data name="HoldNotWithOutputFile" xml:space="preserve">
+		<value>A job printed to a file can't be held: the spooler finishes writing the file before the submission returns, so the submission would wait until the job was released. Leave PrintOptions.Hold unset, or print without PrintOptions.OutputFile.</value>
+		<comment>Thrown when a job sets both PrintOptions.Hold and PrintOptions.OutputFile (ADR 0077).</comment>
+	</data>
+	<data name="HoldNotOnDirectQueue" xml:space="preserve">
+		<value>The printer '{0}' prints directly, so it can't hold a job: the job is written to the printer as it is submitted, so the submission would wait until the job was released. Leave PrintOptions.Hold unset, or turn off "Print directly to the printer" in the printer's Advanced properties.</value>
+		<comment>Thrown when a job sets PrintOptions.Hold for a Windows queue with PRINTER_ATTRIBUTE_DIRECT (ADR 0077). {0} is the printer's name.</comment>
+	</data>
 	<data name="PageRangesNotForRawData" xml:space="preserve">
 		<value>Page ranges can't be applied to raw printer data, whose pages Latiprimere can't see. Leave PrintOptions.PageRanges empty for raw jobs.</value>
 		<comment>Thrown when a raw job sets PrintOptions.PageRanges.</comment>

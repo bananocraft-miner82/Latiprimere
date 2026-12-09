@@ -28,6 +28,7 @@ Latiprimere is a cross-platform printing library for .NET. It finds printers, re
   <LinkCard title="Printer details, identifying a printer and test pages" href="/docs/guides/printer-details-and-test-pages/" description="A printer's web page, icons and firmware; asking it to flash or beep; Latiprimere's test page." />
   <LinkCard title="Vendor options and Windows Print Capabilities" href="/docs/guides/vendor-options/" description="Print quality, resolution, finishing and drivers' own settings; Print Capabilities and Print Tickets on Windows." />
   <LinkCard title="Labels and receipts" href="/docs/guides/labels-and-receipts/" description="Send ZPL to label printers and ESC/POS to receipt printers." />
+  <LinkCard title="Printing PDFs from other libraries" href="/docs/guides/printing-pdfs-from-other-libraries/" description="Print PDFs made with other libraries, such as QuestPDF, PDFsharp or a headless browser, sized to the printer. Examples only: check each library's licence yourself." />
   <LinkCard title="Errors and troubleshooting" href="/docs/guides/errors-and-troubleshooting/" description="What each exception means, and fixes for common problems." />
   <LinkCard title="Logging" href="/docs/guides/logging/" description="Turn on logging, choose how much by category and level, and what each message means." />
   <LinkCard title="Tracing, metrics and health checks" href="/docs/guides/tracing-metrics-and-health-checks/" description="OpenTelemetry traces and metrics of printing, and a health check that a printer is ready." />
@@ -51,7 +52,7 @@ Latiprimere is a cross-platform printing library for .NET. It finds printers, re
 
 ## Run the examples
 
-Every example in these pages is in [`samples/Latiprimere.Examples`](https://github.com/bananocraft-miner82/Latiprimere/tree/main/samples/Latiprimere.Examples) in the repository. It is built with every change, so the code here always matches the API. To run one, clone the repository and name the example:
+Every example in these pages is in [`samples/Latiprimere.Examples`](https://github.com/bananocraft-miner82/Latiprimere/tree/main/samples/Latiprimere.Examples) in the repository. It is built with every change, so the code here always matches the API. The exception is [Printing PDFs from other libraries](/docs/guides/printing-pdfs-from-other-libraries/), whose snippets use libraries the sample doesn't reference. To run one, clone the repository and name the example:
 
 ```bash
 dotnet run --project samples/Latiprimere.Examples -f net10.0 -- list
@@ -61,4 +62,4 @@ Run it with no name to see them all. The code from [Testing code that prints](/d
 
 ## Using the examples' code
 
-The code in the getting-started pages and the guides, and every sample in the repository, is under the [MIT No Attribution licence](https://github.com/bananocraft-miner82/Latiprimere/blob/main/samples/LICENSE): copy it into your own application, paid or free, without keeping a notice or giving credit. It uses Latiprimere's packages, which stay under [Latiprimere's own licence](https://github.com/bananocraft-miner82/Latiprimere/blob/main/LICENSE).
+The code in the getting-started pages and the guides, and every sample in the repository, is under the [MIT No Attribution licence](https://github.com/bananocraft-miner82/Latiprimere/blob/main/samples/LICENSE): copy it into your own application, paid or free, without keeping a notice or giving credit. It uses Latiprimere's packages, which stay under [Latiprimere's own licence](https://github.com/bananocraft-miner82/Latiprimere/blob/main/LICENSE). Code that calls other libraries, as in [Printing PDFs from other libraries](/docs/guides/printing-pdfs-from-other-libraries/), doesn't change their licences: establish whether each is right for you.

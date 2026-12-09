@@ -124,6 +124,77 @@ public sealed class WindowsPrinterIppRoutingTests : IDisposable
 		}
 	}
 
+	[Theory]
+	[InlineData(null, false)]
+	[InlineData(1, false)]
+	[InlineData(100, true)]
+	public async Task GivenPriorityWhenAPdfIsSubmittedThenItGoesOverIppOnlyToAPrinterWithMoreThanOneLevel(int? levels, bool overIpp)
+	{
+		// Arrange — a printer with one level gives every job the same priority, as ippeveprinter does, so the queue
+		// keeps the job and orders it (ADR 0077) (provided by InlineData above)
+		this.AddPrinter(["application/pdf"], priorityLevels: levels);
+		WindowsPrinter printer = this.CreatePrinter();
+
+		// Act
+		await printer.SubmitAsync
+		(
+			PrintContent.FromPdf(WindowsPrinterIppRoutingTests.CreatePdf()),
+			new PrintOptions { Priority = 80 },
+			TestContext.Current.CancellationToken
+		);
+
+		// Assert
+		Assert.Equal(overIpp, this.client.LastPrintJobRequest is not null);
+		Assert.Equal(overIpp, this.gdi.LastRequest is null);
+
+		if (overIpp)
+		{
+			// The route's own question listed the levels, so the job didn't ask again (ADR 0077)
+			Assert.Equal(80, this.client.LastPrintJobRequest?.JobTemplateAttributes?.JobPriority?.Value);
+			Assert.DoesNotContain
+			(
+				this.client.GetPrinterAttributesRequests,
+				request => request.OperationAttributes?.RequestedAttributes?.Value?.SequenceEqual(IppRequestedAttributes.JobControlAttributes) == true
+			);
+		}
+	}
+
+	[Fact]
+	public async Task GivenVendorHoldThePrinterCanHoldAndReleaseWhenAPdfIsSubmittedThenItGoesOverIppHeld()
+	{
+		// Arrange
+		this.AddPrinter(["application/pdf"], holdsJobs: true);
+		WindowsPrinter printer = this.CreatePrinter();
+		PrintOptions options = new PrintOptions { VendorOptions = new Dictionary<string, string> { ["ipp:job-hold-until"] = "indefinite" } };
+
+		// Act
+		IPrintJob job = await printer.SubmitAsync(PrintContent.FromPdf(WindowsPrinterIppRoutingTests.CreatePdf()), options, TestContext.Current.CancellationToken);
+
+		// Assert
+		Assert.Equal("ipp:77", job.Id);
+		Assert.Equal("job-hold-until", Assert.Single(this.client.LastVendorAttributes?.Job ?? []).Name);
+		Assert.Null(this.gdi.LastRequest);
+	}
+
+	[Fact]
+	public async Task GivenVendorHoldThePrinterCantHoldWhenAPdfIsSubmittedThenItIsRefusedRatherThanLeftToTheQueue()
+	{
+		// Arrange — the queue ignores ipp: keys, so it would print the job at once (ADR 0077)
+		this.AddPrinter("application/pdf");
+		WindowsPrinter printer = this.CreatePrinter();
+		PrintOptions options = new PrintOptions { VendorOptions = new Dictionary<string, string> { ["ipp:job-hold-until"] = "indefinite" } };
+
+		// Act
+		Func<Task> submit = () => printer.SubmitAsync(PrintContent.FromPdf(WindowsPrinterIppRoutingTests.CreatePdf()), options, TestContext.Current.CancellationToken);
+
+		// Assert
+		NotSupportedException exception = await Assert.ThrowsAnyAsync<NotSupportedException>(submit);
+		Assert.Contains("ipp:job-hold-until", exception.Message, StringComparison.Ordinal);
+		Assert.Null(this.client.LastPrintJobRequest);
+		Assert.Null(this.gdi.LastRequest);
+		Assert.Null(this.rasterizer.LastDocument);
+	}
+
 	[Fact]
 	public async Task GivenPrinterTakingJpegWhenJpegSubmittedThenSendsItOverIppAsItIs()
 	{
@@ -525,15 +596,36 @@ public sealed class WindowsPrinterIppRoutingTests : IDisposable
 	}
 
 	/// <summary>
-	/// Adds the queue's IPP printer to the fake client, accepting the given formats and listing orientations and colour
-	/// modes.
+	/// Adds the queue's IPP printer to the fake client, accepting the given formats and listing orientations, colour
+	/// modes and priority levels.
 	/// </summary>
 	/// <param name="formats">The MIME types it accepts.</param>
 	/// <param name="orientations">Its <c>orientation-requested-supported</c>, or <see langword="null"/> for none.</param>
 	/// <param name="colorModes">Its <c>print-color-mode-supported</c>, or <see langword="null"/> for none.</param>
-	private void AddPrinter(string[] formats, Orientation[]? orientations = null, string[]? colorModes = null)
+	/// <param name="priorityLevels">Its <c>job-priority-supported</c>, or <see langword="null"/> for none.</param>
+	/// <param name="holdsJobs">Whether it lists <c>job-hold-until-supported</c> with <c>indefinite</c>, and Hold-Job and
+	/// Release-Job.</param>
+	private void AddPrinter
+	(
+		string[]       formats,
+		Orientation[]? orientations = null,
+		string[]?      colorModes = null,
+		int?           priorityLevels = null,
+		bool           holdsJobs = false
+	)
 	{
 		PrinterDescriptionAttributes attributes = new PrinterAttributesBuilder().WithDocumentFormats(formats).Build();
+
+		if (holdsJobs)
+		{
+			attributes.JobHoldUntilSupported = new IppValue<JobHoldUntil[]>([JobHoldUntil.NoHold, JobHoldUntil.Indefinite]);
+			attributes.OperationsSupported = new IppValue<IppOperation[]>([IppOperation.PrintJob, IppOperation.HoldJob, IppOperation.ReleaseJob]);
+		}
+
+		if (priorityLevels is not null)
+		{
+			attributes.JobPrioritySupported = new IppValue<int>(priorityLevels.Value);
+		}
 
 		if (orientations is not null)
 		{

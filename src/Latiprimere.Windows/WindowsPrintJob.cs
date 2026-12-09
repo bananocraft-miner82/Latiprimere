@@ -13,7 +13,8 @@ internal sealed class WindowsPrintJob : IPrintJob
 	private readonly string printerName;           // The spooler's name for the printer
 	private readonly int jobNumber;                // The spooler's job ID
 	private readonly TimeProvider timeProvider;    // Clock for status timestamps
-	private volatile bool isCancelRequested = false; // Whether Latiprimere has cancelled the job
+	private int cancelMark;                        // Non-zero once Latiprimere cancelled the job: which cancel did
+	private int lastCancelMark;                    // The mark the latest cancel took
 
 	/// <summary>
 	/// Initialises a new instance of the <see cref="WindowsPrintJob"/> class.
@@ -55,7 +56,7 @@ internal sealed class WindowsPrintJob : IPrintJob
 		(
 			job,
 			this.Id,
-			this.isCancelRequested,
+			Volatile.Read(ref this.cancelMark) != 0,
 			this.timeProvider.GetUtcNow()
 		);
 	}
@@ -69,10 +70,90 @@ internal sealed class WindowsPrintJob : IPrintJob
 		// A job that has already left the queue has finished, so there is nothing to cancel
 		if (isDeleted)
 		{
-			this.isCancelRequested = true;
+			Interlocked.Exchange(ref this.cancelMark, Interlocked.Increment(ref this.lastCancelMark));
 		}
 
 		return isDeleted;
+	}
+
+	/// <inheritdoc/>
+	/// <remarks>Pauses the job with the spooler, even one that is printing (ADR 0077).</remarks>
+	public async Task<bool> HoldAsync(CancellationToken cancellationToken = default)
+	{
+		return await Task.Run
+		(
+			() => this.spool.GetJob(this.printerName, this.jobNumber) is { } job
+				  && !WindowsPrintJob.IsFinished(job)
+				  && this.spool.ControlJob(this.printerName, this.jobNumber, WindowsJobControl.Pause),
+			cancellationToken
+		).ConfigureAwait(false);
+	}
+
+	/// <inheritdoc/>
+	/// <remarks>Resumes a paused job (ADR 0077).</remarks>
+	public async Task<bool> ReleaseAsync(CancellationToken cancellationToken = default)
+	{
+		return await Task.Run
+		(
+			() => this.spool.GetJob(this.printerName, this.jobNumber) is { } job
+				  && (job.Status & Interop.JobStatusFlags.Paused) != 0
+				  && this.spool.ControlJob(this.printerName, this.jobNumber, WindowsJobControl.Resume),
+			cancellationToken
+		).ConfigureAwait(false);
+	}
+
+	/// <inheritdoc/>
+	/// <remarks>Sends the spooler's restart command, for a job still in its queue (ADR 0077).</remarks>
+	public async Task<bool> RestartAsync(CancellationToken cancellationToken = default)
+	{
+		// The cancel seen before asking, so one made while the restart is on its way isn't forgotten
+		int cancelSeen = Volatile.Read(ref this.cancelMark);
+
+		bool isRestarted = await Task.Run
+		(
+			() => this.spool.ControlJob(this.printerName, this.jobNumber, WindowsJobControl.Restart),
+			cancellationToken
+		).ConfigureAwait(false);
+
+		// Printing again, so a job that then leaves the queue wasn't cancelled by the cancel before it
+		if (isRestarted)
+		{
+			Interlocked.CompareExchange(ref this.cancelMark, 0, cancelSeen);
+		}
+
+		return isRestarted;
+	}
+
+	/// <inheritdoc/>
+	/// <remarks>The spooler's priorities run from 1 to 99, so 100 is set as 99 (ADR 0077).</remarks>
+	public async Task<bool> SetPriorityAsync(int priority, CancellationToken cancellationToken = default)
+	{
+		ArgumentOutOfRangeException.ThrowIfLessThan(priority, PrintOptions.MinimumPriority);
+		ArgumentOutOfRangeException.ThrowIfGreaterThan(priority, PrintOptions.MaximumPriority);
+
+		return await Task.Run
+		(
+			() => this.spool.GetJob(this.printerName, this.jobNumber) is { } job
+				  && !WindowsPrintJob.IsFinished(job)
+				  && (job.Status & Interop.JobStatusFlags.Printing) == 0
+				  && this.spool.SetJobPriority(this.printerName, this.jobNumber, WindowsJobStart.ToSpoolerPriority(priority)),
+			cancellationToken
+		).ConfigureAwait(false);
+	}
+
+	/// <summary>
+	/// Tells whether the spooler has finished with a job: printed, deleted or being deleted.
+	/// </summary>
+	/// <param name="job">The job.</param>
+	/// <returns>Whether it has.</returns>
+	private static bool IsFinished(WindowsJobRecord job)
+	{
+		const Interop.JobStatusFlags finished = Interop.JobStatusFlags.Printed
+												| Interop.JobStatusFlags.Complete
+												| Interop.JobStatusFlags.Deleted
+												| Interop.JobStatusFlags.Deleting;
+
+		return (job.Status & finished) != 0;
 	}
 
 	/// <inheritdoc/>

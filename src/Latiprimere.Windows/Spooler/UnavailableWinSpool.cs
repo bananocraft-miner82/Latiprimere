@@ -45,6 +45,7 @@ internal sealed class UnavailableWinSpool : IWinSpool
 		Stream            content,
 		int               copies,
 		string?           outputFile,
+		WindowsJobStart   start,
 		CancellationToken cancellationToken
 	)
 	{
@@ -68,6 +69,20 @@ internal sealed class UnavailableWinSpool : IWinSpool
 	/// <inheritdoc/>
 	/// <exception cref="PlatformNotSupportedException">Always.</exception>
 	public bool DeleteJob(string printerName, int jobId)
+	{
+		throw UnavailableWinSpool.CreateException();
+	}
+
+	/// <inheritdoc/>
+	/// <exception cref="PlatformNotSupportedException">Always.</exception>
+	public bool ControlJob(string printerName, int jobId, WindowsJobControl control)
+	{
+		throw UnavailableWinSpool.CreateException();
+	}
+
+	/// <inheritdoc/>
+	/// <exception cref="PlatformNotSupportedException">Always.</exception>
+	public bool SetJobPriority(string printerName, int jobId, int priority)
 	{
 		throw UnavailableWinSpool.CreateException();
 	}

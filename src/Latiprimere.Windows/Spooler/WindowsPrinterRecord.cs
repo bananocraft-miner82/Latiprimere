@@ -27,4 +27,10 @@ internal sealed record WindowsPrinterRecord
 
 	/// <summary>Gets a value indicating whether the user has set the printer to work offline.</summary>
 	public bool IsWorkingOffline { get; init; }
+
+	/// <summary>
+	/// Gets a value indicating whether the queue prints directly to the printer (<c>PRINTER_ATTRIBUTE_DIRECT</c>):
+	/// written straight to the port as the job is submitted, without spooling it first.
+	/// </summary>
+	public bool PrintsDirectly { get; init; }
 }

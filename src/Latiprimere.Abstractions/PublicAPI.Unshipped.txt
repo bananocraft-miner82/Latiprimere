@@ -111,3 +111,23 @@ static readonly Latiprimere.PrintJobQuery.DefaultLimit -> int
 static readonly Latiprimere.PrintJobQuery.MaximumLimit -> int
 Latiprimere.Rendering.IPdfPageDrawer
 Latiprimere.Rendering.IPdfPageDrawer.DrawPage(int pageIndex, nint deviceContext, int x, int y, int width, int height, Latiprimere.Rendering.RasterRotation rotation, bool grayscale) -> void
+Latiprimere.IPrintJob.HoldAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+Latiprimere.IPrintJob.ReleaseAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+Latiprimere.IPrintJob.RestartAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+Latiprimere.IPrintJob.SetPriorityAsync(int priority, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+Latiprimere.PrintJobInfo.Priority.get -> int?
+Latiprimere.PrintJobInfo.Priority.init -> void
+Latiprimere.PrintOptionKinds.Hold = 131072 -> Latiprimere.PrintOptionKinds
+Latiprimere.PrintOptionKinds.Priority = 262144 -> Latiprimere.PrintOptionKinds
+Latiprimere.PrintOptions.Hold.get -> bool
+Latiprimere.PrintOptions.Hold.init -> void
+Latiprimere.PrintOptions.Priority.get -> int?
+Latiprimere.PrintOptions.Priority.init -> void
+Latiprimere.PrinterCapabilities.SupportsHoldingJobs.get -> bool?
+Latiprimere.PrinterCapabilities.SupportsHoldingJobs.init -> void
+Latiprimere.PrinterCapabilities.SupportsJobPriority.get -> bool?
+Latiprimere.PrinterCapabilities.SupportsJobPriority.init -> void
+Latiprimere.PrinterCapabilities.SupportsRestartingJobs.get -> bool?
+Latiprimere.PrinterCapabilities.SupportsRestartingJobs.init -> void
+static readonly Latiprimere.PrintOptions.MaximumPriority -> int
+static readonly Latiprimere.PrintOptions.MinimumPriority -> int

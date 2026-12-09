@@ -532,6 +532,92 @@ internal sealed class FakeIppClient : IIppClient, IDisposable
 		return Task.FromResult(new CancelJobResponse());
 	}
 
+	/// <summary>Gets the Hold-Job, Release-Job, Restart-Job and Set-Job-Attributes requests received, in order.</summary>
+	public List<object> JobControlRequests { get; } = [];
+
+	/// <summary>Gets or sets a failure Hold-Job, Release-Job, Restart-Job and Set-Job-Attributes throw, such as
+	/// client-error-not-possible.</summary>
+	public PrintException? JobControlFailureToThrow { get; set; }
+
+	/// <summary>Gets or sets a task Restart-Job's answer waits for once the request is received, so a test can act
+	/// while the restart is on its way; or <see langword="null"/> to answer at once.</summary>
+	public Task? RestartAnswerGate { get; set; }
+
+	/// <summary>Records the request, then fails as set, or answers.</summary>
+	/// <param name="request">The request, which is recorded.</param>
+	/// <param name="cancellationToken">Not used.</param>
+	/// <returns>The response.</returns>
+	public Task<HoldJobResponse> HoldJobAsync(HoldJobRequest request, CancellationToken cancellationToken)
+	{
+		this.ThrowIfFailing();
+		this.JobControlRequests.Add(request);
+
+		if (this.JobControlFailureToThrow is not null)
+		{
+			throw this.JobControlFailureToThrow;
+		}
+
+		return Task.FromResult(new HoldJobResponse());
+	}
+
+	/// <summary>Records the request, then fails as set, or answers.</summary>
+	/// <param name="request">The request, which is recorded.</param>
+	/// <param name="cancellationToken">Not used.</param>
+	/// <returns>The response.</returns>
+	public Task<ReleaseJobResponse> ReleaseJobAsync(ReleaseJobRequest request, CancellationToken cancellationToken)
+	{
+		this.ThrowIfFailing();
+		this.JobControlRequests.Add(request);
+
+		if (this.JobControlFailureToThrow is not null)
+		{
+			throw this.JobControlFailureToThrow;
+		}
+
+		return Task.FromResult(new ReleaseJobResponse());
+	}
+
+#pragma warning disable CS0618 // Restart-Job is deprecated by RFC 8011, but CUPS supports it (ADR 0077)
+	/// <summary>Records the request, then fails as set, or answers.</summary>
+	/// <param name="request">The request, which is recorded.</param>
+	/// <param name="cancellationToken">Not used.</param>
+	/// <returns>The response.</returns>
+	public async Task<RestartJobResponse> RestartJobAsync(RestartJobRequest request, CancellationToken cancellationToken)
+	{
+		this.ThrowIfFailing();
+		this.JobControlRequests.Add(request);
+
+		if (this.JobControlFailureToThrow is not null)
+		{
+			throw this.JobControlFailureToThrow;
+		}
+
+		if (this.RestartAnswerGate is not null)
+		{
+			await this.RestartAnswerGate.ConfigureAwait(false);
+		}
+
+		return new RestartJobResponse();
+	}
+#pragma warning restore CS0618
+
+	/// <summary>Records the request, then fails as set, or answers.</summary>
+	/// <param name="request">The request, which is recorded.</param>
+	/// <param name="cancellationToken">Not used.</param>
+	/// <returns>The response.</returns>
+	public Task<SetJobAttributesResponse> SetJobAttributesAsync(SetJobAttributesRequest request, CancellationToken cancellationToken)
+	{
+		this.ThrowIfFailing();
+		this.JobControlRequests.Add(request);
+
+		if (this.JobControlFailureToThrow is not null)
+		{
+			throw this.JobControlFailureToThrow;
+		}
+
+		return Task.FromResult(new SetJobAttributesResponse());
+	}
+
 	/// <summary>Gets the Identify-Printer requests received.</summary>
 	public List<IdentifyPrinterRequest> IdentifyPrinterRequests { get; } = [];
 

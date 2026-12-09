@@ -26,6 +26,7 @@ internal static class WindowsJobListingMapper
 			Name        = string.IsNullOrWhiteSpace(job.DocumentName) ? null : job.DocumentName,
 			UserName    = string.IsNullOrWhiteSpace(job.UserName) ? null : job.UserName,
 			SubmittedAt = job.Submitted,
+			Priority    = job.Priority > 0 ? job.Priority : null,
 			Status      = WindowsJobStatusMapper.ToPrintJobStatus(job, jobId, isCancelRequested: false, timestamp)
 		};
 	}

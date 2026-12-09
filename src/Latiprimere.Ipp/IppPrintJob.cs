@@ -1,5 +1,6 @@
 using System.Globalization;
 using Latiprimere.Ipp.Mapping;
+using Latiprimere.Ipp.Resources;
 using SharpIpp.Models.Requests;
 using SharpIpp.Models.Responses;
 using SharpIpp.Protocol.Models;
@@ -15,7 +16,9 @@ internal sealed class IppPrintJob : IPrintJob
 	private readonly Uri printerUri;          // URI of the printer the job was sent to
 	private readonly int jobNumber;           // The IPP job-id
 	private readonly string idPrefix;         // Put before the job-id in Id, to tell it from other jobs' IDs
-	private volatile bool isCancelRequested;  // Whether CancelAsync cancelled the job
+	private readonly IReadOnlyCollection<IppOperation>? supportedOperations; // The printer's operations, if known
+	private int cancelMark;                   // Non-zero once CancelAsync cancelled the job: which cancel did
+	private int lastCancelMark;               // The mark the latest cancel took
 
 	/// <summary>
 	/// Initialises a new instance of the <see cref="IppPrintJob"/> class.
@@ -25,13 +28,24 @@ internal sealed class IppPrintJob : IPrintJob
 	/// <param name="printerId">The Latiprimere identifier of that printer.</param>
 	/// <param name="jobNumber">The IPP <c>job-id</c>.</param>
 	/// <param name="idPrefix">Put before the <c>job-id</c> in <see cref="Id"/>, or empty.</param>
-	public IppPrintJob(IppPrintContext context, Uri printerUri, string printerId, int jobNumber, string idPrefix = "")
+	/// <param name="supportedOperations">The operations the printer lists, so one it lacks is refused before anything
+	/// is sent; or <see langword="null"/> when not known, to send it and see.</param>
+	public IppPrintJob
+	(
+		IppPrintContext                    context,
+		Uri                                printerUri,
+		string                             printerId,
+		int                                jobNumber,
+		string                             idPrefix = "",
+		IReadOnlyCollection<IppOperation>? supportedOperations = null
+	)
 	{
 		this.context = context;
 		this.printerUri = printerUri;
 		this.PrinterId = printerId;
 		this.jobNumber = jobNumber;
 		this.idPrefix = idPrefix;
+		this.supportedOperations = supportedOperations;
 	}
 
 	/// <inheritdoc/>
@@ -45,6 +59,18 @@ internal sealed class IppPrintJob : IPrintJob
 
 	/// <inheritdoc/>
 	public string PrinterId { get; }
+
+	/// <summary>
+	/// Gets a value indicating whether <see cref="CancelAsync"/> cancelled the job, and no restart has printed it again
+	/// since.
+	/// </summary>
+	private bool IsCancelRequested
+	{
+		get
+		{
+			return Volatile.Read(ref this.cancelMark) != 0;
+		}
+	}
 
 	/// <inheritdoc/>
 	public async Task<PrintJobStatus> GetStatusAsync(CancellationToken cancellationToken = default)
@@ -105,7 +131,7 @@ internal sealed class IppPrintJob : IPrintJob
 		try
 		{
 			await this.context.Client.CancelJobAsync(request, cancellationToken).ConfigureAwait(false);
-			this.isCancelRequested = true;
+			Interlocked.Exchange(ref this.cancelMark, Interlocked.Increment(ref this.lastCancelMark));
 
 			return true;
 		}
@@ -114,6 +140,206 @@ internal sealed class IppPrintJob : IPrintJob
 		{
 			// IPP reports client-error-not-possible for jobs that have already finished, and printers with little
 			// job history answer not-found for jobs they have already forgotten
+			return false;
+		}
+	}
+
+	/// <inheritdoc/>
+	/// <remarks>
+	/// Sent as Hold-Job, after reading the job's state: a job that is printing gives <see langword="false"/> without it,
+	/// as CUPS would hold it and print it again from the start (ADR 0077).
+	/// </remarks>
+	public async Task<bool> HoldAsync(CancellationToken cancellationToken = default)
+	{
+		this.ThrowIfNotListed(IppOperation.HoldJob, "Hold-Job");
+
+		// CUPS holds a job that has started printing too: it stops it, and prints it again from the start once it's
+		// released, so the pages already out would come out twice. RFC 8011 printers refuse it. Either way, a job that
+		// has started isn't held. One that starts between the two requests still is, on CUPS (ADR 0077).
+		if (await this.IsPrintingAsync(cancellationToken).ConfigureAwait(false))
+		{
+			return false;
+		}
+
+		HoldJobRequest request = new HoldJobRequest
+		{
+			OperationAttributes = new HoldJobOperationAttributes
+			{
+				PrinterUri         = new IppValue<Uri>(this.printerUri),
+				JobId              = new IppValue<int>(this.jobNumber),
+				RequestingUserName = new StringWithLanguage(this.context.RequestingUserName)
+			}
+		};
+
+		return await this
+			.ControlAsync(IppOperation.HoldJob, "Hold-Job", token => this.context.Client.HoldJobAsync(request, token), cancellationToken)
+			.ConfigureAwait(false);
+	}
+
+	/// <inheritdoc/>
+	/// <remarks>Sent as Release-Job (ADR 0077).</remarks>
+	public Task<bool> ReleaseAsync(CancellationToken cancellationToken = default)
+	{
+		ReleaseJobRequest request = new ReleaseJobRequest
+		{
+			OperationAttributes = new ReleaseJobOperationAttributes
+			{
+				PrinterUri         = new IppValue<Uri>(this.printerUri),
+				JobId              = new IppValue<int>(this.jobNumber),
+				RequestingUserName = new StringWithLanguage(this.context.RequestingUserName)
+			}
+		};
+
+		return this.ControlAsync(IppOperation.ReleaseJob, "Release-Job", token => this.context.Client.ReleaseJobAsync(request, token), cancellationToken);
+	}
+
+	/// <inheritdoc/>
+	/// <remarks>Sent as Restart-Job, which RFC 8011 deprecates but CUPS supports (ADR 0077).</remarks>
+	public async Task<bool> RestartAsync(CancellationToken cancellationToken = default)
+	{
+#pragma warning disable CS0618 // Restart-Job is deprecated by RFC 8011, but CUPS supports it (ADR 0077)
+		RestartJobRequest request = new RestartJobRequest
+		{
+			OperationAttributes = new RestartJobOperationAttributes
+			{
+				PrinterUri         = new IppValue<Uri>(this.printerUri),
+				JobId              = new IppValue<int>(this.jobNumber),
+				RequestingUserName = new StringWithLanguage(this.context.RequestingUserName)
+			}
+		};
+
+		// The cancel seen before asking, so one made while the restart is on its way isn't forgotten
+		int cancelSeen = Volatile.Read(ref this.cancelMark);
+
+		bool isRestarted = await this
+			.ControlAsync(IppOperation.RestartJob, "Restart-Job", token => this.context.Client.RestartJobAsync(request, token), cancellationToken)
+			.ConfigureAwait(false);
+#pragma warning restore CS0618
+
+		// Printing again, so a job that is then forgotten wasn't cancelled by the cancel before it
+		if (isRestarted)
+		{
+			Interlocked.CompareExchange(ref this.cancelMark, 0, cancelSeen);
+		}
+
+		return isRestarted;
+	}
+
+	/// <inheritdoc/>
+	/// <remarks>Sent as Set-Job-Attributes with <c>job-priority</c> (RFC 3380, ADR 0077).</remarks>
+	public async Task<bool> SetPriorityAsync(int priority, CancellationToken cancellationToken = default)
+	{
+		ArgumentOutOfRangeException.ThrowIfLessThan(priority, PrintOptions.MinimumPriority);
+		ArgumentOutOfRangeException.ThrowIfGreaterThan(priority, PrintOptions.MaximumPriority);
+
+		SetJobAttributesRequest request = new SetJobAttributesRequest
+		{
+			OperationAttributes = new SetJobAttributesOperationAttributes
+			{
+				PrinterUri         = new IppValue<Uri>(this.printerUri),
+				JobId              = new IppValue<int>(this.jobNumber),
+				RequestingUserName = new StringWithLanguage(this.context.RequestingUserName)
+			},
+			JobTemplateAttributes = new JobTemplateAttributes
+			{
+				JobPriority = new IppValue<int>(priority)
+			}
+		};
+
+		try
+		{
+			return await this
+				.ControlAsync(IppOperation.SetJobAttributes, "Set-Job-Attributes", token => this.context.Client.SetJobAttributesAsync(request, token), cancellationToken)
+				.ConfigureAwait(false);
+		}
+		catch (PrintException exception)
+			when (exception.NativeErrorCode is (int)IppStatusCode.ClientErrorAttributesNotSettable or (int)IppStatusCode.ClientErrorAttributesOrValuesNotSupported)
+		{
+			// The printer has Set-Job-Attributes, but not for job-priority
+			throw new NotSupportedException(ExceptionMessages.FormatJobPriorityNotSettable(IppPrinter.WithoutCredentials(this.printerUri)), exception);
+		}
+	}
+
+	/// <summary>
+	/// Sends an operation on the job: refused before it is sent if the printer doesn't list it, and
+	/// <see langword="false"/> when the job's state doesn't allow it, as for Cancel-Job.
+	/// </summary>
+	/// <param name="operation">The operation.</param>
+	/// <param name="operationName">Its name, for the message when it isn't supported.</param>
+	/// <param name="send">Sends it.</param>
+	/// <param name="cancellationToken">A token to cancel the request.</param>
+	/// <returns>Whether the printer did it.</returns>
+	/// <exception cref="NotSupportedException">The printer doesn't support the operation.</exception>
+	/// <exception cref="PrintException">The printer refused or failed it otherwise.</exception>
+	private async Task<bool> ControlAsync(IppOperation operation, string operationName, Func<CancellationToken, Task> send, CancellationToken cancellationToken)
+	{
+		this.ThrowIfNotListed(operation, operationName);
+
+		try
+		{
+			await send(cancellationToken).ConfigureAwait(false);
+
+			return true;
+		}
+		catch (PrintException exception)
+			when (exception.NativeErrorCode is (int)IppStatusCode.ClientErrorNotPossible or (int)IppStatusCode.ClientErrorNotFound)
+		{
+			// Not possible in the job's state, such as holding a job that has started or releasing one that isn't
+			// held; or a job the printer has already forgotten
+			return false;
+		}
+		catch (PrintException exception) when (exception.NativeErrorCode == (int)IppStatusCode.ServerErrorOperationNotSupported)
+		{
+			string message = ExceptionMessages.FormatJobOperationNotSupported(IppPrinter.WithoutCredentials(this.printerUri), operationName);
+
+			throw new NotSupportedException(message, exception);
+		}
+	}
+
+	/// <summary>
+	/// Refuses an operation the printer doesn't list among its operations, when they're known, before anything is sent.
+	/// </summary>
+	/// <param name="operation">The operation.</param>
+	/// <param name="operationName">Its name, for the message.</param>
+	/// <exception cref="NotSupportedException">The printer doesn't list it.</exception>
+	private void ThrowIfNotListed(IppOperation operation, string operationName)
+	{
+		if (this.supportedOperations is not null && !this.supportedOperations.Contains(operation))
+		{
+			throw new NotSupportedException(ExceptionMessages.FormatJobOperationNotSupported(IppPrinter.WithoutCredentials(this.printerUri), operationName));
+		}
+	}
+
+	/// <summary>
+	/// Reads whether the job is printing: processing, or stopped part way through as its printer stopped.
+	/// </summary>
+	/// <param name="cancellationToken">A token to cancel the request.</param>
+	/// <returns>Whether it is; <see langword="false"/> for a job the printer has forgotten, which the request after
+	/// it then reports.</returns>
+	/// <exception cref="PrintException">The printer couldn't be asked.</exception>
+	private async Task<bool> IsPrintingAsync(CancellationToken cancellationToken)
+	{
+		GetJobAttributesRequest request = new GetJobAttributesRequest
+		{
+			OperationAttributes = new GetJobAttributesOperationAttributes
+			{
+				PrinterUri          = new IppValue<Uri>(this.printerUri),
+				JobId               = new IppValue<int>(this.jobNumber),
+				RequestingUserName  = new StringWithLanguage(this.context.RequestingUserName),
+				RequestedAttributes = new IppValue<string[]>([IppRequestedAttributes.JobState])
+			}
+		};
+
+		try
+		{
+			GetJobAttributesResponse response = await this.context.Client
+				.GetJobAttributesAsync(request, cancellationToken)
+				.ConfigureAwait(false);
+
+			return IppValueReader.ReadValue(response.JobAttributes?.JobState) is JobState.Processing or JobState.ProcessingStopped;
+		}
+		catch (PrintException exception) when (exception.NativeErrorCode == (int)IppStatusCode.ClientErrorNotFound)
+		{
 			return false;
 		}
 	}
@@ -144,7 +370,7 @@ internal sealed class IppPrintJob : IPrintJob
 		DateTimeOffset now = this.context.TimeProvider.GetUtcNow();
 
 		return printer is null
-			? IppJobStatusMapper.ToPrinterGoneStatus(this.Id, this.isCancelRequested, now)
-			: IppJobStatusMapper.ToNoLongerListedStatus(this.Id, this.isCancelRequested, now);
+			? IppJobStatusMapper.ToPrinterGoneStatus(this.Id, this.IsCancelRequested, now)
+			: IppJobStatusMapper.ToNoLongerListedStatus(this.Id, this.IsCancelRequested, now);
 	}
 }

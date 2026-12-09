@@ -253,8 +253,9 @@ public interface IPrinter
 	/// lacks the paper size asked for.
 	/// </para>
 	/// <para>
-	/// The default implementation gives every setting this version of <see cref="PrintOptions"/> has. A print system
-	/// that applies a setting added later says so by overriding this.
+	/// The default implementation gives every setting <see cref="PrintOptions"/> had before
+	/// <see cref="PrintOptions.Hold"/> and <see cref="PrintOptions.Priority"/>, which a printer written without them
+	/// wouldn't apply. A print system that applies a setting added later says so by overriding this.
 	/// </para>
 	/// </remarks>
 	PrintOptionKinds AppliedOptions

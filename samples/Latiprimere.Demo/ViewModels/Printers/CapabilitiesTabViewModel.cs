@@ -43,6 +43,9 @@ internal sealed partial class CapabilitiesTabViewModel : PrinterTabViewModel
 		this.AppliedOptions = [];
 		this.MaxCopiesText = DemoStrings.NotReported;
 		this.PageRangesText = DemoStrings.NotReported;
+		this.HoldingText = DemoStrings.NotReported;
+		this.PriorityText = DemoStrings.NotReported;
+		this.RestartingText = DemoStrings.NotReported;
 	}
 
 	/// <summary>Gets or sets where reading the capabilities has got to.</summary>
@@ -91,6 +94,18 @@ internal sealed partial class CapabilitiesTabViewModel : PrinterTabViewModel
 	/// <summary>Gets or sets whether a job may print some pages, not all.</summary>
 	[ObservableProperty]
 	public partial string PageRangesText { get; set; }
+
+	/// <summary>Gets or sets whether jobs can be held until released (ADR 0077).</summary>
+	[ObservableProperty]
+	public partial string HoldingText { get; set; }
+
+	/// <summary>Gets or sets whether jobs can be given a priority (ADR 0077).</summary>
+	[ObservableProperty]
+	public partial string PriorityText { get; set; }
+
+	/// <summary>Gets or sets whether jobs can be printed again (ADR 0077).</summary>
+	[ObservableProperty]
+	public partial string RestartingText { get; set; }
 
 	/// <summary>Gets or sets the size to check: a PWG name, or a width and height in millimetres.</summary>
 	[ObservableProperty]
@@ -201,6 +216,9 @@ internal sealed partial class CapabilitiesTabViewModel : PrinterTabViewModel
 
 		this.MaxCopiesText = read.MaxCopies?.ToString(CultureInfo.CurrentCulture) ?? DemoStrings.NotReported;
 		this.PageRangesText = DisplayNames.ForYesNo(read.SupportsPageRanges);
+		this.HoldingText = DisplayNames.ForYesNo(read.SupportsHoldingJobs);
+		this.PriorityText = DisplayNames.ForYesNo(read.SupportsJobPriority);
+		this.RestartingText = DisplayNames.ForYesNo(read.SupportsRestartingJobs);
 	}
 
 	/// <summary>Gets the work of asking the printer for the chosen size's printable area, which the tests wait for.</summary>

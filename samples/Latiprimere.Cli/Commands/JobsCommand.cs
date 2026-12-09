@@ -60,7 +60,8 @@ internal static class JobsCommand
 				job.Status.State,
 				job.Name ?? CliMessages.NotReported,
 				job.UserName ?? CliMessages.NotReported,
-				job.SubmittedAt?.ToLocalTime().ToString("g", CultureInfo.CurrentCulture) ?? CliMessages.NotReported
+				job.SubmittedAt?.ToLocalTime().ToString("g", CultureInfo.CurrentCulture) ?? CliMessages.NotReported,
+				job.Priority?.ToString(CultureInfo.CurrentCulture) ?? CliMessages.NotReported
 			);
 		}
 

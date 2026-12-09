@@ -130,6 +130,18 @@
 				</Grid>
 			</Expander>
 
+			<!-- Holding, priority and restarting (ADR 0077) -->
+			<Expander Header="{x:Static res:DemoStrings.JobControlHeading}" HorizontalAlignment="Stretch">
+				<Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto">
+					<TextBlock Grid.Row="0" Classes="label" Text="{x:Static res:DemoStrings.LabelHoldsJobs}" />
+					<TextBlock Grid.Row="0" Grid.Column="1" Text="{Binding HoldingText}" />
+					<TextBlock Grid.Row="1" Classes="label" Text="{x:Static res:DemoStrings.LabelJobPriority}" />
+					<TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding PriorityText}" />
+					<TextBlock Grid.Row="2" Classes="label" Text="{x:Static res:DemoStrings.LabelRestartsJobs}" />
+					<TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding RestartingText}" />
+				</Grid>
+			</Expander>
+
 			<!-- Vendor options -->
 			<Expander Header="{x:Static res:DemoStrings.VendorOptionsHeading}" HorizontalAlignment="Stretch">
 				<StackPanel Grid.IsSharedSizeScope="True">

@@ -114,6 +114,44 @@ public sealed record PrinterCapabilities
 	public bool? SupportsPageRanges { get; init; }
 
 	/// <summary>
+	/// Gets whether the printer holds jobs until they're released, through <see cref="PrintOptions.Hold"/>,
+	/// <see cref="IPrintJob.HoldAsync"/> and <see cref="IPrintJob.ReleaseAsync"/>, or <see langword="null"/> if it
+	/// doesn't say.
+	/// </summary>
+	/// <remarks>
+	/// CUPS queues and the Windows spooler hold jobs, except a Windows queue set to print directly to the printer. A
+	/// network printer does when it lists <c>indefinite</c> among its <c>job-hold-until-supported</c> values and
+	/// Hold-Job and Release-Job among its operations; many don't.
+	/// </remarks>
+	public bool? SupportsHoldingJobs { get; init; }
+
+	/// <summary>
+	/// Gets whether the printer puts jobs in order by <see cref="PrintOptions.Priority"/>, or <see langword="null"/>
+	/// if it doesn't say.
+	/// </summary>
+	/// <remarks>
+	/// <para>
+	/// CUPS queues and the Windows spooler order jobs. A network printer does when its <c>job-priority-supported</c>
+	/// gives more than one level; many give one, so every job has the same priority.
+	/// </para>
+	/// <para>
+	/// Changing a waiting job's priority with <see cref="IPrintJob.SetPriorityAsync"/> needs more: CUPS queues and the
+	/// Windows spooler can, and network printers only when they list Set-Job-Attributes and let it change
+	/// <c>job-priority</c>.
+	/// </para>
+	/// </remarks>
+	public bool? SupportsJobPriority { get; init; }
+
+	/// <summary>
+	/// Gets whether the printer prints a job again with <see cref="IPrintJob.RestartAsync"/>, or
+	/// <see langword="null"/> if it doesn't say.
+	/// </summary>
+	/// <remarks>
+	/// CUPS queues and the Windows spooler restart the jobs they still have; few network printers restart jobs.
+	/// </remarks>
+	public bool? SupportsRestartingJobs { get; init; }
+
+	/// <summary>
 	/// Gets the document formats the printer can be sent, whether it takes them itself or Latiprimere converts them.
 	/// </summary>
 	/// <remarks>

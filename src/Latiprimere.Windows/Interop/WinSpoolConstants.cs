@@ -29,6 +29,12 @@ internal static class WinSpoolConstants
 	/// <summary>SetJob command: delete (cancel) the job.</summary>
 	internal const uint JobControlDelete = 5;
 
+	/// <summary>SetJob command: none, when setting a job's details.</summary>
+	internal const uint JobControlNone = 0;
+
+	/// <summary>JOB_INFO_1's Position when it isn't to change (JOB_POSITION_UNSPECIFIED).</summary>
+	internal const uint JobPositionUnspecified = 0;
+
 	/// <summary>Spooler data type for data sent to the printer unchanged.</summary>
 	internal const string RawDataType = "RAW";
 

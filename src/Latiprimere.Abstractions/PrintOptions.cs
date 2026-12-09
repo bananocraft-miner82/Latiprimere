@@ -21,6 +21,16 @@ public sealed record PrintOptions
 	public static readonly int MinimumCopies = 1;
 
 	/// <summary>
+	/// The lowest priority a job can have (<see cref="Priority"/>).
+	/// </summary>
+	public static readonly int MinimumPriority = 1;
+
+	/// <summary>
+	/// The highest priority a job can have (<see cref="Priority"/>).
+	/// </summary>
+	public static readonly int MaximumPriority = 100;
+
+	/// <summary>
 	/// The prefixes a <see cref="VendorOptions"/> key may start with, one for each print system that reads them.
 	/// </summary>
 	private static readonly string[] VendorOptionPrefixes = ["ipp:", "cups:", "windows:"];
@@ -40,6 +50,7 @@ public sealed record PrintOptions
 	private IReadOnlyList<PageRange> pageRanges = Array.Empty<PageRange>();                   // Pages to print; empty for all
 	private IReadOnlyList<Finishing> finishings = Array.Empty<Finishing>();                   // Staples, holes and folds
 	private IReadOnlyDictionary<string, string> vendorOptions = PrintOptions.NoVendorOptions; // Settings for one print system
+	private int? priority;                                                                    // 1 to 100, or the print system's default
 
 	/// <summary>
 	/// Gets the name shown for the job in print queues, or <see langword="null"/> to let the print system choose.
@@ -168,6 +179,63 @@ public sealed record PrintOptions
 	/// <see cref="NotSupportedException"/>, before anything is sent. One that doesn't say is sent the job, and decides.
 	/// </remarks>
 	public bool Borderless { get; init; }
+
+	/// <summary>
+	/// Gets a value indicating whether the job is held when it's submitted, so it isn't printed until
+	/// <see cref="IPrintJob.ReleaseAsync"/> is called. <see langword="false"/> by default.
+	/// </summary>
+	/// <remarks>
+	/// <para>
+	/// Check <see cref="PrinterCapabilities.SupportsHoldingJobs"/> first. CUPS queues and the Windows spooler hold
+	/// jobs; many network printers don't. A printer that can't hold the job, or couldn't release it once held, refuses
+	/// it with <see cref="NotSupportedException"/> before anything is sent, rather than printing it at once. The
+	/// Windows spooler refuses a held job with an <see cref="OutputFile"/>, or for a queue set to print directly to the
+	/// printer, as it would wait to finish writing either before the job could be released.
+	/// </para>
+	/// <para>
+	/// A held job stays in the queue until something releases or cancels it, even after the application that
+	/// submitted it has stopped: find it again with <see cref="IPrinter.GetJobsAsync"/>. To hold a job until a time
+	/// of day on a CUPS queue or network printer, use the <c>ipp:job-hold-until</c> vendor option instead. It too is
+	/// refused with <see cref="NotSupportedException"/>, before anything is sent, where the printer doesn't list its
+	/// value, or where the value is <c>indefinite</c> and the printer can't release the job.
+	/// </para>
+	/// </remarks>
+	public bool Hold { get; init; }
+
+	/// <summary>
+	/// Gets the job's priority, from <see cref="MinimumPriority"/> (1, the lowest) to <see cref="MaximumPriority"/>
+	/// (100, the highest), or <see langword="null"/>, the default, for the print system's default.
+	/// </summary>
+	/// <remarks>
+	/// <para>
+	/// Jobs of a higher priority print before those of a lower one that are still waiting. The defaults differ: IPP
+	/// printers and CUPS usually give jobs 50, while a Windows queue gives them its default priority, usually 1, so
+	/// on Windows any priority puts a job ahead of those that set none. The spooler's priorities run from 1 to 99,
+	/// so 100 is set as 99.
+	/// </para>
+	/// <para>
+	/// Check <see cref="PrinterCapabilities.SupportsJobPriority"/> first: a printer that has no priorities refuses
+	/// the job with <see cref="NotSupportedException"/>. Change it later with <see cref="IPrintJob.SetPriorityAsync"/>.
+	/// </para>
+	/// </remarks>
+	/// <exception cref="ArgumentOutOfRangeException">The value is outside 1 to 100.</exception>
+	public int? Priority
+	{
+		get
+		{
+			return this.priority;
+		}
+
+		init
+		{
+			if (value is { } given)
+			{
+				PrintOptions.ValidatePriority(given, nameof(PrintOptions.Priority));
+			}
+
+			this.priority = value;
+		}
+	}
 
 	/// <summary>
 	/// Gets whether to print on one or both sides of the paper.
@@ -301,4 +369,16 @@ public sealed record PrintOptions
 	/// <see cref="NotSupportedException"/> when this is set, rather than ignoring it.
 	/// </remarks>
 	public string? OutputFile { get; init; }
+
+	/// <summary>
+	/// Checks that a priority is from <see cref="MinimumPriority"/> to <see cref="MaximumPriority"/>.
+	/// </summary>
+	/// <param name="priority">The priority.</param>
+	/// <param name="paramName">The name of the parameter or property it came from.</param>
+	/// <exception cref="ArgumentOutOfRangeException">It isn't.</exception>
+	internal static void ValidatePriority(int priority, string paramName)
+	{
+		ArgumentOutOfRangeException.ThrowIfLessThan(priority, PrintOptions.MinimumPriority, paramName);
+		ArgumentOutOfRangeException.ThrowIfGreaterThan(priority, PrintOptions.MaximumPriority, paramName);
+	}
 }

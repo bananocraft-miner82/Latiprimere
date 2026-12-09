@@ -66,6 +66,17 @@ internal sealed class FakeJob
 	public DateTimeOffset? ProcessingStartedAt { get; set; }
 
 	/// <summary>
+	/// Gets or sets a value indicating whether the job is held, by <c>job-hold-until</c> or Hold-Job, until
+	/// Release-Job.
+	/// </summary>
+	public bool IsHeld { get; set; }
+
+	/// <summary>
+	/// Gets or sets the <c>job-priority</c>, 1 to 100.
+	/// </summary>
+	public int Priority { get; set; } = 50;
+
+	/// <summary>
 	/// Gets a value indicating whether the job has ended: completed, aborted or cancelled.
 	/// </summary>
 	public bool IsTerminal

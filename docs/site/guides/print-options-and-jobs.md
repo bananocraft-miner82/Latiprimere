@@ -1,6 +1,6 @@
 ---
 title: Print options and following jobs
-description: Choose copies, pages, two-sided printing, quality and paper, print images, text and password-protected PDFs, follow a job or a printer, cancel a job, find it again after a restart, and list a printer's queue.
+description: Choose copies, pages, two-sided printing, quality and paper, print images, text and password-protected PDFs, follow a job or a printer, cancel, hold, release, restart and reorder a job, find it again after a restart, and list a printer's queue.
 sidebar:
   order: 1
 ---
@@ -27,6 +27,8 @@ sidebar:
 | `Finishings`  | Staples, holes or a fold, as `Finishing` values            | Empty: the printer's default   |
 | `OutputBin`   | One of the printer's output bins                           | `null`: the printer's default  |
 | `OutputFile`  | A file to print to instead of the printer (Windows only)   | `null`: print normally         |
+| `Hold`        | `true` to keep the job waiting until it's released: see [Hold, release, restart and reorder a job](#hold-release-restart-and-reorder-a-job) | `false` |
+| `Priority`    | 1 to 100, with 100 printed first                           | `null`: the print system's default |
 | `VendorOptions` | Anything else the printer offers, by key: see below      | Empty                          |
 
 For two-sided printing, `LongEdge` turns pages like a book, and `ShortEdge` flips them like a notepad, which suits landscape pages. Take `MediaSize` and `InputTray` from the printer's capabilities, as [Reading printer capabilities](/docs/guides/printer-capabilities/#paper-size-trays-and-colour) shows: they only mean something to the printer that reported them. Check that a size can be printed to the edge before setting `Borderless`, as [Where the printer can print](/docs/guides/printer-capabilities/#where-the-printer-can-print-and-borderless-printing) shows. `OutputFile` is for virtual printers such as Microsoft Print to PDF: see [CUPS servers and the Windows spooler](/docs/print-systems/cups-and-windows/).
@@ -326,6 +328,97 @@ static async Task CancelIfSlowAsync(IPrintJob job)
 Pages already sent to the printer may still come out. A print system that can't cancel jobs throws `NotSupportedException`.
 
 The cancellation token you pass to `SubmitAsync` works the same way: it cancels sending the job, but not a job the print system has already accepted. Use `CancelAsync` for that.
+
+## Hold, release, restart and reorder a job
+
+A job can be held until your application releases it, as when a document should print only once the user is at the printer. Set `Hold` when you submit it, and call `ReleaseAsync` when it should print:
+
+```csharp
+static async Task PrintHeldThenReleaseAsync(IPrinter printer, string pdfPath)
+{
+	// Not every printer can hold a job, and one that can't refuses it rather than printing it at once
+	PrinterCapabilities capabilities = await printer.GetCapabilitiesAsync();
+
+	if (capabilities.SupportsHoldingJobs == false)
+	{
+		Console.WriteLine($"{printer.Info.Name} can't hold jobs.");
+
+		return;
+	}
+
+	PrintOptions options = new PrintOptions { JobName = "Signed contract", Hold = true };
+
+	using FileStream document = File.OpenRead(pdfPath);
+	IPrintJob job = await printer.SubmitAsync(PrintContent.FromPdf(document), options);
+
+	PrintJobStatus held = await job.GetStatusAsync();
+	Console.WriteLine($"Job {job.Id} is {held.State}.");
+
+	// Later, when the user is at the printer, or the paper is loaded
+	bool released = await job.ReleaseAsync();
+	Console.WriteLine(released ? "Released it." : "It wasn't held any more.");
+
+	using CancellationTokenSource timeout = new CancellationTokenSource(TimeSpan.FromMinutes(5));
+
+	try
+	{
+		await foreach (PrintJobStatus status in job.WatchStatusAsync(timeout.Token))
+		{
+			Console.WriteLine(status.State);
+		}
+	}
+	catch (OperationCanceledException) when (timeout.IsCancellationRequested)
+	{
+		Console.WriteLine("Stopped following the job. It may still print.");
+	}
+}
+```
+
+A held job stays held until something releases or cancels it, even after your application stops. `GetJobsAsync` finds it again. There is no time to hold a job until: release it yourself when the time comes.
+
+`IPrintJob` has four members for a job that has been submitted. Each returns `true` when the print system did it, and `false` when the job's state didn't allow it, as `CancelAsync` does:
+
+- **`HoldAsync`** holds a job that is still waiting.
+- **`ReleaseAsync`** releases a held job.
+- **`RestartAsync`** prints the job again from the start, under the same ID, where the print system still has its document. The job is followed again with a new `WatchStatusAsync`, as the watch that saw it finish has ended.
+- **`SetPriorityAsync`** gives a job that hasn't started printing a new priority, from 1 to 100.
+
+This moves a waiting job ahead of the waiting jobs with a lower priority:
+
+```csharp
+static async Task MoveAheadAsync(IPrintJob job)
+{
+	bool moved = await job.SetPriorityAsync(PrintOptions.MaximumPriority);
+
+	Console.WriteLine(moved ? "Moved it ahead of jobs with a lower priority." : "It has started printing, or has finished.");
+}
+```
+
+`true` means the print system took the new priority, not that the job prints next: other jobs may have the same priority, and on Windows 100 is 99.
+
+They work on jobs found again with `GetJobAsync` too, so an application can release a job it held before a restart. Whose jobs a user may change is the print system's decision, as for cancelling. A job of another user's is usually refused with a `PrintException`.
+
+Ask the printer beforehand with `PrinterCapabilities`: `SupportsHoldingJobs`, `SupportsJobPriority` and `SupportsRestartingJobs` are `true` where it can, `false` where it can't, and `null` where it doesn't say. A print system or printer that can't do something throws `NotSupportedException`. For `Hold` and `Priority` that's before the job is sent. For the four members, it's before anything is sent where Latiprimere knows what the printer lists; otherwise, as for a CUPS queue or most priority changes, the printer refused the request, and the job is unchanged. What each print system does:
+
+| | Windows | CUPS | Network printers (IPP) | Port 9100 |
+|---|---|---|---|---|
+| `Hold` when submitting | Yes, except with `OutputFile` or on a queue that prints directly | Yes | Where the printer can also release it | No |
+| `HoldAsync` | A waiting or printing job | A waiting job | A waiting job, where the printer can | No |
+| `ReleaseAsync` | Yes | Yes | Where the printer can | No |
+| `RestartAsync` | A job in the queue, or a printed one the queue keeps | A finished, cancelled or stopped job whose files CUPS keeps | Rarely | No |
+| `Priority` when submitting | Yes | Yes | Where the printer has more than one priority level | No |
+| `SetPriorityAsync` | A job that hasn't started printing | A job that hasn't started printing | Rarely | No |
+| Default priority | The queue's, usually 1 | Usually 50 | Usually 50 | |
+
+The edges differ:
+
+- **Holding a printing job:** Windows pauses it where it is, as its own queue window does, and the printer may finish the pages it has already received. CUPS and network printers hold only jobs that haven't started, so `HoldAsync` returns `false` for the rest. CUPS itself would hold a printing job, stopping it, and print it again from the start once released, so Latiprimere reads the job's state first. A job that starts printing in the moment between the two requests is still held that way.
+- **Priority:** the spooler's scale stops at 99, so 100 becomes 99 on Windows, and the order is kept. A Windows queue's jobs usually start at priority 1, so any priority set puts a job ahead of those that set none.
+- **Holding and printing to a file:** on Windows, `Hold` with `OutputFile` is refused with `NotSupportedException`, as the spooler finishes a job printed to a file before submitting returns, and a held job never finishes. So is `Hold` on a queue set to "Print directly to the printer", which writes each job to the printer as it is submitted; its `SupportsHoldingJobs` is `false`.
+- **A Windows queue printing PDFs over IPP** sends a held job, or one with a priority, to its printer only if that printer can hold it or order it. Otherwise the queue prints it. A PDF held with the `ipp:job-hold-until` vendor option is refused instead, where the printer can't hold and release it, as the queue ignores `ipp:` keys and would print it at once.
+- **Most network printers reached directly can do none of it,** or only some. CUPS and the Windows spooler can, so an application that needs to hold jobs should print through a queue.
+
+`PrintJobInfo.Priority` gives each listed job's priority, where the print system reports it.
 
 ## Find a job again
 

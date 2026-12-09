@@ -72,4 +72,20 @@
 		<value>Printer '{0}' can't list its jobs through this print system.</value>
 		<comment>{0} is the printer's ID. Thrown by IPrinter.GetJobsAsync's default implementation.</comment>
 	</data>
+	<data name="JobHoldNotSupported" xml:space="preserve">
+		<value>Job '{0}' on printer '{1}' can't be held through this print system.</value>
+		<comment>{0} is the job's ID, {1} the printer's ID. Thrown by IPrintJob.HoldAsync's default implementation.</comment>
+	</data>
+	<data name="JobReleaseNotSupported" xml:space="preserve">
+		<value>Job '{0}' on printer '{1}' can't be released through this print system.</value>
+		<comment>{0} is the job's ID, {1} the printer's ID. Thrown by IPrintJob.ReleaseAsync's default implementation.</comment>
+	</data>
+	<data name="JobRestartNotSupported" xml:space="preserve">
+		<value>Job '{0}' on printer '{1}' can't be restarted through this print system.</value>
+		<comment>{0} is the job's ID, {1} the printer's ID. Thrown by IPrintJob.RestartAsync's default implementation.</comment>
+	</data>
+	<data name="JobPriorityNotSupported" xml:space="preserve">
+		<value>The priority of job '{0}' on printer '{1}' can't be changed through this print system.</value>
+		<comment>{0} is the job's ID, {1} the printer's ID. Thrown by IPrintJob.SetPriorityAsync's default implementation.</comment>
+	</data>
 </root>

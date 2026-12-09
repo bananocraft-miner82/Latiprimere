@@ -48,6 +48,16 @@ public required string PrinterId { get; init; }
 
 Gets the identifier of the printer whose queue the job is in.
 
+### Priority
+
+```csharp
+public int? Priority { get; init; }
+```
+
+Gets the job's priority, from 1, the lowest, to 100, the highest, or `null` if the print system doesn't give it.
+
+IPP's `job-priority`, or the Windows spooler's priority, which runs from 1 to 99. See [PrintOptions.Priority](/docs/reference/latiprimere-abstractions/printoptions/#priority).
+
 ### Status
 
 ```csharp

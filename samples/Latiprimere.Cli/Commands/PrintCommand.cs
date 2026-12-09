@@ -53,6 +53,14 @@ internal static class PrintCommand
 
 		ConsoleOutput.Write(CliMessages.JobSubmitted, job.Id, printer.Info.Name);
 
+		// A held job waits until it's released, so there is nothing to follow yet (ADR 0077)
+		if (printArguments.Options.Hold && !printArguments.CancelAfterSubmit)
+		{
+			ConsoleOutput.Write(CliMessages.JobSubmittedHeld, job.Id, printer.Info.Id);
+
+			return ExitCodes.Success;
+		}
+
 		if (printArguments.CancelAfterSubmit)
 		{
 			bool isCancelled = await job.CancelAsync(CancellationToken.None);

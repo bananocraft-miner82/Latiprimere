@@ -46,6 +46,27 @@ internal sealed class FakePrintJob : IPrintJob
 	/// <summary>Gets how many times the job was cancelled.</summary>
 	public int CancelCount { get; private set; }
 
+	/// <summary>Gets or sets what holding, releasing, restarting and reordering answer.</summary>
+	public bool ChangeAnswer { get; set; } = true;
+
+	/// <summary>Gets the changes asked for, in order: hold, release, restart, or priority N.</summary>
+	public List<string> Changes { get; } = [];
+
+	/// <summary>Gets or sets what holding, releasing, restarting and reordering throw, or null.</summary>
+	public Exception? ChangeFailure { get; set; }
+
+	/// <summary>
+	/// Records a change, then throws <see cref="ChangeFailure"/> if set, or answers <see cref="ChangeAnswer"/>.
+	/// </summary>
+	/// <param name="change">The change.</param>
+	/// <returns>The answer.</returns>
+	private Task<bool> Change(string change)
+	{
+		this.Changes.Add(change);
+
+		return this.ChangeFailure != null ? Task.FromException<bool>(this.ChangeFailure) : Task.FromResult(this.ChangeAnswer);
+	}
+
 	/// <summary>
 	/// Makes a status of this job.
 	/// </summary>
@@ -79,6 +100,30 @@ internal sealed class FakePrintJob : IPrintJob
 		}
 
 		return Task.FromResult(this.CancelAnswer);
+	}
+
+	/// <inheritdoc/>
+	public Task<bool> HoldAsync(CancellationToken cancellationToken = default)
+	{
+		return this.Change("hold");
+	}
+
+	/// <inheritdoc/>
+	public Task<bool> ReleaseAsync(CancellationToken cancellationToken = default)
+	{
+		return this.Change("release");
+	}
+
+	/// <inheritdoc/>
+	public Task<bool> RestartAsync(CancellationToken cancellationToken = default)
+	{
+		return this.Change("restart");
+	}
+
+	/// <inheritdoc/>
+	public Task<bool> SetPriorityAsync(int priority, CancellationToken cancellationToken = default)
+	{
+		return this.Change(string.Create(System.Globalization.CultureInfo.InvariantCulture, $"priority {priority}"));
 	}
 
 	/// <inheritdoc/>

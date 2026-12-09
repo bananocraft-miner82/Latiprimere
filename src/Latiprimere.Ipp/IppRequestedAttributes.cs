@@ -131,6 +131,18 @@ internal static class IppRequestedAttributes
 	/// <summary>When the job finished, in seconds since the printer started.</summary>
 	internal const string TimeAtCompleted = "time-at-completed";
 
+	/// <summary>The job's priority, 1 to 100 (ADR 0077).</summary>
+	internal const string JobPriority = "job-priority";
+
+	/// <summary>The priority the printer gives the job, where it differs from the one asked for (PWG 5100.8).</summary>
+	internal const string JobPriorityActual = "job-priority-actual";
+
+	/// <summary>When the printer can hold a job until, such as <c>indefinite</c>, held until Release-Job.</summary>
+	internal const string JobHoldUntilSupported = "job-hold-until-supported";
+
+	/// <summary>How many priority levels the printer has; given only by printers that order jobs by priority.</summary>
+	internal const string JobPrioritySupported = "job-priority-supported";
+
 	/// <summary>
 	/// The printer description attributes Latiprimere reads to build a <c>PrinterInfo</c>.
 	/// </summary>
@@ -187,6 +199,20 @@ internal static class IppRequestedAttributes
 		"print-quality-default",
 		"finishings-supported",
 		"page-ranges-supported",
+		IppRequestedAttributes.OperationsSupported,
+		IppRequestedAttributes.JobHoldUntilSupported,
+		IppRequestedAttributes.JobPrioritySupported,
+	};
+
+	/// <summary>
+	/// The attributes read before a job that is held or given a priority is sent, to refuse it if the printer can't
+	/// do as asked (ADR 0077).
+	/// </summary>
+	internal static readonly string[] JobControlAttributes = new string[]
+	{
+		IppRequestedAttributes.OperationsSupported,
+		IppRequestedAttributes.JobHoldUntilSupported,
+		IppRequestedAttributes.JobPrioritySupported,
 	};
 
 	/// <summary>
@@ -271,7 +297,9 @@ internal static class IppRequestedAttributes
 		IppRequestedAttributes.JobOriginatingUserName,
 		IppRequestedAttributes.DateTimeAtCreation,
 		IppRequestedAttributes.DateTimeAtCompleted,
-		IppRequestedAttributes.TimeAtCompleted
+		IppRequestedAttributes.TimeAtCompleted,
+		IppRequestedAttributes.JobPriority,
+		IppRequestedAttributes.JobPriorityActual
 	};
 
 	/// <summary>

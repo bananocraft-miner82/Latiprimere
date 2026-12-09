@@ -53,6 +53,12 @@ internal sealed record PrintArguments
 	/// <summary>Option: print quality.</summary>
 	private const string QualityOption = "--quality";
 
+	/// <summary>The '--hold' option: holds the job until it's released (ADR 0077).</summary>
+	private const string HoldOption = "--hold";
+
+	/// <summary>The '--priority' option: the job's priority, from 1 to 100 (ADR 0077).</summary>
+	private const string PriorityOption = "--priority";
+
 	/// <summary>The vendor option a Print Ticket file is sent as.</summary>
 	private const string PrintTicketKey = "windows:print-ticket";
 
@@ -129,6 +135,8 @@ internal sealed record PrintArguments
 			PrintArguments.RawOption       => (parsed with { IsRaw = true }, index + 1, null),
 			PrintArguments.CancelOption    => (parsed with { CancelAfterSubmit = true }, index + 1, null),
 			PrintArguments.StatsOption     => (parsed with { ShowStatistics = true }, index + 1, null),
+			PrintArguments.HoldOption      => (parsed with { Options = parsed.Options with { Hold = true } }, index + 1, null),
+			PrintArguments.PriorityOption  => PrintArguments.ApplyPriority(parsed, value, index),
 			PrintArguments.LandscapeOption =>
 			(
 				parsed with { Options = parsed.Options with { Orientation = PageOrientation.Landscape } },
@@ -191,6 +199,27 @@ internal sealed record PrintArguments
 		}
 
 		return (parsed with { Options = parsed.Options with { Copies = copies } }, index + 2, null);
+	}
+
+	/// <summary>
+	/// Applies the <c>--priority</c> option.
+	/// </summary>
+	/// <param name="parsed">The arguments parsed so far.</param>
+	/// <param name="value">The option value, from 1 to 100.</param>
+	/// <param name="index">The position of the option.</param>
+	/// <returns>The updated arguments (or <see langword="null"/> on error), the next position, and any error.</returns>
+	private static (PrintArguments? Parsed, int NextIndex, string? Error) ApplyPriority(PrintArguments parsed, string? value, int index)
+	{
+		bool isValid = int.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out int priority)
+					   && priority >= PrintOptions.MinimumPriority
+					   && priority <= PrintOptions.MaximumPriority;
+
+		if (!isValid)
+		{
+			return (null, index, PrintArguments.Format(CliMessages.InvalidOptionValue, value, PrintArguments.PriorityOption));
+		}
+
+		return (parsed with { Options = parsed.Options with { Priority = priority } }, index + 2, null);
 	}
 
 	/// <summary>

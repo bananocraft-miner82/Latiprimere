@@ -149,6 +149,13 @@
 									<CheckBox Content="{x:Static res:DemoStrings.OptionBorderless}" IsChecked="{Binding Borderless}"
 									          IsEnabled="{Binding BorderlessAllowed}" Margin="0,0,0,8" />
 
+									<!-- Held until released on the Jobs page, and a priority (ADR 0077) -->
+									<CheckBox Content="{x:Static res:DemoStrings.OptionHold}" IsChecked="{Binding Hold}"
+									          IsEnabled="{Binding HoldAllowed}" Margin="0,0,0,4" />
+									<NumericUpDown Value="{Binding Priority}" Minimum="1" Maximum="100" Increment="1" FormatString="0"
+									               IsEnabled="{Binding PriorityAllowed}" PlaceholderText="{x:Static res:DemoStrings.PriorityHint}"
+									               Margin="0,0,0,8" />
+
 									<ContentControl Content="{Binding MediaType}" />
 									<ContentControl Content="{Binding InputTray}" />
 									<ContentControl Content="{Binding OutputBin}" />

@@ -32,6 +32,7 @@ internal sealed partial class JobEntryViewModel : ObservableObject, IDisposable
 	private IPrintJob? job;                           // The job, from the print systems in use, or null
 	private PrintJobStatus? last;                     // The status read last, or null
 	private CancellationTokenSource? followCancellation; // Stops following; null while not following
+	private CancellationToken followPageToken;        // The page's token from the last Follow, to follow a restarted job
 
 	/// <summary>
 	/// Initialises a new instance of the <see cref="JobEntryViewModel"/> class, for a job not yet in hand.
@@ -59,6 +60,7 @@ internal sealed partial class JobEntryViewModel : ObservableObject, IDisposable
 		this.ReasonsText = DemoStrings.NoReasons;
 		this.ReadAtText = DemoStrings.JobNotReadYet;
 		this.FeatureText = string.Empty;
+		this.NewPriority = PrintOptions.MaximumPriority;
 	}
 
 	/// <summary>Gets the printer's ID, as the catalog gives it.</summary>
@@ -139,6 +141,10 @@ internal sealed partial class JobEntryViewModel : ObservableObject, IDisposable
 	[ObservableProperty]
 	[NotifyCanExecuteChangedFor(nameof(CancelCommand))]
 	[NotifyCanExecuteChangedFor(nameof(ReadAgainCommand))]
+	[NotifyCanExecuteChangedFor(nameof(HoldCommand))]
+	[NotifyCanExecuteChangedFor(nameof(ReleaseCommand))]
+	[NotifyCanExecuteChangedFor(nameof(RestartCommand))]
+	[NotifyCanExecuteChangedFor(nameof(SetPriorityCommand))]
 	public partial JobLookup Lookup { get; set; }
 
 	/// <summary>Gets or sets the printer's print system, such as "Windows", or null when not known.</summary>
@@ -172,6 +178,9 @@ internal sealed partial class JobEntryViewModel : ObservableObject, IDisposable
 	/// <summary>Gets or sets a value indicating whether the job has finished: printed, cancelled, failed, or no longer known.</summary>
 	[ObservableProperty]
 	[NotifyCanExecuteChangedFor(nameof(CancelCommand))]
+	[NotifyCanExecuteChangedFor(nameof(HoldCommand))]
+	[NotifyCanExecuteChangedFor(nameof(ReleaseCommand))]
+	[NotifyCanExecuteChangedFor(nameof(SetPriorityCommand))]
 	public partial bool IsFinished { get; set; }
 
 	/// <summary>Gets or sets why the job can't be followed, such as its being no longer known, or null.</summary>
@@ -181,6 +190,15 @@ internal sealed partial class JobEntryViewModel : ObservableObject, IDisposable
 	/// <summary>Gets or sets what came of cancelling, or null.</summary>
 	[ObservableProperty]
 	public partial string? CancelResult { get; set; }
+
+	/// <summary>Gets or sets what came of holding, releasing, restarting or reordering the job, or null (ADR 0077).</summary>
+	[ObservableProperty]
+	public partial string? ChangeResult { get; set; }
+
+	/// <summary>Gets or sets the priority to give the job, from 1 to 100, or null while the box is empty.</summary>
+	[ObservableProperty]
+	[NotifyCanExecuteChangedFor(nameof(SetPriorityCommand))]
+	public partial decimal? NewPriority { get; set; }
 
 	/// <summary>
 	/// Makes an entry for a job printed in this session.
@@ -277,6 +295,7 @@ internal sealed partial class JobEntryViewModel : ObservableObject, IDisposable
 
 		CancellationTokenSource cancellation = CancellationTokenSource.CreateLinkedTokenSource(pageToken);
 
+		this.followPageToken = pageToken;
 		this.followCancellation = cancellation;
 		this.OnPropertyChanged(nameof(this.IsFollowing));
 		this.FollowTask = this.FollowAsync(printJob, cancellation);
@@ -313,6 +332,7 @@ internal sealed partial class JobEntryViewModel : ObservableObject, IDisposable
 		this.job = null;
 		this.Problem = null;
 		this.CancelResult = null;
+		this.ChangeResult = null;
 		this.Lookup = JobLookup.Reconnecting;
 		this.ShowState();
 
@@ -547,6 +567,109 @@ internal sealed partial class JobEntryViewModel : ObservableObject, IDisposable
 	private bool CanCancel()
 	{
 		return this.Lookup == JobLookup.Connected && !this.IsFinished;
+	}
+
+	/// <summary>
+	/// Holds the job with <see cref="IPrintJob.HoldAsync"/>, so it waits until released (ADR 0077).
+	/// </summary>
+	/// <returns>A task that completes once the print system has answered.</returns>
+	[RelayCommand(CanExecute = nameof(CanChange))]
+	private async Task HoldAsync()
+	{
+		await this.ChangeAsync(job => job.HoldAsync(CancellationToken.None), DemoStrings.JobHeld, DemoStrings.JobNotHeld);
+	}
+
+	/// <summary>
+	/// Releases the job with <see cref="IPrintJob.ReleaseAsync"/> (ADR 0077).
+	/// </summary>
+	/// <returns>A task that completes once the print system has answered.</returns>
+	[RelayCommand(CanExecute = nameof(CanChange))]
+	private async Task ReleaseAsync()
+	{
+		await this.ChangeAsync(job => job.ReleaseAsync(CancellationToken.None), DemoStrings.JobReleased, DemoStrings.JobNotReleased);
+	}
+
+	/// <summary>
+	/// Prints the job again with <see cref="IPrintJob.RestartAsync"/>, and follows it again (ADR 0077).
+	/// </summary>
+	/// <returns>A task that completes once the print system has answered.</returns>
+	[RelayCommand(CanExecute = nameof(CanReadAgain))]
+	private async Task RestartAsync()
+	{
+		bool isRestarted = await this.ChangeAsync(job => job.RestartAsync(CancellationToken.None), DemoStrings.JobRestarted, DemoStrings.JobNotRestarted);
+
+		if (isRestarted)
+		{
+			this.Follow(this.followPageToken);
+		}
+	}
+
+	/// <summary>
+	/// Gives the job the priority in <see cref="NewPriority"/> with <see cref="IPrintJob.SetPriorityAsync"/>
+	/// (ADR 0077).
+	/// </summary>
+	/// <returns>A task that completes once the print system has answered.</returns>
+	[RelayCommand(CanExecute = nameof(CanSetPriority))]
+	private async Task SetPriorityAsync()
+	{
+		int priority = WholeNumbers.ToWhole(this.NewPriority ?? PrintOptions.MaximumPriority);
+
+		await this.ChangeAsync
+		(
+			job => job.SetPriorityAsync(priority, CancellationToken.None),
+			DemoStrings.FormatJobPrioritySet(priority),
+			DemoStrings.JobPriorityNotSet
+		);
+	}
+
+	/// <summary>
+	/// Asks the print system for a change to the job, says what came of it, then reads its status again.
+	/// </summary>
+	/// <param name="change">Asks for the change.</param>
+	/// <param name="changed">What to say when it was made.</param>
+	/// <param name="unchanged">What to say when the job's state didn't allow it.</param>
+	/// <returns>Whether it was made.</returns>
+	private async Task<bool> ChangeAsync(Func<IPrintJob, Task<bool>> change, string changed, string unchanged)
+	{
+		if (this.job is not IPrintJob printJob)
+		{
+			return false;
+		}
+
+		bool isChanged = false;
+
+		try
+		{
+			isChanged = await change(printJob);
+			this.ChangeResult = isChanged ? changed : unchanged;
+		}
+		catch (Exception exception) when (exception is PrintException or NotSupportedException)
+		{
+			// A print system or printer that can't, or a job of another user's
+			this.ChangeResult = ErrorPresenter.Describe(exception).Message;
+		}
+
+		await this.ReadAgainAsync();
+
+		return isChanged;
+	}
+
+	/// <summary>
+	/// Says whether the job can be held, released or reordered: in hand and not finished.
+	/// </summary>
+	/// <returns>Whether it can.</returns>
+	private bool CanChange()
+	{
+		return this.Lookup == JobLookup.Connected && !this.IsFinished;
+	}
+
+	/// <summary>
+	/// Says whether the job can be reordered: as <see cref="CanChange"/>, with a priority from 1 to 100 given.
+	/// </summary>
+	/// <returns>Whether it can.</returns>
+	private bool CanSetPriority()
+	{
+		return this.CanChange() && this.NewPriority is >= 1 and <= 100;
 	}
 
 	/// <summary>
