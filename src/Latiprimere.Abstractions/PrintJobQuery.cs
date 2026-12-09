@@ -42,7 +42,8 @@ public sealed record PrintJobQuery
 	/// <remarks>
 	/// The requesting user is the one Latiprimere names to the print system: the user name in the CUPS or network
 	/// printer options, else the signed-in user; on Windows, the signed-in user. A network printer takes the name as
-	/// given, so for one this is a filter, not a guarantee.
+	/// given, so for one this is a filter, not a guarantee. A job naming another user is left out even when the
+	/// printer lists it; one naming no user is kept when the printer was asked for the requesting user's jobs alone.
 	/// </remarks>
 	public bool OnlyOwnJobs { get; init; }
 

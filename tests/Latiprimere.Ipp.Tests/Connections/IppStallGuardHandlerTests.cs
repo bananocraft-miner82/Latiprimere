@@ -73,6 +73,43 @@ public sealed class IppStallGuardHandlerTests
 	}
 
 	[Fact]
+	public async Task GivenAnAnswerTrickledInWithinTheStallTimeoutWhenReadThenThrowsOnceTheResponseDeadlinePasses()
+	{
+		// Arrange — a printer that answers at once, then sends its body a byte every 50 ms, well within the stall
+		// timeout, without end
+		TimeSpan deadline = TimeSpan.FromMilliseconds(600);
+		using HttpMessageInvoker invoker = new HttpMessageInvoker
+		(
+			new IppStallGuardHandler
+			(
+				IppStallGuardHandlerTests.ShortStall,
+				new DelegateHttpMessageHandler(async (request, token) =>
+				{
+					await request.Content!.CopyToAsync(Stream.Null, token);
+
+					return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StreamContent(new TrickleStream()) };
+				}),
+				deadline
+			),
+			disposeHandler: true
+		);
+
+		using HttpRequestMessage request = IppStallGuardHandlerTests.CreateRequest(new ByteArrayContent(new byte[10]));
+		using CancellationTokenSource guard = IppStallGuardHandlerTests.CreateGuard();
+		using HttpResponseMessage response = await invoker.SendAsync(request, guard.Token);
+		using Stream body = await response.Content.ReadAsStreamAsync(guard.Token);
+
+		// Act
+		Func<Task> read = () => body.CopyToAsync(Stream.Null, guard.Token);
+
+		// Assert — the deadline, not the stall timeout, ran out, while the answer was awaited
+		IppTransferStalledException exception = await Assert.ThrowsAsync<IppTransferStalledException>(read);
+		Assert.True(exception.IsAwaitingResponse);
+		Assert.Equal(deadline, exception.StallTimeout);
+		Assert.False(guard.IsCancellationRequested);
+	}
+
+	[Fact]
 	public async Task GivenPausesBetweenWritesLongerThanTimeoutWhenSentThenSucceeds()
 	{
 		// Arrange — a body written slowly, as pages render, to a printer that reads each write at once
@@ -261,5 +298,104 @@ public sealed class IppStallGuardHandlerTests
 		guard.CancelAfter(IppStallGuardHandlerTests.Guard);
 
 		return guard;
+	}
+
+	/// <summary>
+	/// A body that never ends, giving one byte every 50 ms.
+	/// </summary>
+	private sealed class TrickleStream : Stream
+	{
+		/// <inheritdoc/>
+		public override bool CanRead
+		{
+			get
+			{
+				return true;
+			}
+		}
+
+		/// <inheritdoc/>
+		public override bool CanSeek
+		{
+			get
+			{
+				return false;
+			}
+		}
+
+		/// <inheritdoc/>
+		public override bool CanWrite
+		{
+			get
+			{
+				return false;
+			}
+		}
+
+		/// <inheritdoc/>
+		public override long Length
+		{
+			get
+			{
+				throw new NotSupportedException();
+			}
+		}
+
+		/// <inheritdoc/>
+		public override long Position
+		{
+			get
+			{
+				throw new NotSupportedException();
+			}
+			set
+			{
+				throw new NotSupportedException();
+			}
+		}
+
+		/// <inheritdoc/>
+		public override void Flush()
+		{
+		}
+
+		/// <inheritdoc/>
+		public override int Read(byte[] buffer, int offset, int count)
+		{
+			throw new NotSupportedException();
+		}
+
+		/// <inheritdoc/>
+		public override async ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken = default)
+		{
+			await Task.Delay(50, cancellationToken);
+			buffer.Span[0] = (byte)'x';
+
+			return 1;
+		}
+
+		/// <inheritdoc/>
+		public override Task<int> ReadAsync(byte[] buffer, int offset, int count, CancellationToken cancellationToken)
+		{
+			return this.ReadAsync(buffer.AsMemory(offset, count), cancellationToken).AsTask();
+		}
+
+		/// <inheritdoc/>
+		public override long Seek(long offset, SeekOrigin origin)
+		{
+			throw new NotSupportedException();
+		}
+
+		/// <inheritdoc/>
+		public override void SetLength(long value)
+		{
+			throw new NotSupportedException();
+		}
+
+		/// <inheritdoc/>
+		public override void Write(byte[] buffer, int offset, int count)
+		{
+			throw new NotSupportedException();
+		}
 	}
 }

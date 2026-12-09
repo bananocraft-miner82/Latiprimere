@@ -3,7 +3,9 @@ namespace Latiprimere.Ipp.Connections;
 /// <summary>
 /// Watches one request for a printer that stops taking part: each write of the request's body must finish within the
 /// stall timeout, and so must the wait for an answer once the whole body is sent, and each read of the answer's body.
-/// Otherwise the request is cancelled.
+/// The whole answer must also come within a response deadline of the body being sent, so a printer that sends it a
+/// byte at a time, each just within the stall timeout, can't hold the request for hours. Otherwise the request is
+/// cancelled.
 /// </summary>
 /// <remarks>
 /// The time between writes isn't counted, so a document rendered page by page as it is sent (ADR 0035) may take as
@@ -11,8 +13,9 @@ namespace Latiprimere.Ipp.Connections;
 /// </remarks>
 internal sealed class IppStallWatch : IDisposable
 {
-	private readonly CancellationTokenSource source; // Cancels the request, for the caller or on a stall
-	private readonly CancellationToken callerToken;  // The caller's own token
+	private readonly CancellationTokenSource source;   // Cancels the request, for the caller, on a stall or past the deadline
+	private readonly CancellationTokenSource deadline; // Cancels the request once the answer has taken too long
+	private readonly CancellationToken callerToken;    // The caller's own token
 	private readonly Lock gate = new Lock();         // Keeps the timer from being set once the source is disposed
 	private volatile bool isAwaitingResponse;        // Backs IsAwaitingResponse
 	private bool isDisposed;                         // Whether the source is disposed
@@ -22,21 +25,33 @@ internal sealed class IppStallWatch : IDisposable
 	/// </summary>
 	/// <param name="stallTimeout">The longest a write, or the wait for an answer, may take.</param>
 	/// <param name="callerToken">The caller's token, which cancels the request as well.</param>
-	/// <exception cref="ArgumentOutOfRangeException"><paramref name="stallTimeout"/> is not positive, or is longer than
-	/// about 24 days.</exception>
-	public IppStallWatch(TimeSpan stallTimeout, CancellationToken callerToken)
+	/// <param name="responseDeadline">The longest the whole answer may take once the body is sent; the stall timeout
+	/// if that is longer. <see langword="null"/> for <see cref="SharpIppClientAdapter.DefaultResponseTimeout"/>, the
+	/// limit on every other request.</param>
+	/// <exception cref="ArgumentOutOfRangeException"><paramref name="stallTimeout"/> or
+	/// <paramref name="responseDeadline"/> is not positive, or is longer than about 24 days.</exception>
+	public IppStallWatch(TimeSpan stallTimeout, CancellationToken callerToken, TimeSpan? responseDeadline = null)
 	{
 		IppStallWatch.ValidateStallTimeout(stallTimeout);
+		TimeSpan answerDeadline = responseDeadline ?? SharpIppClientAdapter.DefaultResponseTimeout;
+		IppStallWatch.ValidateStallTimeout(answerDeadline);
 
-		this.StallTimeout = stallTimeout;
-		this.callerToken  = callerToken;
-		this.source       = CancellationTokenSource.CreateLinkedTokenSource(callerToken);
+		this.StallTimeout     = stallTimeout;
+		this.ResponseDeadline = answerDeadline > stallTimeout ? answerDeadline : stallTimeout;
+		this.callerToken      = callerToken;
+		this.deadline         = new CancellationTokenSource();
+		this.source           = CancellationTokenSource.CreateLinkedTokenSource(callerToken, this.deadline.Token);
 	}
 
 	/// <summary>
 	/// Gets the longest a write, or the wait for an answer, may take.
 	/// </summary>
 	public TimeSpan StallTimeout { get; }
+
+	/// <summary>
+	/// Gets the longest the whole answer may take once the body is sent: never shorter than the stall timeout.
+	/// </summary>
+	public TimeSpan ResponseDeadline { get; }
 
 	/// <summary>
 	/// Gets the token that cancels the request, when the caller cancels or the printer stalls.
@@ -74,6 +89,30 @@ internal sealed class IppStallWatch : IDisposable
 	}
 
 	/// <summary>
+	/// Gets a value indicating whether the request was cancelled because the answer took longer than the response
+	/// deadline, rather than by the caller or a single stall.
+	/// </summary>
+	public bool HasMissedDeadline
+	{
+		get
+		{
+			return this.deadline.IsCancellationRequested && !this.callerToken.IsCancellationRequested;
+		}
+	}
+
+	/// <summary>
+	/// Creates the exception for a request the watch cancelled, naming the limit that ran out.
+	/// </summary>
+	/// <param name="innerException">How the cancelled request failed.</param>
+	/// <returns>The exception.</returns>
+	public IppTransferStalledException CreateStalledException(Exception? innerException)
+	{
+		return this.HasMissedDeadline
+			? new IppTransferStalledException(isAwaitingResponse: true, this.ResponseDeadline, innerException)
+			: new IppTransferStalledException(this.IsAwaitingResponse, this.StallTimeout, innerException);
+	}
+
+	/// <summary>
 	/// Checks a stall timeout is one the watch accepts.
 	/// </summary>
 	/// <param name="stallTimeout">The timeout to check.</param>
@@ -102,12 +141,20 @@ internal sealed class IppStallWatch : IDisposable
 	}
 
 	/// <summary>
-	/// Records that the whole body is sent, and starts timing the wait for the answer.
+	/// Records that the whole body is sent, and starts timing the wait for the answer, and the whole answer.
 	/// </summary>
 	public void EndBody()
 	{
 		this.isAwaitingResponse = true;
 		this.SetTimer(this.StallTimeout);
+
+		lock (this.gate)
+		{
+			if (!this.isDisposed)
+			{
+				this.deadline.CancelAfter(this.ResponseDeadline);
+			}
+		}
 	}
 
 	/// <summary>
@@ -142,6 +189,7 @@ internal sealed class IppStallWatch : IDisposable
 
 			this.isDisposed = true;
 			this.source.Dispose();
+			this.deadline.Dispose();
 		}
 	}
 

@@ -149,7 +149,7 @@ To avoid refusals altogether, choose settings from the printer's capabilities: s
 | Setting             | Default        | What it does                                                         |
 | ------------------- | -------------- | -------------------------------------------------------------------- |
 | `ConnectTimeout`    | 10 seconds     | How long to wait for a connection to open. It doesn't limit how long the printer takes to answer. |
-| `UploadStallTimeout` | 5 minutes     | How long a printer may go without taking any more of a job, or without answering once it has been sent it all, before the job fails. A printer that keeps reading, however slowly, is never cut short. `Timeout.InfiniteTimeSpan` waits as long as it takes. |
+| `UploadStallTimeout` | 5 minutes     | How long a printer may go without taking any more of a job, or without answering once it has been sent it all, before the job fails. A printer that keeps reading, however slowly, is never cut short. Once the job is all sent, the printer's whole answer must come within 100 seconds, or this time if longer. `Timeout.InfiniteTimeSpan` waits as long as it takes. |
 | `UserName`          | The OS user    | The user name sent with jobs, which some printers show or log.        |
 | `ValidateJobs`      | `true`         | Whether to ask the printer to check a job's settings before sending the document. |
 | `MaxRenderDpi`      | None           | The highest resolution a PDF is rendered at for a printer that can't take PDF. |

@@ -52,6 +52,15 @@ Each release is a heading in the form `## <version> - <yyyy-mm-dd>`, with `###` 
 
 ### Fixed
 
+- **Text that makes more than 10,000 pages is refused with `PrintException`,** wherever Latiprimere lays it out, rather than filling memory: a form feed is one byte and starts a page, so a few megabytes of them made gigabytes of PDF ([ADR 0076](docs/decisions/0076-second-audit-fixes.md)).
+- **Two applications sharing an address file no longer undo each other's writes.** A write merges with the file, under a lock file beside it, so a printer reached over IPPS stays marked as such, and printers only the other application remembers are kept.
+- **`OnlyOwnJobs` left other users' jobs in** when a network printer or CUPS accepted `my-jobs` and ignored it. Jobs naming another user are now left out whatever the printer does.
+- **A printer announcing a paper size with digits of another script, such as `٢١٠`, had capabilities that couldn't be read.** Paper size names take ASCII digits only; such a name is now not a size.
+- **`EscPosReceipt.Columns` let a line break in a text through,** printing what followed on a line of its own, out of line with the columns. A column's text with a line break or any other control character is now refused with `ArgumentException`.
+- **A printer lookup's span could record a user name and password** given in the printer ID, before the ID was refused. They are now left out.
+- **PDF417 data was checked against the most the symbol holds at the lowest error correction,** so data that passed could print nothing at a higher level or with few columns. It is now checked against what the symbol holds at its level and columns: 1,101 bytes at the ZPL default, 1,106 at the ESC/POS default, 496 at level 8.
+- **A port 9100 printer the application held could be forgotten** once more than 256 other addresses were looked up, and a second made for the same address, so two jobs could connect to it at once. A held printer is now found again as itself.
+- **A network printer could hold a Print-Job for hours** by answering a byte at a time, each within `UploadStallTimeout`. The whole answer must now come within 100 seconds of the document being sent, or `UploadStallTimeout` if longer.
 - **A Windows job that finished printing could be reported `Canceled`,** when its status was read in the moment the spooler removed it from the queue, which it marks as printed and being deleted. A printed job is now `Completed` whatever else is set; a job deleted before it printed is still `Canceled`.
 - **Looking up a network printer by its `ipp:dnssd:` name on a computer whose network can't take mDNS throws `PrintException`,** naming the printer, with the network's error inside, rather than a `SocketException` ([ADR 0063](docs/decisions/0063-audit-follow-ups.md)).
 - **The certificates refused at network printers are remembered for at most 64 hosts,** so printers announced on the network can't make that memory grow without end.

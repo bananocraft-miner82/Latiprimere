@@ -177,7 +177,8 @@ internal static class IppHttpClientFactory
 	/// a large job to a printer that reads its input only as fast as it prints takes longer. Connecting is limited
 	/// by the handler's connect timeout, every request other than Print-Job by
 	/// <see cref="SharpIppClientAdapter.DefaultResponseTimeout"/>, and Print-Job, where there is one, by the stall
-	/// timeout, which limits a lack of progress rather than the whole upload.
+	/// timeout, which limits a lack of progress rather than the whole upload, and by the same response timeout
+	/// over its answer once the document is sent.
 	/// </remarks>
 	private static HttpClient CreateClient(SocketsHttpHandler handler, IppConnectionSecurity security, TimeSpan uploadStallTimeout)
 	{

@@ -527,8 +527,9 @@ public sealed class ZplLabel
 	/// <param name="moduleWidthDots">The narrowest bar's width, 1 to 10 dots.</param>
 	/// <returns>The label.</returns>
 	/// <exception cref="ArgumentNullException"><paramref name="data"/> is <see langword="null"/>.</exception>
-	/// <exception cref="ArgumentException"><paramref name="data"/> is empty, too long, or has a character the
-	/// encoding can't take.</exception>
+	/// <exception cref="ArgumentException"><paramref name="data"/> is empty, longer than the symbol holds at its
+	/// security level and columns (1,101 bytes at level 2 with the printer choosing the columns, 496 at level 8), or
+	/// has a character the encoding can't take.</exception>
 	/// <exception cref="ArgumentOutOfRangeException">The position is off the label, or a number is out of
 	/// range.</exception>
 	public ZplLabel Pdf417(int x, int y, string data, int rowHeightDots = 10, int securityLevel = 2, int? columns = null, int moduleWidthDots = 2)
@@ -547,7 +548,7 @@ public sealed class ZplLabel
 		}
 
 		byte[] encoded = this.Encode(data, nameof(data));
-		BarcodeData.CheckCapacity(encoded.Length, BarcodeData.Pdf417Capacity, "PDF417", nameof(data));
+		BarcodeData.CheckCapacity(encoded.Length, BarcodeData.Pdf417Capacity(securityLevel, columns ?? 0), "PDF417", nameof(data));
 
 		this.StartField(x, y);
 		this.WriteAscii(ZplLabel.Invariant($"^BY{moduleWidthDots}"));

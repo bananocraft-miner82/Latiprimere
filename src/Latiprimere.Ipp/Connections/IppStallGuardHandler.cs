@@ -2,7 +2,8 @@ namespace Latiprimere.Ipp.Connections;
 
 /// <summary>
 /// Cancels a request whose printer stops taking part: it stops reading the body, doesn't answer once the body is
-/// sent, or stops partway through its answer, for longer than the stall timeout. Without it, a printer that stalls partway through an upload holds a
+/// sent, or stops partway through its answer, for longer than the stall timeout, or takes longer than the response
+/// deadline over its whole answer. Without it, a printer that stalls partway through an upload holds a
 /// Print-Job forever, as the HTTP client has no overall timeout (see <see cref="IppHttpClientFactory"/>).
 /// </summary>
 /// <remarks>
@@ -11,7 +12,8 @@ namespace Latiprimere.Ipp.Connections;
 /// </remarks>
 internal sealed class IppStallGuardHandler : DelegatingHandler
 {
-	private readonly TimeSpan stallTimeout; // The longest a write, or the wait for an answer, may take
+	private readonly TimeSpan stallTimeout;      // The longest a write, or the wait for an answer, may take
+	private readonly TimeSpan? responseDeadline; // The longest the whole answer may take, or null for the default
 
 	/// <summary>
 	/// Initialises a new instance of the <see cref="IppStallGuardHandler"/> class.
@@ -19,16 +21,25 @@ internal sealed class IppStallGuardHandler : DelegatingHandler
 	/// <param name="stallTimeout">The longest a write of a request's body, or the wait for the answer once it is sent,
 	/// may take.</param>
 	/// <param name="innerHandler">The handler that sends the requests.</param>
-	/// <exception cref="ArgumentOutOfRangeException"><paramref name="stallTimeout"/> is not positive, or is longer than
-	/// about 24 days.</exception>
+	/// <param name="responseDeadline">The longest the whole answer may take once the body is sent, or
+	/// <see langword="null"/> for <see cref="SharpIppClientAdapter.DefaultResponseTimeout"/>; never less than the
+	/// stall timeout.</param>
+	/// <exception cref="ArgumentOutOfRangeException"><paramref name="stallTimeout"/> or
+	/// <paramref name="responseDeadline"/> is not positive, or is longer than about 24 days.</exception>
 	/// <exception cref="ArgumentNullException"><paramref name="innerHandler"/> is <see langword="null"/>.</exception>
-	public IppStallGuardHandler(TimeSpan stallTimeout, HttpMessageHandler innerHandler)
+	public IppStallGuardHandler(TimeSpan stallTimeout, HttpMessageHandler innerHandler, TimeSpan? responseDeadline = null)
 		: base(innerHandler)
 	{
 		IppStallWatch.ValidateStallTimeout(stallTimeout);
 		ArgumentNullException.ThrowIfNull(innerHandler);
 
+		if (responseDeadline is TimeSpan answerDeadline)
+		{
+			IppStallWatch.ValidateStallTimeout(answerDeadline);
+		}
+
 		this.stallTimeout = stallTimeout;
+		this.responseDeadline = responseDeadline;
 	}
 
 	/// <summary>
@@ -49,7 +60,7 @@ internal sealed class IppStallGuardHandler : DelegatingHandler
 			return await base.SendAsync(request, cancellationToken).ConfigureAwait(false);
 		}
 
-		IppStallWatch watch = new IppStallWatch(this.stallTimeout, cancellationToken);
+		IppStallWatch watch = new IppStallWatch(this.stallTimeout, cancellationToken, this.responseDeadline);
 		HttpResponseMessage response;
 
 		try
@@ -63,7 +74,7 @@ internal sealed class IppStallGuardHandler : DelegatingHandler
 			// every other failure pass through unchanged
 			watch.Dispose();
 
-			throw new IppTransferStalledException(watch.IsAwaitingResponse, this.stallTimeout, exception);
+			throw watch.CreateStalledException(exception);
 		}
 		catch
 		{

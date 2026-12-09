@@ -287,6 +287,45 @@ public sealed class TextDocumentConverterTests
 		}
 	}
 
+	[Theory]
+	[InlineData(0, false)]
+	[InlineData(1, true)]
+	public void GivenFormFeedsMakingMoreThanTheMostPagesWhenLaidOutThenThrowsPrintException(int extra, bool isRefused)
+	{
+		// Arrange — a character on each page, split by form feeds: a byte a page, so a few kilobytes of text could
+		// otherwise make thousands of pages; exactly the most pages, or one more (provided by InlineData above)
+		int pages = TextPageWriter.MaxPages + extra;
+		PrintContent content = PrintContent.FromText(string.Join('\f', Enumerable.Repeat("x", pages)));
+
+		// Act
+		Func<MemoryStream> lay = () => TextDocumentConverter.ToPdf(content, TextDocumentConverterTests.A4, PrintOptions.Default).Pdf;
+
+		// Assert
+		if (isRefused)
+		{
+			PrintException refused = Assert.Throws<PrintException>(lay);
+			Assert.Contains(TextPageWriter.MaxPages.ToString(System.Globalization.CultureInfo.CurrentCulture), refused.Message, StringComparison.Ordinal);
+		}
+		else
+		{
+			using MemoryStream pdf = lay();
+			Assert.True(pdf.Length > 0);
+		}
+	}
+
+	[Fact]
+	public void GivenLinesMakingMoreThanTheMostPagesWhenLaidOutThenThrowsPrintException()
+	{
+		// Arrange — A4 holds 64 lines, so one line more than the most pages hold
+		PrintContent content = PrintContent.FromText(string.Concat(Enumerable.Repeat("x\n", (64 * TextPageWriter.MaxPages) + 1)));
+
+		// Act
+		Action lay = () => TextDocumentConverter.ToPdf(content, TextDocumentConverterTests.A4, PrintOptions.Default).Pdf.Dispose();
+
+		// Assert
+		Assert.Throws<PrintException>(lay);
+	}
+
 	[Fact]
 	public void GivenAnImageWhenLaidOutAsTextThenThrowsArgumentException()
 	{

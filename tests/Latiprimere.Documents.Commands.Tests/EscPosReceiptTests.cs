@@ -210,6 +210,59 @@ public sealed class EscPosReceiptTests
 		Assert.Contains("25", exception.Message, StringComparison.Ordinal);
 	}
 
+	[Theory]
+	[InlineData("Coffee\nVOID", "2.50", "left")]
+	[InlineData("Coffee", "2.50\r\n", "right")]
+	public void GivenALineBreakInATwoColumnTextWhenAddedThenItIsRefusedAndNothingIsWritten(string left, string right, string parameter)
+	{
+		// Arrange — an item name from a database or an order note, which could add a line out of line with the prices
+		// (provided by InlineData above)
+		EscPosReceipt receipt = new EscPosReceipt(new EscPosSettings { CharactersPerLine = 20 });
+
+		// Act
+		ArgumentException exception = Assert.Throws<ArgumentException>(() => receipt.Columns(left, right));
+
+		// Assert
+		Assert.Equal(parameter, exception.ParamName);
+		Assert.Empty(EscPosReceiptTests.Body(receipt));
+	}
+
+	[Theory]
+	[InlineData("Tea\nVOID")]
+	[InlineData("Tea\r")]
+	[InlineData("Tea\t")]
+	public void GivenAControlCharacterInAColumnTextWhenAddedThenItIsRefusedAndNothingIsWritten(string value)
+	{
+		// Arrange — the break is past the column's width too, where cutting the text short would have hidden it
+		// (provided by InlineData above)
+		EscPosReceipt receipt = new EscPosReceipt(new EscPosSettings { CharactersPerLine = 24 });
+		EscPosColumn[] columns = [new EscPosColumn(3), new EscPosColumn(8, EscPosAlignment.Right)];
+
+		// Act
+		ArgumentException exception = Assert.Throws<ArgumentException>(() => receipt.Columns(columns, value, "4.00"));
+
+		// Assert
+		Assert.Equal("values", exception.ParamName);
+		Assert.Empty(EscPosReceiptTests.Body(receipt));
+	}
+
+	[Theory]
+	[InlineData(496, false)]
+	[InlineData(497, true)]
+	public void GivenPdf417DataAtTheHighestErrorCorrectionWhenAddedThenOnlyWhatFitsIsTaken(int length, bool isRefused)
+	{
+		// Arrange — level 8 spends 512 of the 928 codewords on error correction (provided by InlineData above)
+		EscPosReceipt receipt = new EscPosReceipt();
+		string data = new string('x', length);
+
+		// Act
+		Exception? refused = Record.Exception(() => receipt.Pdf417(data, errorCorrectionLevel: 8));
+
+		// Assert
+		Assert.Equal(isRefused, refused is ArgumentException);
+		Assert.Equal(isRefused, refused is not null);
+	}
+
 	[Fact]
 	public void GivenADifferentNumberOfTextsAndColumnsWhenAddedThenTheyAreRefused()
 	{
