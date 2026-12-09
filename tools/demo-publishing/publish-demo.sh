@@ -76,7 +76,7 @@ for file in "$publish_directory"/*; do
 	file_name="$(basename "$file")"
 
 	case "$file_name" in
-		Latiprimere.Demo | Latiprimere.Demo.exe | README.txt | LICENSE.txt | THIRD-PARTY-NOTICES.txt) continue ;;
+		Latiprimere.Demo | Latiprimere.Demo.exe | README.txt | LICENSE.txt | LICENSE-DEMO.txt | THIRD-PARTY-NOTICES.txt) continue ;;
 	esac
 
 	if ! grep -qF "$file_name" "$publishing/THIRD-PARTY-NOTICES.txt"; then
@@ -115,7 +115,7 @@ case "$rid" in
 
 		for file in "$publish_directory"/*; do
 			case "$(basename "$file")" in
-				README.txt | LICENSE.txt | THIRD-PARTY-NOTICES.txt) cp "$file" "$staging_directory/" ;;
+				README.txt | LICENSE.txt | LICENSE-DEMO.txt | THIRD-PARTY-NOTICES.txt) cp "$file" "$staging_directory/" ;;
 				*) cp -R "$file" "$bundle/Contents/MacOS/" ;;
 			esac
 		done

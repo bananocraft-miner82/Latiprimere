@@ -54,11 +54,13 @@
 		<CopyOutputSymbolsToPublishDirectory>false</CopyOutputSymbolsToPublishDirectory>
 	</PropertyGroup>
 
-	<!-- What a published build carries beside the app: a readme, Latiprimere's licence and the third-party notices -->
+	<!-- What a published build carries beside the app: a readme, Latiprimere's licence, the demo's own (MIT-0, ADR 0075)
+	     and the third-party notices -->
 	<ItemGroup>
 		<None Include="Publishing\README.txt" Link="README.txt" CopyToPublishDirectory="PreserveNewest" />
 		<None Include="Publishing\THIRD-PARTY-NOTICES.txt" Link="THIRD-PARTY-NOTICES.txt" CopyToPublishDirectory="PreserveNewest" />
 		<None Include="..\..\LICENSE" Link="LICENSE.txt" CopyToPublishDirectory="PreserveNewest" />
+		<None Include="LICENSE" Link="LICENSE-DEMO.txt" CopyToPublishDirectory="PreserveNewest" />
 	</ItemGroup>
 
 	<!-- The packages' and projects' symbols and XML documentation are for developers, not for a published build -->

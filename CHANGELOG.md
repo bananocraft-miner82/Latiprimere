@@ -39,6 +39,7 @@ Each release is a heading in the form `## <version> - <yyyy-mm-dd>`, with `###` 
 
 ### Changed
 
+- **The samples are under the MIT No Attribution licence:** the examples, the CLI sample, the demo app and their tests, in `samples/`, and the code in the website's guides, can be copied into any application without conditions ([samples/LICENSE](samples/LICENSE)). Latiprimere's packages stay under Latiprimere's licence, and the demo's logo isn't covered. The demo's ready-built copies carry the demo's licence as `LICENSE-DEMO.txt`.
 - **A printer whose default colour mode is IPP's `auto`, as the HP ENVY 5640's is, reports `ColorMode.Auto` as `DefaultColorMode`,** where it reported `null`, and lists `Auto` in `ColorModes`. One whose default is `bi-level` reports `BiLevel` where it reported `Monochrome`, and lists `BiLevel` as well as `Monochrome`. `auto-monochrome` is now read as `Monochrome`.
 - **A monochrome, bi-level or auto job to a network printer or CUPS queue sends the colour keyword the printer lists:** monochrome goes as `process-monochrome`, `auto-monochrome` or `bi-level` to a printer that lists one of those and not `monochrome`. The printer's list is read once for each printer object, with a raster job's attributes when there are some, and a printer that can't be asked is sent the plain keyword, as before.
 - **A JPEG to a printer that takes JPEG, in a reverse orientation the printer doesn't list,** is laid out as a PDF and turned, rather than sent as it is.

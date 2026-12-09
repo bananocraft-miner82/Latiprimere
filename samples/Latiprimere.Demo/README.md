@@ -24,7 +24,7 @@ GitHub gives each as a zip holding the build's own archive:
 | macOS | `Latiprimere.Demo-<version>-osx-<arch>.zip`, holding `Latiprimere Demo.app` | Unzip it and open the app. It is signed ad hoc but not notarised, so macOS stops it the first time: open System Settings, Privacy & Security, and choose "Open Anyway" beside its name; or run `xattr -dr com.apple.quarantine "Latiprimere Demo.app"`. |
 | Linux | `Latiprimere.Demo-<version>-linux-<arch>.tar.gz` | Unpack it with `tar -xzf` and run `./Latiprimere.Demo`. It needs an X11 or XWayland display, fontconfig and ICU, which most desktops have; on Debian and Ubuntu, `libfontconfig1`, `libice6`, `libsm6`, `libx11-6` and `libicu`. |
 
-Each carries a short readme, Latiprimere's licence, and `THIRD-PARTY-NOTICES.txt`, with the licences of the components it is built with ([Publishing/THIRD-PARTY-NOTICES.txt](Publishing/THIRD-PARTY-NOTICES.txt)).
+Each carries a short readme, Latiprimere's licence, the demo's own licence as `LICENSE-DEMO.txt`, and `THIRD-PARTY-NOTICES.txt`, with the licences of the components it is built with ([Publishing/THIRD-PARTY-NOTICES.txt](Publishing/THIRD-PARTY-NOTICES.txt)).
 
 ### Publish one yourself
 
@@ -59,3 +59,7 @@ The settings are in `settings.json`, with the user names, printer URIs and certi
 ## Avalonia's telemetry
 
 Every Avalonia package brings Avalonia's build-time telemetry, which sends Avalonia details of each build. The demo's projects keep it out of the build ([samples/Directory.Build.props](../Directory.Build.props)), so building the demo sends nothing. The demo itself, as it runs, sends nothing either.
+
+## Licence
+
+The demo's code is under the [MIT No Attribution licence](LICENSE), as are all the samples: copy any of it into your own application, without conditions. It uses Latiprimere's packages, which are under [Latiprimere's own licence](../../LICENSE), not this one. A ready-built copy holds both. The logo in `Assets` is Latiprimere's, and isn't covered.
