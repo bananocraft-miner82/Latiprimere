@@ -36,6 +36,8 @@
 	<!-- The user interface's text; the source generator gives it a strongly typed class the editor sees without a build -->
 	<ItemGroup>
 		<PackageReference Include="Microsoft.CodeAnalysis.ResxSourceGenerator" PrivateAssets="all" />
+		<PackageReference Include="Microsoft.Extensions.DependencyInjection" />
+		<PackageReference Include="Microsoft.Extensions.Diagnostics.HealthChecks" />
 	</ItemGroup>
 
 	<ItemGroup>
