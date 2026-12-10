@@ -65,6 +65,12 @@ internal static class ApiPackages
 		},
 		new ApiPackage
 		{
+			Name        = "Latiprimere.Documents",
+			Assembly    = typeof(Latiprimere.Documents.Document).Assembly,
+			Description = "Laying out documents such as packing slips, invoices and labels in code, with text, tables, images and barcodes, as PDF; and document templates, saved as .lpdt files and filled from your types or JSON."
+		},
+		new ApiPackage
+		{
 			Name        = "Latiprimere.Documents.Commands",
 			Assembly    = typeof(Latiprimere.Documents.Commands.ZplLabel).Assembly,
 			Description = "Building labels in ZPL and receipts in ESC/POS, with text, barcodes, QR codes and images, to print as raw data."

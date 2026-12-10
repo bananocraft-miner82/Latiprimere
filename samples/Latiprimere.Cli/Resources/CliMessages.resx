@@ -26,6 +26,7 @@
                  [--ticket FILE] [--pages LIST] [--quality draft|normal|high] [--hold] [--priority 1-100]
                  [--orientation portrait|landscape|reverse-landscape|reverse-portrait]
   Latiprimere.Cli preview &lt;printer-id&gt; &lt;file&gt; &lt;folder&gt; [print's options]
+  Latiprimere.Cli print-template &lt;printer-id&gt; &lt;file.lpdt&gt; &lt;data.json&gt; [print's options]
 
 Files ending .png, .jpg or .jpeg are sent as images, .txt as UTF-8 text, others as PDF, unless --raw is given. --cancel cancels the job straight after submitting it.
 jobs lists the jobs waiting or printing, in the order they'll print; --all adds the finished jobs the printer still
@@ -42,6 +43,8 @@ nothing to change, such as releasing a job that isn't held.
 LATIPRIMERE_PDF_PASSWORD.
 preview writes each page the job would print to the folder as a PNG, page-1.png and on, laid out as the printer
 would print it, on its paper and in its margins, without printing it. It takes print's options, but not --raw.
+print-template fills a document template (.lpdt) from a JSON file and prints it on the template's paper, unless
+--paper gives another. It takes print's options, but not --raw.
 --option sets a vendor option, such as ipp:number-up=2; repeat it for more. caps lists the printer's vendor
 options with their values. --ticket sends a Print Ticket file as windows:print-ticket (Windows printers only).
 print-capabilities writes a Windows printer driver's Print Capabilities as XML, for the defaults with any --ticket
@@ -389,5 +392,29 @@ with the port, such as socket://192.168.1.30:9100.</value>
 	<data name="InvalidOptionValue" xml:space="preserve">
 		<value>'{0}' is not a valid value for {1}.</value>
 		<comment>{0} is the value, {1} is the option.</comment>
+	</data>
+	<data name="MissingTemplateArguments" xml:space="preserve">
+		<value>print-template needs a printer ID, a template and a JSON file.</value>
+		<comment>Shown when print-template is given too few arguments.</comment>
+	</data>
+	<data name="TemplateNotRaw" xml:space="preserve">
+		<value>print-template prints a document, so it doesn't take --raw.</value>
+		<comment>Shown when print-template is given --raw.</comment>
+	</data>
+	<data name="TemplateFilled" xml:space="preserve">
+		<value>Filled {0}: {1} page(s).</value>
+		<comment>{0} is the template's file name, {1} the number of pages it made.</comment>
+	</data>
+	<data name="TemplateProblems" xml:space="preserve">
+		<value>{0} can't be filled:</value>
+		<comment>{0} is the template's file name. Each problem follows on its own line.</comment>
+	</data>
+	<data name="TemplateProblem" xml:space="preserve">
+		<value>  {0}: {1}</value>
+		<comment>{0} is where in the template the problem is, such as document.json: content.children[2]; {1} is what is wrong.</comment>
+	</data>
+	<data name="TemplateDataInvalid" xml:space="preserve">
+		<value>{0} isn't JSON: {1}</value>
+		<comment>{0} is the data file's name, {1} the parser's message.</comment>
 	</data>
 </root>

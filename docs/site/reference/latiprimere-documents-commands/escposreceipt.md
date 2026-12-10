@@ -1,6 +1,6 @@
 ---
 title: "EscPosReceipt"
-description: "Builds a receipt in ESC/POS, the command set of Epson's receipt printers and of most others': styled text in the printer's fonts, columns, barcodes and QR codes in the printer's own commands, images, feeding, cutting and the cash drawer (ADR 0072)."
+description: "Builds a receipt in ESC/POS, the command set of Epson's receipt printers and of most others': styled text in the printer's fonts, columns, barcodes and QR codes in the printer's own commands, images, feeding, cutting and the cash drawer."
 editUrl: false
 ---
 
@@ -12,7 +12,7 @@ editUrl: false
 public sealed class EscPosReceipt
 ```
 
-Builds a receipt in ESC/POS, the command set of Epson's receipt printers and of most others': styled text in the printer's fonts, columns, barcodes and QR codes in the printer's own commands, images, feeding, cutting and the cash drawer (ADR 0072).
+Builds a receipt in ESC/POS, the command set of Epson's receipt printers and of most others': styled text in the printer's fonts, columns, barcodes and QR codes in the printer's own commands, images, feeding, cutting and the cash drawer.
 
 A receipt flows down the paper: each method adds to it and returns the receipt, so calls can be chained, and [EscPosReceipt.ToPrintContent](/docs/reference/latiprimere-documents-commands/escposreceipt/#toprintcontent) gives it to print. It starts by resetting the printer (`ESC @`) and choosing the code page (`ESC t`).
 

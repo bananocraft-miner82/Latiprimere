@@ -24,6 +24,18 @@ public static class CliScenarios
 	};
 
 	/// <summary>
+	/// The CLI fills a document template from JSON and prints it.
+	/// </summary>
+	public static readonly Scenario PrintTemplate = new Scenario
+	{
+		Id = "samples.cli.print-template",
+		Area = ScenarioArea.Samples,
+		Title = "The CLI fills the Examples' packing slip template from JSON and prints it on the template's A4, the printer receiving the PDF the Examples build in code; data the template can't use exits with 64 and lists the paths missing",
+		Needs = TargetNeeds.None,
+		RunAsync = CliScenarios.PrintTemplateAsync
+	};
+
+	/// <summary>
 	/// The CLI prints to a printer over IPPS once its certificate's fingerprint is listed, and says how to list it.
 	/// </summary>
 	public static readonly Scenario AgainstSecurePrinter = new Scenario
@@ -49,6 +61,42 @@ public static class CliScenarios
 	/// The CLI's exit code when a job's state left nothing to change (<c>ExitCodes.NotChanged</c>).
 	/// </summary>
 	private const int NotChanged = 3;
+
+	/// <summary>
+	/// Runs <see cref="PrintTemplate"/>.
+	/// </summary>
+	/// <param name="context">The scenario's context.</param>
+	/// <returns>A task that completes when the scenario has run.</returns>
+	private static async Task PrintTemplateAsync(ScenarioContext context)
+	{
+		await using FakePrinter fake = await FakePrinters.StartAsync(context);
+		string printerId = FakePrinters.GetPrinterId(fake);
+		Dictionary<string, string?> environment = new Dictionary<string, string?> { ["LATIPRIMERE_IPP_PRINTERS"] = fake.PrinterUri.AbsoluteUri };
+		string folder = context.GetEvidencePath("cli-print-template");
+		Directory.CreateDirectory(folder);
+		string template = Path.Combine(folder, "packing-slip.lpdt");
+		string json = Path.Combine(HarnessEnvironment.FindRepositoryRoot()!, "samples", "Latiprimere.Examples", "order.json");
+
+		// The Examples save the template, and the slip built in code to compare with
+		await Samples.RunAsync(context, Samples.Examples, ["save-template", template]);
+		await Samples.RunAsync(context, Samples.Examples, ["documents", folder]);
+
+		SampleRun printed = await Samples.RunAsync(context, Samples.Cli, ["print-template", printerId, template, json], environment);
+		context.CheckEqual("'print-template' exits with 0", 0, printed.ExitCode);
+		context.Check("it says it filled one page", printed.Output.Contains("Filled packing-slip.lpdt: 1 page(s).", StringComparison.Ordinal), printed.Output);
+		context.Check("and reports Completed", printed.Output.Contains("Completed", StringComparison.Ordinal));
+
+		RecordedRequest? job = fake.GetRequests(IppOperation.PrintJob).FirstOrDefault(request => request.StatusCode == IppStatusCode.SuccessfulOk);
+		byte[] inCode = File.ReadAllBytes(Path.Combine(folder, "packing-slip.pdf"));
+		context.CheckEqual("the printer gets the template's A4", "iso_a4_210x297mm", job?.Find("media")?.Value);
+		context.Check("and the PDF the Examples build in code", job is not null && job.Document.AsSpan().SequenceEqual(inCode), $"{job?.Document.Length} bytes received, {inCode.Length} built");
+
+		string empty = Path.Combine(folder, "empty.json");
+		await File.WriteAllTextAsync(empty, "{}", context.CancellationToken);
+		SampleRun refused = await Samples.RunAsync(context, Samples.Cli, ["print-template", printerId, template, empty], environment);
+		context.CheckEqual("data without the template's names exits with 64", 64, refused.ExitCode);
+		context.Check("and says which path is missing", refused.Output.Contains("Number", StringComparison.Ordinal), refused.Output);
+	}
 
 	/// <summary>
 	/// Runs <see cref="AgainstFakePrinter"/>.

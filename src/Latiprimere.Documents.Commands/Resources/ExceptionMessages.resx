@@ -12,29 +12,6 @@
 	<resheader name="writer">
 		<value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
 	</resheader>
-	<data name="BarcodeCharacter" xml:space="preserve">
-		<value>{0} can't be encoded in {1}.</value>
-		<comment>{0} is the character and its code; {1} is the symbology, such as Code 39.</comment>
-	</data>
-	<data name="BarcodeCheckDigit" xml:space="preserve">
-		<value>The {0} check digit is {1}, but should be {2}.</value>
-		<comment>{0} is the symbology, {1} the check digit given and {2} the right one.</comment>
-	</data>
-	<data name="BarcodeDigitCount" xml:space="preserve">
-		<value>{0} takes {1} digits, or {2} with the check digit; the value has {3}.</value>
-		<comment>{0} is the symbology, {1} and {2} the lengths it takes, {3} the value's length.</comment>
-	</data>
-	<data name="BarcodeEmpty" xml:space="preserve">
-		<value>A barcode needs data: the value is empty.</value>
-	</data>
-	<data name="BarcodeOddLength" xml:space="preserve">
-		<value>Interleaved 2 of 5 encodes digits in pairs, so it needs an even number of them; the value has {0}.</value>
-		<comment>{0} is the number of digits.</comment>
-	</data>
-	<data name="BarcodeTooLong" xml:space="preserve">
-		<value>The data is {1} bytes; {0} holds at most {2}.</value>
-		<comment>{0} is the symbology or command, {1} the data's length in bytes and {2} the most it holds.</comment>
-	</data>
 	<data name="ColumnsCount" xml:space="preserve">
 		<value>There are {0} columns but {1} texts; give one text for each column.</value>
 		<comment>{0} is the number of columns and {1} of texts.</comment>

@@ -1,8 +1,11 @@
 using System.Text;
+using System.Text.Json;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Latiprimere.Demo.Presentation;
 using Latiprimere.Demo.Resources;
+using Latiprimere.Documents;
+using Latiprimere.Documents.Templates;
 
 namespace Latiprimere.Demo.ViewModels.Printing;
 
@@ -12,6 +15,8 @@ namespace Latiprimere.Demo.ViewModels.Printing;
 internal sealed partial class ContentViewModel : ObservableObject
 {
 	private readonly IFileDialogs dialogs; // Asks for a file
+
+	private byte[]? documentPdf; // The document built, as PDF, or null until it is built or after it changes
 
 	/// <summary>
 	/// Initialises a new instance of the <see cref="ContentViewModel"/> class, with nothing chosen yet.
@@ -29,10 +34,12 @@ internal sealed partial class ContentViewModel : ObservableObject
 			new OptionChoice(DisplayNames.For(DocumentFormat.Png), ContentKind.Png),
 			new OptionChoice(DisplayNames.For(DocumentFormat.Text), ContentKind.Text),
 			new OptionChoice(DisplayNames.For(DocumentFormat.Raw), ContentKind.Raw),
+			new OptionChoice(DemoStrings.ContentKindDocument, ContentKind.Document),
 		];
 		this.SelectedKind = this.Kinds[0];
 		this.SelectedEncoding = TextEncodings.Choices[0];
 		this.SelectedRawSource = RawSamples.Choices[0];
+		this.SelectedDocumentSource = DocumentSamples.Choices[1];
 		this.TypedText = string.Empty;
 		this.Password = string.Empty;
 	}
@@ -49,15 +56,37 @@ internal sealed partial class ContentViewModel : ObservableObject
 	/// <summary>Gets where raw data comes from: a file, or one of the built-in samples.</summary>
 	public IReadOnlyList<OptionChoice> RawSources { get; } = RawSamples.Choices;
 
+	/// <summary>Gets where a document comes from: a template file, or one of the samples.</summary>
+	public IReadOnlyList<OptionChoice> DocumentSources { get; } = DocumentSamples.Choices;
+
 	/// <summary>Gets or sets the kind of document chosen.</summary>
 	[ObservableProperty]
-	[NotifyPropertyChangedFor(nameof(Kind), nameof(IsPdf), nameof(IsText), nameof(IsRaw), nameof(IsImage), nameof(NeedsFile), nameof(IsReady), nameof(ContentName))]
+	[NotifyPropertyChangedFor(nameof(Kind), nameof(IsPdf), nameof(IsText), nameof(IsRaw), nameof(IsImage), nameof(IsDocument), nameof(IsTemplateFile), nameof(NeedsFile), nameof(IsReady), nameof(ContentName))]
 	public partial OptionChoice SelectedKind { get; set; }
 
 	/// <summary>Gets or sets the file chosen, or null.</summary>
 	[ObservableProperty]
 	[NotifyPropertyChangedFor(nameof(FileName), nameof(IsReady), nameof(ContentName))]
 	public partial string? FilePath { get; set; }
+
+	/// <summary>Gets or sets where a document comes from.</summary>
+	[ObservableProperty]
+	[NotifyPropertyChangedFor(nameof(IsTemplateFile), nameof(NeedsFile), nameof(IsReady), nameof(ContentName))]
+	public partial OptionChoice SelectedDocumentSource { get; set; }
+
+	/// <summary>Gets or sets the JSON file a template is filled from, or null for the sample order.</summary>
+	[ObservableProperty]
+	[NotifyPropertyChangedFor(nameof(DataFileName), nameof(IsReady))]
+	public partial string? DataPath { get; set; }
+
+	/// <summary>Gets the template's placeholders, one per line, or null when no template is open.</summary>
+	[ObservableProperty]
+	public partial string? Placeholders { get; private set; }
+
+	/// <summary>Gets why the document can't be made, or null when it can.</summary>
+	[ObservableProperty]
+	[NotifyPropertyChangedFor(nameof(IsReady))]
+	public partial string? DocumentProblem { get; private set; }
 
 	/// <summary>Gets or sets a value indicating whether text is typed rather than read from a file.</summary>
 	[ObservableProperty]
@@ -118,6 +147,33 @@ internal sealed partial class ContentViewModel : ObservableObject
 		}
 	}
 
+	/// <summary>Gets a value indicating whether a document laid out with Latiprimere.Documents is chosen.</summary>
+	public bool IsDocument
+	{
+		get
+		{
+			return this.Kind == ContentKind.Document;
+		}
+	}
+
+	/// <summary>Gets a value indicating whether the document is a template file of the user's own.</summary>
+	public bool IsTemplateFile
+	{
+		get
+		{
+			return this.IsDocument && this.SelectedDocumentSource.Value == null;
+		}
+	}
+
+	/// <summary>Gets the JSON file's name, or null when the sample order fills the template.</summary>
+	public string? DataFileName
+	{
+		get
+		{
+			return this.DataPath == null ? null : Path.GetFileName(this.DataPath);
+		}
+	}
+
 	/// <summary>Gets a value indicating whether an image is chosen, which the scaling applies to.</summary>
 	public bool IsImage
 	{
@@ -138,6 +194,7 @@ internal sealed partial class ContentViewModel : ObservableObject
 				ContentKind.Jpeg => DocumentFormat.Jpeg,
 				ContentKind.Png => DocumentFormat.Png,
 				ContentKind.Text => DocumentFormat.Text,
+				ContentKind.Document => DocumentFormat.Pdf,
 				_ => DocumentFormat.Raw,
 			};
 		}
@@ -152,6 +209,7 @@ internal sealed partial class ContentViewModel : ObservableObject
 			{
 				ContentKind.Text => !this.UseTypedText,
 				ContentKind.Raw => this.SelectedRawSource.Value == null,
+				ContentKind.Document => this.SelectedDocumentSource.Value == null,
 				_ => true,
 			};
 		}
@@ -162,6 +220,11 @@ internal sealed partial class ContentViewModel : ObservableObject
 	{
 		get
 		{
+			if (this.IsDocument && this.DocumentProblem != null)
+			{
+				return false;
+			}
+
 			return this.NeedsFile ? this.FilePath != null : !this.IsText || this.TypedText.Length > 0;
 		}
 	}
@@ -182,7 +245,7 @@ internal sealed partial class ContentViewModel : ObservableObject
 		{
 			if (!this.NeedsFile)
 			{
-				return this.IsText ? DemoStrings.TypedTextName : this.SelectedRawSource.Label;
+				return this.IsText ? DemoStrings.TypedTextName : this.IsDocument ? this.SelectedDocumentSource.Label : this.SelectedRawSource.Label;
 			}
 
 			return this.FileName ?? string.Empty;
@@ -205,6 +268,7 @@ internal sealed partial class ContentViewModel : ObservableObject
 			".PNG" => ContentKind.Png,
 			".TXT" or ".TEXT" or ".LOG" or ".CSV" => ContentKind.Text,
 			".ZPL" or ".PRN" or ".PCL" or ".ESCPOS" or ".BIN" => ContentKind.Raw,
+			".LPDT" => ContentKind.Document,
 			_ => null,
 		};
 	}
@@ -227,6 +291,7 @@ internal sealed partial class ContentViewModel : ObservableObject
 		// A file chosen means the document is the file, not typed text or a sample
 		this.UseTypedText = false;
 		this.SelectedRawSource = RawSamples.Choices[0];
+		this.SelectedDocumentSource = DocumentSamples.Choices[0];
 		this.FilePath = path;
 	}
 
@@ -269,6 +334,14 @@ internal sealed partial class ContentViewModel : ObservableObject
 			return new OpenedContent(PrintContent.FromText(this.TypedText), null);
 		}
 
+		// A document is built, and printed as the PDF it writes
+		if (this.IsDocument)
+		{
+			MemoryStream pdf = new MemoryStream(this.BuildDocument(), writable: false);
+
+			return new OpenedContent(PrintContent.FromPdf(pdf), pdf);
+		}
+
 		// A sample, or the file, read as Latiprimere asks: seekable, so a busy printer can be sent it again
 		Stream stream = this.IsRaw && this.SelectedRawSource.Value is string sample
 			? new MemoryStream(RawSamples.Read(sample), writable: false)
@@ -297,13 +370,89 @@ internal sealed partial class ContentViewModel : ObservableObject
 	}
 
 	/// <summary>
-	/// Tells the preview that the document changed.
+	/// Builds the document chosen, a sample or the template file filled from its data, as PDF: built once for each
+	/// change, for both the preview and the job.
+	/// </summary>
+	/// <returns>The PDF.</returns>
+	/// <exception cref="InvalidOperationException">The document can't be made, as <see cref="DocumentProblem"/> says.</exception>
+	public byte[] BuildDocument()
+	{
+		return this.documentPdf ?? throw new InvalidOperationException(this.DocumentProblem ?? DemoStrings.NothingToPrint);
+	}
+
+	/// <summary>
+	/// Tells the preview that the document changed, building it again first when it is one of Latiprimere.Documents'.
 	/// </summary>
 	/// <param name="e">The property that changed.</param>
 	protected override void OnPropertyChanged(System.ComponentModel.PropertyChangedEventArgs e)
 	{
+		ArgumentNullException.ThrowIfNull(e);
+
 		base.OnPropertyChanged(e);
-		this.Changed?.Invoke(this, EventArgs.Empty);
+
+		if (e.PropertyName is nameof(this.SelectedKind) or nameof(this.SelectedDocumentSource) or nameof(this.FilePath) or nameof(this.DataPath))
+		{
+			this.RebuildDocument();
+		}
+
+		if (e.PropertyName is not (nameof(this.DocumentProblem) or nameof(this.Placeholders)))
+		{
+			this.Changed?.Invoke(this, EventArgs.Empty);
+		}
+	}
+
+	/// <summary>
+	/// Builds the document again, keeping the PDF, the template's placeholders and why it can't be made.
+	/// </summary>
+	private void RebuildDocument()
+	{
+		this.documentPdf = null;
+		string? placeholders = null;
+		string? problem = null;
+
+		try
+		{
+			if (!this.IsDocument)
+			{
+				return;
+			}
+
+			if (this.SelectedDocumentSource.Value is string sample)
+			{
+				this.documentPdf = DocumentSamples.Build(sample).ToPdf();
+
+				return;
+			}
+
+			if (this.FilePath == null)
+			{
+				return;
+			}
+
+			DocumentTemplate template;
+
+			using (FileStream file = File.OpenRead(this.FilePath))
+			{
+				template = DocumentTemplate.Load(file);
+			}
+
+			placeholders = string.Join(Environment.NewLine, template.Paths);
+			string json = this.DataPath == null ? DocumentSamples.SampleJson : File.ReadAllText(this.DataPath);
+			this.documentPdf = DocumentSamples.Fill(template, json).ToPdf();
+		}
+		catch (DocumentTemplateException exception)
+		{
+			problem = string.Join(Environment.NewLine, exception.Problems.Select(item => $"{item.Location}: {item.Message}"));
+		}
+		catch (Exception exception) when (exception is JsonException or IOException or UnauthorizedAccessException or ArgumentException or DocumentLayoutException)
+		{
+			problem = exception.Message;
+		}
+		finally
+		{
+			this.Placeholders = placeholders;
+			this.DocumentProblem = problem;
+		}
 	}
 
 	/// <summary>
@@ -319,5 +468,51 @@ internal sealed partial class ContentViewModel : ObservableObject
 		{
 			this.SetFile(path);
 		}
+	}
+
+	/// <summary>
+	/// Asks for a JSON file to fill the template from.
+	/// </summary>
+	/// <returns>A task that completes once the user has chosen, or cancelled.</returns>
+	[RelayCommand]
+	private async Task PickDataFileAsync()
+	{
+		string? path = await this.dialogs.PickTemplateDataAsync();
+
+		if (path != null)
+		{
+			this.DataPath = path;
+		}
+	}
+
+	/// <summary>
+	/// Fills the template from the sample order again, rather than the JSON file chosen.
+	/// </summary>
+	[RelayCommand]
+	private void UseSampleData()
+	{
+		this.DataPath = null;
+	}
+
+	/// <summary>
+	/// Saves the sample packing slip as a template, to open again or to edit.
+	/// </summary>
+	/// <returns>A task that completes once it is saved, or the user has cancelled.</returns>
+	[RelayCommand]
+	private async Task SaveSampleTemplateAsync()
+	{
+		string? path = await this.dialogs.PickTemplateSaveFileAsync("packing-slip" + DocumentTemplate.FileExtension);
+
+		if (path == null)
+		{
+			return;
+		}
+
+		using (FileStream file = File.Create(path))
+		{
+			DocumentSamples.CreateTemplate().Save(file);
+		}
+
+		this.SetFile(path);
 	}
 }

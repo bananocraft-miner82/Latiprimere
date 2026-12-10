@@ -10,7 +10,9 @@
     <Project Path="src/Latiprimere.Abstractions/Latiprimere.Abstractions.csproj" />
     <Project Path="src/Latiprimere.AppSocket/Latiprimere.AppSocket.csproj" />
     <Project Path="src/Latiprimere.Cups/Latiprimere.Cups.csproj" />
+    <Project Path="src/Latiprimere.Documents/Latiprimere.Documents.csproj" />
     <Project Path="src/Latiprimere.Documents.Commands/Latiprimere.Documents.Commands.csproj" />
+    <Project Path="src/Latiprimere.Documents.Generators/Latiprimere.Documents.Generators.csproj" />
     <Project Path="src/Latiprimere.HealthChecks/Latiprimere.HealthChecks.csproj" />
     <Project Path="src/Latiprimere.Ipp/Latiprimere.Ipp.csproj" />
     <Project Path="src/Latiprimere.Preview/Latiprimere.Preview.csproj" />
@@ -23,7 +25,9 @@
     <Project Path="tests/Latiprimere.ApiReference.Tests/Latiprimere.ApiReference.Tests.csproj" />
     <Project Path="tests/Latiprimere.AppSocket.Tests/Latiprimere.AppSocket.Tests.csproj" />
     <Project Path="tests/Latiprimere.Cups.Tests/Latiprimere.Cups.Tests.csproj" />
+    <Project Path="tests/Latiprimere.Documents.Tests/Latiprimere.Documents.Tests.csproj" />
     <Project Path="tests/Latiprimere.Documents.Commands.Tests/Latiprimere.Documents.Commands.Tests.csproj" />
+    <Project Path="tests/Latiprimere.Documents.Generators.Tests/Latiprimere.Documents.Generators.Tests.csproj" />
     <Project Path="tests/Latiprimere.EndToEnd/Latiprimere.EndToEnd.csproj" />
     <Project Path="tests/Latiprimere.EndToEnd.Tests/Latiprimere.EndToEnd.Tests.csproj" />
     <Project Path="tests/Latiprimere.FakeIppPrinter/Latiprimere.FakeIppPrinter.csproj" />

@@ -129,6 +129,30 @@ public static class ExampleScenarios
 	};
 
 	/// <summary>
+	/// "Making documents" and "Document templates", saved as files.
+	/// </summary>
+	public static readonly Scenario Documents = new Scenario
+	{
+		Id = "samples.examples.documents",
+		Area = ScenarioArea.Samples,
+		Title = "The document examples save a packing slip, an invoice and a shipping label as PDFs; the slip saved as an .lpdt template and filled from the order, and from JSON, writes the slip's PDF byte for byte; and a file that isn't a template is refused with its problems listed",
+		Needs = TargetNeeds.None,
+		RunAsync = ExampleScenarios.DocumentsAsync
+	};
+
+	/// <summary>
+	/// "Making documents" and "Document templates", printed.
+	/// </summary>
+	public static readonly Scenario DocumentsPrinted = new Scenario
+	{
+		Id = "samples.examples.documents-printed",
+		Area = ScenarioArea.Samples,
+		Title = "The document examples print a packing slip, a shipping label and a packing slip from the template to the CUPS PDF queue",
+		Needs = TargetNeeds.CupsServer,
+		RunAsync = ExampleScenarios.DocumentsPrintedAsync
+	};
+
+	/// <summary>
 	/// "Errors and troubleshooting".
 	/// </summary>
 	public static readonly Scenario Errors = new Scenario
@@ -406,6 +430,77 @@ public static class ExampleScenarios
 		content.Headers.ContentType = new MediaTypeHeaderValue(mediaType);
 
 		return await client.PostAsync(path, content, cancellationToken);
+	}
+
+	/// <summary>
+	/// Runs <see cref="Documents"/>.
+	/// </summary>
+	/// <param name="context">The scenario's context.</param>
+	/// <returns>A task that completes when the scenario has run.</returns>
+	private static async Task DocumentsAsync(ScenarioContext context)
+	{
+		string folder = context.GetEvidencePath("documents");
+		string template = Path.Combine(folder, "packing-slip.lpdt");
+		string json = Path.Combine(HarnessEnvironment.FindRepositoryRoot()!, "samples", "Latiprimere.Examples", "order.json");
+
+		SampleRun documents = await Samples.RunAsync(context, Samples.Examples, ["documents", folder]);
+		context.CheckEqual("the documents example exits with 0", 0, documents.ExitCode);
+
+		foreach (string name in new[] { "packing-slip.pdf", "invoice.pdf", "shipping-label.pdf" })
+		{
+			context.Check($"it saves {name}", ExampleScenarios.IsPdf(Path.Combine(folder, name)));
+		}
+
+		SampleRun saved = await Samples.RunAsync(context, Samples.Examples, ["save-template", template]);
+		context.CheckEqual("the template example exits with 0", 0, saved.ExitCode);
+		context.Check("it saves the template as a ZIP", File.Exists(template) && File.ReadAllBytes(template).AsSpan().StartsWith("PK"u8));
+		context.Check("and lists its placeholders", saved.Output.Contains("Number, Date, ShipTo.Name", StringComparison.Ordinal), saved.Output);
+
+		SampleRun fromOrder = await Samples.RunAsync(context, Samples.Examples, ["fill-template", template, Path.Combine(folder, "from-order.pdf")]);
+		SampleRun fromJson = await Samples.RunAsync(context, Samples.Examples, ["fill-template-json", template, json, Path.Combine(folder, "from-json.pdf")]);
+		byte[] inCode = File.ReadAllBytes(Path.Combine(folder, "packing-slip.pdf"));
+		context.Check("the template filled from the order writes the slip's PDF", fromOrder.ExitCode == 0 && File.ReadAllBytes(Path.Combine(folder, "from-order.pdf")).AsSpan().SequenceEqual(inCode));
+		context.Check("and filled from JSON writes it too", fromJson.ExitCode == 0 && File.ReadAllBytes(Path.Combine(folder, "from-json.pdf")).AsSpan().SequenceEqual(inCode));
+
+		SampleRun upload = await Samples.RunAsync(context, Samples.Examples, ["load-upload", template]);
+		context.CheckEqual("the template loads as an upload", 0, upload.ExitCode);
+
+		SampleRun notTemplate = await Samples.RunAsync(context, Samples.Examples, ["load-upload", Path.Combine(folder, "invoice.pdf")]);
+		context.CheckEqual("a PDF is refused as an upload", 1, notTemplate.ExitCode);
+		context.Check("with its problem listed", notTemplate.Output.Trim().Length > 0, notTemplate.Output);
+	}
+
+	/// <summary>
+	/// Runs <see cref="DocumentsPrinted"/>.
+	/// </summary>
+	/// <param name="context">The scenario's context.</param>
+	/// <returns>A task that completes when the scenario has run.</returns>
+	private static async Task DocumentsPrintedAsync(ScenarioContext context)
+	{
+		string folder = context.GetEvidencePath("documents-printed");
+		string template = Path.Combine(folder, "packing-slip.lpdt");
+		Directory.CreateDirectory(folder);
+
+		SampleRun slip = await Samples.RunAsync(context, Samples.Examples, ["packing-slip", TestPrinters.CupsPdf]);
+		context.CheckEqual("the packing slip example exits with 0", 0, slip.ExitCode);
+		context.Check("and says it sent a page", slip.Output.Contains("1 page(s), as job", StringComparison.Ordinal), slip.Output);
+
+		SampleRun label = await Samples.RunAsync(context, Samples.Examples, ["shipping-label", TestPrinters.CupsPdf, "1Z999AA10123456784"]);
+		context.CheckEqual("the shipping label example exits with 0", 0, label.ExitCode);
+
+		await Samples.RunAsync(context, Samples.Examples, ["save-template", template]);
+		SampleRun fromTemplate = await Samples.RunAsync(context, Samples.Examples, ["print-template", TestPrinters.CupsPdf, template]);
+		context.CheckEqual("the template example prints and exits with 0", 0, fromTemplate.ExitCode);
+	}
+
+	/// <summary>
+	/// Checks that a file is there and starts as a PDF does.
+	/// </summary>
+	/// <param name="path">The file's path.</param>
+	/// <returns>Whether it is a PDF.</returns>
+	private static bool IsPdf(string path)
+	{
+		return File.Exists(path) && File.ReadAllBytes(path).AsSpan().StartsWith("%PDF-"u8);
 	}
 
 	/// <summary>

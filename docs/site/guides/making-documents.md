@@ -1,0 +1,309 @@
+---
+title: Making documents
+description: Lay out packing slips, invoices and shipping labels in code, with text, tables, images and barcodes, and print them or save them as PDF.
+sidebar:
+  order: 6
+---
+
+`Latiprimere.Documents` lays out documents in code: text that wraps and flows across pages, rows and columns, tables whose header repeats on each page, lines and boxes, images, and barcodes and QR codes drawn as shapes. It writes them as PDF, which every print system Latiprimere supports can print, and which you can save, email or [preview](/docs/guides/previewing-a-print/).
+
+```sh
+dotnet add package Latiprimere.Documents --prerelease
+```
+
+It has no other dependencies, and like the rest of Latiprimere it works with trimming and Native AOT. A document is a value you build, not a service, so there's nothing to register.
+
+The code on this page is in the [Examples sample](https://github.com/bananocraft-miner82/Latiprimere/tree/main/samples/Latiprimere.Examples), in `MakingDocuments.cs`, and is built with every change. The documents are made for this order:
+
+```csharp
+internal sealed record Order(string Number, DateTime Date, Address ShipTo, IReadOnlyList<OrderLine> Lines, string? Note);
+
+internal sealed record OrderLine(string Sku, string Product, int Quantity, decimal UnitPrice);
+
+internal sealed record Address(string Name, string Street, string City, string Postcode, string Country);
+```
+
+## A packing slip
+
+`Document.Create` takes the page and a description of the document: a header and a footer, which go on every page, and the content between them, which takes as many pages as it needs.
+
+```csharp
+public static Document PackingSlip(PageSettings page, Order order)
+{
+	return Document.Create(page, document =>
+	{
+		document.Information(title: "Packing slip", author: "Corner Shop");
+		document.DefaultTextStyle(TextStyle.Default.WithSize(10));
+
+		document.Header(header =>
+		{
+			header.Row(row =>
+			{
+				row.RelativeItem(1).AlignMiddle().Text("Corner Shop", TextStyle.Default.WithSize(18).Bold());
+				row.Item(Length.FromMillimeters(60)).Barcode(BarcodeKind.Code128, order.Number, Length.FromMillimeters(12));
+			});
+			header.Spacing(Length.FromMillimeters(2));
+			header.HorizontalLine();
+		});
+
+		document.Content(content =>
+		{
+			content.Spacing(Length.FromMillimeters(6));
+			content.Text(text => text.Span("Packing slip ", TextStyle.Default.WithSize(14).Bold()).Span(order.Number, TextStyle.Default.WithSize(14)));
+			content.Text("Ordered " + order.Date.ToString("d MMMM yyyy", CultureInfo.InvariantCulture));
+			content.Spacing(Length.FromMillimeters(6));
+
+			content.Text("Ship to", TextStyle.Default.Bold());
+			content.Text(order.ShipTo.Name);
+			content.Text(order.ShipTo.Street);
+			content.Text(order.ShipTo.City + " " + order.ShipTo.Postcode);
+			content.Text(order.ShipTo.Country);
+			content.Spacing(Length.FromMillimeters(6));
+
+			content.Table(table =>
+			{
+				table.Columns(columns => columns.Fixed(Length.FromMillimeters(30)).Relative().Auto());
+				table.HeaderStyle(TextStyle.Default.Bold());
+				table.AlternateRowBackground(Color.FromGray(240));
+				table.Header("Item", "Description", "Quantity");
+
+				foreach (OrderLine line in order.Lines)
+				{
+					table.Row(line.Sku, line.Product, line.Quantity.ToString(CultureInfo.InvariantCulture));
+				}
+			});
+
+			if (order.Note is not null)
+			{
+				content.Column(note =>
+				{
+					note.Spacing(Length.FromMillimeters(6));
+					note.Border(Length.FromPoints(0.5)).Padding(Length.FromMillimeters(3)).Text(order.Note, TextStyle.Default.Italic());
+				});
+			}
+		});
+
+		document.Footer(footer => footer.AlignCenter().PageNumber("Page {0} of {1}"));
+	});
+}
+```
+
+Print it as any other content, on the paper it was laid out for:
+
+```csharp
+public static async Task PrintPackingSlipAsync(IPrinter printer, Order order)
+{
+	PrinterCapabilities capabilities = await printer.GetCapabilitiesAsync();
+	PageSettings page = PageSettings.ForPrinter(capabilities, MediaSize.A4);
+	Document slip = MakingDocuments.PackingSlip(page, order);
+
+	IPrintJob job = await printer.SubmitAsync(slip.ToPrintContent(), new PrintOptions { MediaSize = MediaSize.A4 });
+
+	Console.WriteLine($"Sent the packing slip for {order.Number}, {slip.CountPages()} page(s), as job {job.Id}");
+}
+```
+
+`PageSettings.ForPrinter` gives 10 mm margins, widened to the printer's own where it can't print that close to the edge, so nothing falls where it can't print; where the printer doesn't list its margins for the paper, 5 mm is assumed. `PageSettings.For(size)` is for a document that isn't made for one printer, with 10 mm margins. `WithMargins` changes them, never narrower than the printer's, and `Landscape()` turns the page. Lengths come from `Length.FromMillimeters`, `FromPoints`, `FromCentimeters` and `FromInches`.
+
+## How a page is laid out
+
+Each element is given a width, and takes the height it needs:
+
+- **A column** puts elements one under another, with `Spacing` between them. `Content`, the header and the footer are columns.
+- **A row** puts them side by side. `RelativeItem(share)` takes a share of the width the other items leave, `AutoItem()` is as wide as its content, and `Item(width)` is as wide as you say.
+- **Decorations** wrap one element: `Padding`, `Border`, `Background`, `AlignCenter` and the other alignments, `Width`, `Height` and their minimums and maximums. Each returns a builder for what goes inside, so they chain: `note.Border(...).Padding(...).Text(...)`.
+- **A table** has fixed, relative or automatic columns. Its header rows repeat at the top of each page it continues on. A row is never split: it moves to the next page whole.
+- **Text** wraps at spaces and after hyphens, and breaks a word longer than the line between its characters. A paragraph split across pages leaves at least two lines at the bottom and carries at least two to the top, unless you set `MinimumLinesAtPageBreak`. `MaxLines` and `Ellipsis` cut it short.
+- **`PageNumber("Page {0} of {1}")`** writes the page and the total. The whole document is laid out before anything is written, so the total is known on page 1.
+
+`KeepTogether()` moves an element to the next page whole rather than splitting it, unless it's taller than a page; `ShowOnce()` shows an element in the header or footer on the first page only; and `Layers` and `Absolute` draw elements over one another or at positions of their own.
+
+Something that can never fit, such as a table row taller than the page, throws `DocumentLayoutException`. So does a document longer than `Document.MaxPages`, 10,000 pages, so a mistake in a loop can't fill memory.
+
+## An invoice, saved as PDF
+
+`WritePdf` writes the document to a stream, such as a file or an email attachment, writing as it goes, and `ToPdf()` gives the bytes. ASP.NET Core's response body refuses synchronous writes: use `await document.WritePdfAsync(response.Body, cancellationToken)`, or return `Results.File(document.ToPdf(), "application/pdf")`.
+
+```csharp
+public static void SaveInvoice(Order order, string path)
+{
+	Document invoice = MakingDocuments.Invoice(order);
+
+	using FileStream file = File.Create(path);
+	invoice.WritePdf(file);
+
+	Console.WriteLine($"Saved the invoice for {order.Number} as {path}");
+}
+```
+
+The invoice puts two columns side by side, aligns the amounts to the right, adds a total in the table's footer, and a QR code to pay by:
+
+```csharp
+public static Document Invoice(Order order)
+{
+	string invoiceNumber = "INV-" + order.Number[3..];
+	decimal total = order.Lines.Sum(line => line.Quantity * line.UnitPrice);
+	TextStyle bold = TextStyle.Default.Bold();
+
+	return Document.Create(PageSettings.For(MediaSize.A4).WithMargins(Length.FromMillimeters(20)), document =>
+	{
+		document.Information(title: "Invoice " + invoiceNumber, author: "Corner Shop");
+		document.DefaultTextStyle(TextStyle.Default.WithSize(10));
+
+		document.Content(content =>
+		{
+			content.Row(row =>
+			{
+				row.RelativeItem(1).Column(from =>
+				{
+					from.Text("Corner Shop", TextStyle.Default.WithSize(16).Bold());
+					from.Text("12 Market Place");
+					from.Text("York YO1 8AA");
+				});
+				row.RelativeItem(1).Column(heading =>
+				{
+					heading.Text("Invoice", TextStyle.Default.WithSize(20).Bold(), TextAlignment.Right);
+					heading.Text(invoiceNumber, alignment: TextAlignment.Right);
+					heading.Text(order.Date.ToString("d MMMM yyyy", CultureInfo.InvariantCulture), alignment: TextAlignment.Right);
+				});
+			});
+			content.Spacing(Length.FromMillimeters(10));
+
+			content.Text("Bill to", bold);
+			content.Text(order.ShipTo.Name);
+			content.Text(order.ShipTo.Street);
+			content.Text(order.ShipTo.City + " " + order.ShipTo.Postcode);
+			content.Spacing(Length.FromMillimeters(8));
+
+			content.Table(table =>
+			{
+				table.Columns(columns => columns.Relative().Auto().Fixed(Length.FromMillimeters(25)).Fixed(Length.FromMillimeters(25)));
+				table.HeaderStyle(bold);
+				table.Header(row =>
+				{
+					row.Cell().Text("Description");
+					row.Cell().Text("Quantity", alignment: TextAlignment.Right);
+					row.Cell().Text("Unit price", alignment: TextAlignment.Right);
+					row.Cell().Text("Amount", alignment: TextAlignment.Right);
+				});
+
+				foreach (OrderLine line in order.Lines)
+				{
+					table.Row(row =>
+					{
+						row.Cell().Text(line.Product);
+						row.Cell().Text(line.Quantity.ToString(CultureInfo.InvariantCulture), alignment: TextAlignment.Right);
+						row.Cell().Text(MakingDocuments.Money(line.UnitPrice), alignment: TextAlignment.Right);
+						row.Cell().Text(MakingDocuments.Money(line.Quantity * line.UnitPrice), alignment: TextAlignment.Right);
+					});
+				}
+
+				table.Footer(row =>
+				{
+					row.Cell(columnSpan: 3).Text("Total", bold, TextAlignment.Right);
+					row.Cell().Text(MakingDocuments.Money(total), bold, TextAlignment.Right);
+				});
+			});
+			content.Spacing(Length.FromMillimeters(10));
+
+			content.Row(row =>
+			{
+				row.RelativeItem(1).AlignMiddle().Text("Please pay within 30 days, quoting " + invoiceNumber + ", or scan the code to pay online.");
+				row.Item(Length.FromMillimeters(25)).QrCode("https://example.com/pay/" + invoiceNumber);
+			}, spacing: Length.FromMillimeters(5));
+		});
+
+		document.Footer(footer => footer.AlignRight().PageNumber("Page {0} of {1}", TextStyle.Default.WithSize(8)));
+	});
+}
+```
+
+## A shipping label
+
+A label is a document on the label's size, here 102 x 152 mm, with margins to suit it. Printed on a label printer with a driver or one that takes PDF, it's sized to the label; [PDF labels on a custom size](/docs/guides/labels-and-receipts/#pdf-labels-on-a-custom-size) says how to check the printer takes the size, and why `ColorMode.BiLevel` keeps barcodes sharp.
+
+```csharp
+public static async Task PrintShippingLabelAsync(IPrinter printer, Order order, string trackingNumber)
+{
+	Document label = MakingDocuments.ShippingLabel(order, trackingNumber);
+
+	IPrintJob job = await printer.SubmitAsync(label.ToPrintContent(), new PrintOptions { MediaSize = label.Page.Size });
+
+	Console.WriteLine($"Sent the shipping label for {order.Number} as job {job.Id}");
+}
+```
+
+```csharp
+public static Document ShippingLabel(Order order, string trackingNumber)
+{
+	PageSettings page = PageSettings.For(MediaSize.Custom(102, 152)).WithMargins(Length.FromMillimeters(4));
+
+	return Document.Create(page, document => document.Content(content =>
+	{
+		content.Row(row =>
+		{
+			row.RelativeItem(1).Column(from =>
+			{
+				from.Text("From", TextStyle.Default.WithSize(7));
+				from.Text("Corner Shop, 12 Market Place, York YO1 8AA", TextStyle.Default.WithSize(8));
+			});
+			row.AutoItem().Background(Color.Black).Padding(Length.FromMillimeters(2)).Text("48", TextStyle.Default.WithSize(28).Bold().WithColor(Color.White));
+		}, spacing: Length.FromMillimeters(3));
+		content.Spacing(Length.FromMillimeters(3));
+		content.HorizontalLine(Length.FromPoints(2));
+		content.Spacing(Length.FromMillimeters(3));
+
+		content.Text("To", TextStyle.Default.WithSize(8));
+		content.Text(order.ShipTo.Name, TextStyle.Default.WithSize(16).Bold());
+		content.Text(order.ShipTo.Street, TextStyle.Default.WithSize(14));
+		content.Text(order.ShipTo.City, TextStyle.Default.WithSize(14));
+		content.Text(order.ShipTo.Postcode, TextStyle.Default.WithSize(20).Bold());
+		content.Spacing(Length.FromMillimeters(3));
+		content.HorizontalLine(Length.FromPoints(2));
+		content.Spacing(Length.FromMillimeters(5));
+
+		content.AlignCenter().Barcode(BarcodeKind.Code128, trackingNumber, Length.FromMillimeters(22));
+		content.Spacing(Length.FromMillimeters(5));
+
+		content.Row(row =>
+		{
+			row.Item(Length.FromMillimeters(18)).DataMatrix(order.Number);
+			row.RelativeItem(1).AlignMiddle().Text($"Order {order.Number}, {order.Lines.Sum(line => line.Quantity)} items");
+		}, spacing: Length.FromMillimeters(4));
+	}));
+}
+```
+
+For a label printer you'd rather send its own language, [Labels and receipts](/docs/guides/labels-and-receipts/) builds ZPL instead.
+
+## Barcodes and QR codes
+
+`Barcode(kind, data)` draws Code 128, Code 39, EAN-13, EAN-8, UPC-A, Interleaved 2 of 5, QR codes, Data Matrix and PDF417; `QrCode(data)` and `DataMatrix(data)` are shorthands. They're drawn as filled rectangles, each bar a whole number of modules, with the quiet zone each symbology needs kept clear, so they scan from any printer. Linear codes print their text underneath unless `showText: false` is given.
+
+The data is checked when the barcode is added, by the same rules, with the same messages, as `Latiprimere.Documents.Commands` uses for ZPL and ESC/POS barcodes.
+
+Give a barcode a module width, or let it fit the width it's given, rounded down to whole modules. A barcode fitted to its space takes all the space it's offered, so in a row give it `Item(width)` rather than `AutoItem()`, as the packing slip does; in an `AutoItem` it would take the whole row.
+
+## Images
+
+`Image(DocumentImage.FromFile(path))` draws a JPEG or a PNG, fitted to its space unless `ImageFit.Cover` or `ImageFit.Stretch` is chosen; put it in a `Width` or `Height` to size it. JPEGs are written as they are, without being decoded. A PNG's transparency is laid over white. An image used on every page, such as a logo in the header, is written into the PDF once.
+
+## Fonts and characters
+
+Documents use PDF's standard fonts, which every PDF reader and printer has, so nothing is embedded: Helvetica, Times and Courier, each regular, bold, italic and bold italic, and Symbol and ZapfDingbats. Choose them with `TextStyle.WithFamily`, and the rest of the style with `WithSize`, `Bold()`, `Italic()`, `WithColor`, `Underline()`, `WithLineHeight` and `WithLetterSpacing`. Kerning is on unless `WithKerning(false)` turns it off. A document's `DefaultTextStyle` is what every element starts from.
+
+The standard fonts have the characters of Western European languages, as Windows-1252 has them: the accented Latin letters, the euro and pound signs, and typographic quotes and dashes. A character outside them throws an `ArgumentException` when the text is added, naming it and where it is. `TextStyle.WithMissingCharacter('?')` prints a character of your choice in its place instead, for text from data you don't control.
+
+## Previewing
+
+A document prints, previews and saves as a PDF does, as `ToPrintContent()` is a PDF: pass it to [`PrintPreview`](/docs/guides/previewing-a-print/) to show its pages before printing.
+
+## What it doesn't do
+
+- **Text in other scripts.** Only Western European text, in the standard fonts, for now. Embedded TrueType and OpenType fonts, with other scripts, are planned for a later release, and won't change code you've written.
+- **Right-to-left text, hyphenation, hyperlinks and columns of flowing text,** none of which print-first documents usually need.
+- **Reports with charts, or documents laid out from HTML.** For those, make the PDF with another library and print it, as [Printing PDFs from other libraries](/docs/guides/printing-pdfs-from-other-libraries/) shows.
+- **Pages of different sizes in one document,** and cells whose content flows across a page break.
+- **CMYK and spot colours.** Colours are RGB or grey.
+
+To fill the same layout with different data, or to let someone change the layout without changing code, save it as a [template](/docs/guides/document-templates/).

@@ -19,4 +19,7 @@ internal enum ContentKind
 
 	/// <summary>Raw printer language, with <see cref="PrintContent.FromRaw"/>.</summary>
 	Raw = 4,
+
+	/// <summary>A document laid out with Latiprimere.Documents, a sample or a template filled from JSON, printed as PDF.</summary>
+	Document = 5,
 }

@@ -46,7 +46,7 @@ internal sealed class PdfObjectWriter : IDisposable
 		{
 			if (comment is null || comment.Any(character => character is '\r' or '\n' or > '~' or < ' '))
 			{
-				throw new ArgumentException(ExceptionMessages.FormatPdfHeaderCommentInvalid(comment), nameof(headerComments));
+				throw new ArgumentException(PdfMessages.FormatPdfHeaderCommentInvalid(comment), nameof(headerComments));
 			}
 		}
 
@@ -175,7 +175,7 @@ internal sealed class PdfObjectWriter : IDisposable
 
 		if (missing > 0)
 		{
-			throw new InvalidOperationException(ExceptionMessages.FormatPdfObjectNotWritten(missing));
+			throw new InvalidOperationException(PdfMessages.FormatPdfObjectNotWritten(missing));
 		}
 
 		long tableOffset = this.output.BytesWritten;
@@ -231,7 +231,7 @@ internal sealed class PdfObjectWriter : IDisposable
 
 		if (number < 1 || number >= this.offsets.Count || this.offsets[number] is not null)
 		{
-			throw new InvalidOperationException(ExceptionMessages.FormatPdfObjectNotReserved(number));
+			throw new InvalidOperationException(PdfMessages.FormatPdfObjectNotReserved(number));
 		}
 
 		this.offsets[number] = this.output.BytesWritten;
@@ -271,7 +271,7 @@ internal sealed class PdfObjectWriter : IDisposable
 	{
 		if (this.isFinished)
 		{
-			throw new InvalidOperationException(ExceptionMessages.PdfFileFinished);
+			throw new InvalidOperationException(PdfMessages.PdfFileFinished);
 		}
 	}
 }

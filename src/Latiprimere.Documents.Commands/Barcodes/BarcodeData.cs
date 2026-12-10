@@ -5,7 +5,8 @@ namespace Latiprimere.Documents.Commands;
 
 /// <summary>
 /// Checks barcode data before it reaches a printer, which would print nothing, or a barcode that doesn't scan, and
-/// say nothing (ADR 0072, D5). Both builders use it, so ZPL and ESC/POS take the same data.
+/// say nothing (ADR 0072, D5). Both builders use it, so ZPL and ESC/POS take the same data, and Latiprimere.Documents
+/// compiles it in, so its barcodes take the same data with the same messages (ADR 0078, D8).
 /// </summary>
 internal static class BarcodeData
 {
@@ -39,7 +40,7 @@ internal static class BarcodeData
 		{
 			if (character is < ' ' or > '~')
 			{
-				throw new ArgumentException(ExceptionMessages.FormatBarcodeCharacter(CodePages.Describe(character), "Code 128"), paramName);
+				throw new ArgumentException(BarcodeMessages.FormatBarcodeCharacter(CharacterNames.Describe(character), "Code 128"), paramName);
 			}
 		}
 
@@ -61,7 +62,7 @@ internal static class BarcodeData
 		{
 			if (!BarcodeData.Code39Characters.Contains(character, StringComparison.Ordinal))
 			{
-				throw new ArgumentException(ExceptionMessages.FormatBarcodeCharacter(CodePages.Describe(character), "Code 39"), paramName);
+				throw new ArgumentException(BarcodeMessages.FormatBarcodeCharacter(CharacterNames.Describe(character), "Code 39"), paramName);
 			}
 		}
 
@@ -117,7 +118,7 @@ internal static class BarcodeData
 
 		if (data.Length % 2 != 0)
 		{
-			throw new ArgumentException(ExceptionMessages.FormatBarcodeOddLength(data.Length), paramName);
+			throw new ArgumentException(BarcodeMessages.FormatBarcodeOddLength(data.Length), paramName);
 		}
 
 		return data;
@@ -177,12 +178,12 @@ internal static class BarcodeData
 	{
 		if (length == 0)
 		{
-			throw new ArgumentException(ExceptionMessages.BarcodeEmpty, paramName);
+			throw new ArgumentException(BarcodeMessages.BarcodeEmpty, paramName);
 		}
 
 		if (length > capacity)
 		{
-			throw new ArgumentException(ExceptionMessages.FormatBarcodeTooLong(symbology, length, capacity), paramName);
+			throw new ArgumentException(BarcodeMessages.FormatBarcodeTooLong(symbology, length, capacity), paramName);
 		}
 	}
 
@@ -219,7 +220,7 @@ internal static class BarcodeData
 
 		if (data.Length != length && data.Length != length + 1)
 		{
-			throw new ArgumentException(ExceptionMessages.FormatBarcodeDigitCount(symbology, length, length + 1, data.Length), paramName);
+			throw new ArgumentException(BarcodeMessages.FormatBarcodeDigitCount(symbology, length, length + 1, data.Length), paramName);
 		}
 
 		if (data.Length == length + 1)
@@ -228,7 +229,7 @@ internal static class BarcodeData
 
 			if (data[length] - '0' != expected)
 			{
-				throw new ArgumentException(ExceptionMessages.FormatBarcodeCheckDigit(symbology, data[length], expected), paramName);
+				throw new ArgumentException(BarcodeMessages.FormatBarcodeCheckDigit(symbology, data[length], expected), paramName);
 			}
 		}
 
@@ -250,7 +251,7 @@ internal static class BarcodeData
 		{
 			if (!char.IsAsciiDigit(character))
 			{
-				throw new ArgumentException(ExceptionMessages.FormatBarcodeCharacter(CodePages.Describe(character), symbology), paramName);
+				throw new ArgumentException(BarcodeMessages.FormatBarcodeCharacter(CharacterNames.Describe(character), symbology), paramName);
 			}
 		}
 	}
@@ -268,7 +269,7 @@ internal static class BarcodeData
 
 		if (data.Length == 0)
 		{
-			throw new ArgumentException(ExceptionMessages.BarcodeEmpty, paramName);
+			throw new ArgumentException(BarcodeMessages.BarcodeEmpty, paramName);
 		}
 	}
 }

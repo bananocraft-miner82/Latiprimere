@@ -19,6 +19,10 @@
 		<PackageVersion Include="Tmds.MDns" Version="0.10.1" />
 		<PackageVersion Include="Microsoft.CodeAnalysis.ResxSourceGenerator" Version="3.11.0-beta1.26226.5" />
 		<PackageVersion Include="Microsoft.CodeAnalysis.PublicApiAnalyzers" Version="5.6.0" />
+		<!-- What Latiprimere.Documents' source generator is built against (ADR 0079, T4 and T7): the oldest compiler it
+		     needs, so it loads in every host that has incremental generators' ForAttributeWithMetadataName -->
+		<PackageVersion Include="Microsoft.CodeAnalysis.CSharp" Version="4.5.0" />
+		<PackageVersion Include="Microsoft.CodeAnalysis.Analyzers" Version="3.3.4" />
 		<PackageVersion Include="bblanchon.PDFium.Win32" Version="160.0.8193" />
 		<PackageVersion Include="bblanchon.PDFium.Linux" Version="160.0.8193" />
 		<PackageVersion Include="bblanchon.PDFium.macOS" Version="160.0.8193" />
@@ -41,6 +45,13 @@
 	<!-- Test dependencies -->
 	<ItemGroup>
 		<PackageVersion Include="xunit.v3" Version="4.0.4" />
+		<!-- A barcode reader, Apache 2.0, to scan the barcodes documents draw; the Documents tests only, never a package -->
+		<PackageVersion Include="ZXing.Net" Version="0.16.11" />
+		<!-- A JSON Schema validator, MIT, to check saved templates against the schema the website publishes
+		     (docs/schemas, ADR 0079, T2); the Documents tests only. Newtonsoft.Json is named so NJsonSchema doesn't
+		     bring in its oldest version, which has a known vulnerability -->
+		<PackageVersion Include="NJsonSchema" Version="10.7.2" />
+		<PackageVersion Include="Newtonsoft.Json" Version="13.0.4" />
 	</ItemGroup>
 
 	<!-- Latiprimere's own packages, for the end-to-end harness's packaged mode only (tests/Directory.Build.props) -->
@@ -48,6 +59,7 @@
 		<PackageVersion Include="Latiprimere" Version="$(LatiprimerePackageVersion)" />
 		<PackageVersion Include="Latiprimere.AppSocket" Version="$(LatiprimerePackageVersion)" />
 		<PackageVersion Include="Latiprimere.Cups" Version="$(LatiprimerePackageVersion)" />
+		<PackageVersion Include="Latiprimere.Documents" Version="$(LatiprimerePackageVersion)" />
 		<PackageVersion Include="Latiprimere.Documents.Commands" Version="$(LatiprimerePackageVersion)" />
 		<PackageVersion Include="Latiprimere.HealthChecks" Version="$(LatiprimerePackageVersion)" />
 		<PackageVersion Include="Latiprimere.Ipp" Version="$(LatiprimerePackageVersion)" />

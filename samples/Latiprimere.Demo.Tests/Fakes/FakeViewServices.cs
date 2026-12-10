@@ -25,6 +25,12 @@ internal sealed class FakeViewServices : IIconLoader, ILinkOpener, IClipboardWri
 	/// <summary>Gets or sets the file the save dialog gives, or null as if cancelled.</summary>
 	public string? OutputFile { get; set; }
 
+	/// <summary>Gets or sets the JSON file the data dialog gives, or null as if cancelled.</summary>
+	public string? TemplateData { get; set; }
+
+	/// <summary>Gets or sets the file the template's save dialog gives, or null as if cancelled.</summary>
+	public string? TemplateFile { get; set; }
+
 	/// <inheritdoc/>
 	public Task<byte[]?> LoadAsync(Uri uri, CancellationToken cancellationToken)
 	{
@@ -59,5 +65,17 @@ internal sealed class FakeViewServices : IIconLoader, ILinkOpener, IClipboardWri
 	public Task<string?> PickOutputFileAsync(string suggestedName)
 	{
 		return Task.FromResult(this.OutputFile);
+	}
+
+	/// <inheritdoc/>
+	public Task<string?> PickTemplateDataAsync()
+	{
+		return Task.FromResult(this.TemplateData);
+	}
+
+	/// <inheritdoc/>
+	public Task<string?> PickTemplateSaveFileAsync(string suggestedName)
+	{
+		return Task.FromResult(this.TemplateFile);
 	}
 }

@@ -1948,4 +1948,64 @@
 	<data name="OptAppSocketCheckStatusHint" xml:space="preserve">
 		<value>Off, the status is Unknown unless a job is being sent.</value>
 	</data>
+	<data name="ContentKindDocument" xml:space="preserve">
+		<value>Document (Latiprimere.Documents)</value>
+		<comment>A kind of content: a document laid out with Latiprimere.Documents.</comment>
+	</data>
+	<data name="DocumentFromTemplateFile" xml:space="preserve">
+		<value>From a template file (.lpdt)</value>
+		<comment>A document filled from a template file of the user's own.</comment>
+	</data>
+	<data name="DocumentSamplePackingSlip" xml:space="preserve">
+		<value>Sample: a packing slip, from a template filled from JSON</value>
+		<comment>A built-in document sample.</comment>
+	</data>
+	<data name="DocumentSampleInvoice" xml:space="preserve">
+		<value>Sample: an invoice, with a table and a QR code</value>
+		<comment>A built-in document sample.</comment>
+	</data>
+	<data name="DocumentSampleShippingLabel" xml:space="preserve">
+		<value>Sample: a shipping label, 102 × 152 mm</value>
+		<comment>A built-in document sample.</comment>
+	</data>
+	<data name="TemplatePlaceholdersLabel" xml:space="preserve">
+		<value>Placeholders</value>
+		<comment>Heading above the list of a template's placeholders.</comment>
+	</data>
+	<data name="TemplateDataLabel" xml:space="preserve">
+		<value>Data</value>
+		<comment>Heading above the choice of the JSON a template is filled from.</comment>
+	</data>
+	<data name="TemplateDataSample" xml:space="preserve">
+		<value>Filled from the sample order</value>
+		<comment>Shown when no JSON file is chosen, so the sample order fills the template.</comment>
+	</data>
+	<data name="ChooseDataFile" xml:space="preserve">
+		<value>Choose JSON…</value>
+		<comment>Button that asks for a JSON file to fill the template from.</comment>
+	</data>
+	<data name="UseSampleData" xml:space="preserve">
+		<value>Use the sample order</value>
+		<comment>Button that goes back to filling the template from the sample order.</comment>
+	</data>
+	<data name="SaveSampleTemplate" xml:space="preserve">
+		<value>Save the sample as a template…</value>
+		<comment>Button that saves the sample packing slip as an .lpdt template and opens it.</comment>
+	</data>
+	<data name="PickTemplateDataTitle" xml:space="preserve">
+		<value>Choose the JSON to fill the template from</value>
+		<comment>Title of the dialog choosing a JSON file.</comment>
+	</data>
+	<data name="SaveTemplateTitle" xml:space="preserve">
+		<value>Save the template</value>
+		<comment>Title of the dialog saving a template.</comment>
+	</data>
+	<data name="FileTypeJson" xml:space="preserve">
+		<value>JSON</value>
+		<comment>A file type in the open dialog.</comment>
+	</data>
+	<data name="FileTypeTemplate" xml:space="preserve">
+		<value>Document template</value>
+		<comment>A file type in the save dialog.</comment>
+	</data>
 </root>

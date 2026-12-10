@@ -230,6 +230,110 @@ public sealed class ContentViewModelTests
 		Assert.Equal(warns, warning != null);
 	}
 
+	[Theory]
+	[InlineData("packing-slip")]
+	[InlineData("invoice")]
+	[InlineData("shipping-label")]
+	public void GivenADocumentSampleWhenChosenThenItIsBuiltAsPdf(string sample)
+	{
+		// Arrange — sample is one of the demo's documents
+		ContentViewModel content = ContentViewModelTests.Document();
+
+		// Act
+		content.SelectedDocumentSource = content.DocumentSources.Single(choice => (string?)choice.Value == sample);
+
+		// Assert
+		Assert.True(content.IsReady);
+		Assert.Null(content.DocumentProblem);
+		Assert.Equal(DocumentFormat.Pdf, content.Format);
+		Assert.Equal("%PDF-"u8.ToArray(), content.BuildDocument()[..5]);
+	}
+
+	[Fact]
+	public async Task GivenTheSampleSavedAsATemplateWhenOpenedThenItsPlaceholdersAreListedAndItIsFilledFromTheSampleOrder()
+	{
+		// Arrange
+		string path = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".lpdt");
+		ContentViewModel content = ContentViewModelTests.Document(new FakeViewServices { TemplateFile = path });
+
+		try
+		{
+			// Act
+			await content.SaveSampleTemplateCommand.ExecuteAsync(null);
+
+			// Assert
+			Assert.True(content.IsTemplateFile);
+			Assert.Equal(path, content.FilePath);
+			Assert.Contains("ShipTo.Name", content.Placeholders, StringComparison.Ordinal);
+			Assert.Contains("Lines", content.Placeholders, StringComparison.Ordinal);
+			Assert.True(content.IsReady);
+			Assert.Equal("%PDF-"u8.ToArray(), content.BuildDocument()[..5]);
+		}
+		finally
+		{
+			File.Delete(path);
+		}
+	}
+
+	[Fact]
+	public async Task GivenJsonWithoutTheTemplatesNamesWhenChosenThenTheProblemIsShownAndNothingCanBePrinted()
+	{
+		// Arrange
+		string template = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".lpdt");
+		string data = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".json");
+		File.WriteAllText(data, "{}");
+		FakeViewServices dialogs = new FakeViewServices { TemplateFile = template, TemplateData = data };
+		ContentViewModel content = ContentViewModelTests.Document(dialogs);
+
+		try
+		{
+			await content.SaveSampleTemplateCommand.ExecuteAsync(null);
+
+			// Act
+			await content.PickDataFileCommand.ExecuteAsync(null);
+
+			// Assert
+			Assert.Equal(Path.GetFileName(data), content.DataFileName);
+			Assert.Contains("Number", content.DocumentProblem, StringComparison.Ordinal);
+			Assert.False(content.IsReady);
+
+			// And going back to the sample order fills it again
+			content.UseSampleDataCommand.Execute(null);
+			Assert.Null(content.DocumentProblem);
+			Assert.True(content.IsReady);
+		}
+		finally
+		{
+			File.Delete(template);
+			File.Delete(data);
+		}
+	}
+
+	[Fact]
+	public void GivenATemplateFileWhenChosenThenTheKindIsDocument()
+	{
+		// Arrange
+		ContentViewModel content = new ContentViewModel(new FakeViewServices());
+
+		// Act — a file that doesn't exist, so it can't be read
+		content.SetFile(Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".LPDT"));
+
+		// Assert
+		Assert.Equal(ContentKind.Document, content.Kind);
+		Assert.True(content.IsTemplateFile);
+		Assert.NotNull(content.DocumentProblem);
+		Assert.False(content.IsReady);
+	}
+
+	private static ContentViewModel Document(FakeViewServices? dialogs = null)
+	{
+		ContentViewModel content = new ContentViewModel(dialogs ?? new FakeViewServices());
+
+		content.SelectedKind = content.Kinds.Single(choice => (ContentKind)choice.Value! == ContentKind.Document);
+
+		return content;
+	}
+
 	private static ContentViewModel Text()
 	{
 		ContentViewModel content = new ContentViewModel(new FakeViewServices());

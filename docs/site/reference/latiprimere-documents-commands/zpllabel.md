@@ -1,6 +1,6 @@
 ---
 title: "ZplLabel"
-description: "Builds a label in ZPL II, the language of Zebra label printers and of many others' that emulate it: text in the printer's fonts, lines and boxes, barcodes and QR codes in the printer's own commands, and images (ADR 0072)."
+description: "Builds a label in ZPL II, the language of Zebra label printers and of many others' that emulate it: text in the printer's fonts, lines and boxes, barcodes and QR codes in the printer's own commands, and images."
 editUrl: false
 ---
 
@@ -12,7 +12,7 @@ editUrl: false
 public sealed class ZplLabel
 ```
 
-Builds a label in ZPL II, the language of Zebra label printers and of many others' that emulate it: text in the printer's fonts, lines and boxes, barcodes and QR codes in the printer's own commands, and images (ADR 0072).
+Builds a label in ZPL II, the language of Zebra label printers and of many others' that emulate it: text in the printer's fonts, lines and boxes, barcodes and QR codes in the printer's own commands, and images.
 
 Each method adds a field at a position in dots from the label's top left and returns the label, so calls can be chained; [ZplLabel.ToPrintContent](/docs/reference/latiprimere-documents-commands/zpllabel/#toprintcontent) then gives the label to print with `PrintContent.FromRaw`'s route. Use [ZplLabel.Dots](/docs/reference/latiprimere-documents-commands/zpllabel/#dots) to place things in millimetres at the printer's resolution.
 

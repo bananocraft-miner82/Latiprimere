@@ -2,7 +2,7 @@
 title: Printers on port 9100
 description: Send ZPL, ESC/POS and other raw printer data straight to label and receipt printers on port 9100, with no print queue set up and no driver.
 sidebar:
-  order: 7
+  order: 10
 ---
 
 Most network label and receipt printers, and many office printers, take jobs on TCP port 9100: the computer connects, sends the printer's own language, and closes the connection. The protocol is called AppSocket; some makers call it JetDirect, or raw port 9100. `Latiprimere.AppSocket` prints this way, with no driver, no CUPS queue and no Windows printer set up, which suits containers, servers and point-of-sale terminals. Build the data with the [ZPL and ESC/POS builders](/docs/guides/labels-and-receipts/).

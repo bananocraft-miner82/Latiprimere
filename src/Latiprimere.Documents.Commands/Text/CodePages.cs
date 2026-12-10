@@ -15,9 +15,7 @@ internal static class CodePages
 	/// <returns>The description.</returns>
 	internal static string Describe(char character)
 	{
-		return char.IsControl(character) || char.IsWhiteSpace(character)
-			? FormattableString.Invariant($"U+{(int)character:X4}")
-			: FormattableString.Invariant($"'{character}' (U+{(int)character:X4})");
+		return CharacterNames.Describe(character);
 	}
 
 	/// <summary>

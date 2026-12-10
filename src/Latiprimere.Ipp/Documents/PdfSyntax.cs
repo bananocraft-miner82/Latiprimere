@@ -57,4 +57,22 @@ internal static class PdfSyntax
 
 		return text.Append(')').ToString();
 	}
+
+	/// <summary>
+	/// Writes a text string, as the document information dictionary holds them (7.9.2.2): printable ASCII as a
+	/// literal string, and anything else in UTF-16BE with its byte order mark, as a hexadecimal string.
+	/// </summary>
+	/// <param name="value">The text.</param>
+	/// <returns>The string, its delimiters included.</returns>
+	internal static string FormatTextString(string value)
+	{
+		ArgumentNullException.ThrowIfNull(value);
+
+		if (value.All(character => character is >= ' ' and <= '~'))
+		{
+			return PdfSyntax.FormatString(Encoding.ASCII.GetBytes(value));
+		}
+
+		return "<FEFF" + Convert.ToHexString(Encoding.BigEndianUnicode.GetBytes(value)) + ">";
+	}
 }
