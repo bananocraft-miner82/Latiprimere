@@ -1,7 +1,7 @@
 Latiprimere Licence
-Version 1.0, November 2026
+Version 1.1, December 2026
 
-Copyright (c) 2026 Jonathan Price
+Copyright (c) 2026 Jonathan Price and the Latiprimere contributors
 
 Latiprimere (the "Software") is available under two licences:
 
@@ -13,6 +13,21 @@ Latiprimere (the "Software") is available under two licences:
 If you don't meet any of the conditions in section 1, you may not use the
 Software without a Commercial Licence.
 
+"Software" means the Latiprimere libraries in the src folder of the
+repository, and the packages built from them. The examples in the
+samples/Latiprimere.Examples folder, the demo app in the
+samples/Latiprimere.Demo folder, their test projects, and the code examples in
+the documentation aren't part of the Software. They're licensed separately,
+under the MIT License, so that you can copy them into your own code.
+
+"You" means the individual or organisation exercising rights under this
+licence. When an individual uses the Software for their employer, or for
+another organisation they work for, "you" means that organisation.
+
+"The copyright holder" means Jonathan Price, or anyone to whom the rights in the Software 
+are later transferred. The copyright holder licenses the contributions of others to the 
+Software under this licence, with the permission they gave in the Latiprimere Contributor 
+Licence Agreement.
 
 1. WHO CAN USE THE COMMUNITY LICENCE
 
@@ -32,14 +47,21 @@ applies to you:
   c. Open source. You use the Software in a project that is published, with
      its full source code, under a licence approved by the Open Source
      Initiative. This condition covers your use of the Software in that
-     project only.
+     project only. That means developing and publishing the project. Anyone
+     who uses the project in production must meet another condition in this
+     section themselves, or have a Commercial Licence. Projects under a licence 
+     that doesn't allow additional restrictions, such as the GNU GPL, can't 
+     include the Software, because section 2b applies to it.
 
   d. Evaluation and development. You use the Software only to evaluate it, or
      to develop and test your own software, and not in production.
 
   e. Indirect use. You use the Software only because a product made by someone
      else includes it or depends on it, and you don't use the Software or its
-     programming interfaces directly.
+     programming interfaces directly. This condition doesn't apply if that
+     product's main purpose is to give access to the Software's
+     functionality, such as a wrapper, binding, fork, library or SDK built on
+     it.
 
 "Affiliate" means any entity that controls, is controlled by, or is under
 common control with an organisation. "Control" means owning more than 50% of
@@ -52,32 +74,80 @@ developing and testing software with it. It includes:
   - running the Software, or software that includes it, in your own
     operations;
   - distributing the Software, or software that includes it, to others,
-    whether for payment or free of charge; and
-  - providing a service to others that uses the Software.
+    whether for payment or free of charge;
+  - providing a service to others that uses the Software; and
+  - use with real users, with real data, or in your own operations, even if
+    you call it a test, a pilot or a beta.
 
-If you stop meeting the conditions you relied on, for example because your
+If you stop meeting the a condition you relied on, for example because your
 revenue reaches the limit in 1a, you have 90 days to get a Commercial Licence.
-After that, your rights under the Community Licence end.
+After that, your rights under that condition end. You keep your rights under
+any other condition you still meet, such as 1d.
+
+If you use the Software without meeting a condition in section 1, you have no
+licence, and your use infringes the copyright holder's rights.
+
+Checking eligibility. If you rely on condition 1a or 1e, using the Software
+confirms that you meet it. If the copyright holder asks in writing, you'll
+confirm this in writing within 30 days, for example with a short statement of
+your revenue, or of the product through which you use the Software. Only if the
+copyright holder has reasonable grounds to believe you don't meet the condition
+may they ask for reasonable evidence, or have an independent accountant check
+whether you meet it. For 1e, that includes checking whether the product you use
+is in fact a wrapper, library or similar product, for example one that an
+affiliate makes available to you. The accountant only reports whether you meet
+the condition. The check is at the copyright holder's cost, unless it shows you
+don't. If you needed a Commercial Licence and didn't have one, you'll buy one,
+and pay its fees for the period you used the Software in production without it.
 
 
-2. COMMUNITY LICENCE TERMS
+1. COMMUNITY LICENCE TERMS
 
 If you meet a condition in section 1, the copyright holder grants you a
 worldwide, royalty-free, non-exclusive licence to use, copy, modify, merge,
-publish and distribute the Software, and to permit others to whom you
-distribute it to do the same, on these conditions:
+publish, distribute and sell copies of the Software, on these conditions:
 
-  a. You include this copyright notice and this licence, in full, in all copies
-     or substantial portions of the Software.
+The copyright holder also grants you a worldwide, royalty-free, non-exclusive 
+licence under any patent claims the copyright holder can license that the 
+Software, as the copyright holder distributes it, would otherwise infringe, 
+to make, use, sell, offer for sale, import and distribute the Software, on the 
+same conditions. If you start a lawsuit, or another legal claim, alleging that 
+the Software infringes a patent, all licences you have under this licence end 
+on the date you start it.
+
+  a. If you distribute the Software in source form, you include this copyright 
+     notice and this licence, in full, in all copies or substantial portions of 
+     the Software. If you distribute it in compiled form only, you include
+     them in the documentation or other materials that come with your
+     product, or in a notices screen or file in your product.
 
   b. Anyone who receives the Software, or a modified version of it, from you
      receives it under this licence, and must meet its conditions themselves.
      You may not license the Software to them under any other terms, even when
      you distribute it as part of a project under another licence, such as an
-     open-source licence.
+     open-source licence. You may not sublicense the Software.
+
+     Each time you distribute the Software, or a modified version of it, the
+     recipient automatically receives a licence from the copyright holder
+     under this licence. If your rights under this licence end, licences that
+     recipients received through you don't end, as long as they comply with
+     this licence.
+
+     "Modified version" means the Software with changes to its source code. A
+     work that only uses the Software as a library, through its programming
+     interfaces, isn't a modified version, and this licence doesn't apply to
+     the rest of that work. If you distribute a modified version, you license
+     your changes to the copyright holder and to every recipient under this
+     licence, and you grant the copyright holder a perpetual, worldwide,
+     royalty-free licence to use your changes and to license them under any
+     terms, including a Commercial Licence.
 
   c. Your rights end automatically if you break the conditions of this
-     licence.
+     licence. They're reinstated, as if they had never ended, if you put the 
+     breach right within 30 days of the copyright holder telling you about it, 
+     and it's the first time the copyright holder has told you about a breach. 
+     If the copyright holder doesn't tell you about it, they're reinstated 
+     once you've put the breach right.
 
 
 3. NO WARRANTY
@@ -89,6 +159,9 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+This section doesn't limit any liability that can't be limited or excluded by
+law, including liability for intent or deliberate recklessness.
 
 
 4. THIRD-PARTY COMPONENTS
@@ -102,3 +175,20 @@ own licences. This licence doesn't change the terms of those packages.
 This licence applies to the versions of the Software that come with it. The
 copyright holder may release later versions under different terms. That
 doesn't change the licence of the versions you already have.
+
+
+6. TRADEMARKS
+
+This licence doesn't grant permission to use the name "Latiprimere", or any
+logo or other trademark of the copyright holder, except to describe truthfully
+where the Software comes from. A modified version may not be distributed under
+the name "Latiprimere" without the copyright holder's written permission.
+
+
+7. GOVERNING LAW AND COURTS
+
+This licence is governed by the laws of the Netherlands.
+
+Any dispute about this licence will be decided by the competent court in 
+Zeeland-West-Brabant, the Netherlands. This doesn't take away any right you have 
+under mandatory law to go to, or be sued in, another court.
