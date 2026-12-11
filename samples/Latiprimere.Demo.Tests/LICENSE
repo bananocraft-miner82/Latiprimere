@@ -1,12 +1,15 @@
 Latiprimere's samples are under the MIT No Attribution licence below. They are
 the code in the samples folder of https://github.com/bananocraft-miner82/Latiprimere:
-the command-line sample, the demo app, the Examples sample and their tests. The
-code the website's guides show is from the Examples sample, under the same
+the command-line sample, the demo app, the Examples sample, the
+scheduled-printing sample and their tests. The code the website's guides show
+is from the Examples sample and the scheduled-printing sample, under the same
 licence.
 
 The samples use Latiprimere's packages, which are under Latiprimere's own
 licence, not this one:
 https://github.com/bananocraft-miner82/Latiprimere/blob/main/LICENSE
+The scheduled-printing sample also uses Hangfire and Serilog, which are under
+their own licences, not this one.
 A build of the demo app holds both: the demo's own code under this licence, and
 Latiprimere's code under Latiprimere's licence.
 

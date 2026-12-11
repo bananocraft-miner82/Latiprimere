@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+	<!-- The code from "Printing later, on a schedule" (docs/site/guides/scheduled-printing.md): a background service
+	     that prints PDFs at a time given, with Hangfire scheduling the work and Serilog writing the log. It is a
+	     project of its own, so the Examples sample and Latiprimere itself never reference Hangfire or Serilog. They
+	     are examples only: Hangfire is LGPL-3.0 (or commercial), Serilog Apache-2.0. -->
+	<PropertyGroup>
+		<OutputType>Exe</OutputType>
+		<!-- Every using is written out, so the code in the docs can be copied as it stands -->
+		<ImplicitUsings>disable</ImplicitUsings>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\src\Latiprimere\Latiprimere.csproj" />
+		<ProjectReference Include="..\..\src\Latiprimere.Cups\Latiprimere.Cups.csproj" />
+		<ProjectReference Include="..\..\src\Latiprimere.Ipp\Latiprimere.Ipp.csproj" />
+		<ProjectReference Include="..\..\src\Latiprimere.Rendering.Pdfium\Latiprimere.Rendering.Pdfium.csproj" />
+		<ProjectReference Include="..\..\src\Latiprimere.Windows\Latiprimere.Windows.csproj" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<PackageReference Include="Hangfire.InMemory" />
+		<PackageReference Include="Hangfire.NetCore" />
+		<PackageReference Include="Microsoft.Extensions.Hosting" />
+		<!-- In place of the vulnerable version Hangfire.Core asks for (Directory.Packages.props) -->
+		<PackageReference Include="Newtonsoft.Json" />
+		<PackageReference Include="Serilog.Extensions.Hosting" />
+		<PackageReference Include="Serilog.Sinks.Console" />
+	</ItemGroup>
+
+</Project>
