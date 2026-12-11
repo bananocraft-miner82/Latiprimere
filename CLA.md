@@ -1,8 +1,6 @@
 # Latiprimere Contributor Licence Agreement
 
-> **Draft.** Have a lawyer review this agreement before it is used.
-
-Version 1.0, November 2026
+Version 1.1, December 2026
 
 Thank you for contributing to Latiprimere. Latiprimere is offered under a free Community Licence and a paid Commercial Licence (see [LICENSE](LICENSE)). To offer both, Jonathan Price (the "Owner") needs permission to license every contribution under both licences. This agreement gives that permission. You keep the copyright in your contributions.
 

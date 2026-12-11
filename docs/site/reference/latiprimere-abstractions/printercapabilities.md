@@ -166,6 +166,28 @@ public IReadOnlyList<PrintQuality> PrintQualities { get; init; }
 
 Gets the print qualities the printer offers. Never contains [PrintQuality.PrinterDefault](/docs/reference/latiprimere-abstractions/printquality/#values).
 
+### SupportsHoldingJobs
+
+```csharp
+public bool? SupportsHoldingJobs { get; init; }
+```
+
+Gets whether the printer holds jobs until they're released, through [PrintOptions.Hold](/docs/reference/latiprimere-abstractions/printoptions/#hold), [IPrintJob.HoldAsync](/docs/reference/latiprimere-abstractions/iprintjob/#holdasync) and [IPrintJob.ReleaseAsync](/docs/reference/latiprimere-abstractions/iprintjob/#releaseasync), or `null` if it doesn't say.
+
+CUPS queues and the Windows spooler hold jobs, except a Windows queue set to print directly to the printer. A network printer does when it lists `indefinite` among its `job-hold-until-supported` values and Hold-Job and Release-Job among its operations; many don't.
+
+### SupportsJobPriority
+
+```csharp
+public bool? SupportsJobPriority { get; init; }
+```
+
+Gets whether the printer puts jobs in order by [PrintOptions.Priority](/docs/reference/latiprimere-abstractions/printoptions/#priority), or `null` if it doesn't say.
+
+CUPS queues and the Windows spooler order jobs. A network printer does when its `job-priority-supported` gives more than one level; many give one, so every job has the same priority.
+
+Changing a waiting job's priority with [IPrintJob.SetPriorityAsync](/docs/reference/latiprimere-abstractions/iprintjob/#setpriorityasync) needs more: CUPS queues and the Windows spooler can, and network printers only when they list Set-Job-Attributes and let it change `job-priority`.
+
 ### SupportsPageRanges
 
 ```csharp
@@ -175,6 +197,16 @@ public bool? SupportsPageRanges { get; init; }
 Gets whether the printer itself prints only some pages of a document it is sent, or `null` if it doesn't say.
 
 [PrintOptions.PageRanges](/docs/reference/latiprimere-abstractions/printoptions/#pageranges) works on every printer: where Latiprimere renders the pages, as on the Windows spooler or for raster, it renders only those asked for.
+
+### SupportsRestartingJobs
+
+```csharp
+public bool? SupportsRestartingJobs { get; init; }
+```
+
+Gets whether the printer prints a job again with [IPrintJob.RestartAsync](/docs/reference/latiprimere-abstractions/iprintjob/#restartasync), or `null` if it doesn't say.
+
+CUPS queues and the Windows spooler restart the jobs they still have; few network printers restart jobs.
 
 ### VendorOptions
 

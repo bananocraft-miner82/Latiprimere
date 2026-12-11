@@ -5,9 +5,10 @@ using Latiprimere.Ipp.Resources;
 namespace Latiprimere.Ipp.Documents;
 
 /// <summary>
-/// Writes a PDF document page by page: images, lines of Courier text, rectangles and lines placed on each page
-/// (ADR 0045). For PCLm, whose pages are images in strips; for images and text sent as PDF to printers and the
-/// Windows spooler that can't take them (Phase 4 plan, P4-1); and for the test page (ADR 0059).
+/// Writes a PDF document page by page: images, text in the standard 14 fonts, and paths, filled, stroked or clipping,
+/// placed on each page (ADR 0045). For PCLm, whose pages are images in strips; for images and text sent as PDF to
+/// printers and the Windows spooler that can't take them (Phase 4 plan, P4-1); for the test page (ADR 0059); and,
+/// compiled from the same source, for <c>Latiprimere.Documents</c>'s documents (ADR 0078, D10).
 /// </summary>
 /// <remarks>
 /// <para>
@@ -21,15 +22,13 @@ namespace Latiprimere.Ipp.Documents;
 /// </remarks>
 internal sealed class PdfDocumentWriter : IDisposable
 {
-	/// <summary>The font resource name of Courier, the one font text is set in.</summary>
-	private const string FontName = "F1";
-
-	private readonly PdfObjectWriter objects;               // The file's objects
-	private readonly int catalogNumber;                     // The document catalog
-	private readonly int pagesNumber;                       // The page tree, written at the end
-	private readonly List<int> pageNumbers = new List<int>(); // Each page, in order
-	private int? fontNumber;                                // Courier, once a page uses it
-	private PdfPageContent? page;                           // The page being written, between BeginPage and EndPage
+	private readonly PdfObjectWriter objects;                         // The file's objects
+	private readonly int catalogNumber;                               // The document catalog
+	private readonly int pagesNumber;                                 // The page tree, written at the end
+	private readonly List<int> pageNumbers = new List<int>();         // Each page, in order
+	private readonly List<PdfFontResource> fonts = new List<PdfFontResource>(); // Each font used, in the order first used
+	private PdfPageContent? page;                                     // The page being written, between BeginPage and EndPage
+	private int pageRotation;                                         // Backs PageRotation
 
 	/// <summary>
 	/// Initialises a new instance of the <see cref="PdfDocumentWriter"/> class, and writes the file's header.
@@ -69,6 +68,50 @@ internal sealed class PdfDocumentWriter : IDisposable
 	}
 
 	/// <summary>
+	/// Gets or sets how far the pages ended from now are turned clockwise as they are shown and printed, in degrees: 0,
+	/// 90, 180 or 270, written as each page's <c>/Rotate</c>. 0 by default.
+	/// </summary>
+	/// <exception cref="ArgumentOutOfRangeException">The value isn't one of those.</exception>
+	public int PageRotation
+	{
+		get
+		{
+			return this.pageRotation;
+		}
+
+		set
+		{
+			if (value is not (0 or 90 or 180 or 270))
+			{
+				throw new ArgumentOutOfRangeException(nameof(value), value, null);
+			}
+
+			this.pageRotation = value;
+		}
+	}
+
+	/// <summary>
+	/// Gets or sets the document's title, written in its information dictionary, or <see langword="null"/> for none.
+	/// </summary>
+	public string? Title { get; set; }
+
+	/// <summary>
+	/// Gets or sets who wrote the document, or <see langword="null"/>.
+	/// </summary>
+	public string? Author { get; set; }
+
+	/// <summary>
+	/// Gets or sets what the document is about, or <see langword="null"/>.
+	/// </summary>
+	public string? Subject { get; set; }
+
+	/// <summary>
+	/// Gets or sets the application that made the document's content, or <see langword="null"/>. Latiprimere is
+	/// always named as its producer.
+	/// </summary>
+	public string? Creator { get; set; }
+
+	/// <summary>
 	/// Starts a page.
 	/// </summary>
 	/// <param name="widthPoints">Its width in points.</param>
@@ -82,7 +125,7 @@ internal sealed class PdfDocumentWriter : IDisposable
 
 		if (this.page is not null)
 		{
-			throw new InvalidOperationException(ExceptionMessages.PdfPageAlreadyStarted);
+			throw new InvalidOperationException(PdfMessages.PdfPageAlreadyStarted);
 		}
 
 		this.page = new PdfPageContent(widthPoints, heightPoints);
@@ -117,13 +160,28 @@ internal sealed class PdfDocumentWriter : IDisposable
 	{
 		ArgumentNullException.ThrowIfNull(image);
 
-		PdfPageContent current = this.RequirePage();
+		this.RequirePageOutsidePath();
+		this.DrawImage(this.AddImage(image), matrix);
+	}
+
+	/// <summary>
+	/// Writes an image's samples to the file now, as an object any page may then draw, so an image drawn on many
+	/// pages is in the file once (ADR 0078, D7).
+	/// </summary>
+	/// <param name="image">The image.</param>
+	/// <returns>The image's object, to draw with <see cref="DrawImage(PdfImageObject, PdfMatrix)"/>.</returns>
+	/// <exception cref="ArgumentException">The image names a filter as well as asking the writer to compress it, or
+	/// its size or bits aren't ones PDF allows.</exception>
+	/// <exception cref="InvalidOperationException">The file is finished.</exception>
+	public PdfImageObject AddImage(PdfImage image)
+	{
+		ArgumentNullException.ThrowIfNull(image);
 
 		if ((image.Filter is not null && image.Encoding != PdfStreamEncoding.None)
 			|| image.Width < 1 || image.Height < 1
 			|| image.BitsPerComponent is not (1 or 2 or 4 or 8 or 16))
 		{
-			throw new ArgumentException(ExceptionMessages.PdfImageInvalid, nameof(image));
+			throw new ArgumentException(PdfMessages.PdfImageInvalid, nameof(image));
 		}
 
 		string colorSpace = image.ColorSpace switch
@@ -157,8 +215,30 @@ internal sealed class PdfDocumentWriter : IDisposable
 		int number = this.objects.ReserveObject();
 		this.objects.WriteStream(number, entries.ToString(), image.Encoding, image.WriteData);
 
-		string name = "Im" + current.Images.Count.ToString(CultureInfo.InvariantCulture);
-		current.Images.Add((name, number));
+		return new PdfImageObject(number);
+	}
+
+	/// <summary>
+	/// Draws an image already in the file on the page, through a transformation of the unit square it fills.
+	/// </summary>
+	/// <param name="image">The image's object, from <see cref="AddImage"/>.</param>
+	/// <param name="matrix">Maps the unit square, whose top edge is the image's first row, to the page, in points.</param>
+	/// <exception cref="InvalidOperationException">No page is started, or a path is open.</exception>
+	public void DrawImage(PdfImageObject image, PdfMatrix matrix)
+	{
+		PdfPageContent current = this.RequirePageOutsidePath();
+		int index = current.Images.FindIndex(entry => entry.Number == image.Number);
+		string name;
+
+		if (index >= 0)
+		{
+			name = current.Images[index].Name;
+		}
+		else
+		{
+			name = "Im" + current.Images.Count.ToString(CultureInfo.InvariantCulture);
+			current.Images.Add((name, image.Number));
+		}
 
 		// Map the unit square the image fills to the page, then draw it (8.9.4)
 		current.Content
@@ -186,20 +266,387 @@ internal sealed class PdfDocumentWriter : IDisposable
 		ArgumentNullException.ThrowIfNull(text);
 		PdfDocumentWriter.ThrowIfNotPositive(fontSize, nameof(fontSize));
 
-		PdfPageContent current = this.RequirePage();
+		PdfPageContent current = this.RequirePageOutsidePath();
 
 		if (!PdfWinAnsiEncoding.TryEncode(text, out byte[] bytes, out int unsupportedIndex))
 		{
 			string code = "U+" + ((int)text[unsupportedIndex]).ToString("X4", CultureInfo.InvariantCulture);
 
-			throw new ArgumentException(ExceptionMessages.FormatPdfTextCharacterUnsupported(code, unsupportedIndex), nameof(text));
+			throw new ArgumentException(PdfMessages.FormatPdfTextCharacterUnsupported(code, unsupportedIndex), nameof(text));
 		}
 
-		current.UsesFont = true;
+		string font = this.UseFont(current, PdfStandardFont.Courier);
+
 		current.Content
-			.Append("BT /").Append(PdfDocumentWriter.FontName).Append(' ').Append(PdfSyntax.FormatNumber(fontSize))
+			.Append("BT /").Append(font).Append(' ').Append(PdfSyntax.FormatNumber(fontSize))
 			.Append(" Tf ").Append(PdfSyntax.FormatNumber(x)).Append(' ').Append(PdfSyntax.FormatNumber(y))
 			.Append(" Td ").Append(PdfSyntax.FormatString(bytes)).Append(" Tj ET\n");
+	}
+
+	/// <summary>
+	/// Draws a line of text in one of the standard 14 fonts, in the current fill colour, as pieces with kerning
+	/// between them (PDF's <c>TJ</c>, ISO 32000-1, 9.4.3).
+	/// </summary>
+	/// <param name="font">The font.</param>
+	/// <param name="fontSize">Its size, in points.</param>
+	/// <param name="x">The text's left, in points.</param>
+	/// <param name="y">Its baseline, in points.</param>
+	/// <param name="segments">The text, in the font's encoding, and the kerning after each piece.</param>
+	/// <param name="characterSpacing">Space added after every character, in points; 0 for none.</param>
+	/// <param name="wordSpacing">Space added after every space character, in points, as justified text needs; 0 for
+	/// none.</param>
+	/// <exception cref="ArgumentNullException"><paramref name="segments"/> is <see langword="null"/>.</exception>
+	/// <exception cref="ArgumentOutOfRangeException">The size isn't positive and finite, a spacing or an adjustment
+	/// isn't finite, or the font isn't one of the 14.</exception>
+	/// <exception cref="InvalidOperationException">No page is started, or a path is being built.</exception>
+	public void DrawText(PdfStandardFont font, double fontSize, double x, double y, IReadOnlyList<PdfTextSegment> segments, double characterSpacing = 0, double wordSpacing = 0)
+	{
+		ArgumentNullException.ThrowIfNull(segments);
+		PdfDocumentWriter.ThrowIfNotPositive(fontSize, nameof(fontSize));
+		PdfDocumentWriter.ThrowIfNotFinite(characterSpacing, nameof(characterSpacing));
+		PdfDocumentWriter.ThrowIfNotFinite(wordSpacing, nameof(wordSpacing));
+		PdfDocumentWriter.ThrowIfNotFinite(x, nameof(x));
+		PdfDocumentWriter.ThrowIfNotFinite(y, nameof(y));
+		_ = PdfStandardFonts.GetBaseFont(font);
+
+		PdfPageContent current = this.RequirePageOutsidePath();
+		string name = this.UseFont(current, font);
+
+		StringBuilder shown = new StringBuilder("[");
+
+		foreach (PdfTextSegment segment in segments)
+		{
+			PdfDocumentWriter.ThrowIfNotFinite(segment.AdjustmentAfter, nameof(segments));
+			shown.Append(PdfSyntax.FormatString(segment.Text.Span));
+
+			if (segment.AdjustmentAfter != 0)
+			{
+				shown.Append(' ').Append(PdfSyntax.FormatNumber(segment.AdjustmentAfter)).Append(' ');
+			}
+		}
+
+		shown.Append(']');
+
+		// Character and word spacing are part of the graphics state and outlast ET, so text that sets them is drawn
+		// in a state of its own, restored afterwards (9.3)
+		bool spaced = characterSpacing != 0 || wordSpacing != 0;
+
+		current.Content
+			.Append(spaced ? "q BT /" : "BT /").Append(name).Append(' ').Append(PdfSyntax.FormatNumber(fontSize)).Append(" Tf ");
+
+		if (characterSpacing != 0)
+		{
+			current.Content.Append(PdfSyntax.FormatNumber(characterSpacing)).Append(" Tc ");
+		}
+
+		if (wordSpacing != 0)
+		{
+			current.Content.Append(PdfSyntax.FormatNumber(wordSpacing)).Append(" Tw ");
+		}
+
+		current.Content
+			.Append(PdfSyntax.FormatNumber(x)).Append(' ').Append(PdfSyntax.FormatNumber(y))
+			.Append(" Td ").Append(shown).Append(spaced ? " TJ ET Q\n" : " TJ ET\n");
+	}
+
+	/// <summary>
+	/// Saves the graphics state, PDF's <c>q</c>, so the colours, line styles, transformation and clipping set after it
+	/// are undone by <see cref="RestoreState"/>.
+	/// </summary>
+	/// <exception cref="InvalidOperationException">No page is started, or a path is being built.</exception>
+	public void SaveState()
+	{
+		PdfPageContent current = this.RequirePageOutsidePath();
+
+		current.SavedStates++;
+		current.Content.Append("q\n");
+	}
+
+	/// <summary>
+	/// Restores the graphics state last saved, PDF's <c>Q</c>.
+	/// </summary>
+	/// <exception cref="InvalidOperationException">No page is started, a path is being built, or no state is
+	/// saved.</exception>
+	public void RestoreState()
+	{
+		PdfPageContent current = this.RequirePageOutsidePath();
+
+		if (current.SavedStates == 0)
+		{
+			throw new InvalidOperationException(PdfMessages.PdfGraphicsStateUnbalanced);
+		}
+
+		current.SavedStates--;
+		current.Content.Append("Q\n");
+	}
+
+	/// <summary>
+	/// Transforms what is drawn after it, PDF's <c>cm</c>: positions are mapped through the matrix, then through the
+	/// transformation already in place.
+	/// </summary>
+	/// <param name="matrix">The matrix.</param>
+	/// <exception cref="ArgumentOutOfRangeException">A component isn't finite.</exception>
+	/// <exception cref="InvalidOperationException">No page is started, or a path is being built.</exception>
+	public void Transform(PdfMatrix matrix)
+	{
+		PdfDocumentWriter.ThrowIfAnyNotFinite(nameof(matrix), matrix.A, matrix.B, matrix.C, matrix.D, matrix.E, matrix.F);
+
+		PdfPageContent current = this.RequirePageOutsidePath();
+
+		current.Content
+			.Append(PdfSyntax.FormatNumber(matrix.A)).Append(' ').Append(PdfSyntax.FormatNumber(matrix.B)).Append(' ')
+			.Append(PdfSyntax.FormatNumber(matrix.C)).Append(' ').Append(PdfSyntax.FormatNumber(matrix.D)).Append(' ')
+			.Append(PdfSyntax.FormatNumber(matrix.E)).Append(' ').Append(PdfSyntax.FormatNumber(matrix.F)).Append(" cm\n");
+	}
+
+	/// <summary>
+	/// Sets the colour areas and text are filled in: in DeviceGray when its components are equal, so a printer prints
+	/// a grey with black alone, and in DeviceRGB otherwise.
+	/// </summary>
+	/// <param name="red">Its red, from 0 to 1.</param>
+	/// <param name="green">Its green, from 0 to 1.</param>
+	/// <param name="blue">Its blue, from 0 to 1.</param>
+	/// <exception cref="ArgumentOutOfRangeException">A component isn't from 0 to 1.</exception>
+	/// <exception cref="InvalidOperationException">No page is started, or a path is being built.</exception>
+	public void SetFillColor(double red, double green, double blue)
+	{
+		PdfPageContent current = this.RequirePageOutsidePath();
+
+		current.Content.Append(PdfDocumentWriter.FormatColor(red, green, blue, stroke: false)).Append('\n');
+	}
+
+	/// <summary>
+	/// Sets the colour lines are stroked in, as <see cref="SetFillColor"/> sets the fill.
+	/// </summary>
+	/// <param name="red">Its red, from 0 to 1.</param>
+	/// <param name="green">Its green, from 0 to 1.</param>
+	/// <param name="blue">Its blue, from 0 to 1.</param>
+	/// <exception cref="ArgumentOutOfRangeException">A component isn't from 0 to 1.</exception>
+	/// <exception cref="InvalidOperationException">No page is started, or a path is being built.</exception>
+	public void SetStrokeColor(double red, double green, double blue)
+	{
+		PdfPageContent current = this.RequirePageOutsidePath();
+
+		current.Content.Append(PdfDocumentWriter.FormatColor(red, green, blue, stroke: true)).Append('\n');
+	}
+
+	/// <summary>
+	/// Sets the width lines are stroked at, PDF's <c>w</c>.
+	/// </summary>
+	/// <param name="width">The width, in points; 0 for the thinnest line the device can draw.</param>
+	/// <exception cref="ArgumentOutOfRangeException">The width is negative, or isn't finite.</exception>
+	/// <exception cref="InvalidOperationException">No page is started, or a path is being built.</exception>
+	public void SetLineWidth(double width)
+	{
+		if (!double.IsFinite(width) || width < 0)
+		{
+			throw new ArgumentOutOfRangeException(nameof(width), width, null);
+		}
+
+		PdfPageContent current = this.RequirePageOutsidePath();
+
+		current.Content.Append(PdfSyntax.FormatNumber(width)).Append(" w\n");
+	}
+
+	/// <summary>
+	/// Sets how the ends of stroked lines are drawn, PDF's <c>J</c>.
+	/// </summary>
+	/// <param name="cap">The style.</param>
+	/// <exception cref="ArgumentOutOfRangeException"><paramref name="cap"/> isn't a style.</exception>
+	/// <exception cref="InvalidOperationException">No page is started, or a path is being built.</exception>
+	public void SetLineCap(PdfLineCap cap)
+	{
+		if (cap is not (PdfLineCap.Butt or PdfLineCap.Round or PdfLineCap.ProjectingSquare))
+		{
+			throw new ArgumentOutOfRangeException(nameof(cap), cap, null);
+		}
+
+		PdfPageContent current = this.RequirePageOutsidePath();
+
+		current.Content.Append(((int)cap).ToString(CultureInfo.InvariantCulture)).Append(" J\n");
+	}
+
+	/// <summary>
+	/// Sets how the corners of stroked paths are drawn, PDF's <c>j</c>.
+	/// </summary>
+	/// <param name="join">The style.</param>
+	/// <exception cref="ArgumentOutOfRangeException"><paramref name="join"/> isn't a style.</exception>
+	/// <exception cref="InvalidOperationException">No page is started, or a path is being built.</exception>
+	public void SetLineJoin(PdfLineJoin join)
+	{
+		if (join is not (PdfLineJoin.Miter or PdfLineJoin.Round or PdfLineJoin.Bevel))
+		{
+			throw new ArgumentOutOfRangeException(nameof(join), join, null);
+		}
+
+		PdfPageContent current = this.RequirePageOutsidePath();
+
+		current.Content.Append(((int)join).ToString(CultureInfo.InvariantCulture)).Append(" j\n");
+	}
+
+	/// <summary>
+	/// Sets the dashes lines are stroked with, PDF's <c>d</c> (8.4.3.6).
+	/// </summary>
+	/// <param name="lengths">The lengths of the dashes and the gaps between them, in turn, in points; empty for a
+	/// solid line.</param>
+	/// <param name="phase">How far into the pattern each line starts, in points.</param>
+	/// <exception cref="ArgumentNullException"><paramref name="lengths"/> is <see langword="null"/>.</exception>
+	/// <exception cref="ArgumentException">A length is negative or not finite, or every length is 0.</exception>
+	/// <exception cref="ArgumentOutOfRangeException">The phase is negative, or isn't finite.</exception>
+	/// <exception cref="InvalidOperationException">No page is started, or a path is being built.</exception>
+	public void SetDash(IReadOnlyList<double> lengths, double phase)
+	{
+		ArgumentNullException.ThrowIfNull(lengths);
+
+		if (lengths.Any(length => !double.IsFinite(length) || length < 0) || (lengths.Count > 0 && lengths.All(length => length == 0)))
+		{
+			throw new ArgumentException(PdfMessages.PdfDashPatternInvalid, nameof(lengths));
+		}
+
+		if (!double.IsFinite(phase) || phase < 0)
+		{
+			throw new ArgumentOutOfRangeException(nameof(phase), phase, null);
+		}
+
+		PdfPageContent current = this.RequirePageOutsidePath();
+
+		current.Content
+			.Append('[').Append(string.Join(' ', lengths.Select(PdfSyntax.FormatNumber))).Append("] ")
+			.Append(PdfSyntax.FormatNumber(phase)).Append(" d\n");
+	}
+
+	/// <summary>
+	/// Starts a path, or a new part of one, at a point, PDF's <c>m</c>.
+	/// </summary>
+	/// <param name="x">The point's distance from the left, in points.</param>
+	/// <param name="y">Its distance from the bottom, in points.</param>
+	/// <exception cref="ArgumentOutOfRangeException">A coordinate isn't finite.</exception>
+	/// <exception cref="InvalidOperationException">No page is started.</exception>
+	public void MoveTo(double x, double y)
+	{
+		PdfDocumentWriter.ThrowIfAnyNotFinite(nameof(x), x, y);
+
+		PdfPageContent current = this.RequirePage();
+
+		current.Content.Append(PdfSyntax.FormatNumber(x)).Append(' ').Append(PdfSyntax.FormatNumber(y)).Append(" m\n");
+		current.IsPathOpen = true;
+	}
+
+	/// <summary>
+	/// Adds a straight line to the path, from its current point, PDF's <c>l</c>.
+	/// </summary>
+	/// <param name="x">The line's end's distance from the left, in points.</param>
+	/// <param name="y">Its distance from the bottom, in points.</param>
+	/// <exception cref="ArgumentOutOfRangeException">A coordinate isn't finite.</exception>
+	/// <exception cref="InvalidOperationException">No page is started, or no path is.</exception>
+	public void LineTo(double x, double y)
+	{
+		PdfDocumentWriter.ThrowIfAnyNotFinite(nameof(x), x, y);
+
+		PdfPageContent current = this.RequirePath();
+
+		current.Content.Append(PdfSyntax.FormatNumber(x)).Append(' ').Append(PdfSyntax.FormatNumber(y)).Append(" l\n");
+	}
+
+	/// <summary>
+	/// Adds a cubic Bézier curve to the path, from its current point, PDF's <c>c</c>.
+	/// </summary>
+	/// <param name="x1">The first control point's distance from the left, in points.</param>
+	/// <param name="y1">Its distance from the bottom.</param>
+	/// <param name="x2">The second control point's distance from the left.</param>
+	/// <param name="y2">Its distance from the bottom.</param>
+	/// <param name="x3">The curve's end's distance from the left.</param>
+	/// <param name="y3">Its distance from the bottom.</param>
+	/// <exception cref="ArgumentOutOfRangeException">A coordinate isn't finite.</exception>
+	/// <exception cref="InvalidOperationException">No page is started, or no path is.</exception>
+	public void CurveTo(double x1, double y1, double x2, double y2, double x3, double y3)
+	{
+		PdfDocumentWriter.ThrowIfAnyNotFinite(nameof(x1), x1, y1, x2, y2, x3, y3);
+
+		PdfPageContent current = this.RequirePath();
+
+		current.Content
+			.Append(PdfSyntax.FormatNumber(x1)).Append(' ').Append(PdfSyntax.FormatNumber(y1)).Append(' ')
+			.Append(PdfSyntax.FormatNumber(x2)).Append(' ').Append(PdfSyntax.FormatNumber(y2)).Append(' ')
+			.Append(PdfSyntax.FormatNumber(x3)).Append(' ').Append(PdfSyntax.FormatNumber(y3)).Append(" c\n");
+	}
+
+	/// <summary>
+	/// Adds a rectangle to the path as a closed part of its own, PDF's <c>re</c>, starting a path if none is.
+	/// </summary>
+	/// <param name="x">Its left, in points.</param>
+	/// <param name="y">Its bottom, in points.</param>
+	/// <param name="width">Its width, in points.</param>
+	/// <param name="height">Its height, in points.</param>
+	/// <exception cref="ArgumentOutOfRangeException">A value isn't finite.</exception>
+	/// <exception cref="InvalidOperationException">No page is started.</exception>
+	public void AppendRectangle(double x, double y, double width, double height)
+	{
+		PdfDocumentWriter.ThrowIfAnyNotFinite(nameof(x), x, y, width, height);
+
+		PdfPageContent current = this.RequirePage();
+
+		current.Content.Append(PdfDocumentWriter.FormatRectangle(x, y, width, height)).Append('\n');
+		current.IsPathOpen = true;
+	}
+
+	/// <summary>
+	/// Closes the path's current part with a straight line back to where it started, PDF's <c>h</c>.
+	/// </summary>
+	/// <exception cref="InvalidOperationException">No page is started, or no path is.</exception>
+	public void ClosePath()
+	{
+		PdfPageContent current = this.RequirePath();
+
+		current.Content.Append("h\n");
+	}
+
+	/// <summary>
+	/// Fills the path in the fill colour and ends it, PDF's <c>f</c> or <c>f*</c>.
+	/// </summary>
+	/// <param name="evenOdd">Whether to fill by the even-odd rule, so overlapping parts leave holes, rather than the
+	/// nonzero winding rule.</param>
+	/// <exception cref="InvalidOperationException">No page is started, or no path is.</exception>
+	public void FillPath(bool evenOdd = false)
+	{
+		this.EndPathWith(evenOdd ? "f*" : "f");
+	}
+
+	/// <summary>
+	/// Strokes the path in the stroke colour and line style and ends it, PDF's <c>S</c>.
+	/// </summary>
+	/// <exception cref="InvalidOperationException">No page is started, or no path is.</exception>
+	public void StrokePath()
+	{
+		this.EndPathWith("S");
+	}
+
+	/// <summary>
+	/// Fills, then strokes, the path and ends it, PDF's <c>B</c>.
+	/// </summary>
+	/// <exception cref="InvalidOperationException">No page is started, or no path is.</exception>
+	public void FillAndStrokePath()
+	{
+		this.EndPathWith("B");
+	}
+
+	/// <summary>
+	/// Clips what is drawn after it to the inside of the path, until the graphics state is restored, and ends the path
+	/// without painting it, PDF's <c>W n</c>.
+	/// </summary>
+	/// <exception cref="InvalidOperationException">No page is started, or no path is.</exception>
+	public void ClipPath()
+	{
+		this.EndPathWith("W n");
+	}
+
+	/// <summary>
+	/// Ends the path without painting it, PDF's <c>n</c>.
+	/// </summary>
+	/// <exception cref="InvalidOperationException">No page is started, or no path is.</exception>
+	public void EndPath()
+	{
+		this.EndPathWith("n");
 	}
 
 	/// <summary>
@@ -224,7 +671,7 @@ internal sealed class PdfDocumentWriter : IDisposable
 		PdfDocumentWriter.ThrowIfNotComponent(green, nameof(green));
 		PdfDocumentWriter.ThrowIfNotComponent(blue, nameof(blue));
 
-		PdfPageContent current = this.RequirePage();
+		PdfPageContent current = this.RequirePageOutsidePath();
 
 		// The fill colour, then the rectangle filled (8.6.4, 8.5.2)
 		string color = red == green && green == blue
@@ -253,7 +700,7 @@ internal sealed class PdfDocumentWriter : IDisposable
 		PdfDocumentWriter.ThrowIfNotPositive(height, nameof(height));
 		PdfDocumentWriter.ThrowIfNotPositive(lineWidth, nameof(lineWidth));
 
-		PdfPageContent current = this.RequirePage();
+		PdfPageContent current = this.RequirePageOutsidePath();
 
 		current.Content
 			.Append("q ").Append(PdfSyntax.FormatNumber(lineWidth)).Append(" w 0 G ")
@@ -275,7 +722,7 @@ internal sealed class PdfDocumentWriter : IDisposable
 	{
 		PdfDocumentWriter.ThrowIfNotPositive(lineWidth, nameof(lineWidth));
 
-		PdfPageContent current = this.RequirePage();
+		PdfPageContent current = this.RequirePageOutsidePath();
 
 		current.Content
 			.Append("q ").Append(PdfSyntax.FormatNumber(lineWidth)).Append(" w 0 G ")
@@ -286,10 +733,16 @@ internal sealed class PdfDocumentWriter : IDisposable
 	/// <summary>
 	/// Ends the page: writes its content and the page object.
 	/// </summary>
-	/// <exception cref="InvalidOperationException">No page is started.</exception>
+	/// <exception cref="InvalidOperationException">No page is started, a path is being built, or a graphics state is
+	/// still saved.</exception>
 	public void EndPage()
 	{
-		PdfPageContent current = this.RequirePage();
+		PdfPageContent current = this.RequirePageOutsidePath();
+
+		if (current.SavedStates != 0)
+		{
+			throw new InvalidOperationException(PdfMessages.PdfGraphicsStateUnbalanced);
+		}
 
 		byte[] content = Encoding.ASCII.GetBytes(current.Content.ToString());
 		int contentNumber = this.objects.ReserveObject();
@@ -297,10 +750,17 @@ internal sealed class PdfDocumentWriter : IDisposable
 
 		StringBuilder resources = new StringBuilder("<< ");
 
-		if (current.UsesFont)
+		if (current.Fonts.Count > 0)
 		{
-			this.fontNumber ??= this.objects.ReserveObject();
-			resources.Append("/Font << /").Append(PdfDocumentWriter.FontName).Append(' ').Append(PdfDocumentWriter.Reference(this.fontNumber.Value)).Append(" >> ");
+			resources.Append("/Font << ");
+
+			foreach (PdfFontResource font in current.Fonts)
+			{
+				font.Number ??= this.objects.ReserveObject();
+				resources.Append('/').Append(font.Name).Append(' ').Append(PdfDocumentWriter.Reference(font.Number.Value)).Append(' ');
+			}
+
+			resources.Append(">> ");
 		}
 
 		if (current.Images.Count > 0)
@@ -324,6 +784,7 @@ internal sealed class PdfDocumentWriter : IDisposable
 			pageNumber,
 			"<< /Type /Page /Parent " + PdfDocumentWriter.Reference(this.pagesNumber)
 			+ " /MediaBox [0 0 " + PdfSyntax.FormatNumber(current.Width) + " " + PdfSyntax.FormatNumber(current.Height) + "]"
+			+ (this.pageRotation == 0 ? string.Empty : " /Rotate " + this.pageRotation.ToString(CultureInfo.InvariantCulture))
 			+ " /Resources " + resources
 			+ " /Contents " + PdfDocumentWriter.Reference(contentNumber) + " >>"
 		);
@@ -333,25 +794,29 @@ internal sealed class PdfDocumentWriter : IDisposable
 	}
 
 	/// <summary>
-	/// Ends the document: writes the font, the page tree, the catalog and the cross-reference table.
+	/// Ends the document: writes the fonts, the page tree, the catalog, the information dictionary and the
+	/// cross-reference table.
 	/// </summary>
 	/// <exception cref="InvalidOperationException">A page is still started, or no page was written.</exception>
 	public void Complete()
 	{
 		if (this.page is not null)
 		{
-			throw new InvalidOperationException(ExceptionMessages.PdfPageNotEnded);
+			throw new InvalidOperationException(PdfMessages.PdfPageNotEnded);
 		}
 
 		if (this.pageNumbers.Count == 0)
 		{
-			throw new InvalidOperationException(ExceptionMessages.PdfDocumentWithoutPages);
+			throw new InvalidOperationException(PdfMessages.PdfDocumentWithoutPages);
 		}
 
-		// The standard Courier needn't be embedded, and shows WinAnsiEncoding's characters (9.6.2.2)
-		if (this.fontNumber is not null)
+		// The standard 14 needn't be embedded; all but Symbol and ZapfDingbats show WinAnsiEncoding's characters, and
+		// those two their own (9.6.2.2)
+		foreach (PdfFontResource font in this.fonts.Where(font => font.Number is not null))
 		{
-			this.objects.WriteObject(this.fontNumber.Value, "<< /Type /Font /Subtype /Type1 /BaseFont /Courier /Encoding /WinAnsiEncoding >>");
+			string encoding = PdfStandardFonts.UsesWinAnsiEncoding(font.Font) ? " /Encoding /WinAnsiEncoding" : string.Empty;
+
+			this.objects.WriteObject(font.Number!.Value, "<< /Type /Font /Subtype /Type1 /BaseFont /" + PdfStandardFonts.GetBaseFont(font.Font) + encoding + " >>");
 		}
 
 		string kids = string.Join(' ', this.pageNumbers.Select(PdfDocumentWriter.Reference));
@@ -365,7 +830,7 @@ internal sealed class PdfDocumentWriter : IDisposable
 		this.objects.WriteObject(this.catalogNumber, "<< /Type /Catalog /Pages " + PdfDocumentWriter.Reference(this.pagesNumber) + " >>");
 
 		int infoNumber = this.objects.ReserveObject();
-		this.objects.WriteObject(infoNumber, "<< /Producer (Latiprimere) >>");
+		this.objects.WriteObject(infoNumber, "<< " + this.FormatInformation() + "/Producer (Latiprimere) >>");
 		this.objects.Finish(this.catalogNumber, infoNumber);
 	}
 
@@ -402,6 +867,55 @@ internal sealed class PdfDocumentWriter : IDisposable
 	}
 
 	/// <summary>
+	/// Refuses a number that isn't finite.
+	/// </summary>
+	/// <param name="value">The number.</param>
+	/// <param name="name">The parameter's name.</param>
+	/// <exception cref="ArgumentOutOfRangeException">It isn't.</exception>
+	private static void ThrowIfNotFinite(double value, string name)
+	{
+		if (!double.IsFinite(value))
+		{
+			throw new ArgumentOutOfRangeException(name, value, null);
+		}
+	}
+
+	/// <summary>
+	/// Refuses numbers of which any isn't finite, before anything is written, so a page's content is never left part
+	/// way through an operator.
+	/// </summary>
+	/// <param name="name">The parameter to name.</param>
+	/// <param name="values">The numbers.</param>
+	/// <exception cref="ArgumentOutOfRangeException">One isn't.</exception>
+	private static void ThrowIfAnyNotFinite(string name, params ReadOnlySpan<double> values)
+	{
+		foreach (double value in values)
+		{
+			PdfDocumentWriter.ThrowIfNotFinite(value, name);
+		}
+	}
+
+	/// <summary>
+	/// Writes the operator that sets a fill or stroke colour, after checking its components.
+	/// </summary>
+	/// <param name="red">Its red, from 0 to 1.</param>
+	/// <param name="green">Its green, from 0 to 1.</param>
+	/// <param name="blue">Its blue, from 0 to 1.</param>
+	/// <param name="stroke">Whether it is the stroke colour, rather than the fill.</param>
+	/// <returns>The operator and its operands, such as <c>0.5 g</c> or <c>1 0 0 RG</c>.</returns>
+	/// <exception cref="ArgumentOutOfRangeException">A component isn't from 0 to 1.</exception>
+	private static string FormatColor(double red, double green, double blue, bool stroke)
+	{
+		PdfDocumentWriter.ThrowIfNotComponent(red, nameof(red));
+		PdfDocumentWriter.ThrowIfNotComponent(green, nameof(green));
+		PdfDocumentWriter.ThrowIfNotComponent(blue, nameof(blue));
+
+		return red == green && green == blue
+			? PdfSyntax.FormatNumber(red) + (stroke ? " G" : " g")
+			: PdfSyntax.FormatNumber(red) + " " + PdfSyntax.FormatNumber(green) + " " + PdfSyntax.FormatNumber(blue) + (stroke ? " RG" : " rg");
+	}
+
+	/// <summary>
 	/// Refuses a colour component that isn't from 0 to 1.
 	/// </summary>
 	/// <param name="value">The component.</param>
@@ -430,12 +944,93 @@ internal sealed class PdfDocumentWriter : IDisposable
 	}
 
 	/// <summary>
+	/// Writes the information dictionary's entries other than the producer.
+	/// </summary>
+	/// <returns>The entries set, each followed by a space, or empty.</returns>
+	private string FormatInformation()
+	{
+		StringBuilder entries = new StringBuilder();
+
+		foreach ((string key, string? value) in new[] { ("Title", this.Title), ("Author", this.Author), ("Subject", this.Subject), ("Creator", this.Creator) })
+		{
+			if (value is not null)
+			{
+				entries.Append('/').Append(key).Append(' ').Append(PdfSyntax.FormatTextString(value)).Append(' ');
+			}
+		}
+
+		return entries.ToString();
+	}
+
+	/// <summary>
+	/// Gets the resource name of a font on a page, naming the font the first time the document uses it.
+	/// </summary>
+	/// <param name="current">The page.</param>
+	/// <param name="font">The font.</param>
+	/// <returns>Its resource name, such as <c>F1</c>.</returns>
+	private string UseFont(PdfPageContent current, PdfStandardFont font)
+	{
+		PdfFontResource? resource = this.fonts.Find(candidate => candidate.Font == font);
+
+		if (resource is null)
+		{
+			resource = new PdfFontResource(font, "F" + (this.fonts.Count + 1).ToString(CultureInfo.InvariantCulture));
+			this.fonts.Add(resource);
+		}
+
+		if (!current.Fonts.Contains(resource))
+		{
+			current.Fonts.Add(resource);
+		}
+
+		return resource.Name;
+	}
+
+	/// <summary>
+	/// Paints or ends the path being built with an operator.
+	/// </summary>
+	/// <param name="operators">The operator, such as <c>f</c>.</param>
+	/// <exception cref="InvalidOperationException">No page is started, or no path is.</exception>
+	private void EndPathWith(string operators)
+	{
+		PdfPageContent current = this.RequirePath();
+
+		current.Content.Append(operators).Append('\n');
+		current.IsPathOpen = false;
+	}
+
+	/// <summary>
+	/// Gets the page being written, when a path is being built on it.
+	/// </summary>
+	/// <returns>The page.</returns>
+	/// <exception cref="InvalidOperationException">No page is started, or no path is.</exception>
+	private PdfPageContent RequirePath()
+	{
+		PdfPageContent current = this.RequirePage();
+
+		return current.IsPathOpen ? current : throw new InvalidOperationException(PdfMessages.PdfPathNotStarted);
+	}
+
+	/// <summary>
+	/// Gets the page being written, when no path is being built on it, as anything but a path's own operators would
+	/// make the content stream invalid (8.5.2).
+	/// </summary>
+	/// <returns>The page.</returns>
+	/// <exception cref="InvalidOperationException">No page is started, or a path is.</exception>
+	private PdfPageContent RequirePageOutsidePath()
+	{
+		PdfPageContent current = this.RequirePage();
+
+		return current.IsPathOpen ? throw new InvalidOperationException(PdfMessages.PdfPathNotPainted) : current;
+	}
+
+	/// <summary>
 	/// Gets the page being written.
 	/// </summary>
 	/// <returns>The page.</returns>
 	/// <exception cref="InvalidOperationException">No page is started.</exception>
 	private PdfPageContent RequirePage()
 	{
-		return this.page ?? throw new InvalidOperationException(ExceptionMessages.PdfPageNotStarted);
+		return this.page ?? throw new InvalidOperationException(PdfMessages.PdfPageNotStarted);
 	}
 }

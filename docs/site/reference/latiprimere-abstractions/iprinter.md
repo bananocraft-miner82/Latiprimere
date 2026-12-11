@@ -28,7 +28,7 @@ Gets the settings of [PrintOptions](/docs/reference/latiprimere-abstractions/pri
 
 A printer from [IPrinterCatalog](/docs/reference/latiprimere-abstractions/iprintercatalog/) refuses a job that sets anything else to other than its default, with [NotSupportedException](https://learn.microsoft.com/dotnet/api/system.notsupportedexception), before anything is sent, rather than printing as if it weren't set. That matters for settings a later version of Latiprimere adds, which a print system written for this one wouldn't know to apply. A setting the printer applies may still be refused for a job, as when the printer lacks the paper size asked for.
 
-The default implementation gives every setting this version of [PrintOptions](/docs/reference/latiprimere-abstractions/printoptions/) has. A print system that applies a setting added later says so by overriding this.
+The default implementation gives every setting [PrintOptions](/docs/reference/latiprimere-abstractions/printoptions/) had before [PrintOptions.Hold](/docs/reference/latiprimere-abstractions/printoptions/#hold) and [PrintOptions.Priority](/docs/reference/latiprimere-abstractions/printoptions/#priority), which a printer written without them wouldn't apply. A print system that applies a setting added later says so by overriding this.
 
 ### Info
 
@@ -122,6 +122,32 @@ The job, or `null` if the print system no longer knows it, or it was never submi
 **Exceptions**
 
 - [ArgumentNullException](https://learn.microsoft.com/dotnet/api/system.argumentnullexception): `jobId` is `null`.
+- [PrintException](/docs/reference/latiprimere-abstractions/printexception/): The print system or printer couldn't be asked.
+
+### GetJobsAsync
+
+```csharp
+Task<IReadOnlyList<PrintJobInfo>> GetJobsAsync(PrintJobQuery? query = null, CancellationToken cancellationToken = default)
+```
+
+Lists the jobs in the printer's queue: those waiting or printing, and, if asked, the finished jobs the print system still remembers.
+
+Every user's jobs are listed, unless [PrintJobQuery.OnlyOwnJobs](/docs/reference/latiprimere-abstractions/printjobquery/#onlyownjobs) is set, with only what the print system shows: CUPS hides another user's job name and user name by default, so they are `null`, while a Windows queue shows them. Whether another user's job can be cancelled is the print system's decision.
+
+CUPS queues and network printers are asked with IPP's Get-Jobs. A network printer lists jobs from every computer that printed to it. A Windows queue lists the spooler's jobs and, with `WindowsOptions.PrintPdfOverIpp` on, its IPP printer's too, so a job being sent from the spooler to the printer may briefly show twice. The default implementation throws [NotSupportedException](https://learn.microsoft.com/dotnet/api/system.notsupportedexception).
+
+**Parameters**
+
+- `query`: Which jobs to list, or `null` for [PrintJobQuery.Default](/docs/reference/latiprimere-abstractions/printjobquery/#default): every user's unfinished jobs, at most [PrintJobQuery.DefaultLimit](/docs/reference/latiprimere-abstractions/printjobquery/#defaultlimit).
+- `cancellationToken`: A token to cancel the request.
+
+**Returns**
+
+The jobs, at most [PrintJobQuery.Limit](/docs/reference/latiprimere-abstractions/printjobquery/#limit): unfinished jobs first, in the order they'll print, then finished ones, newest first. Empty if there are none. To follow or cancel one, pass its [PrintJobInfo.JobId](/docs/reference/latiprimere-abstractions/printjobinfo/#jobid) to [IPrinter.GetJobAsync](/docs/reference/latiprimere-abstractions/iprinter/#getjobasync).
+
+**Exceptions**
+
+- [NotSupportedException](https://learn.microsoft.com/dotnet/api/system.notsupportedexception): The printer, or its print system, can't list its jobs.
 - [PrintException](/docs/reference/latiprimere-abstractions/printexception/): The print system or printer couldn't be asked.
 
 ### GetPrintableAreaAsync

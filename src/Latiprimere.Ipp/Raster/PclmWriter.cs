@@ -201,6 +201,6 @@ internal sealed class PclmWriter : RasterWriter, IDisposable
 	/// <exception cref="InvalidOperationException">It isn't started.</exception>
 	private PdfDocumentWriter RequireDocument()
 	{
-		return this.pdf ?? throw new InvalidOperationException(ExceptionMessages.PdfPageNotStarted);
+		return this.pdf ?? throw new InvalidOperationException(PdfMessages.PdfPageNotStarted);
 	}
 }

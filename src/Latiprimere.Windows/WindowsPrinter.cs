@@ -39,8 +39,6 @@ internal sealed class WindowsPrinter : IWindowsPrinter
 
 	private const string SpoolerName = "Windows spooler"; // The print system, as the test page names it
 
-	private static readonly MediaSize A4 = PwgMediaNames.ToMediaSize("iso_a4_210x297mm")!;       // Images' paper in metric regions
-	private static readonly MediaSize Letter = PwgMediaNames.ToMediaSize("na_letter_8.5x11in")!; // And elsewhere
 	private const string PageBorderlessFeature = "psk:PageBorderless"; // Print Schema's borderless feature (ADR 0061)
 	private const string BorderlessOption = "psk:Borderless";          // And its option to print to the edge
 
@@ -52,6 +50,7 @@ internal sealed class WindowsPrinter : IWindowsPrinter
 	private volatile bool ippPrinterRefusesPdf;   // Whether the queue's IPP printer said it takes neither
 	private volatile bool ippPrinterNeedsAuthentication; // Whether it asks for authentication it won't be given
 	private volatile bool lacksPrintTickets;      // Whether the driver turned out to have no Print Ticket support
+	private readonly WindowsSupplyReader supplies; // The queue's supplies, kept for a minute (ADR 0066)
 
 	private static readonly TimeSpan MarginsLifetime = TimeSpan.FromMinutes(5); // How long a paper's margins are kept
 	private readonly Lock marginsLock = new Lock();                             // Guards the dictionary below
@@ -72,6 +71,7 @@ internal sealed class WindowsPrinter : IWindowsPrinter
 		this.driverName = driverName;
 		this.portName = portName;
 		this.Info = info;
+		this.supplies = new WindowsSupplyReader(context, printerName, this.FindIppPrinterToAskAsync);
 	}
 
 	/// <inheritdoc/>
@@ -101,7 +101,9 @@ internal sealed class WindowsPrinter : IWindowsPrinter
 					| PrintOptionKinds.Collate
 					| PrintOptionKinds.Quality
 					| PrintOptionKinds.MediaType
-					| PrintOptionKinds.Borderless;
+					| PrintOptionKinds.Borderless
+					| PrintOptionKinds.Hold
+					| PrintOptionKinds.Priority;
 		}
 	}
 
@@ -111,6 +113,18 @@ internal sealed class WindowsPrinter : IWindowsPrinter
 		get
 		{
 			return this.printerName;
+		}
+	}
+
+	/// <summary>Gets how many papers' margins are kept, so tests can see old ones go.</summary>
+	internal int KeptMarginsCount
+	{
+		get
+		{
+			lock (this.marginsLock)
+			{
+				return this.marginsByPaper.Count;
+			}
 		}
 	}
 
@@ -144,6 +158,13 @@ internal sealed class WindowsPrinter : IWindowsPrinter
 		ArgumentNullException.ThrowIfNull(content);
 		ArgumentNullException.ThrowIfNull(options);
 
+		// The spooler finishes writing a file before the job's last call returns, which a held job never does, so the
+		// submission would wait for a release the caller couldn't yet ask for (ADR 0077's spike)
+		if (options.Hold && options.OutputFile is not null)
+		{
+			throw new NotSupportedException(ExceptionMessages.HoldNotWithOutputFile);
+		}
+
 		// Spooler and GDI calls block, so run them off the caller's thread
 		string documentName = options.JobName ?? DisplayStrings.DefaultJobName;
 		string? outputFile = options.OutputFile is null ? null : Path.GetFullPath(options.OutputFile);
@@ -159,14 +180,25 @@ internal sealed class WindowsPrinter : IWindowsPrinter
 
 			if (ippJob is not null)
 			{
+				WindowsTelemetry.RecordRoute(WindowsTelemetry.IppRoute);
+
 				return ippJob;
 			}
 		}
 
+		// A queue that prints directly writes each job to its port as it is submitted, so a held job's last call never
+		// returns, as for a file (H-05 of the ADR 0077 audit)
+		if (options.Hold && await this.PrintsDirectlyAsync(cancellationToken).ConfigureAwait(false))
+		{
+			throw new NotSupportedException(ExceptionMessages.FormatHoldNotOnDirectQueue(this.printerName));
+		}
+
+		WindowsTelemetry.RecordRoute(WindowsTelemetry.DriverRoute);
+
 		int jobNumber = content.Format switch
 		{
 			DocumentFormat.Raw when options.PageRanges.Count > 0 => throw new NotSupportedException(ExceptionMessages.PageRangesNotForRawData),
-			DocumentFormat.Raw => await this.SubmitRawAsync(content, options.Copies, documentName, outputFile, cancellationToken)
+			DocumentFormat.Raw => await this.SubmitRawAsync(content, options.Copies, documentName, outputFile, WindowsJobStart.From(options), cancellationToken)
 											.ConfigureAwait(false),
 			DocumentFormat.Pdf => await this.SubmitPdfAsync(content, options, vendorSettings, documentName, outputFile, cancellationToken)
 											.ConfigureAwait(false),
@@ -221,8 +253,86 @@ internal sealed class WindowsPrinter : IWindowsPrinter
 
 	/// <inheritdoc/>
 	/// <remarks>
+	/// <para>
+	/// The spooler's jobs, read with <c>EnumJobs</c>. It lists every user's jobs to anyone who can print to the queue,
+	/// with their document names, and forgets printed jobs unless the queue keeps printed documents. Only own jobs are
+	/// those whose owner is the signed-in user.
+	/// </para>
+	/// <para>
+	/// With <see cref="WindowsOptions.PrintPdfOverIpp"/> on, the queue's IPP printer's jobs are listed too, with IDs
+	/// that start <c>ipp:</c>: the PDFs sent to it, and jobs from other computers. Its unfinished jobs come after the
+	/// spooler's, which are still to be sent; finished jobs from both are put together, newest submitted first, as the
+	/// spooler doesn't say when a job finished. A job being sent from the spooler to the printer may show twice. A
+	/// printer that can't be reached is left out, and logged (ADR 0070).
+	/// </para>
+	/// </remarks>
+	public async Task<IReadOnlyList<PrintJobInfo>> GetJobsAsync(PrintJobQuery? query = null, CancellationToken cancellationToken = default)
+	{
+		query ??= PrintJobQuery.Default;
+
+		// Spooler calls block, so run them off the caller's thread
+		IReadOnlyList<WindowsJobRecord> records = await Task
+			.Run(() => this.context.Spool.EnumerateJobs(this.printerName, PrintJobQuery.MaximumLimit), cancellationToken)
+			.ConfigureAwait(false);
+
+		DateTimeOffset timestamp = this.context.TimeProvider.GetUtcNow();
+		string userName = Environment.UserName;
+
+		List<PrintJobInfo> spooled = records
+			.Where(record => !query.OnlyOwnJobs || string.Equals(record.UserName, userName, StringComparison.OrdinalIgnoreCase))
+			.OrderBy(record => record.Position <= 0 ? int.MaxValue : record.Position)
+			.Select(record => WindowsJobListingMapper.ToPrintJobInfo(record, this.Info.Id, timestamp))
+			.Where(job => query.IncludeFinished || !job.Status.IsTerminal)
+			.ToList();
+
+		IReadOnlyList<PrintJobInfo> sent = await this.ReadIppPrinterJobsAsync(query, cancellationToken).ConfigureAwait(false);
+
+		IEnumerable<PrintJobInfo> unfinished = spooled.Where(job => !job.Status.IsTerminal)
+			.Concat(sent.Where(job => !job.Status.IsTerminal));
+
+		IEnumerable<PrintJobInfo> finished = spooled.Where(job => job.Status.IsTerminal)
+			.Concat(sent.Where(job => job.Status.IsTerminal))
+			.OrderByDescending(job => job.SubmittedAt ?? DateTimeOffset.MinValue);
+
+		return unfinished.Concat(finished).Take(query.Limit).ToList();
+	}
+
+	/// <summary>
+	/// Lists the jobs of the queue's IPP printer, with <see cref="WindowsOptions.PrintPdfOverIpp"/> on.
+	/// </summary>
+	/// <param name="query">Which jobs to list.</param>
+	/// <param name="cancellationToken">A token to cancel the request.</param>
+	/// <returns>The printer's jobs, or none when the route is off, the queue has no IPP printer, or it can't be
+	/// asked, which is logged.</returns>
+	private async Task<IReadOnlyList<PrintJobInfo>> ReadIppPrinterJobsAsync(PrintJobQuery query, CancellationToken cancellationToken)
+	{
+		IppPrinter? printer = await this.FindIppPrinterToAskAsync(cancellationToken).ConfigureAwait(false);
+
+		if (printer is null)
+		{
+			return [];
+		}
+
+		try
+		{
+			return await printer.GetJobsAsync(query, cancellationToken).ConfigureAwait(false);
+		}
+		catch (Exception exception)
+			when (exception is PrintException or NotSupportedException || IppResponseErrors.IsUnreadableData(exception))
+		{
+			WindowsLog.IppPrinterJobsUnavailable(this.context.Logger, this.printerName, printer.PrinterUri, exception);
+
+			return [];
+		}
+	}
+
+	/// <inheritdoc/>
+	/// <remarks>
 	/// The spooler gives no message, so <see cref="PrinterStatus.StateMessage"/> is <see langword="null"/>; its
-	/// status flags are given as IPP reasons, such as <c>paused</c> or <c>media-empty-error</c> (ADR 0049).
+	/// status flags are given as IPP reasons, such as <c>paused</c> or <c>media-empty-error</c> (ADR 0049). The
+	/// supplies come from the queue's IPP printer, with <see cref="WindowsOptions.PrintPdfOverIpp"/> on, or from its
+	/// driver through bidirectional communication, which WSD queues answer; read at most once a minute, and waited for
+	/// at most a few seconds, as both may ask the printer (ADR 0066).
 	/// </remarks>
 	public async Task<PrinterStatus> GetStatusAsync(CancellationToken cancellationToken = default)
 	{
@@ -230,7 +340,9 @@ internal sealed class WindowsPrinter : IWindowsPrinter
 		WindowsPrinterRecord printer = await Task.Run(() => this.context.Spool.GetPrinter(this.printerName), cancellationToken).ConfigureAwait(false)
 			?? throw new PrintException(ExceptionMessages.FormatPrinterNoLongerAvailable(this.printerName));
 
-		return WindowsPrinterStatusMapper.ToPrinterStatus(printer, this.Info.Id, this.context.TimeProvider.GetUtcNow());
+		PrinterStatus status = WindowsPrinterStatusMapper.ToPrinterStatus(printer, this.Info.Id, this.context.TimeProvider.GetUtcNow());
+
+		return status with { Supplies = await this.supplies.ReadAsync(cancellationToken).ConfigureAwait(false) };
 	}
 
 	/// <inheritdoc/>
@@ -287,11 +399,29 @@ internal sealed class WindowsPrinter : IWindowsPrinter
 				.ToList();
 		}
 
+		// A queue that prints directly can't hold a job as it is submitted (ADR 0077)
+		bool printsDirectly = await this.PrintsDirectlyAsync(cancellationToken).ConfigureAwait(false);
+
 		return WindowsCapabilitiesMapper.ToCapabilities(record) with
 		{
-			DocumentFormats = formats,
-			VendorOptions   = this.ReadVendorOptions(record)
+			DocumentFormats     = formats,
+			VendorOptions       = this.ReadVendorOptions(record),
+			SupportsHoldingJobs = !printsDirectly
 		};
+	}
+
+	/// <summary>
+	/// Reads whether the queue prints directly to the printer, rather than spooling each job first.
+	/// </summary>
+	/// <param name="cancellationToken">A token that can cancel the read.</param>
+	/// <returns>Whether it does; <see langword="false"/> for a queue that has gone, which submitting then reports.</returns>
+	private async Task<bool> PrintsDirectlyAsync(CancellationToken cancellationToken)
+	{
+		// Spooler calls block, so run them off the caller's thread
+		WindowsPrinterRecord? printer = await Task.Run(() => this.context.Spool.GetPrinter(this.printerName), cancellationToken)
+												  .ConfigureAwait(false);
+
+		return printer?.PrintsDirectly == true;
 	}
 
 	/// <inheritdoc/>
@@ -490,6 +620,15 @@ internal sealed class WindowsPrinter : IWindowsPrinter
 			return null;
 		}
 
+		// The queue turns pages, makes them black and white and checks their colour whatever the driver does; a
+		// printer that can't do what is asked of it over IPP leaves the job to the queue (ADR 0067)
+		if (match.FindUnsupported(options) is { } unsupported)
+		{
+			WindowsLog.IppPrinterLacksOption(this.context.Logger, this.printerName, match.Printer.PrinterUri, unsupported);
+
+			return null;
+		}
+
 		Stream document = content.Content;
 		long? documentStart = document.CanSeek ? document.Position : null;
 
@@ -511,16 +650,20 @@ internal sealed class WindowsPrinter : IWindowsPrinter
 			}
 
 			// Nothing reached the printer, so the spooler can hold the job until it is back without printing it twice
+			WindowsTelemetry.RecordIppFallback(exception);
 			document.Position = documentStart.Value;
 
 			return null;
 		}
-		catch (NotSupportedException exception) when (documentStart is not null && exception is not TextCharacterNotSupportedException)
+		catch (NotSupportedException exception)
+			when (documentStart is not null && exception is not (TextCharacterNotSupportedException or VendorHoldNotSupportedException))
 		{
 			// A raster job the printer's attributes don't allow, such as no paper size: nothing was sent, and the
 			// driver may still print it (ADR 0036). Text with a character no layout can show isn't one: the driver
-			// would refuse it too, so that refusal is the caller's (ADR 0048)
+			// would refuse it too, so that refusal is the caller's (ADR 0048). Nor is an ipp:job-hold-until the
+			// printer can't hold and release: the queue ignores ipp: keys, so it would print the job at once (ADR 0077)
 			WindowsLog.RasterNotPossible(this.context.Logger, this.printerName, exception);
+			WindowsTelemetry.RecordIppFallback(exception);
 			document.Position = documentStart.Value;
 
 			return null;
@@ -638,15 +781,33 @@ internal sealed class WindowsPrinter : IWindowsPrinter
 			WindowsLog.IppPrinterMatched(this.context.Logger, this.printerName, printerUri);
 		}
 
+		// What it lists of the orientations and colour modes the queue offers, as some of those it can't carry out
+		// (ADR 0067); its colour modes go to the printer object, so a job asks for them no more
+		string[] colorModes = attributes is null
+			? []
+			: (IppValueReader.ReadReference(attributes.PrintColorModeSupported) ?? []).Select(mode => mode.Value).ToArray();
+
 		WindowsIppMatch match = new WindowsIppMatch
 		{
 			Printer = new IppPrinter(route.Context, printerUri, this.Info, formats, operations)
 			{
-				JobIdPrefix     = WindowsPrinter.IppJobIdPrefix,
-				UriRequirements = requirements
+				JobIdPrefix         = WindowsPrinter.IppJobIdPrefix,
+				UriRequirements     = requirements,
+				ColorModesSupported = colorModes.Length > 0 ? colorModes : null
 			},
-			Uuid = target.Uuid
+			Uuid         = target.Uuid,
+			TakesPdf     = takesPdf,
+			Orientations = attributes is null ? [] : IppCapabilitiesMapper.ToCapabilities(attributes).Orientations,
+			ColorModes   = colorModes,
+			CanHoldJobs  = attributes is not null && IppCapabilitiesMapper.CanHoldJobs(attributes, operations ?? [], needsHoldJob: false),
+			HasPriorities = attributes is not null && IppCapabilitiesMapper.HasJobPriorities(attributes)
 		};
+
+		// The route's own question listed what it holds and orders, so a held or prioritised job asks no more (ADR 0077)
+		if (attributes is not null)
+		{
+			match.Printer.RememberJobControl(attributes);
+		}
 
 		this.ippMatch = match;
 
@@ -789,7 +950,11 @@ internal sealed class WindowsPrinter : IWindowsPrinter
 				IppRequestedAttributes.PrinterUuid,
 				IppRequestedAttributes.PrinterUriSupported,
 				IppRequestedAttributes.UriSecuritySupported,
-				IppRequestedAttributes.UriAuthenticationSupported
+				IppRequestedAttributes.UriAuthenticationSupported,
+				IppRequestedAttributes.OrientationRequestedSupported,
+				IppRequestedAttributes.PrintColorModeSupported,
+				IppRequestedAttributes.JobHoldUntilSupported,
+				IppRequestedAttributes.JobPrioritySupported
 			],
 			cancellationToken
 		);
@@ -845,6 +1010,7 @@ internal sealed class WindowsPrinter : IWindowsPrinter
 	/// <param name="copies">The number of copies; the data is sent once for each.</param>
 	/// <param name="documentName">The name shown in the print queue.</param>
 	/// <param name="outputFile">A file to print to instead of the device, or <see langword="null"/>.</param>
+	/// <param name="start">Whether the job is held, and its priority (ADR 0077).</param>
 	/// <param name="cancellationToken">A token to abandon the submission; while data is being sent, the job is
 	/// then removed from the queue.</param>
 	/// <returns>The spooler's job ID.</returns>
@@ -856,6 +1022,7 @@ internal sealed class WindowsPrinter : IWindowsPrinter
 		int               copies,
 		string            documentName,
 		string?           outputFile,
+		WindowsJobStart   start,
 		CancellationToken cancellationToken
 	)
 	{
@@ -885,6 +1052,7 @@ internal sealed class WindowsPrinter : IWindowsPrinter
 				content.Content,
 				copies,
 				outputFile,
+				start,
 				cancellationToken
 			),
 			cancellationToken
@@ -960,7 +1128,8 @@ internal sealed class WindowsPrinter : IWindowsPrinter
 					MediaTypeId  = paper.MediaTypeId,
 					Pages        = pages,
 					SavedDevMode = vendorSettings.DevMode,
-					PrintTickets = tickets
+					PrintTickets = tickets,
+					Logger       = this.context.Logger
 				};
 
 				return this.context.Gdi.PrintRasterDocument(request, cancellationToken);
@@ -1023,7 +1192,11 @@ internal sealed class WindowsPrinter : IWindowsPrinter
 					paper = this.FindDefaultPaper(record);
 				}
 
-				return DocumentConverter.ToPdf(content, paper, options, this.ReadLayoutMargins(record, paper));
+				// Laid out in the forward orientation and turned as a PDF's pages are, so a reverse orientation is the
+				// other way from the driver's own landscape, whichever way that turns (ADR 0067)
+				PrintOptions layoutOptions = options with { Orientation = PageTurns.ToForward(options.Orientation) };
+
+				return DocumentConverter.ToPdf(content, paper, layoutOptions, this.ReadLayoutMargins(record, paper));
 			},
 			cancellationToken
 		).ConfigureAwait(false);
@@ -1032,7 +1205,7 @@ internal sealed class WindowsPrinter : IWindowsPrinter
 		{
 			PrintOptions pdfOptions = options with
 			{
-				Orientation = landscape ? PageOrientation.Landscape : PageOrientation.Portrait,
+				Orientation = PageTurns.ToOrientation(landscape, PageTurns.IsReverse(options.Orientation)),
 				Scaling     = ScalingMode.PrinterDefault
 			};
 
@@ -1156,10 +1329,27 @@ internal sealed class WindowsPrinter : IWindowsPrinter
 
 		lock (this.marginsLock)
 		{
+			// Papers not asked about for a while go, so custom sizes don't gather for as long as the printer is kept
+			this.RemoveExpiredMargins();
 			this.marginsByPaper[key] = (margins, this.context.TimeProvider.GetTimestamp());
 		}
 
 		return margins;
+	}
+
+	/// <summary>
+	/// Removes the margins kept for longer than their lifetime. The caller holds the margins lock.
+	/// </summary>
+	private void RemoveExpiredMargins()
+	{
+		// A dictionary may have entries removed while it is enumerated, though not added
+		foreach (KeyValuePair<PaperKey, (PageMargins? Margins, long ReadAt)> kept in this.marginsByPaper)
+		{
+			if (this.context.TimeProvider.GetElapsedTime(kept.Value.ReadAt) >= WindowsPrinter.MarginsLifetime)
+			{
+				this.marginsByPaper.Remove(kept.Key);
+			}
+		}
 	}
 
 	/// <summary>
@@ -1210,7 +1400,7 @@ internal sealed class WindowsPrinter : IWindowsPrinter
 		}
 
 		return WindowsCapabilitiesMapper.ToCapabilities(record).DefaultMediaSize
-			?? (RegionInfo.CurrentRegion.IsMetric ? WindowsPrinter.A4 : WindowsPrinter.Letter);
+			?? (RegionInfo.CurrentRegion.IsMetric ? MediaSize.A4 : MediaSize.Letter);
 	}
 
 	/// <summary>

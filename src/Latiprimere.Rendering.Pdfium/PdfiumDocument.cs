@@ -7,12 +7,12 @@ using Latiprimere.Rendering.Pdfium.Resources;
 namespace Latiprimere.Rendering.Pdfium;
 
 /// <summary>
-/// A PDF opened in PDFium, rendered one band at a time.
+/// A PDF opened in PDFium, rendered one band at a time, or drawn onto a Windows device context.
 /// </summary>
 /// <remarks>
 /// The most recently rendered page stays loaded, because banded rendering asks for the same page many times in a row.
 /// </remarks>
-internal sealed unsafe class PdfiumDocument : IRasterDocument
+internal sealed unsafe class PdfiumDocument : IRasterDocument, IPdfPageDrawer
 {
 	private readonly IntPtr data;            // Native copy of the PDF bytes, read by PDFium until it closes
 	private IntPtr document;                 // PDFium document handle
@@ -104,6 +104,59 @@ internal sealed unsafe class PdfiumDocument : IRasterDocument
 				IntPtr page = this.LoadPage(pageIndex);
 				PdfiumDocument.RenderInto(page, pageIndex, band, firstRow, options ?? RasterRenderOptions.Default, this.RenderTimeout);
 			}
+		}
+	}
+
+	/// <inheritdoc/>
+	/// <remarks>
+	/// PDFium draws in its EMF print mode, as Chromium prints (ADR 0071). It can't be paused, so
+	/// <see cref="PdfiumOptions.RenderTimeout"/> doesn't apply: a page takes as long as it takes, and holds up every
+	/// other PDF rendered in the process meanwhile, as PDFium renders one page at a time.
+	/// </remarks>
+	public void DrawPage(int pageIndex, nint deviceContext, int x, int y, int width, int height, RasterRotation rotation, bool grayscale)
+	{
+		this.ValidatePageIndex(pageIndex);
+
+		ArgumentOutOfRangeException.ThrowIfLessThan(width, 1);
+		ArgumentOutOfRangeException.ThrowIfLessThan(height, 1);
+
+		if (rotation is < RasterRotation.None or > RasterRotation.Counterclockwise90)
+		{
+			throw new ArgumentOutOfRangeException(nameof(rotation), rotation, null);
+		}
+
+		if (deviceContext == 0)
+		{
+			throw new ArgumentException(ExceptionMessages.DeviceContextRequired, nameof(deviceContext));
+		}
+
+		// FPDF_RenderPage and FPDF_SetPrintMode exist only in PDFium's Windows builds
+		if (!OperatingSystem.IsWindows())
+		{
+			throw new PlatformNotSupportedException(ExceptionMessages.DrawingNeedsWindows);
+		}
+
+		lock (PdfiumLibrary.Lock)
+		{
+			PdfiumLibrary.ReleasePending();
+
+			// Again under the lock: Dispose on another thread may have closed the document since the first check
+			ObjectDisposedException.ThrowIf(this.isDisposed, this);
+			IntPtr page = this.LoadPage(pageIndex);
+
+			// The print mode is PDFium's, not the document's, so it is set each time, under the lock. It can't fail
+			// for a mode PDFium has
+			_ = PdfiumNative.SetPrintMode(PdfiumConstants.PrintModeEmf);
+
+			int flags = PdfiumConstants.RenderAnnotations | PdfiumConstants.RenderPrinting;
+
+			if (grayscale)
+			{
+				// Grey before the driver sees it, as for pixels, since drivers may ignore the DEVMODE's colour setting
+				flags |= PdfiumConstants.RenderGrayscale;
+			}
+
+			PdfiumNative.RenderPage(deviceContext, page, x, y, width, height, (int)rotation, flags);
 		}
 	}
 

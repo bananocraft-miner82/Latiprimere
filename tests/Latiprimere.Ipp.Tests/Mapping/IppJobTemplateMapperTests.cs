@@ -27,6 +27,8 @@ public sealed class IppJobTemplateMapperTests
 	[Theory]
 	[InlineData(ColorMode.Monochrome, "monochrome")]
 	[InlineData(ColorMode.Color, "color")]
+	[InlineData(ColorMode.Auto, "auto")]
+	[InlineData(ColorMode.BiLevel, "bi-level")]
 	public void GivenColourModeWhenToJobTemplateAttributesThenSendsPrintColorMode(ColorMode colorMode, string expectedKeyword)
 	{
 		// Arrange — each colour mode and its IPP print-color-mode keyword (provided by InlineData above)
@@ -39,6 +41,30 @@ public sealed class IppJobTemplateMapperTests
 		Assert.Equal(expectedKeyword, attributes.PrintColorMode?.Value.Value);
 	}
 
+	[Theory]
+	[InlineData(ColorMode.Monochrome, "monochrome,color", "monochrome")]
+	[InlineData(ColorMode.Monochrome, "bi-level", "bi-level")]
+	[InlineData(ColorMode.Monochrome, "process-bi-level", "process-bi-level")]
+	[InlineData(ColorMode.Monochrome, "auto,process-monochrome,bi-level,color", "process-monochrome")]
+	[InlineData(ColorMode.Monochrome, "auto-monochrome,color", "auto-monochrome")]
+	[InlineData(ColorMode.BiLevel, "monochrome,bi-level", "bi-level")]
+	[InlineData(ColorMode.BiLevel, "process-bi-level,color", "process-bi-level")]
+	[InlineData(ColorMode.BiLevel, "monochrome,color", "monochrome")]
+	[InlineData(ColorMode.Auto, "auto,auto-monochrome,monochrome,color,process-monochrome", "auto")]
+	[InlineData(ColorMode.Auto, "monochrome,color", null)]
+	[InlineData(ColorMode.Color, "monochrome", "color")]
+	public void GivenWhatThePrinterListsWhenToPrintColorModeThenSendsTheKeywordItTakes(ColorMode colorMode, string supported, string? expected)
+	{
+		// Arrange — print-color-mode-supported, as the HP, CUPS and a label printer list it (provided by InlineData above)
+		string[] listed = supported.Split(',');
+
+		// Act
+		PrintColorMode? printColorMode = IppJobTemplateMapper.ToPrintColorMode(colorMode, listed);
+
+		// Assert — auto goes only where listed; monochrome as bi-level to a printer with only that
+		Assert.Equal(expected, printColorMode?.Value);
+	}
+
 	[Fact]
 	public void GivenPrinterDefaultColourWhenToPrintColorModeThenReturnsNull()
 	{
@@ -46,7 +72,7 @@ public sealed class IppJobTemplateMapperTests
 		ColorMode colorMode = ColorMode.PrinterDefault;
 
 		// Act
-		PrintColorMode? printColorMode = IppJobTemplateMapper.ToPrintColorMode(colorMode);
+		PrintColorMode? printColorMode = IppJobTemplateMapper.ToPrintColorMode(colorMode, supported: null);
 
 		// Assert
 		Assert.Null(printColorMode);
@@ -178,6 +204,8 @@ public sealed class IppJobTemplateMapperTests
 	[Theory]
 	[InlineData(PageOrientation.Portrait, Orientation.Portrait)]
 	[InlineData(PageOrientation.Landscape, Orientation.Landscape)]
+	[InlineData(PageOrientation.ReverseLandscape, Orientation.ReverseLandscape)]
+	[InlineData(PageOrientation.ReversePortrait, Orientation.ReversePortrait)]
 	public void GivenPageOrientationWhenToOrientationThenReturnsIppEnum
 	(
 		PageOrientation orientation,

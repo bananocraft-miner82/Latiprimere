@@ -65,8 +65,8 @@ Inspect results with, for example, `docker exec latiprimere-cups ls /output` or 
 
 ## Configuration notes
 
-- `cupsd.conf` keeps the stock CUPS job policy so authentication behaves like a default installation, except that anyone may cancel a job on the queues using the default policy.
-- That exception works round a crash in Debian's `cups-daemon` 2.4.2-3+deb12u10, a security update for Bookworm: cupsd crashes when it checks a `Require user` rule for a `requesting-user-name` that has no account in the container. Latiprimere sends the host's user name, which never has one there, so cancelling a job took cupsd down, and every CUPS test after it failed. 2.4.2-3+deb12u9 didn't crash. Print-Job has no such rule, so printing is unaffected. Restore `Require user @OWNER @SYSTEM` on Cancel-Job once a later Debian update fixes it. To check one, in a container built from that version:
+- `cupsd.conf` keeps the stock CUPS job policy so authentication behaves like a default installation, except that anyone may cancel, hold, release, restart or reprioritise a job on the queues using the default policy.
+- That exception works round a crash in Debian's `cups-daemon` 2.4.2-3+deb12u10, a security update for Bookworm: cupsd crashes when it checks a `Require user` rule for a `requesting-user-name` that has no account in the container. Latiprimere sends the host's user name, which never has one there, so cancelling a job took cupsd down, and every CUPS test after it failed. Holding, releasing, restarting and reprioritising a job (Hold-Job, Release-Job, Restart-Job and Set-Job-Attributes) did the same, until they were added to the exception (ADR 0077). 2.4.2-3+deb12u9 didn't crash. Print-Job has no such rule, so printing is unaffected. Restore `Require user @OWNER @SYSTEM` on those operations once a later Debian update fixes it. To check one, in a container built from that version:
 
   ```bash
   lp -h 127.0.0.1 -U nosuchuser -d Raw /etc/hostname   # Create-Job and Send-Document: Send-Document has the rule

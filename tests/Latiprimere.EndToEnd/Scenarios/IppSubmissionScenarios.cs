@@ -1,3 +1,10 @@
+using System.Globalization;
+using System.Text.Json;
+using Latiprimere.Documents;
+using Latiprimere.Documents.Commands;
+using Latiprimere.Documents.Elements;
+using Latiprimere.Documents.Templates;
+using Latiprimere.EndToEnd.Scenarios.Models;
 using Latiprimere.EndToEnd.Support;
 using Latiprimere.FakeIppPrinter;
 using Latiprimere.Testing.Fixtures;
@@ -44,6 +51,31 @@ public static class IppSubmissionScenarios
 		Title = "Raw data reaches the printer byte for byte as application/octet-stream",
 		Needs = TargetNeeds.None,
 		RunAsync = IppSubmissionScenarios.RawBytesAsync
+	};
+
+	/// <summary>
+	/// A label and a receipt built with Latiprimere.Documents.Commands arrive byte for byte as raw data (ADR 0072).
+	/// </summary>
+	public static readonly Scenario BuiltLabelAndReceipt = new Scenario
+	{
+		Id = "ipp.submission.built-label-and-receipt",
+		Area = ScenarioArea.Submission,
+		Title = "A ZPL label and an ESC/POS receipt built with Latiprimere.Documents.Commands, with text, barcodes, a QR code and an image, reach the printer byte for byte as application/octet-stream",
+		Needs = TargetNeeds.None,
+		RunAsync = IppSubmissionScenarios.BuiltLabelAndReceiptAsync
+	};
+
+	/// <summary>
+	/// A document laid out with Latiprimere.Documents arrives as the PDF it wrote (ADR 0078), and builds the same PDF
+	/// saved as a template and loaded again (ADR 0079).
+	/// </summary>
+	public static readonly Scenario BuiltDocument = new Scenario
+	{
+		Id = "ipp.submission.built-document",
+		Area = ScenarioArea.Submission,
+		Title = "A document laid out with Latiprimere.Documents for the printer's A4, with a header holding a PNG and a JPEG, a row of barcodes in every 2D symbology and two linear ones, a table flowing over several pages with its header repeated, a rounded box, a line and page numbers, reaches the printer byte for byte as application/pdf; saved as an .lpdt template and loaded again it writes the same PDF, and a template filled from JSON, or from a model the source generator describes, writes the PDF built in code",
+		Needs = TargetNeeds.None,
+		RunAsync = IppSubmissionScenarios.BuiltDocumentAsync
 	};
 
 	/// <summary>
@@ -170,6 +202,168 @@ public static class IppSubmissionScenarios
 		context.CheckEqual("document-format is application/octet-stream", "application/octet-stream", printJob.Find("document-format")?.Value);
 		context.Check("the printer received the same bytes", printJob.Document.AsSpan().SequenceEqual(expected), $"{printJob.Document.Length} bytes received, {expected.Length} sent");
 		context.CheckEqual("no job template attributes are sent for the defaults", 0, printJob.JobAttributes.Count);
+	}
+
+	/// <summary>
+	/// Runs <see cref="BuiltLabelAndReceipt"/>.
+	/// </summary>
+	/// <param name="context">The scenario's context.</param>
+	/// <returns>A task that completes when the scenario has run.</returns>
+	private static async Task BuiltLabelAndReceiptAsync(ScenarioContext context)
+	{
+		await using FakePrinter fake = await FakePrinters.StartAsync(context);
+		await using CatalogFixture fixture = FakePrinters.CreateCatalog(fake.PrinterUri);
+		IPrinter printer = await fixture.Catalog.GetPrinterAsync(FakePrinters.GetPrinterId(fake), context.CancellationToken);
+
+		// A checkerboard, so the image's dots are both black and white
+		byte[] pixels = new byte[64 * 64];
+
+		for (int index = 0; index < pixels.Length; index++)
+		{
+			pixels[index] = (byte)((((index % 64) / 8) + (index / 64 / 8)) % 2 == 0 ? 0 : 255);
+		}
+
+		MonochromeImage image = MonochromeImage.FromGray(pixels, 64, 64);
+
+		ZplLabel label = new ZplLabel(new ZplLabelSettings { WidthMillimeters = 100, LengthMillimeters = 60 })
+			.Text(40, 30, "Order 1042 ^ café", ZplFont.Scalable(40))
+			.Code128(40, 90, "1042", heightDots: 80)
+			.QrCode(500, 90, "https://example.com/track/1042")
+			.Image(300, 90, image);
+
+		EscPosReceipt receipt = new EscPosReceipt(new EscPosSettings { CodePage = EscPosCodePage.Pc858 })
+			.Bold()
+			.Line("Corner Café")
+			.Normal()
+			.Columns("Flat white", "€3.20")
+			.Ean13("4006381333931")
+			.QrCode("https://example.com/receipts/1042")
+			.Image(image)
+			.Cut();
+
+		IPrintJob labelJob = await printer.SubmitAsync(label.ToPrintContent(), PrintOptions.Default, context.CancellationToken);
+		PrintJobStatus labelStatus = await JobFollower.WaitUntilFinishedAsync(context, labelJob);
+		IPrintJob receiptJob = await printer.SubmitAsync(receipt.ToPrintContent(), PrintOptions.Default, context.CancellationToken);
+		PrintJobStatus receiptStatus = await JobFollower.WaitUntilFinishedAsync(context, receiptJob);
+		await FakePrinters.SaveRequestsAsync(context, fake);
+
+		context.CheckEqual("the label's job completes", PrintJobState.Completed, labelStatus.State);
+		context.CheckEqual("the receipt's job completes", PrintJobState.Completed, receiptStatus.State);
+
+		RecordedRequest[] printJobs = [.. fake.GetRequests(IppOperation.PrintJob)];
+		context.Require("the printer received two jobs", printJobs.Length == 2);
+
+		byte[] labelBytes = label.ToArray();
+		byte[] receiptBytes = receipt.ToArray();
+		context.CheckEqual("the label is sent as application/octet-stream", "application/octet-stream", printJobs[0].Find("document-format")?.Value);
+		context.Check("the printer received the label byte for byte", printJobs[0].Document.AsSpan().SequenceEqual(labelBytes), $"{printJobs[0].Document.Length} bytes received, {labelBytes.Length} sent");
+		context.Check("the printer received the receipt byte for byte", printJobs[1].Document.AsSpan().SequenceEqual(receiptBytes), $"{printJobs[1].Document.Length} bytes received, {receiptBytes.Length} sent");
+	}
+
+	/// <summary>
+	/// Runs <see cref="BuiltDocument"/>.
+	/// </summary>
+	/// <param name="context">The scenario's context.</param>
+	/// <returns>A task that completes when the scenario has run.</returns>
+	private static async Task BuiltDocumentAsync(ScenarioContext context)
+	{
+		await using FakePrinter fake = await FakePrinters.StartAsync(context);
+		await using CatalogFixture fixture = FakePrinters.CreateCatalog(fake.PrinterUri);
+		IPrinter printer = await fixture.Catalog.GetPrinterAsync(FakePrinters.GetPrinterId(fake), context.CancellationToken);
+		PrinterCapabilities capabilities = await printer.GetCapabilitiesAsync(context.CancellationToken);
+
+		DocumentImage logo;
+		DocumentImage photo;
+
+		using (FileStream png = TestDocuments.Open(TestDocuments.PhotoPng))
+		using (FileStream jpeg = TestDocuments.Open(TestDocuments.PhotoJpeg))
+		{
+			logo = DocumentImage.FromStream(png);
+			photo = DocumentImage.FromStream(jpeg);
+		}
+
+		Document document = Document.Create(PageSettings.ForPrinter(capabilities, MediaSize.A4), builder =>
+		{
+			builder.Information(title: "Packing slip 1042");
+			builder.Header(header => header.Background(Color.FromHex("#1F4E79")).Padding(Length.FromMillimeters(2)).Row(row =>
+			{
+				row.Item(Length.FromMillimeters(15)).Image(logo);
+				row.Item().Padding(new Edges(Length.FromMillimeters(3), Length.Zero, Length.Zero, Length.Zero)).Text("Corner Caf\u00E9", TextStyle.Default.WithColor(Color.White));
+				row.Item(Length.FromMillimeters(15)).Image(photo);
+			}));
+			builder.Content(content =>
+			{
+				content.Height(Length.FromMillimeters(12)).Box(fill: Color.FromGray(235), stroke: Color.Black, cornerRadius: Length.FromMillimeters(3));
+				content.HorizontalLine(Length.FromPoints(0.5), style: LineStyle.Dashed);
+				content.Row(row =>
+				{
+					row.Item(Length.FromMillimeters(60)).Barcode(BarcodeKind.Code128, "SLIP-1042", Length.FromMillimeters(12));
+					row.Item(Length.FromMillimeters(40)).Barcode(BarcodeKind.Ean13, "590123412345", Length.FromMillimeters(12));
+					row.Item(Length.FromMillimeters(20)).QrCode("https://example.com/slips/1042");
+					row.Item(Length.FromMillimeters(15)).DataMatrix("1042");
+					row.RelativeItem(1).Pdf417("Packing slip 1042, Corner Caf\u00E9");
+				});
+				content.Table(table =>
+				{
+					table.Columns(columns => columns.Relative(3).Auto().Fixed(Length.FromMillimeters(25)));
+					table.HeaderStyle(TextStyle.Default.Bold());
+					table.AlternateRowBackground(Color.FromGray(240));
+					table.Header("Item", "Quantity", "Price");
+
+					for (int line = 1; line <= 150; line++)
+					{
+						string number = line.ToString(CultureInfo.InvariantCulture);
+						table.Row("Item " + number, number, number + ".00");
+					}
+
+					table.Footer("Total", string.Empty, "11325.00");
+				});
+			});
+			builder.Footer(footer => footer.AlignCenter().PageNumber("Page {0} of {1}"));
+		});
+
+		context.Check("the document runs to several pages", document.CountPages() > 1, $"{document.CountPages()} pages");
+
+		IPrintJob job = await printer.SubmitAsync(document.ToPrintContent(), PrintOptions.Default, context.CancellationToken);
+		PrintJobStatus status = await JobFollower.WaitUntilFinishedAsync(context, job);
+		await FakePrinters.SaveRequestsAsync(context, fake);
+		context.CheckEqual("the job completes", PrintJobState.Completed, status.State);
+
+		RecordedRequest printJob = fake.GetRequests(IppOperation.PrintJob).Single();
+		byte[] pdf = document.ToPdf();
+		context.CheckEqual("the document is sent as application/pdf", "application/pdf", printJob.Find("document-format")?.Value);
+		context.Check("the printer received the PDF byte for byte", printJob.Document.AsSpan().SequenceEqual(pdf), $"{printJob.Document.Length} bytes received, {pdf.Length} written");
+
+		// The document saved as a template and loaded again, images and all, writes the same PDF (ADR 0079)
+		using MemoryStream saved = new MemoryStream();
+		DocumentTemplate.FromDocument(document).Save(saved);
+		saved.Position = 0;
+		byte[] reloaded = DocumentTemplate.Load(saved).Build(DocumentModel.FromDictionary(new Dictionary<string, object?>())).ToPdf();
+		context.Check("the document saved as a template and loaded again writes the same PDF", reloaded.AsSpan().SequenceEqual(pdf), $"{saved.Length} bytes saved, {reloaded.Length} written from them, {pdf.Length} at first");
+
+		// A template with placeholders and a repeat, filled from JSON
+		Action<DocumentBuilder> describeSlip = builder => builder.Content(content =>
+		{
+			content.Text(Placeholder.For("Shop"), TextStyle.Default.Bold());
+			content.Repeat("Lines").Text(text => text.Value(Placeholder.For("$index")).Span(". ").Value(Placeholder.For("Item")).Span(" ").Value(Placeholder.For("Price", "0.00")));
+			content.Barcode(BarcodeKind.Code128, Placeholder.For("Number"));
+		});
+		DocumentTemplate slip = DocumentTemplate.Create(PageSettings.For(MediaSize.A6), describeSlip);
+		using JsonDocument data = JsonDocument.Parse("""{ "Shop": "Corner Caf\u00E9", "Number": "SLIP-1042", "Lines": [ { "Item": "Tea", "Price": 2.5 }, { "Item": "Cake", "Price": 3 } ] }""");
+		Document filled = slip.Build(DocumentModel.FromJson(data.RootElement));
+		Document inCode = Document.Create(PageSettings.For(MediaSize.A6), builder => builder.Content(content =>
+		{
+			content.Text("Corner Caf\u00E9", TextStyle.Default.Bold());
+			content.Text(text => text.Span("1").Span(". ").Span("Tea").Span(" ").Span("2.50"));
+			content.Text(text => text.Span("2").Span(". ").Span("Cake").Span(" ").Span("3.00"));
+			content.Barcode(BarcodeKind.Code128, "SLIP-1042");
+		}));
+		context.Check("a template filled from JSON writes the PDF built in code", filled.ToPdf().AsSpan().SequenceEqual(inCode.ToPdf()));
+
+		// The same template for a model the source generator describes, filled from it
+		DocumentTemplate<PackingSlip> typedSlip = DocumentTemplate.Create(PackingSlipModels.Default.PackingSlip, PageSettings.For(MediaSize.A6), describeSlip);
+		Document fromModel = typedSlip.Build(new PackingSlip("Corner Caf\u00E9", "SLIP-1042", [new PackingSlipLine("Tea", 2.5m), new PackingSlipLine("Cake", 3m)]));
+		context.Check("a template filled from a model the source generator describes writes the PDF built in code", fromModel.ToPdf().AsSpan().SequenceEqual(inCode.ToPdf()));
 	}
 
 	/// <summary>

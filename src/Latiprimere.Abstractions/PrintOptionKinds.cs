@@ -67,4 +67,10 @@ public enum PrintOptionKinds : long
 
 	/// <summary><see cref="PrintOptions.Borderless"/>.</summary>
 	Borderless = 1 << 16,
+
+	/// <summary><see cref="PrintOptions.Hold"/>.</summary>
+	Hold = 1 << 17,
+
+	/// <summary><see cref="PrintOptions.Priority"/>.</summary>
+	Priority = 1 << 18,
 }

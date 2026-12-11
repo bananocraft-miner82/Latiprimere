@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- The macOS bundle's description, filled in by tools/demo-publishing/publish-demo.sh: @VERSION@ is the full
+     version, such as 11.0.13-preview, and @SHORT_VERSION@ its numbers only, as macOS wants them -->
+<plist version="1.0">
+<dict>
+	<key>CFBundleName</key>
+	<string>Latiprimere Demo</string>
+	<key>CFBundleDisplayName</key>
+	<string>Latiprimere Demo</string>
+	<key>CFBundleIdentifier</key>
+	<string>com.latiprimere.demo</string>
+	<key>CFBundleExecutable</key>
+	<string>Latiprimere.Demo</string>
+	<key>CFBundleIconFile</key>
+	<string>latiprimere</string>
+	<key>CFBundlePackageType</key>
+	<string>APPL</string>
+	<key>CFBundleInfoDictionaryVersion</key>
+	<string>6.0</string>
+	<key>CFBundleShortVersionString</key>
+	<string>@SHORT_VERSION@</string>
+	<key>CFBundleVersion</key>
+	<string>@VERSION@</string>
+	<key>NSHighResolutionCapable</key>
+	<true/>
+	<key>NSPrincipalClass</key>
+	<string>NSApplication</string>
+</dict>
+</plist>

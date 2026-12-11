@@ -120,6 +120,69 @@ public sealed class PdfDocumentWriterTests
 		Assert.Equal(0, page.CountDark(0, 150, 400, 150));
 	}
 
+	[Theory]
+	[InlineData(90)]
+	[InlineData(180)]
+	public void GivenAPageRotationWhenRenderedThenThePageIsTurnedClockwise(int rotation)
+	{
+		// Arrange — a landscape page, black on its left half, white on its right (provided by InlineData above)
+		using MemoryStream output = new MemoryStream();
+		PdfImage image = new PdfImage
+		{
+			Width      = 40,
+			Height     = 30,
+			ColorSpace = PdfColorSpace.Gray,
+			Encoding   = PdfStreamEncoding.Flate,
+			WriteData  = stream => PdfDocumentWriterTests.WriteHalves(stream, 40, 30, [0], [255])
+		};
+
+		// Act — the reverse orientations' pages say how they are turned (ADR 0067)
+		using (PdfDocumentWriter writer = new PdfDocumentWriter(output) { PageRotation = rotation })
+		{
+			writer.BeginPage(PdfDocumentWriterTests.Width, PdfDocumentWriterTests.Height);
+			writer.DrawImage(image, 0, 0, PdfDocumentWriterTests.Width, PdfDocumentWriterTests.Height);
+			writer.EndPage();
+			writer.Complete();
+		}
+
+		output.Position = 0;
+		using IRasterDocument document = new PdfiumRasterizer().Open(output);
+		PageSize size = document.GetPageSize(0);
+		RasterBand band = RasterBand.Create((int)size.WidthPoints, (int)size.HeightPoints, 0, (int)size.HeightPoints);
+		byte[] pixels = new byte[band.ByteCount];
+		document.RenderBand(0, band, pixels);
+		RenderedPage page = new RenderedPage(pixels, band.Stride);
+
+		// Assert — a quarter clockwise puts the page's left at the top; half way round, at the right
+		if (rotation == 90)
+		{
+			Assert.Equal((300, 400), ((int)size.WidthPoints, (int)size.HeightPoints));
+			Assert.Equal((0, 0, 0), page.GetRgb(150, 100));
+			Assert.Equal((255, 255, 255), page.GetRgb(150, 300));
+		}
+		else
+		{
+			Assert.Equal((400, 300), ((int)size.WidthPoints, (int)size.HeightPoints));
+			Assert.Equal((255, 255, 255), page.GetRgb(100, 150));
+			Assert.Equal((0, 0, 0), page.GetRgb(300, 150));
+		}
+	}
+
+	[Theory]
+	[InlineData(45)]
+	[InlineData(-90)]
+	public void GivenARotationThatIsntAQuarterTurnWhenSetThenThrowsArgumentOutOfRangeException(int rotation)
+	{
+		// Arrange (provided by InlineData above)
+		using PdfDocumentWriter writer = new PdfDocumentWriter(new MemoryStream());
+
+		// Act
+		Action set = () => writer.PageRotation = rotation;
+
+		// Assert
+		Assert.Throws<ArgumentOutOfRangeException>(set);
+	}
+
 	[Fact]
 	public void GivenSeveralPagesOfDifferentSizesWhenWrittenThenEachHasItsSize()
 	{

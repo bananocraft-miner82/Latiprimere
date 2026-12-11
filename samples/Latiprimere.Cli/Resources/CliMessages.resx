@@ -16,16 +16,35 @@
 		<value>Usage:
   Latiprimere.Cli list
   Latiprimere.Cli caps &lt;printer-id&gt;
+  Latiprimere.Cli status &lt;printer-id&gt;
+  Latiprimere.Cli jobs &lt;printer-id&gt; [--all] [--mine]
+  Latiprimere.Cli hold|release|restart &lt;printer-id&gt; &lt;job-id&gt;
+  Latiprimere.Cli priority &lt;printer-id&gt; &lt;job-id&gt; &lt;1-100&gt;
   Latiprimere.Cli print-capabilities &lt;printer-id&gt; [--ticket FILE | --default-ticket]
   Latiprimere.Cli print &lt;printer-id&gt; &lt;file&gt; [--raw] [--copies N] [--duplex one|long|short] [--landscape] [--cancel]
-                 [--output FILE] [--stats] [--paper NAME] [--color color|mono] [--tray ID] [--option KEY=VALUE]...
-                 [--ticket FILE] [--pages LIST] [--quality draft|normal|high]
+                 [--output FILE] [--stats] [--paper NAME] [--color color|mono|auto|bw] [--tray ID] [--option KEY=VALUE]...
+                 [--ticket FILE] [--pages LIST] [--quality draft|normal|high] [--hold] [--priority 1-100]
+                 [--orientation portrait|landscape|reverse-landscape|reverse-portrait]
+  Latiprimere.Cli preview &lt;printer-id&gt; &lt;file&gt; &lt;folder&gt; [print's options]
+  Latiprimere.Cli print-template &lt;printer-id&gt; &lt;file.lpdt&gt; &lt;data.json&gt; [print's options]
 
 Files ending .png, .jpg or .jpeg are sent as images, .txt as UTF-8 text, others as PDF, unless --raw is given. --cancel cancels the job straight after submitting it.
+jobs lists the jobs waiting or printing, in the order they'll print; --all adds the finished jobs the printer still
+remembers, and --mine lists only your own.
+--hold sends the job held, so it waits until released with release; hold holds a job already waiting, and restart
+prints a job again. --priority and priority set a job's priority, 100 the highest; Windows takes 100 as 99. caps
+says which of these a printer offers. hold, release, restart and priority exit with 3 when the job's state left
+nothing to change, such as releasing a job that isn't held.
 --output prints to FILE instead of the device (Windows printers only). --stats reports time and memory used.
+--color bw prints black and white only, with no grey, for labels and barcodes; auto lets each page be colour or not.
+--orientation reverse-landscape turns pages the other way from landscape, and reverse-portrait upside down.
 --paper and --tray take a paper size's name (such as iso_a4_210x297mm) and a tray's ID, as caps lists them.
 --pages prints only the pages listed, such as 1-3,5, counted from 1. A PDF with a password is opened with the one in
 LATIPRIMERE_PDF_PASSWORD.
+preview writes each page the job would print to the folder as a PNG, page-1.png and on, laid out as the printer
+would print it, on its paper and in its margins, without printing it. It takes print's options, but not --raw.
+print-template fills a document template (.lpdt) from a JSON file and prints it on the template's paper, unless
+--paper gives another. It takes print's options, but not --raw.
 --option sets a vendor option, such as ipp:number-up=2; repeat it for more. caps lists the printer's vendor
 options with their values. --ticket sends a Print Ticket file as windows:print-ticket (Windows printers only).
 print-capabilities writes a Windows printer driver's Print Capabilities as XML, for the defaults with any --ticket
@@ -34,15 +53,18 @@ Set CUPS_SERVER (for example localhost:631) to use a CUPS server from Windows.
 IPP printers on the network are found automatically and listed by name; quote IDs with spaces, for example
 "ipp:dnssd:Office Laser". List other printers in LATIPRIMERE_IPP_PRINTERS (comma-separated URIs, for example
 ipp://192.168.1.20/ipp/print). Trust the certificates of printers reached over ipps:// by listing their SHA-256
-fingerprints, checked against each printer's own web page, in LATIPRIMERE_IPP_FINGERPRINTS (comma-separated).</value>
+fingerprints, checked against each printer's own web page, in LATIPRIMERE_IPP_FINGERPRINTS (comma-separated).
+List label and receipt printers reached on port 9100 in LATIPRIMERE_SOCKET_PRINTERS (comma-separated addresses, for
+example socket://192.168.1.30), and send them ZPL or ESC/POS files with print --raw; their IDs are their addresses
+with the port, such as socket://192.168.1.30:9100.</value>
 	</data>
 	<data name="PrintersHeading" xml:space="preserve">
 		<value>Printers:</value>
 		<comment>Heading above the printer list.</comment>
 	</data>
 	<data name="PrinterLine" xml:space="preserve">
-		<value>  {0}{1}  ({2}, {3})</value>
-		<comment>{0} is the printer name, {1} is the default marker or empty, {2} is the printer ID, {3} is the printer state.</comment>
+		<value>  {0}{1}  ({2}, {3}, {4})</value>
+		<comment>{0} is the printer name, {1} is the default marker or empty, {2} is the printer ID, {3} is the printer state, {4} is its print system, such as CUPS.</comment>
 	</data>
 	<data name="PrinterDetailLine" xml:space="preserve">
 		<value>      {0}</value>
@@ -54,6 +76,10 @@ fingerprints, checked against each printer's own web page, in LATIPRIMERE_IPP_FI
 	</data>
 	<data name="NoPrinters" xml:space="preserve">
 		<value>No printers found.</value>
+	</data>
+	<data name="PrintSystemSkipped" xml:space="preserve">
+		<value>Skipped {0}: {1}</value>
+		<comment>{0} is the print system's name, such as CUPS; {1} is why it failed, from the exception message.</comment>
 	</data>
 	<data name="PrintingUnavailable" xml:space="preserve">
 		<value>Printing is not available: {0}</value>
@@ -113,6 +139,10 @@ fingerprints, checked against each printer's own web page, in LATIPRIMERE_IPP_FI
 	<data name="MissingPrintCapabilitiesArguments" xml:space="preserve">
 		<value>print-capabilities needs a printer ID, then --ticket FILE or --default-ticket, not both.</value>
 	</data>
+	<data name="SocketPrinterAddressInvalid" xml:space="preserve">
+		<value>{0} has '{1}', which isn't an absolute socket:// address, such as socket://192.168.1.30 or socket://192.168.1.30:9100.</value>
+		<comment>{0} is the environment variable, {1} the value in it that isn't an address.</comment>
+	</data>
 	<data name="IppPrinterUriInvalid" xml:space="preserve">
 		<value>{0} has '{1}', which isn't an absolute ipp:// or ipps:// address, such as ipp://192.168.1.20/ipp/print.</value>
 		<comment>{0} is the environment variable, {1} the value in it that isn't an address.</comment>
@@ -145,6 +175,99 @@ fingerprints, checked against each printer's own web page, in LATIPRIMERE_IPP_FI
 	</data>
 	<data name="VendorSeveralValues" xml:space="preserve">
 		<value> (several, separated by commas)</value>
+	</data>
+	<data name="MissingStatusArguments" xml:space="preserve">
+		<value>status needs a printer ID.</value>
+	</data>
+	<data name="MissingJobsArguments" xml:space="preserve">
+		<value>jobs needs a printer ID, then --all, --mine or both.</value>
+	</data>
+	<data name="MissingJobArguments" xml:space="preserve">
+		<value>{0} needs a printer ID, then a job ID, as print and jobs give them.</value>
+		<comment>{0} is the command: hold, release or restart.</comment>
+	</data>
+	<data name="MissingPriorityArguments" xml:space="preserve">
+		<value>priority needs a printer ID, a job ID, then a priority from 1 to 100.</value>
+	</data>
+	<data name="JobNotFound" xml:space="preserve">
+		<value>{1} has no job {0}.</value>
+		<comment>{0} is the job ID, {1} is the printer name.</comment>
+	</data>
+	<data name="JobHeld" xml:space="preserve">
+		<value>Held job {0}.</value>
+		<comment>{0} is the job ID.</comment>
+	</data>
+	<data name="JobNotHeld" xml:space="preserve">
+		<value>Job {0} wasn't held: it has started printing or finished.</value>
+		<comment>{0} is the job ID.</comment>
+	</data>
+	<data name="JobReleased" xml:space="preserve">
+		<value>Released job {0}.</value>
+		<comment>{0} is the job ID.</comment>
+	</data>
+	<data name="JobNotReleased" xml:space="preserve">
+		<value>Job {0} wasn't released: it isn't held.</value>
+		<comment>{0} is the job ID.</comment>
+	</data>
+	<data name="JobRestarted" xml:space="preserve">
+		<value>Restarted job {0}.</value>
+		<comment>{0} is the job ID.</comment>
+	</data>
+	<data name="JobNotRestarted" xml:space="preserve">
+		<value>Job {0} wasn't restarted: the printer no longer has it, or can't restart it in its state.</value>
+		<comment>{0} is the job ID.</comment>
+	</data>
+	<data name="JobPrioritySet" xml:space="preserve">
+		<value>Set job {0}'s priority to {1}.</value>
+		<comment>{0} is the job ID, {1} the priority.</comment>
+	</data>
+	<data name="JobPriorityNotSet" xml:space="preserve">
+		<value>Job {0}'s priority wasn't set to {1}: it has started printing or finished.</value>
+		<comment>{0} is the job ID, {1} the priority.</comment>
+	</data>
+	<data name="JobSubmittedHeld" xml:space="preserve">
+		<value>Job {0} is held. Release it with: Latiprimere.Cli release "{1}" {0}</value>
+		<comment>{0} is the job ID, {1} is the printer ID.</comment>
+	</data>
+	<data name="CapabilityHolding" xml:space="preserve">
+		<value>Holding:</value>
+	</data>
+	<data name="CapabilityPriority" xml:space="preserve">
+		<value>Priority:</value>
+	</data>
+	<data name="CapabilityRestarting" xml:space="preserve">
+		<value>Restarting:</value>
+	</data>
+	<data name="NoJobs" xml:space="preserve">
+		<value>  No jobs.</value>
+		<comment>Shown when a printer's queue is empty.</comment>
+	</data>
+	<data name="JobLine" xml:space="preserve">
+		<value>  {0,-10} {1,-11} {2}  ({3}, {4}, priority {5})</value>
+		<comment>{0} is the job ID, {1} its state, {2} its name, {3} its user, {4} when it was submitted, {5} its priority; each of the last four may be "(not reported)".</comment>
+	</data>
+	<data name="StatusState" xml:space="preserve">
+		<value>State:</value>
+	</data>
+	<data name="StatusMessage" xml:space="preserve">
+		<value>Message:</value>
+	</data>
+	<data name="StatusReasons" xml:space="preserve">
+		<value>Reasons:</value>
+	</data>
+	<data name="StatusAcceptingJobs" xml:space="preserve">
+		<value>Takes jobs:</value>
+	</data>
+	<data name="StatusSupplies" xml:space="preserve">
+		<value>Supplies:</value>
+	</data>
+	<data name="SupplyLine" xml:space="preserve">
+		<value>    {0}: {1} ({2}){3}</value>
+		<comment>{0} is the supply's name, {1} its level in percent or "(not reported)", {2} its type keyword, {3} the receptacle suffix or empty.</comment>
+	</data>
+	<data name="ReceptacleSuffix" xml:space="preserve">
+		<value>, fills as it prints</value>
+		<comment>After a supply that fills as the printer works, such as a waste tank.</comment>
 	</data>
 	<data name="MissingCapabilitiesArguments" xml:space="preserve">
 		<value>caps needs a printer ID.</value>
@@ -252,8 +375,46 @@ fingerprints, checked against each printer's own web page, in LATIPRIMERE_IPP_FI
 		<value>{0} doesn't list the tray '{1}'. Run caps to see the trays it has.</value>
 		<comment>{0} is the printer name, {1} the tray ID.</comment>
 	</data>
+	<data name="MissingPreviewArguments" xml:space="preserve">
+		<value>preview needs a printer ID, a file and a folder to write the pages to.</value>
+	</data>
+	<data name="RawNotPreviewed" xml:space="preserve">
+		<value>Raw printer data can't be previewed: only the printer can lay it out.</value>
+	</data>
+	<data name="PreviewHeading" xml:space="preserve">
+		<value>Preview on {0}, {1} page(s):</value>
+		<comment>{0} is the paper's name, such as iso_a4_210x297mm, {1} is the number of pages in the document.</comment>
+	</data>
+	<data name="PreviewPageLine" xml:space="preserve">
+		<value>  Page {0}: {1} by {2} pixels, {3}</value>
+		<comment>{0} is the page number, counted from 1, {1} and {2} are the image's width and height, {3} is the PNG's path.</comment>
+	</data>
 	<data name="InvalidOptionValue" xml:space="preserve">
 		<value>'{0}' is not a valid value for {1}.</value>
 		<comment>{0} is the value, {1} is the option.</comment>
+	</data>
+	<data name="MissingTemplateArguments" xml:space="preserve">
+		<value>print-template needs a printer ID, a template and a JSON file.</value>
+		<comment>Shown when print-template is given too few arguments.</comment>
+	</data>
+	<data name="TemplateNotRaw" xml:space="preserve">
+		<value>print-template prints a document, so it doesn't take --raw.</value>
+		<comment>Shown when print-template is given --raw.</comment>
+	</data>
+	<data name="TemplateFilled" xml:space="preserve">
+		<value>Filled {0}: {1} page(s).</value>
+		<comment>{0} is the template's file name, {1} the number of pages it made.</comment>
+	</data>
+	<data name="TemplateProblems" xml:space="preserve">
+		<value>{0} can't be filled:</value>
+		<comment>{0} is the template's file name. Each problem follows on its own line.</comment>
+	</data>
+	<data name="TemplateProblem" xml:space="preserve">
+		<value>  {0}: {1}</value>
+		<comment>{0} is where in the template the problem is, such as document.json: content.children[2]; {1} is what is wrong.</comment>
+	</data>
+	<data name="TemplateDataInvalid" xml:space="preserve">
+		<value>{0} isn't JSON: {1}</value>
+		<comment>{0} is the data file's name, {1} the parser's message.</comment>
 	</data>
 </root>

@@ -1,6 +1,8 @@
 using SharpIpp.Models.Requests;
 using SharpIpp.Models.Responses;
+using Latiprimere.Ipp.Mapping;
 using SharpIpp.Protocol.Models;
+using IppPrinterState = SharpIpp.Protocol.Models.PrinterState;
 
 namespace Latiprimere.Ipp.Testing.Fakes;
 
@@ -275,6 +277,9 @@ internal sealed class FakeIppClient : IIppClient, IDisposable
 	/// that refuses the job-template group.</summary>
 	public PrintException? AttributeListFailureToThrow { get; set; }
 
+	/// <summary>Gets the raw Get-Printer-Attributes requests made, in order.</summary>
+	public List<GetPrinterAttributesRequest> AttributeListRequests { get; } = [];
+
 	/// <summary>Gets how many raw Get-Printer-Attributes requests were made.</summary>
 	public int AttributeListRequestCount
 	{
@@ -296,7 +301,9 @@ internal sealed class FakeIppClient : IIppClient, IDisposable
 
 	/// <summary>
 	/// Returns the raw attributes set for the printer, or none, failing as <see cref="GetPrinterAttributesAsync"/>
-	/// does.
+	/// does. When the attributes set don't include <c>printer-state</c>, the printer's state, message, reasons and
+	/// whether it accepts jobs come first, from the attributes given to <see cref="AddPrinter"/>, as a status read
+	/// asks for them in this form (ADR 0066).
 	/// </summary>
 	/// <param name="request">The request, which is recorded.</param>
 	/// <param name="cancellationToken">Ends the wait for an unresponsive URI.</param>
@@ -310,6 +317,7 @@ internal sealed class FakeIppClient : IIppClient, IDisposable
 		// Fails as the typed call does, but is recorded apart, so tests counting typed requests are unaffected
 		this.ThrowIfFailing();
 		this.attributeListRequestCount++;
+		this.AttributeListRequests.Add(request);
 
 		if (this.AttributeListFailureToThrow is not null)
 		{
@@ -333,7 +341,49 @@ internal sealed class FakeIppClient : IIppClient, IDisposable
 			throw new PrintException("Not found.") { NativeErrorCode = (int)IppStatusCode.ClientErrorNotFound };
 		}
 
-		return this.attributeListsByUri.GetValueOrDefault(printerUri) ?? Array.Empty<IppAttribute>();
+		IReadOnlyList<IppAttribute> set = this.attributeListsByUri.GetValueOrDefault(printerUri) ?? Array.Empty<IppAttribute>();
+
+		return set.Any(attribute => attribute.Name == IppRequestedAttributes.PrinterState)
+			? set
+			: [.. FakeIppClient.ToStatusAttributes(this.printersByUri[printerUri]), .. set];
+	}
+
+	/// <summary>
+	/// Gives a printer's state attributes in their raw form.
+	/// </summary>
+	/// <param name="printer">The printer's attributes.</param>
+	/// <returns>Its state, message, reasons and whether it accepts jobs, those it has.</returns>
+	private static List<IppAttribute> ToStatusAttributes(PrinterDescriptionAttributes printer)
+	{
+		List<IppAttribute> attributes = [];
+		IppPrinterState? state = IppValueReader.ReadValue(printer.PrinterState);
+		string? message = IppValueReader.ReadString(printer.PrinterStateMessage);
+		bool? isAcceptingJobs = IppValueReader.ReadValue(printer.PrinterIsAcceptingJobs);
+
+		if (state is not null)
+		{
+			attributes.Add(new IppAttribute(Tag.Enum, IppRequestedAttributes.PrinterState, (int)state.Value));
+		}
+
+		if (message is not null)
+		{
+			attributes.Add(new IppAttribute(Tag.TextWithoutLanguage, IppRequestedAttributes.PrinterStateMessage, message));
+		}
+
+		foreach (PrinterStateReason reason in IppValueReader.ReadReference(printer.PrinterStateReasons) ?? [])
+		{
+			if (reason.Value is not null)
+			{
+				attributes.Add(new IppAttribute(Tag.Keyword, IppPrinterStatusMapper.PrinterStateReasons, reason.Value));
+			}
+		}
+
+		if (isAcceptingJobs is not null)
+		{
+			attributes.Add(new IppAttribute(Tag.Boolean, IppPrinterStatusMapper.PrinterIsAcceptingJobs, isAcceptingJobs.Value));
+		}
+
+		return attributes;
 	}
 
 	/// <summary>Gets the Validate-Job requests received, in order.</summary>
@@ -424,6 +474,47 @@ internal sealed class FakeIppClient : IIppClient, IDisposable
 		return Task.FromResult(new GetJobAttributesResponse { JobAttributes = this.JobAttributes! });
 	}
 
+	/// <summary>Gets or sets the unfinished jobs Get-Jobs answers with, in the order the printer gives them.</summary>
+	public JobDescriptionAttributes[] UnfinishedJobs { get; set; } = [];
+
+	/// <summary>Gets or sets the finished jobs Get-Jobs answers with, in the order the printer gives them.</summary>
+	public JobDescriptionAttributes[] FinishedJobs { get; set; } = [];
+
+	/// <summary>Gets or sets whether Get-Jobs ignores <c>limit</c>, as some printers do.</summary>
+	public bool IgnoresJobLimit { get; set; }
+
+	/// <summary>Gets or sets a failure Get-Jobs throws for a request, or <see langword="null"/> to answer it.</summary>
+	public Func<GetJobsRequest, PrintException?>? GetJobsFailureFor { get; set; }
+
+	/// <summary>Gets the Get-Jobs requests received.</summary>
+	public List<GetJobsRequest> GetJobsRequests { get; } = [];
+
+	/// <summary>Records the request, then fails as set, or answers with the jobs of the kind asked for.</summary>
+	/// <param name="request">The request, which is recorded.</param>
+	/// <param name="cancellationToken">Not used.</param>
+	/// <returns>The response.</returns>
+	public Task<GetJobsResponse> GetJobsAsync(GetJobsRequest request, CancellationToken cancellationToken)
+	{
+		this.ThrowIfFailing();
+		this.GetJobsRequests.Add(request);
+
+		if (this.GetJobsFailureFor?.Invoke(request) is { } failure)
+		{
+			throw failure;
+		}
+
+		bool isFinished = request.OperationAttributes?.WhichJobs is { IsValue: true } which
+						  && which.Value.Value == WhichJobs.Completed.Value;
+		JobDescriptionAttributes[] jobs = isFinished ? this.FinishedJobs : this.UnfinishedJobs;
+
+		if (!this.IgnoresJobLimit && request.OperationAttributes?.Limit is { IsValue: true } limit && jobs.Length > limit.Value)
+		{
+			jobs = jobs[..limit.Value];
+		}
+
+		return Task.FromResult(new GetJobsResponse { JobsAttributes = jobs });
+	}
+
 	/// <summary>Records the request.</summary>
 	/// <param name="request">The request, which is recorded.</param>
 	/// <param name="cancellationToken">Not used.</param>
@@ -439,6 +530,92 @@ internal sealed class FakeIppClient : IIppClient, IDisposable
 		}
 
 		return Task.FromResult(new CancelJobResponse());
+	}
+
+	/// <summary>Gets the Hold-Job, Release-Job, Restart-Job and Set-Job-Attributes requests received, in order.</summary>
+	public List<object> JobControlRequests { get; } = [];
+
+	/// <summary>Gets or sets a failure Hold-Job, Release-Job, Restart-Job and Set-Job-Attributes throw, such as
+	/// client-error-not-possible.</summary>
+	public PrintException? JobControlFailureToThrow { get; set; }
+
+	/// <summary>Gets or sets a task Restart-Job's answer waits for once the request is received, so a test can act
+	/// while the restart is on its way; or <see langword="null"/> to answer at once.</summary>
+	public Task? RestartAnswerGate { get; set; }
+
+	/// <summary>Records the request, then fails as set, or answers.</summary>
+	/// <param name="request">The request, which is recorded.</param>
+	/// <param name="cancellationToken">Not used.</param>
+	/// <returns>The response.</returns>
+	public Task<HoldJobResponse> HoldJobAsync(HoldJobRequest request, CancellationToken cancellationToken)
+	{
+		this.ThrowIfFailing();
+		this.JobControlRequests.Add(request);
+
+		if (this.JobControlFailureToThrow is not null)
+		{
+			throw this.JobControlFailureToThrow;
+		}
+
+		return Task.FromResult(new HoldJobResponse());
+	}
+
+	/// <summary>Records the request, then fails as set, or answers.</summary>
+	/// <param name="request">The request, which is recorded.</param>
+	/// <param name="cancellationToken">Not used.</param>
+	/// <returns>The response.</returns>
+	public Task<ReleaseJobResponse> ReleaseJobAsync(ReleaseJobRequest request, CancellationToken cancellationToken)
+	{
+		this.ThrowIfFailing();
+		this.JobControlRequests.Add(request);
+
+		if (this.JobControlFailureToThrow is not null)
+		{
+			throw this.JobControlFailureToThrow;
+		}
+
+		return Task.FromResult(new ReleaseJobResponse());
+	}
+
+#pragma warning disable CS0618 // Restart-Job is deprecated by RFC 8011, but CUPS supports it (ADR 0077)
+	/// <summary>Records the request, then fails as set, or answers.</summary>
+	/// <param name="request">The request, which is recorded.</param>
+	/// <param name="cancellationToken">Not used.</param>
+	/// <returns>The response.</returns>
+	public async Task<RestartJobResponse> RestartJobAsync(RestartJobRequest request, CancellationToken cancellationToken)
+	{
+		this.ThrowIfFailing();
+		this.JobControlRequests.Add(request);
+
+		if (this.JobControlFailureToThrow is not null)
+		{
+			throw this.JobControlFailureToThrow;
+		}
+
+		if (this.RestartAnswerGate is not null)
+		{
+			await this.RestartAnswerGate.ConfigureAwait(false);
+		}
+
+		return new RestartJobResponse();
+	}
+#pragma warning restore CS0618
+
+	/// <summary>Records the request, then fails as set, or answers.</summary>
+	/// <param name="request">The request, which is recorded.</param>
+	/// <param name="cancellationToken">Not used.</param>
+	/// <returns>The response.</returns>
+	public Task<SetJobAttributesResponse> SetJobAttributesAsync(SetJobAttributesRequest request, CancellationToken cancellationToken)
+	{
+		this.ThrowIfFailing();
+		this.JobControlRequests.Add(request);
+
+		if (this.JobControlFailureToThrow is not null)
+		{
+			throw this.JobControlFailureToThrow;
+		}
+
+		return Task.FromResult(new SetJobAttributesResponse());
 	}
 
 	/// <summary>Gets the Identify-Printer requests received.</summary>

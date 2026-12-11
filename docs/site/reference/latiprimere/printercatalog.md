@@ -88,6 +88,28 @@ The printer.
 - [PrintSystemUnavailableException](/docs/reference/latiprimere-abstractions/printsystemunavailableexception/): No supported print system is available.
 - [PrintException](/docs/reference/latiprimere-abstractions/printexception/): The print system that owns the identifier failed while looking it up.
 
+### GetPrinterListingAsync
+
+```csharp
+public Task<PrinterListing> GetPrinterListingAsync(CancellationToken cancellationToken = default)
+```
+
+Gets information about every available printer, with the print systems left out because they failed, and why.
+
+A print system that fails is skipped, a warning is logged, and it is listed in [PrinterListing.SkippedPrintSystems](/docs/reference/latiprimere-abstractions/printerlisting/#skippedprintsystems). A failure that isn't a [PrintException](/docs/reference/latiprimere-abstractions/printexception/), such as a network error, is given as one, with it as the inner exception.
+
+**Parameters**
+
+- `cancellationToken`: A token to cancel the operation.
+
+**Returns**
+
+The printers from every print system that answered, and the print systems that failed. Unlike [IPrinterCatalog.GetPrintersAsync](/docs/reference/latiprimere-abstractions/iprintercatalog/#getprintersasync), this doesn't throw when every print system fails: it returns no printers and every failure, so an application can show why printers are missing, as on a status page.
+
+**Exceptions**
+
+- [PrintSystemUnavailableException](/docs/reference/latiprimere-abstractions/printsystemunavailableexception/): No supported print system is available.
+
 ### GetPrintersAsync
 
 ```csharp

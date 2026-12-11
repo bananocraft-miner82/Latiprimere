@@ -20,12 +20,14 @@ The interfaces, records, enums and exceptions every package shares, in the `Lati
 - [Finishing](/docs/reference/latiprimere-abstractions/finishing/): Something a printer does to the printed sheets: staples, holes or a fold.
 - [IdentifyAction](/docs/reference/latiprimere-abstractions/identifyaction/): Enumerates the ways a printer can make itself known when asked to with [IPrinter.IdentifyAsync](/docs/reference/latiprimere-abstractions/iprinter/#identifyasync), as IPP's `identify-actions` has them.
 - [InputTray](/docs/reference/latiprimere-abstractions/inputtray/): A paper source on a printer, such as a tray or the manual feed.
+- [IPdfPageDrawer](/docs/reference/latiprimere-abstractions/ipdfpagedrawer/): An opened document that can also draw its pages straight onto a Windows device context, as text, shapes and images rather than one picture of the page.
 - [IPdfRasterizer](/docs/reference/latiprimere-abstractions/ipdfrasterizer/): Turns PDF documents into pixels, for print systems that need images rather than PDF, such as the Windows spooler.
 - [IPrinter](/docs/reference/latiprimere-abstractions/iprinter/): A printer that can accept print jobs.
 - [IPrinterCatalog](/docs/reference/latiprimere-abstractions/iprintercatalog/): Finds the printers available to the application.
 - [IPrintJob](/docs/reference/latiprimere-abstractions/iprintjob/): A job that has been submitted to a printer.
 - [IPrintSystem](/docs/reference/latiprimere-abstractions/iprintsystem/): A platform print system, such as the Windows spooler or CUPS, implemented by a Latiprimere platform adapter.
 - [IRasterDocument](/docs/reference/latiprimere-abstractions/irasterdocument/): An opened document whose pages can be rendered to pixels, one horizontal band at a time.
+- [LatiprimereTelemetry](/docs/reference/latiprimere-abstractions/latiprimeretelemetry/): The name Latiprimere's traces and metrics are emitted under, through `System.Diagnostics`, for OpenTelemetry or any other listener.
 - [MediaSize](/docs/reference/latiprimere-abstractions/mediasize/): A paper size a printer can print on.
 - [MediaSizeRange](/docs/reference/latiprimere-abstractions/mediasizerange/): The sizes of paper a printer takes beyond its listed sizes: custom sheets, or lengths cut from a roll, such as a receipt or label printer's.
 - [MediaType](/docs/reference/latiprimere-abstractions/mediatype/): A kind of paper or other medium to print on, such as plain paper, labels or glossy photo paper, as the printer reports it.
@@ -43,21 +45,27 @@ The interfaces, records, enums and exceptions every package shares, in the `Lati
 - [PrinterDetails](/docs/reference/latiprimere-abstractions/printerdetails/): What a printer reports about itself beyond printing: its web pages, pictures of it, its firmware, and how it can be identified.
 - [PrinterFirmware](/docs/reference/latiprimere-abstractions/printerfirmware/): A part of a printer's firmware and its version, as the printer reports them.
 - [PrinterInfo](/docs/reference/latiprimere-abstractions/printerinfo/): Describes a printer known to a print system.
+- [PrinterListing](/docs/reference/latiprimere-abstractions/printerlisting/): The printers found, with the print systems left out because they failed, from [IPrinterCatalog.GetPrinterListingAsync](/docs/reference/latiprimere-abstractions/iprintercatalog/#getprinterlistingasync).
 - [PrinterNotFoundException](/docs/reference/latiprimere-abstractions/printernotfoundexception/): The exception thrown when a requested printer does not exist.
 - [PrinterState](/docs/reference/latiprimere-abstractions/printerstate/): Enumerates the states a printer can report.
 - [PrinterStatus](/docs/reference/latiprimere-abstractions/printerstatus/): Describes a printer's state at a point in time.
+- [PrinterSupply](/docs/reference/latiprimere-abstractions/printersupply/): A printer's supply, such as a toner cartridge, an ink tank or a waste tank, and how full it is, as the printer reports it.
 - [PrintException](/docs/reference/latiprimere-abstractions/printexception/): The exception thrown when a printing operation fails. Base class for all Latiprimere exceptions.
+- [PrintJobInfo](/docs/reference/latiprimere-abstractions/printjobinfo/): Describes a job in a printer's queue, as [IPrinter.GetJobsAsync](/docs/reference/latiprimere-abstractions/iprinter/#getjobsasync) lists it.
+- [PrintJobQuery](/docs/reference/latiprimere-abstractions/printjobquery/): Says which of a printer's jobs [IPrinter.GetJobsAsync](/docs/reference/latiprimere-abstractions/iprinter/#getjobsasync) lists.
 - [PrintJobState](/docs/reference/latiprimere-abstractions/printjobstate/): Enumerates the states a print job can be in. Modelled on the IPP job states.
 - [PrintJobStatus](/docs/reference/latiprimere-abstractions/printjobstatus/): Describes the status of a print job at a point in time.
 - [PrintOptionKinds](/docs/reference/latiprimere-abstractions/printoptionkinds/): The settings of [PrintOptions](/docs/reference/latiprimere-abstractions/printoptions/), as flags, for saying which of them a printer applies ([IPrinter.AppliedOptions](/docs/reference/latiprimere-abstractions/iprinter/#appliedoptions)).
 - [PrintOptions](/docs/reference/latiprimere-abstractions/printoptions/): Describes how a print job should be printed.
 - [PrintQuality](/docs/reference/latiprimere-abstractions/printquality/): How carefully to print, trading speed and ink for detail, as IPP's `print-quality` has it.
 - [PrintSystemUnavailableException](/docs/reference/latiprimere-abstractions/printsystemunavailableexception/): The exception thrown when a print system can't be used: no supported print system is available on the current platform, usually because no Latiprimere platform adapter has been registered for it, or a print system's own service isn't running, such as the Windows Print Spooler.
+- [QrErrorCorrection](/docs/reference/latiprimere-abstractions/qrerrorcorrection/): How much of a QR code can be damaged and still be read. More correction makes a larger symbol for the same data.
 - [RasterBand](/docs/reference/latiprimere-abstractions/rasterband/): Describes one horizontal band of a page rendered at a given pixel size.
 - [RasterPixelFormat](/docs/reference/latiprimere-abstractions/rasterpixelformat/): How a rendered band's pixels are laid out in memory.
 - [RasterRenderOptions](/docs/reference/latiprimere-abstractions/rasterrenderoptions/): Describes how a band is rendered, beyond its size, pixel format and rotation.
 - [RasterRotation](/docs/reference/latiprimere-abstractions/rasterrotation/): How far to turn a page as it is rendered, clockwise, in quarter turns.
 - [ScalingMode](/docs/reference/latiprimere-abstractions/scalingmode/): Enumerates the ways an image is sized on the paper, as IPP's `print-scaling` has them.
+- [SkippedPrintSystem](/docs/reference/latiprimere-abstractions/skippedprintsystem/): A print system a listing of printers left out because it failed, such as a CUPS server that didn't answer.
 - [VendorOption](/docs/reference/latiprimere-abstractions/vendoroption/): A setting a printer offers beyond the typed options in [PrintOptions](/docs/reference/latiprimere-abstractions/printoptions/), such as print quality, stapling or a driver's own settings, with the values it takes.
 - [VendorOptionChoice](/docs/reference/latiprimere-abstractions/vendoroptionchoice/): One of the values a [VendorOption](/docs/reference/latiprimere-abstractions/vendoroption/) can be set to.
 - [VendorOptionKind](/docs/reference/latiprimere-abstractions/vendoroptionkind/): What kind of value a [VendorOption](/docs/reference/latiprimere-abstractions/vendoroption/) takes.
@@ -96,6 +104,7 @@ Printing through the Windows spooler and its drivers.
 - [IWindowsPrinter](/docs/reference/latiprimere-windows/iwindowsprinter/): A printer managed by the Windows spooler, with what only Windows offers: its driver's Print Capabilities and Print Tickets.
 - [LatiprimereWindowsServiceCollectionExtensions](/docs/reference/latiprimere-windows/latiprimerewindowsservicecollectionextensions/): Registers the Windows print system with a dependency injection container.
 - [WindowsOptions](/docs/reference/latiprimere-windows/windowsoptions/): Configures printing through the Windows print spooler.
+- [WindowsPdfRendering](/docs/reference/latiprimere-windows/windowspdfrendering/): Enumerates the ways PDFs, images and text are drawn through a Windows printer's driver ([WindowsOptions.PdfRendering](/docs/reference/latiprimere-windows/windowsoptions/#pdfrendering)).
 - [WindowsPrintSystemFactory](/docs/reference/latiprimere-windows/windowsprintsystemfactory/): Creates the Windows print system, for applications that don't use dependency injection.
 
 ## Latiprimere.Rendering.Pdfium
@@ -105,3 +114,133 @@ Rendering PDFs with PDFium, for Windows drivers and for network printers that ca
 - [LatiprimerePdfiumServiceCollectionExtensions](/docs/reference/latiprimere-rendering-pdfium/latiprimerepdfiumservicecollectionextensions/): Registers the PDFium rasteriser with a dependency injection container.
 - [PdfiumOptions](/docs/reference/latiprimere-rendering-pdfium/pdfiumoptions/): Limits on the PDFs [PdfiumRasterizer](/docs/reference/latiprimere-rendering-pdfium/pdfiumrasterizer/) opens and renders, for applications that print PDFs from anyone, such as a web application's users.
 - [PdfiumRasterizer](/docs/reference/latiprimere-rendering-pdfium/pdfiumrasterizer/): Rasterises PDF documents with PDFium.
+
+## Latiprimere.Preview
+
+Print preview without a UI framework: each page of a PDF, image or text as it would print, as pixels or PNG, for web apps, services and UI controls.
+
+- [LatiprimerePreviewServiceCollectionExtensions](/docs/reference/latiprimere-preview/latiprimerepreviewservicecollectionextensions/): Registers the print preview with a dependency injection container.
+- [PreviewDocument](/docs/reference/latiprimere-preview/previewdocument/): A document as Latiprimere would print it: each page the paper, white, with the document's page placed on it by the code that prints it. Opened with [PrintPreview.OpenAsync](/docs/reference/latiprimere-preview/printpreview/#openasync).
+- [PreviewImage](/docs/reference/latiprimere-preview/previewimage/): A whole page of a preview as pixels, from [PreviewDocument.RenderPage](/docs/reference/latiprimere-preview/previewdocument/#renderpage): rows top to bottom, in [PreviewImage.PixelFormat](/docs/reference/latiprimere-preview/previewimage/#pixelformat).
+- [PrintPreview](/docs/reference/latiprimere-preview/printpreview/): Shows what a job will print, without a UI framework: each page of a PDF, image or text as Latiprimere would print it, laid out by the code that prints it, as pixels or PNG.
+
+## Latiprimere.HealthChecks
+
+A health check that a printer is ready, for ASP.NET Core and worker services.
+
+- [LatiprimereHealthChecksBuilderExtensions](/docs/reference/latiprimere-healthchecks/latiprimerehealthchecksbuilderextensions/): Registers health checks for printers, with `AddHealthChecks()`.
+
+## Latiprimere.Documents
+
+Laying out documents such as packing slips, invoices and labels in code, with text, tables, images and barcodes, as PDF; and document templates, saved as .lpdt files and filled from your types or JSON.
+
+- [AbsoluteBuilder](/docs/reference/latiprimere-documents/absolutebuilder/): Places elements in an area at positions from its top left.
+- [AbsoluteElement](/docs/reference/latiprimere-documents/absoluteelement/): An area whose elements are placed at positions from its top left, as on a label, rather than flowing. Items may overlap; later ones are drawn over earlier ones. The area isn't split across pages.
+- [AbsoluteItem](/docs/reference/latiprimere-documents/absoluteitem/): An element placed in an [AbsoluteElement](/docs/reference/latiprimere-documents/absoluteelement/).
+- [AlignElement](/docs/reference/latiprimere-documents/alignelement/): An element given only the width its content needs, and placed across its space, or up and down a space taller than it, such as a row's item or a box of a fixed height.
+- [BackgroundElement](/docs/reference/latiprimere-documents/backgroundelement/): A colour filling the space of an element, behind it: as wide as its space, and as tall as the element, or as its row.
+- [BarcodeElement](/docs/reference/latiprimere-documents/barcodeelement/): A barcode, drawn as filled rectangles in whole multiples of its module width, with its symbology's quiet zone kept clear around it, so it scans from any printer. It doesn't split across pages.
+- [BarcodeKind](/docs/reference/latiprimere-documents/barcodekind/): A barcode's symbology: the same as Latiprimere.Documents.Commands' builders print.
+- [BorderElement](/docs/reference/latiprimere-documents/borderelement/): Lines around an element, inside the space it's given, with the element inside them. On each page an element splits across, its part is drawn with all four sides.
+- [BoxElement](/docs/reference/latiprimere-documents/boxelement/): A rectangle, with rounded corners if asked.
+- [Color](/docs/reference/latiprimere-documents/color/): A colour, in red, green and blue from 0 to 255. A colour whose three are equal is a grey, which a PDF names as one, so a printer prints it with black alone.
+- [ColumnBuilder](/docs/reference/latiprimere-documents/columnbuilder/): Adds elements to a column, one under another, in the order added.
+- [ColumnElement](/docs/reference/latiprimere-documents/columnelement/): Elements stacked top to bottom, each as wide as the column, flowing on to the next page when the page is full. A column splits between its elements, and inside one that can split itself, such as text.
+- [ContainerBuilder](/docs/reference/latiprimere-documents/containerbuilder/): A place elements go, as a builder describes a document: a column, or one element's place, such as a row's item. Its methods add content there, or decorate what comes next, such as `Padding(…).Text(…)`.
+- [DecorationElement](/docs/reference/latiprimere-documents/decorationelement/): An element that wraps one other, changing how it's placed or drawn: padding, a border, a background, alignment, a size, or a rule for pages.
+- [DefaultTextStyleElement](/docs/reference/latiprimere-documents/defaulttextstyleelement/): A style for the text inside an element whose runs give none, in place of the document's default.
+- [Document](/docs/reference/latiprimere-documents/document/): A document: pages of one size, with content that flows from one to the next, and a header and footer on each, laid out once and written as PDF to print, preview or save.
+- [DocumentBuilder](/docs/reference/latiprimere-documents/documentbuilder/): Describes a document for [Document.Create](/docs/reference/latiprimere-documents/document/#create): its header, content and footer, each a column of elements, its default text style and its information.
+- [DocumentElement](/docs/reference/latiprimere-documents/documentelement/): A part of a document: a container, such as a column or a row; content, such as text; or a decoration, such as padding, which wraps one element.
+- [DocumentImage](/docs/reference/latiprimere-documents/documentimage/): A JPEG or PNG image to place in documents. It is read once, and written into each PDF once however many times it is drawn, so a logo in every page's header costs one copy.
+- [DocumentLayoutException](/docs/reference/latiprimere-documents/documentlayoutexception/): The exception thrown when a document can't be laid out: an element that can't be split is taller than a page, or wider than its space, the header and footer leave no room, or the document runs to more than [Document.MaxPages](/docs/reference/latiprimere-documents/document/#maxpages) pages. Its message names the element and its size, so nothing is clipped without a word.
+- [DocumentModel](/docs/reference/latiprimere-documents/documentmodel/): The data a template is filled from: an object of a model type, JSON, or a dictionary.
+- [DocumentModelAttribute](/docs/reference/latiprimere-documents/documentmodelattribute/): Names a model type for a [DocumentModelContext](/docs/reference/latiprimere-documents/documentmodelcontext/) to describe, so templates can be bound to it. Put it on a partial class deriving from [DocumentModelContext](/docs/reference/latiprimere-documents/documentmodelcontext/), once for each model; the source generator in this package writes, at compile time and without reflection, a [DocumentModelType`1](/docs/reference/latiprimere-documents/documentmodeltype`1/) property for the model and for every type reachable from it, named after each type, and a `Default` instance.
+- [DocumentModelContext](/docs/reference/latiprimere-documents/documentmodelcontext/): The model types a project's templates are filled from, described at compile time: derive a partial class from it, with `[DocumentModel(typeof(Order))]`, and the source generator gives it a [DocumentModelType`1](/docs/reference/latiprimere-documents/documentmodeltype`1/) for each type, read without reflection.
+- [DocumentModelProperty](/docs/reference/latiprimere-documents/documentmodelproperty/): A property of a model's type, as a template reads it: its name, what it holds, and how to read it without reflection, so it works under trimming and Native AOT.
+- [DocumentModelPropertyKind](/docs/reference/latiprimere-documents/documentmodelpropertykind/): What a model's property holds, which says where a template can use it.
+- [DocumentModelType](/docs/reference/latiprimere-documents/documentmodeltype/): A model's type, as a template reads it: its name and its properties.
+- [DocumentModelType`1](/docs/reference/latiprimere-documents/documentmodeltype`1/): A model's type, as a template reads it, for `T`.
+- [DocumentTemplate](/docs/reference/latiprimere-documents/documenttemplate/): A document with placeholders, saved as an `.lpdt` file and filled from a model to build documents: one layout, built once, and filled with each order, label or invoice.
+- [DocumentTemplateException](/docs/reference/latiprimere-documents/documenttemplateexception/): Thrown when a template can't be loaded, made or filled: a file that isn't one, beyond a limit, or of a later version; or placeholders that don't fit the model. Every problem found is in [DocumentTemplateException.Problems](/docs/reference/latiprimere-documents/documenttemplateexception/#problems), so all of them can be fixed at once.
+- [DocumentTemplateLimits](/docs/reference/latiprimere-documents/documenttemplatelimits/): The most a template file may hold when loaded, so a file from someone else can't fill memory. The defaults suit templates with a few images; lower them for templates people upload.
+- [DocumentTemplateProblem](/docs/reference/latiprimere-documents/documenttemplateproblem/): One thing wrong with a template: where it is, the path concerned, and what's wrong.
+- [DocumentTemplate`1](/docs/reference/latiprimere-documents/documenttemplate`1/): A template for a model type, its paths checked against the type when it was made or loaded, so filling it never fails for a reason that could have been found then.
+- [Edges](/docs/reference/latiprimere-documents/edges/): A length for each side of a box: its margins, padding or border.
+- [ElementSlot](/docs/reference/latiprimere-documents/elementslot/): A place for one element: a row's item, a layer, or what a decoration wraps. Add one element, or decorate it further first; for several, add a [ContainerBuilder.Column](/docs/reference/latiprimere-documents/containerbuilder/#column).
+- [EllipseElement](/docs/reference/latiprimere-documents/ellipseelement/): An ellipse touching its space's sides, a circle when the space is square.
+- [FontFamily](/docs/reference/latiprimere-documents/fontfamily/): A family of fonts text is set in. For now the standard ones every PDF reader has, which are never embedded: Helvetica, Times and Courier, each in regular, bold, italic and bold italic, for the Windows-1252 characters of Western European languages; and Symbol and ZapfDingbats, for Greek letters, mathematical signs, ornaments and arrows.
+- [HorizontalAlignment](/docs/reference/latiprimere-documents/horizontalalignment/): Where an element narrower than its space sits across it.
+- [ImageElement](/docs/reference/latiprimere-documents/imageelement/): A JPEG or PNG image. It is as wide as its space and as tall as its shape makes it, unless [ImageElement.Fit](/docs/reference/latiprimere-documents/imageelement/#fit) says otherwise; a decoration such as [SizeElement](/docs/reference/latiprimere-documents/sizeelement/) sets its size. An image doesn't split across pages.
+- [ImageFit](/docs/reference/latiprimere-documents/imagefit/): How an image fills its space.
+- [ItemSizing](/docs/reference/latiprimere-documents/itemsizing/): How a row item's or a table column's width is found.
+- [ItemWidth](/docs/reference/latiprimere-documents/itemwidth/): How wide a row item's space or a table's column is: fixed, a share of the width the fixed and automatic ones leave, or as wide as the content.
+- [KeepTogetherElement](/docs/reference/latiprimere-documents/keeptogetherelement/): An element moved to the next page whole rather than split across the end of this one, such as a heading with its first paragraph. One taller than a whole page still splits, from the top of a page.
+- [LayersBuilder](/docs/reference/latiprimere-documents/layersbuilder/): Adds layers, each a place for one element, the first at the bottom.
+- [LayersElement](/docs/reference/latiprimere-documents/layerselement/): Elements on top of each other in the same space, the first at the bottom, such as a watermark behind text. The space is as tall as the tallest layer, and each layer's space is that tall. Layers aren't split across pages.
+- [Length](/docs/reference/latiprimere-documents/length/): A distance on a page: made from millimetres, centimetres, inches or points, and kept in points, a 1/72 of an inch, as PDF measures.
+- [LineCap](/docs/reference/latiprimere-documents/linecap/): How a line's ends, and its dashes' and dots' ends, are drawn.
+- [LineDirection](/docs/reference/latiprimere-documents/linedirection/): Which way a line runs.
+- [LineElement](/docs/reference/latiprimere-documents/lineelement/): A straight line across or down its space, such as a rule under a heading or between columns.
+- [LineStyle](/docs/reference/latiprimere-documents/linestyle/): How a line is drawn.
+- [PaddingElement](/docs/reference/latiprimere-documents/paddingelement/): Space around an element, inside any border or background around it. On each page an element splits across, the padding is kept at the top and bottom of its part.
+- [PageBreakElement](/docs/reference/latiprimere-documents/pagebreakelement/): The end of a page: what follows in the column starts on the next. Only a column that flows across pages breaks; elsewhere, such as in a row or a header, it does nothing.
+- [PageNumberRun](/docs/reference/latiprimere-documents/pagenumberrun/): The number of the page the text is on, and how many pages there are, such as "Page 2 of 5".
+- [PageSettings](/docs/reference/latiprimere-documents/pagesettings/): A document's page: the paper, which way round it is, and its margins, which every page of the document shares.
+- [Placeholder](/docs/reference/latiprimere-documents/placeholder/): A value a template fills from its model, by its path: `Customer.Name`, with an optional .NET format, such as `d` for a short date or `C` for money, and a default for when the value is missing.
+- [PlaceholderRun](/docs/reference/latiprimere-documents/placeholderrun/): A run of text that a template fills from its model: a value, formatted, or its default where the value is missing. Only a template fills it; a [Document](/docs/reference/latiprimere-documents/document/) made with one is refused.
+- [PlainTextRun](/docs/reference/latiprimere-documents/plaintextrun/): Text, printed as it is.
+- [RowBuilder](/docs/reference/latiprimere-documents/rowbuilder/): Adds items to a row, left to right, each a place for one element.
+- [RowElement](/docs/reference/latiprimere-documents/rowelement/): Elements side by side, left to right, each in a width of its own: fixed, a share of what's left, or as wide as its content. A row is as tall as its tallest item, and each item's space is that tall, so backgrounds and borders line up. A row isn't split across pages: one that doesn't fit moves to the next.
+- [RowItem](/docs/reference/latiprimere-documents/rowitem/): An item of a row: an element and how wide its space is.
+- [ShapeElement](/docs/reference/latiprimere-documents/shapeelement/): A shape filling its space, filled, outlined or both. It is as wide as its space, and as tall as the space is made, such as by [SizeElement](/docs/reference/latiprimere-documents/sizeelement/), a row's height or a placed item's size; in a column with no height given it has none.
+- [ShowOnceElement](/docs/reference/latiprimere-documents/showonceelement/): An element shown the first time what holds it is drawn, and not when it is repeated: in a header or footer, on the first page only. Elsewhere it is always shown.
+- [SizeElement](/docs/reference/latiprimere-documents/sizeelement/): A box of a fixed size, or between a minimum and a maximum, around an element. A box narrower than its space sits at its left; use an [AlignElement](/docs/reference/latiprimere-documents/alignelement/) to place it elsewhere.
+- [SpacerElement](/docs/reference/latiprimere-documents/spacerelement/): Empty space. At the bottom of a page, a spacer taller than the room left takes only that room, and isn't carried to the next page.
+- [TableBuilder](/docs/reference/latiprimere-documents/tablebuilder/): Sets a table's columns and adds its rows.
+- [TableCell](/docs/reference/latiprimere-documents/tablecell/): A table's cell: an element, in the next column its row leaves free, across one or more columns and down one or more rows.
+- [TableColumnsBuilder](/docs/reference/latiprimere-documents/tablecolumnsbuilder/): Adds a table's columns, left to right, each method returning the builder so they chain.
+- [TableElement](/docs/reference/latiprimere-documents/tableelement/): A table: columns of fixed, relative or automatic widths; header rows, repeated at the top of each page the table continues on; its rows, each moved to the next page whole; and footer rows, at its end.
+- [TableRow](/docs/reference/latiprimere-documents/tablerow/): A table's row of cells. It is as tall as its tallest cell, and never split across pages.
+- [TableRowBuilder](/docs/reference/latiprimere-documents/tablerowbuilder/): Adds a table row's cells, left to right, each a place for one element; a cell left empty holds nothing.
+- [TextAlignment](/docs/reference/latiprimere-documents/textalignment/): Where the lines of a paragraph sit across the width they're given.
+- [TextBuilder](/docs/reference/latiprimere-documents/textbuilder/): Describes a paragraph: its runs, each in a style, and how it is aligned, cut and split.
+- [TextElement](/docs/reference/latiprimere-documents/textelement/): A paragraph: runs of text, each in a style, wrapped to the width it's given. Text splits across pages between lines, keeping at least [TextElement.MinimumLinesAtPageBreak](/docs/reference/latiprimere-documents/textelement/#minimumlinesatpagebreak) lines on each side of the break. Where it can't continue on another page, as in a box of a fixed height, it is cut at its last whole line.
+- [TextRun](/docs/reference/latiprimere-documents/textrun/): A run of a paragraph's text in one style: plain text, or a page number.
+- [TextStyle](/docs/reference/latiprimere-documents/textstyle/): How text looks: its font, size, colour, lines and spacing. Immutable: each `With…` method, and a `with` expression, gives a new style.
+- [VerticalAlignment](/docs/reference/latiprimere-documents/verticalalignment/): Where an element shorter than its space sits up and down it, such as in a row whose other items are taller, or in a box of a fixed height.
+
+## Latiprimere.Documents.Commands
+
+Building labels in ZPL and receipts in ESC/POS, with text, barcodes, QR codes and images, to print as raw data.
+
+- [EscPosAlignment](/docs/reference/latiprimere-documents-commands/escposalignment/): Where an [EscPosReceipt](/docs/reference/latiprimere-documents-commands/escposreceipt/)'s lines, barcodes and images go across the paper (`ESC a`).
+- [EscPosBarcodeOptions](/docs/reference/latiprimere-documents-commands/escposbarcodeoptions/): How an [EscPosReceipt](/docs/reference/latiprimere-documents-commands/escposreceipt/)'s linear barcode is printed: its height, bar width and text.
+- [EscPosCodePage](/docs/reference/latiprimere-documents-commands/escposcodepage/): The code page an [EscPosReceipt](/docs/reference/latiprimere-documents-commands/escposreceipt/)'s text is encoded in, chosen on the printer with `ESC t`. Most receipt printers have no UTF-8, so a character outside the code page can't be printed.
+- [EscPosColumn](/docs/reference/latiprimere-documents-commands/escposcolumn/): A column of an [EscPosReceipt](/docs/reference/latiprimere-documents-commands/escposreceipt/)'s line, for [EscPosReceipt.Columns](/docs/reference/latiprimere-documents-commands/escposreceipt/#columns): its width in characters, and where its text goes in it.
+- [EscPosDrawerPin](/docs/reference/latiprimere-documents-commands/escposdrawerpin/): Which of the printer's drawer connector pins opens the cash drawer (`ESC p`). Most drawers use pin 2.
+- [EscPosFont](/docs/reference/latiprimere-documents-commands/escposfont/): The printer's font an [EscPosReceipt](/docs/reference/latiprimere-documents-commands/escposreceipt/)'s text is printed in (`ESC M`).
+- [EscPosReceipt](/docs/reference/latiprimere-documents-commands/escposreceipt/): Builds a receipt in ESC/POS, the command set of Epson's receipt printers and of most others': styled text in the printer's fonts, columns, barcodes and QR codes in the printer's own commands, images, feeding, cutting and the cash drawer.
+- [EscPosSettings](/docs/reference/latiprimere-documents-commands/escpossettings/): An [EscPosReceipt](/docs/reference/latiprimere-documents-commands/escposreceipt/)'s paper, the characters that fit across it, and the code page its text is encoded in.
+- [EscPosTextPosition](/docs/reference/latiprimere-documents-commands/escpostextposition/): Where an [EscPosReceipt](/docs/reference/latiprimere-documents-commands/escposreceipt/)'s barcode prints its data as text (`GS H`).
+- [MonochromeConversion](/docs/reference/latiprimere-documents-commands/monochromeconversion/): How grey pixels become black or white dots when an image is made a [MonochromeImage](/docs/reference/latiprimere-documents-commands/monochromeimage/).
+- [MonochromeImage](/docs/reference/latiprimere-documents-commands/monochromeimage/): A picture of black and white dots, as label and receipt printers print images: rows of 1-bit pixels, packed eight to a byte from the most significant bit, with black as 1.
+- [MonochromeImageOptions](/docs/reference/latiprimere-documents-commands/monochromeimageoptions/): How an image is made a [MonochromeImage](/docs/reference/latiprimere-documents-commands/monochromeimage/): how its greys become dots, and the size it is scaled to.
+- [ZplBarcodeOptions](/docs/reference/latiprimere-documents-commands/zplbarcodeoptions/): How a [ZplLabel](/docs/reference/latiprimere-documents-commands/zpllabel/)'s linear barcode is drawn: its bar width, turn and human-readable line.
+- [ZplColor](/docs/reference/latiprimere-documents-commands/zplcolor/): The colour a [ZplLabel](/docs/reference/latiprimere-documents-commands/zpllabel/)'s shape is drawn in: black dots, or white over what is drawn before it.
+- [ZplEncoding](/docs/reference/latiprimere-documents-commands/zplencoding/): How a [ZplLabel](/docs/reference/latiprimere-documents-commands/zpllabel/)'s text is encoded, set at the start of the label with `^CI`.
+- [ZplFont](/docs/reference/latiprimere-documents-commands/zplfont/): A font a [ZplLabel](/docs/reference/latiprimere-documents-commands/zpllabel/)'s text is printed in: the printer's scalable font, one of its bitmap fonts, or a font stored on it, at a size in dots.
+- [ZplImageEncoding](/docs/reference/latiprimere-documents-commands/zplimageencoding/): How a [ZplLabel](/docs/reference/latiprimere-documents-commands/zpllabel/)'s images are written in `^GF`.
+- [ZplLabel](/docs/reference/latiprimere-documents-commands/zpllabel/): Builds a label in ZPL II, the language of Zebra label printers and of many others' that emulate it: text in the printer's fonts, lines and boxes, barcodes and QR codes in the printer's own commands, and images.
+- [ZplLabelSettings](/docs/reference/latiprimere-documents-commands/zpllabelsettings/): A [ZplLabel](/docs/reference/latiprimere-documents-commands/zpllabel/)'s size, the printer's resolution, and how its text and images are encoded.
+- [ZplRotation](/docs/reference/latiprimere-documents-commands/zplrotation/): How far a [ZplLabel](/docs/reference/latiprimere-documents-commands/zpllabel/)'s text or barcode is turned, clockwise.
+- [ZplTextAlignment](/docs/reference/latiprimere-documents-commands/zpltextalignment/): How the lines of a [ZplLabel.TextBlock](/docs/reference/latiprimere-documents-commands/zpllabel/#textblock) line up in its width.
+
+## Latiprimere.AppSocket
+
+Printing raw data, such as ZPL or ESC/POS, to label, receipt and other printers on port 9100, with no print queue set up.
+
+- [AppSocketOptions](/docs/reference/latiprimere-appsocket/appsocketoptions/): Configures the AppSocket print system: the printers reached on port 9100, or another raw port, and how jobs are sent to them.
+- [AppSocketPrinterSettings](/docs/reference/latiprimere-appsocket/appsocketprintersettings/): A printer reached over AppSocket: its address, and how it is shown to people.
+- [AppSocketPrintSystemFactory](/docs/reference/latiprimere-appsocket/appsocketprintsystemfactory/): Creates the AppSocket print system, for applications that don't use dependency injection.
+- [LatiprimereAppSocketServiceCollectionExtensions](/docs/reference/latiprimere-appsocket/latiprimereappsocketservicecollectionextensions/): Registers the AppSocket print system with a dependency injection container.

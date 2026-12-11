@@ -1,4 +1,6 @@
 using Latiprimere.Rendering;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Latiprimere.Windows.Gdi;
 
@@ -9,6 +11,9 @@ internal sealed record GdiPrintRequest
 {
 	/// <summary>Gets the spooler's name for the printer.</summary>
 	public required string PrinterName { get; init; }
+
+	/// <summary>Gets where to log what happens as the job prints.</summary>
+	public ILogger Logger { get; init; } = NullLogger.Instance;
 
 	/// <summary>Gets the name shown in the print queue.</summary>
 	public required string DocumentName { get; init; }

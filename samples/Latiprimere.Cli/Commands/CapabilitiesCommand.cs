@@ -137,6 +137,11 @@ internal static class CapabilitiesCommand
 				: Array.Empty<string>()
 		);
 
+		// Whether jobs can be held, ordered and printed again (ADR 0077)
+		CapabilitiesCommand.WriteYesNo(CliMessages.CapabilityHolding, capabilities.SupportsHoldingJobs);
+		CapabilitiesCommand.WriteYesNo(CliMessages.CapabilityPriority, capabilities.SupportsJobPriority);
+		CapabilitiesCommand.WriteYesNo(CliMessages.CapabilityRestarting, capabilities.SupportsRestartingJobs);
+
 		CapabilitiesCommand.WriteLine
 		(
 			CliMessages.CapabilityFormats,
@@ -240,6 +245,16 @@ internal static class CapabilitiesCommand
 	private static string FormatMillimetres(double millimetres)
 	{
 		return millimetres.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
+	}
+
+	/// <summary>
+	/// Writes a capability a printer has or hasn't, or says it isn't reported.
+	/// </summary>
+	/// <param name="label">The capability's label.</param>
+	/// <param name="value">Whether it has it, or <see langword="null"/> if it doesn't say.</param>
+	private static void WriteYesNo(string label, bool? value)
+	{
+		CapabilitiesCommand.WriteLine(label, value is bool known ? [known ? CliMessages.YesValue : CliMessages.NoValue] : []);
 	}
 
 	/// <summary>

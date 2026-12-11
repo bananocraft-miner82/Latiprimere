@@ -1,0 +1,32 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\src\Latiprimere.Documents\Latiprimere.Documents.csproj" />
+		<!-- PDFium, to open and render the PDFs the documents make, so PDF's own reader checks them (ADR 0078, D12) -->
+		<ProjectReference Include="..\..\src\Latiprimere.Rendering.Pdfium\Latiprimere.Rendering.Pdfium.csproj" />
+		<!-- A barcode reader, to scan the barcodes drawn as rendered (ADR 0078, D8); for these tests only -->
+		<PackageReference Include="ZXing.Net" />
+		<!-- A JSON Schema validator, to check saved templates against docs/schemas (ADR 0079, T2); for these tests only -->
+		<PackageReference Include="NJsonSchema" />
+		<PackageReference Include="Newtonsoft.Json" />
+		<None Include="..\..\docs\schemas\document-template-1.json" Link="Templates\Files\document-template-1.json" CopyToOutputDirectory="PreserveNewest" />
+	</ItemGroup>
+
+	<!-- Latiprimere.Ipp's test images and PNG encoder, for the images documents draw (ADR 0078, D7) -->
+	<ItemGroup>
+		<Compile Include="..\Latiprimere.Ipp.Tests\Documents\ImageTestData.cs" Link="Shared\ImageTestData.cs" />
+		<Compile Include="..\Latiprimere.Ipp.Tests\Documents\PngTestEncoder.cs" Link="Shared\PngTestEncoder.cs" />
+		<None Include="..\Latiprimere.Ipp.Tests\Data\quadrants-64x48.jpg" Link="Data\quadrants-64x48.jpg" CopyToOutputDirectory="PreserveNewest" />
+	</ItemGroup>
+
+	<!-- The tests' models are described by the source generator, as an application's are, and their templates checked
+	     against them when the tests build (ADR 0079, T4) -->
+	<ItemGroup>
+		<ProjectReference Include="..\..\src\Latiprimere.Documents.Generators\Latiprimere.Documents.Generators.csproj" GlobalPropertiesToRemove="PublishAot;RuntimeIdentifier;SelfContained;PublishTrimmed" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
+		<AdditionalFiles Include="Templates\Files\*.lpdt" />
+		<None Update="Templates\Files\*.lpdt" CopyToOutputDirectory="PreserveNewest" />
+	</ItemGroup>
+
+	<Import Project="..\..\src\Latiprimere.Documents\buildTransitive\Latiprimere.Documents.targets" />
+
+</Project>

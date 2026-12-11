@@ -2,7 +2,7 @@
 title: Errors and troubleshooting
 description: What each Latiprimere exception means, how to log what the print systems are doing, and fixes for common problems.
 sidebar:
-  order: 6
+  order: 12
 ---
 
 Every Latiprimere exception derives from `PrintException`, so one `catch` handles them all. Catch the specific ones first when you want to respond differently.
@@ -67,6 +67,34 @@ The messages are written for people, so you can show them as they are.
 ## When one print system fails
 
 The catalog keeps going when one print system fails. While listing printers or finding the default, it skips a print system that fails and logs a warning, so one unreachable CUPS server doesn't hide your Windows printers. It throws only if every print system fails: the single failure as it was, or a `PrintException` wrapping them all.
+
+To show why printers are missing, as on a status page or beside a printer picker, call `GetPrinterListingAsync` instead. It returns the printers with the print systems it skipped, each with its name and the `PrintException` that says why, and doesn't throw when every print system fails:
+
+```csharp
+PrinterListing listing = await catalog.GetPrinterListingAsync(cancellationToken);
+
+foreach (SkippedPrintSystem skipped in listing.SkippedPrintSystems)
+{
+	// Such as "CUPS: The print system at 'ipp://localhost:631/' did not answer in time."
+	Console.WriteLine($"{skipped.PrintSystemName}: {skipped.Exception.Message}");
+}
+```
+
+It still throws `PrintSystemUnavailableException` when no print system is supported on the platform at all, as that is a setup error.
+
+To show why printers are missing, as on a status page or beside a printer picker, call `GetPrinterListingAsync` instead. It returns the printers with the print systems it skipped, each with its name and the `PrintException` that says why, and doesn't throw when every print system fails:
+
+```csharp
+PrinterListing listing = await catalog.GetPrinterListingAsync(cancellationToken);
+
+foreach (SkippedPrintSystem skipped in listing.SkippedPrintSystems)
+{
+	// Such as "CUPS: The print system at 'ipp://localhost:631/' did not answer in time."
+	Console.WriteLine($"{skipped.PrintSystemName}: {skipped.Exception.Message}");
+}
+```
+
+It still throws `PrintSystemUnavailableException` when no print system is supported on the platform at all, as that is a setup error.
 
 Looking a printer up by ID is different. The ID belongs to one print system, so its failure is thrown.
 

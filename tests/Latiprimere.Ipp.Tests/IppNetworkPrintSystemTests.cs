@@ -160,6 +160,39 @@ public sealed class IppNetworkPrintSystemTests
 		Assert.Equal("ipp:ipp://192.168.1.30/ipp/print", printer.Id);
 	}
 
+	[Fact]
+	public async Task GivenNetworkCantBeSearchedWhenFindPrinterByNameThenThrowsPrintExceptionWithTheCause()
+	{
+		// Arrange — searching fails as on a machine whose network can't take multicast, and the name isn't remembered
+		FakeIppClient client = new FakeIppClient();
+		System.Net.Sockets.SocketException cause = new System.Net.Sockets.SocketException((int)System.Net.Sockets.SocketError.NetworkDown);
+		FakeIppPrinterDiscovery discovery = new FakeIppPrinterDiscovery { DiscoveryFailure = cause };
+		using IppNetworkPrintSystem printSystem = IppNetworkPrintSystemTests.CreatePrintSystem(client, discovery, new IppNetworkOptions());
+
+		// Act
+		Func<Task> act = () => printSystem.FindPrinterAsync("ipp:dnssd:Office Laser", TestContext.Current.CancellationToken);
+
+		// Assert
+		PrintException exception = await Assert.ThrowsAsync<PrintException>(act);
+		Assert.Same(cause, exception.InnerException);
+		Assert.Contains("'Office Laser'", exception.Message, StringComparison.Ordinal);
+	}
+
+	[Fact]
+	public async Task GivenLookupFailsForAnotherReasonWhenFindPrinterByNameThenTheExceptionPassesThrough()
+	{
+		// Arrange — a fault that isn't the network's stays as it is, not dressed as a printing failure
+		FakeIppClient client = new FakeIppClient();
+		FakeIppPrinterDiscovery discovery = new FakeIppPrinterDiscovery { DiscoveryFailure = new InvalidOperationException("Fault.") };
+		using IppNetworkPrintSystem printSystem = IppNetworkPrintSystemTests.CreatePrintSystem(client, discovery, new IppNetworkOptions());
+
+		// Act
+		Func<Task> act = () => printSystem.FindPrinterAsync("ipp:dnssd:Office Laser", TestContext.Current.CancellationToken);
+
+		// Assert
+		await Assert.ThrowsAsync<InvalidOperationException>(act);
+	}
+
 	[Theory]
 	[InlineData("windows:Office")]
 	[InlineData("ipp:not a uri")]

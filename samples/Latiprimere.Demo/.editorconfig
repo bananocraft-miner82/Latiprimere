@@ -1,0 +1,10 @@
+# The demo app's overrides of samples/.editorconfig (ADR 0068, D3).
+
+[*.cs]
+
+# XML documentation isn't required here: view models and views would need it on every member for no reader. Comments
+# still explain anything that isn't obvious, as CONTRIBUTING.md asks.
+dotnet_diagnostic.SA1600.severity = none
+dotnet_diagnostic.SA1601.severity = none
+dotnet_diagnostic.SA1602.severity = none
+dotnet_diagnostic.CS1591.severity = none

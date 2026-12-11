@@ -157,6 +157,31 @@ internal static unsafe partial class WinSpoolNative
 	[return: MarshalAs(UnmanagedType.Bool)]
 	internal static partial bool EndDocPrinter(SafePrinterHandle printerHandle);
 
+	/// <summary>EnumJobsW: reads the information of a queue's jobs, in queue order, into a caller-supplied
+	/// buffer.</summary>
+	/// <param name="printerHandle">The printer handle.</param>
+	/// <param name="firstJob">The position, from 0, of the first job to read.</param>
+	/// <param name="jobCount">The most jobs to read.</param>
+	/// <param name="level">The structure level.</param>
+	/// <param name="jobs">The buffer, or null to ask for the size needed.</param>
+	/// <param name="bufferSize">The buffer size in bytes.</param>
+	/// <param name="bytesNeeded">The size needed.</param>
+	/// <param name="returnedCount">The number of jobs read.</param>
+	/// <returns><see langword="true"/> on success.</returns>
+	[LibraryImport(WinSpoolConstants.LibraryName, EntryPoint = "EnumJobsW", SetLastError = true)]
+	[return: MarshalAs(UnmanagedType.Bool)]
+	internal static partial bool EnumJobs
+	(
+		SafePrinterHandle printerHandle,
+		uint              firstJob,
+		uint              jobCount,
+		uint              level,
+		byte*             jobs,
+		uint              bufferSize,
+		out uint          bytesNeeded,
+		out uint          returnedCount
+	);
+
 	/// <summary>GetJobW: reads a job's information into a caller-supplied buffer.</summary>
 	/// <param name="printerHandle">The printer handle.</param>
 	/// <param name="jobId">The job ID.</param>

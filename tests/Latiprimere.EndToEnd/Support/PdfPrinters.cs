@@ -80,15 +80,41 @@ public static class PdfPrinters
 			throw new PlatformNotSupportedException("Microsoft Print to PDF is a Windows printer.");
 		}
 
-		string outputFile = context.GetEvidencePath($"print-to-pdf-{label}.pdf");
 		using FileStream document = TestDocuments.Open(documentName);
+
+		return await PdfPrinters.PrintToMicrosoftPdfAsync(context, printer, PdfPrinters.ToContent(document, documentName, password), options, label);
+	}
+
+	/// <summary>
+	/// Prints content to Microsoft Print to PDF, into the evidence folder, and reads the PDF it writes. The job must
+	/// complete and the file appear, or the scenario ends as failed.
+	/// </summary>
+	/// <param name="context">The scenario.</param>
+	/// <param name="printer">Microsoft Print to PDF.</param>
+	/// <param name="content">What to print.</param>
+	/// <param name="options">How to print it.</param>
+	/// <param name="label">A name for the job in its checks and evidence, such as <c>monochrome</c>.</param>
+	/// <returns>What the PDF holds.</returns>
+	public static async Task<PdfSummary> PrintToMicrosoftPdfAsync(ScenarioContext context, IPrinter printer, PrintContent content, PrintOptions options, string label)
+	{
+		ArgumentNullException.ThrowIfNull(context);
+		ArgumentNullException.ThrowIfNull(printer);
+		ArgumentNullException.ThrowIfNull(content);
+		ArgumentNullException.ThrowIfNull(options);
+
+		if (!OperatingSystem.IsWindows())
+		{
+			throw new PlatformNotSupportedException("Microsoft Print to PDF is a Windows printer.");
+		}
+
+		string outputFile = context.GetEvidencePath($"print-to-pdf-{label}.pdf");
 		PrintOptions withFile = options with { OutputFile = outputFile, JobName = options.JobName ?? "Latiprimere end-to-end" };
 		byte[]? written;
 
 		// Only one job at a time, across every test process, or the driver can stall and leave an empty file
 		using (SharedPrinterLock printerLock = new SharedPrinterLock(TestPrinters.MicrosoftPrintToPdfName))
 		{
-			IPrintJob job = await printer.SubmitAsync(PdfPrinters.ToContent(document, documentName, password), withFile, context.CancellationToken);
+			IPrintJob job = await printer.SubmitAsync(content, withFile, context.CancellationToken);
 			context.Note($"Submitted job {job.Id} ({label}).");
 			PrintJobStatus status = await JobFollower.WaitUntilFinishedAsync(context, job);
 			context.RequireEqual($"the {label} job completes", PrintJobState.Completed, status.State);

@@ -43,14 +43,14 @@ internal static class ImageDocumentConverter
 		// anything is read, as ranges selecting no page of a PDF are (ADR 0056)
 		_ = PageSelection.Select(options.PageRanges, 1);
 
-		byte[] data = ImageDocumentConverter.ReadAll(content.Content);
+		byte[] data = ImageFileReader.ReadAll(content.Content, content.Format);
 		PageImage image = content.Format == DocumentFormat.Jpeg ? JpegReader.Read(data) : PngDecoder.Read(data);
 		ImagePlacement placement = ImagePageLayout.Place(image, paper, options.Orientation, options.Scaling, printerMargins, options.Borderless);
 		MemoryStream pdf = new MemoryStream();
 
 		try
 		{
-			using (PdfDocumentWriter writer = new PdfDocumentWriter(pdf))
+			using (PdfDocumentWriter writer = new PdfDocumentWriter(pdf) { PageRotation = placement.Rotation })
 			{
 				writer.BeginPage(placement.PageWidth, placement.PageHeight);
 				writer.DrawImage(image.Image, placement.Matrix);
@@ -67,35 +67,5 @@ internal static class ImageDocumentConverter
 			pdf.Dispose();
 			throw;
 		}
-	}
-
-	/// <summary>
-	/// Reads a stream to its end into an array of its size: straight into it when the stream can say how long it is,
-	/// otherwise through a buffer.
-	/// </summary>
-	/// <param name="stream">The stream, from its position.</param>
-	/// <returns>The bytes.</returns>
-	/// <exception cref="PrintException">The stream is longer than an array can hold.</exception>
-	private static byte[] ReadAll(Stream stream)
-	{
-		if (stream.CanSeek)
-		{
-			long remaining = Math.Max(0, stream.Length - stream.Position);
-
-			if (remaining > Array.MaxLength)
-			{
-				throw new PrintException(Resources.ExceptionMessages.FormatImageFileTooLarge(remaining));
-			}
-
-			byte[] data = new byte[remaining];
-			stream.ReadExactly(data);
-
-			return data;
-		}
-
-		using MemoryStream copy = new MemoryStream();
-		stream.CopyTo(copy);
-
-		return copy.ToArray();
 	}
 }

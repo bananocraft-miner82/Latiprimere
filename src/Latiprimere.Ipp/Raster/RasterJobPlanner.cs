@@ -49,6 +49,7 @@ internal static class RasterJobPlanner
 		"media-default",
 		"sides-default",
 		"print-color-mode-default",
+		"print-color-mode-supported",
 		"compression-supported",
 		"pclm-source-resolution-supported",
 		"pclm-source-resolution-default",
@@ -188,6 +189,7 @@ internal static class RasterJobPlanner
 				_                      => RasterJobPlanner.UrfBackSide(urf),
 			},
 			Orientation     = options.Orientation,
+			IsBiLevel       = options.ColorMode == ColorMode.BiLevel,
 			PrintQuality    = options.Quality switch
 			{
 				PrintQuality.Draft  => 3,
@@ -310,8 +312,9 @@ internal static class RasterJobPlanner
 
 		string printerDefault = RasterJobPlanner.Keywords(byName, "print-color-mode-default").FirstOrDefault() ?? string.Empty;
 		bool defaultIsMonochrome = printerDefault.Contains("monochrome", StringComparison.Ordinal) || printerDefault.Contains("bi-level", StringComparison.Ordinal);
-		bool wantsColor = colorMode == ColorMode.Color || (colorMode == ColorMode.PrinterDefault && !defaultIsMonochrome);
-		bool wantsBlack = colorMode == ColorMode.PrinterDefault && printerDefault.Contains("bi-level", StringComparison.Ordinal);
+		// Auto is rendered in colour, so the printer decides each page from what it receives (ADR 0067)
+		bool wantsColor = colorMode is ColorMode.Color or ColorMode.Auto || (colorMode == ColorMode.PrinterDefault && !defaultIsMonochrome);
+		bool wantsBlack = colorMode == ColorMode.BiLevel || (colorMode == ColorMode.PrinterDefault && printerDefault.Contains("bi-level", StringComparison.Ordinal));
 
 		if (wantsColor && srgb)
 		{

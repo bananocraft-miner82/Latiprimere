@@ -42,6 +42,20 @@ public sealed record PrinterStatus
 	public bool? IsAcceptingJobs { get; init; }
 
 	/// <summary>
+	/// Gets the printer's supplies, such as its toner, ink and waste tanks, and how full each is; or none, when the
+	/// printer reports none or the print system can't read them.
+	/// </summary>
+	/// <remarks>
+	/// Printers reached over IPP give them from <c>printer-supply</c>, or CUPS's <c>marker-*</c> attributes when they
+	/// give no <c>printer-supply</c>. A CUPS queue knows them only once its backend has reported them, while printing a
+	/// job, so they may be as old as the last job. A Windows queue gives them through its IPP route, when
+	/// <c>WindowsOptions.PrintPdfOverIpp</c> is on and the queue's printer is found, or from a driver that reports
+	/// them; both are read at most once a minute. A supply that is low or empty is also given as a reason in
+	/// <see cref="StateReasons"/>, such as <c>toner-low-warning</c> or <c>marker-supply-empty-error</c>.
+	/// </remarks>
+	public IReadOnlyList<PrinterSupply> Supplies { get; init; } = Array.Empty<PrinterSupply>();
+
+	/// <summary>
 	/// Gets the time at which this status was read.
 	/// </summary>
 	public required DateTimeOffset Timestamp { get; init; }

@@ -12,6 +12,13 @@ namespace Latiprimere.EndToEnd.Support;
 public sealed record PdfPage(PageSize Size, double Ink, double Colour)
 {
 	/// <summary>
+	/// Gets the middle of the page's ink, as shares of its width from the left and its height from the top, from 0
+	/// to 1; the page's middle when it has none. A line of text at the top left of the page as laid out shows which
+	/// way the page was turned.
+	/// </summary>
+	public (double X, double Y) InkCentre { get; init; } = (0.5, 0.5);
+
+	/// <summary>
 	/// Gets a value indicating whether the page is wider than it is tall.
 	/// </summary>
 	public bool IsLandscape

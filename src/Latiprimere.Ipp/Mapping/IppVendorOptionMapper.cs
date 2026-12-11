@@ -29,10 +29,7 @@ internal static class IppVendorOptionMapper
 	private const string SupportedSuffix = "-supported";        // A printer's supported values for an attribute
 	private const string DefaultSuffix = "-default";            // A printer's default value for an attribute
 	private const string CollectionSuffix = "-col";             // Collection attributes, which values can't express
-	private const string JobPriority = "job-priority";          // Its -supported value is a count of levels
 	private const string Finishings = "finishings";             // An enum with names, which takes several values
-	private const int LowestPriority = 1;                       // job-priority's range (RFC 8011)
-	private const int HighestPriority = 100;
 
 	/// <summary>Attributes the typed options or every request send, or that only describe the request.</summary>
 	private static readonly HashSet<string> Excluded = new HashSet<string>(StringComparer.Ordinal)
@@ -50,6 +47,7 @@ internal static class IppVendorOptionMapper
 		"output-bin",
 		"media-type",
 		"job-name",
+		"job-priority",
 		"ipp-attribute-fidelity",
 		"job-mandatory-attributes",
 		"compression",
@@ -267,20 +265,6 @@ internal static class IppVendorOptionMapper
 		string key = IppVendorAttributeMapper.IppPrefix + name;
 		string displayName = IppVendorOptionMapper.AttributeNames.GetValueOrDefault(name) ?? IppKeywords.Describe(name);
 		string? defaultValue = defaults?.Select(attribute => IppVendorOptionMapper.FormatValue(attribute)).FirstOrDefault(value => value is not null);
-
-		// job-priority-supported is the number of priority levels; a job asks for 1 to 100
-		if (name == IppVendorOptionMapper.JobPriority && supported[0].Value is int levels and > 0)
-		{
-			return new VendorOption
-			{
-				Key          = key,
-				DisplayName  = displayName,
-				Kind         = VendorOptionKind.Number,
-				MinValue = IppVendorOptionMapper.LowestPriority,
-				MaxValue = IppVendorOptionMapper.HighestPriority,
-				DefaultValue = defaultValue
-			};
-		}
 
 		List<IppRange> ranges = supported.Select(attribute => attribute.Value).OfType<IppRange>().ToList();
 

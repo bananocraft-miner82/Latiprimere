@@ -45,6 +45,33 @@ public sealed class WindowsPrinterImageTests
 	}
 
 	[Fact]
+	public async Task GivenReverseLandscapeWhenAnImageIsSubmittedThenItIsLaidOutLandscapeAndPrintedReverseLandscape()
+	{
+		// Arrange — turned as a PDF's pages are, the other way from the driver's own landscape (ADR 0067)
+		FakeWinSpool spool = new FakeWinSpool();
+		spool.SetCapabilities("Office", WindowsPrinterImageTests.Capabilities(defaultPaperId: 9));
+		FakeGdiPrinter gdi = new FakeGdiPrinter();
+		FakePdfRasterizer rasterizer = new FakePdfRasterizer { PageCount = 1 };
+		WindowsPrinter printer = WindowsPrinterImageTests.CreatePrinter(new WindowsPrintContextBuilder().WithSpool(spool).WithGdi(gdi).WithPdfRasterizer(rasterizer));
+
+		// Act
+		await printer.SubmitAsync
+		(
+			PrintContent.FromJpeg(new MemoryStream(WindowsPrinterImageTests.Jpeg(400, 300))),
+			new PrintOptions { Orientation = PageOrientation.ReverseLandscape },
+			TestContext.Current.CancellationToken
+		);
+
+		// Assert — a landscape page, not turned in the PDF itself
+		GdiPrintRequest request = Assert.IsType<GdiPrintRequest>(gdi.LastRequest);
+		Assert.Equal(PageOrientation.ReverseLandscape, request.Options.Orientation);
+
+		string pdf = Encoding.Latin1.GetString(rasterizer.LastContent!);
+		Assert.Contains("/MediaBox [0 0 841.8898 595.2756]", pdf, StringComparison.Ordinal);
+		Assert.DoesNotContain("/Rotate", pdf, StringComparison.Ordinal);
+	}
+
+	[Fact]
 	public async Task GivenAPaperAndOrientationChosenWhenAnImageIsSubmittedThenThePdfIsThatPaperThatWay()
 	{
 		// Arrange — US Letter, portrait, for a wide image

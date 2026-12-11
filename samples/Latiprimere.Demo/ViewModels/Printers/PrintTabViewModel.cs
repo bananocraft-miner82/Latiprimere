@@ -1,0 +1,379 @@
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using Latiprimere.Demo.Presentation;
+using Latiprimere.Demo.Printing;
+using Latiprimere.Demo.Resources;
+using Latiprimere.Demo.ViewModels.Printing;
+
+namespace Latiprimere.Demo.ViewModels.Printers;
+
+/// <summary>
+/// The Print tab (ADR 0068, "DA-3 in detail"): the document, the options built from the printer's capabilities, a
+/// preview, and printing it with <see cref="IPrinter.SubmitAsync"/>, or a test page with
+/// <see cref="IPrinter.PrintTestPageAsync"/>, following the last job until it ends.
+/// </summary>
+internal sealed partial class PrintTabViewModel : PrinterTabViewModel
+{
+	/// <summary>How long the preview waits after a change before it is drawn again, so typing doesn't redraw it each key.</summary>
+	public static readonly TimeSpan PreviewDelay = TimeSpan.FromMilliseconds(300);
+
+	private readonly IPrinter printer;               // The printer
+	private readonly PrinterViewServices services;   // Dialogs, the session's jobs and the rasteriser
+	private PrinterCapabilities? capabilities;       // What the printer can do, once read
+	private CancellationTokenSource? previewCancellation; // Cancelled when another preview is asked for
+	private CancellationTokenSource? areaCancellation;    // Cancelled when another paper is chosen
+	private MediaSize? areaAskedFor;                       // The paper whose printable area was last asked for
+
+	/// <summary>
+	/// Initialises a new instance of the <see cref="PrintTabViewModel"/> class.
+	/// </summary>
+	/// <param name="printer">The printer.</param>
+	/// <param name="services">What the tab uses besides the printer.</param>
+	public PrintTabViewModel(IPrinter printer, PrinterViewServices services)
+		: base(DemoStrings.PrintTabTitle)
+	{
+		ArgumentNullException.ThrowIfNull(printer);
+		ArgumentNullException.ThrowIfNull(services);
+
+		this.printer = printer;
+		this.services = services;
+		this.Content = new ContentViewModel(services.FileDialogs);
+		this.Preview = new PreviewViewModel(() => services.PrintServices.Rasterizer);
+		this.Content.Changed += this.OnFormChanged;
+	}
+
+	/// <summary>Gets the Content column.</summary>
+	public ContentViewModel Content { get; }
+
+	/// <summary>Gets the Preview.</summary>
+	public PreviewViewModel Preview { get; }
+
+	/// <summary>Gets the work of drawing the preview last started, which the tests wait for.</summary>
+	public Task PreviewTask { get; private set; } = Task.CompletedTask;
+
+	/// <summary>Gets the work of reading the chosen paper's printable area last started, which the tests wait for.</summary>
+	public Task AreaTask { get; private set; } = Task.CompletedTask;
+
+	/// <summary>Gets or sets the Options column, once the printer's capabilities are read.</summary>
+	[ObservableProperty]
+	[NotifyCanExecuteChangedFor(nameof(PrintCommand), nameof(PrintTestPageCommand))]
+	public partial OptionsViewModel? Options { get; set; }
+
+	/// <summary>Gets or sets a value indicating whether the capabilities are being read.</summary>
+	[ObservableProperty]
+	public partial bool IsLoading { get; set; }
+
+	/// <summary>Gets or sets a value indicating whether a job is being submitted.</summary>
+	[ObservableProperty]
+	[NotifyCanExecuteChangedFor(nameof(PrintCommand), nameof(PrintTestPageCommand))]
+	public partial bool IsPrinting { get; set; }
+
+	/// <summary>Gets or sets a warning about the document's format for this printer, or null.</summary>
+	[ObservableProperty]
+	public partial string? FormatWarning { get; set; }
+
+	/// <summary>Gets or sets what went wrong printing, or null.</summary>
+	[ObservableProperty]
+	public partial ErrorInfo? PrintError { get; set; }
+
+	/// <summary>Gets or sets the job printed last, or null.</summary>
+	[ObservableProperty]
+	public partial LastJobViewModel? LastJob { get; set; }
+
+	/// <inheritdoc/>
+	protected override async Task OnActivatedAsync(CancellationToken cancellationToken)
+	{
+		// The capabilities once, which the options are built from; then the last job and the preview again
+		if (this.capabilities == null)
+		{
+			this.IsLoading = true;
+
+			try
+			{
+				this.capabilities = await this.printer.GetCapabilitiesAsync(cancellationToken);
+			}
+			finally
+			{
+				this.IsLoading = false;
+			}
+
+			this.Options = new OptionsViewModel(this.capabilities, this.printer.AppliedOptions, this.services.FileDialogs);
+			this.Options.Changed += this.OnFormChanged;
+			this.ShowArea();
+		}
+
+		this.LastJob?.Activate();
+		this.OnFormChanged(this, EventArgs.Empty);
+	}
+
+	/// <inheritdoc/>
+	protected override void OnDeactivated()
+	{
+		this.LastJob?.Deactivate();
+		PrintTabViewModel.Cancel(ref this.previewCancellation);
+		PrintTabViewModel.Cancel(ref this.areaCancellation);
+	}
+
+	/// <inheritdoc/>
+	protected override void Dispose(bool disposing)
+	{
+		if (disposing)
+		{
+			this.Content.Changed -= this.OnFormChanged;
+
+			if (this.Options != null)
+			{
+				this.Options.Changed -= this.OnFormChanged;
+			}
+
+			PrintTabViewModel.Cancel(ref this.previewCancellation);
+			PrintTabViewModel.Cancel(ref this.areaCancellation);
+			this.LastJob?.Dispose();
+			this.Preview.Dispose();
+		}
+
+		base.Dispose(disposing);
+	}
+
+	/// <summary>
+	/// Prints the document with the options chosen.
+	/// </summary>
+	/// <returns>A task that completes once the job is submitted, or has failed.</returns>
+	[RelayCommand(CanExecute = nameof(CanPrint))]
+	private Task PrintAsync()
+	{
+		return this.SubmitAsync(
+			this.Content.ContentName,
+			async options =>
+			{
+				// Opened now, read by the print system, and disposed once the job is submitted, as PrintContent asks
+				using OpenedContent opened = this.Content.Open();
+
+				return await this.printer.SubmitAsync(opened.Content, options, CancellationToken.None);
+			});
+	}
+
+	/// <summary>
+	/// Prints Latiprimere's test page with the options chosen, so it goes on the paper chosen.
+	/// </summary>
+	/// <returns>A task that completes once the job is submitted, or has failed.</returns>
+	[RelayCommand(CanExecute = nameof(CanPrintTestPage))]
+	private Task PrintTestPageAsync()
+	{
+		return this.SubmitAsync(
+			DemoStrings.TestPageName,
+			options => this.printer.PrintTestPageAsync(options, CancellationToken.None));
+	}
+
+	/// <summary>Says whether the document can be printed.</summary>
+	/// <returns>Whether it can.</returns>
+	private bool CanPrint()
+	{
+		return this.CanPrintTestPage() && this.Content.IsReady;
+	}
+
+	/// <summary>Says whether a test page can be printed.</summary>
+	/// <returns>Whether it can.</returns>
+	private bool CanPrintTestPage()
+	{
+		return this.Options != null && !this.IsPrinting;
+	}
+
+	/// <summary>
+	/// Builds the options, submits a job, records it for the Jobs page, and follows it.
+	/// </summary>
+	/// <param name="contentName">What is printed.</param>
+	/// <param name="submit">Submits the job with the options. Submitting isn't cancelled by leaving the tab: a job
+	/// half sent would help no one.</param>
+	/// <returns>A task that completes once the job is submitted, or has failed.</returns>
+	private async Task SubmitAsync(string contentName, Func<PrintOptions, Task<IPrintJob>> submit)
+	{
+		this.PrintError = null;
+
+		OptionsBuildResult built = this.Options!.Build(contentName);
+
+		if (built.Options is not PrintOptions options)
+		{
+			this.PrintError = new ErrorInfo(DemoStrings.OptionsInvalidTitle, built.Error ?? string.Empty);
+
+			return;
+		}
+
+		this.IsPrinting = true;
+
+		try
+		{
+			IPrintJob job = await submit(options);
+
+			this.services.Jobs.Add(new SessionJob(job, this.printer.Info.Name, this.printer.Info.PrintSystemName, contentName, DateTimeOffset.Now));
+			this.LastJob?.Dispose();
+			this.LastJob = new LastJobViewModel(job, contentName);
+
+			if (this.IsActive)
+			{
+				this.LastJob.Activate();
+			}
+		}
+		catch (Exception exception) when (exception is PrintException or NotSupportedException or ArgumentException)
+		{
+			this.PrintError = ErrorPresenter.Describe(exception, this.printer.Info.PrintSystemName);
+		}
+		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+		{
+			// The file was moved, deleted or locked since it was chosen
+			this.PrintError = new ErrorInfo(DemoStrings.FileUnreadableTitle, exception.Message);
+		}
+		finally
+		{
+			this.IsPrinting = false;
+		}
+	}
+
+	/// <summary>
+	/// Follows a change in the document or the options: the warning about the format, the paper's printable area,
+	/// whether printing can start, and, after a moment, the preview.
+	/// </summary>
+	/// <param name="sender">The column that changed.</param>
+	/// <param name="e">Nothing.</param>
+	private void OnFormChanged(object? sender, EventArgs e)
+	{
+		this.PrintCommand.NotifyCanExecuteChanged();
+
+		if (this.Options == null)
+		{
+			return;
+		}
+
+		this.Options.IsRaw = this.Content.IsRaw;
+		this.Options.IsImage = this.Content.IsImage;
+		this.FormatWarning = this.Content.FormatWarning(this.capabilities!.DocumentFormats);
+
+		if (sender == this.Options)
+		{
+			this.ShowArea();
+		}
+
+		if (this.IsActive)
+		{
+			PrintTabViewModel.Cancel(ref this.previewCancellation);
+			this.previewCancellation = CancellationTokenSource.CreateLinkedTokenSource(this.ActiveToken);
+			this.PreviewTask = this.ShowPreviewAsync(this.previewCancellation.Token);
+		}
+	}
+
+	/// <summary>
+	/// Reads where the printer can print on the paper the job goes on: from the capabilities, else, as for a Windows
+	/// queue, asked for with <see cref="IPrinter.GetPrintableAreaAsync"/>. Borderless is offered only where it says
+	/// the paper can be printed to the edge.
+	/// </summary>
+	private void ShowArea()
+	{
+		MediaSize? size = this.Options!.EffectivePaperSize;
+		PrintableArea? listed = size == null ? null : this.capabilities!.FindPrintableArea(size);
+
+		if (listed != null || size == null)
+		{
+			this.areaAskedFor = null;
+			this.Options.Area = listed;
+
+			return;
+		}
+
+		// Asked once for each paper chosen, not again for every change to the form
+		if (size == this.areaAskedFor)
+		{
+			return;
+		}
+
+		this.areaAskedFor = size;
+		this.Options.Area = null;
+		PrintTabViewModel.Cancel(ref this.areaCancellation);
+		this.areaCancellation = CancellationTokenSource.CreateLinkedTokenSource(this.ActiveToken);
+		this.AreaTask = this.AskAreaAsync(size, this.areaCancellation.Token);
+	}
+
+	/// <summary>
+	/// Asks the printer for one paper's printable area.
+	/// </summary>
+	/// <param name="size">The paper.</param>
+	/// <param name="cancellationToken">Cancelled when another paper is chosen, or the tab closes.</param>
+	/// <returns>A task that completes once it has answered.</returns>
+	private async Task AskAreaAsync(MediaSize size, CancellationToken cancellationToken)
+	{
+		try
+		{
+			// Null when the printer doesn't say, so borderless isn't offered
+			this.Options!.Area = await this.printer.GetPrintableAreaAsync(size, cancellationToken);
+		}
+		catch (PrintException)
+		{
+			this.Options!.Area = null;
+		}
+		catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+		{
+			// Another paper was chosen, or the tab closed: ask again next time
+			this.areaAskedFor = null;
+		}
+	}
+
+	/// <summary>
+	/// Draws the preview, after a moment in case more changes follow.
+	/// </summary>
+	/// <param name="cancellationToken">Cancelled by the next change, or when the tab closes.</param>
+	/// <returns>A task that completes once it is drawn.</returns>
+	private async Task ShowPreviewAsync(CancellationToken cancellationToken)
+	{
+		try
+		{
+			await Task.Delay(PrintTabViewModel.PreviewDelay, cancellationToken);
+
+			OptionsViewModel options = this.Options!;
+			ContentViewModel content = this.Content;
+			string? path = content.FilePath;
+			object? sample = content.SelectedRawSource.Value;
+
+			await this.Preview.ShowAsync(
+				new PreviewRequest
+				{
+					Kind = content.Kind,
+					Open = !content.IsReady ? null
+						: content.IsText && content.UseTypedText ? null
+						: content.IsDocument ? () => new MemoryStream(content.BuildDocument(), writable: false)
+						: content.IsRaw && sample is string resource ? () => new MemoryStream(RawSamples.Read(resource), writable: false)
+						: () => File.OpenRead(path!),
+					Text = content.IsText && content.UseTypedText ? content.TypedText : null,
+					Encoding = (System.Text.Encoding)content.SelectedEncoding.Value!,
+					Password = content.Password,
+					Paper = options.EffectivePaperSize,
+					Capabilities = options.PreviewCapabilities,
+					Orientation = options.SelectedOrientation,
+					ColorMode = options.SelectedColorMode,
+					Scaling = options.SelectedScaling,
+					Borderless = options.BorderlessAllowed && options.Borderless,
+					PageRanges = OptionsViewModel.ParsePageRanges(options.PageRangesText).Ranges,
+				},
+				cancellationToken);
+		}
+		catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+		{
+			// A newer change, or the tab closed
+		}
+	}
+
+	/// <summary>
+	/// Cancels and lets go of a cancellation source, if there is one.
+	/// </summary>
+	/// <param name="cancellation">The source, set to null.</param>
+	private static void Cancel(ref CancellationTokenSource? cancellation)
+	{
+		CancellationTokenSource? source = cancellation;
+
+		cancellation = null;
+
+		if (source != null)
+		{
+			source.Cancel();
+			source.Dispose();
+		}
+	}
+}

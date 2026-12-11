@@ -1,3 +1,1 @@
 #nullable enable
-Latiprimere.Ipp.IppNetworkOptions.AllowDocumentPasswordOverPlainIpp.get -> bool
-Latiprimere.Ipp.IppNetworkOptions.AllowDocumentPasswordOverPlainIpp.set -> void

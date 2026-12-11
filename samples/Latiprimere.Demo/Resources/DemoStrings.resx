@@ -1,0 +1,2011 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+	<resheader name="resmimetype">
+		<value>text/microsoft-resx</value>
+	</resheader>
+	<resheader name="version">
+		<value>2.0</value>
+	</resheader>
+	<resheader name="reader">
+		<value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+	</resheader>
+	<resheader name="writer">
+		<value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+	</resheader>
+	<data name="AppTitle" xml:space="preserve">
+		<value>Latiprimere Demo</value>
+		<comment>The main window's title.</comment>
+	</data>
+	<data name="StatusBar" xml:space="preserve">
+		<value>Latiprimere {0} · {1} ({2}) · {3}</value>
+		<comment>The status bar. {0} is Latiprimere's version, {1} the operating system, {2} its processor architecture, {3} the .NET runtime.</comment>
+	</data>
+	<data name="PrintersPageTitle" xml:space="preserve">
+		<value>Printers</value>
+		<comment>The Printers page's tab.</comment>
+	</data>
+	<data name="PrintersPageDescription" xml:space="preserve">
+		<value>The printers Latiprimere finds, with their details, status and capabilities, and a form to print to them.</value>
+		<comment>What the Printers page will show.</comment>
+	</data>
+	<data name="JobsPageTitle" xml:space="preserve">
+		<value>Jobs</value>
+		<comment>The Jobs page's tab.</comment>
+	</data>
+	<data name="JobsPageDescription" xml:space="preserve">
+		<value>The jobs printed in this session, followed as they print, and any job looked up by its ID.</value>
+		<comment>What the Jobs page will show.</comment>
+	</data>
+	<data name="SettingsPageTitle" xml:space="preserve">
+		<value>Settings</value>
+		<comment>The Settings page's tab.</comment>
+	</data>
+	<data name="SettingsPageDescription" xml:space="preserve">
+		<value>The print systems the demo uses, and their options.</value>
+		<comment>What the Settings page will show.</comment>
+	</data>
+	<data name="DiagnosticsPageTitle" xml:space="preserve">
+		<value>Diagnostics</value>
+		<comment>The Diagnostics page's tab.</comment>
+	</data>
+	<data name="DiagnosticsPageDescription" xml:space="preserve">
+		<value>Latiprimere's logs, traces and metrics, and a health check for each printer.</value>
+		<comment>What the Diagnostics page shows.</comment>
+	</data>
+	<data name="SettingsSetAsideNotice" xml:space="preserve">
+		<value>Your settings couldn't be read, so the defaults are in use. The old file was kept as {0}.</value>
+		<comment>A notice when the settings file was unreadable and was renamed. {0} is the renamed file's path.</comment>
+	</data>
+	<data name="SettingsUnreadableNotice" xml:space="preserve">
+		<value>Your settings couldn't be opened, so the defaults are in use until the demo is restarted.</value>
+		<comment>A notice when the settings file couldn't be opened at all, for example because it is locked.</comment>
+	</data>
+	<data name="DismissNotice" xml:space="preserve">
+		<value>Dismiss</value>
+		<comment>The button that closes a notice.</comment>
+	</data>
+	<data name="PrintServicesNotApplied" xml:space="preserve">
+		<value>The print systems haven't been built yet: apply the settings first.</value>
+		<comment>An error when the printer catalog is asked for before the settings were applied.</comment>
+	</data>
+	<data name="Yes" xml:space="preserve">
+		<value>Yes</value>
+		<comment>An answer shown for a yes-or-no property.</comment>
+	</data>
+	<data name="No" xml:space="preserve">
+		<value>No</value>
+		<comment>An answer shown for a yes-or-no property.</comment>
+	</data>
+	<data name="NotReported" xml:space="preserve">
+		<value>Not reported</value>
+		<comment>Shown where the printer or print system doesn't report something.</comment>
+	</data>
+	<data name="PrinterDefault" xml:space="preserve">
+		<value>Printer default</value>
+		<comment>An option left to the printer.</comment>
+	</data>
+	<data name="DefaultMarked" xml:space="preserve">
+		<value>{0} (default)</value>
+		<comment>A value marked as the printer's default. {0} is the value.</comment>
+	</data>
+	<data name="NamedId" xml:space="preserve">
+		<value>{0} ({1})</value>
+		<comment>A tray, bin or media type: {0} is its name, {1} its ID.</comment>
+	</data>
+	<data name="SizeMillimetres" xml:space="preserve">
+		<value>{0} × {1} mm</value>
+		<comment>A paper size: {0} is the width, {1} the height, in millimetres.</comment>
+	</data>
+	<data name="MarginsMillimetres" xml:space="preserve">
+		<value>{0} / {1} / {2} / {3} mm</value>
+		<comment>A paper size's margins in millimetres: {0} top, {1} right, {2} bottom, {3} left.</comment>
+	</data>
+	<data name="OtherPrintSystem" xml:space="preserve">
+		<value>Other</value>
+		<comment>The heading for printers whose print system has no name.</comment>
+	</data>
+	<data name="StateIdle" xml:space="preserve">
+		<value>Idle</value>
+		<comment>A printer's state.</comment>
+	</data>
+	<data name="StateProcessing" xml:space="preserve">
+		<value>Printing</value>
+		<comment>A printer's state.</comment>
+	</data>
+	<data name="StateStopped" xml:space="preserve">
+		<value>Stopped</value>
+		<comment>A printer's state.</comment>
+	</data>
+	<data name="StateUnknown" xml:space="preserve">
+		<value>Unknown</value>
+		<comment>A printer's state.</comment>
+	</data>
+	<data name="ColorModeMonochrome" xml:space="preserve">
+		<value>Monochrome</value>
+		<comment>A colour mode.</comment>
+	</data>
+	<data name="ColorModeColor" xml:space="preserve">
+		<value>Colour</value>
+		<comment>A colour mode.</comment>
+	</data>
+	<data name="ColorModeAuto" xml:space="preserve">
+		<value>Automatic</value>
+		<comment>A colour mode: each page in colour or grey as it needs.</comment>
+	</data>
+	<data name="ColorModeBiLevel" xml:space="preserve">
+		<value>Black and white only</value>
+		<comment>A colour mode: no grey, for labels and barcodes.</comment>
+	</data>
+	<data name="DuplexOneSided" xml:space="preserve">
+		<value>One-sided</value>
+		<comment>A duplex mode.</comment>
+	</data>
+	<data name="DuplexLongEdge" xml:space="preserve">
+		<value>Two-sided, long edge</value>
+		<comment>A duplex mode.</comment>
+	</data>
+	<data name="DuplexShortEdge" xml:space="preserve">
+		<value>Two-sided, short edge</value>
+		<comment>A duplex mode.</comment>
+	</data>
+	<data name="OrientationPortrait" xml:space="preserve">
+		<value>Portrait</value>
+		<comment>An orientation.</comment>
+	</data>
+	<data name="OrientationLandscape" xml:space="preserve">
+		<value>Landscape</value>
+		<comment>An orientation.</comment>
+	</data>
+	<data name="OrientationReverseLandscape" xml:space="preserve">
+		<value>Reverse landscape</value>
+		<comment>An orientation.</comment>
+	</data>
+	<data name="OrientationReversePortrait" xml:space="preserve">
+		<value>Reverse portrait</value>
+		<comment>An orientation.</comment>
+	</data>
+	<data name="QualityDraft" xml:space="preserve">
+		<value>Draft</value>
+		<comment>A print quality.</comment>
+	</data>
+	<data name="QualityNormal" xml:space="preserve">
+		<value>Normal</value>
+		<comment>A print quality.</comment>
+	</data>
+	<data name="QualityHigh" xml:space="preserve">
+		<value>High</value>
+		<comment>A print quality.</comment>
+	</data>
+	<data name="DocumentPdf" xml:space="preserve">
+		<value>PDF</value>
+		<comment>A document format.</comment>
+	</data>
+	<data name="DocumentRaw" xml:space="preserve">
+		<value>Raw printer language</value>
+		<comment>A document format.</comment>
+	</data>
+	<data name="DocumentJpeg" xml:space="preserve">
+		<value>JPEG</value>
+		<comment>A document format.</comment>
+	</data>
+	<data name="DocumentPng" xml:space="preserve">
+		<value>PNG</value>
+		<comment>A document format.</comment>
+	</data>
+	<data name="DocumentText" xml:space="preserve">
+		<value>Plain text</value>
+		<comment>A document format.</comment>
+	</data>
+	<data name="FinishingStaple" xml:space="preserve">
+		<value>Staple</value>
+		<comment>A finishing.</comment>
+	</data>
+	<data name="FinishingStapleTopLeft" xml:space="preserve">
+		<value>Staple top left</value>
+		<comment>A finishing.</comment>
+	</data>
+	<data name="FinishingStapleBottomLeft" xml:space="preserve">
+		<value>Staple bottom left</value>
+		<comment>A finishing.</comment>
+	</data>
+	<data name="FinishingStapleTopRight" xml:space="preserve">
+		<value>Staple top right</value>
+		<comment>A finishing.</comment>
+	</data>
+	<data name="FinishingStapleBottomRight" xml:space="preserve">
+		<value>Staple bottom right</value>
+		<comment>A finishing.</comment>
+	</data>
+	<data name="FinishingStapleDualLeft" xml:space="preserve">
+		<value>Two staples, left</value>
+		<comment>A finishing.</comment>
+	</data>
+	<data name="FinishingStapleDualTop" xml:space="preserve">
+		<value>Two staples, top</value>
+		<comment>A finishing.</comment>
+	</data>
+	<data name="FinishingPunch" xml:space="preserve">
+		<value>Punch</value>
+		<comment>A finishing.</comment>
+	</data>
+	<data name="FinishingPunchDualLeft" xml:space="preserve">
+		<value>Two holes, left</value>
+		<comment>A finishing.</comment>
+	</data>
+	<data name="FinishingPunchDualTop" xml:space="preserve">
+		<value>Two holes, top</value>
+		<comment>A finishing.</comment>
+	</data>
+	<data name="FinishingFold" xml:space="preserve">
+		<value>Fold</value>
+		<comment>A finishing.</comment>
+	</data>
+	<data name="IdentifyDisplay" xml:space="preserve">
+		<value>Shows a message</value>
+		<comment>A way a printer identifies itself.</comment>
+	</data>
+	<data name="IdentifyFlash" xml:space="preserve">
+		<value>Flashes</value>
+		<comment>A way a printer identifies itself.</comment>
+	</data>
+	<data name="IdentifySound" xml:space="preserve">
+		<value>Makes a sound</value>
+		<comment>A way a printer identifies itself.</comment>
+	</data>
+	<data name="IdentifySpeak" xml:space="preserve">
+		<value>Speaks</value>
+		<comment>A way a printer identifies itself.</comment>
+	</data>
+	<data name="VendorKindChoice" xml:space="preserve">
+		<value>Choice</value>
+		<comment>A kind of vendor option.</comment>
+	</data>
+	<data name="VendorKindNumber" xml:space="preserve">
+		<value>Number</value>
+		<comment>A kind of vendor option.</comment>
+	</data>
+	<data name="VendorKindText" xml:space="preserve">
+		<value>Text</value>
+		<comment>A kind of vendor option.</comment>
+	</data>
+	<data name="VendorRange" xml:space="preserve">
+		<value>{0} to {1}</value>
+		<comment>A vendor option's limits: {0} the smallest, {1} the largest; either may be empty.</comment>
+	</data>
+	<data name="VendorAnyValue" xml:space="preserve">
+		<value>Any</value>
+		<comment>A vendor option that takes any text.</comment>
+	</data>
+	<data name="ReasonMediaEmpty" xml:space="preserve">
+		<value>Out of paper</value>
+	</data>
+	<data name="ReasonMediaNeeded" xml:space="preserve">
+		<value>The paper the job needs isn't loaded</value>
+	</data>
+	<data name="ReasonMediaLow" xml:space="preserve">
+		<value>Paper is low</value>
+	</data>
+	<data name="ReasonMediaJam" xml:space="preserve">
+		<value>Paper jam</value>
+	</data>
+	<data name="ReasonTonerLow" xml:space="preserve">
+		<value>Toner is low</value>
+	</data>
+	<data name="ReasonTonerEmpty" xml:space="preserve">
+		<value>Out of toner</value>
+	</data>
+	<data name="ReasonMarkerSupplyLow" xml:space="preserve">
+		<value>Ink or another supply is low</value>
+	</data>
+	<data name="ReasonMarkerSupplyEmpty" xml:space="preserve">
+		<value>Ink or another supply has run out</value>
+	</data>
+	<data name="ReasonMarkerWasteAlmostFull" xml:space="preserve">
+		<value>The waste tank is nearly full</value>
+	</data>
+	<data name="ReasonMarkerWasteFull" xml:space="preserve">
+		<value>The waste tank is full</value>
+	</data>
+	<data name="ReasonDoorOpen" xml:space="preserve">
+		<value>A door is open</value>
+	</data>
+	<data name="ReasonCoverOpen" xml:space="preserve">
+		<value>A cover is open</value>
+	</data>
+	<data name="ReasonInputTrayMissing" xml:space="preserve">
+		<value>A paper tray is missing</value>
+	</data>
+	<data name="ReasonOutputAreaAlmostFull" xml:space="preserve">
+		<value>The output tray is nearly full</value>
+	</data>
+	<data name="ReasonOutputAreaFull" xml:space="preserve">
+		<value>The output tray is full</value>
+	</data>
+	<data name="ReasonOffline" xml:space="preserve">
+		<value>The printer can't be reached</value>
+	</data>
+	<data name="ReasonPaused" xml:space="preserve">
+		<value>The queue is paused</value>
+	</data>
+	<data name="ReasonMovingToPaused" xml:space="preserve">
+		<value>The queue is pausing</value>
+	</data>
+	<data name="ReasonConnectingToDevice" xml:space="preserve">
+		<value>Connecting to the printer</value>
+	</data>
+	<data name="ReasonTimedOut" xml:space="preserve">
+		<value>The printer didn't answer in time</value>
+	</data>
+	<data name="ReasonShutdown" xml:space="preserve">
+		<value>The printer is switched off</value>
+	</data>
+	<data name="ReasonInterpreterResourceUnavailable" xml:space="preserve">
+		<value>The printer lacks a font or other resource the job needs</value>
+	</data>
+	<data name="ReasonOther" xml:space="preserve">
+		<value>Something else; the printer's message may say what</value>
+	</data>
+	<data name="ErrorCertificateTitle" xml:space="preserve">
+		<value>The printer's certificate isn't trusted</value>
+		<comment>An error's title.</comment>
+	</data>
+	<data name="ErrorCertificateMessage" xml:space="preserve">
+		<value>{0} Its fingerprint is {1}.</value>
+		<comment>{0} is the exception's message, {1} the certificate's SHA-256 fingerprint.</comment>
+	</data>
+	<data name="ErrorAuthenticationTitle" xml:space="preserve">
+		<value>The printer wants a user name and password</value>
+		<comment>An error's title.</comment>
+	</data>
+	<data name="ErrorPrinterGoneTitle" xml:space="preserve">
+		<value>The printer has gone</value>
+		<comment>An error's title.</comment>
+	</data>
+	<data name="ErrorNoPrintSystemTitle" xml:space="preserve">
+		<value>No print system is available</value>
+		<comment>An error's title.</comment>
+	</data>
+	<data name="ErrorNoPrintSystemMessage" xml:space="preserve">
+		<value>None of the print systems turned on can work on this computer. Turn on the one for this system in Settings: CUPS on Linux and macOS, Windows on Windows, or IPP for network printers.</value>
+		<comment>Shown for PrintSystemUnavailableException.</comment>
+	</data>
+	<data name="ErrorNotSupportedTitle" xml:space="preserve">
+		<value>Not supported</value>
+		<comment>An error's title.</comment>
+	</data>
+	<data name="ErrorPrintTitle" xml:space="preserve">
+		<value>The print system failed</value>
+		<comment>An error's title.</comment>
+	</data>
+	<data name="ErrorWithNativeCode" xml:space="preserve">
+		<value>{0} (Error code {1}.)</value>
+		<comment>{0} is the exception's message, {1} the operating system's error code.</comment>
+	</data>
+	<data name="ErrorUnexpectedTitle" xml:space="preserve">
+		<value>Something went wrong</value>
+		<comment>An error's title for an exception the demo doesn't expect.</comment>
+	</data>
+	<data name="Refresh" xml:space="preserve">
+		<value>Refresh</value>
+		<comment>The button that reads the printer list again.</comment>
+	</data>
+	<data name="LookingForPrinters" xml:space="preserve">
+		<value>Looking for printers…</value>
+		<comment>Shown while the printer list is read.</comment>
+	</data>
+	<data name="NoPrintersTitle" xml:space="preserve">
+		<value>No printers found</value>
+		<comment>Shown when no print system has a printer.</comment>
+	</data>
+	<data name="NoPrintersMessage" xml:space="preserve">
+		<value>No print system turned on has a printer. Network printers appear here when they announce themselves on the network.</value>
+		<comment>Shown when no print system has a printer.</comment>
+	</data>
+	<data name="PrintSystemSkipped" xml:space="preserve">
+		<value>{0} was skipped: {1}</value>
+		<comment>A banner for a print system that failed. {0} is its name, {1} why.</comment>
+	</data>
+	<data name="AcceptingJobsLabel" xml:space="preserve">
+		<value>Taking jobs</value>
+		<comment>A label in the printer's header.</comment>
+	</data>
+	<data name="OverviewTabTitle" xml:space="preserve">
+		<value>Overview</value>
+		<comment>A printer's tab.</comment>
+	</data>
+	<data name="StatusTabTitle" xml:space="preserve">
+		<value>Status</value>
+		<comment>A printer's tab.</comment>
+	</data>
+	<data name="CapabilitiesTabTitle" xml:space="preserve">
+		<value>Capabilities</value>
+		<comment>A printer's tab.</comment>
+	</data>
+	<data name="PrintTabTitle" xml:space="preserve">
+		<value>Print</value>
+		<comment>A printer's tab.</comment>
+	</data>
+	<data name="PrintTabDescription" xml:space="preserve">
+		<value>Printing documents and images to this printer is still to be built.</value>
+		<comment>The Print tab's placeholder.</comment>
+	</data>
+	<data name="LabelName" xml:space="preserve">
+		<value>Name</value>
+	</data>
+	<data name="LabelId" xml:space="preserve">
+		<value>ID</value>
+	</data>
+	<data name="LabelDescription" xml:space="preserve">
+		<value>Description</value>
+	</data>
+	<data name="LabelLocation" xml:space="preserve">
+		<value>Location</value>
+	</data>
+	<data name="LabelMakeAndModel" xml:space="preserve">
+		<value>Make and model</value>
+	</data>
+	<data name="LabelDefault" xml:space="preserve">
+		<value>Default printer</value>
+	</data>
+	<data name="LabelPrintSystem" xml:space="preserve">
+		<value>Print system</value>
+	</data>
+	<data name="CopyButton" xml:space="preserve">
+		<value>Copy</value>
+		<comment>A button that copies text.</comment>
+	</data>
+	<data name="DetailsHeading" xml:space="preserve">
+		<value>What the printer reports</value>
+	</data>
+	<data name="ReadingDetails" xml:space="preserve">
+		<value>Reading the printer's details…</value>
+	</data>
+	<data name="LabelWebPage" xml:space="preserve">
+		<value>Web page</value>
+	</data>
+	<data name="LabelSuppliesPage" xml:space="preserve">
+		<value>Supplies page</value>
+	</data>
+	<data name="FirmwareHeading" xml:space="preserve">
+		<value>Firmware</value>
+	</data>
+	<data name="NoDetailsMessage" xml:space="preserve">
+		<value>This printer reports no details. A Windows queue reports them only through its network printer, with “Print PDFs over IPP” turned on in Settings.</value>
+	</data>
+	<data name="IdentifyHeading" xml:space="preserve">
+		<value>Identify</value>
+	</data>
+	<data name="IdentifyWatermark" xml:space="preserve">
+		<value>A message for the printer's display (optional)</value>
+	</data>
+	<data name="IdentifyButton" xml:space="preserve">
+		<value>Identify</value>
+	</data>
+	<data name="IdentifyNotListed" xml:space="preserve">
+		<value>This printer doesn't say how it can identify itself.</value>
+	</data>
+	<data name="IdentifyAsked" xml:space="preserve">
+		<value>The printer was asked to identify itself.</value>
+	</data>
+	<data name="IdentifyMessageTooLong" xml:space="preserve">
+		<value>The message is {0} bytes in UTF-8; the most is {1}.</value>
+		<comment>{0} is the message's length, {1} the limit.</comment>
+	</data>
+	<data name="LabelState" xml:space="preserve">
+		<value>State</value>
+	</data>
+	<data name="LabelMessage" xml:space="preserve">
+		<value>Message</value>
+	</data>
+	<data name="LabelReadAt" xml:space="preserve">
+		<value>Read at</value>
+	</data>
+	<data name="ReasonsHeading" xml:space="preserve">
+		<value>Reasons</value>
+	</data>
+	<data name="NoReasons" xml:space="preserve">
+		<value>None</value>
+	</data>
+	<data name="SuppliesHeading" xml:space="preserve">
+		<value>Supplies</value>
+	</data>
+	<data name="NoSupplies" xml:space="preserve">
+		<value>None reported</value>
+	</data>
+	<data name="LevelUnknown" xml:space="preserve">
+		<value>Level unknown</value>
+	</data>
+	<data name="LevelLeft" xml:space="preserve">
+		<value>{0}% left</value>
+		<comment>A supply's level. {0} is the percentage.</comment>
+	</data>
+	<data name="LevelFull" xml:space="preserve">
+		<value>{0}% full</value>
+		<comment>A waste tank's level. {0} is the percentage.</comment>
+	</data>
+	<data name="ChangesHeading" xml:space="preserve">
+		<value>Statuses this session</value>
+	</data>
+	<data name="WaitingForStatus" xml:space="preserve">
+		<value>Reading the printer's status…</value>
+	</data>
+	<data name="Following" xml:space="preserve">
+		<value>Followed while this tab is open, and read every {0} seconds where the print system can't say when it changes.</value>
+		<comment>{0} is the poll interval in seconds.</comment>
+	</data>
+	<data name="ChangeFirst" xml:space="preserve">
+		<value>First read: {0}</value>
+		<comment>The first status read. {0} is the state.</comment>
+	</data>
+	<data name="ChangeState" xml:space="preserve">
+		<value>State {0} → {1}</value>
+		<comment>{0} the state before, {1} after.</comment>
+	</data>
+	<data name="ChangeMessage" xml:space="preserve">
+		<value>Message: {0}</value>
+		<comment>{0} is the new message.</comment>
+	</data>
+	<data name="ChangeAcceptingJobs" xml:space="preserve">
+		<value>Taking jobs: {0}</value>
+		<comment>{0} is yes, no or not reported.</comment>
+	</data>
+	<data name="ChangeReasonAdded" xml:space="preserve">
+		<value>+ {0}</value>
+		<comment>A reason added. {0} is its keyword.</comment>
+	</data>
+	<data name="ChangeReasonRemoved" xml:space="preserve">
+		<value>− {0}</value>
+		<comment>A reason gone. {0} is its keyword.</comment>
+	</data>
+	<data name="ChangeSupplies" xml:space="preserve">
+		<value>Supply levels changed</value>
+	</data>
+	<data name="ChangeOther" xml:space="preserve">
+		<value>Something else changed</value>
+	</data>
+	<data name="ReadingCapabilities" xml:space="preserve">
+		<value>Reading what the printer can do…</value>
+	</data>
+	<data name="CapabilityFormats" xml:space="preserve">
+		<value>Document formats</value>
+	</data>
+	<data name="CapabilityColorModes" xml:space="preserve">
+		<value>Colour</value>
+	</data>
+	<data name="CapabilityDuplexModes" xml:space="preserve">
+		<value>Two-sided</value>
+	</data>
+	<data name="CapabilityQualities" xml:space="preserve">
+		<value>Quality</value>
+	</data>
+	<data name="CapabilityOrientations" xml:space="preserve">
+		<value>Orientation</value>
+	</data>
+	<data name="CapabilityFinishings" xml:space="preserve">
+		<value>Finishing</value>
+	</data>
+	<data name="CapabilityMediaTypes" xml:space="preserve">
+		<value>Media types</value>
+	</data>
+	<data name="CapabilityInputTrays" xml:space="preserve">
+		<value>Trays</value>
+	</data>
+	<data name="CapabilityOutputBins" xml:space="preserve">
+		<value>Output bins</value>
+	</data>
+	<data name="PaperSizesHeading" xml:space="preserve">
+		<value>Paper sizes</value>
+	</data>
+	<data name="ColumnName" xml:space="preserve">
+		<value>Name</value>
+	</data>
+	<data name="ColumnSize" xml:space="preserve">
+		<value>Size</value>
+	</data>
+	<data name="ColumnMargins" xml:space="preserve">
+		<value>Margins: top / right / bottom / left</value>
+	</data>
+	<data name="ColumnBorderless" xml:space="preserve">
+		<value>Borderless</value>
+	</data>
+	<data name="PrintableAreaCaption" xml:space="preserve">
+		<value>Where the printer can print on the size chosen, inside its margins.</value>
+	</data>
+	<data name="CustomSizesHeading" xml:space="preserve">
+		<value>Custom and roll paper</value>
+	</data>
+	<data name="CustomSizeSheet" xml:space="preserve">
+		<value>Sheets {0} mm wide, {1} mm high</value>
+		<comment>{0} and {1} are ranges of millimetres.</comment>
+	</data>
+	<data name="CustomSizeRoll" xml:space="preserve">
+		<value>Roll {0} mm wide, {1} mm long</value>
+		<comment>{0} and {1} are ranges of millimetres.</comment>
+	</data>
+	<data name="CheckSizeHeading" xml:space="preserve">
+		<value>Check a size</value>
+	</data>
+	<data name="CheckSizeWatermark" xml:space="preserve">
+		<value>A PWG name, such as iso_a5_148x210mm, or millimetres, such as 100 x 150</value>
+	</data>
+	<data name="CheckSizeButton" xml:space="preserve">
+		<value>Check</value>
+	</data>
+	<data name="SizeCheckNotASize" xml:space="preserve">
+		<value>That isn't a size: give a PWG name, or a width and height in millimetres.</value>
+	</data>
+	<data name="SizeCheckSize" xml:space="preserve">
+		<value>{0}: {1}</value>
+		<comment>The size checked. {0} its name, {1} its dimensions.</comment>
+	</data>
+	<data name="SizeCheckRanges" xml:space="preserve">
+		<value>{0} of the printer's {1} custom ranges take it.</value>
+		<comment>{0} and {1} are counts.</comment>
+	</data>
+	<data name="SizeCheckNoArea" xml:space="preserve">
+		<value>The printer doesn't say where it can print on this size, or doesn't take it.</value>
+	</data>
+	<data name="SizeCheckArea" xml:space="preserve">
+		<value>Margins: {0}. Borderless: {1}.</value>
+		<comment>{0} the margins, {1} yes or no.</comment>
+	</data>
+	<data name="CopiesHeading" xml:space="preserve">
+		<value>Copies and pages</value>
+	</data>
+	<data name="LabelMaxCopies" xml:space="preserve">
+		<value>Most copies</value>
+	</data>
+	<data name="JobControlHeading" xml:space="preserve">
+		<value>Holding and ordering jobs</value>
+	</data>
+	<data name="LabelHoldsJobs" xml:space="preserve">
+		<value>Holds jobs until released</value>
+	</data>
+	<data name="LabelJobPriority" xml:space="preserve">
+		<value>Orders jobs by priority</value>
+	</data>
+	<data name="LabelRestartsJobs" xml:space="preserve">
+		<value>Prints jobs again</value>
+	</data>
+	<data name="LabelPageRanges" xml:space="preserve">
+		<value>Some pages, not all</value>
+	</data>
+	<data name="VendorOptionsHeading" xml:space="preserve">
+		<value>Vendor options</value>
+	</data>
+	<data name="ColumnKey" xml:space="preserve">
+		<value>Key</value>
+	</data>
+	<data name="ColumnKind" xml:space="preserve">
+		<value>Kind</value>
+	</data>
+	<data name="ColumnValues" xml:space="preserve">
+		<value>Takes</value>
+	</data>
+	<data name="ColumnDefault" xml:space="preserve">
+		<value>Default</value>
+	</data>
+	<data name="ColumnSeveral" xml:space="preserve">
+		<value>Several</value>
+	</data>
+	<data name="AppliedOptionsHeading" xml:space="preserve">
+		<value>Settings this print system applies</value>
+	</data>
+	<data name="AppliedOptionsNote" xml:space="preserve">
+		<value>A job that sets one it doesn't apply is refused before anything is sent.</value>
+	</data>
+	<data name="WindowsHeading" xml:space="preserve">
+		<value>Windows driver</value>
+	</data>
+	<data name="LabelQueueName" xml:space="preserve">
+		<value>Queue</value>
+	</data>
+	<data name="WindowsPrintCapabilities" xml:space="preserve">
+		<value>Print Capabilities</value>
+	</data>
+	<data name="WindowsDefaultPrintTicket" xml:space="preserve">
+		<value>Default Print Ticket</value>
+	</data>
+	<data name="ShowPrintCapabilities" xml:space="preserve">
+		<value>Show Print Capabilities</value>
+	</data>
+	<data name="ShowDefaultPrintTicket" xml:space="preserve">
+		<value>Show default Print Ticket</value>
+	</data>
+	<data name="ContentHeading" xml:space="preserve">
+		<value>Content</value>
+		<comment>The Print tab's first column.</comment>
+	</data>
+	<data name="TypeTheText" xml:space="preserve">
+		<value>Type the text</value>
+		<comment>Chooses typed text rather than a file.</comment>
+	</data>
+	<data name="TypedTextName" xml:space="preserve">
+		<value>Typed text</value>
+		<comment>What typed text is called, as a job's name.</comment>
+	</data>
+	<data name="ChooseFile" xml:space="preserve">
+		<value>Choose a file…</value>
+		<comment>Opens a file dialog.</comment>
+	</data>
+	<data name="DropHint" xml:space="preserve">
+		<value>Or drop a file here.</value>
+		<comment>Below the button that chooses a file.</comment>
+	</data>
+	<data name="EncodingLabel" xml:space="preserve">
+		<value>Encoding</value>
+		<comment>Label for a text file's encoding.</comment>
+	</data>
+	<data name="EncodingUtf8" xml:space="preserve">
+		<value>UTF-8</value>
+		<comment>An encoding.</comment>
+	</data>
+	<data name="EncodingUtf16" xml:space="preserve">
+		<value>UTF-16</value>
+		<comment>An encoding.</comment>
+	</data>
+	<data name="EncodingWindows1252" xml:space="preserve">
+		<value>Windows-1252 (Western European)</value>
+		<comment>An encoding.</comment>
+	</data>
+	<data name="EncodingLatin1" xml:space="preserve">
+		<value>ISO-8859-1 (Latin-1)</value>
+		<comment>An encoding.</comment>
+	</data>
+	<data name="PdfPasswordLabel" xml:space="preserve">
+		<value>Password</value>
+		<comment>Label for a PDF's password.</comment>
+	</data>
+	<data name="PdfPasswordHint" xml:space="preserve">
+		<value>Only for a password-protected PDF</value>
+		<comment>Placeholder in the PDF's password box.</comment>
+	</data>
+	<data name="RawFromFile" xml:space="preserve">
+		<value>From a file</value>
+		<comment>Raw data from a file of the user's own.</comment>
+	</data>
+	<data name="RawSampleZpl" xml:space="preserve">
+		<value>Sample: a ZPL label, built with ZplLabel</value>
+		<comment>A built-in raw sample.</comment>
+	</data>
+	<data name="RawSampleEscPos" xml:space="preserve">
+		<value>Sample: an ESC/POS receipt, built with EscPosReceipt</value>
+		<comment>A built-in raw sample.</comment>
+	</data>
+	<data name="RawWarning" xml:space="preserve">
+		<value>Raw data goes to the printer as it is: a printer that doesn't speak its language prints nonsense, or nothing.</value>
+		<comment>A warning for raw data.</comment>
+	</data>
+	<data name="DocumentFormatNotListed" xml:space="preserve">
+		<value>The printer doesn't list {0}: Latiprimere converts it where it can.</value>
+		<comment>{0} is a document format.</comment>
+	</data>
+	<data name="NothingToPrint" xml:space="preserve">
+		<value>Choose something to print first.</value>
+		<comment>An error when printing with no document chosen.</comment>
+	</data>
+	<data name="FileTypePrintable" xml:space="preserve">
+		<value>Documents and images</value>
+		<comment>A file dialog's filter.</comment>
+	</data>
+	<data name="FileTypeAll" xml:space="preserve">
+		<value>All files</value>
+		<comment>A file dialog's filter.</comment>
+	</data>
+	<data name="PickFileTitle" xml:space="preserve">
+		<value>Choose a file to print</value>
+		<comment>The open dialog's title.</comment>
+	</data>
+	<data name="PickOutputFileTitle" xml:space="preserve">
+		<value>Print to a file</value>
+		<comment>The save dialog's title.</comment>
+	</data>
+	<data name="FileUnreadableTitle" xml:space="preserve">
+		<value>The file can't be read</value>
+		<comment>An error's title.</comment>
+	</data>
+	<data name="OptionsHeading" xml:space="preserve">
+		<value>Options</value>
+		<comment>The Print tab's second column.</comment>
+	</data>
+	<data name="OptionJobName" xml:space="preserve">
+		<value>Job name</value>
+	</data>
+	<data name="JobNameHint" xml:space="preserve">
+		<value>The document's name</value>
+		<comment>Placeholder for the job's name.</comment>
+	</data>
+	<data name="OptionCopies" xml:space="preserve">
+		<value>Copies</value>
+	</data>
+	<data name="OptionCollate" xml:space="preserve">
+		<value>Collate</value>
+	</data>
+	<data name="CollateOn" xml:space="preserve">
+		<value>Collated: 1, 2, 3, 1, 2, 3</value>
+	</data>
+	<data name="CollateOff" xml:space="preserve">
+		<value>Not collated: 1, 1, 2, 2, 3, 3</value>
+	</data>
+	<data name="OptionPageRanges" xml:space="preserve">
+		<value>Pages</value>
+	</data>
+	<data name="PageRangesHint" xml:space="preserve">
+		<value>All, or such as 1-3, 7, 10-</value>
+		<comment>Placeholder for the pages.</comment>
+	</data>
+	<data name="PageRangeInvalid" xml:space="preserve">
+		<value>“{0}” isn't a page or a range of pages, such as 3 or 1-5.</value>
+		<comment>{0} is what was typed.</comment>
+	</data>
+	<data name="PageRangeOrder" xml:space="preserve">
+		<value>“{0}” comes before or overlaps the range before it: give the pages in order.</value>
+		<comment>{0} is what was typed.</comment>
+	</data>
+	<data name="OptionPaperSize" xml:space="preserve">
+		<value>Paper size</value>
+	</data>
+	<data name="CustomSizeChoice" xml:space="preserve">
+		<value>Custom size…</value>
+		<comment>The paper size choice for typing a size.</comment>
+	</data>
+	<data name="CustomWidthHint" xml:space="preserve">
+		<value>Width, mm</value>
+	</data>
+	<data name="CustomHeightHint" xml:space="preserve">
+		<value>Height, mm</value>
+	</data>
+	<data name="CustomSizeInvalid" xml:space="preserve">
+		<value>Give a custom size's width and height in millimetres.</value>
+	</data>
+	<data name="CustomSizeNoRanges" xml:space="preserve">
+		<value>The printer doesn't say which custom sizes it takes.</value>
+	</data>
+	<data name="CustomSizeOutsideRanges" xml:space="preserve">
+		<value>None of the printer's custom size ranges takes this size.</value>
+	</data>
+	<data name="OptionHold" xml:space="preserve">
+		<value>Hold until released on the Jobs page</value>
+	</data>
+	<data name="PriorityHint" xml:space="preserve">
+		<value>Priority, 1 to 100 (the printer's default if empty)</value>
+	</data>
+	<data name="OptionBorderless" xml:space="preserve">
+		<value>Print to the edge (borderless)</value>
+	</data>
+	<data name="OptionMediaType" xml:space="preserve">
+		<value>Media type</value>
+	</data>
+	<data name="OptionInputTray" xml:space="preserve">
+		<value>Tray</value>
+	</data>
+	<data name="OptionOutputBin" xml:space="preserve">
+		<value>Output bin</value>
+	</data>
+	<data name="OptionDuplex" xml:space="preserve">
+		<value>Two-sided</value>
+	</data>
+	<data name="OptionOrientation" xml:space="preserve">
+		<value>Orientation</value>
+	</data>
+	<data name="OptionColorMode" xml:space="preserve">
+		<value>Colour</value>
+	</data>
+	<data name="OptionQuality" xml:space="preserve">
+		<value>Quality</value>
+	</data>
+	<data name="OptionScaling" xml:space="preserve">
+		<value>Image size</value>
+	</data>
+	<data name="ScalingFit" xml:space="preserve">
+		<value>Fit the paper</value>
+		<comment>A scaling.</comment>
+	</data>
+	<data name="ScalingFill" xml:space="preserve">
+		<value>Fill the paper</value>
+		<comment>A scaling.</comment>
+	</data>
+	<data name="ScalingNone" xml:space="preserve">
+		<value>Actual size</value>
+		<comment>A scaling.</comment>
+	</data>
+	<data name="OptionOutputFile" xml:space="preserve">
+		<value>Print to a file</value>
+	</data>
+	<data name="OutputFileNone" xml:space="preserve">
+		<value>On paper</value>
+		<comment>Shown when no output file is chosen.</comment>
+	</data>
+	<data name="OutputFileSuggestedName" xml:space="preserve">
+		<value>Printed.pdf</value>
+		<comment>The file name the save dialog suggests.</comment>
+	</data>
+	<data name="ClearButton" xml:space="preserve">
+		<value>Clear</value>
+	</data>
+	<data name="NotListed" xml:space="preserve">
+		<value>{0} (not listed by the printer)</value>
+		<comment>{0} is a value the printer doesn't list.</comment>
+	</data>
+	<data name="OptionNotApplied" xml:space="preserve">
+		<value>This print system doesn't apply this setting.</value>
+	</data>
+	<data name="OptionsInvalidTitle" xml:space="preserve">
+		<value>Check the options</value>
+		<comment>An error's title.</comment>
+	</data>
+	<data name="PreviewHeading" xml:space="preserve">
+		<value>Preview</value>
+		<comment>The Print tab's third column.</comment>
+	</data>
+	<data name="PreviewPage" xml:space="preserve">
+		<value>Page {0} of {1}</value>
+		<comment>{0} is the page shown, {1} the number of pages.</comment>
+	</data>
+	<data name="PreviewRaw" xml:space="preserve">
+		<value>Raw data can't be previewed; here it is as text, its other bytes in angle brackets.</value>
+	</data>
+	<data name="PreviewNeedsPdfium" xml:space="preserve">
+		<value>The preview needs PDFium, which draws every page as it prints: turn it on in Settings.</value>
+	</data>
+	<data name="PrintButton" xml:space="preserve">
+		<value>Print</value>
+	</data>
+	<data name="PrintTestPageButton" xml:space="preserve">
+		<value>Print test page</value>
+	</data>
+	<data name="TestPageName" xml:space="preserve">
+		<value>Test page</value>
+		<comment>What a test page is called, as a job's name.</comment>
+	</data>
+	<data name="CancelJobButton" xml:space="preserve">
+		<value>Cancel</value>
+		<comment>Cancels the job.</comment>
+	</data>
+	<data name="HoldJobButton" xml:space="preserve">
+		<value>Hold</value>
+		<comment>Holds the job, so it waits until released.</comment>
+	</data>
+	<data name="ReleaseJobButton" xml:space="preserve">
+		<value>Release</value>
+		<comment>Releases a held job.</comment>
+	</data>
+	<data name="RestartJobButton" xml:space="preserve">
+		<value>Restart</value>
+		<comment>Prints the job again.</comment>
+	</data>
+	<data name="SetPriorityButton" xml:space="preserve">
+		<value>Set priority</value>
+		<comment>Gives the job the priority in the box beside it.</comment>
+	</data>
+	<data name="JobHeld" xml:space="preserve">
+		<value>Held: it waits until released.</value>
+	</data>
+	<data name="JobNotHeld" xml:space="preserve">
+		<value>It couldn't be held: it has started printing or finished.</value>
+	</data>
+	<data name="JobReleased" xml:space="preserve">
+		<value>Released.</value>
+	</data>
+	<data name="JobNotReleased" xml:space="preserve">
+		<value>It couldn't be released: it isn't held.</value>
+	</data>
+	<data name="JobRestarted" xml:space="preserve">
+		<value>Restarted: it prints again.</value>
+	</data>
+	<data name="JobNotRestarted" xml:space="preserve">
+		<value>It couldn't be restarted: the print system no longer has it, or can't restart it in its state.</value>
+	</data>
+	<data name="JobPrioritySet" xml:space="preserve">
+		<value>Its priority is now {0}.</value>
+		<comment>{0} is the priority, 1 to 100.</comment>
+	</data>
+	<data name="JobPriorityNotSet" xml:space="preserve">
+		<value>Its priority couldn't be changed: it has started printing or finished.</value>
+	</data>
+	<data name="JobCancelled" xml:space="preserve">
+		<value>Cancelled.</value>
+	</data>
+	<data name="JobNotCancelled" xml:space="preserve">
+		<value>It couldn't be cancelled: it has most likely finished.</value>
+	</data>
+	<data name="JobPages" xml:space="preserve">
+		<value>{0} pages printed</value>
+		<comment>{0} is a count.</comment>
+	</data>
+	<data name="JobStatePending" xml:space="preserve">
+		<value>Waiting</value>
+		<comment>A job's state.</comment>
+	</data>
+	<data name="JobStateHeld" xml:space="preserve">
+		<value>Held</value>
+		<comment>A job's state.</comment>
+	</data>
+	<data name="JobStateProcessing" xml:space="preserve">
+		<value>Printing</value>
+		<comment>A job's state.</comment>
+	</data>
+	<data name="JobStateStopped" xml:space="preserve">
+		<value>Stopped</value>
+		<comment>A job's state.</comment>
+	</data>
+	<data name="JobStateCanceled" xml:space="preserve">
+		<value>Cancelled</value>
+		<comment>A job's state.</comment>
+	</data>
+	<data name="JobStateAborted" xml:space="preserve">
+		<value>Failed</value>
+		<comment>A job's state.</comment>
+	</data>
+	<data name="JobStateCompleted" xml:space="preserve">
+		<value>Printed</value>
+		<comment>A job's state.</comment>
+	</data>
+	<data name="FindJobHeading" xml:space="preserve">
+		<value>Find a job</value>
+		<comment>Above the printer and job ID to look a job up by.</comment>
+	</data>
+	<data name="FindJobPrinterHint" xml:space="preserve">
+		<value>Printer</value>
+		<comment>Placeholder for the printer to find a job on.</comment>
+	</data>
+	<data name="FindJobIdHint" xml:space="preserve">
+		<value>Job ID</value>
+		<comment>Placeholder for the job's ID.</comment>
+	</data>
+	<data name="FindJobButton" xml:space="preserve">
+		<value>Find</value>
+		<comment>Looks the job up.</comment>
+	</data>
+	<data name="JobFindPrinter" xml:space="preserve">
+		<value>{0} ({1})</value>
+		<comment>A printer to find a job on. {0} is its name, {1} its print system.</comment>
+	</data>
+	<data name="JobNotKnownTitle" xml:space="preserve">
+		<value>Not known</value>
+		<comment>When a job looked up isn't found.</comment>
+	</data>
+	<data name="JobNotKnownMessage" xml:space="preserve">
+		<value>{1} doesn't know job {0}. It has most likely finished, but whether it printed can't be told: print systems forget finished jobs, and a Windows queue as soon as the job has printed, unless it keeps printed documents.</value>
+		<comment>{0} is the job's ID, {1} the printer's name.</comment>
+	</data>
+	<data name="JobFoundName" xml:space="preserve">
+		<value>Job {0}</value>
+		<comment>What a job found by its ID is called, as what was printed isn't known. {0} is its ID.</comment>
+	</data>
+	<data name="JobsHeading" xml:space="preserve">
+		<value>Jobs</value>
+		<comment>Above the list of jobs.</comment>
+	</data>
+	<data name="QueueHeading" xml:space="preserve">
+		<value>The printer's queue</value>
+		<comment>Above the jobs listed from the printer chosen under "Find a job" (ADR 0070).</comment>
+	</data>
+	<data name="QueueListButton" xml:space="preserve">
+		<value>List its jobs</value>
+		<comment>Lists the jobs in the queue of the printer chosen under "Find a job".</comment>
+	</data>
+	<data name="QueueIncludeFinished" xml:space="preserve">
+		<value>Finished too</value>
+		<comment>Lists the finished jobs the print system still remembers as well.</comment>
+	</data>
+	<data name="QueueOnlyMine" xml:space="preserve">
+		<value>Only mine</value>
+		<comment>Lists only the user's own jobs.</comment>
+	</data>
+	<data name="QueueEmpty" xml:space="preserve">
+		<value>No jobs in {0}'s queue.</value>
+		<comment>{0} is the printer's name.</comment>
+	</data>
+	<data name="QueueListed" xml:space="preserve">
+		<value>{0} jobs in {1}'s queue, in the order they'll print, then the finished ones, newest first. Open one to follow it.</value>
+		<comment>{0} is the number of jobs, {1} the printer's name.</comment>
+	</data>
+	<data name="QueueJobDetail" xml:space="preserve">
+		<value>{0} · {1} · {2}</value>
+		<comment>{0} is the job's ID, {1} its user, {2} when it was submitted; the last two may be "Not reported".</comment>
+	</data>
+	<data name="QueueOpenButton" xml:space="preserve">
+		<value>Open</value>
+		<comment>Looks the job up by its ID and adds it to the jobs followed.</comment>
+	</data>
+	<data name="ClearFinishedButton" xml:space="preserve">
+		<value>Clear finished</value>
+		<comment>Removes the jobs that have finished, and forgets them.</comment>
+	</data>
+	<data name="NoJobs" xml:space="preserve">
+		<value>No jobs yet. Print from a printer's Print tab, or find a job by its ID.</value>
+	</data>
+	<data name="ChooseJobHint" xml:space="preserve">
+		<value>Choose a job to see it here.</value>
+	</data>
+	<data name="JobOriginThisSession" xml:space="preserve">
+		<value>This session</value>
+		<comment>Where a job came from.</comment>
+	</data>
+	<data name="JobOriginLookedUp" xml:space="preserve">
+		<value>Looked up</value>
+		<comment>Where a job came from: found by its ID.</comment>
+	</data>
+	<data name="JobOriginEarlierRun" xml:space="preserve">
+		<value>From an earlier run</value>
+		<comment>Where a job came from: remembered between runs.</comment>
+	</data>
+	<data name="JobPrinter" xml:space="preserve">
+		<value>{0} ({1})</value>
+		<comment>A job's printer. {0} is its name, {1} its ID.</comment>
+	</data>
+	<data name="JobReconnecting" xml:space="preserve">
+		<value>Reconnecting…</value>
+		<comment>A job being looked up again.</comment>
+	</data>
+	<data name="JobNotReadYet" xml:space="preserve">
+		<value>Not read yet</value>
+		<comment>A job whose status hasn't been read.</comment>
+	</data>
+	<data name="JobNoLongerKnown" xml:space="preserve">
+		<value>No longer known</value>
+		<comment>A job the print system has forgotten.</comment>
+	</data>
+	<data name="JobNoLongerKnownTitle" xml:space="preserve">
+		<value>No longer known</value>
+	</data>
+	<data name="JobNoLongerKnownMessage" xml:space="preserve">
+		<value>The print system no longer knows this job. It has most likely finished, but whether it printed can't be told.</value>
+	</data>
+	<data name="JobUnreachable" xml:space="preserve">
+		<value>Can't be reached</value>
+		<comment>A job that couldn't be looked up, as its printer has gone.</comment>
+	</data>
+	<data name="JobReasonsWindows" xml:space="preserve">
+		<value>None: the Windows spooler gives no reasons for jobs</value>
+	</data>
+	<data name="JobFollowing" xml:space="preserve">
+		<value>Followed while this page is open, until it finishes.</value>
+	</data>
+	<data name="ReadAgainButton" xml:space="preserve">
+		<value>Read again</value>
+		<comment>Reads the job's status once.</comment>
+	</data>
+	<data name="JobFeatureHeading" xml:space="preserve">
+		<value>GetFeature</value>
+		<comment>Above what IPrintJob.GetFeature gives. Not translated: it is the method's name.</comment>
+	</data>
+	<data name="JobFeatureSelf" xml:space="preserve">
+		<value>GetFeature&lt;IPrintJob&gt;() gives the job itself, a {0}. No print system offers a feature of its own for jobs yet; one would be found here the same way, as printers' features are.</value>
+		<comment>{0} is the job's type.</comment>
+	</data>
+	<data name="JobFeatureNone" xml:space="preserve">
+		<value>GetFeature&lt;IPrintJob&gt;() gives nothing.</value>
+	</data>
+	<data name="JobChangesHeading" xml:space="preserve">
+		<value>Statuses read</value>
+		<comment>Above every status read, newest first.</comment>
+	</data>
+	<data name="ChangePages" xml:space="preserve">
+		<value>Pages: {0}</value>
+		<comment>{0} is the pages printed.</comment>
+	</data>
+	<data name="ChangeNone" xml:space="preserve">
+		<value>Read again: no change</value>
+		<comment>A status the same as the one before.</comment>
+	</data>
+	<data name="LabelJobId" xml:space="preserve">
+		<value>Job ID</value>
+	</data>
+	<data name="LabelPrinter" xml:space="preserve">
+		<value>Printer</value>
+	</data>
+	<data name="LabelFrom" xml:space="preserve">
+		<value>From</value>
+		<comment>Where the job came from.</comment>
+	</data>
+	<data name="LabelSubmitted" xml:space="preserve">
+		<value>Submitted</value>
+	</data>
+	<data name="LabelPages" xml:space="preserve">
+		<value>Pages</value>
+	</data>
+	<data name="PrinterUriInvalid" xml:space="preserve">
+		<value>“{0}” isn't a printer's URI: give a whole address starting ipp://, ipps://, http:// or https://, such as ipp://192.168.1.20/ipp/print.</value>
+		<comment>{0} is what was typed.</comment>
+	</data>
+	<data name="FingerprintInvalid" xml:space="preserve">
+		<value>Not a SHA-256 fingerprint: give 64 hexadecimal digits, with or without colons between pairs.</value>
+	</data>
+	<data name="QueueNameMissing" xml:space="preserve">
+		<value>Give the Windows queue's name.</value>
+	</data>
+	<data name="UserNameMissing" xml:space="preserve">
+		<value>Give a user name.</value>
+	</data>
+	<data name="PasswordMissing" xml:space="preserve">
+		<value>Give the password.</value>
+	</data>
+	<data name="PollIntervalInvalid" xml:space="preserve">
+		<value>Give a time longer than zero.</value>
+	</data>
+	<data name="SettingsRefusedTitle" xml:space="preserve">
+		<value>The saved settings for {0} were refused, so its defaults are used</value>
+		<comment>{0} is the print system, as the Settings page names it.</comment>
+	</data>
+	<data name="CupsSectionTitle" xml:space="preserve">
+		<value>CUPS</value>
+		<comment>Not translated: the print system's name.</comment>
+	</data>
+	<data name="WindowsSectionTitle" xml:space="preserve">
+		<value>Windows spooler</value>
+	</data>
+	<data name="IppSectionTitle" xml:space="preserve">
+		<value>Network printers (IPP)</value>
+	</data>
+	<data name="PdfiumSectionTitle" xml:space="preserve">
+		<value>PDFium</value>
+		<comment>Not translated: the library's name.</comment>
+	</data>
+	<data name="SignInButton" xml:space="preserve">
+		<value>Sign in…</value>
+		<comment>Beside an error: opens the prompt to give a user name and password.</comment>
+	</data>
+	<data name="TrustCertificateButton" xml:space="preserve">
+		<value>Trust this certificate…</value>
+		<comment>Beside an error: opens the prompt to trust a certificate.</comment>
+	</data>
+	<data name="AddPrinterButton" xml:space="preserve">
+		<value>Add a printer…</value>
+		<comment>Opens the prompt to add a network printer by its URI.</comment>
+	</data>
+	<data name="PromptCancel" xml:space="preserve">
+		<value>Cancel</value>
+	</data>
+	<data name="PromptTargetLabel" xml:space="preserve">
+		<value>For</value>
+		<comment>Above the choice of where a password or certificate goes.</comment>
+	</data>
+	<data name="ScopeIppPrinters" xml:space="preserve">
+		<value>Network printers reached over IPP</value>
+	</data>
+	<data name="ScopeCupsServer" xml:space="preserve">
+		<value>The CUPS server</value>
+	</data>
+	<data name="ScopeWindowsIpp" xml:space="preserve">
+		<value>Windows printers' PDFs sent over IPP</value>
+	</data>
+	<data name="SignInPromptTitle" xml:space="preserve">
+		<value>Sign in</value>
+	</data>
+	<data name="SignInPromptExplanation" xml:space="preserve">
+		<value>The user name is saved with the settings. The password is kept only until the demo closes, and given to the print system as its credentials. The print systems are then set up again; a job that failed isn't sent again.</value>
+	</data>
+	<data name="SignInUserNameLabel" xml:space="preserve">
+		<value>User name</value>
+	</data>
+	<data name="SignInPasswordLabel" xml:space="preserve">
+		<value>Password</value>
+	</data>
+	<data name="SignInConfirm" xml:space="preserve">
+		<value>Sign in</value>
+	</data>
+	<data name="TrustPromptTitle" xml:space="preserve">
+		<value>Trust a certificate</value>
+	</data>
+	<data name="TrustPromptExplanation" xml:space="preserve">
+		<value>The certificate isn't one the system trusts, as a printer's own self-signed one isn't. Trust it only if this is the fingerprint the printer itself shows, as on its web page or a configuration page it prints. It is saved with the settings, and the print systems are set up again.</value>
+	</data>
+	<data name="TrustFingerprintLabel" xml:space="preserve">
+		<value>SHA-256 fingerprint</value>
+	</data>
+	<data name="TrustAtAddress" xml:space="preserve">
+		<value>Only at {0}</value>
+		<comment>{0} is the printer's address.</comment>
+	</data>
+	<data name="TrustAtAnyAddress" xml:space="preserve">
+		<value>At any address</value>
+	</data>
+	<data name="TrustNoFingerprint" xml:space="preserve">
+		<value>The certificate's fingerprint isn't known, so it can't be trusted from here. Try again, so the print system meets it, or add its fingerprint on the Settings page.</value>
+	</data>
+	<data name="TrustConfirm" xml:space="preserve">
+		<value>Trust</value>
+	</data>
+	<data name="AddPrinterPromptTitle" xml:space="preserve">
+		<value>Add a printer</value>
+	</data>
+	<data name="AddPrinterExplanation" xml:space="preserve">
+		<value>A network printer that isn't found by looking, by its IPP address. It is saved with the settings, network printers are turned on, and it is chosen once found.</value>
+	</data>
+	<data name="AddPrinterUriLabel" xml:space="preserve">
+		<value>The printer's URI</value>
+	</data>
+	<data name="AddPrinterConfirm" xml:space="preserve">
+		<value>Add</value>
+	</data>
+	<data name="ValueMissing" xml:space="preserve">
+		<value>Give a value.</value>
+	</data>
+	<data name="ValueTooLarge" xml:space="preserve">
+		<value>Too large.</value>
+	</data>
+	<data name="WholeNumberNeeded" xml:space="preserve">
+		<value>Give a whole number.</value>
+	</data>
+	<data name="DemoSectionTitle" xml:space="preserve">
+		<value>Print systems and the demo</value>
+		<comment>The Settings page's first section.</comment>
+	</data>
+	<data name="SettingsChangedElsewhere" xml:space="preserve">
+		<value>The settings were changed elsewhere, as from a prompt, while you edited them here. Apply keeps your edits over them; Revert shows them.</value>
+	</data>
+	<data name="OptRestoreDefaults" xml:space="preserve">
+		<value>Restore defaults</value>
+		<comment>Puts a section back to its defaults; nothing is saved until applied.</comment>
+	</data>
+	<data name="OptAddRow" xml:space="preserve">
+		<value>Add</value>
+		<comment>Adds a row to a list.</comment>
+	</data>
+	<data name="OptRemoveRow" xml:space="preserve">
+		<value>Remove</value>
+		<comment>Removes a row from a list.</comment>
+	</data>
+	<data name="OptMoveUp" xml:space="preserve">
+		<value>Try earlier</value>
+		<comment>Moves a raster format up the order.</comment>
+	</data>
+	<data name="OptMoveDown" xml:space="preserve">
+		<value>Try later</value>
+		<comment>Moves a raster format down the order.</comment>
+	</data>
+	<data name="OptUserNamePlaceholder" xml:space="preserve">
+		<value>User name</value>
+	</data>
+	<data name="OptPasswordPlaceholder" xml:space="preserve">
+		<value>Password</value>
+	</data>
+	<data name="OptPasswordGiven" xml:space="preserve">
+		<value>A password was given this session; type another to replace it.</value>
+	</data>
+	<data name="OptPasswordGivenShort" xml:space="preserve">
+		<value>Password given</value>
+		<comment>Beside a printer whose password was given this session.</comment>
+	</data>
+	<data name="OptPasswordNotGiven" xml:space="preserve">
+		<value>No password given this session: one typed here is kept until the demo closes, never saved.</value>
+	</data>
+	<data name="OptPrinterUriPlaceholder" xml:space="preserve">
+		<value>ipps://192.168.1.20/ipp/print</value>
+		<comment>Not translated: an example URI.</comment>
+	</data>
+	<data name="OptFingerprintPlaceholder" xml:space="preserve">
+		<value>3A:7F:…</value>
+		<comment>An example fingerprint, cut short.</comment>
+	</data>
+	<data name="ApplyButton" xml:space="preserve">
+		<value>Apply</value>
+	</data>
+	<data name="RevertButton" xml:space="preserve">
+		<value>Revert</value>
+	</data>
+	<data name="SettingsRefusedSummary" xml:space="preserve">
+		<value>Nothing was saved: the library refused the values marked below.</value>
+	</data>
+	<data name="SettingsFileLabel" xml:space="preserve">
+		<value>Settings file</value>
+	</data>
+	<data name="AddressStoreLabel" xml:space="preserve">
+		<value>Network printers' remembered addresses</value>
+	</data>
+	<data name="OptDemoSectionHint" xml:space="preserve">
+		<value>Which of Latiprimere's print systems the demo registers, each with AddLatiprimere…() as an application does. One that can't work here is skipped by the catalog, and the Printers page says why.</value>
+	</data>
+	<data name="OptUseCups" xml:space="preserve">
+		<value>CUPS</value>
+	</data>
+	<data name="OptUseCupsHint" xml:space="preserve">
+		<value>On Linux and macOS, or a CUPS server reached from anywhere.</value>
+	</data>
+	<data name="OptUseWindows" xml:space="preserve">
+		<value>Windows spooler</value>
+	</data>
+	<data name="OptUseWindowsHint" xml:space="preserve">
+		<value>On Windows.</value>
+	</data>
+	<data name="OptUseIpp" xml:space="preserve">
+		<value>Network printers, reached directly over IPP</value>
+	</data>
+	<data name="OptUseIppHint" xml:space="preserve">
+		<value>Anywhere: found on the network, or added by URI.</value>
+	</data>
+	<data name="OptUsePdfium" xml:space="preserve">
+		<value>PDFium, to render PDFs</value>
+	</data>
+	<data name="OptUsePdfiumHint" xml:space="preserve">
+		<value>For printers that can't take PDF, and for previews.</value>
+	</data>
+	<data name="OptStatusPollInterval" xml:space="preserve">
+		<value>Status tab: read a printer every (seconds)</value>
+	</data>
+	<data name="OptStatusPollIntervalHint" xml:space="preserve">
+		<value>For a print system that can't say when a printer's status changes. Passed to WatchStatusAsync.</value>
+	</data>
+	<data name="OptCupsSectionHint" xml:space="preserve">
+		<value>CupsOptions. On Windows, CUPS works only as a server named here.</value>
+	</data>
+	<data name="OptCupsServerPlaceholder" xml:space="preserve">
+		<value>localhost:631</value>
+	</data>
+	<data name="OptCupsServer" xml:space="preserve">
+		<value>Server</value>
+	</data>
+	<data name="OptCupsServerHint" xml:space="preserve">
+		<value>As CUPS_SERVER gives it: a socket's path, or a host with an optional port. Blank for the system's own.</value>
+	</data>
+	<data name="OptCupsUserName" xml:space="preserve">
+		<value>User name jobs are sent as</value>
+	</data>
+	<data name="OptCupsUserNameHint" xml:space="preserve">
+		<value>Not a login: CUPS takes it without a password. Blank for the user signed in.</value>
+	</data>
+	<data name="OptCupsSignIn" xml:space="preserve">
+		<value>Sign in to the server</value>
+	</data>
+	<data name="OptCupsSignInHint" xml:space="preserve">
+		<value>Credentials, for a server that asks for a password.</value>
+	</data>
+	<data name="OptCupsEncryption" xml:space="preserve">
+		<value>Encryption</value>
+	</data>
+	<data name="OptCupsEncryptionHint" xml:space="preserve">
+		<value>Automatic encrypts once credentials are set. A server's self-signed certificate is trusted below.</value>
+	</data>
+	<data name="OptCupsDocumentPassword" xml:space="preserve">
+		<value>Send a PDF's password unencrypted</value>
+	</data>
+	<data name="OptCupsDocumentPasswordHint" xml:space="preserve">
+		<value>Off: a password-protected PDF's password is sent only over an encrypted connection.</value>
+	</data>
+	<data name="OptCupsConnectTimeout" xml:space="preserve">
+		<value>Connection timeout (seconds)</value>
+	</data>
+	<data name="OptCupsFingerprints" xml:space="preserve">
+		<value>Server certificates trusted</value>
+	</data>
+	<data name="OptCupsFingerprintsHint" xml:space="preserve">
+		<value>SHA-256 fingerprints, for a server whose certificate the system doesn't trust, as CUPS's own self-signed one. The demo checks them in ServerCertificateValidationCallback.</value>
+	</data>
+	<data name="OptWindowsSectionHint" xml:space="preserve">
+		<value>WindowsOptions.</value>
+	</data>
+	<data name="OptWindowsAnyName" xml:space="preserve">
+		<value>Allow any printer name</value>
+	</data>
+	<data name="OptWindowsAnyNameHint" xml:space="preserve">
+		<value>Lets a printer ID name a printer Windows doesn't list, as on a print server not connected to.</value>
+	</data>
+	<data name="OptWindowsPdfOverIpp" xml:space="preserve">
+		<value>Send PDFs straight to the printer over IPP</value>
+	</data>
+	<data name="OptWindowsPdfOverIppHint" xml:space="preserve">
+		<value>When the queue's IPP printer is known: the PDF reaches the printer as it is, not as pictures of its pages.</value>
+	</data>
+	<data name="OptWindowsQueueUris" xml:space="preserve">
+		<value>Queues' IPP URIs</value>
+	</data>
+	<data name="OptQueueNamePlaceholder" xml:space="preserve">
+		<value>Queue name</value>
+	</data>
+	<data name="OptWindowsQueueUrisHint" xml:space="preserve">
+		<value>For queues whose port doesn't give the printer's address, such as WSD and Standard TCP/IP ports.</value>
+	</data>
+	<data name="OptWindowsFingerprints" xml:space="preserve">
+		<value>Printer certificates trusted at any address</value>
+	</data>
+	<data name="OptWindowsFingerprintsHint" xml:space="preserve">
+		<value>SHA-256 fingerprints, for PDFs sent over IPPS.</value>
+	</data>
+	<data name="OptWindowsPrinterFingerprints" xml:space="preserve">
+		<value>Printer certificates trusted at one address</value>
+	</data>
+	<data name="OptWindowsPrinterFingerprintsHint" xml:space="preserve">
+		<value>Matched by the URI's host.</value>
+	</data>
+	<data name="OptWindowsSignIn" xml:space="preserve">
+		<value>Sign in to every printer</value>
+	</data>
+	<data name="OptWindowsSignInHint" xml:space="preserve">
+		<value>Credentials for PDFs sent over IPPS, never over plain IPP.</value>
+	</data>
+	<data name="OptWindowsSignInPrinters" xml:space="preserve">
+		<value>Sign in to particular printers</value>
+	</data>
+	<data name="OptWindowsSignInPrintersHint" xml:space="preserve">
+		<value>Each a printer's URI, a user name, and a password for this session. They take the place of the above for that printer, matched by host and port, and are sent only over IPPS.</value>
+	</data>
+	<data name="OptWindowsDocumentPassword" xml:space="preserve">
+		<value>Send a PDF's password over plain IPP</value>
+	</data>
+	<data name="OptWindowsRaster" xml:space="preserve">
+		<value>Raster formats, in the order tried</value>
+	</data>
+	<data name="OptWindowsRasterHint" xml:space="preserve">
+		<value>For a printer that can't take PDF. None turned on: such a printer's PDFs print through its driver.</value>
+	</data>
+	<data name="OptWindowsMaxDpi" xml:space="preserve">
+		<value>Highest resolution pages are rendered at (dpi)</value>
+	</data>
+	<data name="OptWindowsMaxDpiHint" xml:space="preserve">
+		<value>Empty for the printer's own.</value>
+	</data>
+	<data name="OptWindowsPdfRendering" xml:space="preserve">
+		<value>Draw pages through the driver as</value>
+	</data>
+	<data name="OptWindowsPdfRenderingHint" xml:space="preserve">
+		<value>Raster: a picture of each page, the same on every printer, and best for label printers. Vector: text, shapes and images, faster and with less memory; text is drawn as outlines, and how it looks is up to the driver.</value>
+	</data>
+	<data name="OptIppSectionHint" xml:space="preserve">
+		<value>IppNetworkOptions. The address store is the demo's own file, named below the print systems.</value>
+	</data>
+	<data name="OptIppDiscovery" xml:space="preserve">
+		<value>Find printers on the network</value>
+	</data>
+	<data name="OptIppDiscoveryHint" xml:space="preserve">
+		<value>With DNS-SD (Bonjour), each time printers are listed.</value>
+	</data>
+	<data name="OptIppDiscoveryDuration" xml:space="preserve">
+		<value>Listen for printers for (seconds)</value>
+	</data>
+	<data name="OptIppPrinterUris" xml:space="preserve">
+		<value>Printers added by URI</value>
+	</data>
+	<data name="OptIppPrinterUrisHint" xml:space="preserve">
+		<value>Listed even if they don't announce themselves. "Add a printer…" on the Printers page adds one here.</value>
+	</data>
+	<data name="OptIppAnyUri" xml:space="preserve">
+		<value>Allow any printer URI</value>
+	</data>
+	<data name="OptIppAnyUriHint" xml:space="preserve">
+		<value>Lets a printer ID name any IPP URI (ipp:ipp://host/path), not only those listed or found.</value>
+	</data>
+	<data name="OptIppConnectTimeout" xml:space="preserve">
+		<value>Connection timeout (seconds)</value>
+	</data>
+	<data name="OptIppUploadStall" xml:space="preserve">
+		<value>Give up on a printer that stops taking a document after (seconds)</value>
+	</data>
+	<data name="OptIppUploadStallHint" xml:space="preserve">
+		<value>Empty for no limit.</value>
+	</data>
+	<data name="OptIppBusyRetry" xml:space="preserve">
+		<value>Keep resending a job to a busy printer for (seconds)</value>
+	</data>
+	<data name="OptIppBusyRetryHint" xml:space="preserve">
+		<value>Zero sends each job once.</value>
+	</data>
+	<data name="OptIppUserName" xml:space="preserve">
+		<value>User name jobs are sent as</value>
+	</data>
+	<data name="OptIppUserNameHint" xml:space="preserve">
+		<value>Not a login: printers don't check it. Blank for the user signed in.</value>
+	</data>
+	<data name="OptIppValidate" xml:space="preserve">
+		<value>Ask the printer to check a job first</value>
+	</data>
+	<data name="OptIppValidateHint" xml:space="preserve">
+		<value>With Validate-Job, so a job it can't carry out is refused before its document is sent.</value>
+	</data>
+	<data name="OptIppRaster" xml:space="preserve">
+		<value>Raster formats, in the order tried</value>
+	</data>
+	<data name="OptIppRasterHint" xml:space="preserve">
+		<value>For a printer that can't take PDF; the first it lists is used.</value>
+	</data>
+	<data name="OptIppMaxDpi" xml:space="preserve">
+		<value>Highest resolution pages are rendered at (dpi)</value>
+	</data>
+	<data name="OptIppMaxDpiHint" xml:space="preserve">
+		<value>Empty for the printer's default.</value>
+	</data>
+	<data name="OptIppFingerprints" xml:space="preserve">
+		<value>Printer certificates trusted at any address</value>
+	</data>
+	<data name="OptIppFingerprintsHint" xml:space="preserve">
+		<value>SHA-256 fingerprints, for printers reached over IPPS.</value>
+	</data>
+	<data name="OptIppPrinterFingerprints" xml:space="preserve">
+		<value>Printer certificates trusted at one address</value>
+	</data>
+	<data name="OptIppPrinterFingerprintsHint" xml:space="preserve">
+		<value>Matched by the URI's host.</value>
+	</data>
+	<data name="OptIppRequireEncryption" xml:space="preserve">
+		<value>Only encrypted connections (IPPS)</value>
+	</data>
+	<data name="OptIppPlainAfterIpps" xml:space="preserve">
+		<value>Allow plain IPP after IPPS</value>
+	</data>
+	<data name="OptIppPlainAfterIppsHint" xml:space="preserve">
+		<value>For a printer found on the network, once its IPPS address stops working.</value>
+	</data>
+	<data name="OptIppDocumentPassword" xml:space="preserve">
+		<value>Send a PDF's password over plain IPP</value>
+	</data>
+	<data name="OptIppAddressWithoutUuid" xml:space="preserve">
+		<value>Use a remembered address that reports no UUID</value>
+	</data>
+	<data name="OptIppAddressWithoutUuidHint" xml:space="preserve">
+		<value>For a printer that announced a UUID, when the printer at its remembered address reports none.</value>
+	</data>
+	<data name="OptIppSignIn" xml:space="preserve">
+		<value>Sign in to every printer</value>
+	</data>
+	<data name="OptIppSignInHint" xml:space="preserve">
+		<value>Credentials, sent only over IPPS.</value>
+	</data>
+	<data name="OptIppSignInPrinters" xml:space="preserve">
+		<value>Sign in to particular printers</value>
+	</data>
+	<data name="OptIppSignInPrintersHint" xml:space="preserve">
+		<value>Each a printer's URI, a user name, and a password for this session. They take the place of the above for that printer, matched by host and port, and are sent only over IPPS.</value>
+	</data>
+	<data name="OptPdfiumSectionHint" xml:space="preserve">
+		<value>PdfiumOptions: limits on the PDFs PDFium opens and renders.</value>
+	</data>
+	<data name="OptPdfiumMaxBytes" xml:space="preserve">
+		<value>Largest PDF opened (bytes)</value>
+	</data>
+	<data name="OptPdfiumMaxOpenBytes" xml:space="preserve">
+		<value>Most the open PDFs may hold together (bytes)</value>
+	</data>
+	<data name="OptPdfiumMaxOpenBytesHint" xml:space="preserve">
+		<value>Empty for no limit.</value>
+	</data>
+	<data name="OptPdfiumRenderTimeout" xml:space="preserve">
+		<value>Longest a band of a page may take to render (seconds)</value>
+	</data>
+	<data name="OptPdfiumRenderTimeoutHint" xml:space="preserve">
+		<value>Empty for no limit.</value>
+	</data>
+	<data name="DiagnosticsLogsTab" xml:space="preserve">
+		<value>Logs</value>
+		<comment>The Diagnostics page's tab of log entries.</comment>
+	</data>
+	<data name="DiagnosticsTracesTab" xml:space="preserve">
+		<value>Traces</value>
+		<comment>The Diagnostics page's tab of spans.</comment>
+	</data>
+	<data name="DiagnosticsMetricsTab" xml:space="preserve">
+		<value>Metrics</value>
+		<comment>The Diagnostics page's tab of metrics.</comment>
+	</data>
+	<data name="DiagnosticsHealthTab" xml:space="preserve">
+		<value>Health</value>
+		<comment>The Diagnostics page's tab with the printer health check.</comment>
+	</data>
+	<data name="DiagnosticsFilterHint" xml:space="preserve">
+		<value>Filter by any text, such as a job's or printer's ID</value>
+		<comment>The watermark of each Diagnostics tab's text filter.</comment>
+	</data>
+	<data name="DiagnosticsClearButton" xml:space="preserve">
+		<value>Clear</value>
+		<comment>Forgets everything a Diagnostics tab has collected so far.</comment>
+	</data>
+	<data name="DiagnosticsCopyButton" xml:space="preserve">
+		<value>Copy</value>
+		<comment>Copies the entry chosen on a Diagnostics tab.</comment>
+	</data>
+	<data name="DiagnosticsCopyAllButton" xml:space="preserve">
+		<value>Copy all shown</value>
+		<comment>Copies every entry a Diagnostics tab shows, as text.</comment>
+	</data>
+	<data name="DiagnosticsNothingMatches" xml:space="preserve">
+		<value>Nothing collected matches the filters.</value>
+		<comment>Shown on a Diagnostics tab when entries were collected but the filters hide them all.</comment>
+	</data>
+	<data name="DiagnosticsDropped" xml:space="preserve">
+		<value>{0} older entries were dropped, as only the latest are kept.</value>
+		<comment>Above a Diagnostics list when it was full. {0} is how many were dropped.</comment>
+	</data>
+	<data name="DiagnosticsSeconds" xml:space="preserve">
+		<value>{0} s</value>
+		<comment>A duration in seconds. {0} is the number.</comment>
+	</data>
+	<data name="DiagnosticsMilliseconds" xml:space="preserve">
+		<value>{0} ms</value>
+		<comment>A duration in milliseconds. {0} is the number.</comment>
+	</data>
+	<data name="DiagnosticsSupply" xml:space="preserve">
+		<value>{0} ({1}): {2}%</value>
+		<comment>A supply in a health check's data. {0} is its name, {1} its kind, {2} its level.</comment>
+	</data>
+	<data name="DiagnosticsSupplyUnknown" xml:space="preserve">
+		<value>{0} ({1}): level unknown</value>
+		<comment>A supply without a level in a health check's data. {0} is its name, {1} its kind.</comment>
+	</data>
+	<data name="LogsIntro" xml:space="preserve">
+		<value>Latiprimere's and the demo's log entries at Debug and up, and others' at Warning and up, since the demo started. The last {0} are kept.</value>
+		<comment>What the Logs tab shows. {0} is how many entries are kept.</comment>
+	</data>
+	<data name="LogsNothingYet" xml:space="preserve">
+		<value>Nothing has been logged yet.</value>
+		<comment>The Logs tab before anything is logged.</comment>
+	</data>
+	<data name="LogLevelAndUp" xml:space="preserve">
+		<value>{0} and up</value>
+		<comment>A choice of the lowest log level shown. {0} is the level, such as Warning.</comment>
+	</data>
+	<data name="LogAllCategories" xml:space="preserve">
+		<value>All categories</value>
+		<comment>The choice that shows log entries of every category.</comment>
+	</data>
+	<data name="TracesIntro" xml:space="preserve">
+		<value>Latiprimere's spans since the demo started, newest first, as each ends; the last {0} are kept. Latiprimere traces listing printers, finding one, reading capabilities or a printable area, submitting a job or test page, and cancelling one. Reading a status or details, identifying and finding a job by its ID aren't traced: they show in the logs.</value>
+		<comment>What the Traces tab shows. {0} is how many spans are kept.</comment>
+	</data>
+	<data name="TracesNothingYet" xml:space="preserve">
+		<value>No span has ended yet.</value>
+		<comment>The Traces tab before any span has ended.</comment>
+	</data>
+	<data name="ChooseSpanHint" xml:space="preserve">
+		<value>Choose a span to see its tags and events.</value>
+		<comment>Beside the spans when none is chosen.</comment>
+	</data>
+	<data name="SpanSucceeded" xml:space="preserve">
+		<value>Succeeded</value>
+		<comment>A span that ended without a failure.</comment>
+	</data>
+	<data name="SpanFailed" xml:space="preserve">
+		<value>Failed</value>
+		<comment>A span that failed.</comment>
+	</data>
+	<data name="SpanCanceledByCaller" xml:space="preserve">
+		<value>Cancelled by the caller</value>
+		<comment>A span the application cancelled, which isn't a failure.</comment>
+	</data>
+	<data name="SpanLabelStarted" xml:space="preserve">
+		<value>Started</value>
+		<comment>Label for when a span started.</comment>
+	</data>
+	<data name="SpanLabelDuration" xml:space="preserve">
+		<value>Took</value>
+		<comment>Label for how long a span or check took.</comment>
+	</data>
+	<data name="SpanLabelOutcome" xml:space="preserve">
+		<value>Outcome</value>
+		<comment>Label for how a span ended.</comment>
+	</data>
+	<data name="SpanTagsHeading" xml:space="preserve">
+		<value>Tags</value>
+		<comment>Heading over a span's tags.</comment>
+	</data>
+	<data name="SpanEventsHeading" xml:space="preserve">
+		<value>Events</value>
+		<comment>Heading over a span's events.</comment>
+	</data>
+	<data name="SpanNoEvents" xml:space="preserve">
+		<value>No events.</value>
+		<comment>Under the events heading of a span that has none.</comment>
+	</data>
+	<data name="MetricsIntro" xml:space="preserve">
+		<value>What Latiprimere's instruments have measured since the demo started, or since Clear, for each set of tags.</value>
+		<comment>What the Metrics tab shows.</comment>
+	</data>
+	<data name="MetricsNothingYet" xml:space="preserve">
+		<value>No instrument yet: Latiprimere's appear when they are first used.</value>
+		<comment>The Metrics tab before any instrument is published.</comment>
+	</data>
+	<data name="MetricTitle" xml:space="preserve">
+		<value>{0} ({1})</value>
+		<comment>An instrument's name and unit. {0} is the name, {1} the unit, such as s.</comment>
+	</data>
+	<data name="MetricNoTags" xml:space="preserve">
+		<value>no tags</value>
+		<comment>A metric measured without tags.</comment>
+	</data>
+	<data name="MetricNothingMeasured" xml:space="preserve">
+		<value>Nothing measured yet</value>
+		<comment>An instrument that hasn't measured anything.</comment>
+	</data>
+	<data name="MetricTotal" xml:space="preserve">
+		<value>Total {0}</value>
+		<comment>A counter's total. {0} is the number.</comment>
+	</data>
+	<data name="MetricSummary" xml:space="preserve">
+		<value>{0} measured, latest {1}, average {2}, largest {3}</value>
+		<comment>A histogram's figures. {0} is how many were measured, {1} the latest, {2} the average, {3} the largest.</comment>
+	</data>
+	<data name="HealthIntro" xml:space="preserve">
+		<value>Latiprimere's health check, AddLatiprimerePrinter, run for one printer on request. It is healthy when the printer is idle or printing and takes jobs, degraded when it answers but can't print now, and unhealthy when it can't be found or read. Each check reads the printer's status, so it asks the printer itself, and may take up to {0} seconds.</value>
+		<comment>What the Health tab does. {0} is the check's timeout in seconds.</comment>
+	</data>
+	<data name="HealthPrinterHint" xml:space="preserve">
+		<value>Choose a printer</value>
+		<comment>The watermark of the Health tab's printer list.</comment>
+	</data>
+	<data name="HealthPrinter" xml:space="preserve">
+		<value>{0} ({1})</value>
+		<comment>A printer to check. {0} is its name, {1} its print system.</comment>
+	</data>
+	<data name="HealthCheckButton" xml:space="preserve">
+		<value>Check</value>
+		<comment>Runs the health check for the printer chosen.</comment>
+	</data>
+	<data name="HealthNoResult" xml:space="preserve">
+		<value>Choose a printer and press Check.</value>
+		<comment>The Health tab before a check has run.</comment>
+	</data>
+	<data name="HealthHealthy" xml:space="preserve">
+		<value>Healthy</value>
+		<comment>A health check's result.</comment>
+	</data>
+	<data name="HealthDegraded" xml:space="preserve">
+		<value>Degraded</value>
+		<comment>A health check's result.</comment>
+	</data>
+	<data name="HealthUnhealthy" xml:space="preserve">
+		<value>Unhealthy</value>
+		<comment>A health check's result.</comment>
+	</data>
+	<data name="HealthLabelName" xml:space="preserve">
+		<value>Check</value>
+		<comment>Label for a health check's name.</comment>
+	</data>
+	<data name="HealthLabelStatus" xml:space="preserve">
+		<value>Result</value>
+		<comment>Label for a health check's result.</comment>
+	</data>
+	<data name="HealthLabelDescription" xml:space="preserve">
+		<value>Description</value>
+		<comment>Label for a health check's description.</comment>
+	</data>
+	<data name="HealthLabelException" xml:space="preserve">
+		<value>Exception</value>
+		<comment>Label for the exception a health check gave.</comment>
+	</data>
+	<data name="HealthDataHeading" xml:space="preserve">
+		<value>Data</value>
+		<comment>Heading over a health check's data.</comment>
+	</data>
+	<data name="HealthNoData" xml:space="preserve">
+		<value>No data.</value>
+		<comment>Under the data heading of a check that gave none.</comment>
+	</data>
+	<data name="StartupCheckPageOpened" xml:space="preserve">
+		<value>Opened the {0} page.</value>
+		<comment>Written by --startup-check for each page that opened. {0} is the page's title.</comment>
+	</data>
+	<data name="StartupCheckPageFailed" xml:space="preserve">
+		<value>The {0} page failed to open: {1} {2}</value>
+		<comment>Written by --startup-check when a page shows an error. {0} is the page's title, {1} the error's title, {2} its details.</comment>
+	</data>
+	<data name="StartupCheckUnhandled" xml:space="preserve">
+		<value>Something went wrong that nothing handled: {0}</value>
+		<comment>Written by --startup-check when an exception reached the UI thread unhandled. {0} is the exception.</comment>
+	</data>
+	<data name="StartupCheckTimedOut" xml:space="preserve">
+		<value>The start-up check didn't finish within {0} seconds.</value>
+		<comment>Written by --startup-check when it ran out of time. {0} is its time limit.</comment>
+	</data>
+	<data name="StartupCheckPassed" xml:space="preserve">
+		<value>The demo started, and every page opened.</value>
+		<comment>Written by --startup-check when it passed.</comment>
+	</data>
+	<data name="AppSocketSectionTitle" xml:space="preserve">
+		<value>Printers on port 9100 (AppSocket)</value>
+	</data>
+	<data name="SocketAddressInvalid" xml:space="preserve">
+		<value>“{0}” isn't a printer's address on port 9100: give one starting socket://, such as socket://192.168.1.30 or socket://192.168.1.30:9100.</value>
+		<comment>{0} is what was typed.</comment>
+	</data>
+	<data name="OptUseAppSocket" xml:space="preserve">
+		<value>Printers on port 9100, reached over AppSocket</value>
+	</data>
+	<data name="OptUseAppSocketHint" xml:space="preserve">
+		<value>Label, receipt and office printers listed below by address, sent raw data such as ZPL or ESC/POS.</value>
+	</data>
+	<data name="OptAppSocketSectionHint" xml:space="preserve">
+		<value>AppSocketOptions. The printers take raw data only, and don't say whether a job printed.</value>
+	</data>
+	<data name="OptAppSocketPrinters" xml:space="preserve">
+		<value>Printers, by address</value>
+	</data>
+	<data name="OptAppSocketPrintersHint" xml:space="preserve">
+		<value>Port 9100 unless the address gives another. The name is optional: empty shows the address.</value>
+	</data>
+	<data name="OptSocketAddressPlaceholder" xml:space="preserve">
+		<value>socket://192.168.1.30</value>
+		<comment>Not translated: an example address.</comment>
+	</data>
+	<data name="OptPrinterNamePlaceholder" xml:space="preserve">
+		<value>Name</value>
+	</data>
+	<data name="OptAppSocketDefaultPrinter" xml:space="preserve">
+		<value>Default printer</value>
+	</data>
+	<data name="OptAppSocketDefaultPrinterHint" xml:space="preserve">
+		<value>One of the printers above, by address; empty for none.</value>
+	</data>
+	<data name="OptAppSocketAnyAddress" xml:space="preserve">
+		<value>Allow any printer address</value>
+	</data>
+	<data name="OptAppSocketAnyAddressHint" xml:space="preserve">
+		<value>Lets a printer ID name any host and port (socket://host:port), not only those listed. Leave it off where a printer ID comes from someone else: it would let them make the demo connect anywhere.</value>
+	</data>
+	<data name="OptAppSocketBusyRetry" xml:space="preserve">
+		<value>Keep trying a printer that refuses the connection for (seconds)</value>
+	</data>
+	<data name="OptAppSocketBusyRetryHint" xml:space="preserve">
+		<value>A printer busy with another computer's job refuses until it is done. Zero tries once.</value>
+	</data>
+	<data name="OptAppSocketCloseTimeout" xml:space="preserve">
+		<value>Wait for the printer to close the connection after a job for (seconds)</value>
+	</data>
+	<data name="OptAppSocketCloseTimeoutHint" xml:space="preserve">
+		<value>Zero doesn't wait.</value>
+	</data>
+	<data name="OptAppSocketCheckStatus" xml:space="preserve">
+		<value>Read a printer's status by connecting to it</value>
+	</data>
+	<data name="OptAppSocketCheckStatusHint" xml:space="preserve">
+		<value>Off, the status is Unknown unless a job is being sent.</value>
+	</data>
+	<data name="ContentKindDocument" xml:space="preserve">
+		<value>Document (Latiprimere.Documents)</value>
+		<comment>A kind of content: a document laid out with Latiprimere.Documents.</comment>
+	</data>
+	<data name="DocumentFromTemplateFile" xml:space="preserve">
+		<value>From a template file (.lpdt)</value>
+		<comment>A document filled from a template file of the user's own.</comment>
+	</data>
+	<data name="DocumentSamplePackingSlip" xml:space="preserve">
+		<value>Sample: a packing slip, from a template filled from JSON</value>
+		<comment>A built-in document sample.</comment>
+	</data>
+	<data name="DocumentSampleInvoice" xml:space="preserve">
+		<value>Sample: an invoice, with a table and a QR code</value>
+		<comment>A built-in document sample.</comment>
+	</data>
+	<data name="DocumentSampleShippingLabel" xml:space="preserve">
+		<value>Sample: a shipping label, 102 × 152 mm</value>
+		<comment>A built-in document sample.</comment>
+	</data>
+	<data name="TemplatePlaceholdersLabel" xml:space="preserve">
+		<value>Placeholders</value>
+		<comment>Heading above the list of a template's placeholders.</comment>
+	</data>
+	<data name="TemplateDataLabel" xml:space="preserve">
+		<value>Data</value>
+		<comment>Heading above the choice of the JSON a template is filled from.</comment>
+	</data>
+	<data name="TemplateDataSample" xml:space="preserve">
+		<value>Filled from the sample order</value>
+		<comment>Shown when no JSON file is chosen, so the sample order fills the template.</comment>
+	</data>
+	<data name="ChooseDataFile" xml:space="preserve">
+		<value>Choose JSON…</value>
+		<comment>Button that asks for a JSON file to fill the template from.</comment>
+	</data>
+	<data name="UseSampleData" xml:space="preserve">
+		<value>Use the sample order</value>
+		<comment>Button that goes back to filling the template from the sample order.</comment>
+	</data>
+	<data name="SaveSampleTemplate" xml:space="preserve">
+		<value>Save the sample as a template…</value>
+		<comment>Button that saves the sample packing slip as an .lpdt template and opens it.</comment>
+	</data>
+	<data name="PickTemplateDataTitle" xml:space="preserve">
+		<value>Choose the JSON to fill the template from</value>
+		<comment>Title of the dialog choosing a JSON file.</comment>
+	</data>
+	<data name="SaveTemplateTitle" xml:space="preserve">
+		<value>Save the template</value>
+		<comment>Title of the dialog saving a template.</comment>
+	</data>
+	<data name="FileTypeJson" xml:space="preserve">
+		<value>JSON</value>
+		<comment>A file type in the open dialog.</comment>
+	</data>
+	<data name="FileTypeTemplate" xml:space="preserve">
+		<value>Document template</value>
+		<comment>A file type in the save dialog.</comment>
+	</data>
+</root>

@@ -10,13 +10,18 @@ updates:
       interval: weekly
     open-pull-requests-limit: 5
     groups:
-      # One version for the three platforms' binaries
+      # One version for the three platforms' binaries. Its licence texts are copied into the notices from the new
+      # release with tools/releasing/update-pdfium-notices.sh, which CI's check asks for.
       pdfium:
         patterns:
           - "bblanchon.PDFium.*"
       microsoft-extensions:
         patterns:
           - "Microsoft.Extensions.*"
+      # The demo app's UI framework (ADR 0068): its packages are released together and must match
+      avalonia:
+        patterns:
+          - "Avalonia*"
       test-and-build-tools:
         patterns:
           - "xunit.*"

@@ -7,4 +7,31 @@
 		<IsPackable>false</IsPackable>
 	</PropertyGroup>
 
+	<!-- The samples are under MIT-0 (ADR 0075). Each project's folder keeps a copy of samples/LICENSE, so a folder copied
+	     on its own still says its terms; the build fails when a copy is missing or differs. -->
+	<PropertyGroup>
+		<SamplesLicence>$(MSBuildThisFileDirectory)LICENSE</SamplesLicence>
+		<SampleProjectLicence>$(MSBuildProjectDirectory)\LICENSE</SampleProjectLicence>
+	</PropertyGroup>
+	<Target Name="CheckSampleLicence" BeforeTargets="CoreCompile">
+		<Error Condition="!Exists('$(SampleProjectLicence)')" Text="$(MSBuildProjectName) has no LICENSE. Copy samples/LICENSE into its folder (ADR 0075)." />
+		<PropertyGroup>
+			<_SamplesLicenceText>$([System.IO.File]::ReadAllText('$(SamplesLicence)'))</_SamplesLicenceText>
+			<_SampleProjectLicenceText>$([System.IO.File]::ReadAllText('$(SampleProjectLicence)'))</_SampleProjectLicenceText>
+		</PropertyGroup>
+		<Error Condition="'$(_SamplesLicenceText)' != '$(_SampleProjectLicenceText)'" Text="$(MSBuildProjectName)'s LICENSE differs from samples/LICENSE. Copy samples/LICENSE over it (ADR 0075)." />
+	</Target>
+
+	<!-- The demo app and its tests (ADR 0068): a desktop app on .NET 10, the LTS release, only. Every Avalonia package
+	     brings Avalonia.BuildServices, whose build task sends telemetry about each build to Avalonia. Referencing it
+	     directly without its build assets keeps that task out of every build, on every machine, for both projects:
+	     the exclusion doesn't flow through a project reference, so each project needs it. Without an Avalonia licence
+	     it is free to opt out, and the demo uses only Avalonia's MIT packages. -->
+	<PropertyGroup Condition="$(MSBuildProjectName.StartsWith('Latiprimere.Demo'))">
+		<TargetFrameworks>net10.0</TargetFrameworks>
+	</PropertyGroup>
+	<ItemGroup Condition="$(MSBuildProjectName.StartsWith('Latiprimere.Demo'))">
+		<PackageReference Include="Avalonia.BuildServices" ExcludeAssets="build;buildTransitive;analyzers" PrivateAssets="all" />
+	</ItemGroup>
+
 </Project>

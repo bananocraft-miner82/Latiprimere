@@ -12,16 +12,28 @@
 	<!-- Latiprimere from its projects, or in packaged mode from the packed packages (tests/Directory.Build.props) -->
 	<ItemGroup Condition="'$(LatiprimereFromPackages)' == ''">
 		<ProjectReference Include="..\..\src\Latiprimere\Latiprimere.csproj" />
+		<ProjectReference Include="..\..\src\Latiprimere.AppSocket\Latiprimere.AppSocket.csproj" />
 		<ProjectReference Include="..\..\src\Latiprimere.Cups\Latiprimere.Cups.csproj" />
+		<ProjectReference Include="..\..\src\Latiprimere.Documents\Latiprimere.Documents.csproj" />
+		<ProjectReference Include="..\..\src\Latiprimere.Documents.Commands\Latiprimere.Documents.Commands.csproj" />
 		<ProjectReference Include="..\..\src\Latiprimere.Ipp\Latiprimere.Ipp.csproj" />
+		<ProjectReference Include="..\..\src\Latiprimere.Preview\Latiprimere.Preview.csproj" />
 		<ProjectReference Include="..\..\src\Latiprimere.Rendering.Pdfium\Latiprimere.Rendering.Pdfium.csproj" />
 		<ProjectReference Include="..\..\src\Latiprimere.Windows\Latiprimere.Windows.csproj" />
+		<!-- Latiprimere.Documents' source generator and template checks, which its package carries (ADR 0079, T4) -->
+		<ProjectReference Include="..\..\src\Latiprimere.Documents.Generators\Latiprimere.Documents.Generators.csproj" GlobalPropertiesToRemove="PublishAot;RuntimeIdentifier;SelfContained;PublishTrimmed" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
 	</ItemGroup>
+
+	<Import Project="..\..\src\Latiprimere.Documents\buildTransitive\Latiprimere.Documents.targets" Condition="'$(LatiprimereFromPackages)' == ''" />
 
 	<ItemGroup Condition="'$(LatiprimereFromPackages)' != ''">
 		<PackageReference Include="Latiprimere" />
+		<PackageReference Include="Latiprimere.AppSocket" />
 		<PackageReference Include="Latiprimere.Cups" />
+		<PackageReference Include="Latiprimere.Documents" />
+		<PackageReference Include="Latiprimere.Documents.Commands" />
 		<PackageReference Include="Latiprimere.Ipp" />
+		<PackageReference Include="Latiprimere.Preview" />
 		<PackageReference Include="Latiprimere.Rendering.Pdfium" />
 		<PackageReference Include="Latiprimere.Windows" />
 	</ItemGroup>

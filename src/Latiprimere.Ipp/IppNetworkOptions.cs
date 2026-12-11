@@ -118,7 +118,8 @@ public sealed class IppNetworkOptions
 	/// prints takes as long as it needs while the printer keeps reading, and the time spent rendering a PDF sent as
 	/// raster isn't counted. A printer that stops reading partway, such as one that jams, sleeps or loses its network
 	/// connection without closing it, would otherwise hold the submission until the caller's cancellation token, if
-	/// any, cancels it.
+	/// any, cancels it. Once the document is all sent, the printer's whole answer must also come within 100 seconds,
+	/// or this time if it is longer, so a printer can't hold the submission by answering a byte at a time.
 	/// </para>
 	/// <para>
 	/// When it runs out, the submission fails with a <see cref="PrintException"/> saying whether the printer stopped

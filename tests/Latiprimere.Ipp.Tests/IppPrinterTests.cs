@@ -74,6 +74,149 @@ public sealed class IppPrinterTests
 		Assert.Equal(14800, request.JobTemplateAttributes?.MediaCol?.Value.MediaSize?.Value.XDimension?.Value.Lower);
 	}
 
+	[Theory]
+	[InlineData(ColorMode.Monochrome, "bi-level", "bi-level")]
+	[InlineData(ColorMode.Monochrome, null, "monochrome")]
+	[InlineData(ColorMode.BiLevel, "process-bi-level", "process-bi-level")]
+	[InlineData(ColorMode.Auto, "auto,monochrome,color", "auto")]
+	[InlineData(ColorMode.Auto, "monochrome,color", null)]
+	public async Task GivenAColourModeSentAsThePrinterListsItWhenSubmitThenItsKeywordIsTheOneThePrinterTakes
+	(
+		ColorMode colorMode,
+		string?   supported,
+		string?   expected
+	)
+	{
+		// Arrange — a label printer listing only bi-level, the HP listing auto, and a printer listing none (provided
+		// by InlineData above) (ADR 0067)
+		FakeIppClient client = new FakeIppClient();
+		client.AddPrinter(IppPrinterTests.PrinterUri, new PrinterAttributesBuilder().Build());
+
+		if (supported is not null)
+		{
+			client.SetAttributeList(IppPrinterTests.PrinterUri, IppPrinterTests.ColorModes(supported.Split(',')));
+		}
+
+		IppPrinter printer = IppPrinterTests.CreatePrinter(client);
+		using MemoryStream document = new MemoryStream(new byte[] { 0x25, 0x50, 0x44, 0x46 });
+
+		// Act
+		await printer.SubmitAsync(PrintContent.FromPdf(document), new PrintOptions { ColorMode = colorMode }, TestContext.Current.CancellationToken);
+
+		// Assert
+		PrintJobRequest request = Assert.IsType<PrintJobRequest>(client.LastPrintJobRequest);
+		Assert.Equal(expected, request.JobTemplateAttributes?.PrintColorMode?.Value.Value);
+	}
+
+	[Fact]
+	public async Task GivenSeveralMonochromeJobsWhenSubmittedThenThePrintersColourModesAreAskedForOnce()
+	{
+		// Arrange — a printer's list doesn't change, so it is kept (ADR 0067)
+		FakeIppClient client = new FakeIppClient();
+		client.AddPrinter(IppPrinterTests.PrinterUri, new PrinterAttributesBuilder().Build());
+		client.SetAttributeList(IppPrinterTests.PrinterUri, IppPrinterTests.ColorModes("bi-level"));
+		IppPrinter printer = IppPrinterTests.CreatePrinter(client);
+		PrintOptions options = new PrintOptions { ColorMode = ColorMode.Monochrome };
+
+		// Act
+		await printer.SubmitAsync(PrintContent.FromPdf(new MemoryStream([0x25, 0x50, 0x44, 0x46])), options, TestContext.Current.CancellationToken);
+		await printer.SubmitAsync(PrintContent.FromPdf(new MemoryStream([0x25, 0x50, 0x44, 0x46])), options, TestContext.Current.CancellationToken);
+
+		// Assert
+		Assert.Single(client.AttributeListRequests);
+		Assert.Equal("bi-level", client.LastPrintJobRequest?.JobTemplateAttributes?.PrintColorMode?.Value.Value);
+	}
+
+	[Fact]
+	public async Task GivenAPrinterThatCantBeAskedForItsColourModesWhenAMonochromeJobIsSubmittedThenItGoesAsMonochrome()
+	{
+		// Arrange — the job worked before the printer's list was read, so it still does; the printer decides
+		FakeIppClient client = new FakeIppClient { AttributeListFailureToThrow = new PrintException("Not answered.") };
+		client.AddPrinter(IppPrinterTests.PrinterUri, new PrinterAttributesBuilder().Build());
+		IppPrinter printer = IppPrinterTests.CreatePrinter(client);
+
+		// Act
+		IPrintJob job = await printer.SubmitAsync
+		(
+			PrintContent.FromPdf(new MemoryStream([0x25, 0x50, 0x44, 0x46])),
+			new PrintOptions { ColorMode = ColorMode.Monochrome },
+			TestContext.Current.CancellationToken
+		);
+
+		// Assert
+		Assert.NotNull(job);
+		Assert.Equal("monochrome", client.LastPrintJobRequest?.JobTemplateAttributes?.PrintColorMode?.Value.Value);
+	}
+
+	[Theory]
+	[InlineData(false, "application/pdf", 0)]
+	[InlineData(true, "image/jpeg", 6)]
+	public async Task GivenAJpegInReversePortraitWhenSubmittedThenItGoesAsItIsOnlyToAPrinterListingReversePortrait
+	(
+		bool   listsReversePortrait,
+		string expectedFormat,
+		int    expectedOrientation
+	)
+	{
+		// Arrange — a printer that takes JPEG and PDF; one that can't turn the photo is sent it laid out as a PDF,
+		// whose page turns itself (ADR 0067) (provided by InlineData above)
+		FakeIppClient client = new FakeIppClient();
+		client.AddPrinter(IppPrinterTests.PrinterUri, new PrinterAttributesBuilder().Build());
+		int[] orientations = listsReversePortrait ? [3, 4, 5, 6] : [3];
+
+		client.SetAttributeList
+		(
+			IppPrinterTests.PrinterUri,
+			[
+				new IppAttribute(Tag.Keyword, "media-default", "iso_a4_210x297mm"),
+				.. orientations.Select((value, index) => new IppAttribute(Tag.Enum, index == 0 ? "orientation-requested-supported" : string.Empty, value)),
+			]
+		);
+
+		IppPrinter printer = IppPrinterTests.CreatePrinter(client, ["image/jpeg", "application/pdf"]);
+
+		// Act
+		await printer.SubmitAsync
+		(
+			PrintContent.FromJpeg(new MemoryStream(Latiprimere.Ipp.Tests.Documents.ImageTestData.QuadrantsJpeg())),
+			new PrintOptions { Orientation = PageOrientation.ReversePortrait },
+			TestContext.Current.CancellationToken
+		);
+
+		// Assert
+		PrintJobRequest request = Assert.IsType<PrintJobRequest>(client.LastPrintJobRequest);
+		Assert.Equal(expectedFormat, request.OperationAttributes?.DocumentFormat?.Value.Value);
+		Assert.Equal(expectedOrientation, (int?)request.JobTemplateAttributes?.OrientationRequested?.Value ?? 0);
+
+		if (!listsReversePortrait)
+		{
+			Assert.Contains("/Rotate 180", System.Text.Encoding.Latin1.GetString(Assert.Single(client.ReceivedDocuments)), StringComparison.Ordinal);
+		}
+	}
+
+	[Fact]
+	public async Task GivenAJpegInReversePortraitToAPrinterTakingOnlyJpegWhenSubmittedThenItGoesAsItIsForThePrinterToDecide()
+	{
+		// Arrange — it can't be sent a PDF, so laying the photo out would only fail the job
+		FakeIppClient client = new FakeIppClient();
+		client.AddPrinter(IppPrinterTests.PrinterUri, new PrinterAttributesBuilder().Build());
+		IppPrinter printer = IppPrinterTests.CreatePrinter(client, ["image/jpeg"]);
+
+		// Act
+		await printer.SubmitAsync
+		(
+			PrintContent.FromJpeg(new MemoryStream(Latiprimere.Ipp.Tests.Documents.ImageTestData.QuadrantsJpeg())),
+			new PrintOptions { Orientation = PageOrientation.ReversePortrait },
+			TestContext.Current.CancellationToken
+		);
+
+		// Assert — nor is it asked what it lists
+		PrintJobRequest request = Assert.IsType<PrintJobRequest>(client.LastPrintJobRequest);
+		Assert.Equal("image/jpeg", request.OperationAttributes?.DocumentFormat?.Value.Value);
+		Assert.Equal(Orientation.ReversePortrait, request.JobTemplateAttributes?.OrientationRequested?.Value);
+		Assert.Empty(client.AttributeListRequests);
+	}
+
 	[Fact]
 	public async Task GivenVendorOptionsWhenSubmitThenSendsThoseThisPrintSystemReads()
 	{
@@ -952,6 +1095,19 @@ public sealed class IppPrinterTests
 		{
 			UriRequirements = requirements
 		};
+	}
+
+	/// <summary>
+	/// Makes the raw <c>print-color-mode-supported</c> attribute, its values after the first unnamed as a printer
+	/// sends them.
+	/// </summary>
+	/// <param name="keywords">The keywords.</param>
+	/// <returns>The attribute's values.</returns>
+	private static IppAttribute[] ColorModes(params string[] keywords)
+	{
+		return keywords
+			.Select((keyword, index) => new IppAttribute(Tag.Keyword, index == 0 ? "print-color-mode-supported" : string.Empty, keyword))
+			.ToArray();
 	}
 
 	/// <summary>

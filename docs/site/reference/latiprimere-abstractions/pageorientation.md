@@ -14,10 +14,18 @@ public enum PageOrientation
 
 Enumerates the orientations in which pages can be printed.
 
-Later versions may add orientations, as IPP also has reverse portrait and reverse landscape. Treat one you don't know as [PageOrientation.PrinterDefault](/docs/reference/latiprimere-abstractions/pageorientation/#values), as print systems do.
+Later versions may add orientations. Treat one you don't know as [PageOrientation.PrinterDefault](/docs/reference/latiprimere-abstractions/pageorientation/#values), as print systems do. Where Latiprimere lays the pages out itself, as for images, text and the Windows spooler, it turns them itself, whatever the printer lists; a PDF sent to a printer as it is is turned only if the printer lists the orientation.
 
 ## Values
 
 - **`PrinterDefault`** (`0`): Use the printer's default setting, or the orientation in the document itself.
 - **`Portrait`** (`1`): Print with the long edge of the page vertical.
-- **`Landscape`** (`2`): Print with the long edge of the page horizontal.
+- **`Landscape`** (`2`): Print with the long edge of the page horizontal: the content turned a quarter, anticlockwise as IPP defines it, its top along the paper's left edge.
+
+  A Windows driver turns it whichever way it turns landscape, which for some drivers is clockwise.
+- **`ReverseLandscape`** (`3`): Print with the long edge of the page horizontal, the other way round from [PageOrientation.Landscape](/docs/reference/latiprimere-abstractions/pageorientation/#values): as IPP defines it, the content turned a quarter clockwise, its top along the paper's right edge.
+
+  IPP's `reverse-landscape`. On Windows it is the driver's landscape upside down, so always the other way from [PageOrientation.Landscape](/docs/reference/latiprimere-abstractions/pageorientation/#values) on the same printer.
+- **`ReversePortrait`** (`4`): Print with the long edge of the page vertical, upside down.
+
+  IPP's `reverse-portrait`: for labels that come out upside down for how they are fed or applied, or envelopes fed flap first.

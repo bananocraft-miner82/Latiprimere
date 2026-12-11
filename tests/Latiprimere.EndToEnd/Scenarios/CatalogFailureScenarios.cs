@@ -19,7 +19,7 @@ public static class CatalogFailureScenarios
 	{
 		Id = "catalog.one-system-down",
 		Area = ScenarioArea.Catalog,
-		Title = "With the CUPS server unreachable, the catalog still lists and finds the other print systems' printers, logs a warning, and reports CUPS printers as unreachable rather than missing",
+		Title = "With the CUPS server unreachable, the catalog still lists and finds the other print systems' printers, logs a warning, says in its listing that CUPS was skipped and why, and reports CUPS printers as unreachable rather than missing",
 		Needs = TargetNeeds.None,
 		RunAsync = CatalogFailureScenarios.OneSystemDownAsync
 	};
@@ -31,7 +31,7 @@ public static class CatalogFailureScenarios
 	{
 		Id = "catalog.every-system-down",
 		Area = ScenarioArea.Catalog,
-		Title = "With the only print system unreachable, listing printers and finding the default throw its own PrintException",
+		Title = "With the only print system unreachable, listing printers and finding the default throw its own PrintException, and the listing with failures returns it without throwing",
 		Needs = TargetNeeds.None,
 		RunAsync = CatalogFailureScenarios.EverySystemDownAsync
 	};
@@ -43,7 +43,7 @@ public static class CatalogFailureScenarios
 	{
 		Id = "catalog.no-print-system",
 		Area = ScenarioArea.Catalog,
-		Title = "A catalog with no print system registered throws PrintSystemUnavailableException for listing, lookup and the default printer",
+		Title = "A catalog with no print system registered throws PrintSystemUnavailableException for listing, the listing with failures, lookup and the default printer",
 		Needs = TargetNeeds.None,
 		RunAsync = CatalogFailureScenarios.NoPrintSystemAsync
 	};
@@ -105,6 +105,14 @@ public static class CatalogFailureScenarios
 		await context.SaveEvidenceAsync("catalog-log.txt", entries, "What the catalog logged");
 		context.Check("a warning says CUPS was skipped", entries.Any(entry => entry.StartsWith("Warning:", StringComparison.Ordinal) && entry.Contains("CUPS", StringComparison.OrdinalIgnoreCase)), string.Join(" | ", entries.Where(entry => entry.StartsWith("Warning:", StringComparison.Ordinal))));
 
+		// The same listing, with the print systems skipped and why (ADR 0064)
+		PrinterListing listing = await fixture.Catalog.GetPrinterListingAsync(context.CancellationToken);
+		SkippedPrintSystem? skippedCups = listing.SkippedPrintSystems.FirstOrDefault(skipped => skipped.PrintSystemName.Contains("CUPS", StringComparison.OrdinalIgnoreCase));
+		context.Note("Skipped: " + string.Join("; ", listing.SkippedPrintSystems.Select(skipped => $"{skipped.PrintSystemName}: {skipped.Exception.Message}")));
+		context.Check("the listing has the IPP printer", listing.Printers.Any(listed => listed.Id == fakeId));
+		context.CheckEqual("only CUPS is skipped", 1, listing.SkippedPrintSystems.Count);
+		context.Check("its failure names the server", skippedCups?.Exception.Message.Contains(closedServer.Split(':')[0], StringComparison.Ordinal) == true, skippedCups?.Exception.Message);
+
 		IPrinter printer = await fixture.Catalog.GetPrinterAsync(fakeId, context.CancellationToken);
 		context.CheckEqual("the IPP printer is found by its ID", fakeId, printer.Info.Id);
 
@@ -155,6 +163,11 @@ public static class CatalogFailureScenarios
 
 		PrintException? defaultError = await CatalogFailureScenarios.CatchAsync(() => fixture.Catalog.GetDefaultPrinterAsync(context.CancellationToken));
 		context.Check("finding the default printer throws too", defaultError is not null, defaultError?.Message);
+
+		// The listing with failures gives the same error rather than throwing it (ADR 0064)
+		PrinterListing printerListing = await fixture.Catalog.GetPrinterListingAsync(context.CancellationToken);
+		context.Check("the listing with failures has no printers", printerListing.Printers.Count == 0);
+		context.CheckEqual("and the same error", listing.Message, printerListing.SkippedPrintSystems.SingleOrDefault()?.Exception.Message);
 	}
 
 	/// <summary>
@@ -167,10 +180,12 @@ public static class CatalogFailureScenarios
 		await using CatalogFixture fixture = new CatalogFixture(services => { });
 
 		PrintException? listing = await CatalogFailureScenarios.CatchAsync(() => fixture.Catalog.GetPrintersAsync(context.CancellationToken));
+		PrintException? listingWithFailures = await CatalogFailureScenarios.CatchAsync(() => fixture.Catalog.GetPrinterListingAsync(context.CancellationToken));
 		PrintException? lookup = await CatalogFailureScenarios.CatchAsync(() => fixture.Catalog.GetPrinterAsync(TestPrinters.CupsRaw, context.CancellationToken));
 		PrintException? defaultError = await CatalogFailureScenarios.CatchAsync(() => fixture.Catalog.GetDefaultPrinterAsync(context.CancellationToken));
 
 		context.Check("listing throws PrintSystemUnavailableException", listing is PrintSystemUnavailableException, listing?.GetType().Name ?? "nothing thrown");
+		context.Check("the listing with failures throws PrintSystemUnavailableException", listingWithFailures is PrintSystemUnavailableException, listingWithFailures?.GetType().Name ?? "nothing thrown");
 		context.Check("lookup throws PrintSystemUnavailableException", lookup is PrintSystemUnavailableException, lookup?.GetType().Name ?? "nothing thrown");
 		context.Check("the default printer throws PrintSystemUnavailableException", defaultError is PrintSystemUnavailableException, defaultError?.GetType().Name ?? "nothing thrown");
 		context.Note("Message: " + listing?.Message);

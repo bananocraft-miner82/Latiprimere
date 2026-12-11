@@ -19,11 +19,13 @@ internal static class TextDocumentConverter
 	/// <param name="content">The text, read from its stream's position to its end in its encoding; a byte order mark
 	/// overrides the encoding.</param>
 	/// <param name="paper">The paper.</param>
-	/// <param name="options">The job's options: <see cref="PageOrientation.Landscape"/> turns the pages.</param>
+	/// <param name="options">The job's options: <see cref="PageOrientation.Landscape"/> turns the pages, and the
+	/// reverse orientations turn them the other way, or upside down.</param>
 	/// <param name="printerMargins">The printer's margins for the paper, kept clear where they are larger than half an
 	/// inch, or <see langword="null"/> if not known (ADR 0061). Borderless printing doesn't change them: text at the
 	/// paper's edge isn't wanted.</param>
-	/// <returns>The PDF, from its start, and whether its pages are landscape. The caller disposes the stream.</returns>
+	/// <returns>The PDF, from its start, and whether its pages are landscape as they are printed, once turned. The
+	/// caller disposes the stream.</returns>
 	/// <exception cref="ArgumentException">The content isn't text, or the job's page ranges select none of the pages
 	/// it makes.</exception>
 	/// <exception cref="NotSupportedException">A character isn't one Courier shows without an embedded font, or is a
@@ -41,14 +43,15 @@ internal static class TextDocumentConverter
 
 		double shortSide = Math.Min(paper.WidthMillimeters, paper.HeightMillimeters) * 72 / 25.4;
 		double longSide = Math.Max(paper.WidthMillimeters, paper.HeightMillimeters) * 72 / 25.4;
-		bool landscape = options.Orientation == PageOrientation.Landscape;
+		bool landscape = PageTurns.ToForward(options.Orientation) == PageOrientation.Landscape;
+		int rotation = PageTurns.ToPdfRotation(options.Orientation);
 		MemoryStream pdf = new MemoryStream();
 
 		try
 		{
 			int pageCount;
 
-			using (PdfDocumentWriter writer = new PdfDocumentWriter(pdf))
+			using (PdfDocumentWriter writer = new PdfDocumentWriter(pdf) { PageRotation = rotation })
 			{
 				double pageWidth = landscape ? longSide : shortSide;
 				double pageHeight = landscape ? shortSide : longSide;
@@ -78,7 +81,7 @@ internal static class TextDocumentConverter
 
 			pdf.Position = 0;
 
-			return (pdf, landscape);
+			return (pdf, landscape != (rotation % 180 != 0));
 		}
 		catch
 		{

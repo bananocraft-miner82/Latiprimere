@@ -16,6 +16,13 @@
 		<None Include="$(MSBuildThisFileDirectory)../LICENSE" Pack="true" PackagePath="/" Visible="false" />
 	</ItemGroup>
 
+	<!-- The licences of the packages these depend on, which NuGet installs with them, in every package, as Latiprimere's
+	     own licence is. PDFium's packages carry no licence text, so its texts are copied in by
+	     tools/releasing/update-pdfium-notices.sh, which CI runs to check they're for the PDFium version used. -->
+	<ItemGroup>
+		<None Include="$(MSBuildThisFileDirectory)../THIRD-PARTY-NOTICES.txt" Pack="true" PackagePath="/" Visible="false" />
+	</ItemGroup>
+
 	<!-- What nuget.org shows on each package's page: one README for all of them, since each points to the others,
 	     and the Latiprimere logo as the icon. The icon sits on a white disc so it stays visible on dark themes. -->
 	<PropertyGroup>
@@ -45,7 +52,7 @@
 	     sets the baseline; empty means there is no earlier release to compare with. -->
 	<PropertyGroup>
 		<EnablePackageValidation>true</EnablePackageValidation>
-		<PackageValidationBaselineVersion>11.0.12-preview</PackageValidationBaselineVersion>
+		<PackageValidationBaselineVersion>11.0.13-preview</PackageValidationBaselineVersion>
 	</PropertyGroup>
 
 	<!-- A software bill of materials in each package, at sbom/<package>.cdx.json, as the EU Cyber Resilience Act asks of

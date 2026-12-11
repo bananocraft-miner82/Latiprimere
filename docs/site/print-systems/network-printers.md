@@ -57,9 +57,9 @@ PCLm is a PDF holding each page as image strips. Strips are as tall as the print
 The job is printed the way the printer itself would print a PDF:
 
 - **Resolution:** the printer's default. `MaxRenderDpi` sets a limit; the printer is then sent the highest resolution it lists within that limit, or its lowest if none is that low. Resolutions above 2400 dpi, and pages more than 100,000 pixels across or down, are never rendered.
-- **Colour:** colour when `ColorMode` asks for it or the printer prints in colour by default, and the printer can; otherwise grey, or black and white on a printer that takes only that.
+- **Colour:** colour when `ColorMode` asks for colour or auto, or the printer prints in colour by default, and the printer can; otherwise grey, or black and white on a printer that takes only that. `BiLevel` is black and white, each pixel one or the other, not dithered.
 - **Paper:** `MediaSize`, or the printer's default paper. Each page is centred on the paper and shrunk to fit if it's too big, never enlarged.
-- **Orientation:** each page is turned to fit the paper, unless you set `Orientation`.
+- **Orientation:** each page is turned to fit the paper, unless you set `Orientation`; the reverse orientations turn it the other way, or upside down.
 - **Two-sided printing:** back sides are turned the way the printer says it needs them.
 - **Copies:** the printer makes them, from one rendering.
 
@@ -97,6 +97,7 @@ Latiprimere guards what it can:
 - **A shared password goes to a printer found on the network only once its certificate is pinned:** see [who gets the shared password](/docs/print-systems/secure-printers/#who-gets-the-shared-password).
 - **A printer reached over IPPS once is never reached over plain IPP again,** while a certificate is pinned, so a device can't force its jobs onto plain IPP by blocking its IPPS port. See [printers found on the network](/docs/print-systems/secure-printers/#printers-found-on-the-network).
 - **Announcements of addresses no printer has are skipped:** this computer's own loopback address, `localhost`, unspecified, multicast and broadcast addresses, and the cloud metadata services at `169.254.169.254` and `fd00:ec2::254`. An announcement without such an address is used by its host name only if that is a `.local` name, which is held to the same rules every time it is looked up; a name in any other domain is skipped, as ordinary DNS could resolve it anywhere. So an announcement can't point Latiprimere at services on the computer it runs on.
+- **Other addresses on your network are allowed, at any port,** as printers have them. So a device that announces a printer can point Latiprimere at another host on the network: listing printers and looking one up by name send IPP requests there, and jobs printed to that name go there.
 
 None of that stops a device that announces a printer from receiving the jobs sent to it by name. When that matters, as for payslips or medical records:
 
@@ -148,7 +149,7 @@ To avoid refusals altogether, choose settings from the printer's capabilities: s
 | Setting             | Default        | What it does                                                         |
 | ------------------- | -------------- | -------------------------------------------------------------------- |
 | `ConnectTimeout`    | 10 seconds     | How long to wait for a connection to open. It doesn't limit how long the printer takes to answer. |
-| `UploadStallTimeout` | 5 minutes     | How long a printer may go without taking any more of a job, or without answering once it has been sent it all, before the job fails. A printer that keeps reading, however slowly, is never cut short. `Timeout.InfiniteTimeSpan` waits as long as it takes. |
+| `UploadStallTimeout` | 5 minutes     | How long a printer may go without taking any more of a job, or without answering once it has been sent it all, before the job fails. A printer that keeps reading, however slowly, is never cut short. Once the job is all sent, the printer's whole answer must come within 100 seconds, or this time if longer. `Timeout.InfiniteTimeSpan` waits as long as it takes. |
 | `UserName`          | The OS user    | The user name sent with jobs, which some printers show or log.        |
 | `ValidateJobs`      | `true`         | Whether to ask the printer to check a job's settings before sending the document. |
 | `MaxRenderDpi`      | None           | The highest resolution a PDF is rendered at for a printer that can't take PDF. |

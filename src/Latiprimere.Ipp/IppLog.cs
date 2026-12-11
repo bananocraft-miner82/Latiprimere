@@ -124,6 +124,17 @@ internal static partial class IppLog
 	internal static partial void PrintingConvertedAsPdf(ILogger logger, Uri printerUri, DocumentFormat format, bool landscape);
 
 	/// <summary>
+	/// Logs that a printer couldn't be asked for an attribute a job's option is sent by, so the option goes as it is
+	/// and the printer decides (ADR 0067).
+	/// </summary>
+	/// <param name="logger">The logger.</param>
+	/// <param name="printerUri">The printer.</param>
+	/// <param name="attribute">The attribute, such as <c>print-color-mode-supported</c>.</param>
+	/// <param name="exception">Why.</param>
+	[LoggerMessage(Level = LogLevel.Debug, Message = "{PrinterUri} couldn't be asked for {Attribute}, so the job's option is sent as it is and the printer decides.")]
+	internal static partial void AttributeUnavailable(ILogger logger, Uri printerUri, string attribute, Exception exception);
+
+	/// <summary>
 	/// Logs that a printer's IPPS address couldn't be used, for an untrusted certificate or because nothing answered
 	/// there, so it is reached over plain IPP (ADR 0037). A warning: its documents then travel unencrypted, which a
 	/// device answering in the printer's place could also cause (ADR 0058).

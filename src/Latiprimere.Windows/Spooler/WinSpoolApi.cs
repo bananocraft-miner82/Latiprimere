@@ -232,6 +232,7 @@ internal sealed unsafe class WinSpoolApi : IWinSpool
 		Stream            content,
 		int               copies,
 		string?           outputFile,
+		WindowsJobStart   start,
 		CancellationToken cancellationToken
 	)
 	{
@@ -239,7 +240,7 @@ internal sealed unsafe class WinSpoolApi : IWinSpool
 		cancellationToken.ThrowIfCancellationRequested();
 
 		using SafePrinterHandle printerHandle = PrinterHandles.Open(printerName);
-		long? start = copies > 1 ? content.Position : null; // Where each copy starts reading again
+		long? copyStart = copies > 1 ? content.Position : null; // Where each copy starts reading again
 
 		// Start the job, then send the data as one page per copy: RAW data bypasses the driver, which would
 		// otherwise make the copies
@@ -247,11 +248,14 @@ internal sealed unsafe class WinSpoolApi : IWinSpool
 
 		try
 		{
+			// Paused, or given its priority, before any data is written, so a held job can't start printing (ADR 0077)
+			WinSpoolApi.ApplyJobStart(printerHandle, jobId, start, printerName);
+
 			for (int copy = 0; copy < copies; copy++)
 			{
-				if (start is not null)
+				if (copyStart is not null)
 				{
-					content.Position = start.Value;
+					content.Position = copyStart.Value;
 				}
 
 				SpoolerErrors.ThrowIfFailed(WinSpoolNative.StartPagePrinter(printerHandle), nameof(WinSpoolNative.StartPagePrinter), printerName);
@@ -305,6 +309,48 @@ internal sealed unsafe class WinSpoolApi : IWinSpool
 	}
 
 	/// <inheritdoc/>
+	public IReadOnlyList<WindowsJobRecord> EnumerateJobs(string printerName, int count)
+	{
+		using SafePrinterHandle printerHandle = PrinterHandles.Open(printerName);
+		uint returnedCount = 0;
+
+		byte[]? buffer = WinSpoolApi.CallWithBuffer
+		(
+			(byte* data, uint size, out uint needed) => WinSpoolNative.EnumJobs
+														(
+															printerHandle,
+															0,
+															(uint)count,
+															WinSpoolConstants.JobInfoLevel1,
+															data,
+															size,
+															out needed,
+															out returnedCount
+														),
+			nameof(WinSpoolNative.EnumJobs),
+			printerName
+		);
+
+		// Copy each structure out of the buffer while it is pinned
+		List<WindowsJobRecord> jobs = new List<WindowsJobRecord>();
+
+		if (buffer is not null)
+		{
+			fixed (byte* data = buffer)
+			{
+				JobInfo1* infos = (JobInfo1*)data;
+
+				for (int index = 0; index < returnedCount; index++)
+				{
+					jobs.Add(WinSpoolApi.ToJobRecord(infos[index]));
+				}
+			}
+		}
+
+		return jobs;
+	}
+
+	/// <inheritdoc/>
 	public bool DeleteJob(string printerName, int jobId)
 	{
 		using SafePrinterHandle printerHandle = PrinterHandles.Open(printerName);
@@ -315,6 +361,115 @@ internal sealed unsafe class WinSpoolApi : IWinSpool
 		}
 
 		// ERROR_INVALID_PARAMETER means the job has already left the queue
+		if (Marshal.GetLastPInvokeError() == Win32ErrorCodes.InvalidParameter)
+		{
+			return false;
+		}
+
+		throw SpoolerErrors.Create(nameof(WinSpoolNative.SetJob), printerName);
+	}
+
+	/// <inheritdoc/>
+	public bool ControlJob(string printerName, int jobId, WindowsJobControl control)
+	{
+		using SafePrinterHandle printerHandle = PrinterHandles.Open(printerName);
+
+		if (WinSpoolNative.SetJob(printerHandle, (uint)jobId, 0, IntPtr.Zero, (uint)control))
+		{
+			return true;
+		}
+
+		// ERROR_INVALID_PARAMETER means the job has already left the queue
+		if (Marshal.GetLastPInvokeError() == Win32ErrorCodes.InvalidParameter)
+		{
+			return false;
+		}
+
+		throw SpoolerErrors.Create(nameof(WinSpoolNative.SetJob), printerName);
+	}
+
+	/// <inheritdoc/>
+	public bool SetJobPriority(string printerName, int jobId, int priority)
+	{
+		using SafePrinterHandle printerHandle = PrinterHandles.Open(printerName);
+
+		return WinSpoolApi.SetJobPriority(printerHandle, (uint)jobId, priority, printerName);
+	}
+
+	/// <summary>
+	/// Sets what a job starts with, as soon as its ID is known and before any of its data is written: paused, and its
+	/// priority (ADR 0077).
+	/// </summary>
+	/// <param name="printerHandle">A handle to the job's printer.</param>
+	/// <param name="jobId">The job ID.</param>
+	/// <param name="start">What to set.</param>
+	/// <param name="printerName">The printer name, for error messages.</param>
+	/// <exception cref="PrintException">The spooler refused it.</exception>
+	internal static void ApplyJobStart(SafePrinterHandle printerHandle, uint jobId, WindowsJobStart start, string printerName)
+	{
+		if (start.Hold)
+		{
+			SpoolerErrors.ThrowIfFailed
+			(
+				WinSpoolNative.SetJob(printerHandle, jobId, 0, IntPtr.Zero, (uint)WindowsJobControl.Pause),
+				nameof(WinSpoolNative.SetJob),
+				printerName
+			);
+		}
+
+		if (start.Priority is int priority && !WinSpoolApi.SetJobPriority(printerHandle, jobId, priority, printerName))
+		{
+			// Just started, so the spooler must still have it
+			throw SpoolerErrors.Create(nameof(WinSpoolNative.SetJob), printerName);
+		}
+	}
+
+	/// <summary>
+	/// Sets a job's priority: reads its JOB_INFO_1, changes the priority, and sets it back with its position left to
+	/// the spooler.
+	/// </summary>
+	/// <param name="printerHandle">A handle to the job's printer.</param>
+	/// <param name="jobId">The job ID.</param>
+	/// <param name="priority">The priority, 1 to 99.</param>
+	/// <param name="printerName">The printer name, for error messages.</param>
+	/// <returns><see langword="true"/> if it was set; <see langword="false"/> if the job no longer exists.</returns>
+	/// <exception cref="PrintException">The spooler refused it.</exception>
+	private static bool SetJobPriority(SafePrinterHandle printerHandle, uint jobId, int priority, string printerName)
+	{
+		// ERROR_INVALID_PARAMETER means the spooler no longer has the job
+		byte[]? buffer = WinSpoolApi.CallWithBuffer
+		(
+			(byte* data, uint size, out uint needed) => WinSpoolNative.GetJob
+														(
+															printerHandle,
+															jobId,
+															WinSpoolConstants.JobInfoLevel1,
+															data,
+															size,
+															out needed
+														),
+			nameof(WinSpoolNative.GetJob),
+			printerName,
+			Win32ErrorCodes.InvalidParameter
+		);
+
+		if (buffer is null)
+		{
+			return false;
+		}
+
+		fixed (byte* data = buffer)
+		{
+			JobInfo1* info = (JobInfo1*)data;
+			info->Priority = (uint)priority;
+			info->Position = WinSpoolConstants.JobPositionUnspecified;
+
+			if (WinSpoolNative.SetJob(printerHandle, jobId, WinSpoolConstants.JobInfoLevel1, (IntPtr)info, WinSpoolConstants.JobControlNone))
+			{
+				return true;
+			}
+		}
+
 		if (Marshal.GetLastPInvokeError() == Win32ErrorCodes.InvalidParameter)
 		{
 			return false;
@@ -338,6 +493,12 @@ internal sealed unsafe class WinSpoolApi : IWinSpool
 		ArgumentNullException.ThrowIfNull(printerName);
 
 		return WinSpoolChangeNotification.TryOpen(printerName, changes);
+	}
+
+	/// <inheritdoc/>
+	public IReadOnlyList<WindowsConsumableRecord> GetConsumables(string printerName)
+	{
+		return BidiConsumables.Read(printerName);
 	}
 
 	/// <inheritdoc/>
@@ -530,6 +691,7 @@ internal sealed unsafe class WinSpoolApi : IWinSpool
 	private static WindowsPrinterRecord ToPrinterRecord(PrinterInfo2 info)
 	{
 		const uint workOfflineAttribute = 0x00000400; // PRINTER_ATTRIBUTE_WORK_OFFLINE
+		const uint directAttribute      = 0x00000002; // PRINTER_ATTRIBUTE_DIRECT
 
 		return new WindowsPrinterRecord
 		{
@@ -539,7 +701,8 @@ internal sealed unsafe class WinSpoolApi : IWinSpool
 			DriverName       = Marshal.PtrToStringUni(info.DriverName),
 			PortName         = Marshal.PtrToStringUni(info.PortName),
 			Status           = (PrinterStatusFlags)info.Status,
-			IsWorkingOffline = (info.Attributes & workOfflineAttribute) != 0
+			IsWorkingOffline = (info.Attributes & workOfflineAttribute) != 0,
+			PrintsDirectly   = (info.Attributes & directAttribute) != 0
 		};
 	}
 
@@ -556,7 +719,40 @@ internal sealed unsafe class WinSpoolApi : IWinSpool
 			Status       = (JobStatusFlags)info.Status,
 			StatusText   = Marshal.PtrToStringUni(info.StatusText),
 			TotalPages   = (int)info.TotalPages,
-			PagesPrinted = (int)info.PagesPrinted
+			PagesPrinted = (int)info.PagesPrinted,
+			DocumentName = Marshal.PtrToStringUni(info.Document),
+			UserName     = Marshal.PtrToStringUni(info.UserName),
+			Position     = (int)info.Position,
+			Priority     = (int)info.Priority,
+			Submitted    = WinSpoolApi.ToSubmitted(info)
 		};
+	}
+
+	/// <summary>
+	/// Reads when a job was submitted from its <c>SYSTEMTIME</c>, which the spooler gives in UTC.
+	/// </summary>
+	/// <param name="info">The job's information.</param>
+	/// <returns>The time, or <see langword="null"/> if it isn't a valid date.</returns>
+	private static DateTimeOffset? ToSubmitted(JobInfo1 info)
+	{
+		try
+		{
+			return new DateTimeOffset
+			(
+				info.SubmittedYear,
+				info.SubmittedMonth,
+				info.SubmittedDay,
+				info.SubmittedHour,
+				info.SubmittedMinute,
+				info.SubmittedSecond,
+				info.SubmittedMilliseconds,
+				TimeSpan.Zero
+			);
+		}
+		catch (ArgumentOutOfRangeException)
+		{
+			// A driver or print server that left it empty
+			return null;
+		}
 	}
 }

@@ -1,0 +1,92 @@
+<Application xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:pres="using:Latiprimere.Demo.Presentation"
+             xmlns:pvm="using:Latiprimere.Demo.ViewModels.Printers"
+             xmlns:views="using:Latiprimere.Demo.Views"
+             xmlns:vm="using:Latiprimere.Demo.ViewModels"
+             x:Class="Latiprimere.Demo.App"
+             RequestedThemeVariant="Default">
+
+	<!-- Views chosen by their view model's type, wherever one is shown -->
+	<Application.DataTemplates>
+		<DataTemplate DataType="pres:ErrorInfo">
+			<Border Classes="error">
+				<StackPanel Spacing="2">
+					<TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextWrapping="Wrap" />
+					<SelectableTextBlock Text="{Binding Message}" TextWrapping="Wrap" />
+					<!-- What can be done about it, such as signing in, in a prompt over the window -->
+					<Button Margin="0,4,0,0"
+					        Content="{Binding Fix.Label}"
+					        IsVisible="{Binding Fix, Converter={x:Static ObjectConverters.IsNotNull}}"
+					        Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).Prompts.OpenCommand}"
+					        CommandParameter="{Binding Fix}" />
+				</StackPanel>
+			</Border>
+		</DataTemplate>
+		<DataTemplate DataType="pvm:PrinterDetailViewModel">
+			<views:PrinterDetailView />
+		</DataTemplate>
+		<DataTemplate DataType="pvm:OverviewTabViewModel">
+			<views:OverviewTabView />
+		</DataTemplate>
+		<DataTemplate DataType="pvm:StatusTabViewModel">
+			<views:StatusTabView />
+		</DataTemplate>
+		<DataTemplate DataType="pvm:CapabilitiesTabViewModel">
+			<views:CapabilitiesTabView />
+		</DataTemplate>
+		<DataTemplate DataType="pvm:PrintTabViewModel">
+			<views:PrintTabView />
+		</DataTemplate>
+	</Application.DataTemplates>
+
+	<!-- Fluent, light or dark as the operating system is, and a few shared looks -->
+	<Application.Styles>
+		<FluentTheme />
+
+		<!-- A section's heading -->
+		<Style Selector="TextBlock.heading">
+			<Setter Property="FontSize" Value="16" />
+			<Setter Property="FontWeight" Value="SemiBold" />
+			<Setter Property="Margin" Value="0,4,0,2" />
+		</Style>
+
+		<!-- A label beside a value -->
+		<Style Selector="TextBlock.label">
+			<Setter Property="Opacity" Value="0.7" />
+			<Setter Property="Margin" Value="0,2,16,2" />
+		</Style>
+
+		<!-- A remark, such as "Not reported" or how something works -->
+		<Style Selector="TextBlock.hint">
+			<Setter Property="Opacity" Value="0.7" />
+			<Setter Property="FontStyle" Value="Italic" />
+			<Setter Property="TextWrapping" Value="Wrap" />
+		</Style>
+
+		<!-- Something went wrong -->
+		<Style Selector="Border.error">
+			<Setter Property="Background" Value="#33E53935" />
+			<Setter Property="CornerRadius" Value="4" />
+			<Setter Property="Padding" Value="10,6" />
+			<Setter Property="Margin" Value="0,0,0,6" />
+		</Style>
+
+		<!-- A warning, such as a print system skipped -->
+		<Style Selector="Border.warning">
+			<Setter Property="Background" Value="#33FFB900" />
+			<Setter Property="CornerRadius" Value="4" />
+			<Setter Property="Padding" Value="10,6" />
+			<Setter Property="Margin" Value="0,0,0,6" />
+		</Style>
+
+		<!-- A small label in a row, such as a colour mode -->
+		<Style Selector="Border.chip">
+			<Setter Property="Background" Value="#22808080" />
+			<Setter Property="CornerRadius" Value="10" />
+			<Setter Property="Padding" Value="8,2" />
+			<Setter Property="Margin" Value="0,0,6,6" />
+		</Style>
+	</Application.Styles>
+
+</Application>

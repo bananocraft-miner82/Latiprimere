@@ -2,6 +2,8 @@
 Latiprimere.Rendering.Pdfium.PdfiumOptions
 Latiprimere.Rendering.Pdfium.PdfiumOptions.MaxDocumentBytes.get -> int
 Latiprimere.Rendering.Pdfium.PdfiumOptions.MaxDocumentBytes.set -> void
+Latiprimere.Rendering.Pdfium.PdfiumOptions.MaxOpenDocumentBytes.get -> long?
+Latiprimere.Rendering.Pdfium.PdfiumOptions.MaxOpenDocumentBytes.set -> void
 Latiprimere.Rendering.Pdfium.PdfiumOptions.PdfiumOptions() -> void
 Latiprimere.Rendering.Pdfium.PdfiumOptions.RenderTimeout.get -> System.TimeSpan
 Latiprimere.Rendering.Pdfium.PdfiumOptions.RenderTimeout.set -> void

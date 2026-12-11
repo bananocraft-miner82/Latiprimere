@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Threading;
@@ -139,6 +140,94 @@ internal static class PrintOptionsAndJobs
 	}
 
 	/// <summary>
+	/// Reports a printer's supplies and how full each is, and the alerts among its reasons.
+	/// </summary>
+	/// <param name="printer">The printer.</param>
+	/// <param name="cancellationToken">A token to cancel the request.</param>
+	/// <returns>A task that completes when the supplies have been reported.</returns>
+	public static async Task ReportSuppliesAsync(IPrinter printer, CancellationToken cancellationToken)
+	{
+		PrinterStatus status = await printer.GetStatusAsync(cancellationToken);
+
+		if (status.Supplies.Count == 0)
+		{
+			Console.WriteLine("The printer reports no supplies.");
+		}
+
+		foreach (PrinterSupply supply in status.Supplies)
+		{
+			string level = supply.Level is int percent ? $"{percent}%" : "level unknown";
+			string fills = supply.IsReceptacle ? ", fills as it prints" : string.Empty;
+
+			Console.WriteLine($"{supply.Name} ({supply.Type}): {level}{fills}");
+		}
+
+		foreach (string reason in status.StateReasons.Where(reason => reason.EndsWith("-warning", StringComparison.Ordinal) || reason.EndsWith("-error", StringComparison.Ordinal)))
+		{
+			Console.WriteLine($"Alert: {reason}");
+		}
+	}
+
+	/// <summary>
+	/// Sends a job held, so it waits until the application releases it, then releases it and follows it to the end,
+	/// for at most five minutes.
+	/// </summary>
+	/// <param name="printer">The printer.</param>
+	/// <param name="pdfPath">The PDF to print.</param>
+	/// <returns>A task that completes when the job has finished, or following it has stopped.</returns>
+	public static async Task PrintHeldThenReleaseAsync(IPrinter printer, string pdfPath)
+	{
+		// Not every printer can hold a job, and one that can't refuses it rather than printing it at once
+		PrinterCapabilities capabilities = await printer.GetCapabilitiesAsync();
+
+		if (capabilities.SupportsHoldingJobs == false)
+		{
+			Console.WriteLine($"{printer.Info.Name} can't hold jobs.");
+
+			return;
+		}
+
+		PrintOptions options = new PrintOptions { JobName = "Signed contract", Hold = true };
+
+		using FileStream document = File.OpenRead(pdfPath);
+		IPrintJob job = await printer.SubmitAsync(PrintContent.FromPdf(document), options);
+
+		PrintJobStatus held = await job.GetStatusAsync();
+		Console.WriteLine($"Job {job.Id} is {held.State}.");
+
+		// Later, when the user is at the printer, or the paper is loaded
+		bool released = await job.ReleaseAsync();
+		Console.WriteLine(released ? "Released it." : "It wasn't held any more.");
+
+		using CancellationTokenSource timeout = new CancellationTokenSource(TimeSpan.FromMinutes(5));
+
+		try
+		{
+			await foreach (PrintJobStatus status in job.WatchStatusAsync(timeout.Token))
+			{
+				Console.WriteLine(status.State);
+			}
+		}
+		catch (OperationCanceledException) when (timeout.IsCancellationRequested)
+		{
+			Console.WriteLine("Stopped following the job. It may still print.");
+		}
+	}
+
+	/// <summary>
+	/// Moves a job that is still waiting ahead of the waiting jobs with a lower priority, where the printer orders
+	/// jobs by priority. It doesn't make it print next: other jobs may have the same priority, and on Windows 100 is 99.
+	/// </summary>
+	/// <param name="job">The job.</param>
+	/// <returns>A task that completes when the priority has been changed, or not.</returns>
+	public static async Task MoveAheadAsync(IPrintJob job)
+	{
+		bool moved = await job.SetPriorityAsync(PrintOptions.MaximumPriority);
+
+		Console.WriteLine(moved ? "Moved it ahead of jobs with a lower priority." : "It has started printing, or has finished.");
+	}
+
+	/// <summary>
 	/// Reports the status of a job submitted before the application restarted, from the IDs it stored then.
 	/// </summary>
 	/// <param name="catalog">The printer catalog.</param>
@@ -161,5 +250,24 @@ internal static class PrintOptionsAndJobs
 
 		PrintJobStatus status = await job.GetStatusAsync(cancellationToken);
 		Console.WriteLine(status.State);
+	}
+
+	/// <summary>
+	/// Lists a printer's queue: the jobs waiting or printing, then the finished jobs the print system remembers.
+	/// </summary>
+	/// <param name="printer">The printer whose queue to list.</param>
+	/// <param name="cancellationToken">A token to cancel the request.</param>
+	/// <returns>A task that completes when the queue has been listed.</returns>
+	public static async Task ListQueueAsync(IPrinter printer, CancellationToken cancellationToken)
+	{
+		PrintJobQuery query = new PrintJobQuery { IncludeFinished = true, Limit = 50 };
+		IReadOnlyList<PrintJobInfo> jobs = await printer.GetJobsAsync(query, cancellationToken);
+
+		foreach (PrintJobInfo job in jobs)
+		{
+			// Name and UserName are null where the print system keeps them private
+			string finished = job.Status.IsTerminal ? "finished" : "in the queue";
+			Console.WriteLine($"{job.JobId}  {job.Status.State} ({finished})  {job.Name ?? "(private)"}  {job.UserName}  {job.SubmittedAt:g}");
+		}
 	}
 }

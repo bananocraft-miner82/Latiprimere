@@ -35,7 +35,7 @@ internal static class JpegReader
 
 		if (data.Length < 4 || data[0] != JpegReader.MarkerPrefix || data[1] != JpegReader.StartOfImage)
 		{
-			throw new PrintException(ExceptionMessages.ImageNotJpeg);
+			throw new PrintException(ImageMessages.ImageNotJpeg);
 		}
 
 		int position = 2;
@@ -47,49 +47,22 @@ internal static class JpegReader
 
 		while (true)
 		{
-			// Markers may be padded with any number of 0xFF bytes
-			while (position < data.Length && data[position] != JpegReader.MarkerPrefix)
+			(byte Marker, int Start, int Length, int Next)? found = JpegReader.FindSegment(data, position);
+
+			if (found is null)
 			{
-				position++;
+				throw new PrintException(ImageMessages.ImageJpegDamaged);
 			}
 
-			while (position < data.Length && data[position] == JpegReader.MarkerPrefix)
-			{
-				position++;
-			}
-
-			if (position >= data.Length)
-			{
-				throw new PrintException(ExceptionMessages.ImageJpegDamaged);
-			}
-
-			byte marker = data[position++];
-
-			// Restart markers and TEM stand alone, without a length
-			if (marker is (>= 0xD0 and <= 0xD7) or 0x01)
-			{
-				continue;
-			}
+			(byte marker, int start, int length, int next) = found.Value;
+			position = next;
 
 			if (marker is JpegReader.StartOfScan or JpegReader.EndOfImage)
 			{
 				break;
 			}
 
-			if (position + 2 > data.Length)
-			{
-				throw new PrintException(ExceptionMessages.ImageJpegDamaged);
-			}
-
-			int length = BinaryPrimitives.ReadUInt16BigEndian(data.AsSpan(position, 2));
-
-			if (length < 2 || position + length > data.Length)
-			{
-				throw new PrintException(ExceptionMessages.ImageJpegDamaged);
-			}
-
-			ReadOnlySpan<byte> segment = data.AsSpan(position + 2, length - 2);
-			position += length;
+			ReadOnlySpan<byte> segment = data.AsSpan(start, length);
 
 			if (JpegReader.IsFrame(marker))
 			{
@@ -111,7 +84,7 @@ internal static class JpegReader
 
 		if (frame is null)
 		{
-			throw new PrintException(ExceptionMessages.ImageJpegDamaged);
+			throw new PrintException(ImageMessages.ImageJpegDamaged);
 		}
 
 		(int width, int height, int components) = frame.Value;
@@ -143,6 +116,95 @@ internal static class JpegReader
 	}
 
 	/// <summary>
+	/// Checks the size a JPEG's frame header declares, from the start of its file, so one too large to print is refused
+	/// before the rest is read. A frame header past the start, and anything else about the file, are left to
+	/// <see cref="Read"/>.
+	/// </summary>
+	/// <param name="start">The start of the file.</param>
+	/// <exception cref="PrintException">The frame header declares more pixels than can be printed, or a coding that
+	/// can't be printed.</exception>
+	internal static void CheckDeclaredSize(ReadOnlySpan<byte> start)
+	{
+		if (start.Length < 4 || start[0] != JpegReader.MarkerPrefix || start[1] != JpegReader.StartOfImage)
+		{
+			return;
+		}
+
+		int position = 2;
+
+		// Segment by segment to the frame header, which comes before the first scan
+		while (true)
+		{
+			(byte Marker, int Start, int Length, int Next)? found = JpegReader.FindSegment(start, position);
+
+			if (found is null || found.Value.Marker is JpegReader.StartOfScan or JpegReader.EndOfImage)
+			{
+				return;
+			}
+
+			if (JpegReader.IsFrame(found.Value.Marker))
+			{
+				_ = JpegReader.ReadFrame(found.Value.Marker, start.Slice(found.Value.Start, found.Value.Length));
+
+				return;
+			}
+
+			position = found.Value.Next;
+		}
+	}
+
+	/// <summary>
+	/// Finds the next segment: its marker, after any padding, and its data, after its length. Restart markers, TEM,
+	/// the start of a scan and the end of the image have no data.
+	/// </summary>
+	/// <param name="data">The file, or the start of it.</param>
+	/// <param name="position">Where to look from.</param>
+	/// <returns>
+	/// The marker, where its data starts and how long it is, and where to look for the next; or
+	/// <see langword="null"/> if the data ends first or the segment's length is damaged.
+	/// </returns>
+	private static (byte Marker, int Start, int Length, int Next)? FindSegment(ReadOnlySpan<byte> data, int position)
+	{
+		// Markers may be padded with any number of 0xFF bytes
+		while (position < data.Length && data[position] != JpegReader.MarkerPrefix)
+		{
+			position++;
+		}
+
+		while (position < data.Length && data[position] == JpegReader.MarkerPrefix)
+		{
+			position++;
+		}
+
+		if (position >= data.Length)
+		{
+			return null;
+		}
+
+		byte marker = data[position++];
+
+		// Restart markers and TEM stand alone, without a length, as do the markers that end the header
+		if (marker is (>= 0xD0 and <= 0xD7) or 0x01 or JpegReader.StartOfScan or JpegReader.EndOfImage)
+		{
+			return (marker, position, 0, position);
+		}
+
+		if (position + 2 > data.Length)
+		{
+			return null;
+		}
+
+		int length = BinaryPrimitives.ReadUInt16BigEndian(data[position..]);
+
+		if (length < 2 || position + length > data.Length)
+		{
+			return null;
+		}
+
+		return (marker, position + 2, length - 2, position + length);
+	}
+
+	/// <summary>
 	/// Checks whether a marker starts a frame (SOF0 to SOF15, less DHT, JPG and DAC, which share the range).
 	/// </summary>
 	/// <param name="marker">The marker.</param>
@@ -164,13 +226,13 @@ internal static class JpegReader
 	{
 		if (segment.Length < 6)
 		{
-			throw new PrintException(ExceptionMessages.ImageJpegDamaged);
+			throw new PrintException(ImageMessages.ImageJpegDamaged);
 		}
 
 		// SOF0, SOF1 and SOF2: lossless, hierarchical and arithmetic coding aren't in PDF readers' JPEG decoders
 		if (marker is not (0xC0 or 0xC1 or 0xC2))
 		{
-			throw new PrintException(ExceptionMessages.ImageJpegCodingUnsupported);
+			throw new PrintException(ImageMessages.ImageJpegCodingUnsupported);
 		}
 
 		int precision = segment[0];
@@ -180,24 +242,24 @@ internal static class JpegReader
 
 		if (precision != 8)
 		{
-			throw new PrintException(ExceptionMessages.FormatImageJpegPrecisionUnsupported(precision));
+			throw new PrintException(ImageMessages.FormatImageJpegPrecisionUnsupported(precision));
 		}
 
 		if (components is not (1 or 3 or 4))
 		{
-			throw new PrintException(ExceptionMessages.FormatImageJpegComponentsUnsupported(components));
+			throw new PrintException(ImageMessages.FormatImageJpegComponentsUnsupported(components));
 		}
 
 		// A height of 0 is given later, in a DNL segment, which PDF readers needn't support
 		if (width == 0 || height == 0)
 		{
-			throw new PrintException(ExceptionMessages.ImageJpegDamaged);
+			throw new PrintException(ImageMessages.ImageJpegDamaged);
 		}
 
 		// The JPEG isn't decoded here, but the PDF reader or printer would decode every pixel it declares
 		if (!PngReader.IsPrintableSize(width, height))
 		{
-			throw new PrintException(ExceptionMessages.FormatImageTooLarge(width, height));
+			throw new PrintException(ImageMessages.FormatImageTooLarge(width, height));
 		}
 
 		return (width, height, components);

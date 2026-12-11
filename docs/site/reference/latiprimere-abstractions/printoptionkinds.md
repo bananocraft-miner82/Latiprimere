@@ -36,3 +36,5 @@ A value is added for each setting a later version adds to [PrintOptions](/docs/r
 - **`OutputBin`** (`16384`): [PrintOptions.OutputBin](/docs/reference/latiprimere-abstractions/printoptions/#outputbin).
 - **`MediaType`** (`32768`): [PrintOptions.MediaType](/docs/reference/latiprimere-abstractions/printoptions/#mediatype).
 - **`Borderless`** (`65536`): [PrintOptions.Borderless](/docs/reference/latiprimere-abstractions/printoptions/#borderless).
+- **`Hold`** (`131072`): [PrintOptions.Hold](/docs/reference/latiprimere-abstractions/printoptions/#hold).
+- **`Priority`** (`262144`): [PrintOptions.Priority](/docs/reference/latiprimere-abstractions/printoptions/#priority).

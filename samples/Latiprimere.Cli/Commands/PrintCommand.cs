@@ -45,13 +45,33 @@ internal static class PrintCommand
 			return ExitCodes.InvalidArguments;
 		}
 
+		return await PrintCommand.SubmitAndFollowAsync(printer, resolved, () => PrintCommand.SubmitAsync(printer, resolved));
+	}
+
+	/// <summary>
+	/// Submits a job, then holds, cancels or follows it as the arguments say, and reports how long it took if asked.
+	/// </summary>
+	/// <param name="printer">The printer.</param>
+	/// <param name="printArguments">The arguments, with paper and tray resolved.</param>
+	/// <param name="submit">Submits the job.</param>
+	/// <returns>The process exit code.</returns>
+	internal static async Task<int> SubmitAndFollowAsync(IPrinter printer, PrintArguments printArguments, Func<Task<IPrintJob>> submit)
+	{
 		// Submit, timing how long rendering and spooling take
 		Stopwatch stopwatch = Stopwatch.StartNew();
 
-		IPrintJob job = await PrintCommand.SubmitAsync(printer, resolved);
+		IPrintJob job = await submit();
 		TimeSpan submitTime = stopwatch.Elapsed;
 
 		ConsoleOutput.Write(CliMessages.JobSubmitted, job.Id, printer.Info.Name);
+
+		// A held job waits until it's released, so there is nothing to follow yet (ADR 0077)
+		if (printArguments.Options.Hold && !printArguments.CancelAfterSubmit)
+		{
+			ConsoleOutput.Write(CliMessages.JobSubmittedHeld, job.Id, printer.Info.Id);
+
+			return ExitCodes.Success;
+		}
 
 		if (printArguments.CancelAfterSubmit)
 		{
@@ -77,7 +97,7 @@ internal static class PrintCommand
 	/// <param name="printArguments">The parsed arguments.</param>
 	/// <returns>The arguments with the size and tray in their options, or <see langword="null"/> if the printer
 	/// doesn't list one of them, which has been reported.</returns>
-	private static async Task<PrintArguments?> ResolvePaperAndTrayAsync(IPrinter printer, PrintArguments printArguments)
+	internal static async Task<PrintArguments?> ResolvePaperAndTrayAsync(IPrinter printer, PrintArguments printArguments)
 	{
 		if (printArguments.PaperName is null && printArguments.TrayId is null)
 		{
@@ -153,7 +173,7 @@ internal static class PrintCommand
 	/// <param name="document">The open file.</param>
 	/// <param name="filePath">Its path.</param>
 	/// <returns>A PNG or JPEG for those extensions, UTF-8 text for <c>.txt</c>, otherwise a PDF.</returns>
-	private static PrintContent ToContent(FileStream document, string filePath)
+	internal static PrintContent ToContent(FileStream document, string filePath)
 	{
 		return Path.GetExtension(filePath).ToUpperInvariant() switch
 		{

@@ -8,3 +8,5 @@
 *.pdf binary
 *.png binary
 *.jpg binary
+*.ico binary
+*.escpos binary

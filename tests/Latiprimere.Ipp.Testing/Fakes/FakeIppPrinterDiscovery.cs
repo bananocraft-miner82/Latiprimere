@@ -15,8 +15,8 @@ public sealed class FakeIppPrinterDiscovery : IIppPrinterDiscovery
 	/// <summary>Gets the duration requested by the last discovery.</summary>
 	public TimeSpan LastDuration { get; private set; }
 
-	/// <summary>Gets or sets the exception discovery throws, as when the network can't take multicast, or
-	/// <see langword="null"/> to report the printers.</summary>
+	/// <summary>Gets or sets the exception discovery and looking up a name throw, as when the network can't take
+	/// multicast, or <see langword="null"/> to report the printers.</summary>
 	public Exception? DiscoveryFailure { get; set; }
 
 	/// <summary>
@@ -107,6 +107,12 @@ public sealed class FakeIppPrinterDiscovery : IIppPrinterDiscovery
 	)
 	{
 		this.ResolvedNames.Add(instanceName);
+
+		if (this.DiscoveryFailure is not null)
+		{
+			return Task.FromException<DiscoveredIppPrinter?>(this.DiscoveryFailure);
+		}
+
 		DiscoveredIppPrinter? printer = this.printers.FirstOrDefault(candidate =>
 			string.Equals(candidate.InstanceName, instanceName, StringComparison.OrdinalIgnoreCase));
 

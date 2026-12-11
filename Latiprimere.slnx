@@ -1,13 +1,22 @@
 <Solution>
   <Folder Name="/samples/">
     <Project Path="samples/Latiprimere.Cli/Latiprimere.Cli.csproj" />
+    <Project Path="samples/Latiprimere.Demo/Latiprimere.Demo.csproj" />
+    <Project Path="samples/Latiprimere.Demo.Tests/Latiprimere.Demo.Tests.csproj" />
     <Project Path="samples/Latiprimere.Examples/Latiprimere.Examples.csproj" />
     <Project Path="samples/Latiprimere.Examples.Tests/Latiprimere.Examples.Tests.csproj" />
+    <Project Path="samples/Latiprimere.ScheduledPrinting/Latiprimere.ScheduledPrinting.csproj" />
   </Folder>
   <Folder Name="/src/">
     <Project Path="src/Latiprimere.Abstractions/Latiprimere.Abstractions.csproj" />
+    <Project Path="src/Latiprimere.AppSocket/Latiprimere.AppSocket.csproj" />
     <Project Path="src/Latiprimere.Cups/Latiprimere.Cups.csproj" />
+    <Project Path="src/Latiprimere.Documents/Latiprimere.Documents.csproj" />
+    <Project Path="src/Latiprimere.Documents.Commands/Latiprimere.Documents.Commands.csproj" />
+    <Project Path="src/Latiprimere.Documents.Generators/Latiprimere.Documents.Generators.csproj" />
+    <Project Path="src/Latiprimere.HealthChecks/Latiprimere.HealthChecks.csproj" />
     <Project Path="src/Latiprimere.Ipp/Latiprimere.Ipp.csproj" />
+    <Project Path="src/Latiprimere.Preview/Latiprimere.Preview.csproj" />
     <Project Path="src/Latiprimere.Rendering.Pdfium/Latiprimere.Rendering.Pdfium.csproj" />
     <Project Path="src/Latiprimere.Windows/Latiprimere.Windows.csproj" />
     <Project Path="src/Latiprimere/Latiprimere.csproj" />
@@ -15,12 +24,18 @@
   <Folder Name="/tests/">
     <Project Path="tests/Latiprimere.Abstractions.Tests/Latiprimere.Abstractions.Tests.csproj" />
     <Project Path="tests/Latiprimere.ApiReference.Tests/Latiprimere.ApiReference.Tests.csproj" />
+    <Project Path="tests/Latiprimere.AppSocket.Tests/Latiprimere.AppSocket.Tests.csproj" />
     <Project Path="tests/Latiprimere.Cups.Tests/Latiprimere.Cups.Tests.csproj" />
+    <Project Path="tests/Latiprimere.Documents.Tests/Latiprimere.Documents.Tests.csproj" />
+    <Project Path="tests/Latiprimere.Documents.Commands.Tests/Latiprimere.Documents.Commands.Tests.csproj" />
+    <Project Path="tests/Latiprimere.Documents.Generators.Tests/Latiprimere.Documents.Generators.Tests.csproj" />
     <Project Path="tests/Latiprimere.EndToEnd/Latiprimere.EndToEnd.csproj" />
     <Project Path="tests/Latiprimere.EndToEnd.Tests/Latiprimere.EndToEnd.Tests.csproj" />
     <Project Path="tests/Latiprimere.FakeIppPrinter/Latiprimere.FakeIppPrinter.csproj" />
+    <Project Path="tests/Latiprimere.HealthChecks.Tests/Latiprimere.HealthChecks.Tests.csproj" />
     <Project Path="tests/Latiprimere.Ipp.Testing/Latiprimere.Ipp.Testing.csproj" />
     <Project Path="tests/Latiprimere.Ipp.Tests/Latiprimere.Ipp.Tests.csproj" />
+    <Project Path="tests/Latiprimere.Preview.Tests/Latiprimere.Preview.Tests.csproj" />
     <Project Path="tests/Latiprimere.Rendering.Pdfium.Tests/Latiprimere.Rendering.Pdfium.Tests.csproj" />
     <Project Path="tests/Latiprimere.Testing/Latiprimere.Testing.csproj" />
     <Project Path="tests/Latiprimere.TestHarness/Latiprimere.TestHarness.csproj" />

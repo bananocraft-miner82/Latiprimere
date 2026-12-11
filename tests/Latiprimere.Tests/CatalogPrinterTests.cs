@@ -25,7 +25,51 @@ public sealed class CatalogPrinterTests
 		Assert.Same(adapterPrinter, printer.GetFeature<FakePrinter>());
 		Assert.Same(printer, printer.GetFeature<IPrinter>());
 		Assert.Null(printer.GetFeature<IDisposable>());
-		Assert.Same(adapterPrinter.Info, printer.Info);
+		Assert.Equal(adapterPrinter.Info with { PrintSystemName = "Fake" }, printer.Info);
+	}
+
+	[Fact]
+	public async Task GivenJobsInTheQueueWhenListedThroughTheCatalogThenTheyAreThePrintSystemsAsTheyAre()
+	{
+		// Arrange
+		PrintJobInfo listed = new PrintJobInfo
+		{
+			JobId     = "7",
+			PrinterId = "office",
+			Name      = "Invoice",
+			Status    = new PrintJobStatus { JobId = "7", State = PrintJobState.Pending, Timestamp = DateTimeOffset.UnixEpoch }
+		};
+
+		FakePrinter adapterPrinter = new FakePrinter(new PrinterInfoBuilder().WithId("office").Build()) { Jobs = [listed] };
+		IPrinter printer = await CatalogPrinterTests.CreateCatalog(adapterPrinter).GetPrinterAsync("office", TestContext.Current.CancellationToken);
+		PrintJobQuery query = new PrintJobQuery { IncludeFinished = true, OnlyOwnJobs = true, Limit = 5 };
+
+		// Act
+		IReadOnlyList<PrintJobInfo> jobs = await printer.GetJobsAsync(query, TestContext.Current.CancellationToken);
+		await printer.GetJobsAsync(cancellationToken: TestContext.Current.CancellationToken);
+
+		// Assert — the query passed on as it is, the default given for none, and the printer's ID kept
+		Assert.Same(listed, Assert.Single(jobs));
+		Assert.Equal(printer.Info.Id, jobs[0].PrinterId);
+		Assert.Equal([query, PrintJobQuery.Default], adapterPrinter.JobQueries);
+	}
+
+	[Fact]
+	public async Task GivenAPrinterThatCantListJobsWhenListedThroughTheCatalogThenThrowsNotSupported()
+	{
+		// Arrange
+		FakePrinter adapterPrinter = new FakePrinter(new PrinterInfoBuilder().WithId("office").Build())
+		{
+			JobsFailureToThrow = new NotSupportedException("No.")
+		};
+
+		IPrinter printer = await CatalogPrinterTests.CreateCatalog(adapterPrinter).GetPrinterAsync("office", TestContext.Current.CancellationToken);
+
+		// Act
+		Func<Task> list = () => printer.GetJobsAsync(cancellationToken: TestContext.Current.CancellationToken);
+
+		// Assert
+		await Assert.ThrowsAsync<NotSupportedException>(list);
 	}
 
 	[Fact]
@@ -120,7 +164,9 @@ public sealed class CatalogPrinterTests
 			Finishings    = [Finishing.StapleTopLeft],
 			OutputBin     = new OutputBin { Id = "face-down", Name = "Face down" },
 			MediaType     = new MediaType { Id = "labels", Name = "Labels" },
-			Borderless    = true
+			Borderless    = true,
+			Hold          = true,
+			Priority      = 80
 		};
 
 		// Act
@@ -227,7 +273,7 @@ public sealed class CatalogPrinterTests
 	}
 
 	[Fact]
-	public void GivenPrinterOfYourOwnWhenItsAppliedOptionsAreReadThenTheDefaultIsEverySettingOfThisVersion()
+	public void GivenPrinterOfYourOwnWhenItsAppliedOptionsAreReadThenTheDefaultIsEverySettingBeforeHoldAndPriority()
 	{
 		// Arrange: a class of an application's own that doesn't say
 		IPrinter printer = new SequencePrinter();
@@ -235,9 +281,9 @@ public sealed class CatalogPrinterTests
 		// Act
 		PrintOptionKinds applied = printer.AppliedOptions;
 
-		// Assert
+		// Assert: a printer written before them wouldn't hold a job or set its priority (ADR 0077)
 		PrintOptionKinds every = Enum.GetValues<PrintOptionKinds>().Aggregate(PrintOptionKinds.None, (all, kind) => all | kind);
-		Assert.Equal(every, applied);
+		Assert.Equal(every & ~(PrintOptionKinds.Hold | PrintOptionKinds.Priority), applied);
 		Assert.Same(printer, printer.GetFeature<SequencePrinter>());
 	}
 

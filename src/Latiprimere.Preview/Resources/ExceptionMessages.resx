@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+	<resheader name="resmimetype">
+		<value>text/microsoft-resx</value>
+	</resheader>
+	<resheader name="version">
+		<value>2.0</value>
+	</resheader>
+	<resheader name="reader">
+		<value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+	</resheader>
+	<resheader name="writer">
+		<value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+	</resheader>
+	<data name="RawContentNotPreviewed" xml:space="preserve">
+		<value>Raw data is in the printer's own language, such as ZPL or ESC/POS, so it can't be previewed. PDFs, images and text can.</value>
+		<comment>Thrown for PrintContent.FromRaw.</comment>
+	</data>
+	<data name="ContentFormatNotPreviewed" xml:space="preserve">
+		<value>{0} content can't be previewed. PDFs, images and text can.</value>
+		<comment>{0} is the content's DocumentFormat, for a format this version doesn't know.</comment>
+	</data>
+	<data name="PaperUnknown" xml:space="preserve">
+		<value>The preview needs to know the paper. Set PrintOptions.MediaSize, or give the printer's capabilities with a default paper size.</value>
+		<comment>Thrown when neither the options nor the capabilities give a paper size.</comment>
+	</data>
+	<data name="RasterizerNotRegistered" xml:space="preserve">
+		<value>PrintPreview needs a PDF rasteriser, as every page is drawn through one. Register it with AddLatiprimerePdfium(), from the Latiprimere.Rendering.Pdfium package.</value>
+		<comment>Thrown when PrintPreview is resolved from a container with no IPdfRasterizer.</comment>
+	</data>
+	<data name="ImageTooLarge" xml:space="preserve">
+		<value>A whole page of {0} by {1} pixels needs {2} bytes, more than the {3} a preview image may take. Render it a band at a time with RenderBand instead.</value>
+		<comment>{0} and {1} are the width and height in pixels; {2} is the bytes needed; {3} is the limit in bytes.</comment>
+	</data>
+	<data name="PixelsTooSmall" xml:space="preserve">
+		<value>The buffer holds {0} bytes, but the band needs {1}.</value>
+		<comment>{0} is the buffer's length; {1} is the band's stride times its height.</comment>
+	</data>
+	<data name="BandOutsidePage" xml:space="preserve">
+		<value>The band, rows {0} to {1}, isn't within the page, which is {2} rows high.</value>
+		<comment>{0} is the band's first row; {1} is the row after its last; {2} is the page's height in pixels.</comment>
+	</data>
+</root>

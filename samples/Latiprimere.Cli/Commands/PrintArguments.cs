@@ -20,6 +20,9 @@ internal sealed record PrintArguments
 	/// <summary>Option: landscape orientation.</summary>
 	private const string LandscapeOption = "--landscape";
 
+	/// <summary>Option: orientation, any of the four.</summary>
+	private const string OrientationOption = "--orientation";
+
 	/// <summary>Option: cancel straight after submitting.</summary>
 	private const string CancelOption = "--cancel";
 
@@ -49,6 +52,12 @@ internal sealed record PrintArguments
 
 	/// <summary>Option: print quality.</summary>
 	private const string QualityOption = "--quality";
+
+	/// <summary>The '--hold' option: holds the job until it's released (ADR 0077).</summary>
+	private const string HoldOption = "--hold";
+
+	/// <summary>The '--priority' option: the job's priority, from 1 to 100 (ADR 0077).</summary>
+	private const string PriorityOption = "--priority";
 
 	/// <summary>The vendor option a Print Ticket file is sent as.</summary>
 	private const string PrintTicketKey = "windows:print-ticket";
@@ -126,6 +135,8 @@ internal sealed record PrintArguments
 			PrintArguments.RawOption       => (parsed with { IsRaw = true }, index + 1, null),
 			PrintArguments.CancelOption    => (parsed with { CancelAfterSubmit = true }, index + 1, null),
 			PrintArguments.StatsOption     => (parsed with { ShowStatistics = true }, index + 1, null),
+			PrintArguments.HoldOption      => (parsed with { Options = parsed.Options with { Hold = true } }, index + 1, null),
+			PrintArguments.PriorityOption  => PrintArguments.ApplyPriority(parsed, value, index),
 			PrintArguments.LandscapeOption =>
 			(
 				parsed with { Options = parsed.Options with { Orientation = PageOrientation.Landscape } },
@@ -136,6 +147,7 @@ internal sealed record PrintArguments
 			PrintArguments.DuplexOption    => PrintArguments.ApplyDuplex(parsed, value, index),
 			PrintArguments.OutputOption    => PrintArguments.ApplyOutput(parsed, value, index),
 			PrintArguments.ColorOption     => PrintArguments.ApplyColor(parsed, value, index),
+			PrintArguments.OrientationOption => PrintArguments.ApplyOrientation(parsed, value, index),
 			PrintArguments.VendorOption    => PrintArguments.ApplyVendorOption(parsed, value, index),
 			PrintArguments.TicketOption    => PrintArguments.ApplyTicket(parsed, value, index),
 			PrintArguments.PagesOption     => PrintArguments.ApplyPages(parsed, value, index),
@@ -190,6 +202,27 @@ internal sealed record PrintArguments
 	}
 
 	/// <summary>
+	/// Applies the <c>--priority</c> option.
+	/// </summary>
+	/// <param name="parsed">The arguments parsed so far.</param>
+	/// <param name="value">The option value, from 1 to 100.</param>
+	/// <param name="index">The position of the option.</param>
+	/// <returns>The updated arguments (or <see langword="null"/> on error), the next position, and any error.</returns>
+	private static (PrintArguments? Parsed, int NextIndex, string? Error) ApplyPriority(PrintArguments parsed, string? value, int index)
+	{
+		bool isValid = int.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out int priority)
+					   && priority >= PrintOptions.MinimumPriority
+					   && priority <= PrintOptions.MaximumPriority;
+
+		if (!isValid)
+		{
+			return (null, index, PrintArguments.Format(CliMessages.InvalidOptionValue, value, PrintArguments.PriorityOption));
+		}
+
+		return (parsed with { Options = parsed.Options with { Priority = priority } }, index + 2, null);
+	}
+
+	/// <summary>
 	/// Applies the <c>--duplex</c> option.
 	/// </summary>
 	/// <param name="parsed">The arguments parsed so far.</param>
@@ -218,7 +251,7 @@ internal sealed record PrintArguments
 	/// Applies the <c>--color</c> option.
 	/// </summary>
 	/// <param name="parsed">The arguments parsed so far.</param>
-	/// <param name="value">The option value: color or mono.</param>
+	/// <param name="value">The option value: color, mono, auto or bw (black and white only).</param>
 	/// <param name="index">The position of the option.</param>
 	/// <returns>The updated arguments (or <see langword="null"/> on error), the next position, and any error.</returns>
 	private static (PrintArguments? Parsed, int NextIndex, string? Error) ApplyColor(PrintArguments parsed, string? value, int index)
@@ -227,6 +260,8 @@ internal sealed record PrintArguments
 		{
 			"color" => ColorMode.Color,
 			"mono"  => ColorMode.Monochrome,
+			"auto"  => ColorMode.Auto,
+			"bw"    => ColorMode.BiLevel,
 			_       => null,
 		};
 
@@ -236,6 +271,32 @@ internal sealed record PrintArguments
 		}
 
 		return (parsed with { Options = parsed.Options with { ColorMode = colorMode.Value } }, index + 2, null);
+	}
+
+	/// <summary>
+	/// Applies the <c>--orientation</c> option.
+	/// </summary>
+	/// <param name="parsed">The arguments parsed so far.</param>
+	/// <param name="value">The option value: portrait, landscape, reverse-landscape or reverse-portrait.</param>
+	/// <param name="index">The position of the option.</param>
+	/// <returns>The updated arguments (or <see langword="null"/> on error), the next position, and any error.</returns>
+	private static (PrintArguments? Parsed, int NextIndex, string? Error) ApplyOrientation(PrintArguments parsed, string? value, int index)
+	{
+		PageOrientation? orientation = value switch
+		{
+			"portrait"          => PageOrientation.Portrait,
+			"landscape"         => PageOrientation.Landscape,
+			"reverse-landscape" => PageOrientation.ReverseLandscape,
+			"reverse-portrait"  => PageOrientation.ReversePortrait,
+			_                   => null,
+		};
+
+		if (orientation is null)
+		{
+			return (null, index, PrintArguments.Format(CliMessages.InvalidOptionValue, value, PrintArguments.OrientationOption));
+		}
+
+		return (parsed with { Options = parsed.Options with { Orientation = orientation.Value } }, index + 2, null);
 	}
 
 	/// <summary>

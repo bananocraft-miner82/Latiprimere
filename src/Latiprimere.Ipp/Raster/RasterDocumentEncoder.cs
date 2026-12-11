@@ -10,10 +10,10 @@ namespace Latiprimere.Ipp.Raster;
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>Each page</b> is the paper's whole size at the resolution. The document's page is fitted inside it, centred,
-/// shrunk if it is larger and never enlarged, as the Windows path fits pages to paper. When the page's orientation,
-/// or the one asked for, differs from the paper's, the page is rendered turned a quarter anticlockwise, the way
-/// landscape is printed.
+/// <b>Each page</b> is the paper's whole size at the resolution. The document's page is placed on it by
+/// <see cref="PagePlacement"/>: fitted inside it, centred, shrunk if it is larger and never enlarged, as the Windows
+/// path fits pages to paper. When the page's orientation, or the one asked for, differs from the paper's, the page is
+/// rendered turned a quarter anticlockwise, the way landscape is printed.
 /// </para>
 /// <para>
 /// <b>Back sides</b> of two-sided jobs are turned as the printer asks (<see cref="RasterBackSide"/>), with libcups'
@@ -67,7 +67,7 @@ internal static class RasterDocumentEncoder
 
 			int mediaWidth = RasterDocumentEncoder.ToPixels(settings.Media.WidthMillimeters, settings.Dpi);
 			int mediaHeight = RasterDocumentEncoder.ToPixels(settings.Media.HeightMillimeters, settings.DpiDown);
-			PageBuffers buffers = new PageBuffers(mediaWidth, settings.ColorSpace);
+			PageBuffers buffers = new PageBuffers(mediaWidth, settings.ColorSpace) { Rendering = new BiLevelRendering(settings.IsBiLevel) };
 
 			for (int sheetSide = 0; sheetSide < pages.Count; sheetSide++)
 			{
@@ -97,81 +97,6 @@ internal static class RasterDocumentEncoder
 		long hundredths = (long)Math.Round(millimetres * 100, MidpointRounding.AwayFromZero);
 
 		return (int)Math.Max(1, hundredths * dpi / RasterDocumentEncoder.HundredthsPerInch);
-	}
-
-	/// <summary>
-	/// Works out how a page sits on the paper: turned or not, and where.
-	/// </summary>
-	/// <param name="page">The page's size.</param>
-	/// <param name="orientation">The orientation asked for, or <see cref="PageOrientation.PrinterDefault"/> to
-	/// follow the page.</param>
-	/// <param name="mediaWidth">The paper's width in pixels.</param>
-	/// <param name="mediaHeight">The paper's height in pixels.</param>
-	/// <param name="dpi">The resolution, the same across and down.</param>
-	/// <returns>The rotation, and the content's place and size in pixels.</returns>
-	internal static (RasterRotation Rotation, int X, int Y, int Width, int Height) Layout
-	(
-		PageSize        page,
-		PageOrientation orientation,
-		int             mediaWidth,
-		int             mediaHeight,
-		int             dpi
-	)
-	{
-		return RasterDocumentEncoder.Layout(page, orientation, mediaWidth, mediaHeight, dpi, dpi);
-	}
-
-	/// <summary>
-	/// Works out how a page sits on the paper: turned or not, and where, at a resolution that may differ across and
-	/// down, as PWG raster's may.
-	/// </summary>
-	/// <param name="page">The page's size.</param>
-	/// <param name="orientation">The orientation asked for, or <see cref="PageOrientation.PrinterDefault"/> to
-	/// follow the page.</param>
-	/// <param name="mediaWidth">The paper's width in pixels.</param>
-	/// <param name="mediaHeight">The paper's height in pixels.</param>
-	/// <param name="dpiAcross">The resolution across the page.</param>
-	/// <param name="dpiDown">The resolution down the page.</param>
-	/// <returns>The rotation, and the content's place and size in pixels.</returns>
-	internal static (RasterRotation Rotation, int X, int Y, int Width, int Height) Layout
-	(
-		PageSize        page,
-		PageOrientation orientation,
-		int             mediaWidth,
-		int             mediaHeight,
-		int             dpiAcross,
-		int             dpiDown
-	)
-	{
-		bool wantsLandscape = orientation switch
-		{
-			PageOrientation.Landscape => true,
-			PageOrientation.Portrait => false,
-			_ => page.IsLandscape,
-		};
-
-		// Landscape on portrait paper, or the other way round, turns the page a quarter, top to the left. The paper's
-		// shape is compared in inches: in pixels, a resolution finer down than across would make it look taller
-		bool isLandscapePaper = (double)mediaWidth / dpiAcross > (double)mediaHeight / dpiDown;
-		bool turns = wantsLandscape != isLandscapePaper;
-		double widthPoints = turns ? page.HeightPoints : page.WidthPoints;
-		double heightPoints = turns ? page.WidthPoints : page.HeightPoints;
-
-		// The page's size at the resolution, shrunk to fit the paper, never enlarged, and centred
-		double width = widthPoints / PageSize.PointsPerInch * dpiAcross;
-		double height = heightPoints / PageSize.PointsPerInch * dpiDown;
-		double scale = Math.Min(1.0, Math.Min(mediaWidth / width, mediaHeight / height));
-		int fittedWidth = Math.Clamp((int)Math.Round(width * scale), 1, mediaWidth);
-		int fittedHeight = Math.Clamp((int)Math.Round(height * scale), 1, mediaHeight);
-
-		return
-		(
-			turns ? RasterRotation.Counterclockwise90 : RasterRotation.None,
-			(mediaWidth - fittedWidth) / 2,
-			(mediaHeight - fittedHeight) / 2,
-			fittedWidth,
-			fittedHeight
-		);
 	}
 
 	/// <summary>
@@ -223,7 +148,7 @@ internal static class RasterDocumentEncoder
 		CancellationToken cancellationToken
 	)
 	{
-		(RasterRotation rotation, int x, int y, int width, int height) = RasterDocumentEncoder.Layout
+		(RasterRotation rotation, int x, int y, int width, int height) = PagePlacement.Place
 		(
 			document.GetPageSize(page.Index), settings.Orientation, mediaWidth, mediaHeight, settings.Dpi, settings.DpiDown
 		);
@@ -283,7 +208,7 @@ internal static class RasterDocumentEncoder
 				bandTop = flipY ? Math.Max(0, row - rowsPerBand + 1) : row;
 				bandRows = Math.Min(rowsPerBand, height - bandTop);
 				RasterBand area = new RasterBand(width, height, bandTop, bandRows, stride) { Rotation = rotation, PixelFormat = pixelFormat };
-				document.RenderBand(pageIndex, area, band);
+				buffers.Rendering.RenderBand(document, pageIndex, area, band);
 			}
 
 			// The content row, on white, at its place across the paper
@@ -339,6 +264,9 @@ internal static class RasterDocumentEncoder
 
 		/// <summary>Gets a converted line.</summary>
 		internal byte[] Converted { get; }
+
+		/// <summary>Gets how bands are rendered: black and white only, or as they are.</summary>
+		internal BiLevelRendering Rendering { get; init; } = new BiLevelRendering(isBiLevel: false);
 
 		/// <summary>Gets the last line added, waiting to be written with its repeat count.</summary>
 		internal byte[] Previous { get; }

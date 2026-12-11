@@ -47,6 +47,8 @@ internal interface IWinSpool
 	/// <param name="copies">How many times to send the data, in the one job. More than one needs a seekable
 	/// <paramref name="content"/>, which is rewound to its starting position for each copy.</param>
 	/// <param name="outputFile">A file to write to instead of the printer's port, or <see langword="null"/>.</param>
+	/// <param name="start">What to set on the job before any of its data is written: paused, or a priority
+	/// (ADR 0077).</param>
 	/// <param name="cancellationToken">Checked between chunks of data; a cancelled job is removed from the queue.</param>
 	/// <returns>The spooler's job ID.</returns>
 	/// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> was cancelled.</exception>
@@ -57,6 +59,7 @@ internal interface IWinSpool
 		Stream            content,
 		int               copies,
 		string?           outputFile,
+		WindowsJobStart   start,
 		CancellationToken cancellationToken
 	);
 
@@ -69,6 +72,14 @@ internal interface IWinSpool
 	WindowsJobRecord? GetJob(string printerName, int jobId);
 
 	/// <summary>
+	/// Reads the jobs in a queue, in queue order: those waiting or printing, and printed ones the queue keeps.
+	/// </summary>
+	/// <param name="printerName">The printer whose queue to read.</param>
+	/// <param name="count">The most jobs to read.</param>
+	/// <returns>The jobs, in the order the spooler gives them.</returns>
+	IReadOnlyList<WindowsJobRecord> EnumerateJobs(string printerName, int count);
+
+	/// <summary>
 	/// Deletes (cancels) a job.
 	/// </summary>
 	/// <param name="printerName">The printer the job was sent to.</param>
@@ -76,6 +87,27 @@ internal interface IWinSpool
 	/// <returns><see langword="true"/> if the job was deleted; <see langword="false"/> if it no longer
 	/// exists.</returns>
 	bool DeleteJob(string printerName, int jobId);
+
+	/// <summary>
+	/// Pauses, resumes or restarts a job (ADR 0077).
+	/// </summary>
+	/// <param name="printerName">The printer the job was sent to.</param>
+	/// <param name="jobId">The job ID.</param>
+	/// <param name="control">The command.</param>
+	/// <returns><see langword="true"/> if the spooler took the command; <see langword="false"/> if the job no longer
+	/// exists.</returns>
+	/// <exception cref="PrintException">The spooler refused the command, as for another user's job.</exception>
+	bool ControlJob(string printerName, int jobId, WindowsJobControl control);
+
+	/// <summary>
+	/// Sets a job's priority, leaving its place in the queue to the spooler (ADR 0077).
+	/// </summary>
+	/// <param name="printerName">The printer the job was sent to.</param>
+	/// <param name="jobId">The job ID.</param>
+	/// <param name="priority">The spooler priority, 1 to 99.</param>
+	/// <returns><see langword="true"/> if it was set; <see langword="false"/> if the job no longer exists.</returns>
+	/// <exception cref="PrintException">The spooler refused it, as for another user's job.</exception>
+	bool SetJobPriority(string printerName, int jobId, int priority);
 
 	/// <summary>
 	/// Reads a printer driver's capabilities and defaults.
@@ -114,6 +146,16 @@ internal interface IWinSpool
 	/// <param name="portName">The port's name, such as <c>WSD-adb74ae8-…</c>.</param>
 	/// <returns>The UUID as recorded, or <see langword="null"/> if the port isn't a WSD port or records none.</returns>
 	string? GetWsdPrinterUuid(string portName);
+
+	/// <summary>
+	/// Asks the printer's driver for its consumables through bidirectional communication (ADR 0066). The driver may
+	/// ask the printer, so this can take a few seconds.
+	/// </summary>
+	/// <param name="printerName">The printer's name.</param>
+	/// <returns>The consumables, or none when the driver doesn't answer.</returns>
+	/// <exception cref="PrintException">Bidirectional communication isn't available, or the printer couldn't be
+	/// bound.</exception>
+	IReadOnlyList<WindowsConsumableRecord> GetConsumables(string printerName);
 
 	/// <summary>
 	/// Opens a notification signalled when a printer, or a job in its queue, changes (ADR 0049).

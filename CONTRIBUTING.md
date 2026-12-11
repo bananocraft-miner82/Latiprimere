@@ -83,7 +83,10 @@ behaviour has to be implemented once per platform.
 **Before your first pull request is merged, sign the [Contributor Licence Agreement](CLA.md).** The CLA Assistant
 bot asks you to on the pull request. Latiprimere has a free Community Licence and a paid Commercial Licence
 ([LICENSE](LICENSE)), and the agreement lets the owner license your contribution under both. You keep the
-copyright in your work.
+copyright in your work. The samples in `samples/` are under the MIT No Attribution licence instead
+([samples/LICENSE](samples/LICENSE), ADR 0075), so a contribution to them is published under it, which the agreement
+also allows. Each sample project's folder keeps a copy of `samples/LICENSE`; a new sample project needs one too, or
+its build fails.
 
 ---
 
@@ -303,10 +306,13 @@ Use triple-slash `///` comments to document every type and member, whatever its 
 documentation is published with the NuGet packages, so it must be complete: describe parameters, return values,
 platform differences, and every exception a member can throw.
 
-Two exceptions, both enforced by the build:
+Three exceptions, all enforced by the build:
 - **Private fields** are documented with an [end-of-line comment](#end-of-line-comments) instead.
 - **Test methods** are documented by their GivenWhenThen names. Builders, fakes and fixtures in test projects are
   documented like production code.
+- **The demo app** (`samples/Latiprimere.Demo` and its tests) doesn't require it, as its view models and views would
+  need it on every member for no reader ([ADR 0068](docs/decisions/0068-demo-app.md)). Comments still explain
+  anything that isn't obvious.
 
 The public types' comments are also the website's API reference: `tools/api-reference` writes them as pages in
 [docs/site/reference/](docs/site/reference/index.md), which are committed. After changing a public type or its
@@ -880,17 +886,51 @@ Latiprimere is split into packages with a strict, one-way dependency hierarchy. 
   ([ADR 0027](docs/decisions/0027-direct-ipp-for-windows-queues.md)). Nothing references `Latiprimere.Cups` or
   `Latiprimere.Windows`, and `Latiprimere.Ipp` references no other adapter. Shared code goes in `Latiprimere.Ipp`'s
   internals (`InternalsVisibleTo`), not in a public API.
+  **`Latiprimere.AppSocket`** references no other adapter: the connection code it shares with `Latiprimere.Ipp`, which
+  opens IPv6 and IPv4 together, is compiled into it from `Latiprimere.Ipp`'s source, so it carries neither SharpIppNext
+  nor Tmds.MDns ([ADR 0073](docs/decisions/0073-appsocket-print-system.md)).
+- **`Latiprimere.Preview`** references `Latiprimere.Abstractions` and `Latiprimere.Ipp`, and no other adapter. It uses
+  `Latiprimere.Ipp`'s internals (`InternalsVisibleTo`), as `Latiprimere.Windows` does, for the layout of images and
+  text and the placing of pages on paper, so a preview is laid out by the code that prints it and can't differ from
+  the printout ([ADR 0074](docs/decisions/0074-preview-without-a-ui-framework.md)). It renders through
+  `IPdfRasterizer`, so it carries no renderer: the application registers one, such as `Latiprimere.Rendering.Pdfium`.
+- **Extensions** such as `Latiprimere.HealthChecks` reference `Latiprimere.Abstractions` and the Microsoft.Extensions
+  packages they extend, and use only its public API, as an application would.
+- **Document builders** such as `Latiprimere.Documents.Commands` and `Latiprimere.Documents` reference only
+  `Latiprimere.Abstractions`, and make `PrintContent` from its public API. Code they share with an adapter, such as the
+  PNG decoder or the PDF writer, is compiled into them from the adapter's source, not referenced
+  ([ADR 0072](docs/decisions/0072-zpl-and-esc-pos-builders.md), [ADR 0078](docs/decisions/0078-documents-page-model-and-pdf.md)).
 - **`Latiprimere`** references only `Latiprimere.Abstractions`, with the logging and dependency injection
   abstractions, and no adapter. Each adapter registers its print system through its own `AddLatiprimere…()`
   extension, and the catalog uses every registered print system that reports `IsSupported`; so an application
   references the adapters it wants, alongside `Latiprimere`. Adapters don't reference `Latiprimere` either.
 - No package references a higher layer. Third-party types (for example, SharpIppNext or PDFium types) must never
   appear in a public API.
+- **Each third-party package that a library references, directly or through another package, is named in
+  [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt),** with:
+  - its licence and copyright;
+  - which of Latiprimere's packages bring it in.
+
+  Every package carries the file, as it carries `LICENSE`. When you add a dependency, add it there, with its licence
+  text if no licence there covers it.
+- **Data derived from someone else's files,** such as the standard fonts' metrics generated from Adobe's AFM files, is
+  named there too, with the notices its terms ask for, and its generated source says where it came from and how it
+  was changed. The generator lives in `tools/`, with a README giving its sources.
+- **The PDFium packages carry no licence text of their own,** so the notices copy them from the pdfium-binaries
+  release that the packages are built from. After updating PDFium, run
+  `sh tools/releasing/update-pdfium-notices.sh`; it also updates the demo's notices. Then check the list of libraries
+  built into PDFium against the texts it copied. CI fails until the texts match the PDFium version in
+  `Directory.Packages.props`.
 
 ### No UI Types in Core Packages
 
 UI framework types (WinForms, WPF, Avalonia, MAUI) are **prohibited** in every package listed above, including in
 interface signatures. Print dialogs and previews will live in separate, optional add-on packages.
+
+The demo app, `samples/Latiprimere.Demo`, is the one place that uses Avalonia today. Every Avalonia package brings
+`Avalonia.BuildServices`, whose build task sends Avalonia telemetry about each build. `samples/Directory.Build.props`
+keeps that task out of every project whose name starts with `Latiprimere.Demo`. **Any other project that references
+Avalonia needs the same exclusion**, and CI sets `AVALONIA_TELEMETRY_OPTOUT` as a backstop.
 
 ### Changing the Public API
 
@@ -916,6 +956,8 @@ So:
 - **New features go where the rules allow:** new packages, optional interfaces a print system may implement besides
   `IPrintSystem`, and members with default implementations on `IPrinterCatalog`, `IPrinter` and `IPrintJob`. ADR 0044
   sets out the route for each item that plan.md lists for later.
+- **Every new public member gets a place in the demo app,** as it gets an example, and a row in the coverage table
+  of [ADR 0068](docs/decisions/0068-demo-app.md), so the demo keeps showing everything Latiprimere does.
 - **Every change shows in `PublicAPI.Unshipped.txt`,** which reviewers check, and package validation compares each
   package with the last release. A change it reports as breaking needs an ADR before it ships, and an entry in
   each package's `CompatibilitySuppressions.xml`, generated by packing with
@@ -938,6 +980,12 @@ So:
   and add a scenario to its list when the new path has one.
   It needs the platform's native toolchain, as the script's header says. `tools/test-harness/run.ps1 -Aot` (or
   `run.sh --aot`) runs every scenario natively.
+- In a pull request, CI also publishes the demo app with Native AOT for each runner, and starts it with its
+  start-up check, which opens each page; from `main`, the Demo app workflow does so for all six targets
+  (`tools/demo-publishing/publish-demo.sh`, ADR 0068). Run the script yourself for your platform, such as
+  `bash tools/demo-publishing/publish-demo.sh win-x64 --startup-check`. A native library new to the demo's build
+  must be named in `samples/Latiprimere.Demo/Publishing/THIRD-PARTY-NOTICES.txt`, with its licence, or the script
+  fails.
 - Convert native errors into Latiprimere exceptions at the interop boundary, keeping the native code in the exception.
 
 ---
@@ -976,6 +1024,10 @@ Each source project has a matching test project, and the folder structure inside
 | `src/Latiprimere.Windows` | `tests/Latiprimere.Windows.Tests` |
 | `src/Latiprimere.Cups` | `tests/Latiprimere.Cups.Tests` |
 | `src/Latiprimere.Ipp` | `tests/Latiprimere.Ipp.Tests` |
+| `src/Latiprimere.HealthChecks` | `tests/Latiprimere.HealthChecks.Tests` |
+| `src/Latiprimere.Documents.Commands` | `tests/Latiprimere.Documents.Commands.Tests` |
+| `src/Latiprimere.AppSocket` | `tests/Latiprimere.AppSocket.Tests` |
+| `src/Latiprimere.Preview` | `tests/Latiprimere.Preview.Tests` |
 
 ```
 src/Latiprimere.Cups/

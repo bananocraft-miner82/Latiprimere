@@ -4,6 +4,8 @@ Latiprimere.Cups.CupsEncryption.Always = 1 -> Latiprimere.Cups.CupsEncryption
 Latiprimere.Cups.CupsEncryption.Automatic = 0 -> Latiprimere.Cups.CupsEncryption
 Latiprimere.Cups.CupsEncryption.Never = 2 -> Latiprimere.Cups.CupsEncryption
 Latiprimere.Cups.CupsOptions
+Latiprimere.Cups.CupsOptions.AllowDocumentPasswordOverPlainIpp.get -> bool
+Latiprimere.Cups.CupsOptions.AllowDocumentPasswordOverPlainIpp.set -> void
 Latiprimere.Cups.CupsOptions.ConnectTimeout.get -> System.TimeSpan
 Latiprimere.Cups.CupsOptions.ConnectTimeout.set -> void
 Latiprimere.Cups.CupsOptions.Credentials.get -> System.Net.NetworkCredential?

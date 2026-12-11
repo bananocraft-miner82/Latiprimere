@@ -1,0 +1,1332 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://latiprimere.com/schemas/document-template-1.json",
+  "title": "Latiprimere document template, format version 1: document.json",
+  "description": "The element tree in an .lpdt file's document.json (ADR 0079). Lengths are in points unless given with a unit. Names not listed here are refused when the template is loaded.",
+  "type": "object",
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "title": {
+      "type": "string",
+      "description": "The PDF's title."
+    },
+    "author": {
+      "type": "string",
+      "description": "The PDF's author."
+    },
+    "subject": {
+      "type": "string",
+      "description": "The PDF's subject."
+    },
+    "defaultTextStyle": {
+      "$ref": "#/definitions/textStyle",
+      "description": "The style every element starts from."
+    },
+    "header": {
+      "$ref": "#/definitions/element",
+      "description": "At the top of every page."
+    },
+    "content": {
+      "$ref": "#/definitions/element",
+      "description": "The document's content, across as many pages as it needs."
+    },
+    "footer": {
+      "$ref": "#/definitions/element",
+      "description": "At the bottom of every page."
+    }
+  },
+  "required": [
+    "content"
+  ],
+  "additionalProperties": false,
+  "definitions": {
+    "element": {
+      "description": "An element of the document's tree, chosen by its type.",
+      "oneOf": [
+        {
+          "$ref": "#/definitions/columnElement"
+        },
+        {
+          "$ref": "#/definitions/rowElement"
+        },
+        {
+          "$ref": "#/definitions/layersElement"
+        },
+        {
+          "$ref": "#/definitions/absoluteElement"
+        },
+        {
+          "$ref": "#/definitions/textElement"
+        },
+        {
+          "$ref": "#/definitions/spacerElement"
+        },
+        {
+          "$ref": "#/definitions/pageBreakElement"
+        },
+        {
+          "$ref": "#/definitions/imageElement"
+        },
+        {
+          "$ref": "#/definitions/lineElement"
+        },
+        {
+          "$ref": "#/definitions/boxElement"
+        },
+        {
+          "$ref": "#/definitions/ellipseElement"
+        },
+        {
+          "$ref": "#/definitions/tableElement"
+        },
+        {
+          "$ref": "#/definitions/barcodeElement"
+        },
+        {
+          "$ref": "#/definitions/paddingElement"
+        },
+        {
+          "$ref": "#/definitions/borderElement"
+        },
+        {
+          "$ref": "#/definitions/backgroundElement"
+        },
+        {
+          "$ref": "#/definitions/alignElement"
+        },
+        {
+          "$ref": "#/definitions/sizeElement"
+        },
+        {
+          "$ref": "#/definitions/keepTogetherElement"
+        },
+        {
+          "$ref": "#/definitions/showOnceElement"
+        },
+        {
+          "$ref": "#/definitions/defaultTextStyleElement"
+        }
+      ]
+    },
+    "columnElement": {
+      "type": "object",
+      "description": "Elements one under another.",
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": [
+            "column"
+          ]
+        },
+        "repeat": {
+          "$ref": "#/definitions/path",
+          "description": "Repeats the element once for each item of the collection at this path; paths inside are relative to each item."
+        },
+        "when": {
+          "$ref": "#/definitions/path",
+          "description": "Shows the element only when the value at this path is true, not null, and not an empty string or collection."
+        },
+        "unless": {
+          "$ref": "#/definitions/path",
+          "description": "Hides the element when the value at this path is true, not null, and not an empty string or collection."
+        },
+        "spacing": {
+          "$ref": "#/definitions/length",
+          "description": "The space between the children."
+        },
+        "children": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/element"
+          },
+          "description": "The elements, from the top."
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "additionalProperties": false
+    },
+    "rowElement": {
+      "type": "object",
+      "description": "Elements side by side.",
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": [
+            "row"
+          ]
+        },
+        "repeat": {
+          "$ref": "#/definitions/path",
+          "description": "Repeats the element once for each item of the collection at this path; paths inside are relative to each item."
+        },
+        "when": {
+          "$ref": "#/definitions/path",
+          "description": "Shows the element only when the value at this path is true, not null, and not an empty string or collection."
+        },
+        "unless": {
+          "$ref": "#/definitions/path",
+          "description": "Hides the element when the value at this path is true, not null, and not an empty string or collection."
+        },
+        "spacing": {
+          "$ref": "#/definitions/length",
+          "description": "The space between the items."
+        },
+        "items": {
+          "type": "array",
+          "description": "The items, from the left.",
+          "items": {
+            "type": "object",
+            "properties": {
+              "width": {
+                "$ref": "#/definitions/width",
+                "description": "The item's width; a share of 1 of what is left when left out."
+              },
+              "content": {
+                "$ref": "#/definitions/element",
+                "description": "The element this one holds."
+              }
+            },
+            "required": [
+              "content"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "type",
+        "items"
+      ],
+      "additionalProperties": false
+    },
+    "layersElement": {
+      "type": "object",
+      "description": "Elements drawn over one another, the first underneath.",
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": [
+            "layers"
+          ]
+        },
+        "repeat": {
+          "$ref": "#/definitions/path",
+          "description": "Repeats the element once for each item of the collection at this path; paths inside are relative to each item."
+        },
+        "when": {
+          "$ref": "#/definitions/path",
+          "description": "Shows the element only when the value at this path is true, not null, and not an empty string or collection."
+        },
+        "unless": {
+          "$ref": "#/definitions/path",
+          "description": "Hides the element when the value at this path is true, not null, and not an empty string or collection."
+        },
+        "layers": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/element"
+          }
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "additionalProperties": false
+    },
+    "absoluteElement": {
+      "type": "object",
+      "description": "Elements placed at positions of their own.",
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": [
+            "absolute"
+          ]
+        },
+        "repeat": {
+          "$ref": "#/definitions/path",
+          "description": "Repeats the element once for each item of the collection at this path; paths inside are relative to each item."
+        },
+        "when": {
+          "$ref": "#/definitions/path",
+          "description": "Shows the element only when the value at this path is true, not null, and not an empty string or collection."
+        },
+        "unless": {
+          "$ref": "#/definitions/path",
+          "description": "Hides the element when the value at this path is true, not null, and not an empty string or collection."
+        },
+        "width": {
+          "$ref": "#/definitions/length",
+          "description": "The area's width."
+        },
+        "height": {
+          "$ref": "#/definitions/length",
+          "description": "The area's height."
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "x": {
+                "$ref": "#/definitions/length",
+                "description": "From the area's left."
+              },
+              "y": {
+                "$ref": "#/definitions/length",
+                "description": "From the area's top."
+              },
+              "width": {
+                "$ref": "#/definitions/length",
+                "description": "The item's width."
+              },
+              "height": {
+                "$ref": "#/definitions/length",
+                "description": "The item's height."
+              },
+              "content": {
+                "$ref": "#/definitions/element",
+                "description": "The element this one holds."
+              }
+            },
+            "required": [
+              "content"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "type",
+        "items"
+      ],
+      "additionalProperties": false
+    },
+    "textElement": {
+      "type": "object",
+      "description": "Text, in one style or in runs.",
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": [
+            "text"
+          ]
+        },
+        "repeat": {
+          "$ref": "#/definitions/path",
+          "description": "Repeats the element once for each item of the collection at this path; paths inside are relative to each item."
+        },
+        "when": {
+          "$ref": "#/definitions/path",
+          "description": "Shows the element only when the value at this path is true, not null, and not an empty string or collection."
+        },
+        "unless": {
+          "$ref": "#/definitions/path",
+          "description": "Hides the element when the value at this path is true, not null, and not an empty string or collection."
+        },
+        "runs": {
+          "type": "array",
+          "description": "Runs in different styles. Without runs, the element's own text, pageNumber, style and default make one run.",
+          "items": {
+            "type": "object",
+            "properties": {
+              "text": {
+                "type": "string",
+                "description": "Text, with placeholders such as {{Customer.Name}} or {{Date:d MMMM yyyy}}; {{{{ writes {{."
+              },
+              "pageNumber": {
+                "type": "string",
+                "description": "The page number, with {0} for the page and {1} for the total."
+              },
+              "style": {
+                "$ref": "#/definitions/textStyle",
+                "description": "The run's style, over the document's."
+              },
+              "default": {
+                "type": "string",
+                "description": "What a placeholder prints when its value is missing."
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "text": {
+          "type": "string",
+          "description": "Text, with placeholders such as {{Customer.Name}} or {{Date:d MMMM yyyy}}; {{{{ writes {{."
+        },
+        "pageNumber": {
+          "type": "string",
+          "description": "The page number, with {0} for the page and {1} for the total."
+        },
+        "style": {
+          "$ref": "#/definitions/textStyle",
+          "description": "The run's style, over the document's."
+        },
+        "default": {
+          "type": "string",
+          "description": "What a placeholder prints when its value is missing."
+        },
+        "alignment": {
+          "type": "string",
+          "enum": [
+            "left",
+            "center",
+            "right",
+            "justify"
+          ],
+          "description": "How lines are aligned; left when left out."
+        },
+        "maxLines": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "The most lines shown."
+        },
+        "ellipsis": {
+          "type": "boolean",
+          "description": "Ends cut text with an ellipsis."
+        },
+        "minimumLinesAtPageBreak": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "The fewest lines left at the bottom of a page or carried to the next; 2 when left out."
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "additionalProperties": false
+    },
+    "spacerElement": {
+      "type": "object",
+      "description": "Empty space.",
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": [
+            "spacer"
+          ]
+        },
+        "repeat": {
+          "$ref": "#/definitions/path",
+          "description": "Repeats the element once for each item of the collection at this path; paths inside are relative to each item."
+        },
+        "when": {
+          "$ref": "#/definitions/path",
+          "description": "Shows the element only when the value at this path is true, not null, and not an empty string or collection."
+        },
+        "unless": {
+          "$ref": "#/definitions/path",
+          "description": "Hides the element when the value at this path is true, not null, and not an empty string or collection."
+        },
+        "width": {
+          "$ref": "#/definitions/length",
+          "description": "Its width."
+        },
+        "height": {
+          "$ref": "#/definitions/length",
+          "description": "Its height."
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "additionalProperties": false
+    },
+    "pageBreakElement": {
+      "type": "object",
+      "description": "Starts a new page.",
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": [
+            "pageBreak"
+          ]
+        },
+        "repeat": {
+          "$ref": "#/definitions/path",
+          "description": "Repeats the element once for each item of the collection at this path; paths inside are relative to each item."
+        },
+        "when": {
+          "$ref": "#/definitions/path",
+          "description": "Shows the element only when the value at this path is true, not null, and not an empty string or collection."
+        },
+        "unless": {
+          "$ref": "#/definitions/path",
+          "description": "Hides the element when the value at this path is true, not null, and not an empty string or collection."
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "additionalProperties": false
+    },
+    "imageElement": {
+      "type": "object",
+      "description": "A JPEG or PNG image.",
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": [
+            "image"
+          ]
+        },
+        "repeat": {
+          "$ref": "#/definitions/path",
+          "description": "Repeats the element once for each item of the collection at this path; paths inside are relative to each item."
+        },
+        "when": {
+          "$ref": "#/definitions/path",
+          "description": "Shows the element only when the value at this path is true, not null, and not an empty string or collection."
+        },
+        "unless": {
+          "$ref": "#/definitions/path",
+          "description": "Hides the element when the value at this path is true, not null, and not an empty string or collection."
+        },
+        "image": {
+          "type": "string",
+          "description": "An asset in the file, such as assets/<sha-256>.png, or a placeholder for bytes or a stream in the model, such as {{Logo}}."
+        },
+        "fit": {
+          "type": "string",
+          "enum": [
+            "contain",
+            "cover",
+            "stretch"
+          ],
+          "description": "How it fits its space; contain when left out."
+        }
+      },
+      "required": [
+        "type",
+        "image"
+      ],
+      "additionalProperties": false
+    },
+    "lineElement": {
+      "type": "object",
+      "description": "A line across the space.",
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": [
+            "line"
+          ]
+        },
+        "repeat": {
+          "$ref": "#/definitions/path",
+          "description": "Repeats the element once for each item of the collection at this path; paths inside are relative to each item."
+        },
+        "when": {
+          "$ref": "#/definitions/path",
+          "description": "Shows the element only when the value at this path is true, not null, and not an empty string or collection."
+        },
+        "unless": {
+          "$ref": "#/definitions/path",
+          "description": "Hides the element when the value at this path is true, not null, and not an empty string or collection."
+        },
+        "direction": {
+          "type": "string",
+          "enum": [
+            "horizontal",
+            "vertical"
+          ],
+          "description": "horizontal when left out."
+        },
+        "thickness": {
+          "$ref": "#/definitions/length",
+          "description": "1 pt when left out."
+        },
+        "color": {
+          "$ref": "#/definitions/color",
+          "description": "Black when left out."
+        },
+        "style": {
+          "type": "string",
+          "enum": [
+            "solid",
+            "dashed",
+            "dotted"
+          ],
+          "description": "solid when left out."
+        },
+        "cap": {
+          "type": "string",
+          "enum": [
+            "butt",
+            "round",
+            "square"
+          ],
+          "description": "butt when left out."
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "additionalProperties": false
+    },
+    "boxElement": {
+      "type": "object",
+      "description": "A rectangle.",
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": [
+            "box"
+          ]
+        },
+        "repeat": {
+          "$ref": "#/definitions/path",
+          "description": "Repeats the element once for each item of the collection at this path; paths inside are relative to each item."
+        },
+        "when": {
+          "$ref": "#/definitions/path",
+          "description": "Shows the element only when the value at this path is true, not null, and not an empty string or collection."
+        },
+        "unless": {
+          "$ref": "#/definitions/path",
+          "description": "Hides the element when the value at this path is true, not null, and not an empty string or collection."
+        },
+        "fill": {
+          "$ref": "#/definitions/color",
+          "description": "The fill, none when left out."
+        },
+        "stroke": {
+          "$ref": "#/definitions/color",
+          "description": "The outline, none when left out."
+        },
+        "strokeThickness": {
+          "$ref": "#/definitions/length",
+          "description": "1 pt when left out."
+        },
+        "strokeStyle": {
+          "type": "string",
+          "enum": [
+            "solid",
+            "dashed",
+            "dotted"
+          ],
+          "description": "solid when left out."
+        },
+        "cornerRadius": {
+          "$ref": "#/definitions/length",
+          "description": "Rounds the corners."
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "additionalProperties": false
+    },
+    "ellipseElement": {
+      "type": "object",
+      "description": "An ellipse filling the space.",
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": [
+            "ellipse"
+          ]
+        },
+        "repeat": {
+          "$ref": "#/definitions/path",
+          "description": "Repeats the element once for each item of the collection at this path; paths inside are relative to each item."
+        },
+        "when": {
+          "$ref": "#/definitions/path",
+          "description": "Shows the element only when the value at this path is true, not null, and not an empty string or collection."
+        },
+        "unless": {
+          "$ref": "#/definitions/path",
+          "description": "Hides the element when the value at this path is true, not null, and not an empty string or collection."
+        },
+        "fill": {
+          "$ref": "#/definitions/color",
+          "description": "The fill, none when left out."
+        },
+        "stroke": {
+          "$ref": "#/definitions/color",
+          "description": "The outline, none when left out."
+        },
+        "strokeThickness": {
+          "$ref": "#/definitions/length",
+          "description": "1 pt when left out."
+        },
+        "strokeStyle": {
+          "type": "string",
+          "enum": [
+            "solid",
+            "dashed",
+            "dotted"
+          ],
+          "description": "solid when left out."
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "additionalProperties": false
+    },
+    "tableElement": {
+      "type": "object",
+      "description": "A table; the header repeats on each page it continues on, and a row is never split.",
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": [
+            "table"
+          ]
+        },
+        "repeat": {
+          "$ref": "#/definitions/path",
+          "description": "Repeats the element once for each item of the collection at this path; paths inside are relative to each item."
+        },
+        "when": {
+          "$ref": "#/definitions/path",
+          "description": "Shows the element only when the value at this path is true, not null, and not an empty string or collection."
+        },
+        "unless": {
+          "$ref": "#/definitions/path",
+          "description": "Hides the element when the value at this path is true, not null, and not an empty string or collection."
+        },
+        "columns": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/width"
+          },
+          "description": "The columns' widths."
+        },
+        "header": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/tableRow"
+          },
+          "description": "Rows at the top of each page."
+        },
+        "rows": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/tableRow"
+          },
+          "description": "The rows."
+        },
+        "footer": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/tableRow"
+          },
+          "description": "Rows at the end."
+        },
+        "cellPadding": {
+          "$ref": "#/definitions/edges",
+          "description": "Space inside each cell."
+        },
+        "alternateRowBackground": {
+          "$ref": "#/definitions/color",
+          "description": "The background of every other row."
+        },
+        "headerStyle": {
+          "$ref": "#/definitions/textStyle",
+          "description": "The header's text style."
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "additionalProperties": false
+    },
+    "barcodeElement": {
+      "type": "object",
+      "description": "A barcode or 2D code, drawn as shapes.",
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": [
+            "barcode"
+          ]
+        },
+        "repeat": {
+          "$ref": "#/definitions/path",
+          "description": "Repeats the element once for each item of the collection at this path; paths inside are relative to each item."
+        },
+        "when": {
+          "$ref": "#/definitions/path",
+          "description": "Shows the element only when the value at this path is true, not null, and not an empty string or collection."
+        },
+        "unless": {
+          "$ref": "#/definitions/path",
+          "description": "Hides the element when the value at this path is true, not null, and not an empty string or collection."
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "code128",
+            "code39",
+            "ean13",
+            "ean8",
+            "upcA",
+            "interleaved2of5",
+            "qrCode",
+            "dataMatrix",
+            "pdf417"
+          ],
+          "description": "The symbology."
+        },
+        "data": {
+          "type": "string",
+          "description": "The data, with placeholders as text has."
+        },
+        "default": {
+          "type": "string",
+          "description": "What a placeholder gives when its value is missing."
+        },
+        "moduleWidth": {
+          "$ref": "#/definitions/length",
+          "description": "The narrowest bar or module; fitted to the space when left out."
+        },
+        "height": {
+          "$ref": "#/definitions/length",
+          "description": "A linear code's height."
+        },
+        "showText": {
+          "type": "boolean",
+          "description": "Shows the text under a linear code; true when left out."
+        },
+        "qrErrorCorrection": {
+          "type": "string",
+          "enum": [
+            "low",
+            "medium",
+            "quartile",
+            "high"
+          ],
+          "description": "medium when left out."
+        },
+        "pdf417ErrorCorrectionLevel": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 8
+        },
+        "pdf417Columns": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 30
+        }
+      },
+      "required": [
+        "type",
+        "kind",
+        "data"
+      ],
+      "additionalProperties": false
+    },
+    "paddingElement": {
+      "type": "object",
+      "description": "Space around an element.",
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": [
+            "padding"
+          ]
+        },
+        "repeat": {
+          "$ref": "#/definitions/path",
+          "description": "Repeats the element once for each item of the collection at this path; paths inside are relative to each item."
+        },
+        "when": {
+          "$ref": "#/definitions/path",
+          "description": "Shows the element only when the value at this path is true, not null, and not an empty string or collection."
+        },
+        "unless": {
+          "$ref": "#/definitions/path",
+          "description": "Hides the element when the value at this path is true, not null, and not an empty string or collection."
+        },
+        "padding": {
+          "$ref": "#/definitions/edges",
+          "description": "The space."
+        },
+        "content": {
+          "$ref": "#/definitions/element",
+          "description": "The element this one holds."
+        }
+      },
+      "required": [
+        "type",
+        "content"
+      ],
+      "additionalProperties": false
+    },
+    "borderElement": {
+      "type": "object",
+      "description": "A border around an element.",
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": [
+            "border"
+          ]
+        },
+        "repeat": {
+          "$ref": "#/definitions/path",
+          "description": "Repeats the element once for each item of the collection at this path; paths inside are relative to each item."
+        },
+        "when": {
+          "$ref": "#/definitions/path",
+          "description": "Shows the element only when the value at this path is true, not null, and not an empty string or collection."
+        },
+        "unless": {
+          "$ref": "#/definitions/path",
+          "description": "Hides the element when the value at this path is true, not null, and not an empty string or collection."
+        },
+        "thickness": {
+          "$ref": "#/definitions/edges",
+          "description": "The border's thickness on each side."
+        },
+        "color": {
+          "$ref": "#/definitions/color",
+          "description": "Black when left out."
+        },
+        "content": {
+          "$ref": "#/definitions/element",
+          "description": "The element this one holds."
+        }
+      },
+      "required": [
+        "type",
+        "content"
+      ],
+      "additionalProperties": false
+    },
+    "backgroundElement": {
+      "type": "object",
+      "description": "A colour behind an element.",
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": [
+            "background"
+          ]
+        },
+        "repeat": {
+          "$ref": "#/definitions/path",
+          "description": "Repeats the element once for each item of the collection at this path; paths inside are relative to each item."
+        },
+        "when": {
+          "$ref": "#/definitions/path",
+          "description": "Shows the element only when the value at this path is true, not null, and not an empty string or collection."
+        },
+        "unless": {
+          "$ref": "#/definitions/path",
+          "description": "Hides the element when the value at this path is true, not null, and not an empty string or collection."
+        },
+        "color": {
+          "$ref": "#/definitions/color",
+          "description": "The colour."
+        },
+        "content": {
+          "$ref": "#/definitions/element",
+          "description": "The element this one holds."
+        }
+      },
+      "required": [
+        "type",
+        "color",
+        "content"
+      ],
+      "additionalProperties": false
+    },
+    "alignElement": {
+      "type": "object",
+      "description": "Aligns an element in its space.",
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": [
+            "align"
+          ]
+        },
+        "repeat": {
+          "$ref": "#/definitions/path",
+          "description": "Repeats the element once for each item of the collection at this path; paths inside are relative to each item."
+        },
+        "when": {
+          "$ref": "#/definitions/path",
+          "description": "Shows the element only when the value at this path is true, not null, and not an empty string or collection."
+        },
+        "unless": {
+          "$ref": "#/definitions/path",
+          "description": "Hides the element when the value at this path is true, not null, and not an empty string or collection."
+        },
+        "horizontal": {
+          "type": "string",
+          "enum": [
+            "left",
+            "center",
+            "right"
+          ],
+          "description": "Across."
+        },
+        "vertical": {
+          "type": "string",
+          "enum": [
+            "top",
+            "middle",
+            "bottom"
+          ],
+          "description": "Down."
+        },
+        "content": {
+          "$ref": "#/definitions/element",
+          "description": "The element this one holds."
+        }
+      },
+      "required": [
+        "type",
+        "content"
+      ],
+      "additionalProperties": false
+    },
+    "sizeElement": {
+      "type": "object",
+      "description": "Sets an element's size, or limits it.",
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": [
+            "size"
+          ]
+        },
+        "repeat": {
+          "$ref": "#/definitions/path",
+          "description": "Repeats the element once for each item of the collection at this path; paths inside are relative to each item."
+        },
+        "when": {
+          "$ref": "#/definitions/path",
+          "description": "Shows the element only when the value at this path is true, not null, and not an empty string or collection."
+        },
+        "unless": {
+          "$ref": "#/definitions/path",
+          "description": "Hides the element when the value at this path is true, not null, and not an empty string or collection."
+        },
+        "width": {
+          "$ref": "#/definitions/length"
+        },
+        "minWidth": {
+          "$ref": "#/definitions/length"
+        },
+        "maxWidth": {
+          "$ref": "#/definitions/length"
+        },
+        "height": {
+          "$ref": "#/definitions/length"
+        },
+        "minHeight": {
+          "$ref": "#/definitions/length"
+        },
+        "maxHeight": {
+          "$ref": "#/definitions/length"
+        },
+        "content": {
+          "$ref": "#/definitions/element",
+          "description": "The element this one holds."
+        }
+      },
+      "required": [
+        "type",
+        "content"
+      ],
+      "additionalProperties": false
+    },
+    "keepTogetherElement": {
+      "type": "object",
+      "description": "Keeps an element on one page, moving it to the next if it doesn't fit.",
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": [
+            "keepTogether"
+          ]
+        },
+        "repeat": {
+          "$ref": "#/definitions/path",
+          "description": "Repeats the element once for each item of the collection at this path; paths inside are relative to each item."
+        },
+        "when": {
+          "$ref": "#/definitions/path",
+          "description": "Shows the element only when the value at this path is true, not null, and not an empty string or collection."
+        },
+        "unless": {
+          "$ref": "#/definitions/path",
+          "description": "Hides the element when the value at this path is true, not null, and not an empty string or collection."
+        },
+        "content": {
+          "$ref": "#/definitions/element",
+          "description": "The element this one holds."
+        }
+      },
+      "required": [
+        "type",
+        "content"
+      ],
+      "additionalProperties": false
+    },
+    "showOnceElement": {
+      "type": "object",
+      "description": "Shows an element on the first page it is on only, as in a header.",
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": [
+            "showOnce"
+          ]
+        },
+        "repeat": {
+          "$ref": "#/definitions/path",
+          "description": "Repeats the element once for each item of the collection at this path; paths inside are relative to each item."
+        },
+        "when": {
+          "$ref": "#/definitions/path",
+          "description": "Shows the element only when the value at this path is true, not null, and not an empty string or collection."
+        },
+        "unless": {
+          "$ref": "#/definitions/path",
+          "description": "Hides the element when the value at this path is true, not null, and not an empty string or collection."
+        },
+        "content": {
+          "$ref": "#/definitions/element",
+          "description": "The element this one holds."
+        }
+      },
+      "required": [
+        "type",
+        "content"
+      ],
+      "additionalProperties": false
+    },
+    "defaultTextStyleElement": {
+      "type": "object",
+      "description": "Changes the text style of everything inside.",
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": [
+            "defaultTextStyle"
+          ]
+        },
+        "repeat": {
+          "$ref": "#/definitions/path",
+          "description": "Repeats the element once for each item of the collection at this path; paths inside are relative to each item."
+        },
+        "when": {
+          "$ref": "#/definitions/path",
+          "description": "Shows the element only when the value at this path is true, not null, and not an empty string or collection."
+        },
+        "unless": {
+          "$ref": "#/definitions/path",
+          "description": "Hides the element when the value at this path is true, not null, and not an empty string or collection."
+        },
+        "style": {
+          "$ref": "#/definitions/textStyle"
+        },
+        "content": {
+          "$ref": "#/definitions/element",
+          "description": "The element this one holds."
+        }
+      },
+      "required": [
+        "type",
+        "style",
+        "content"
+      ],
+      "additionalProperties": false
+    },
+    "tableRow": {
+      "type": "object",
+      "properties": {
+        "cells": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "columnSpan": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "rowSpan": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "content": {
+                "$ref": "#/definitions/element",
+                "description": "The element this one holds."
+              }
+            },
+            "required": [
+              "content"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "repeat": {
+          "$ref": "#/definitions/path",
+          "description": "Repeats the element once for each item of the collection at this path; paths inside are relative to each item."
+        },
+        "when": {
+          "$ref": "#/definitions/path",
+          "description": "Shows the element only when the value at this path is true, not null, and not an empty string or collection."
+        },
+        "unless": {
+          "$ref": "#/definitions/path",
+          "description": "Hides the element when the value at this path is true, not null, and not an empty string or collection."
+        }
+      },
+      "required": [
+        "cells"
+      ],
+      "additionalProperties": false
+    },
+    "textStyle": {
+      "type": "object",
+      "description": "Changes to the style inherited; anything left out is inherited.",
+      "properties": {
+        "family": {
+          "type": "string",
+          "enum": [
+            "Helvetica",
+            "Times",
+            "Courier",
+            "Symbol",
+            "ZapfDingbats"
+          ],
+          "description": "One of PDF's standard fonts."
+        },
+        "size": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "In points."
+        },
+        "bold": {
+          "type": "boolean"
+        },
+        "italic": {
+          "type": "boolean"
+        },
+        "color": {
+          "$ref": "#/definitions/color"
+        },
+        "underline": {
+          "type": "boolean"
+        },
+        "strikethrough": {
+          "type": "boolean"
+        },
+        "lineHeight": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "As a multiple of the size."
+        },
+        "letterSpacing": {
+          "$ref": "#/definitions/length"
+        },
+        "kerning": {
+          "type": "boolean"
+        },
+        "missingCharacter": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1,
+          "description": "Printed in place of a character the font can't show."
+        }
+      },
+      "additionalProperties": false
+    },
+    "length": {
+      "description": "A length: points as a number, or text with a unit, such as 15mm, 1.5cm, 0.5in or 12pt.",
+      "oneOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "string",
+          "pattern": "^[-+]?([0-9]+\\.?[0-9]*|\\.[0-9]+)([eE][-+]?[0-9]+)?(pt|mm|cm|in)$"
+        }
+      ]
+    },
+    "edges": {
+      "description": "One length for all four sides, or each side, 0 when left out.",
+      "oneOf": [
+        {
+          "$ref": "#/definitions/length"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "left": {
+              "$ref": "#/definitions/length"
+            },
+            "top": {
+              "$ref": "#/definitions/length"
+            },
+            "right": {
+              "$ref": "#/definitions/length"
+            },
+            "bottom": {
+              "$ref": "#/definitions/length"
+            }
+          },
+          "additionalProperties": false
+        }
+      ]
+    },
+    "color": {
+      "type": "string",
+      "description": "A colour in hexadecimal, such as #1F4E79 or #F80.",
+      "pattern": "^#?([0-9A-Fa-f]{3}|[0-9A-Fa-f]{6})$"
+    },
+    "width": {
+      "description": "auto for as wide as its content, a fixed length, or a relative share of what is left.",
+      "oneOf": [
+        {
+          "type": "string",
+          "enum": [
+            "auto"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "fixed": {
+              "$ref": "#/definitions/length"
+            }
+          },
+          "required": [
+            "fixed"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "relative": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            }
+          },
+          "required": [
+            "relative"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "path": {
+      "type": "string",
+      "minLength": 1,
+      "description": "A path into the model, such as Customer.Name; $root. reaches the model from inside a repetition, and $index is the item's number."
+    }
+  }
+}

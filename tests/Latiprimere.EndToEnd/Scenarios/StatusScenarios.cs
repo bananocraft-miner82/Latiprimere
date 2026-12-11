@@ -59,6 +59,18 @@ public static class StatusScenarios
 	};
 
 	/// <summary>
+	/// A network printer's supplies are read with its status, and a level falling is reported by following it.
+	/// </summary>
+	public static readonly Scenario IppSupplies = new Scenario
+	{
+		Id = "ipp.printer-status.supplies",
+		Area = ScenarioArea.Lifecycle,
+		Title = "A printer reporting black toner at 40% and a waste tank at 10% gives both in its status, the tank as a receptacle, and following it reports the toner when it falls to 39%",
+		Needs = TargetNeeds.None,
+		RunAsync = StatusScenarios.IppSuppliesAsync
+	};
+
+	/// <summary>
 	/// Runs <see cref="CupsPaused"/>.
 	/// </summary>
 	/// <param name="context">The scenario's context.</param>
@@ -182,6 +194,83 @@ public static class StatusScenarios
 		await watch.DisposeAsync();
 		context.CheckEqual("following it reports its status first", (true, PrinterState.Idle), (first, firstState));
 		context.Check("and nothing again while it doesn't change", !more);
+	}
+
+	/// <summary>
+	/// Runs <see cref="IppSupplies"/>.
+	/// </summary>
+	/// <param name="context">The scenario's context.</param>
+	/// <returns>A task that completes when the scenario has run.</returns>
+	private static async Task IppSuppliesAsync(ScenarioContext context)
+	{
+		FakePrinterProfile profile = await FakePrinterProfile.LoadIppeveprinterAsync(context.CancellationToken);
+
+		await using FakePrinter fake = await FakePrinters.StartAsync(context, new FakePrinterOptions { Profile = profile });
+		fake.Behaviour.Supplies = StatusScenarios.CreateSupplies(tonerLevel: 40);
+		await using CatalogFixture fixture = FakePrinters.CreateCatalog(fake.PrinterUri);
+		IPrinter printer = await fixture.Catalog.GetPrinterAsync(FakePrinters.GetPrinterId(fake), context.CancellationToken);
+
+		PrinterStatus status = await printer.GetStatusAsync(context.CancellationToken);
+		context.Note(StatusScenarios.Describe(status));
+
+		PrinterSupply[] expected =
+		[
+			new PrinterSupply { Name = "Black Toner", Type = "toner", Level = 40, Colors = ["#000000"] },
+			new PrinterSupply { Name = "Toner Waste Tank", Type = "waste-toner", Level = 10, IsReceptacle = true },
+		];
+
+		context.Check("both supplies are given, as the printer reports them", status.Supplies.SequenceEqual(expected), StatusScenarios.DescribeSupplies(status));
+
+		using CancellationTokenSource stop = CancellationTokenSource.CreateLinkedTokenSource(context.CancellationToken);
+		stop.CancelAfter(TimeSpan.FromSeconds(30));
+		List<int?> levels = [];
+
+		try
+		{
+			await foreach (PrinterStatus followed in printer.WatchStatusAsync(TimeSpan.FromMilliseconds(100), stop.Token))
+			{
+				levels.Add(followed.Supplies.Count > 0 ? followed.Supplies[0].Level : null);
+
+				if (levels.Count == 1)
+				{
+					fake.Behaviour.Supplies = StatusScenarios.CreateSupplies(tonerLevel: 39);
+				}
+				else
+				{
+					break;
+				}
+			}
+		}
+		catch (OperationCanceledException) when (!context.CancellationToken.IsCancellationRequested)
+		{
+			// Ended by the limit, which the check below reports
+		}
+
+		context.CheckEqual("following it reports 40%, then 39% when it falls", "40, 39", string.Join(", ", levels));
+	}
+
+	/// <summary>
+	/// Creates the scripted printer's supplies.
+	/// </summary>
+	/// <param name="tonerLevel">The black toner's level.</param>
+	/// <returns>Black toner, and a waste tank at 10%.</returns>
+	private static FakePrinterSupply[] CreateSupplies(int tonerLevel)
+	{
+		return
+		[
+			new FakePrinterSupply { Description = "Black Toner", Type = "toner", Level = tonerLevel, Colorant = "black" },
+			new FakePrinterSupply { Description = "Toner Waste Tank", Type = "wasteToner", Level = 10, IsReceptacle = true },
+		];
+	}
+
+	/// <summary>
+	/// Describes a status's supplies for the report.
+	/// </summary>
+	/// <param name="status">The status.</param>
+	/// <returns>Each supply's name, type, level and whether it is a receptacle.</returns>
+	private static string DescribeSupplies(PrinterStatus status)
+	{
+		return string.Join("; ", status.Supplies.Select(supply => $"{supply.Name} ({supply.Type}) {supply.Level}%{(supply.IsReceptacle ? ", receptacle" : string.Empty)} [{string.Join(" ", supply.Colors)}]"));
 	}
 
 	/// <summary>

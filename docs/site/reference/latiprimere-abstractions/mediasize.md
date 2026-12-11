@@ -24,6 +24,38 @@ public MediaSize()
 
 ## Properties
 
+### A3
+
+```csharp
+public static MediaSize A3 { get; }
+```
+
+Gets A3, 297 × 420 mm (`iso_a3_297x420mm`).
+
+### A4
+
+```csharp
+public static MediaSize A4 { get; }
+```
+
+Gets A4, 210 × 297 mm (`iso_a4_210x297mm`).
+
+### A5
+
+```csharp
+public static MediaSize A5 { get; }
+```
+
+Gets A5, 148 × 210 mm (`iso_a5_148x210mm`).
+
+### A6
+
+```csharp
+public static MediaSize A6 { get; }
+```
+
+Gets A6, 105 × 148 mm (`iso_a6_105x148mm`).
+
 ### DisplayName
 
 ```csharp
@@ -31,6 +63,38 @@ public required string DisplayName { get; init; }
 ```
 
 Gets a name to show people, such as "A4" or "Letter". Comes from the printer driver where it has one.
+
+### Envelope10
+
+```csharp
+public static MediaSize Envelope10 { get; }
+```
+
+Gets the US #10 envelope, 4.125 × 9.5 inches (`na_number-10_4.125x9.5in`).
+
+### EnvelopeC5
+
+```csharp
+public static MediaSize EnvelopeC5 { get; }
+```
+
+Gets the C5 envelope, 162 × 229 mm (`iso_c5_162x229mm`).
+
+### EnvelopeDL
+
+```csharp
+public static MediaSize EnvelopeDL { get; }
+```
+
+Gets the DL envelope, 110 × 220 mm (`iso_dl_110x220mm`).
+
+### Executive
+
+```csharp
+public static MediaSize Executive { get; }
+```
+
+Gets Executive, 7.25 × 10.5 inches (`na_executive_7.25x10.5in`).
 
 ### HeightMillimeters
 
@@ -44,6 +108,22 @@ Gets the height in millimetres, with the paper in portrait.
 
 - [ArgumentOutOfRangeException](https://learn.microsoft.com/dotnet/api/system.argumentoutofrangeexception): The height set is zero, negative, not a number, or longer than 100 metres.
 
+### Legal
+
+```csharp
+public static MediaSize Legal { get; }
+```
+
+Gets US Legal, 8.5 × 14 inches (`na_legal_8.5x14in`).
+
+### Letter
+
+```csharp
+public static MediaSize Letter { get; }
+```
+
+Gets US Letter, 8.5 × 11 inches (`na_letter_8.5x11in`).
+
 ### Name
 
 ```csharp
@@ -51,6 +131,30 @@ public required string Name { get; init; }
 ```
 
 Gets the PWG self-describing name, such as `iso_a4_210x297mm`.
+
+### Photo4x6
+
+```csharp
+public static MediaSize Photo4x6 { get; }
+```
+
+Gets 4 × 6 inch photo paper (`na_index-4x6_4x6in`).
+
+### Photo5x7
+
+```csharp
+public static MediaSize Photo5x7 { get; }
+```
+
+Gets 5 × 7 inch photo paper (`na_5x7_5x7in`).
+
+### Tabloid
+
+```csharp
+public static MediaSize Tabloid { get; }
+```
+
+Gets Tabloid, 11 × 17 inches (`na_ledger_11x17in`): PWG names it Ledger, which is the same sheet in landscape.
 
 ### WidthMillimeters
 
@@ -86,3 +190,25 @@ The size, named `custom_` and its dimensions, as a printer names sizes without a
 **Exceptions**
 
 - [ArgumentOutOfRangeException](https://learn.microsoft.com/dotnet/api/system.argumentoutofrangeexception): A dimension is zero, negative or not a number.
+
+### FromPwgName
+
+```csharp
+public static MediaSize? FromPwgName(string name)
+```
+
+Reads a size from its PWG 5101.1 self-describing name, such as `iso_a4_210x297mm`, `jis_b5_182x257mm` or `custom_102x152mm_102x152mm`, so it needn't be looked up in a printer's capabilities.
+
+Printers are given a size by its name, so a size read from a name a printer lists is chosen on every print system, whatever its driver calls it.
+
+**Parameters**
+
+- `name`: The name.
+
+**Returns**
+
+The size, with a display name made from the name, such as "B5 (JIS)", or the built-in size with that name, such as [MediaSize.A4](/docs/reference/latiprimere-abstractions/mediasize/#a4). `null` if the name isn't the self-describing name of one size: not a class, a size name and dimensions, separated by underscores; dimensions no paper has; or a limit printers list for custom sizes, such as `custom_min_25.4x25.4mm`.
+
+**Exceptions**
+
+- [ArgumentNullException](https://learn.microsoft.com/dotnet/api/system.argumentnullexception): `name` is `null`.

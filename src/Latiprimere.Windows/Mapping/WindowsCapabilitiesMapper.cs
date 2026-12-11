@@ -49,9 +49,11 @@ internal static class WindowsCapabilitiesMapper
 				DevModeConstants.DuplexHorizontal => DuplexMode.ShortEdge,
 				_ => null,
 			},
+			// Latiprimere renders black and white itself, checks each page's colour for auto, and turns the pages for
+			// the reverse orientations, so any driver can (ADR 0067)
 			ColorModes        = record.IsColorDevice
-				? new[] { ColorMode.Monochrome, ColorMode.Color }
-				: new[] { ColorMode.Monochrome },
+				? new[] { ColorMode.Monochrome, ColorMode.Color, ColorMode.Auto, ColorMode.BiLevel }
+				: new[] { ColorMode.Monochrome, ColorMode.BiLevel },
 			DefaultColorMode  = record.DefaultColor switch
 			{
 				DevModeConstants.ColorMonochrome => ColorMode.Monochrome,
@@ -60,15 +62,20 @@ internal static class WindowsCapabilitiesMapper
 			},
 			MaxCopies         = record.MaxCopies,
 			Orientations      = record.CanPrintLandscape
-				? new[] { PageOrientation.Portrait, PageOrientation.Landscape }
-				: new[] { PageOrientation.Portrait },
+				? new[] { PageOrientation.Portrait, PageOrientation.Landscape, PageOrientation.ReverseLandscape, PageOrientation.ReversePortrait }
+				: new[] { PageOrientation.Portrait, PageOrientation.ReversePortrait },
 			InputTrays        = record.Bins
 				.Select(bin => new InputTray { Id = bin.Id.ToString(CultureInfo.InvariantCulture), Name = bin.Name })
 				.ToList(),
 			MediaTypes        = record.MediaTypes
 				.Select(type => new MediaType { Id = type.Id.ToString(CultureInfo.InvariantCulture), Name = type.Name })
 				.ToList(),
-			CustomMediaSizes  = WindowsCapabilitiesMapper.ToCustomRange(record) is { } range ? [range] : []
+			CustomMediaSizes  = WindowsCapabilitiesMapper.ToCustomRange(record) is { } range ? [range] : [],
+
+			// The spooler pauses, resumes, restarts and orders any queue's jobs (ADR 0077)
+			SupportsHoldingJobs    = true,
+			SupportsJobPriority    = true,
+			SupportsRestartingJobs = true
 		};
 	}
 

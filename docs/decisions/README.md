@@ -68,6 +68,23 @@ Statuses: **Proposed** → **Accepted** / **Rejected**, or later **Superseded by
 | [0060](0060-announced-names-and-pdf-memory.md) | Announced host names, and the memory PDFs may hold | Accepted |
 | [0061](0061-printable-area-and-borderless-printing.md) | Printable area and borderless printing | Accepted |
 | [0062](0062-api-review-printable-area.md) | Public API review of printable area and borderless printing | Accepted |
+| [0063](0063-audit-follow-ups.md) | The audit's remaining observations: image size, bounded memory, discovery failures | Accepted |
+| [0064](0064-common-paper-sizes-and-skipped-print-systems.md) | Common paper sizes, and the print systems a listing skipped | Accepted |
+| [0065](0065-tracing-and-metrics.md) | Tracing and metrics | Accepted |
+| [0066](0066-supplies-and-alerts.md) | Supplies and alerts | Accepted |
+| [0067](0067-reverse-orientations-and-more-colour-modes.md) | Reverse orientations and more colour modes | Accepted |
+| [0068](0068-demo-app.md) | A cross-platform demo app | Accepted |
+| [0069](0069-print-system-name-on-printer-info.md) | Which print system a printer belongs to | Accepted |
+| [0070](0070-a-printers-queue-of-jobs.md) | A printer's queue of jobs | Accepted |
+| [0071](0071-vector-pdf-printing-on-windows.md) | Vector PDF printing on Windows | Accepted |
+| [0072](0072-zpl-and-esc-pos-builders.md) | ZPL and ESC/POS builders | Accepted |
+| [0073](0073-appsocket-print-system.md) | A print system for printers on port 9100 (AppSocket) | Accepted |
+| [0074](0074-preview-without-a-ui-framework.md) | Preview without a UI framework | Accepted |
+| [0075](0075-mit-0-licence-for-the-samples.md) | The MIT No Attribution licence for the samples | Accepted |
+| [0076](0076-second-audit-fixes.md) | The second audit's fixes: text pages, shared address files, others' jobs, paper size digits, receipt columns, and four suspected weaknesses | Accepted |
+| [0077](0077-holding-releasing-and-restarting-jobs.md) | Holding, releasing and restarting jobs, and job priority | Accepted |
+| [0078](0078-documents-page-model-and-pdf.md) | Documents stage 2: the page model and PDF output | Accepted |
+| [0079](0079-document-templates.md) | Document templates, saved as .lpdt files | Accepted |
 
 ## Template
 

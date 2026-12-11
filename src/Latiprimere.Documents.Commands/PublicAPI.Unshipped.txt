@@ -1,0 +1,243 @@
+#nullable enable
+Latiprimere.Documents.Commands.EscPosAlignment
+Latiprimere.Documents.Commands.EscPosAlignment.Center = 1 -> Latiprimere.Documents.Commands.EscPosAlignment
+Latiprimere.Documents.Commands.EscPosAlignment.Left = 0 -> Latiprimere.Documents.Commands.EscPosAlignment
+Latiprimere.Documents.Commands.EscPosAlignment.Right = 2 -> Latiprimere.Documents.Commands.EscPosAlignment
+Latiprimere.Documents.Commands.EscPosBarcodeOptions
+Latiprimere.Documents.Commands.EscPosBarcodeOptions.<Clone>$() -> Latiprimere.Documents.Commands.EscPosBarcodeOptions!
+Latiprimere.Documents.Commands.EscPosBarcodeOptions.Equals(Latiprimere.Documents.Commands.EscPosBarcodeOptions? other) -> bool
+Latiprimere.Documents.Commands.EscPosBarcodeOptions.EscPosBarcodeOptions() -> void
+Latiprimere.Documents.Commands.EscPosBarcodeOptions.HeightDots.get -> int
+Latiprimere.Documents.Commands.EscPosBarcodeOptions.HeightDots.init -> void
+Latiprimere.Documents.Commands.EscPosBarcodeOptions.ModuleWidth.get -> int
+Latiprimere.Documents.Commands.EscPosBarcodeOptions.ModuleWidth.init -> void
+Latiprimere.Documents.Commands.EscPosBarcodeOptions.TextPosition.get -> Latiprimere.Documents.Commands.EscPosTextPosition
+Latiprimere.Documents.Commands.EscPosBarcodeOptions.TextPosition.init -> void
+Latiprimere.Documents.Commands.EscPosCodePage
+Latiprimere.Documents.Commands.EscPosCodePage.Pc437 = 437 -> Latiprimere.Documents.Commands.EscPosCodePage
+Latiprimere.Documents.Commands.EscPosCodePage.Pc850 = 850 -> Latiprimere.Documents.Commands.EscPosCodePage
+Latiprimere.Documents.Commands.EscPosCodePage.Pc852 = 852 -> Latiprimere.Documents.Commands.EscPosCodePage
+Latiprimere.Documents.Commands.EscPosCodePage.Pc858 = 858 -> Latiprimere.Documents.Commands.EscPosCodePage
+Latiprimere.Documents.Commands.EscPosCodePage.Pc860 = 860 -> Latiprimere.Documents.Commands.EscPosCodePage
+Latiprimere.Documents.Commands.EscPosCodePage.Pc863 = 863 -> Latiprimere.Documents.Commands.EscPosCodePage
+Latiprimere.Documents.Commands.EscPosCodePage.Pc865 = 865 -> Latiprimere.Documents.Commands.EscPosCodePage
+Latiprimere.Documents.Commands.EscPosCodePage.Pc866 = 866 -> Latiprimere.Documents.Commands.EscPosCodePage
+Latiprimere.Documents.Commands.EscPosCodePage.Windows1252 = 1252 -> Latiprimere.Documents.Commands.EscPosCodePage
+Latiprimere.Documents.Commands.EscPosColumn
+Latiprimere.Documents.Commands.EscPosColumn.<Clone>$() -> Latiprimere.Documents.Commands.EscPosColumn!
+Latiprimere.Documents.Commands.EscPosColumn.Alignment.get -> Latiprimere.Documents.Commands.EscPosAlignment
+Latiprimere.Documents.Commands.EscPosColumn.Alignment.init -> void
+Latiprimere.Documents.Commands.EscPosColumn.Deconstruct(out int Width, out Latiprimere.Documents.Commands.EscPosAlignment Alignment) -> void
+Latiprimere.Documents.Commands.EscPosColumn.Equals(Latiprimere.Documents.Commands.EscPosColumn? other) -> bool
+Latiprimere.Documents.Commands.EscPosColumn.EscPosColumn(int Width, Latiprimere.Documents.Commands.EscPosAlignment Alignment = Latiprimere.Documents.Commands.EscPosAlignment.Left) -> void
+Latiprimere.Documents.Commands.EscPosColumn.Width.get -> int
+Latiprimere.Documents.Commands.EscPosColumn.Width.init -> void
+Latiprimere.Documents.Commands.EscPosDrawerPin
+Latiprimere.Documents.Commands.EscPosDrawerPin.Pin2 = 0 -> Latiprimere.Documents.Commands.EscPosDrawerPin
+Latiprimere.Documents.Commands.EscPosDrawerPin.Pin5 = 1 -> Latiprimere.Documents.Commands.EscPosDrawerPin
+Latiprimere.Documents.Commands.EscPosFont
+Latiprimere.Documents.Commands.EscPosFont.A = 0 -> Latiprimere.Documents.Commands.EscPosFont
+Latiprimere.Documents.Commands.EscPosFont.B = 1 -> Latiprimere.Documents.Commands.EscPosFont
+Latiprimere.Documents.Commands.EscPosReceipt
+Latiprimere.Documents.Commands.EscPosReceipt.Align(Latiprimere.Documents.Commands.EscPosAlignment alignment) -> Latiprimere.Documents.Commands.EscPosReceipt!
+Latiprimere.Documents.Commands.EscPosReceipt.Bold(bool on = true) -> Latiprimere.Documents.Commands.EscPosReceipt!
+Latiprimere.Documents.Commands.EscPosReceipt.CharactersPerLine.get -> int
+Latiprimere.Documents.Commands.EscPosReceipt.Code128(string! data, Latiprimere.Documents.Commands.EscPosBarcodeOptions? options = null) -> Latiprimere.Documents.Commands.EscPosReceipt!
+Latiprimere.Documents.Commands.EscPosReceipt.Code39(string! data, Latiprimere.Documents.Commands.EscPosBarcodeOptions? options = null) -> Latiprimere.Documents.Commands.EscPosReceipt!
+Latiprimere.Documents.Commands.EscPosReceipt.Columns(System.Collections.Generic.IReadOnlyList<Latiprimere.Documents.Commands.EscPosColumn!>! columns, params System.ReadOnlySpan<string!> values) -> Latiprimere.Documents.Commands.EscPosReceipt!
+Latiprimere.Documents.Commands.EscPosReceipt.Columns(string! left, string! right) -> Latiprimere.Documents.Commands.EscPosReceipt!
+Latiprimere.Documents.Commands.EscPosReceipt.Cut(bool partial = false) -> Latiprimere.Documents.Commands.EscPosReceipt!
+Latiprimere.Documents.Commands.EscPosReceipt.Dots(double millimeters) -> int
+Latiprimere.Documents.Commands.EscPosReceipt.Ean13(string! data, Latiprimere.Documents.Commands.EscPosBarcodeOptions? options = null) -> Latiprimere.Documents.Commands.EscPosReceipt!
+Latiprimere.Documents.Commands.EscPosReceipt.Ean8(string! data, Latiprimere.Documents.Commands.EscPosBarcodeOptions? options = null) -> Latiprimere.Documents.Commands.EscPosReceipt!
+Latiprimere.Documents.Commands.EscPosReceipt.EscPosReceipt(Latiprimere.Documents.Commands.EscPosSettings? settings = null) -> void
+Latiprimere.Documents.Commands.EscPosReceipt.Feed(int lines = 1) -> Latiprimere.Documents.Commands.EscPosReceipt!
+Latiprimere.Documents.Commands.EscPosReceipt.Font(Latiprimere.Documents.Commands.EscPosFont font) -> Latiprimere.Documents.Commands.EscPosReceipt!
+Latiprimere.Documents.Commands.EscPosReceipt.Image(Latiprimere.Documents.Commands.MonochromeImage! image) -> Latiprimere.Documents.Commands.EscPosReceipt!
+Latiprimere.Documents.Commands.EscPosReceipt.Interleaved2Of5(string! data, Latiprimere.Documents.Commands.EscPosBarcodeOptions? options = null) -> Latiprimere.Documents.Commands.EscPosReceipt!
+Latiprimere.Documents.Commands.EscPosReceipt.Inverse(bool on = true) -> Latiprimere.Documents.Commands.EscPosReceipt!
+Latiprimere.Documents.Commands.EscPosReceipt.Line(string! text = "") -> Latiprimere.Documents.Commands.EscPosReceipt!
+Latiprimere.Documents.Commands.EscPosReceipt.Normal() -> Latiprimere.Documents.Commands.EscPosReceipt!
+Latiprimere.Documents.Commands.EscPosReceipt.OpenCashDrawer(Latiprimere.Documents.Commands.EscPosDrawerPin pin = Latiprimere.Documents.Commands.EscPosDrawerPin.Pin2) -> Latiprimere.Documents.Commands.EscPosReceipt!
+Latiprimere.Documents.Commands.EscPosReceipt.Pdf417(string! data, int moduleWidth = 3, int rowHeight = 3, int errorCorrectionLevel = 1, int columns = 0) -> Latiprimere.Documents.Commands.EscPosReceipt!
+Latiprimere.Documents.Commands.EscPosReceipt.QrCode(string! data, int moduleSize = 6, Latiprimere.QrErrorCorrection errorCorrection = Latiprimere.QrErrorCorrection.Medium) -> Latiprimere.Documents.Commands.EscPosReceipt!
+Latiprimere.Documents.Commands.EscPosReceipt.Raw(System.ReadOnlySpan<byte> commands) -> Latiprimere.Documents.Commands.EscPosReceipt!
+Latiprimere.Documents.Commands.EscPosReceipt.Settings.get -> Latiprimere.Documents.Commands.EscPosSettings!
+Latiprimere.Documents.Commands.EscPosReceipt.Size(int width, int height) -> Latiprimere.Documents.Commands.EscPosReceipt!
+Latiprimere.Documents.Commands.EscPosReceipt.Text(string! text) -> Latiprimere.Documents.Commands.EscPosReceipt!
+Latiprimere.Documents.Commands.EscPosReceipt.ToArray() -> byte[]!
+Latiprimere.Documents.Commands.EscPosReceipt.ToPrintContent() -> Latiprimere.PrintContent!
+Latiprimere.Documents.Commands.EscPosReceipt.Underline(bool on = true) -> Latiprimere.Documents.Commands.EscPosReceipt!
+Latiprimere.Documents.Commands.EscPosReceipt.UpcA(string! data, Latiprimere.Documents.Commands.EscPosBarcodeOptions? options = null) -> Latiprimere.Documents.Commands.EscPosReceipt!
+Latiprimere.Documents.Commands.EscPosReceipt.WriteTo(System.IO.Stream! output) -> void
+Latiprimere.Documents.Commands.EscPosSettings
+Latiprimere.Documents.Commands.EscPosSettings.<Clone>$() -> Latiprimere.Documents.Commands.EscPosSettings!
+Latiprimere.Documents.Commands.EscPosSettings.CharactersPerLine.get -> int
+Latiprimere.Documents.Commands.EscPosSettings.CharactersPerLine.init -> void
+Latiprimere.Documents.Commands.EscPosSettings.CharactersPerLineFontB.get -> int
+Latiprimere.Documents.Commands.EscPosSettings.CharactersPerLineFontB.init -> void
+Latiprimere.Documents.Commands.EscPosSettings.CodePage.get -> Latiprimere.Documents.Commands.EscPosCodePage
+Latiprimere.Documents.Commands.EscPosSettings.CodePage.init -> void
+Latiprimere.Documents.Commands.EscPosSettings.Dpi.get -> int
+Latiprimere.Documents.Commands.EscPosSettings.Dpi.init -> void
+Latiprimere.Documents.Commands.EscPosSettings.Equals(Latiprimere.Documents.Commands.EscPosSettings? other) -> bool
+Latiprimere.Documents.Commands.EscPosSettings.EscPosSettings() -> void
+Latiprimere.Documents.Commands.EscPosSettings.PaperWidthDots.get -> int
+Latiprimere.Documents.Commands.EscPosSettings.PaperWidthDots.init -> void
+Latiprimere.Documents.Commands.EscPosSettings.UnknownCharacter.get -> char?
+Latiprimere.Documents.Commands.EscPosSettings.UnknownCharacter.init -> void
+Latiprimere.Documents.Commands.EscPosTextPosition
+Latiprimere.Documents.Commands.EscPosTextPosition.Above = 1 -> Latiprimere.Documents.Commands.EscPosTextPosition
+Latiprimere.Documents.Commands.EscPosTextPosition.Below = 2 -> Latiprimere.Documents.Commands.EscPosTextPosition
+Latiprimere.Documents.Commands.EscPosTextPosition.Both = 3 -> Latiprimere.Documents.Commands.EscPosTextPosition
+Latiprimere.Documents.Commands.EscPosTextPosition.None = 0 -> Latiprimere.Documents.Commands.EscPosTextPosition
+Latiprimere.Documents.Commands.MonochromeConversion
+Latiprimere.Documents.Commands.MonochromeConversion.Dither = 1 -> Latiprimere.Documents.Commands.MonochromeConversion
+Latiprimere.Documents.Commands.MonochromeConversion.Threshold = 0 -> Latiprimere.Documents.Commands.MonochromeConversion
+Latiprimere.Documents.Commands.MonochromeImage
+Latiprimere.Documents.Commands.MonochromeImage.BytesPerRow.get -> int
+Latiprimere.Documents.Commands.MonochromeImage.GetRow(int y) -> System.ReadOnlySpan<byte>
+Latiprimere.Documents.Commands.MonochromeImage.Height.get -> int
+Latiprimere.Documents.Commands.MonochromeImage.IsBlack(int x, int y) -> bool
+Latiprimere.Documents.Commands.MonochromeImage.Width.get -> int
+Latiprimere.Documents.Commands.MonochromeImageOptions
+Latiprimere.Documents.Commands.MonochromeImageOptions.<Clone>$() -> Latiprimere.Documents.Commands.MonochromeImageOptions!
+Latiprimere.Documents.Commands.MonochromeImageOptions.Conversion.get -> Latiprimere.Documents.Commands.MonochromeConversion
+Latiprimere.Documents.Commands.MonochromeImageOptions.Conversion.init -> void
+Latiprimere.Documents.Commands.MonochromeImageOptions.Equals(Latiprimere.Documents.Commands.MonochromeImageOptions? other) -> bool
+Latiprimere.Documents.Commands.MonochromeImageOptions.HeightDots.get -> int?
+Latiprimere.Documents.Commands.MonochromeImageOptions.HeightDots.init -> void
+Latiprimere.Documents.Commands.MonochromeImageOptions.MonochromeImageOptions() -> void
+Latiprimere.Documents.Commands.MonochromeImageOptions.Threshold.get -> byte
+Latiprimere.Documents.Commands.MonochromeImageOptions.Threshold.init -> void
+Latiprimere.Documents.Commands.MonochromeImageOptions.WidthDots.get -> int?
+Latiprimere.Documents.Commands.MonochromeImageOptions.WidthDots.init -> void
+Latiprimere.Documents.Commands.ZplBarcodeOptions
+Latiprimere.Documents.Commands.ZplBarcodeOptions.<Clone>$() -> Latiprimere.Documents.Commands.ZplBarcodeOptions!
+Latiprimere.Documents.Commands.ZplBarcodeOptions.Equals(Latiprimere.Documents.Commands.ZplBarcodeOptions? other) -> bool
+Latiprimere.Documents.Commands.ZplBarcodeOptions.ModuleWidthDots.get -> int
+Latiprimere.Documents.Commands.ZplBarcodeOptions.ModuleWidthDots.init -> void
+Latiprimere.Documents.Commands.ZplBarcodeOptions.PrintText.get -> bool
+Latiprimere.Documents.Commands.ZplBarcodeOptions.PrintText.init -> void
+Latiprimere.Documents.Commands.ZplBarcodeOptions.Rotation.get -> Latiprimere.Documents.Commands.ZplRotation
+Latiprimere.Documents.Commands.ZplBarcodeOptions.Rotation.init -> void
+Latiprimere.Documents.Commands.ZplBarcodeOptions.TextAbove.get -> bool
+Latiprimere.Documents.Commands.ZplBarcodeOptions.TextAbove.init -> void
+Latiprimere.Documents.Commands.ZplBarcodeOptions.WideToNarrowRatio.get -> double
+Latiprimere.Documents.Commands.ZplBarcodeOptions.WideToNarrowRatio.init -> void
+Latiprimere.Documents.Commands.ZplBarcodeOptions.ZplBarcodeOptions() -> void
+Latiprimere.Documents.Commands.ZplColor
+Latiprimere.Documents.Commands.ZplColor.Black = 0 -> Latiprimere.Documents.Commands.ZplColor
+Latiprimere.Documents.Commands.ZplColor.White = 1 -> Latiprimere.Documents.Commands.ZplColor
+Latiprimere.Documents.Commands.ZplEncoding
+Latiprimere.Documents.Commands.ZplEncoding.Cp850 = 1 -> Latiprimere.Documents.Commands.ZplEncoding
+Latiprimere.Documents.Commands.ZplEncoding.Utf8 = 0 -> Latiprimere.Documents.Commands.ZplEncoding
+Latiprimere.Documents.Commands.ZplEncoding.Windows1252 = 2 -> Latiprimere.Documents.Commands.ZplEncoding
+Latiprimere.Documents.Commands.ZplFont
+Latiprimere.Documents.Commands.ZplFont.FileName.get -> string?
+Latiprimere.Documents.Commands.ZplFont.HeightDots.get -> int
+Latiprimere.Documents.Commands.ZplFont.Name.get -> char
+Latiprimere.Documents.Commands.ZplFont.WidthDots.get -> int
+Latiprimere.Documents.Commands.ZplImageEncoding
+Latiprimere.Documents.Commands.ZplImageEncoding.Hex = 1 -> Latiprimere.Documents.Commands.ZplImageEncoding
+Latiprimere.Documents.Commands.ZplImageEncoding.Z64 = 0 -> Latiprimere.Documents.Commands.ZplImageEncoding
+Latiprimere.Documents.Commands.ZplLabel
+Latiprimere.Documents.Commands.ZplLabel.Box(int x, int y, int widthDots, int heightDots, int thicknessDots = 1, Latiprimere.Documents.Commands.ZplColor color = Latiprimere.Documents.Commands.ZplColor.Black, int rounding = 0) -> Latiprimere.Documents.Commands.ZplLabel!
+Latiprimere.Documents.Commands.ZplLabel.Circle(int x, int y, int diameterDots, int thicknessDots = 1, Latiprimere.Documents.Commands.ZplColor color = Latiprimere.Documents.Commands.ZplColor.Black) -> Latiprimere.Documents.Commands.ZplLabel!
+Latiprimere.Documents.Commands.ZplLabel.Code128(int x, int y, string! data, int heightDots, Latiprimere.Documents.Commands.ZplBarcodeOptions? options = null) -> Latiprimere.Documents.Commands.ZplLabel!
+Latiprimere.Documents.Commands.ZplLabel.Code39(int x, int y, string! data, int heightDots, Latiprimere.Documents.Commands.ZplBarcodeOptions? options = null) -> Latiprimere.Documents.Commands.ZplLabel!
+Latiprimere.Documents.Commands.ZplLabel.DataMatrix(int x, int y, string! data, int moduleDots = 6) -> Latiprimere.Documents.Commands.ZplLabel!
+Latiprimere.Documents.Commands.ZplLabel.Dots(double millimeters) -> int
+Latiprimere.Documents.Commands.ZplLabel.Ean13(int x, int y, string! data, int heightDots, Latiprimere.Documents.Commands.ZplBarcodeOptions? options = null) -> Latiprimere.Documents.Commands.ZplLabel!
+Latiprimere.Documents.Commands.ZplLabel.Ean8(int x, int y, string! data, int heightDots, Latiprimere.Documents.Commands.ZplBarcodeOptions? options = null) -> Latiprimere.Documents.Commands.ZplLabel!
+Latiprimere.Documents.Commands.ZplLabel.Ellipse(int x, int y, int widthDots, int heightDots, int thicknessDots = 1, Latiprimere.Documents.Commands.ZplColor color = Latiprimere.Documents.Commands.ZplColor.Black) -> Latiprimere.Documents.Commands.ZplLabel!
+Latiprimere.Documents.Commands.ZplLabel.Image(int x, int y, Latiprimere.Documents.Commands.MonochromeImage! image) -> Latiprimere.Documents.Commands.ZplLabel!
+Latiprimere.Documents.Commands.ZplLabel.Interleaved2Of5(int x, int y, string! data, int heightDots, Latiprimere.Documents.Commands.ZplBarcodeOptions? options = null) -> Latiprimere.Documents.Commands.ZplLabel!
+Latiprimere.Documents.Commands.ZplLabel.LengthDots.get -> int?
+Latiprimere.Documents.Commands.ZplLabel.Line(int x, int y, int widthDots, int heightDots, Latiprimere.Documents.Commands.ZplColor color = Latiprimere.Documents.Commands.ZplColor.Black) -> Latiprimere.Documents.Commands.ZplLabel!
+Latiprimere.Documents.Commands.ZplLabel.Pdf417(int x, int y, string! data, int rowHeightDots = 10, int securityLevel = 2, int? columns = null, int moduleWidthDots = 2) -> Latiprimere.Documents.Commands.ZplLabel!
+Latiprimere.Documents.Commands.ZplLabel.QrCode(int x, int y, string! data, int magnification = 4, Latiprimere.QrErrorCorrection errorCorrection = Latiprimere.QrErrorCorrection.Medium) -> Latiprimere.Documents.Commands.ZplLabel!
+Latiprimere.Documents.Commands.ZplLabel.Raw(string! commands) -> Latiprimere.Documents.Commands.ZplLabel!
+Latiprimere.Documents.Commands.ZplLabel.Settings.get -> Latiprimere.Documents.Commands.ZplLabelSettings!
+Latiprimere.Documents.Commands.ZplLabel.Text(int x, int y, string! text, Latiprimere.Documents.Commands.ZplFont! font, Latiprimere.Documents.Commands.ZplRotation rotation = Latiprimere.Documents.Commands.ZplRotation.Normal, bool reverse = false) -> Latiprimere.Documents.Commands.ZplLabel!
+Latiprimere.Documents.Commands.ZplLabel.TextBlock(int x, int y, int widthDots, int maxLines, string! text, Latiprimere.Documents.Commands.ZplFont! font, Latiprimere.Documents.Commands.ZplTextAlignment alignment = Latiprimere.Documents.Commands.ZplTextAlignment.Left, int lineSpacingDots = 0) -> Latiprimere.Documents.Commands.ZplLabel!
+Latiprimere.Documents.Commands.ZplLabel.ToArray(int copies = 1) -> byte[]!
+Latiprimere.Documents.Commands.ZplLabel.ToPrintContent(int copies = 1) -> Latiprimere.PrintContent!
+Latiprimere.Documents.Commands.ZplLabel.UpcA(int x, int y, string! data, int heightDots, Latiprimere.Documents.Commands.ZplBarcodeOptions? options = null) -> Latiprimere.Documents.Commands.ZplLabel!
+Latiprimere.Documents.Commands.ZplLabel.WidthDots.get -> int?
+Latiprimere.Documents.Commands.ZplLabel.WriteTo(System.IO.Stream! output, int copies = 1) -> void
+Latiprimere.Documents.Commands.ZplLabel.ZplLabel(Latiprimere.Documents.Commands.ZplLabelSettings? settings = null) -> void
+Latiprimere.Documents.Commands.ZplLabelSettings
+Latiprimere.Documents.Commands.ZplLabelSettings.<Clone>$() -> Latiprimere.Documents.Commands.ZplLabelSettings!
+Latiprimere.Documents.Commands.ZplLabelSettings.Dpi.get -> int
+Latiprimere.Documents.Commands.ZplLabelSettings.Dpi.init -> void
+Latiprimere.Documents.Commands.ZplLabelSettings.Encoding.get -> Latiprimere.Documents.Commands.ZplEncoding
+Latiprimere.Documents.Commands.ZplLabelSettings.Encoding.init -> void
+Latiprimere.Documents.Commands.ZplLabelSettings.Equals(Latiprimere.Documents.Commands.ZplLabelSettings? other) -> bool
+Latiprimere.Documents.Commands.ZplLabelSettings.HomeX.get -> int
+Latiprimere.Documents.Commands.ZplLabelSettings.HomeX.init -> void
+Latiprimere.Documents.Commands.ZplLabelSettings.HomeY.get -> int
+Latiprimere.Documents.Commands.ZplLabelSettings.HomeY.init -> void
+Latiprimere.Documents.Commands.ZplLabelSettings.ImageEncoding.get -> Latiprimere.Documents.Commands.ZplImageEncoding
+Latiprimere.Documents.Commands.ZplLabelSettings.ImageEncoding.init -> void
+Latiprimere.Documents.Commands.ZplLabelSettings.LengthDots.get -> int?
+Latiprimere.Documents.Commands.ZplLabelSettings.LengthDots.init -> void
+Latiprimere.Documents.Commands.ZplLabelSettings.LengthMillimeters.get -> double?
+Latiprimere.Documents.Commands.ZplLabelSettings.LengthMillimeters.init -> void
+Latiprimere.Documents.Commands.ZplLabelSettings.WidthDots.get -> int?
+Latiprimere.Documents.Commands.ZplLabelSettings.WidthDots.init -> void
+Latiprimere.Documents.Commands.ZplLabelSettings.WidthMillimeters.get -> double?
+Latiprimere.Documents.Commands.ZplLabelSettings.WidthMillimeters.init -> void
+Latiprimere.Documents.Commands.ZplLabelSettings.ZplLabelSettings() -> void
+Latiprimere.Documents.Commands.ZplRotation
+Latiprimere.Documents.Commands.ZplRotation.Inverted = 2 -> Latiprimere.Documents.Commands.ZplRotation
+Latiprimere.Documents.Commands.ZplRotation.Normal = 0 -> Latiprimere.Documents.Commands.ZplRotation
+Latiprimere.Documents.Commands.ZplRotation.Rotated270 = 3 -> Latiprimere.Documents.Commands.ZplRotation
+Latiprimere.Documents.Commands.ZplRotation.Rotated90 = 1 -> Latiprimere.Documents.Commands.ZplRotation
+Latiprimere.Documents.Commands.ZplTextAlignment
+Latiprimere.Documents.Commands.ZplTextAlignment.Center = 1 -> Latiprimere.Documents.Commands.ZplTextAlignment
+Latiprimere.Documents.Commands.ZplTextAlignment.Justified = 3 -> Latiprimere.Documents.Commands.ZplTextAlignment
+Latiprimere.Documents.Commands.ZplTextAlignment.Left = 0 -> Latiprimere.Documents.Commands.ZplTextAlignment
+Latiprimere.Documents.Commands.ZplTextAlignment.Right = 2 -> Latiprimere.Documents.Commands.ZplTextAlignment
+override Latiprimere.Documents.Commands.EscPosBarcodeOptions.Equals(object? obj) -> bool
+override Latiprimere.Documents.Commands.EscPosBarcodeOptions.GetHashCode() -> int
+override Latiprimere.Documents.Commands.EscPosBarcodeOptions.ToString() -> string!
+override Latiprimere.Documents.Commands.EscPosColumn.Equals(object? obj) -> bool
+override Latiprimere.Documents.Commands.EscPosColumn.GetHashCode() -> int
+override Latiprimere.Documents.Commands.EscPosColumn.ToString() -> string!
+override Latiprimere.Documents.Commands.EscPosSettings.Equals(object? obj) -> bool
+override Latiprimere.Documents.Commands.EscPosSettings.GetHashCode() -> int
+override Latiprimere.Documents.Commands.EscPosSettings.ToString() -> string!
+override Latiprimere.Documents.Commands.MonochromeImageOptions.Equals(object? obj) -> bool
+override Latiprimere.Documents.Commands.MonochromeImageOptions.GetHashCode() -> int
+override Latiprimere.Documents.Commands.MonochromeImageOptions.ToString() -> string!
+override Latiprimere.Documents.Commands.ZplBarcodeOptions.Equals(object? obj) -> bool
+override Latiprimere.Documents.Commands.ZplBarcodeOptions.GetHashCode() -> int
+override Latiprimere.Documents.Commands.ZplBarcodeOptions.ToString() -> string!
+override Latiprimere.Documents.Commands.ZplLabelSettings.Equals(object? obj) -> bool
+override Latiprimere.Documents.Commands.ZplLabelSettings.GetHashCode() -> int
+override Latiprimere.Documents.Commands.ZplLabelSettings.ToString() -> string!
+static Latiprimere.Documents.Commands.EscPosBarcodeOptions.Default.get -> Latiprimere.Documents.Commands.EscPosBarcodeOptions!
+static Latiprimere.Documents.Commands.EscPosBarcodeOptions.operator !=(Latiprimere.Documents.Commands.EscPosBarcodeOptions? left, Latiprimere.Documents.Commands.EscPosBarcodeOptions? right) -> bool
+static Latiprimere.Documents.Commands.EscPosBarcodeOptions.operator ==(Latiprimere.Documents.Commands.EscPosBarcodeOptions? left, Latiprimere.Documents.Commands.EscPosBarcodeOptions? right) -> bool
+static Latiprimere.Documents.Commands.EscPosColumn.operator !=(Latiprimere.Documents.Commands.EscPosColumn? left, Latiprimere.Documents.Commands.EscPosColumn? right) -> bool
+static Latiprimere.Documents.Commands.EscPosColumn.operator ==(Latiprimere.Documents.Commands.EscPosColumn? left, Latiprimere.Documents.Commands.EscPosColumn? right) -> bool
+static Latiprimere.Documents.Commands.EscPosSettings.Default.get -> Latiprimere.Documents.Commands.EscPosSettings!
+static Latiprimere.Documents.Commands.EscPosSettings.operator !=(Latiprimere.Documents.Commands.EscPosSettings? left, Latiprimere.Documents.Commands.EscPosSettings? right) -> bool
+static Latiprimere.Documents.Commands.EscPosSettings.operator ==(Latiprimere.Documents.Commands.EscPosSettings? left, Latiprimere.Documents.Commands.EscPosSettings? right) -> bool
+static Latiprimere.Documents.Commands.MonochromeImage.FromGray(System.ReadOnlySpan<byte> pixels, int width, int height, Latiprimere.Documents.Commands.MonochromeImageOptions? options = null) -> Latiprimere.Documents.Commands.MonochromeImage!
+static Latiprimere.Documents.Commands.MonochromeImage.FromPackedRows(System.ReadOnlySpan<byte> rows, int width, int height) -> Latiprimere.Documents.Commands.MonochromeImage!
+static Latiprimere.Documents.Commands.MonochromeImage.FromPng(System.IO.Stream! content, Latiprimere.Documents.Commands.MonochromeImageOptions? options = null) -> Latiprimere.Documents.Commands.MonochromeImage!
+static Latiprimere.Documents.Commands.MonochromeImageOptions.Default.get -> Latiprimere.Documents.Commands.MonochromeImageOptions!
+static Latiprimere.Documents.Commands.MonochromeImageOptions.operator !=(Latiprimere.Documents.Commands.MonochromeImageOptions? left, Latiprimere.Documents.Commands.MonochromeImageOptions? right) -> bool
+static Latiprimere.Documents.Commands.MonochromeImageOptions.operator ==(Latiprimere.Documents.Commands.MonochromeImageOptions? left, Latiprimere.Documents.Commands.MonochromeImageOptions? right) -> bool
+static Latiprimere.Documents.Commands.ZplBarcodeOptions.Default.get -> Latiprimere.Documents.Commands.ZplBarcodeOptions!
+static Latiprimere.Documents.Commands.ZplBarcodeOptions.operator !=(Latiprimere.Documents.Commands.ZplBarcodeOptions? left, Latiprimere.Documents.Commands.ZplBarcodeOptions? right) -> bool
+static Latiprimere.Documents.Commands.ZplBarcodeOptions.operator ==(Latiprimere.Documents.Commands.ZplBarcodeOptions? left, Latiprimere.Documents.Commands.ZplBarcodeOptions? right) -> bool
+static Latiprimere.Documents.Commands.ZplFont.Builtin(char name, int heightDots = 0, int widthDots = 0) -> Latiprimere.Documents.Commands.ZplFont!
+static Latiprimere.Documents.Commands.ZplFont.Scalable(int heightDots, int widthDots = 0) -> Latiprimere.Documents.Commands.ZplFont!
+static Latiprimere.Documents.Commands.ZplFont.Stored(string! fileName, int heightDots, int widthDots = 0) -> Latiprimere.Documents.Commands.ZplFont!
+static Latiprimere.Documents.Commands.ZplLabel.Combine(System.Collections.Generic.IEnumerable<Latiprimere.Documents.Commands.ZplLabel!>! labels) -> Latiprimere.PrintContent!
+static Latiprimere.Documents.Commands.ZplLabelSettings.Default.get -> Latiprimere.Documents.Commands.ZplLabelSettings!
+static Latiprimere.Documents.Commands.ZplLabelSettings.operator !=(Latiprimere.Documents.Commands.ZplLabelSettings? left, Latiprimere.Documents.Commands.ZplLabelSettings? right) -> bool
+static Latiprimere.Documents.Commands.ZplLabelSettings.operator ==(Latiprimere.Documents.Commands.ZplLabelSettings? left, Latiprimere.Documents.Commands.ZplLabelSettings? right) -> bool

@@ -1,0 +1,81 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+	<!-- A desktop app showing every feature of Latiprimere on Windows, Linux and macOS, in Avalonia (ADR 0068).
+	     It uses the packages through their projects, as the CLI sample does, so it always shows main. -->
+
+	<PropertyGroup>
+		<OutputType>WinExe</OutputType>
+		<AssemblyName>Latiprimere.Demo</AssemblyName>
+		<ApplicationManifest>app.manifest</ApplicationManifest>
+		<ApplicationIcon>Assets\latiprimere.ico</ApplicationIcon>
+		<!-- Bindings are compiled, so they need no reflection and survive trimming and Native AOT -->
+		<AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\src\Latiprimere\Latiprimere.csproj" />
+		<ProjectReference Include="..\..\src\Latiprimere.AppSocket\Latiprimere.AppSocket.csproj" />
+		<ProjectReference Include="..\..\src\Latiprimere.Cups\Latiprimere.Cups.csproj" />
+		<ProjectReference Include="..\..\src\Latiprimere.Documents\Latiprimere.Documents.csproj" />
+		<ProjectReference Include="..\..\src\Latiprimere.Documents.Commands\Latiprimere.Documents.Commands.csproj" />
+		<ProjectReference Include="..\..\src\Latiprimere.HealthChecks\Latiprimere.HealthChecks.csproj" />
+		<ProjectReference Include="..\..\src\Latiprimere.Ipp\Latiprimere.Ipp.csproj" />
+		<ProjectReference Include="..\..\src\Latiprimere.Preview\Latiprimere.Preview.csproj" />
+		<ProjectReference Include="..\..\src\Latiprimere.Rendering.Pdfium\Latiprimere.Rendering.Pdfium.csproj" />
+		<ProjectReference Include="..\..\src\Latiprimere.Windows\Latiprimere.Windows.csproj" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<PackageReference Include="Avalonia" />
+		<PackageReference Include="Avalonia.Desktop" />
+		<PackageReference Include="Avalonia.Fonts.Inter" />
+		<PackageReference Include="Avalonia.Themes.Fluent" />
+		<PackageReference Include="CommunityToolkit.Mvvm" />
+		<PackageReference Include="Microsoft.Extensions.Hosting" />
+	</ItemGroup>
+
+	<!-- The user interface's text; the source generator gives it a strongly typed class the editor sees without a build -->
+	<ItemGroup>
+		<PackageReference Include="Microsoft.CodeAnalysis.ResxSourceGenerator" PrivateAssets="all" />
+		<PackageReference Include="Microsoft.Extensions.DependencyInjection" />
+		<PackageReference Include="Microsoft.Extensions.Diagnostics.HealthChecks" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<AvaloniaResource Include="Assets\**" />
+	</ItemGroup>
+
+	<!-- Publishing (ADR 0068, "DA-7 in detail"): Native AOT, so a published build carries the .NET runtime built in, and
+	     its build analyses the code for trimming and AOT as it compiles. Published with a runtime identifier, such as
+	     dotnet publish samples/Latiprimere.Demo -f net10.0 -r linux-x64; CI publishes each target with
+	     tools/demo-publishing/publish-demo.sh, which also packs it. -->
+	<PropertyGroup>
+		<PublishAot>true</PublishAot>
+		<!-- Every trimming or AOT warning on its own, so the log says what to fix -->
+		<TrimmerSingleWarn>false</TrimmerSingleWarn>
+		<!-- No symbols beside the executable: the native ones stay in the build's obj folder -->
+		<CopyOutputSymbolsToPublishDirectory>false</CopyOutputSymbolsToPublishDirectory>
+	</PropertyGroup>
+
+	<!-- What a published build carries beside the app: a readme, Latiprimere's licence, the demo's own (MIT-0, ADR 0075)
+	     and the third-party notices -->
+	<ItemGroup>
+		<None Include="Publishing\README.txt" Link="README.txt" CopyToPublishDirectory="PreserveNewest" />
+		<None Include="Publishing\THIRD-PARTY-NOTICES.txt" Link="THIRD-PARTY-NOTICES.txt" CopyToPublishDirectory="PreserveNewest" />
+		<None Include="..\..\LICENSE" Link="LICENSE.txt" CopyToPublishDirectory="PreserveNewest" />
+		<None Include="LICENSE" Link="LICENSE-DEMO.txt" CopyToPublishDirectory="PreserveNewest" />
+	</ItemGroup>
+
+	<!-- The packages' and projects' symbols and XML documentation are for developers, not for a published build -->
+	<Target Name="LeaveOutSymbolsAndDocumentation" AfterTargets="ComputeResolvedFilesToPublishList">
+		<ItemGroup>
+			<ResolvedFileToPublish Remove="@(ResolvedFileToPublish)" Condition="'%(Extension)' == '.pdb' or '%(Extension)' == '.xml' or '%(Extension)' == '.dbg' or '%(Extension)' == '.dSYM'" />
+		</ItemGroup>
+	</Target>
+
+	<!-- The tests reach the view models and services, which are internal -->
+	<ItemGroup>
+		<InternalsVisibleTo Include="Latiprimere.Demo.Tests" />
+	</ItemGroup>
+
+</Project>

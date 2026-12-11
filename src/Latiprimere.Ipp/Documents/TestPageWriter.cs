@@ -535,6 +535,8 @@ internal sealed class TestPageWriter
 		{
 			ColorMode.Monochrome => "monochrome",
 			ColorMode.Color      => "colour",
+			ColorMode.Auto       => "auto",
+			ColorMode.BiLevel    => "black and white",
 			_                    => mode.ToString(),
 		};
 	}

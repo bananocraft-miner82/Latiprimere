@@ -51,5 +51,35 @@ internal static class ApiPackages
 			Assembly    = typeof(PdfiumRasterizer).Assembly,
 			Description = "Rendering PDFs with PDFium, for Windows drivers and for network printers that can't take PDF."
 		},
+		new ApiPackage
+		{
+			Name        = "Latiprimere.Preview",
+			Assembly    = typeof(Latiprimere.Preview.PrintPreview).Assembly,
+			Description = "Print preview without a UI framework: each page of a PDF, image or text as it would print, as pixels or PNG, for web apps, services and UI controls."
+		},
+		new ApiPackage
+		{
+			Name        = "Latiprimere.HealthChecks",
+			Assembly    = typeof(Microsoft.Extensions.DependencyInjection.LatiprimereHealthChecksBuilderExtensions).Assembly,
+			Description = "A health check that a printer is ready, for ASP.NET Core and worker services."
+		},
+		new ApiPackage
+		{
+			Name        = "Latiprimere.Documents",
+			Assembly    = typeof(Latiprimere.Documents.Document).Assembly,
+			Description = "Laying out documents such as packing slips, invoices and labels in code, with text, tables, images and barcodes, as PDF; and document templates, saved as .lpdt files and filled from your types or JSON."
+		},
+		new ApiPackage
+		{
+			Name        = "Latiprimere.Documents.Commands",
+			Assembly    = typeof(Latiprimere.Documents.Commands.ZplLabel).Assembly,
+			Description = "Building labels in ZPL and receipts in ESC/POS, with text, barcodes, QR codes and images, to print as raw data."
+		},
+		new ApiPackage
+		{
+			Name        = "Latiprimere.AppSocket",
+			Assembly    = typeof(Latiprimere.AppSocket.AppSocketOptions).Assembly,
+			Description = "Printing raw data, such as ZPL or ESC/POS, to label, receipt and other printers on port 9100, with no print queue set up."
+		},
 	];
 }

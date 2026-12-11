@@ -1,4 +1,7 @@
+using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
+using Latiprimere.Ipp.Documents;
+using Latiprimere.Ipp.Raster;
 using Latiprimere.Rendering;
 using Latiprimere.Windows.Interop;
 using Latiprimere.Windows.PrintTickets;
@@ -11,12 +14,19 @@ namespace Latiprimere.Windows.Gdi;
 /// </summary>
 /// <remarks>
 /// For a monochrome job, each band is rendered in grey and drawn as an 8-bit bitmap of greys, in a quarter of the
-/// memory, as well as the DEVMODE asking the driver for monochrome: some drivers ignore that setting (ADR 0054).
+/// memory, as well as the DEVMODE asking the driver for monochrome: some drivers ignore that setting (ADR 0054). A
+/// black and white job is rendered so too, without smoothing, and each pixel made black or white; an auto job sets
+/// each page to colour or monochrome as it has colour or not; and the reverse orientations are drawn upside down on
+/// the driver's portrait or landscape page (ADR 0067). With <see cref="WindowsPdfRendering.Vector"/>, a document that
+/// can draw onto a device context draws each page itself, as text, shapes and images, in the same place; the DEVMODE,
+/// copies, page order and colour switching are the same either way (ADR 0071).
 /// </remarks>
 [SupportedOSPlatform("windows")]
 internal sealed unsafe class GdiRasterPrinter : IGdiPrinter
 {
-	private readonly int maxRenderDpi; // Highest resolution pages are rendered at before GDI scales them to the device
+	private readonly int maxRenderDpi;                 // Highest resolution pages are rendered at before GDI scales them to the device
+	private readonly WindowsPdfRendering pdfRendering; // Whether pages are drawn as pixels or by the document itself
+	private int isVectorFallbackLogged;                // 1 once the fallback to pixels has been logged
 
 	/// <summary>
 	/// Initialises a new instance of the <see cref="GdiRasterPrinter"/> class.
@@ -24,10 +34,23 @@ internal sealed unsafe class GdiRasterPrinter : IGdiPrinter
 	/// <param name="maxRenderDpi">
 	/// The highest resolution to render pages at. Lower values send fewer pixels to the driver, which scales them up.
 	/// </param>
-	public GdiRasterPrinter(int maxRenderDpi = GdiRenderSettings.UnlimitedRenderDpi)
+	/// <param name="pdfRendering">Whether pages are drawn as pixels or, where the document can, as its drawing.</param>
+	public GdiRasterPrinter(int maxRenderDpi = GdiRenderSettings.UnlimitedRenderDpi, WindowsPdfRendering pdfRendering = WindowsPdfRendering.Raster)
 	{
 		ArgumentOutOfRangeException.ThrowIfLessThan(maxRenderDpi, 1);
 		this.maxRenderDpi = maxRenderDpi;
+		this.pdfRendering = pdfRendering;
+	}
+
+	/// <summary>
+	/// Gets whether pages are drawn as pixels or, where the document can, as its drawing.
+	/// </summary>
+	internal WindowsPdfRendering PdfRendering
+	{
+		get
+		{
+			return this.pdfRendering;
+		}
 	}
 
 	/// <summary>
@@ -70,7 +93,10 @@ internal sealed unsafe class GdiRasterPrinter : IGdiPrinter
 
 			SpoolerErrors.ThrowIfFailed(!deviceContext.IsInvalid, nameof(GdiNative.CreateDC), request.PrinterName);
 
-			return this.PrintJob(deviceContext, request, manualCopies, cancellationToken);
+			// An auto job sets each page's colour through the driver, which needs its printer open (ADR 0067)
+			using SafePrinterHandle? printerHandle = request.Options.ColorMode == ColorMode.Auto ? PrinterHandles.Open(request.PrinterName) : null;
+
+			return this.PrintJob(deviceContext, request, manualCopies, devModeBuffer, printerHandle, cancellationToken);
 		}
 	}
 
@@ -150,23 +176,75 @@ internal sealed unsafe class GdiRasterPrinter : IGdiPrinter
 	/// <param name="deviceContext">The printer device context.</param>
 	/// <param name="request">What to print.</param>
 	/// <param name="copies">How many times to render the document.</param>
+	/// <param name="devMode">The device context's DEVMODE, changed between pages for an auto job.</param>
+	/// <param name="printerHandle">The printer, open for an auto job, to merge each page's colour through its driver;
+	/// otherwise <see langword="null"/>.</param>
 	/// <param name="cancellationToken">A token to abandon spooling.</param>
 	/// <returns>The spooler's job ID.</returns>
-	private int PrintJob(SafeDeviceContextHandle deviceContext, GdiPrintRequest request, int copies, CancellationToken cancellationToken)
+	private int PrintJob
+	(
+		SafeDeviceContextHandle deviceContext,
+		GdiPrintRequest         request,
+		int                     copies,
+		byte[]                  devMode,
+		SafePrinterHandle?      printerHandle,
+		CancellationToken       cancellationToken
+	)
 	{
 		DeviceGeometry area = GdiRasterPrinter.ReadDeviceGeometry(deviceContext);
 		int jobId = GdiRasterPrinter.StartDocument(deviceContext, request);
 
 		try
 		{
+			// Paused, or given its priority, before any page is drawn, so a held job can't start printing (ADR 0077)
+			WindowsJobStart start = WindowsJobStart.From(request.Options);
+
+			if (start.IsSet)
+			{
+				using SafePrinterHandle startHandle = PrinterHandles.Open(request.PrinterName);
+				WinSpoolApi.ApplyJobStart(startHandle, (uint)jobId, start, request.PrinterName);
+			}
+
 			// Copies outermost, so the output is collated, unless the job asks for each page's copies together; only
 			// the pages chosen (ADR 0056)
 			BandBuffer buffer = new BandBuffer();
+			IPdfPageDrawer? drawer = this.GetDrawer(request);
+			BiLevelRendering rendering = new BiLevelRendering(request.Options.ColorMode == ColorMode.BiLevel);
+			Dictionary<int, bool> pageHasColor = new Dictionary<int, bool>();
+			bool canSetColor = printerHandle is not null;
 
 			foreach (int pageIndex in GdiRasterPrinter.PrintOrder(request.Pages, copies, request.Options.Collate != false))
 			{
 				cancellationToken.ThrowIfCancellationRequested();
-				this.PrintPage(deviceContext, request, pageIndex, area, buffer);
+
+				// Grey before the driver sees it, since drivers may ignore the DEVMODE's colour setting; an auto job's
+				// page in colour only if it has colour, the driver told so between pages (ADR 0067)
+				RasterPixelFormat pixelFormat = request.Options.ColorMode is ColorMode.Monochrome or ColorMode.BiLevel
+					? RasterPixelFormat.Gray8
+					: RasterPixelFormat.Bgra32;
+
+				if (request.Options.ColorMode == ColorMode.Auto)
+				{
+					if (!pageHasColor.TryGetValue(pageIndex, out bool hasColor))
+					{
+						hasColor = PageColorCheck.HasColor(request.Document, pageIndex);
+						pageHasColor[pageIndex] = hasColor;
+					}
+
+					pixelFormat = hasColor ? RasterPixelFormat.Bgra32 : RasterPixelFormat.Gray8;
+
+					// A driver that won't switch keeps its setting for the rest of the job, rather than failing it
+					canSetColor = canSetColor && GdiRasterPrinter.SetPageColor(deviceContext, printerHandle!, request, devMode, hasColor);
+				}
+
+				if (drawer is not null)
+				{
+					GdiRasterPrinter.DrawPage(deviceContext, request, drawer, pageIndex, area, pixelFormat == RasterPixelFormat.Gray8);
+				}
+				else
+				{
+					this.PrintPage(deviceContext, request, pageIndex, area, buffer, pixelFormat, rendering);
+				}
 			}
 
 			SpoolerErrors.ThrowIfFailed
@@ -185,6 +263,87 @@ internal sealed unsafe class GdiRasterPrinter : IGdiPrinter
 		}
 
 		return jobId;
+	}
+
+	/// <summary>
+	/// Gets what draws the job's pages as their drawing: the document, with <see cref="WindowsPdfRendering.Vector"/>
+	/// and a document that can; otherwise nothing, and the pages are drawn as pixels. A document that can't is logged,
+	/// once (ADR 0071).
+	/// </summary>
+	/// <param name="request">What to print.</param>
+	/// <returns>The drawer, or <see langword="null"/> to draw pixels.</returns>
+	internal IPdfPageDrawer? GetDrawer(GdiPrintRequest request)
+	{
+		if (this.pdfRendering != WindowsPdfRendering.Vector)
+		{
+			return null;
+		}
+
+		if (request.Document is IPdfPageDrawer drawer)
+		{
+			return drawer;
+		}
+
+		if (Interlocked.Exchange(ref this.isVectorFallbackLogged, 1) == 0)
+		{
+			WindowsLog.VectorRenderingUnavailable(request.Logger, request.Document.GetType().FullName ?? request.Document.GetType().Name);
+		}
+
+		return null;
+	}
+
+	/// <summary>
+	/// Has the document draw one page onto the device context, at actual size or shrunk to fit, centred, where
+	/// <see cref="PrintPage"/> would draw its pixels (ADR 0071).
+	/// </summary>
+	/// <param name="deviceContext">The printer device context.</param>
+	/// <param name="request">What to print.</param>
+	/// <param name="drawer">The document, drawing its own pages.</param>
+	/// <param name="pageIndex">The zero-based page index.</param>
+	/// <param name="area">The printer's geometry.</param>
+	/// <param name="grayscale">Whether to draw the page in grey, as its pixels would be.</param>
+	private static void DrawPage
+	(
+		SafeDeviceContextHandle deviceContext,
+		GdiPrintRequest         request,
+		IPdfPageDrawer          drawer,
+		int                     pageIndex,
+		DeviceGeometry          area,
+		bool                    grayscale
+	)
+	{
+		SpoolerErrors.ThrowIfFailed
+		(
+			GdiNative.StartPage(deviceContext) > 0,
+			nameof(GdiNative.StartPage),
+			request.PrinterName
+		);
+
+		// The reverse orientations upside down, as for pixels (ADR 0067); a half turn keeps the page's size
+		RasterRotation rotation = PageTurns.IsReverse(request.Options.Orientation) ? RasterRotation.Half : RasterRotation.None;
+		PageLayout layout = PageLayout.Fit(request.Document.GetPageSize(pageIndex), area, GdiRenderSettings.UnlimitedRenderDpi);
+		bool isReferenced = false;
+
+		try
+		{
+			// The handle is held while the document draws on it
+			deviceContext.DangerousAddRef(ref isReferenced);
+			drawer.DrawPage(pageIndex, deviceContext.DangerousGetHandle(), layout.X, layout.Y, layout.Width, layout.Height, rotation, grayscale);
+		}
+		finally
+		{
+			if (isReferenced)
+			{
+				deviceContext.DangerousRelease();
+			}
+		}
+
+		SpoolerErrors.ThrowIfFailed
+		(
+			GdiNative.EndPage(deviceContext) > 0,
+			nameof(GdiNative.EndPage),
+			request.PrinterName
+		);
 	}
 
 	/// <summary>
@@ -209,7 +368,18 @@ internal sealed unsafe class GdiRasterPrinter : IGdiPrinter
 	/// <param name="pageIndex">The zero-based page index.</param>
 	/// <param name="area">The printer's geometry.</param>
 	/// <param name="buffer">The reusable band buffer.</param>
-	private void PrintPage(SafeDeviceContextHandle deviceContext, GdiPrintRequest request, int pageIndex, DeviceGeometry area, BandBuffer buffer)
+	/// <param name="pixelFormat">The pixels to render the page in: grey for monochrome.</param>
+	/// <param name="rendering">How bands are rendered: black and white only, or as they are.</param>
+	private void PrintPage
+	(
+		SafeDeviceContextHandle deviceContext,
+		GdiPrintRequest         request,
+		int                     pageIndex,
+		DeviceGeometry          area,
+		BandBuffer              buffer,
+		RasterPixelFormat       pixelFormat,
+		BiLevelRendering        rendering
+	)
 	{
 		SpoolerErrors.ThrowIfFailed
 		(
@@ -218,10 +388,8 @@ internal sealed unsafe class GdiRasterPrinter : IGdiPrinter
 			request.PrinterName
 		);
 
-		// Grey before the driver sees it, since drivers may ignore the DEVMODE's colour setting
-		RasterPixelFormat pixelFormat = request.Options.ColorMode == ColorMode.Monochrome
-			? RasterPixelFormat.Gray8
-			: RasterPixelFormat.Bgra32;
+		// The reverse orientations upside down on the driver's portrait or landscape page (ADR 0067)
+		RasterRotation rotation = PageTurns.IsReverse(request.Options.Orientation) ? RasterRotation.Half : RasterRotation.None;
 
 		PageLayout layout = PageLayout.Fit(request.Document.GetPageSize(pageIndex), area, this.maxRenderDpi);
 		int rowsPerBand = layout.GetRowsPerBand(GdiRenderSettings.MaxBandBytes, pixelFormat);
@@ -233,8 +401,8 @@ internal sealed unsafe class GdiRasterPrinter : IGdiPrinter
 		while (top < layout.RenderHeight)
 		{
 			int rows = Math.Min(rowsPerBand, layout.RenderHeight - top);
-			RasterBand band = new RasterBand(layout.RenderWidth, layout.RenderHeight, top, rows, stride) { PixelFormat = pixelFormat };
-			request.Document.RenderBand(pageIndex, band, pixels);
+			RasterBand band = new RasterBand(layout.RenderWidth, layout.RenderHeight, top, rows, stride) { PixelFormat = pixelFormat, Rotation = rotation };
+			rendering.RenderBand(request.Document, pageIndex, band, pixels);
 
 			GdiRasterPrinter.DrawBand(deviceContext, request.PrinterName, layout, band, pixels);
 			top += band.Height;
@@ -246,6 +414,65 @@ internal sealed unsafe class GdiRasterPrinter : IGdiPrinter
 			nameof(GdiNative.EndPage),
 			request.PrinterName
 		);
+	}
+
+	/// <summary>
+	/// Sets the device context to colour or monochrome for the next page, when it isn't already: the DEVMODE's colour
+	/// is changed and merged through the driver, as a job's settings are, so a driver that keeps its own copy of the
+	/// setting takes it, then given to <c>ResetDC</c>, which GDI allows between pages (ADR 0067).
+	/// </summary>
+	/// <param name="deviceContext">The printer device context, between pages.</param>
+	/// <param name="printerHandle">The printer, open.</param>
+	/// <param name="request">What is printed, for the printer's name and the logger.</param>
+	/// <param name="devMode">The device context's DEVMODE, replaced by the merged one once the device context takes
+	/// it.</param>
+	/// <param name="color">Whether the page is in colour.</param>
+	/// <returns>Whether the device context is set so; <see langword="false"/> when the driver wouldn't merge it or
+	/// the device context wouldn't take it, which is logged.</returns>
+	private static bool SetPageColor
+	(
+		SafeDeviceContextHandle deviceContext,
+		SafePrinterHandle       printerHandle,
+		GdiPrintRequest         request,
+		byte[]                  devMode,
+		bool                    color
+	)
+	{
+		short wanted = color ? DevModeConstants.ColorColor : DevModeConstants.ColorMonochrome;
+		byte[] requested = (byte[])devMode.Clone();
+		byte[] merged = new byte[devMode.Length];
+
+		fixed (byte* requestedData = requested)
+		fixed (byte* mergedData = merged)
+		{
+			DevMode* settings = (DevMode*)requestedData;
+
+			if (settings->Color == wanted)
+			{
+				return true;
+			}
+
+			settings->Color = wanted;
+			settings->Fields |= DevModeConstants.FieldColor;
+
+			bool isSet = WinSpoolNative.DocumentProperties
+						 (
+							 IntPtr.Zero, printerHandle, request.PrinterName, (DevMode*)mergedData, settings,
+							 DevModeConstants.ModeInBuffer | DevModeConstants.ModeOutBuffer
+						 ) > 0
+						 && GdiNative.ResetDC(deviceContext, (DevMode*)mergedData) != IntPtr.Zero;
+
+			if (!isSet)
+			{
+				WindowsLog.PageColorNotSet(request.Logger, request.PrinterName, Marshal.GetLastPInvokeError());
+
+				return false;
+			}
+		}
+
+		merged.CopyTo(devMode, 0);
+
+		return true;
 	}
 
 	/// <summary>

@@ -64,7 +64,8 @@ internal static class WindowsJobStatusMapper
 	}
 
 	/// <summary>
-	/// Maps spooler job status flags to a job state. When several flags are set, the most decisive wins.
+	/// Maps spooler job status flags to a job state. When several flags are set, the most decisive wins: printed or
+	/// complete before deleting, as the spooler marks a finished job deleting while it removes it.
 	/// </summary>
 	/// <param name="status">The JOB_STATUS_* flags.</param>
 	/// <returns>The job state.</returns>
@@ -72,8 +73,9 @@ internal static class WindowsJobStatusMapper
 	{
 		return status switch
 		{
-			_ when (status & WindowsJobStatusMapper.CancelledFlags) != 0  => PrintJobState.Canceled,
+			// A printed job is finished even while the spooler deletes it, as it does every finished job it doesn't keep
 			_ when (status & WindowsJobStatusMapper.CompletedFlags) != 0  => PrintJobState.Completed,
+			_ when (status & WindowsJobStatusMapper.CancelledFlags) != 0  => PrintJobState.Canceled,
 			_ when (status & JobStatusFlags.Paused) != 0                  => PrintJobState.Held,
 			_ when (status & WindowsJobStatusMapper.StoppedFlags) != 0    => PrintJobState.Stopped,
 			_ when (status & WindowsJobStatusMapper.ProcessingFlags) != 0 => PrintJobState.Processing,

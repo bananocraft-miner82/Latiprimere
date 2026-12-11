@@ -1,5 +1,10 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
+	<!-- The GDI calls of PdfiumPageDrawingTests are source-generated, which needs unsafe code -->
+	<PropertyGroup>
+		<AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+	</PropertyGroup>
+
 	<!-- Latiprimere.Testing also copies the shared test documents into Data/ -->
 	<ItemGroup>
 		<ProjectReference Include="..\..\src\Latiprimere.Rendering.Pdfium\Latiprimere.Rendering.Pdfium.csproj" />

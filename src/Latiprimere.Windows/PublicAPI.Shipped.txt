@@ -6,6 +6,8 @@ Latiprimere.Windows.IWindowsPrinter.QueueName.get -> string!
 Latiprimere.Windows.WindowsOptions
 Latiprimere.Windows.WindowsOptions.AllowAnyPrinterName.get -> bool
 Latiprimere.Windows.WindowsOptions.AllowAnyPrinterName.set -> void
+Latiprimere.Windows.WindowsOptions.IppAllowDocumentPasswordOverPlainIpp.get -> bool
+Latiprimere.Windows.WindowsOptions.IppAllowDocumentPasswordOverPlainIpp.set -> void
 Latiprimere.Windows.WindowsOptions.IppCredentials.get -> System.Net.NetworkCredential?
 Latiprimere.Windows.WindowsOptions.IppCredentials.set -> void
 Latiprimere.Windows.WindowsOptions.IppPrinterCertificateFingerprints.get -> System.Collections.Generic.IDictionary<System.Uri!, string!>!

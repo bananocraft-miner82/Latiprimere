@@ -1,10 +1,10 @@
 # Releasing
 
-How Latiprimere's packages get to nuget.org. Merging `main` into the `release` branch publishes a release: [release.yml](../.github/workflows/release.yml) chooses the version, makes the release commit, builds and tests it on all three runners, publishes all six packages and tags it. Nothing is typed by hand, not even the version. There is no API key to keep: nuget.org's trusted publishing gives the workflow a key that lasts one hour.
+How Latiprimere's packages get to nuget.org. Merging `main` into the `release` branch publishes a release: [release.yml](../.github/workflows/release.yml) chooses the version, makes the release commit, builds and tests it on all three runners, publishes every package and tags it. Nothing is typed by hand, not even the version. There is no API key to keep: nuget.org's trusted publishing gives the workflow a key that lasts one hour.
 
 ## Versions
 
-Every release is `<.NET major>.0.<build number>`, such as `11.0.42`, for all six packages ([ADR 0028](decisions/0028-automated-releases.md), with the build number from [ADR 0030](decisions/0030-release-numbering.md)):
+Every release is `<.NET major>.0.<build number>`, such as `11.0.42`, for every package ([ADR 0028](decisions/0028-automated-releases.md), with the build number from [ADR 0030](decisions/0030-release-numbering.md)):
 
 - **The .NET major** is the newest .NET the packages target, from `<TargetFrameworks>` in [Directory.Build.props](../Directory.Build.props). Today that's `net11.0`, so 11. Adding `net12.0` makes the next release `12.0.<build number>`.
 - **The build number** is one more than the latest release's, counting the versions on nuget.org and the `v<version>` tags: after `11.0.5-preview` comes `11.0.6-preview`. A run that fails or is cancelled before publishing uses up nothing, so the numbers have no gaps. It keeps counting across .NET majors: after `11.0.42` would come `12.0.43`. `release.yml` names the trusted publishing policy, so leave its name alone.
@@ -134,6 +134,18 @@ Each check prints only when you say so (decision D9: about ten sheets in all). R
   - a photo on 10x15 cm paper, `Borderless` and `Fill`, prints to all four edges;
   - a borderless A4 prints to the edge over IPP, and is refused with `NotSupportedException` through the Windows queue when its driver prints it, as Microsoft's PCL3 class driver offers no borderless printing;
   - the test page's `Margins` line against where its edge lines print.
+- [ ] **The HP's supplies** ([ADR 0066](decisions/0066-supplies-and-alerts.md)), over IPP and through its WSD queue sent over IPP, nothing printed: each cartridge with a level that matches the HP's own panel, and the Windows queue the same. Capture its attributes with the harness's `manual.printer-details`, to see whether it gives `printer-supply`, `marker-*` or both:
+
+  ```bash
+  dotnet run --project samples/Latiprimere.Cli -f net11.0 -- status "<the HP's ID>"
+  ```
+
+- [ ] **Reverse orientations, auto and black and white on the HP** ([ADR 0067](decisions/0067-reverse-orientations-and-more-colour-modes.md)), over IPP and through its TCP/IP queue printed by Microsoft's PCL3 class driver, each sheet only when you say: `manual.reverse-orientations` (the heading along the right-hand edge, then upside down) and `manual.auto-and-black-and-white` (the picture in colour in auto; the line art solid black with no grey). Over IPP the HP lists only portrait, so the pages are turned as Latiprimere renders them. Then, through the driver, a job of a colour page and a black page in auto, to see whether the driver takes the change of colour between pages; record it in ADR 0067:
+
+  ```bash
+  dotnet run --project tests/Latiprimere.TestHarness -f net11.0 -- manual --printer "<the HP's ID>" manual.reverse-orientations manual.auto-and-black-and-white
+  ```
+
 - [ ] **A Mac** (P3-8): the manual checks against a CUPS queue and a printer over direct IPP, and the Phase 0 checklists for [Spike 1](manual-tests/spike-1-macos.md) and [Spike 4](manual-tests/spike-4-network.md). Record them in [manual-tests](manual-tests/README.md).
 - [ ] **CI is green** on all three runners, the CUPS integration tests among them.
 
@@ -173,7 +185,7 @@ Anything that fails is fixed and released as a preview first. Then run the check
 
 - **The library:** for `net10.0` and `net11.0`, with XML documentation.
 - **`LICENSE`:** the split licence isn't an SPDX licence, so the file itself goes in ([ADR 0015](decisions/0015-split-licence.md)).
-- **`README.md`:** from [src/PACKAGE-README.md](../src/PACKAGE-README.md), the same for all six packages. Links in it must be absolute, since nuget.org can't resolve paths in the repository.
+- **`README.md`:** from [src/PACKAGE-README.md](../src/PACKAGE-README.md), the same for every package. Links in it must be absolute, since nuget.org can't resolve paths in the repository.
 - **`icon.png`:** the Latiprimere logo from [src/icon.png](../src/icon.png), 128×128 on a white disc so it shows on dark themes too. 0.1.0-preview shipped without it.
 - **Symbols:** in a `.snupkg` beside each package, published with it, with Source Link to the commit on GitHub.
 - **Checked when packed:** package validation compares the target frameworks with each other, and the package with the previous release.

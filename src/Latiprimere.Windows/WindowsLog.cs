@@ -152,4 +152,63 @@ internal static partial class WindowsLog
 	/// <param name="exception">Why.</param>
 	[LoggerMessage(Level = LogLevel.Information, Message = "The IPP printer of '{PrinterName}' at {PrinterUri} couldn't be asked for its details, so they are left empty.")]
 	internal static partial void IppPrinterDetailsUnavailable(ILogger logger, string printerName, Uri printerUri, Exception exception);
+
+	/// <summary>
+	/// Logs that a queue's IPP printer couldn't be asked for its jobs, so only the spooler's are listed (ADR 0070).
+	/// </summary>
+	/// <param name="logger">The logger.</param>
+	/// <param name="printerName">The queue's name.</param>
+	/// <param name="printerUri">The printer's address.</param>
+	/// <param name="exception">Why.</param>
+	[LoggerMessage(Level = LogLevel.Warning, Message = "The IPP printer of '{PrinterName}' at {PrinterUri} couldn't be asked for its jobs, so only the spooler's are listed.")]
+	internal static partial void IppPrinterJobsUnavailable(ILogger logger, string printerName, Uri printerUri, Exception exception);
+
+	/// <summary>
+	/// Logs that a queue's IPP printer couldn't be asked for its supplies, so its driver is asked (ADR 0066).
+	/// </summary>
+	/// <param name="logger">The logger.</param>
+	/// <param name="printerName">The queue's name.</param>
+	/// <param name="exception">Why.</param>
+	[LoggerMessage(Level = LogLevel.Debug, Message = "The IPP printer of '{PrinterName}' couldn't be asked for its supplies, so its driver is asked.")]
+	internal static partial void IppSuppliesUnavailable(ILogger logger, string printerName, Exception exception);
+
+	/// <summary>
+	/// Logs that a queue's driver couldn't be asked for its consumables, so its status gives no supplies for a minute
+	/// (ADR 0066).
+	/// </summary>
+	/// <param name="logger">The logger.</param>
+	/// <param name="printerName">The queue's name.</param>
+	/// <param name="exception">Why.</param>
+	[LoggerMessage(Level = LogLevel.Debug, Message = "The driver of '{PrinterName}' couldn't be asked for its consumables, so its status gives no supplies for a minute.")]
+	internal static partial void DriverSuppliesUnavailable(ILogger logger, string printerName, Exception exception);
+
+	/// <summary>
+	/// Logs that a queue's IPP printer can't carry out an orientation or colour mode the queue offers, so the job goes
+	/// through the queue (ADR 0067).
+	/// </summary>
+	/// <param name="logger">The logger.</param>
+	/// <param name="printerName">The queue's name.</param>
+	/// <param name="printerUri">The IPP printer.</param>
+	/// <param name="option">The option, such as <c>ReversePortrait</c>.</param>
+	[LoggerMessage(Level = LogLevel.Information, Message = "The IPP printer of '{PrinterName}' at {PrinterUri} doesn't list {Option}, which the queue prints itself, so the job goes through the queue.")]
+	internal static partial void IppPrinterLacksOption(ILogger logger, string printerName, Uri printerUri, string option);
+
+	/// <summary>
+	/// Logs that a queue's driver couldn't be switched between colour and monochrome for a page of an auto job, so the
+	/// rest of the job keeps the setting it has (ADR 0067).
+	/// </summary>
+	/// <param name="logger">The logger.</param>
+	/// <param name="printerName">The queue's name.</param>
+	/// <param name="error">The Windows error code.</param>
+	[LoggerMessage(Level = LogLevel.Warning, Message = "The driver of '{PrinterName}' couldn't be switched between colour and monochrome for a page (error {Error}), so the rest of the job keeps the setting it has.")]
+	internal static partial void PageColorNotSet(ILogger logger, string printerName, int error);
+
+	/// <summary>
+	/// Logs that <see cref="WindowsPdfRendering.Vector"/> is set but the PDF rasteriser can't draw onto a device
+	/// context, so pages are drawn as pictures. Logged once per print system (ADR 0071).
+	/// </summary>
+	/// <param name="logger">The logger.</param>
+	/// <param name="rasterizerType">The rasteriser's document type.</param>
+	[LoggerMessage(Level = LogLevel.Warning, Message = "Vector PDF rendering is set, but the PDF rasteriser's documents ({RasterizerType}) can't draw onto a device context, so pages are drawn as pictures.")]
+	internal static partial void VectorRenderingUnavailable(ILogger logger, string rasterizerType);
 }

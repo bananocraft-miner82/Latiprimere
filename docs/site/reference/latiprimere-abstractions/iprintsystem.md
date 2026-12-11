@@ -34,7 +34,7 @@ Gets a value indicating whether the print system can be used on the current plat
 string Name { get; }
 ```
 
-Gets the name of the print system, used in diagnostics.
+Gets the print system's name, such as "CUPS", "Windows" or "IPP": short, as it is shown to people, in [PrinterInfo.PrintSystemName](/docs/reference/latiprimere-abstractions/printerinfo/#printsystemname) and [SkippedPrintSystem.PrintSystemName](/docs/reference/latiprimere-abstractions/skippedprintsystem/#printsystemname), and used in logs, traces and metrics.
 
 ## Methods
 

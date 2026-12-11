@@ -95,6 +95,104 @@ The job's current status.
 
 - [PrintException](/docs/reference/latiprimere-abstractions/printexception/): The print system failed to report the job's status.
 
+### HoldAsync
+
+```csharp
+Task<bool> HoldAsync(CancellationToken cancellationToken = default)
+```
+
+Asks the print system to hold the job, so it isn't printed until [IPrintJob.ReleaseAsync](/docs/reference/latiprimere-abstractions/iprintjob/#releaseasync) is called.
+
+CUPS and network printers hold only jobs that haven't started printing, and give `false` for one that has. CUPS itself would hold one, stopping it, and print it again from the start once released, so its state is read first; a job that starts printing between the two requests is still held that way. The Windows spooler pauses a job that is printing where it is, as its own queue window does, and the printer may still print the pages it has already received. Check [PrinterCapabilities.SupportsHoldingJobs](/docs/reference/latiprimere-abstractions/printercapabilities/#supportsholdingjobs) to know beforehand. To hold a job from the start, set [PrintOptions.Hold](/docs/reference/latiprimere-abstractions/printoptions/#hold) instead.
+
+The default implementation throws [NotSupportedException](https://learn.microsoft.com/dotnet/api/system.notsupportedexception).
+
+**Parameters**
+
+- `cancellationToken`: A token to cancel the request.
+
+**Returns**
+
+`true` if the print system holds the job; it then reports [PrintJobState.Held](/docs/reference/latiprimere-abstractions/printjobstate/#values). `false` if the job can no longer be held, as when it has finished, which can happen between reading its status and asking.
+
+**Exceptions**
+
+- [NotSupportedException](https://learn.microsoft.com/dotnet/api/system.notsupportedexception): The print system or printer can't hold jobs. Nothing is sent where that's known beforehand; where it isn't, as for a CUPS queue, the printer refused the request.
+- [PrintException](/docs/reference/latiprimere-abstractions/printexception/): The print system refused or failed to hold the job, as for a job of another user's that this one may not change.
+
+### ReleaseAsync
+
+```csharp
+Task<bool> ReleaseAsync(CancellationToken cancellationToken = default)
+```
+
+Asks the print system to release a held job, so it prints.
+
+Releases jobs held with [IPrintJob.HoldAsync](/docs/reference/latiprimere-abstractions/iprintjob/#holdasync) or [PrintOptions.Hold](/docs/reference/latiprimere-abstractions/printoptions/#hold), and on CUPS and network printers jobs held for a time with the `ipp:job-hold-until` vendor option. The default implementation throws [NotSupportedException](https://learn.microsoft.com/dotnet/api/system.notsupportedexception).
+
+**Parameters**
+
+- `cancellationToken`: A token to cancel the request.
+
+**Returns**
+
+`true` if the print system released the job. `false` if the job isn't held, or has finished.
+
+**Exceptions**
+
+- [NotSupportedException](https://learn.microsoft.com/dotnet/api/system.notsupportedexception): The print system or printer can't release jobs. Nothing is sent where that's known beforehand; where it isn't, as for a CUPS queue, the printer refused the request.
+- [PrintException](/docs/reference/latiprimere-abstractions/printexception/): The print system refused or failed to release the job.
+
+### RestartAsync
+
+```csharp
+Task<bool> RestartAsync(CancellationToken cancellationToken = default)
+```
+
+Asks the print system to print the job again from the start, under the same [IPrintJob.Id](/docs/reference/latiprimere-abstractions/iprintjob/#id).
+
+What can be restarted is the print system's to decide. CUPS restarts a stopped, cancelled, aborted or finished job for as long as it keeps the job's files. The Windows spooler restarts a job still in its queue, which for a printed job means a queue set to keep printed documents. Few network printers restart jobs at all: check [PrinterCapabilities.SupportsRestartingJobs](/docs/reference/latiprimere-abstractions/printercapabilities/#supportsrestartingjobs).
+
+A watch of the job that ended when it first finished has ended; call [IPrintJob.WatchStatusAsync](/docs/reference/latiprimere-abstractions/iprintjob/#watchstatusasync) again to follow the restart. The default implementation throws [NotSupportedException](https://learn.microsoft.com/dotnet/api/system.notsupportedexception).
+
+**Parameters**
+
+- `cancellationToken`: A token to cancel the request.
+
+**Returns**
+
+`true` if the print system restarted the job. `false` if it no longer has the job or its document.
+
+**Exceptions**
+
+- [NotSupportedException](https://learn.microsoft.com/dotnet/api/system.notsupportedexception): The print system or printer can't restart jobs. Nothing is sent where that's known beforehand; where it isn't, as for a CUPS queue, the printer refused the request.
+- [PrintException](/docs/reference/latiprimere-abstractions/printexception/): The print system refused or failed to restart the job.
+
+### SetPriorityAsync
+
+```csharp
+Task<bool> SetPriorityAsync(int priority, CancellationToken cancellationToken = default)
+```
+
+Asks the print system to change the priority of a job that hasn't printed yet.
+
+The Windows spooler's priorities run from 1 to 99, so 100 is set as 99. Read a job's priority from [PrintJobInfo.Priority](/docs/reference/latiprimere-abstractions/printjobinfo/#priority), through [IPrinter.GetJobsAsync](/docs/reference/latiprimere-abstractions/iprinter/#getjobsasync). The default implementation throws [NotSupportedException](https://learn.microsoft.com/dotnet/api/system.notsupportedexception).
+
+**Parameters**
+
+- `priority`: The new priority, from [PrintOptions.MinimumPriority](/docs/reference/latiprimere-abstractions/printoptions/#minimumpriority) (1, the lowest) to [PrintOptions.MaximumPriority](/docs/reference/latiprimere-abstractions/printoptions/#maximumpriority) (100, the highest).
+- `cancellationToken`: A token to cancel the request.
+
+**Returns**
+
+`true` if the print system changed it. `false` if the job has started printing or finished, when its priority no longer matters.
+
+**Exceptions**
+
+- [ArgumentOutOfRangeException](https://learn.microsoft.com/dotnet/api/system.argumentoutofrangeexception): `priority` is outside 1 to 100.
+- [NotSupportedException](https://learn.microsoft.com/dotnet/api/system.notsupportedexception): The print system or printer can't change a job's priority. Nothing is sent where that's known beforehand; where it isn't, as for most network printers, the printer refused the request.
+- [PrintException](/docs/reference/latiprimere-abstractions/printexception/): The print system refused or failed to change it.
+
 ### WatchStatusAsync
 
 ```csharp

@@ -2,7 +2,7 @@
 title: Printing from a web app or background service
 description: Accept print requests in ASP.NET Core, queue them, and print them in a background service that follows each job.
 sidebar:
-  order: 8
+  order: 15
 ---
 
 Printing takes time: a printer may be busy, asleep or slow to answer. A web request shouldn't wait for that. This guide builds an ASP.NET Core app that accepts PDFs, puts them in a queue and answers straight away, while a background service prints them one at a time and logs what happened to each.
@@ -168,7 +168,7 @@ The logging methods are `[LoggerMessage]` methods; the full class, with its cons
 
 - **Printer IDs come from requests,** so leave `AllowAnyPrinterUri` (network printers) and `AllowAnyPrinterName` (Windows) off, as they are by default. Then an ID can only reach printers the catalog already knows, and a made-up address can't make your server connect anywhere else. See [Network printers over IPP](/docs/print-systems/network-printers/).
 - **Check what you accept:** the endpoint refuses anything that isn't a PDF, and documents over 20 MB.
-- **Limit what PDFium takes on.** PDFs are rendered in native code, one at a time in the process, so one built to keep the renderer busy would hold up the rest. By default a band of a page that renders for more than 2 minutes is abandoned with a `PrintException`. Each open PDF is held in memory until its job has been sent, by default up to 512 MiB each. To match your own limits, register PDFium with them: `AddLatiprimerePdfium(options => { options.MaxDocumentBytes = 20 * 1024 * 1024; options.MaxOpenDocumentBytes = 200 * 1024 * 1024; options.RenderTimeout = TimeSpan.FromSeconds(30); })`. `MaxOpenDocumentBytes` bounds the PDFs open at once together, so several large uploads can't use up the server's memory; one past it is refused at once with a `PrintException`, which your endpoint can answer with 503 for the client to try again.
+- **Limit what PDFium takes on.** PDFs are rendered in native code, one at a time in the process, so one built to keep the renderer busy would hold up the rest. By default a band of a page that renders for more than 2 minutes is abandoned with a `PrintException`. Each open PDF is held in memory until its job has been sent, by default up to 512 MiB each. To match your own limits, register PDFium with them: `AddLatiprimerePdfium(options => { options.MaxDocumentBytes = 20 * 1024 * 1024; options.MaxOpenDocumentBytes = 200 * 1024 * 1024; options.RenderTimeout = TimeSpan.FromSeconds(30); })`. `MaxOpenDocumentBytes` bounds the PDFs open at once together, so several large uploads can't use up the server's memory; one past it is refused at once with a `PrintException`, which your endpoint can answer with 503 for the client to try again. As PDFs render one at a time in a process, rendering many at once takes as long as rendering them one after another; to print more PDFs than one process renders in time, run several processes, each with its own queue.
 - **Keep documents encrypted on the network:** set `RequireEncryption` and pin your printers' certificates, so no job goes over plain IPP. See [Secure network printers](/docs/print-systems/secure-printers/#printers-found-on-the-network).
 - **Require sign-in.** The example is open to anyone who can reach it. In a real app, add authentication and call `RequireAuthorization()` on the endpoints.
 
@@ -176,6 +176,7 @@ The logging methods are `[LoggerMessage]` methods; the full class, with its cons
 
 - **Queued requests are lost on restart.** The queue is in memory. For documents that must not be lost, such as invoices, keep requests in a database or message queue, and remove each one once it's printed. Jobs already sent aren't lost: store each job's `PrinterId` and `Id`, and after a restart find it with `GetJobAsync` ([Find a job again](/docs/guides/print-options-and-jobs/#find-a-job-again)).
 - **One job at a time.** The worker waits for each job before starting the next, which keeps label and receipt printers in order. To print to several printers at once, run a worker per printer, or follow jobs without waiting.
+- **Printing later.** To print a request at a time it gives rather than at once, see [Printing later, on a schedule](/docs/guides/scheduled-printing/).
 - **Stopping the app** stops following jobs, but jobs already sent carry on printing.
 - **Telling the client how it went.** Here the outcome is only logged. To report it, give each request an ID in the `202` response, record each job's IDs and final state, and add an endpoint to read it.
 

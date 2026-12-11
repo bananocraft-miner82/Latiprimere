@@ -32,11 +32,20 @@ public sealed class IppPrinterStatusTests
 		// Act
 		PrinterStatus status = await printer.GetStatusAsync(TestContext.Current.CancellationToken);
 
-		// Assert — only the state attributes are asked for
+		// Assert — the state and supply attributes are asked for, in one request
 		Assert.Equal(("ipp:x", PrinterState.Stopped, "Load paper in tray 1", false), (status.PrinterId, status.State, status.StateMessage, status.IsAcceptingJobs));
 		Assert.Equal(["media-empty-error", "paused"], status.StateReasons);
-		string[]? requested = Assert.Single(client.GetPrinterAttributesRequests).OperationAttributes?.RequestedAttributes?.Value;
-		Assert.Equal(["printer-state", "printer-state-message", "printer-state-reasons", "printer-is-accepting-jobs"], Assert.IsType<string[]>(requested));
+		Assert.Empty(status.Supplies);
+		Assert.Empty(client.GetPrinterAttributesRequests);
+		string[]? requested = Assert.Single(client.AttributeListRequests).OperationAttributes?.RequestedAttributes?.Value;
+
+		string[] expected =
+		[
+			"printer-state", "printer-state-message", "printer-state-reasons", "printer-is-accepting-jobs",
+			"printer-supply", "printer-supply-description", "marker-names", "marker-types", "marker-colors", "marker-levels"
+		];
+
+		Assert.Equal(expected, Assert.IsType<string[]>(requested));
 	}
 
 	[Fact]
@@ -87,6 +96,36 @@ public sealed class IppPrinterStatusTests
 		// Assert
 		Assert.True(moved);
 		Assert.Equal(PrinterState.Processing, state);
+	}
+
+	[Fact]
+	public async Task GivenAPrinterReportingItsSuppliesWhenStatusIsReadThenTheyAreGivenWithItsReasons()
+	{
+		// Arrange — low toner, both as a reason and as the supply's level
+		FakeIppClient client = new FakeIppClient();
+		client.AddPrinter(IppPrinterStatusTests.PrinterUri, new PrinterAttributesBuilder().WithState(IppPrinterState.Idle).Build());
+
+		client.SetAttributeList
+		(
+			IppPrinterStatusTests.PrinterUri,
+			[
+				new IppAttribute(Tag.Enum, "printer-state", (int)IppPrinterState.Idle),
+				new IppAttribute(Tag.Keyword, "printer-state-reasons", "toner-low-warning"),
+				new IppAttribute(Tag.Boolean, "printer-is-accepting-jobs", true),
+				new IppAttribute(Tag.OctetStringWithAnUnspecifiedFormat, "printer-supply", "type=toner;unit=percent;maxcapacity=100;level=8;colorantname=black;"),
+				new IppAttribute(Tag.TextWithoutLanguage, "printer-supply-description", "Black Toner"),
+			]
+		);
+
+		IppPrinter printer = IppPrinterStatusTests.CreatePrinter(client);
+
+		// Act
+		PrinterStatus status = await printer.GetStatusAsync(TestContext.Current.CancellationToken);
+
+		// Assert
+		Assert.Equal((PrinterState.Idle, true), (status.State, status.IsAcceptingJobs));
+		Assert.Equal(["toner-low-warning"], status.StateReasons);
+		Assert.Equal(new PrinterSupply { Name = "Black Toner", Type = "toner", Level = 8, Colors = ["#000000"] }, Assert.Single(status.Supplies));
 	}
 
 	/// <summary>

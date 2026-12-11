@@ -1,0 +1,84 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+	<PropertyGroup>
+		<Description>Documents laid out once and printed anywhere: text in the standard PDF fonts, lines, boxes, images, tables and barcodes, flowing across pages with headers and footers, sized from the printer's own paper and margins, written as PDF to print with Latiprimere.</Description>
+		<PackageTags>$(PackageTags);pdf;documents;layout;labels;invoices;packing-slips</PackageTags>
+		<!-- A new package, with no earlier release to compare with while the shared baseline is the last release before
+		     it. post-release.sh moves that baseline on after the first release that includes it, and from then on this
+		     no longer applies, so the package is compared with its own last release like every other -->
+		<PackageValidationBaselineVersion Condition="'$(PackageValidationBaselineVersion)' == '11.0.13-preview'"></PackageValidationBaselineVersion>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\Latiprimere.Abstractions\Latiprimere.Abstractions.csproj" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<InternalsVisibleTo Include="Latiprimere.Documents.Tests" />
+	</ItemGroup>
+
+	<!-- Latiprimere.Ipp's PDF writer and image readers, compiled in from the same source rather than made public, as
+	     ADR 0053 chose and ADR 0078 (D7, D10) extended. They keep Latiprimere.Ipp's namespaces, internal to this
+	     assembly -->
+	<ItemGroup>
+		<Compile Include="..\Latiprimere.Ipp\Documents\CountingStream.cs" Link="Shared\CountingStream.cs" />
+		<Compile Include="..\Latiprimere.Ipp\Documents\ExifInfo.cs" Link="Shared\ExifInfo.cs" />
+		<Compile Include="..\Latiprimere.Ipp\Documents\ExifReader.cs" Link="Shared\ExifReader.cs" />
+		<Compile Include="..\Latiprimere.Ipp\Documents\ImageOrientation.cs" Link="Shared\ImageOrientation.cs" />
+		<Compile Include="..\Latiprimere.Ipp\Documents\JpegReader.cs" Link="Shared\JpegReader.cs" />
+		<Compile Include="..\Latiprimere.Ipp\Documents\PageImage.cs" Link="Shared\PageImage.cs" />
+		<Compile Include="..\Latiprimere.Ipp\Documents\PdfColorSpace.cs" Link="Shared\PdfColorSpace.cs" />
+		<Compile Include="..\Latiprimere.Ipp\Documents\PdfDocumentWriter.cs" Link="Shared\PdfDocumentWriter.cs" />
+		<Compile Include="..\Latiprimere.Ipp\Documents\PdfFontResource.cs" Link="Shared\PdfFontResource.cs" />
+		<Compile Include="..\Latiprimere.Ipp\Documents\PdfImage.cs" Link="Shared\PdfImage.cs" />
+		<Compile Include="..\Latiprimere.Ipp\Documents\PdfImageObject.cs" Link="Shared\PdfImageObject.cs" />
+		<Compile Include="..\Latiprimere.Ipp\Documents\PdfLineCap.cs" Link="Shared\PdfLineCap.cs" />
+		<Compile Include="..\Latiprimere.Ipp\Documents\PdfLineJoin.cs" Link="Shared\PdfLineJoin.cs" />
+		<Compile Include="..\Latiprimere.Ipp\Documents\PdfMatrix.cs" Link="Shared\PdfMatrix.cs" />
+		<Compile Include="..\Latiprimere.Ipp\Documents\PdfObjectWriter.cs" Link="Shared\PdfObjectWriter.cs" />
+		<Compile Include="..\Latiprimere.Ipp\Documents\PdfPageContent.cs" Link="Shared\PdfPageContent.cs" />
+		<Compile Include="..\Latiprimere.Ipp\Documents\PdfStandardFont.cs" Link="Shared\PdfStandardFont.cs" />
+		<Compile Include="..\Latiprimere.Ipp\Documents\PdfStandardFonts.cs" Link="Shared\PdfStandardFonts.cs" />
+		<Compile Include="..\Latiprimere.Ipp\Documents\PdfStreamEncoding.cs" Link="Shared\PdfStreamEncoding.cs" />
+		<Compile Include="..\Latiprimere.Ipp\Documents\PdfSyntax.cs" Link="Shared\PdfSyntax.cs" />
+		<Compile Include="..\Latiprimere.Ipp\Documents\PdfTextSegment.cs" Link="Shared\PdfTextSegment.cs" />
+		<Compile Include="..\Latiprimere.Ipp\Documents\PdfWinAnsiEncoding.cs" Link="Shared\PdfWinAnsiEncoding.cs" />
+		<Compile Include="..\Latiprimere.Ipp\Documents\PngCrc.cs" Link="Shared\PngCrc.cs" />
+		<Compile Include="..\Latiprimere.Ipp\Documents\PngDecoder.cs" Link="Shared\PngDecoder.cs" />
+		<Compile Include="..\Latiprimere.Ipp\Documents\PngHeader.cs" Link="Shared\PngHeader.cs" />
+		<Compile Include="..\Latiprimere.Ipp\Documents\PngImageDataStream.cs" Link="Shared\PngImageDataStream.cs" />
+		<Compile Include="..\Latiprimere.Ipp\Documents\PngReader.cs" Link="Shared\PngReader.cs" />
+		<Compile Include="..\Latiprimere.Ipp\Documents\PngRowAction.cs" Link="Shared\PngRowAction.cs" />
+		<Compile Include="..\Latiprimere.Ipp\Documents\PngRows.cs" Link="Shared\PngRows.cs" />
+		<Compile Include="..\Latiprimere.Ipp\Documents\RunLengthEncoderStream.cs" Link="Shared\RunLengthEncoderStream.cs" />
+		<!-- Their messages too, read by classes of this package's own (Resources/PdfMessages.cs and ImageMessages.cs),
+		     as the source generator can't name a class for a file outside the project -->
+		<EmbeddedResource Include="..\Latiprimere.Ipp\Resources\PdfMessages.resx" Link="Shared\PdfMessages.resx" LogicalName="Latiprimere.Documents.Shared.PdfMessages.resources" GenerateSource="false" />
+		<EmbeddedResource Include="..\Latiprimere.Ipp\Resources\ImageMessages.resx" Link="Shared\ImageMessages.resx" LogicalName="Latiprimere.Documents.Shared.ImageMessages.resources" GenerateSource="false" />
+	</ItemGroup>
+
+	<!-- Latiprimere.Documents.Commands' barcode checks, compiled in so both packages take the same data with the same
+	     messages (ADR 0078, D8). They keep that package's namespaces, internal to this assembly -->
+	<ItemGroup>
+		<Compile Include="..\Latiprimere.Documents.Commands\Barcodes\BarcodeData.cs" Link="Shared\BarcodeData.cs" />
+		<Compile Include="..\Latiprimere.Documents.Commands\Text\CharacterNames.cs" Link="Shared\CharacterNames.cs" />
+		<!-- Their messages, read by a class of this package's own (Resources/BarcodeMessages.cs) -->
+		<EmbeddedResource Include="..\Latiprimere.Documents.Commands\Resources\BarcodeMessages.resx" Link="Shared\BarcodeMessages.resx" LogicalName="Latiprimere.Documents.Shared.BarcodeMessages.resources" GenerateSource="false" />
+	</ItemGroup>
+
+	<!-- The source generator for DocumentModelContext and its template checks, built from a project that isn't a
+	     package of its own and carried in this one as an analyzer, with the targets that give it the project's
+	     templates (ADR 0079, T4 and T7) -->
+	<ItemGroup>
+		<ProjectReference Include="..\Latiprimere.Documents.Generators\Latiprimere.Documents.Generators.csproj" GlobalPropertiesToRemove="PublishAot;RuntimeIdentifier;SelfContained;PublishTrimmed" ReferenceOutputAssembly="false" PrivateAssets="all" />
+		<None Include="..\Latiprimere.Documents.Generators\bin\$(Configuration)\netstandard2.0\Latiprimere.Documents.Generators.dll" Pack="true" PackagePath="analyzers/dotnet/cs" Visible="false" />
+		<None Remove="buildTransitive\**" />
+		<None Include="buildTransitive\Latiprimere.Documents.targets" Pack="true" PackagePath="build;buildTransitive" />
+	</ItemGroup>
+
+	<!-- The package's messages; the source generator gives them strongly typed classes the editor sees without a build -->
+	<ItemGroup>
+		<PackageReference Include="Microsoft.CodeAnalysis.ResxSourceGenerator" PrivateAssets="all" />
+	</ItemGroup>
+
+</Project>

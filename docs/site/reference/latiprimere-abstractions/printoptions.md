@@ -86,6 +86,18 @@ Use the printer's [PrinterCapabilities.Finishings](/docs/reference/latiprimere-a
 
 - [ArgumentNullException](https://learn.microsoft.com/dotnet/api/system.argumentnullexception): The value is `null`.
 
+### Hold
+
+```csharp
+public bool Hold { get; init; }
+```
+
+Gets a value indicating whether the job is held when it's submitted, so it isn't printed until [IPrintJob.ReleaseAsync](/docs/reference/latiprimere-abstractions/iprintjob/#releaseasync) is called. `false` by default.
+
+Check [PrinterCapabilities.SupportsHoldingJobs](/docs/reference/latiprimere-abstractions/printercapabilities/#supportsholdingjobs) first. CUPS queues and the Windows spooler hold jobs; many network printers don't. A printer that can't hold the job, or couldn't release it once held, refuses it with [NotSupportedException](https://learn.microsoft.com/dotnet/api/system.notsupportedexception) before anything is sent, rather than printing it at once. The Windows spooler refuses a held job with an [PrintOptions.OutputFile](/docs/reference/latiprimere-abstractions/printoptions/#outputfile), or for a queue set to print directly to the printer, as it would wait to finish writing either before the job could be released.
+
+A held job stays in the queue until something releases or cancels it, even after the application that submitted it has stopped: find it again with [IPrinter.GetJobsAsync](/docs/reference/latiprimere-abstractions/iprinter/#getjobsasync). To hold a job until a time of day on a CUPS queue or network printer, use the `ipp:job-hold-until` vendor option instead. It too is refused with [NotSupportedException](https://learn.microsoft.com/dotnet/api/system.notsupportedexception), before anything is sent, where the printer doesn't list its value, or where the value is `indefinite` and the printer can't release the job.
+
 ### InputTray
 
 ```csharp
@@ -169,6 +181,22 @@ Raw data's pages can't be seen, so a raw job with page ranges is refused with [N
 - [ArgumentNullException](https://learn.microsoft.com/dotnet/api/system.argumentnullexception): The value is `null`.
 - [ArgumentException](https://learn.microsoft.com/dotnet/api/system.argumentexception): The ranges are out of order or overlap, such as 3-5 then 4.
 
+### Priority
+
+```csharp
+public int? Priority { get; init; }
+```
+
+Gets the job's priority, from [PrintOptions.MinimumPriority](/docs/reference/latiprimere-abstractions/printoptions/#minimumpriority) (1, the lowest) to [PrintOptions.MaximumPriority](/docs/reference/latiprimere-abstractions/printoptions/#maximumpriority) (100, the highest), or `null`, the default, for the print system's default.
+
+Jobs of a higher priority print before those of a lower one that are still waiting. The defaults differ: IPP printers and CUPS usually give jobs 50, while a Windows queue gives them its default priority, usually 1, so on Windows any priority puts a job ahead of those that set none. The spooler's priorities run from 1 to 99, so 100 is set as 99.
+
+Check [PrinterCapabilities.SupportsJobPriority](/docs/reference/latiprimere-abstractions/printercapabilities/#supportsjobpriority) first: a printer that has no priorities refuses the job with [NotSupportedException](https://learn.microsoft.com/dotnet/api/system.notsupportedexception). Change it later with [IPrintJob.SetPriorityAsync](/docs/reference/latiprimere-abstractions/iprintjob/#setpriorityasync).
+
+**Exceptions**
+
+- [ArgumentOutOfRangeException](https://learn.microsoft.com/dotnet/api/system.argumentoutofrangeexception): The value is outside 1 to 100.
+
 ### Quality
 
 ```csharp
@@ -219,6 +247,14 @@ public static readonly PrintOptions Default
 
 The options used when a caller specifies none: one copy, and the printer's defaults for everything else.
 
+### MaximumPriority
+
+```csharp
+public static readonly int MaximumPriority
+```
+
+The highest priority a job can have ([PrintOptions.Priority](/docs/reference/latiprimere-abstractions/printoptions/#priority)).
+
 ### MinimumCopies
 
 ```csharp
@@ -228,3 +264,11 @@ public static readonly int MinimumCopies
 The smallest number of copies a job can request.
 
 Declared before [PrintOptions.Default](/docs/reference/latiprimere-abstractions/printoptions/#default) because static fields are initialised in declaration order.
+
+### MinimumPriority
+
+```csharp
+public static readonly int MinimumPriority
+```
+
+The lowest priority a job can have ([PrintOptions.Priority](/docs/reference/latiprimere-abstractions/printoptions/#priority)).

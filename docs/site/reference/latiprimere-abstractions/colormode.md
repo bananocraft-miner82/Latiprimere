@@ -14,10 +14,16 @@ public enum ColorMode
 
 Enumerates the ways a printer can render colour.
 
-Later versions may add modes, as IPP has more, such as bi-level. Treat one you don't know as [ColorMode.PrinterDefault](/docs/reference/latiprimere-abstractions/colormode/#values), as print systems do.
+Later versions may add modes, as IPP has more, such as highlight colour. Treat one you don't know as [ColorMode.PrinterDefault](/docs/reference/latiprimere-abstractions/colormode/#values), as print systems do. A printer's capabilities list the modes it takes.
 
 ## Values
 
 - **`PrinterDefault`** (`0`): Use the printer's default setting.
 - **`Monochrome`** (`1`): Print in shades of grey (or black only).
 - **`Color`** (`2`): Print in colour.
+- **`Auto`** (`3`): Print each page in colour or in shades of grey, as its content needs, so a page of black text uses no colour.
+
+  IPP's `auto`, which the printer carries out. On the Windows spooler, Latiprimere checks each page for colour itself and sets the driver to colour or monochrome for it.
+- **`BiLevel`** (`4`): Print in black and white only, with no grey and no halftoning, so text, lines and barcodes have sharp edges.
+
+  IPP's `bi-level`, as label and receipt printers print. Where Latiprimere renders the pages itself, each pixel is black or white at half grey, not dithered, so photographs look stark: use [ColorMode.Monochrome](/docs/reference/latiprimere-abstractions/colormode/#values) for them.

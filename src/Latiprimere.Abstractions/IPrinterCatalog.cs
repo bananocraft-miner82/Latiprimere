@@ -22,6 +22,27 @@ public interface IPrinterCatalog
 	Task<IReadOnlyList<PrinterInfo>> GetPrintersAsync(CancellationToken cancellationToken = default);
 
 	/// <summary>
+	/// Gets information about every available printer, with the print systems left out because they failed, and why.
+	/// </summary>
+	/// <param name="cancellationToken">A token to cancel the operation.</param>
+	/// <returns>
+	/// The printers from every print system that answered, and the print systems that failed. Unlike
+	/// <see cref="GetPrintersAsync"/>, this doesn't throw when every print system fails: it returns no printers and
+	/// every failure, so an application can show why printers are missing, as on a status page.
+	/// </returns>
+	/// <exception cref="PrintSystemUnavailableException">No supported print system is available.</exception>
+	/// <remarks>
+	/// The default implementation calls <see cref="GetPrintersAsync"/> and reports no print system skipped, so a
+	/// catalog of your own keeps compiling; it throws when that does.
+	/// </remarks>
+	async Task<PrinterListing> GetPrinterListingAsync(CancellationToken cancellationToken = default)
+	{
+		IReadOnlyList<PrinterInfo> printers = await this.GetPrintersAsync(cancellationToken).ConfigureAwait(false);
+
+		return new PrinterListing { Printers = printers };
+	}
+
+	/// <summary>
 	/// Gets a printer by its identifier.
 	/// </summary>
 	/// <param name="printerId">The printer identifier, as given by <see cref="PrinterInfo.Id"/>.</param>

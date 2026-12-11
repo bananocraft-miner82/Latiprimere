@@ -203,6 +203,22 @@ public sealed class FakePrinterProfile
 	}
 
 	/// <summary>
+	/// Copies only the attributes named.
+	/// </summary>
+	/// <param name="names">The attributes to copy.</param>
+	/// <returns>Those the profile has, flat.</returns>
+	internal List<IppAttribute> CopyNamedAttributes(IReadOnlySet<string> names)
+	{
+		lock (this.entriesLock)
+		{
+			return this.entries
+				.Where(entry => names.Contains(entry[0].Name))
+				.SelectMany(entry => entry)
+				.ToList();
+		}
+	}
+
+	/// <summary>
 	/// Copies the attributes, leaving out those named.
 	/// </summary>
 	/// <param name="excludedNames">The attributes to leave out.</param>

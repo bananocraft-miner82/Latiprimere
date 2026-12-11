@@ -182,6 +182,22 @@ internal sealed partial class DocMarkdown
 	[GeneratedRegex(@"\s+")]
 	private static partial Regex Whitespace();
 
+	/// <summary>Matches a reference to a decision record, such as " (ADR 0078, D8)", with the space before it.</summary>
+	/// <returns>The expression.</returns>
+	[GeneratedRegex(@"\s*\(ADRs? [0-9]{4}[^()]*\)")]
+	private static partial Regex DecisionReference();
+
+	/// <summary>
+	/// Leaves out references to the decision records, which the source's comments give for its maintainers but which
+	/// mean nothing to a reader of the reference.
+	/// </summary>
+	/// <param name="text">The text.</param>
+	/// <returns>It without them.</returns>
+	private static string WithoutDecisions(string text)
+	{
+		return DocMarkdown.DecisionReference().Replace(text, string.Empty);
+	}
+
 	/// <summary>Matches runs of spaces and tabs.</summary>
 	/// <returns>The expression.</returns>
 	[GeneratedRegex(@"[ \t]+")]
@@ -196,7 +212,7 @@ internal sealed partial class DocMarkdown
 	{
 		if (node is XText text)
 		{
-			markdown.Append(DocMarkdown.Escape(DocMarkdown.Whitespace().Replace(text.Value, " ")));
+			markdown.Append(DocMarkdown.Escape(DocMarkdown.Whitespace().Replace(DocMarkdown.WithoutDecisions(text.Value), " ")));
 
 			return;
 		}
@@ -340,7 +356,7 @@ internal sealed partial class DocMarkdown
 	{
 		if (node is XText content)
 		{
-			text.Append(content.Value);
+			text.Append(DocMarkdown.WithoutDecisions(content.Value));
 
 			return;
 		}

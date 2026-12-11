@@ -126,4 +126,26 @@ internal static unsafe partial class PdfiumNative
 	/// <summary>FPDF_InitLibrary: must be called once before anything else.</summary>
 	[LibraryImport(LibraryName, EntryPoint = "FPDF_InitLibrary")]
 	internal static partial void InitLibrary();
+
+	/// <summary>
+	/// FPDF_RenderPage: draws a page onto a Windows device context as GDI calls. Exported only by Windows builds.
+	/// </summary>
+	/// <param name="deviceContext">The device context (HDC).</param>
+	/// <param name="page">The page handle.</param>
+	/// <param name="x">The left of the rectangle, in device units.</param>
+	/// <param name="y">The top of the rectangle, in device units.</param>
+	/// <param name="width">The rectangle's width, in device units.</param>
+	/// <param name="height">The rectangle's height, in device units.</param>
+	/// <param name="rotate">Quarter turns clockwise, 0 to 3.</param>
+	/// <param name="flags">FPDF_* render flags.</param>
+	[LibraryImport(LibraryName, EntryPoint = "FPDF_RenderPage")]
+	internal static partial void RenderPage(IntPtr deviceContext, IntPtr page, int x, int y, int width, int height, int rotate, int flags);
+
+	/// <summary>
+	/// FPDF_SetPrintMode: how <see cref="RenderPage"/> draws onto a printer. Exported only by Windows builds.
+	/// </summary>
+	/// <param name="mode">An FPDF_PRINTMODE_* value.</param>
+	/// <returns>Non-zero on success.</returns>
+	[LibraryImport(LibraryName, EntryPoint = "FPDF_SetPrintMode")]
+	internal static partial int SetPrintMode(int mode);
 }

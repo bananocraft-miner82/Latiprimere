@@ -45,6 +45,7 @@ internal sealed class UnavailableWinSpool : IWinSpool
 		Stream            content,
 		int               copies,
 		string?           outputFile,
+		WindowsJobStart   start,
 		CancellationToken cancellationToken
 	)
 	{
@@ -60,7 +61,28 @@ internal sealed class UnavailableWinSpool : IWinSpool
 
 	/// <inheritdoc/>
 	/// <exception cref="PlatformNotSupportedException">Always.</exception>
+	public IReadOnlyList<WindowsJobRecord> EnumerateJobs(string printerName, int count)
+	{
+		throw UnavailableWinSpool.CreateException();
+	}
+
+	/// <inheritdoc/>
+	/// <exception cref="PlatformNotSupportedException">Always.</exception>
 	public bool DeleteJob(string printerName, int jobId)
+	{
+		throw UnavailableWinSpool.CreateException();
+	}
+
+	/// <inheritdoc/>
+	/// <exception cref="PlatformNotSupportedException">Always.</exception>
+	public bool ControlJob(string printerName, int jobId, WindowsJobControl control)
+	{
+		throw UnavailableWinSpool.CreateException();
+	}
+
+	/// <inheritdoc/>
+	/// <exception cref="PlatformNotSupportedException">Always.</exception>
+	public bool SetJobPriority(string printerName, int jobId, int priority)
 	{
 		throw UnavailableWinSpool.CreateException();
 	}
@@ -91,6 +113,13 @@ internal sealed class UnavailableWinSpool : IWinSpool
 	}
 
 	/// <inheritdoc/>
+	/// <remarks>Always none: there is no spooler to ask.</remarks>
+	public IReadOnlyList<WindowsConsumableRecord> GetConsumables(string printerName)
+	{
+		return [];
+	}
+
+	/// <inheritdoc/>
 	/// <remarks>Always <see langword="null"/>: there is no spooler to signal changes.</remarks>
 	public IWindowsChangeNotification? OpenChangeNotification(string printerName, WindowsChanges changes)
 	{
@@ -98,7 +127,8 @@ internal sealed class UnavailableWinSpool : IWinSpool
 	}
 
 	/// <summary>
-	/// Creates the exception thrown by every member but this and <see cref="GetWsdPrinterUuid"/>.
+	/// Creates the exception thrown by every member but this, <see cref="GetWsdPrinterUuid"/> and
+	/// <see cref="GetConsumables"/>.
 	/// </summary>
 	/// <returns>The exception.</returns>
 	private static PlatformNotSupportedException CreateException()

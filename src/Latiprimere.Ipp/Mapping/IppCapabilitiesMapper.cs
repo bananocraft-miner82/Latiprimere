@@ -6,8 +6,8 @@ namespace Latiprimere.Ipp.Mapping;
 /// Maps IPP printer description attributes to <see cref="PrinterCapabilities"/>.
 /// </summary>
 /// <remarks>
-/// Values with no Latiprimere equivalent are left out: reverse orientations, and colour modes such as
-/// <c>auto</c> and <c>highlight</c>. Media names that aren't self-describing are left out too.
+/// Values with no Latiprimere equivalent are left out, such as the colour mode <c>highlight</c>, as are media names
+/// that aren't self-describing.
 /// </remarks>
 internal static class IppCapabilitiesMapper
 {
@@ -26,6 +26,7 @@ internal static class IppCapabilitiesMapper
 		Sides? defaultSides = IppValueReader.ReadValue(attributes.SidesDefault);
 		PrintColorMode? defaultColorMode = IppValueReader.ReadValue(attributes.PrintColorModeDefault);
 		SharpIpp.Protocol.Models.Range? copies = IppValueReader.ReadValue(attributes.CopiesSupported);
+		IReadOnlyCollection<IppOperation>? operations = IppValueReader.ReadReference(attributes.OperationsSupported);
 
 		return new PrinterCapabilities
 		{
@@ -34,7 +35,7 @@ internal static class IppCapabilitiesMapper
 			DuplexModes       = IppCapabilitiesMapper.ToDuplexModes(attributes),
 			DefaultDuplexMode = defaultSides is null ? null : IppCapabilitiesMapper.ToDuplexMode(defaultSides.Value),
 			ColorModes        = IppCapabilitiesMapper.ToColorModes(attributes, defaultColorMode),
-			DefaultColorMode  = defaultColorMode is null ? null : IppCapabilitiesMapper.ToColorMode(defaultColorMode.Value),
+			DefaultColorMode  = defaultColorMode is null ? null : IppCapabilitiesMapper.ToDefaultColorMode(defaultColorMode.Value),
 			MaxCopies         = copies?.Upper,
 			Orientations      = IppCapabilitiesMapper.ToOrientations(attributes),
 			InputTrays        = IppCapabilitiesMapper.ToInputTrays(attributes),
@@ -63,8 +64,53 @@ internal static class IppCapabilitiesMapper
 									.Distinct()
 									.Order()
 									.ToList(),
-			SupportsPageRanges = IppValueReader.ReadValue(attributes.PageRangesSupported)
+			SupportsPageRanges = IppValueReader.ReadValue(attributes.PageRangesSupported),
+			SupportsHoldingJobs = operations is null ? null : IppCapabilitiesMapper.CanHoldJobs(attributes, operations, needsHoldJob: true),
+			SupportsJobPriority = IppCapabilitiesMapper.HasJobPriorities(attributes) ? true : operations is null ? null : false,
+			SupportsRestartingJobs = operations is null ? null : IppCapabilitiesMapper.CanRestartJobs(operations)
 		};
+	}
+
+	/// <summary>
+	/// Tells whether a printer holds a job until Release-Job: it lists <c>indefinite</c> among its
+	/// <c>job-hold-until-supported</c> values and Release-Job among its operations, and, for
+	/// <see cref="PrinterCapabilities.SupportsHoldingJobs"/>, Hold-Job too (ADR 0077).
+	/// </summary>
+	/// <param name="attributes">The printer's attributes, with <c>job-hold-until-supported</c>.</param>
+	/// <param name="operations">Its <c>operations-supported</c>.</param>
+	/// <param name="needsHoldJob">Whether Hold-Job is needed too, as it isn't to hold a job when it's submitted.</param>
+	/// <returns>Whether it does.</returns>
+	internal static bool CanHoldJobs(PrinterDescriptionAttributes attributes, IReadOnlyCollection<IppOperation> operations, bool needsHoldJob)
+	{
+		JobHoldUntil[] holds = IppValueReader.ReadReference(attributes.JobHoldUntilSupported) ?? [];
+
+		return holds.Any(hold => hold.Value == JobHoldUntil.Indefinite.Value)
+			   && operations.Contains(IppOperation.ReleaseJob)
+			   && (!needsHoldJob || operations.Contains(IppOperation.HoldJob));
+	}
+
+	/// <summary>
+	/// Tells whether a printer orders jobs by priority: its <c>job-priority-supported</c>, the number of levels it has
+	/// (RFC 8011 section 5.2.2.1), is more than one. A printer with one level gives every job the same priority, as
+	/// <c>ippeveprinter</c> and many IPP Everywhere printers do, so it doesn't order them.
+	/// </summary>
+	/// <param name="attributes">The printer's attributes, with <c>job-priority-supported</c>.</param>
+	/// <returns>Whether it does.</returns>
+	internal static bool HasJobPriorities(PrinterDescriptionAttributes attributes)
+	{
+		return IppValueReader.ReadValue(attributes.JobPrioritySupported) is > 1;
+	}
+
+	/// <summary>
+	/// Tells whether a printer lists Restart-Job, which RFC 8011 deprecates (ADR 0077).
+	/// </summary>
+	/// <param name="operations">Its <c>operations-supported</c>.</param>
+	/// <returns>Whether it does.</returns>
+	private static bool CanRestartJobs(IReadOnlyCollection<IppOperation> operations)
+	{
+#pragma warning disable CS0618 // Restart-Job is deprecated by RFC 8011, but CUPS supports it (ADR 0077)
+		return operations.Contains(IppOperation.RestartJob);
+#pragma warning restore CS0618
 	}
 
 	/// <summary>
@@ -149,7 +195,7 @@ internal static class IppCapabilitiesMapper
 
 		if (supported is not null)
 		{
-			modes = supported.Select(IppCapabilitiesMapper.ToColorMode);
+			modes = supported.SelectMany(IppCapabilitiesMapper.ToColorModes);
 		}
 		else if (IppValueReader.ReadValue(attributes.ColorSupported) is bool isColor)
 		{
@@ -161,7 +207,7 @@ internal static class IppCapabilitiesMapper
 		{
 			modes = defaultColorMode is null
 				? Array.Empty<ColorMode?>()
-				: new ColorMode?[] { IppCapabilitiesMapper.ToColorMode(defaultColorMode.Value) };
+				: IppCapabilitiesMapper.ToColorModes(defaultColorMode.Value);
 		}
 
 		return modes
@@ -172,17 +218,34 @@ internal static class IppCapabilitiesMapper
 	}
 
 	/// <summary>
-	/// Maps a <c>print-color-mode</c> keyword. The monochrome and bi-level variants all become
-	/// <see cref="ColorMode.Monochrome"/>.
+	/// Maps a <c>print-color-mode</c> keyword the printer lists to the modes it gives. <c>bi-level</c> gives
+	/// <see cref="ColorMode.Monochrome"/> as well as <see cref="ColorMode.BiLevel"/>, as monochrome is sent to such a
+	/// printer as <c>bi-level</c>; the monochrome variants give <see cref="ColorMode.Monochrome"/>.
 	/// </summary>
 	/// <param name="colorMode">The keyword.</param>
-	/// <returns>The colour mode, or <see langword="null"/> for one with no equivalent, such as <c>auto</c>.</returns>
-	private static ColorMode? ToColorMode(PrintColorMode colorMode)
+	/// <returns>The colour modes, or none for one with no equivalent, such as <c>highlight</c>.</returns>
+	private static ColorMode?[] ToColorModes(PrintColorMode colorMode)
+	{
+		return colorMode.Value switch
+		{
+			"bi-level" or "process-bi-level" => [ColorMode.Monochrome, ColorMode.BiLevel],
+			_ => [IppCapabilitiesMapper.ToDefaultColorMode(colorMode)],
+		};
+	}
+
+	/// <summary>
+	/// Maps a <c>print-color-mode</c> keyword to the one mode it means, as a printer's default does.
+	/// </summary>
+	/// <param name="colorMode">The keyword.</param>
+	/// <returns>The colour mode, or <see langword="null"/> for one with no equivalent, such as <c>highlight</c>.</returns>
+	private static ColorMode? ToDefaultColorMode(PrintColorMode colorMode)
 	{
 		return colorMode.Value switch
 		{
 			"color" => ColorMode.Color,
-			"monochrome" or "process-monochrome" or "bi-level" or "process-bi-level" => ColorMode.Monochrome,
+			"auto" => ColorMode.Auto,
+			"bi-level" or "process-bi-level" => ColorMode.BiLevel,
+			"monochrome" or "process-monochrome" or "auto-monochrome" => ColorMode.Monochrome,
 			_ => null,
 		};
 	}
@@ -191,7 +254,7 @@ internal static class IppCapabilitiesMapper
 	/// Reads <c>orientation-requested-supported</c>.
 	/// </summary>
 	/// <param name="attributes">The attributes.</param>
-	/// <returns>Portrait and landscape, where supported.</returns>
+	/// <returns>The orientations, where supported, in the printer's order.</returns>
 	private static List<PageOrientation> ToOrientations(PrinterDescriptionAttributes attributes)
 	{
 		Orientation[] orientations = IppValueReader.ReadReference(attributes.OrientationRequestedSupported) ?? [];
@@ -201,6 +264,8 @@ internal static class IppCapabilitiesMapper
 			{
 				Orientation.Portrait => PageOrientation.Portrait,
 				Orientation.Landscape => PageOrientation.Landscape,
+				Orientation.ReverseLandscape => PageOrientation.ReverseLandscape,
+				Orientation.ReversePortrait => PageOrientation.ReversePortrait,
 				_ => (PageOrientation?)null,
 			})
 			.OfType<PageOrientation>()

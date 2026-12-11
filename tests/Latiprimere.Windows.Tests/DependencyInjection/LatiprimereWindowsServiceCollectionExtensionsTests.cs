@@ -92,6 +92,24 @@ public sealed class LatiprimereWindowsServiceCollectionExtensionsTests
 	}
 
 	[Fact]
+	[SupportedOSPlatform("windows")] // Skipped elsewhere
+	public void GivenVectorRenderingWhenAddLatiprimereWindowsThenGdiPrinterDrawsPagesAsVectors()
+	{
+		// Arrange
+		Assert.SkipUnless(OperatingSystem.IsWindows(), "The GDI printer is only created on Windows.");
+		ServiceCollection services = new ServiceCollection();
+
+		// Act
+		services.AddLatiprimereWindows(options => options.PdfRendering = WindowsPdfRendering.Vector);
+		using ServiceProvider serviceProvider = services.BuildServiceProvider();
+		IPrintSystem printSystem = Assert.Single(serviceProvider.GetServices<IPrintSystem>());
+
+		// Assert
+		WindowsPrintSystem windows = Assert.IsType<WindowsPrintSystem>(printSystem);
+		Assert.Equal(WindowsPdfRendering.Vector, Assert.IsType<GdiRasterPrinter>(windows.Gdi).PdfRendering);
+	}
+
+	[Fact]
 	public void GivenNoConfigurationWhenAddLatiprimereWindowsThenOnlyListedNamesReachBeyondThisComputer()
 	{
 		// Arrange

@@ -1,0 +1,38 @@
+<Project Sdk="Microsoft.NET.Sdk" TreatAsLocalProperty="PublishAot;PublishTrimmed">
+
+	<!-- Latiprimere.Documents' source generator and its template checks (ADR 0079, T4 and T7). Not a package of its
+	     own: Latiprimere.Documents carries it as an analyzer, as System.Text.Json carries its generator. Compilers
+	     load analyzers as .NET Standard 2.0 -->
+	<PropertyGroup>
+		<TargetFrameworks></TargetFrameworks>
+		<TargetFramework>netstandard2.0</TargetFramework>
+		<IsPackable>false</IsPackable>
+		<IsAotCompatible>false</IsAotCompatible>
+		<!-- A publish of an application that uses it passes these down; an analyzer is loaded by the compiler, never
+		     published, and a .NET Standard project can't be compiled ahead of time -->
+		<PublishAot>false</PublishAot>
+		<PublishTrimmed>false</PublishTrimmed>
+		<EnablePackageValidation>false</EnablePackageValidation>
+		<IsRoslynComponent>true</IsRoslynComponent>
+		<EnforceExtendedAnalyzerRules>true</EnforceExtendedAnalyzerRules>
+		<ImplicitUsings>disable</ImplicitUsings>
+		<IncludeSymbols>false</IncludeSymbols>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<PackageReference Include="Microsoft.CodeAnalysis.CSharp" PrivateAssets="all" />
+		<PackageReference Include="Microsoft.CodeAnalysis.Analyzers" PrivateAssets="all" />
+	</ItemGroup>
+
+	<!-- Its public API is the generated code's, which the tests check, not its own types, which are internal -->
+	<ItemGroup>
+		<PackageReference Remove="Microsoft.CodeAnalysis.PublicApiAnalyzers" />
+		<AdditionalFiles Remove="PublicAPI.Shipped.txt" />
+		<AdditionalFiles Remove="PublicAPI.Unshipped.txt" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<InternalsVisibleTo Include="Latiprimere.Documents.Generators.Tests" />
+	</ItemGroup>
+
+</Project>

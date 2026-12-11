@@ -65,6 +65,49 @@ public sealed class WindowsOptionsTests
 	}
 
 	[Fact]
+	public void GivenNewOptionsWhenReadThenPagesAreDrawnAsPictures()
+	{
+		// Arrange
+		WindowsOptions options = new WindowsOptions();
+
+		// Act
+		WindowsPdfRendering rendering = options.PdfRendering;
+
+		// Assert
+		Assert.Equal(WindowsPdfRendering.Raster, rendering);
+	}
+
+	[Fact]
+	public void GivenVectorRenderingWhenSetThenKeepsIt()
+	{
+		// Arrange
+		WindowsOptions options = new WindowsOptions();
+
+		// Act
+		options.PdfRendering = WindowsPdfRendering.Vector;
+
+		// Assert
+		Assert.Equal(WindowsPdfRendering.Vector, options.PdfRendering);
+	}
+
+	[Theory]
+	[InlineData(-1)]
+	[InlineData(2)]
+	public void GivenRenderingThisVersionDoesNotKnowWhenSetThenThrowsAndKeepsThePreviousValue(int value)
+	{
+		// Arrange — value is the value under test (provided by InlineData above)
+		WindowsOptions options = new WindowsOptions { PdfRendering = WindowsPdfRendering.Vector };
+
+		// Act
+		Action set = () => options.PdfRendering = (WindowsPdfRendering)value;
+
+		// Assert
+		ArgumentOutOfRangeException exception = Assert.Throws<ArgumentOutOfRangeException>(set);
+		Assert.Equal(nameof(WindowsOptions.PdfRendering), exception.ParamName);
+		Assert.Equal(WindowsPdfRendering.Vector, options.PdfRendering);
+	}
+
+	[Fact]
 	public void GivenNewOptionsWhenReadThenIppRasterFormatsArePwgThenAppleThenPclm()
 	{
 		// Arrange

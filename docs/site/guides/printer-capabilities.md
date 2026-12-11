@@ -42,8 +42,8 @@ Most copies:   1
 | ------------------------------------ | ---------------------------------------------------- |
 | `MediaSizes`, `DefaultMediaSize`     | Paper sizes, as `MediaSize`                          |
 | `DuplexModes`, `DefaultDuplexMode`   | `OneSided`, `LongEdge`, `ShortEdge`                  |
-| `ColorModes`, `DefaultColorMode`     | `Monochrome`, `Color`                                |
-| `Orientations`                       | `Portrait`, `Landscape`                              |
+| `ColorModes`, `DefaultColorMode`     | `Monochrome`, `Color`, `Auto`, `BiLevel`             |
+| `Orientations`                       | `Portrait`, `Landscape`, `ReverseLandscape`, `ReversePortrait` |
 | `InputTrays`                         | Paper sources, as `InputTray` (an `Id` and a `Name`) |
 | `CustomMediaSizes`                   | Ranges of custom or roll sizes, as `MediaSizeRange`  |
 | `PrintableAreas`                     | Each paper size's margins, and whether it can be printed to the edge, as `PrintableArea`: see below |
@@ -85,15 +85,16 @@ static async Task<PrintOptions> ChooseOptionsAsync(IPrinter printer, int copiesW
 
 ## Paper size, trays and colour
 
-Choose them with `PrintOptions.MediaSize`, `PrintOptions.InputTray` and `PrintOptions.ColorMode`, passing values from the capabilities rather than building your own. This asks for A4 and monochrome, each only when the printer reports it:
+Choose them with `PrintOptions.MediaSize`, `PrintOptions.InputTray` and `PrintOptions.ColorMode`. Common paper sizes are built in, such as `MediaSize.A4`, `MediaSize.Letter` and `MediaSize.EnvelopeDL`, and `MediaSize.FromPwgName` reads any other from its PWG name, such as `jis_b5_182x257mm`; otherwise pass values from the capabilities. Printers are given a size by its name, so a built-in size is chosen whatever the driver calls it. This asks for A4 and monochrome, each only when the printer reports it:
 
 ```csharp
 static async Task<PrintOptions> ChoosePaperAndColourAsync(IPrinter printer)
 {
 	PrinterCapabilities capabilities = await printer.GetCapabilitiesAsync();
 
-	// Take the size from the capabilities, matched by its Name; null leaves the printer's default paper
-	MediaSize? a4 = capabilities.MediaSizes.FirstOrDefault(size => size.Name == "iso_a4_210x297mm");
+	// A4 is built in; compare sizes by Name, as drivers give them their own display names. Null leaves the printer's
+	// default paper
+	MediaSize? a4 = capabilities.MediaSizes.Any(size => size.Name == MediaSize.A4.Name) ? MediaSize.A4 : null;
 
 	ColorMode colorMode = capabilities.ColorModes.Contains(ColorMode.Monochrome)
 		? ColorMode.Monochrome

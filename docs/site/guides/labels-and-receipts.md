@@ -1,18 +1,117 @@
 ---
 title: Labels and receipts
-description: Send raw printer data, such as ZPL to a Zebra label printer or ESC/POS to a receipt printer, or print PDF labels on a custom paper size.
+description: Build labels in ZPL and receipts in ESC/POS, with text, barcodes, QR codes and images, send raw printer data, or print PDF labels on a custom paper size.
 sidebar:
   order: 5
 ---
 
-Label and receipt printers usually have their own languages: ZPL for Zebra label printers, ESC/POS for most receipt printers. To use one, build the commands yourself and send them with `PrintContent.FromRaw`. Latiprimere passes the bytes to the printer unchanged. A printer with a driver, or one that takes PDFs over IPP, can also print PDF labels on a size you choose: see [PDF labels on a custom size](#pdf-labels-on-a-custom-size).
+Label and receipt printers usually have their own languages: ZPL for Zebra label printers, ESC/POS for most receipt printers. The `Latiprimere.Documents.Commands` package builds them for you, with text, barcodes, QR codes and images, and gives you the result to send with `SubmitAsync`. Latiprimere passes the bytes to the printer unchanged. A printer with a driver, or one that takes PDFs over IPP, can also print PDF labels on a size you choose: see [PDF labels on a custom size](#pdf-labels-on-a-custom-size). To make those PDFs with another library, see [Printing PDFs from other libraries](/docs/guides/printing-pdfs-from-other-libraries/).
+
+The examples take any `IPrinter`: a Windows or CUPS queue, a network printer over IPP, or a printer on port 9100 with no queue set up at all, through `Latiprimere.AppSocket`. For the last, see [Printers on port 9100](/docs/guides/printers-on-port-9100/).
+
+```sh
+dotnet add package Latiprimere.Documents.Commands --prerelease
+```
 
 ## A shipping label in ZPL
 
-This prints an order number and a Code 128 barcode of it:
+`ZplLabel` builds a label field by field. This prints an order number, a Code 128 barcode of it, a rule, and a QR code of its tracking page, on a 102 x 152 mm label:
 
 ```csharp
 static async Task PrintLabelAsync(IPrinter printer, string orderNumber)
+{
+	ZplLabel label = new ZplLabel(new ZplLabelSettings { WidthMillimeters = 102, LengthMillimeters = 152 })
+		.Text(50, 50, $"Order {orderNumber}", ZplFont.Scalable(40))
+		.Code128(50, 110, orderNumber, heightDots: 100, new ZplBarcodeOptions { ModuleWidthDots = 3 })
+		.Box(40, 280, 730, 4)
+		.QrCode(50, 310, $"https://example.com/track/{orderNumber}", magnification: 6);
+
+	IPrintJob job = await printer.SubmitAsync(label.ToPrintContent(), PrintOptions.Default);
+
+	Console.WriteLine($"Sent the label as job {job.Id}");
+}
+```
+
+Positions and sizes are in dots, from the label's top left. A printer at 203 dpi, the most common, has 8 dots to the millimetre; set `Dpi` to 300 or 600 for others, and `label.Dots(25.4)` converts millimetres at that resolution. `ZplFont.Scalable` is the printer's own smooth font at a height in dots; `ZplFont.Builtin('A')` to `'H'` are its bitmap fonts, and `ZplFont.Stored("E:ARIAL.TTF", 30)` is a font downloaded to it.
+
+The printer draws the barcodes and QR codes itself, at its own dot size, so they scan as well as anything it prints. Besides Code 128 and QR, there are Code 39, EAN-13, EAN-8, UPC-A, Interleaved 2 of 5, Data Matrix and PDF417. A PDF417 symbol holds less the more error correction it has, and less with few columns: 1,101 bytes at the label's default security level 2 and 496 at level 8, so data that doesn't fit is refused with `ArgumentException` rather than printing nothing. `TextBlock` wraps text in a block of a width, `Box`, `Line`, `Circle` and `Ellipse` draw shapes, and `Image` places a picture (see [Logos and other images](#logos-and-other-images)).
+
+Text is sent as UTF-8 by default, which current Zebra printers take, so accented letters and `€` print as they are, in a font that has them. For an older printer, choose `ZplEncoding.Cp850` or `ZplEncoding.Windows1252`. `ToPrintContent(copies: 10)` prints ten of the label from one job, and `ZplLabel.Combine` puts several labels in one job.
+
+## A receipt in ESC/POS
+
+`EscPosReceipt` builds a receipt from the top down. This prints a large heading, priced lines in two columns, a total and a QR code, then feeds and cuts the paper:
+
+```csharp
+static async Task PrintReceiptAsync(IPrinter printer)
+{
+	EscPosReceipt receipt = new EscPosReceipt(new EscPosSettings { CodePage = EscPosCodePage.Pc858 })
+		.Align(EscPosAlignment.Center)
+		.Bold()
+		.Size(2, 2)
+		.Line("Corner Café")
+		.Normal()
+		.Align(EscPosAlignment.Left)
+		.Columns("Flat white", "£3.20")
+		.Columns("Croissant", "£2.80")
+		.Line()
+		.Bold()
+		.Columns("Total", "£6.00")
+		.Bold(on: false)
+		.Align(EscPosAlignment.Center)
+		.QrCode("https://example.com/receipts/1042", moduleSize: 5)
+		.Feed(3)
+		.Cut();
+
+	await printer.SubmitAsync(receipt.ToPrintContent(), new PrintOptions { JobName = "Receipt" });
+}
+```
+
+Receipt printers print text in a code page, one byte for each character, so the receipt is encoded in the one you choose, and it tells the printer which. Code page 858 has `£`, `€` and the accented letters of Western Europe; 437, the printer's default, has `£` and `é` but not `€`. A character the code page lacks is refused when you add it; set `UnknownCharacter = '?'` to print that instead.
+
+`Columns` puts text on the left and right of one line, cutting the left to fit; give it a list of `EscPosColumn` widths and alignments for more. A line break in a column's text is refused with `ArgumentException`, as it would put what follows out of line, so replace those in item names or notes before passing them. It counts characters with `CharactersPerLine`, 48 by default for 80 mm paper, halved by `Size(2, …)`: set `CharactersPerLine` to 32 for 58 mm paper, and `PaperWidthDots` to 384.
+
+Barcodes and QR codes are drawn by the printer: Code 128, Code 39, EAN-13, EAN-8, UPC-A, Interleaved 2 of 5, QR and PDF417. `OpenCashDrawer` kicks the drawer plugged into the printer. Printers differ in what they support, so check the manual for yours, and use `Raw` for a command the builder doesn't have.
+
+## Logos and other images
+
+A label or receipt printer prints only black dots, so an image is made into black and white first, with `MonochromeImage`. This prints a receipt that starts with a logo, from a PNG scaled to half the paper's width:
+
+```csharp
+static async Task PrintReceiptWithLogoAsync(IPrinter printer, Stream png)
+{
+	MonochromeImageOptions options = new MonochromeImageOptions { WidthDots = 288, Conversion = MonochromeConversion.Dither };
+	MonochromeImage logo = MonochromeImage.FromPng(png, options);
+
+	EscPosReceipt receipt = new EscPosReceipt()
+		.Align(EscPosAlignment.Center)
+		.Image(logo)
+		.Line("Thank you for visiting")
+		.Feed(3)
+		.Cut();
+
+	await printer.SubmitAsync(receipt.ToPrintContent(), new PrintOptions { JobName = "Receipt" });
+}
+```
+
+Scale an image to the dots it should take, since a printer prints one dot for each pixel. `Threshold`, the default, makes each pixel black or white by how dark it is, which suits logos and line art; `Dither` spreads dots to suggest greys, for photographs. Transparent pixels are white, and a photo's EXIF orientation is followed. `MonochromeImage.FromGray` and `FromPackedRows` take pixels you already have. The same image goes on a label with `ZplLabel.Image`.
+
+## What the builders check
+
+Mistakes are caught when you make the call, with an `ArgumentException` that says what is wrong, rather than as a blank label or a garbled receipt:
+
+- **Barcode data:** characters the symbology can't encode, the wrong number of digits, a wrong check digit (EAN and UPC data may be given with or without it), and data too long for a QR code at its error correction.
+- **Text:** a character the encoding or code page can't take, and control characters, which the printer would read as commands. ZPL's own command characters, `^` and `~`, are escaped for you.
+- **Layout:** a field placed off the label, columns wider than the line, and an image wider than the paper.
+
+Neither builder can know which commands your printer supports, so a printer may still ignore one it doesn't have.
+
+## Without the builders
+
+You can also write the commands yourself and send them with `PrintContent.FromRaw`. This prints the order number and barcode in ZPL written by hand:
+
+```csharp
+static async Task PrintHandWrittenLabelAsync(IPrinter printer, string orderNumber)
 {
 	string zpl = $"""
 		^XA
@@ -29,14 +128,12 @@ static async Task PrintLabelAsync(IPrinter printer, string orderNumber)
 }
 ```
 
-`^XA` and `^XZ` start and end the label. `^FO` places a field, `^CF` sets the font, and `^BC` draws the barcode. Zebra's ZPL programming guide covers the rest.
-
-## A receipt in ESC/POS
+`^XA` and `^XZ` start and end the label. `^FO` places a field, `^CF` sets the font, and `^BC` draws the barcode. Zebra's ZPL programming guide covers the rest. A `^` or `~` in the order number would be read as a command, so escape them, or use the builder.
 
 ESC/POS mixes text with control codes. This prints a bold heading and two lines, then feeds and cuts the paper:
 
 ```csharp
-static async Task PrintReceiptAsync(IPrinter printer)
+static async Task PrintHandWrittenReceiptAsync(IPrinter printer)
 {
 	byte[] reset = [0x1B, 0x40];           // ESC @: reset the printer
 	byte[] boldOn = [0x1B, 0x45, 0x01];    // ESC E 1: bold on
@@ -62,7 +159,7 @@ The example uses plain ASCII. For characters such as `£` or `é`, choose a code
 ## Things to know about raw printing
 
 - **The printer must understand the data.** Latiprimere can't check it. ZPL sent to an office laser printer may come out as pages of text, or not at all.
-- **Use a seekable stream,** such as a `MemoryStream` or a file. A network printer that is busy turns the job away, and only a seekable stream can be sent again. On Windows, more than one copy of raw data also needs one, because the data is sent once for each copy.
+- **Use a seekable stream,** such as a `MemoryStream` or a file; the builders' `ToPrintContent` gives one. A network printer that is busy turns the job away, and only a seekable stream can be sent again. A printer on port 9100 is the exception: a busy one refuses the connection before any data is sent, and the start of the job is kept to send again, so any stream will do. On Windows, more than one copy of raw data also needs one, because the data is sent once for each copy.
 - **`PrintOptions` settings may have no effect.** The printer follows the commands in the data, so set paper, darkness and similar settings in the data itself.
 - **Virtual printers refuse raw data.** Microsoft Print to PDF would silently produce nothing, so Latiprimere refuses with `NotSupportedException` before anything is queued.
 - **Text-only printers refuse PDFs.** A Windows printer set up with the Generic / Text Only driver can't print a PDF's pages, and its queue would stop with an error, so Latiprimere refuses with `NotSupportedException`. Send it raw data instead.
@@ -95,7 +192,27 @@ static async Task PrintPdfLabelAsync(IPrinter printer, Stream label)
 }
 ```
 
+For barcodes and small type on a printer that prints only black dots, add `ColorMode = ColorMode.BiLevel`: each pixel is black or white, without the grey edges that blur when a page is dithered, so bars keep sharp edges and scan. If labels come out upside down for how they are fed or applied, `Orientation = PageOrientation.ReversePortrait` turns them round.
+
 A range with `IsRoll` is a roll: its heights are how long a piece the printer can cut. Network printers and CUPS are sent the size in `media-col`; Windows sets the driver's custom paper size, when its driver lists one and the size is within its limits.
+
+## Why a PDF label is printed as dots
+
+How a PDF reaches the printer depends on the print system:
+
+- **CUPS and network printers** are sent the PDF as it is, with its text and shapes, when the printer takes PDF. Latiprimere renders the pages itself only for a printer that doesn't.
+- **The Windows spooler** can't take a PDF, so Latiprimere renders each page with PDFium and draws it through the driver as a picture. With `PrintPdfOverIpp` on, a queue's printer that takes PDF over IPP is sent the PDF as it is instead ([PDFs straight to the printer over IPP](/docs/print-systems/cups-and-windows/#pdfs-straight-to-the-printer-over-ipp)).
+- **Raw data,** such as ZPL, reaches the printer byte for byte, and the printer draws it with its own fonts and barcodes.
+
+A thermal label printer prints a grid of black dots, 203 or 300 to the inch, whatever it is sent, so a page drawn as a picture can look as good as one the printer draws itself. Labels come out poorly when the picture is made at a lower resolution than the printer's and enlarged, when grey edges are dithered into speckles, or when the page is scaled to fit. Latiprimere avoids all three:
+
+- **Pages are rendered at the printer's resolution,** unless `WindowsOptions.MaxRenderDpi` (or `IppNetworkOptions.MaxRenderDpi`) is set lower. Leave it unset for labels.
+- **`ColorMode.BiLevel`** makes each dot black or white, with no smoothing and no dithering, so bars keep sharp edges and small type stays solid. Greys become black or white too, so shading at half grey or lighter disappears: keep labels to black and white, or leave `ColorMode` at its default for a label with shading.
+- **A PDF page that fits the label's printable area is printed at its actual size,** not scaled. Make the page no larger than the label, so it isn't shrunk to fit; label printers usually print to the edges.
+
+On Windows, keep `WindowsOptions.PdfRendering` at its default, `Raster`, for label printers. `Vector` hands the driver text and shapes instead of a picture, but a label printer's driver turns them into dots itself, and a Zebra driver did so with thinner, broken small type.
+
+ZPL is still the best choice where you can build it, with `ZplLabel` or by hand: the printer uses its own fonts and draws barcodes at its own dot size, and a job is a few hundred bytes rather than a picture of the page. Use a PDF when the label comes from elsewhere, such as a carrier's shipping label, or when one layout must print on any printer: [Making documents](/docs/guides/making-documents/#a-shipping-label) lays out a shipping label as a PDF.
 
 ## Label printers on the network
 

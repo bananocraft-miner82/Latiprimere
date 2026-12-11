@@ -85,6 +85,32 @@ public static class ManualScenarios
 	};
 
 	/// <summary>
+	/// The reverse orientations turn the page the other way from landscape, and upside down (ADR 0067).
+	/// </summary>
+	public static readonly Scenario ReverseOrientations = new Scenario
+	{
+		Id = "manual.reverse-orientations",
+		Area = ScenarioArea.Manual,
+		Title = "With reverse landscape chosen, the page prints across the paper with its heading along the right-hand edge; with reverse portrait, upside down",
+		Needs = TargetNeeds.Person,
+		Timeout = ManualPrinting.ScenarioTimeout,
+		RunAsync = ManualScenarios.ReverseOrientationsAsync
+	};
+
+	/// <summary>
+	/// Auto prints a colour page in colour, and black and white prints no grey (ADR 0067).
+	/// </summary>
+	public static readonly Scenario AutoAndBlackAndWhite = new Scenario
+	{
+		Id = "manual.auto-and-black-and-white",
+		Area = ScenarioArea.Manual,
+		Title = "With auto chosen, a colour page prints in colour; with black and white, line art prints solid black with sharp edges and no grey",
+		Needs = TargetNeeds.Person,
+		Timeout = ManualPrinting.ScenarioTimeout,
+		RunAsync = ManualScenarios.AutoAndBlackAndWhiteAsync
+	};
+
+	/// <summary>
 	/// The chosen tray feeds the paper.
 	/// </summary>
 	public static readonly Scenario Tray = new Scenario
@@ -328,6 +354,55 @@ public static class ManualScenarios
 		// the page, and print-scaling auto-fit should keep it from being cut off
 		await context.AskPersonAsync("the page is landscape", "Is the page printed across the paper, so it reads with the paper turned sideways?");
 		await context.AskPersonAsync("the whole page is there", "Are the heading, every line of text and the whole picture there, with nothing cut off at the top or bottom?");
+	}
+
+	/// <summary>
+	/// Runs <see cref="ReverseOrientations"/>.
+	/// </summary>
+	/// <param name="context">The scenario's context.</param>
+	/// <returns>A task that completes when the scenario has run.</returns>
+	/// <remarks>
+	/// Latiprimere turns the pages itself where it renders them, as for a printer that takes no PDF, like the HP,
+	/// whatever the printer lists; a printer that takes the PDF as it is turns it only if it lists them.
+	/// </remarks>
+	private static async Task ReverseOrientationsAsync(ScenarioContext context)
+	{
+		IPrinter printer = await ManualPrinting.GetPrinterAsync(context);
+
+		await ManualPrinting.PrintAsync(context, printer, TestDocuments.MixedOnePage, new PrintOptions { Orientation = PageOrientation.ReverseLandscape });
+		await context.AskPersonAsync("reverse landscape: the page is across the paper, its heading on the right", "Is the page printed across the paper, with its heading running down the right-hand edge?");
+
+		await ManualPrinting.PrintAsync(context, printer, TestDocuments.MixedOnePage, new PrintOptions { Orientation = PageOrientation.ReversePortrait });
+		await context.AskPersonAsync("reverse portrait: the page is upside down", "Is the page printed upside down, with its heading at the bottom of the sheet?");
+	}
+
+	/// <summary>
+	/// Runs <see cref="AutoAndBlackAndWhite"/>.
+	/// </summary>
+	/// <param name="context">The scenario's context.</param>
+	/// <returns>A task that completes when the scenario has run.</returns>
+	private static async Task AutoAndBlackAndWhiteAsync(ScenarioContext context)
+	{
+		IPrinter printer = await ManualPrinting.GetPrinterAsync(context);
+		PrinterCapabilities capabilities = await printer.GetCapabilitiesAsync(context.CancellationToken);
+
+		if (capabilities.ColorModes.Contains(ColorMode.Auto))
+		{
+			await ManualPrinting.PrintAsync(context, printer, TestDocuments.MixedOnePage, new PrintOptions { ColorMode = ColorMode.Auto });
+			await context.AskPersonAsync("auto: the colour page is in colour", "Is the picture on the page printed in colour?");
+		}
+		else
+		{
+			context.Note("The printer doesn't report auto, so only black and white is printed.");
+		}
+
+		if (!capabilities.ColorModes.Contains(ColorMode.BiLevel))
+		{
+			context.Skip("the printer doesn't report black and white only");
+		}
+
+		await ManualPrinting.PrintAsync(context, printer, TestDocuments.LineArt, new PrintOptions { ColorMode = ColorMode.BiLevel });
+		await context.AskPersonAsync("black and white: solid black, sharp edges, no grey", "Are the lines and text solid black with sharp edges, with no grey or dotted shading anywhere?");
 	}
 
 	/// <summary>

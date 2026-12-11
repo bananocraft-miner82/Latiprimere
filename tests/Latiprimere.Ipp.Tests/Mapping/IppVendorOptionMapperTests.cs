@@ -98,7 +98,7 @@ public sealed class IppVendorOptionMapperTests
 	}
 
 	[Fact]
-	public async Task GivenCupsQueueAttributesWhenToVendorOptionsThenPriorityIsANumberFromOneToAHundred()
+	public async Task GivenCupsQueueAttributesWhenToVendorOptionsThenPriorityIsLeftToPrintOptions()
 	{
 		// Arrange
 		IReadOnlyList<IppAttribute> attributes = await IppVendorOptionMapperTests.LoadAsync("cups-virtual-ipp");
@@ -106,13 +106,8 @@ public sealed class IppVendorOptionMapperTests
 		// Act
 		IReadOnlyList<VendorOption> options = IppVendorOptionMapper.ToVendorOptions(attributes);
 
-		// Assert — job-priority-supported is the number of levels, not the highest value
-		VendorOption priority = Assert.Single(options, option => option.Key == "ipp:job-priority");
-		Assert.Equal(VendorOptionKind.Number, priority.Kind);
-		Assert.Equal(1, priority.MinValue);
-		Assert.Equal(100, priority.MaxValue);
-		Assert.Equal("50", priority.DefaultValue);
-		Assert.Empty(priority.Choices);
+		// Assert — PrintOptions.Priority sends job-priority, so it isn't a vendor option too (ADR 0077, D6)
+		Assert.DoesNotContain(options, option => option.Key == "ipp:job-priority");
 
 		VendorOption finishings = Assert.Single(options, option => option.Key == "ipp:finishings");
 		Assert.True(finishings.AllowsSeveralValues);

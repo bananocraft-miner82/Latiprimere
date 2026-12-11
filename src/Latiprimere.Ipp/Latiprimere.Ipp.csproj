@@ -23,6 +23,9 @@
 		<InternalsVisibleTo Include="Latiprimere.Cups.Tests" />
 		<InternalsVisibleTo Include="Latiprimere.Ipp.Tests" />
 		<InternalsVisibleTo Include="Latiprimere.Ipp.Testing" />
+		<!-- The preview lays pages out with the code that prints them (ADR 0074) -->
+		<InternalsVisibleTo Include="Latiprimere.Preview" />
+		<InternalsVisibleTo Include="Latiprimere.Preview.Tests" />
 		<InternalsVisibleTo Include="Latiprimere.Windows" />
 		<InternalsVisibleTo Include="Latiprimere.Windows.Tests" />
 	</ItemGroup>

@@ -6,13 +6,917 @@ Newest entries first. Each entry records what was done, what was learned, and wh
 
 | Item | Value |
 |---|---|
-| Phase | 4: PCLm, images and text, and events, before 1.0 ([phase-4-plan.md](phase-4-plan.md), accepted 2026-11-20). P4-1 to P4-5 and P4-8 to P4-10 done ([ADR 0045](decisions/0045-pdf-writer.md) to [ADR 0049](decisions/0049-following-printers-and-jobs.md), [ADR 0054](decisions/0054-rasteriser-options.md) to [ADR 0056](decisions/0056-typed-options-before-1-0.md)). P4-6 done 2026-11-23, its API review accepted ([ADR 0057](decisions/0057-api-review-phase-4.md)). P4-7, the sign-off's additions, to come. Phase 3 ([phase-3-plan.md](phase-3-plan.md)) is done but for its checks on the HP, the Mac (P3-8) and the stable switch, which wait for the sign-off |
-| Released | `11.0.9-preview` on nuget.org, 2026-11-21, with P4-1 to P4-5. Its post-release pull request is merged into `main`. The next release is a preview with P4-6 and P4-8 to P4-10, or the first stable one, 1.0, after the sign-off ([releasing.md](releasing.md#the-first-stable-release-10)) |
-| State | P4-8 to P4-10 and P4-6 are uncommitted on `feature/phasefour-prerelease-extras`. Not yet through CI. Every ADR from 0053 on is accepted (owner). |
-| Next step | Owner: commit, and release a preview. Then the sign-off, as [releasing.md](releasing.md#1-the-sign-off) lists it, extended by P4-7: the HP over IPP, IPPS and its Windows queue (each sheet only when you say), and the Mac. Then the stable switch. |
-| Blockers | The sign-off waits on the HP being on and on time at a Mac. Owner: delete the leftover branches `post-release/v11.0.4-preview` and `post-release/v11.0.6-preview`, and reserve the `Latiprimere.` ID prefix on nuget.org ([releasing.md](releasing.md#one-time-setup-owner)). |
+| Phase | 4: PCLm, images and text, and events, before 1.0 ([phase-4-plan.md](phase-4-plan.md), accepted 2026-11-20). P4-1 to P4-6 and P4-8 to P4-10 done ([ADR 0045](decisions/0045-pdf-writer.md) to [ADR 0049](decisions/0049-following-printers-and-jobs.md), [ADR 0054](decisions/0054-rasteriser-options.md) to [ADR 0057](decisions/0057-api-review-phase-4.md)), with printable area and borderless printing brought into 1.0 ([ADR 0061](decisions/0061-printable-area-and-borderless-printing.md), [ADR 0062](decisions/0062-api-review-printable-area.md)). P4-7, the sign-off's additions, to come. Phase 3 ([phase-3-plan.md](phase-3-plan.md)) is done but for its checks on the HP, the Mac (P3-8) and the stable switch, which wait for the sign-off |
+| Released | `11.0.13-preview`, tagged 2026-11-30, with printable area and borderless printing and the fixes from the audit of 30 November. The next release is a preview, or the first stable one, 1.0, after the sign-off ([releasing.md](releasing.md#the-first-stable-release-10)) |
+| State | The demo app ([ADR 0068](decisions/0068-demo-app.md)) is complete, with ready-built copies for six targets as CI artifacts. Merged into `main` since the last release: a printer's queue of jobs ([ADR 0070](decisions/0070-a-printers-queue-of-jobs.md), #61), vector PDF printing on Windows ([ADR 0071](decisions/0071-vector-pdf-printing-on-windows.md), #62), the ZPL and ESC/POS builders ([ADR 0072](decisions/0072-zpl-and-esc-pos-builders.md), #63), AppSocket ([ADR 0073](decisions/0073-appsocket-print-system.md), #64), preview without a UI framework ([ADR 0074](decisions/0074-preview-without-a-ui-framework.md), #65), the samples under MIT-0 ([ADR 0075](decisions/0075-mit-0-licence-for-the-samples.md), #66), the second audit's fixes ([ADR 0076](decisions/0076-second-audit-fixes.md), #69), and holding, releasing and restarting jobs and job priority, with the Documents companion's stage 0 guide ([ADR 0077](decisions/0077-holding-releasing-and-restarting-jobs.md), #70). The builders and AppSocket are not yet tried on paper. On `feature/docs-stage-two`: [ADR 0078](decisions/0078-documents-page-model-and-pdf.md), the Documents companion's stage 2, accepted, and [ADR 0079](decisions/0079-document-templates.md), its templates as `.lpdt` files, accepted. |
+| Next step | Documents stage 2, DS-1 to DS-6, built on `feature/docs-stage-two`, uncommitted, with the [API review](api-review-documents.md) decided and built, for the owner to review; then its PR, and the website to serve `docs/schemas/document-template-1.json`. The visual designer's ADR once templates exist. A preview release of what's merged since `11.0.13-preview`. One held sheet on the HP's queue when the owner says. The lawyer's view on the stage 0 guide's wording, on Adobe's font metrics and on ZXing.Net's PDF417 table. The builders and AppSocket tried on paper when a Zebra and a receipt printer are on hand. The sign-off, as [releasing.md](releasing.md#1-the-sign-off) lists it, extended by P4-7: the HP over IPP, IPPS and its Windows queue (each sheet only when you say), and the Mac. Then the stable switch, once the licence is complete. |
+| Blockers | The sign-off waits on the HP being on and on time at a Mac; 1.0 also waits on the completed licence. Owner: delete the leftover branches `post-release/v11.0.4-preview` and `post-release/v11.0.6-preview`, and reserve the `Latiprimere.` ID prefix on nuget.org ([releasing.md](releasing.md#one-time-setup-owner)). |
+---
+
+## 2026-12-10: the documents' API review decided and built
+
+**Decided** (owner: "Accept all four") and built, on `feature/docs-stage-two`, uncommitted, recorded in [the review](api-review-documents.md) and in amendments to [ADR 0078](decisions/0078-documents-page-model-and-pdf.md) and [ADR 0079](decisions/0079-document-templates.md):
+
+- **One `QrErrorCorrection`,** now `Latiprimere.QrErrorCorrection` in `Latiprimere.Abstractions`, used by `Latiprimere.Documents` and `Latiprimere.Documents.Commands`, whose own copies are gone. Neither package had shipped one.
+- **`Document.WritePdfAsync(stream, cancellationToken)` and `DocumentTemplate.LoadAsync`,** with `Load`'s four overloads, for streams that refuse synchronous writes and reads, such as ASP.NET Core's bodies. The package reader now copies the file into memory, within `MaxSize`, in one place for both. The two `LoadAsync` overloads that take limits need a token, as the API analyzer allows one default per name; the two others have one, with the analyzer's rule suppressed and the reason given, as the package's builders do. The guides say which to use where.
+- **The generator's codes** are `LPDT001` to `LPDT004` and `LPDT010` to `LPDT012`, in the generator, its tests, the templates guide and the changelog.
+- **The names UI frameworks also use** are kept.
+- **Checked:** the solution builds with no warnings; 3,527 tests pass on .NET 10 (182 skipped), five of them new for the async methods, with a stream that refuses synchronous reads and writes; on .NET 11 the Abstractions, Documents, Commands, generator and IPP tests pass. The three document scenarios pass on .NET 10 and 11, the Native AOT check passes (20 passed, 3 skipped), and packaged mode passes. The reference is regenerated, 181 pages, with `QrErrorCorrection` under Abstractions.
+
+## 2026-12-10: DS-6 built: the guides, the format and its schema, the reference, the samples and the demo
+
+**Built** (owner: "Start DS-6"), on `feature/docs-stage-two`, uncommitted, for the owner to review with the rest of stage 2 ([ADR 0078](decisions/0078-documents-page-model-and-pdf.md), D13, and [ADR 0079](decisions/0079-document-templates.md), T10):
+- **Three guides,** in `docs/site/guides`, their code copied from the Examples sample, which the build compiles:
+  - "Making documents": the packing slip, invoice and shipping label; how a page is laid out; barcodes, images, fonts and characters; and what the package doesn't do, with reports pointed to "Printing PDFs from other libraries".
+  - "Document templates": the model described, the packing slip saved as a template, filled from an `Order` and from JSON, the CLI's `print-template`, the build's checks and their codes, and templates from others with their limits.
+  - "The template file format": the ZIP, `manifest.json`, `document.json`, its values, elements, placeholders, repetition and conditions, for tools that write templates. In the guides, as the reference is generated afresh each time. The guides after "Labels and receipts" moved down three.
+- **The JSON Schema,** `docs/schemas/document-template-1.json`, draft-07, generated from the reader's rules: every element and its properties, nothing else allowed. `Latiprimere.Documents.Tests` checks against it, with NJsonSchema 10.7.2 from the local cache (test-only, with Newtonsoft.Json 13.0.4 named so its vulnerable 9.0.1 isn't), every element saved, a typed template, and the format version 1 file; and that it refuses an unknown type and an unknown property, as the reader does. The website has to serve it at `https://latiprimere.com/schemas/document-template-1.json`.
+- **The API reference** has `Latiprimere.Documents` (76 pages). Its generator now leaves out "(ADR …)" references, which were on 54 of them; a test covers it.
+- **Pages updated:** installation's package table, how it works, "Printing PDFs from other libraries" (which said Latiprimere makes no PDFs), "Labels and receipts", the docs' home page, the demo's README.
+- **The Examples sample:** `documents`, `packing-slip`, `shipping-label`, `save-template`, `fill-template`, `fill-template-json`, `print-template` and `load-upload`, with `Order`, a generated `OrderModels` and `order.json`. Harness scenarios `samples.examples.documents` (the three PDFs, the template's PDFs from an order and from JSON byte for byte the slip in code, an upload refused with its problem listed) and `samples.examples.documents-printed` (to CUPS-PDF; needs the CUPS test server).
+- **The CLI sample:** `print-template <printer-id> <file.lpdt> <data.json>` with `print`'s options, on the template's paper unless `--paper`; a template that can't be filled, or JSON that isn't, exits 64 listing the problems. `print`'s submit-and-follow is shared. Scenario `samples.cli.print-template`: the fake IPP printer gets A4 and the PDF built in code, byte for byte; `{}` exits 64 naming `Number`.
+- **The demo:** a Document kind on the Print tab, rather than a page of its own, so every option and the preview apply: the packing slip from a template filled from JSON, the invoice and the shipping label; a `.lpdt` opened, its placeholders listed, filled from the sample order or a JSON file, its problems shown; and the sample saved as a template. Its third-party notices now name Adobe's metrics and ZXing.Net's PDF417 table, which its executable carries.
+- **ADR amendments** (for the owner to confirm): 0079's T2, JSON read and written by hand rather than by source generation, and the schema; T3, the culture given with `WithCulture`; T10, the format page and the demo's kind. 0078's D13: the demo, the CLI, the reference, and a barcode in an `AutoItem` taking the whole row.
+- **The API review,** [api-review-documents.md](api-review-documents.md), for the owner's decisions: one `QrErrorCorrection` in the abstractions, as the two packages' enums clash; `WritePdfAsync` and `LoadAsync`, as ASP.NET Core refuses synchronous bodies (the guide, D9 and `WritePdf`'s comment said it wrote to an HTTP response; corrected); `LPDT` codes rather than `LPD`; and the plain names kept.
+- **The changelog** and plan.md.
+- **Checked:** the solution builds with no warnings. Every test passes: 3,522 on .NET 10 (182 skipped, for printers and servers this machine lacks), and each project on .NET 11 (the demo's and the reference's tests are .NET 10 only), among them `Latiprimere.Documents.Tests` 315, `Latiprimere.Demo.Tests` 350 with six for the Document kind, and `Latiprimere.ApiReference.Tests` 15. The scenarios `samples.examples.documents`, `samples.cli.print-template` and `ipp.submission.built-document` pass on .NET 10 and 11; `samples.examples.documents-printed` is skipped without a CUPS test server. The Native AOT check passes (20 passed, 3 skipped), publishing the CLI with `print-template` with no trimming or AOT warning, and its native `print-template` loads and fills a template; packaged mode passes. Every `/docs/` link in the pages resolves, headings included. The demo was built and its view models tested, not opened on screen.
+
+**Next:** the owner reviews stage 2 and decides the API review; then the PR.
+
+## 2026-12-10: DS-5's second half built: the source generator and build-time template checks
+
+**Built** (owner: "Start second half"), on `feature/docs-stage-two`, uncommitted, for the owner to see before DS-6 ([ADR 0079](decisions/0079-document-templates.md), T4 and T7):
+- **`Latiprimere.Documents.Generators`**, an incremental source generator for .NET Standard 2.0 on Roslyn 4.5, so it runs in every compiler .NET 10 ships with. It isn't a package: `Latiprimere.Documents` carries it in `analyzers/dotnet/cs`.
+- **`[DocumentModel(typeof(Order))]` on a `partial class OrderModels : DocumentModelContext`** gets a `Default` instance and a `DocumentModelType<T>` property for `Order` and every type reachable from it, reading each property through a compiled lambda, with no reflection, so Native AOT is safe. The context may be nested in partial types.
+  - Properties: public instance properties with a public getter, base classes' and interfaces' included.
+  - Classified as a value (strings, numbers, dates, enums, and anything from `System` or `Microsoft` namespaces or `IFormattable`), an image (`byte[]`, `ReadOnlyMemory<byte>`, `Memory<byte>`, `Stream`), a collection of objects (arrays and `IEnumerable<T>`), or an object.
+  - A property templates can't use, such as a collection of values, is left out, with an info message (LPD003) at its declaration when it is in the project's own code.
+  - Errors: a context that can't be completed (LPD001), a model type that is a value or a collection (LPD002), and two types with one name in a context (LPD004).
+- **`.lpdt` files checked as the project builds.** Each template listed as an `AdditionalFiles` item is checked against the project's contexts.
+  - A compiler gives analyzers only text files and a template is a ZIP, so the package's targets (`build/` and `buildTransitive/Latiprimere.Documents.targets`) unpack its `manifest.json` and `document.json` into `obj/lpdt/`. The generator reads them with its own small JSON reader and checks them by the rules `DocumentTemplate.Load` uses for a typed model, with its messages.
+  - Results are warnings on the `.lpdt` file itself:
+    - LPD010: a path not in the model, or the wrong kind for its use, e.g. `document.json: content.children[4].rows[0].cells[0].content.runs[0]: Prodcut isn't in the model: it has no Prodcut.`;
+    - LPD011: a template that can't be read;
+    - LPD012: a model no context describes.
+  - A template for untyped data isn't checked.
+- **The tests:**
+  - `Latiprimere.Documents.Generators.Tests` (42) runs the generator in memory. It checks that the generated code compiles without warnings and reads an order's values when loaded, for nesting, records, an interface, base classes, collections, images, keywords as names, a model from another assembly and a nested context. It also checks each diagnostic and the template checks, one case for each kind of path problem and unreadable file.
+  - `Latiprimere.Documents.Tests` (312) now uses a generated context in place of hand-written model types. It keeps `Templates/Files/packing-slip-v1.lpdt`, saved in format version 1 and never saved again, which must load and build its document in every later release (T9). As an `AdditionalFiles` item, it is checked on every build; a misspelt copy made the build fail on the copy.
+  - The package was packed and checked: generator, targets, and no new dependency.
+  - The scenario `ipp.submission.built-document` also fills the template from a record described by a generated context, writing the PDF built in code, on .NET 10 and 11 and in the Native AOT check (20 passed, 3 skipped) and in packaged mode, against the packed `.nupkg`. The generator project turns off `PublishAot` and `PublishTrimmed` for itself, which a publish would otherwise pass down to it.
+
+**Next:** the owner sees DS-5's second half; then DS-6, the docs.
+
+## 2026-12-10: DS-5's first half built: templates, their file, placeholders and limits
+
+**Built** (owner: "Start DS-5"), on `feature/docs-stage-two`, uncommitted, for the owner to see before the second half, the source generator ([ADR 0079](decisions/0079-document-templates.md), T1 to T6 and T12):
+- **Placeholders, repetition and conditions in the tree:** `Placeholder.For(path, format, default)`; `PlaceholderRun` in text, `BarcodeElement.DataPlaceholder` and `ImageElement.ImagePlaceholder`; `Repeat`, `When` and `Unless` on every element and every table row. Paths are names joined by dots, with `$index` (from 1) inside a repeat and `$root.` to start at the model. A barcode's data is text or one placeholder; an image's placeholder has no default, an image the model doesn't give being left out. A document refuses all of these, naming the element and pointing to `DocumentTemplate`.
+- **Builders:** `content.Text(placeholder, style, alignment)`, `Image(placeholder, fit)`, `Barcode(kind, placeholder, ...)`, `text.Value(placeholder, style)`, `Repeat(path)`, `When(path)` and `Unless(path)` as decorations, `table.RowsFor(path, row => ...)` and `row.Cells(placeholders)`.
+- **`DocumentTemplate`:** `Create(page, build)` for untyped data, `Create(modelType, page, build)` giving a `DocumentTemplate<TModel>` whose paths are checked against the type when it is made, every problem listed in one `DocumentTemplateException` with each path and where it is; `FromDocument(document)`; `Paths`; `WithCulture`; `Build(model)`, which checks the document as `Document.Create` does; `Save(stream)`; `Load(stream)` and `Load(stream, modelType)`, each with or without `DocumentTemplateLimits`. A typed load checks the file's model name and every path.
+- **Models:** `DocumentModelType<T>` and `DocumentModelProperty`, what the generator will write, with values, objects, collections and images (bytes, memory or a stream); `DocumentModel.From`, `FromJson` and `FromDictionary` for untyped data, whose paths are checked as they're used. A condition shows its element unless the value is missing, `false`, empty text or an empty collection. Values are formatted in the template's culture, invariant unless given.
+- **The file, `.lpdt`:** a ZIP of `manifest.json` (format version 1, model, culture, the package that saved it, and the page with the printer's margins), `document.json` (the tree, indented, readable and diffable, every element with a `type`, lengths in points, defaults left out) and `assets/<sha256>.png|.jpg`, each image once. Saved the same, byte for byte, each time. Read by hand-written code over `JsonDocument`, not the serialiser, so it is AOT safe and every problem names its place, such as `document.json: content.children[2].runs[0]`. Lengths may also be written with units (`"15mm"`, `"2cm"`, `"1in"`, `"12pt"`), a paragraph as one `text`, and `{{{{` for a literal `{{`.
+- **Limits for files from others:** nothing outside the file is read and no code runs; a type, property or value this release doesn't know, a later format version, an entry that isn't the manifest, the document or an image named by its hash, or an image whose bytes aren't its name, is refused. `DocumentTemplateLimits`: 1,000 entries, 64 MiB unpacked (counted as read, an entry never read past the size it declares), a compression ratio of 1,000 for entries over a mebibyte, JSON 64 deep, 100,000 elements.
+- **Runs in equal styles are now joined** as runs sharing one style were, so a document loaded from a template lays out exactly as the one saved (`TextLayout`, from DS-1).
+- **The tests:** `Latiprimere.Documents.Tests` now 311. A typed template, an untyped one filled from JSON and one from a dictionary each build, byte for byte, the PDF of the document built in code with the same values; a document with every kind of element and option, saved and loaded, builds the same PDF, and is saved the same each time; a file written by hand loads; wrong paths are each listed; and hostile files are refused: not a ZIP, unknown and missing entries, a later version, an unknown element, property or value, JSON too deep, a compression bomb, too large, too many entries or elements, an image's hash wrong, another model. All pass on .NET 10 and 11, as does `Latiprimere.Documents.Commands.Tests` (126). The scenario `ipp.submission.built-document` now also saves its document as a template, loads it and builds the same PDF, and fills a template from JSON, on both frameworks and in the Native AOT check (20 passed, 3 skipped).
+
+**Next:** the owner sees DS-5's first half; then its second, the source generator and its build-time checks.
+
+## 2026-12-10: DS-4 built: barcodes, linear and two-dimensional
+
+**Built** (owner: "Start DS-4", ZXing.Net allowed as a test-only reader, PDF417's table taken from ZXing.Net's source), on `feature/docs-stage-two`, uncommitted, for the owner to see before DS-5 ([ADR 0078](decisions/0078-documents-page-model-and-pdf.md), D8 and D14):
+- **Every symbology stage 1 prints:** Code 128 (switching between code sets B and C for the fewest characters), Code 39, EAN-13, EAN-8, UPC-A, Interleaved 2 of 5, QR codes (model 2, versions 1 to 40, numeric, alphanumeric or byte mode chosen for the data, all four error correction levels, the mask chosen by the standard's penalty rules), Data Matrix (ECC 200, the 24 square sizes) and PDF417 (byte compaction, error correction levels 0 to 8, the level recommended for the data's length unless given, columns for a symbol about three times as wide as it is tall unless given). The encoders are internal, in `Barcodes/`, and make modules only, so stage 3 can draw them as raster. Text beyond ASCII is encoded as UTF-8 and declared so by an ECI in QR codes, Data Matrix and PDF417, so readers don't take it as Latin-1.
+- **The same data checks as stage 1:** `Latiprimere.Documents.Commands`' `BarcodeData` is compiled into the Documents package, with its messages, which moved to their own `BarcodeMessages.resx` word for word, so both packages refuse the same data with the same message. Data is checked when the document is made.
+- **Drawn as filled rectangles** in whole multiples of the module width, each run of dark modules one rectangle, with each symbology's quiet zone kept clear inside the barcode's space: 10 modules for Code 128, Code 39 and Interleaved 2 of 5, 11 and 7 for EAN-13, 7 for EAN-8, 9 for UPC-A, 4 for QR, 1 for Data Matrix, 2 for PDF417. Without a module width the symbol and its quiet zone are fitted to the space's width; a module width that makes it wider than its space throws `DocumentLayoutException`. Linear bars are 15 mm tall unless given, with the human-readable line centred under them in the surrounding text style, turned off with `showText: false`; PDF417's rows are three modules tall.
+- **The API:** `BarcodeElement`, `BarcodeKind` and `QrErrorCorrection`; `content.Barcode(kind, data, height, moduleWidth, showText)`, `QrCode(data, errorCorrection, moduleWidth)`, `DataMatrix(data, moduleWidth)` and `Pdf417(data, errorCorrectionLevel, columns, moduleWidth)`.
+- **PDF417's patterns,** the 929 codewords of each cluster, are generated from ZXing.Net's encoder (Apache-2.0) by `tools/barcode-tables/generate-pdf417-patterns.py`, which checks each pattern's shape and cluster, with a README giving the source. The notice is in the generated file and in `THIRD-PARTY-NOTICES.txt`; the lawyer's view on it is asked for.
+- **The tests:** `Latiprimere.Documents.Tests` now 264. Every symbology is written as PDF, rendered by PDFium and scanned by ZXing.Net, a reader written apart from the encoders, referenced by the test project only: Code 128 in each code set, Code 39, EAN-13, EAN-8, UPC-A and Interleaved 2 of 5; QR codes at every level and in sizes from 21 to 177 modules, version information included, and text beyond ASCII; Data Matrix from 10 to 132 modules; PDF417 at levels 0 to 8 and with its columns given. ZXing.Net's reader can't read a 144 by 144 Data Matrix, even its own, so that size, and others, are compared module for module with ZXing.Net's encoder. Also where barcodes are laid out, their quiet zones, the QR capacity matching `BarcodeData`'s, and data refused as stage 1 refuses it. All pass on .NET 10 and 11, as does `Latiprimere.Documents.Commands.Tests` (126). The end-to-end scenario `ipp.submission.built-document` now has a row of five barcodes, and passes on both frameworks and in the Native AOT check (20 passed, 3 skipped).
+
+**Next:** the owner sees DS-4; then DS-5, templates.
+
+## 2026-12-10: DS-3 built: images, lines, boxes, ellipses and tables
+
+**Built** (owner: "Start DS-3"), on `feature/docs-stage-two`, uncommitted, for the owner to see before DS-4 ([ADR 0078](decisions/0078-documents-page-model-and-pdf.md), D14):
+- **Images** (D7): `DocumentImage.FromBytes`, `FromStream` and `FromFile`, JPEG or PNG, read by `Latiprimere.Ipp`'s own readers compiled in: JPEGs passed through, PNGs decoded, laid over white, and their data checked when the image is made, so damage is found then; EXIF orientation followed. An image is as wide as its space and as tall as its shape makes it, made smaller to fit a space of fixed height; it can cover that space, cut at its edges, or be stretched over it. An image drawn on many pages, such as a logo in the header, is written into the PDF once: the writer gained `AddImage` and a `DrawImage` for an image already written, and its output for `Latiprimere.Ipp` is unchanged, which the pinned hashes confirm. The JPEG reader's messages moved from `Latiprimere.Ipp`'s `ExceptionMessages` to the shared `ImageMessages`, word for word, and the orientation matrix to a shared `ImageOrientation`.
+- **Lines, boxes and ellipses** (D5): lines across or down their space, any thickness and colour, solid, dashed or dotted, with butt, round or square ends; boxes with rounded corners and ellipses, filled, outlined inside their edges, or both, drawn as Bézier curves. A shape fills its space as tall as it is made, by a height, a row or a placed item's size.
+- **Tables** (D6): columns fixed, relative or as wide as their widest cell; cells holding any element, across columns and down rows, placed in the next free column; rows as tall as their tallest cell; rows linked by a cell spanning down kept together; the header repeated on every page the table continues on, in its own text style if given; the footer at the end, with the last rows moved to keep it company; alternate row backgrounds and padding in every cell. A row taller than a page throws `DocumentLayoutException`; a table inside something that doesn't split is cut at its last whole row. Cells that don't fit their columns, or span past their part's rows, are refused when the document is made.
+- **Renamed:** `RowItemWidth` and `RowItemSizing` became `ItemWidth` and `ItemSizing`, shared by row items and table columns, before either shipped.
+- **The tests:** `Latiprimere.Documents.Tests` now 209: where images, lines, shapes and tables are laid out, the header repeated and the footer kept with the last rows, spans, the errors; and rendered by PDFium: an image's quadrants, a JPEG turned by its orientation, an image cut at its box, one copy of a logo on every page, rounded corners, an ellipse, dashes, a shaded table header. All pass on .NET 10 and 11, as do `Latiprimere.Ipp.Tests` (1,331, 19 skipped) and `Latiprimere.Documents.Commands.Tests` (126). The end-to-end scenario `ipp.submission.built-document` now has a PNG and a JPEG, a table of 150 rows over three pages, a rounded box and a dashed line.
+
+**Next:** the owner sees DS-3; then DS-4, barcodes.
+
+## 2026-12-10: DS-2 built: the page model, layout and pagination
+
+**Built** (owner: "Start DS-2"), on `feature/docs-stage-two`, uncommitted, for the owner to see before DS-3 ([ADR 0078](decisions/0078-documents-page-model-and-pdf.md), D14):
+- **The element tree** (`Latiprimere.Documents.Elements`, D15): immutable records, not callbacks: columns, rows (fixed, relative and automatic widths), layers, absolutely placed areas, text of plain and page-number runs, spacers and page breaks; and the decorations: padding, border, background, alignment, size (width, height and their least and most), keep together, show once and a default text style. Each type ends in `Element`. Every element and builder is public, so a document can be built either way and lay out the same.
+- **The builders:** `Document.Create(PageSettings, builder)` with a header, content, footer, default text style and the document's information; containers take decorations in a chain (`content.Padding(…).Border(…).Background(…).Text(…)`), each place holding one element, a second refused.
+- **`PageSettings`** (D2): from a paper size, or `ForPrinter` from a printer's capabilities, its margins at least 10 mm and never narrower than the printer's own (5 mm when the printer lists none); landscape, which takes the printer's widest margin on every side; borderless only where the printer can print to the edge. A margin narrower than the printer's is refused, naming the side.
+- **Layout and pagination** (D4, D9): content flows over pages between the header and footer; paragraphs split between lines, keeping at least two lines on each side of a break by default; rows, layers, placed areas and boxes of fixed height don't split, and text in a box of fixed height or limited lines is cut at its last whole line, with an ellipsis if asked; keep-together moves an element whole to the next page unless it is taller than a page; show-once hides an element in the header and footer after the first page; "Page {0} of {1}" laid out again until the count holds. What fits on no page throws `DocumentLayoutException` naming the element and its size, as do a header and footer leaving no room, a width wider than the space, and more than 10,000 pages. Invalid elements, and characters no font has, are refused when the document is made.
+- **Output:** `WritePdf`, `ToPdf`, `CountPages` and `ToPrintContent`, the PDF the same bytes each time, with the title, author and subject.
+- **The tests:** `Latiprimere.Documents.Tests` now 163, among them pagination, widows and orphans, headers, footers and page numbers, every element's placement read back from the laid-out pages, page settings, and whole documents rendered by PDFium; all pass on .NET 10 and 11. A new end-to-end scenario, `ipp.submission.built-document`, sends a three-page document to the scripted printer, which receives it byte for byte; it is in the Native AOT check's list.
+
+**Next:** the owner sees DS-2; then DS-3, images, lines, boxes, ellipses and tables.
+
+## 2026-12-10: DS-1 built: the PDF writer's new abilities, the standard 14 fonts, and text measured and wrapped
+
+**Built** (owner: "Start DS-1"), on `feature/docs-stage-two`, uncommitted, for the owner to see before DS-2 ([ADR 0078](decisions/0078-documents-page-model-and-pdf.md), D14):
+- **The PDF writer** (`Latiprimere.Ipp/Documents`, D10) gained the standard 14 fonts, each a font resource named in the order first used, WinAnsiEncoding for the 12 text fonts; text as `TJ` arrays with kerning, and character and word spacing; colour as DeviceGray or DeviceRGB, for fill and stroke; paths with lines, Bézier curves, rectangles, fill (non-zero or even-odd), stroke, clip; line width, caps, joins and dashes; the graphics state saved, restored and transformed; and the document's title, author, subject and creator, in UTF-16 where they aren't ASCII. Every number is checked before anything is written, and a page can't end with a state saved or a path open. The writer's messages moved to their own `PdfMessages.resx`, so the new package can carry them.
+- **Its output is unchanged for what it already wrote:** a new test pins the hashes of five documents' canonical form, streams inflated, so zlib's differences between runtimes don't count, captured before the change. They match on .NET 10 and 11.
+- **A new package, `Latiprimere.Documents`,** referencing only `Latiprimere.Abstractions` and compiling the PDF writer from `Latiprimere.Ipp`'s source, as `Latiprimere.Documents.Commands` does the PNG decoder. Its public API so far: `Length` (in points, from millimetres, centimetres and inches), `Color` (from RGB, grey or hexadecimal), `FontFamily` (the five families), `TextAlignment`, and `TextStyle`, an immutable record with `With…` methods: size, bold, italic, colour, underline, strikethrough, line height, letter spacing, kerning, and a missing character to print in place of one a font lacks.
+- **The standard 14 fonts' metrics,** generated from Adobe's Core 14 AFM files and the Adobe Glyph List by `tools/font-metrics/generate-standard-font-metrics.py`, with a README giving the sources. Widths and kerning pairs by the byte that shows each glyph; Symbol and ZapfDingbats map Unicode to their own encodings. The notices Adobe's terms ask for are in the generated file and in `THIRD-PARTY-NOTICES.txt`, which now says the Documents package holds data derived from Adobe's files; CONTRIBUTING's dependency rule says such data is named there too. The lawyer's view on the notice and the font names is asked for.
+- **Text measured, wrapped and drawn,** internal for now, for DS-2's layout: each character encoded in its font, with kerning and letter spacing; a character a font lacks, or a control character, refused naming it and where it is, a surrogate pair as one code point, or replaced by the style's missing character; lines broken at spaces, after hyphens and dashes, at soft hyphens (shown as a hyphen when broken there) and at line breaks, and between characters for a word wider than the line; spaces at a line's end left hanging. Lines are drawn left, centred, right or justified, with colour, underline and strikethrough at the font's own position and thickness.
+- **The tests:** `Latiprimere.Documents.Tests`, 109, among them widths and kerning checked against values read from the AFM files, every WinAnsi character in every text font, line breaking, and text rendered by PDFium to check where the ink lands for each alignment, justification, kerning and letter spacing; and 18 for the writer's new drawing in `Latiprimere.Ipp.Tests`, rendered by PDFium or read back from the content stream. All pass on .NET 10 and 11, as does all of `Latiprimere.Ipp.Tests` (1,331, 19 integration tests skipped).
+
+**Next:** the owner sees DS-1; then DS-2, the page model and layout.
+
+## 2026-12-10: Templates accepted (ADR 0079), as .lpdt files, and a visual designer planned
+
+**Accepted** (owner, to ADR 0079's questions: "1. A zip 2. Yes, allow for untyped data 3. Yes, a build warning for misspelt placeholders 4. Ok, let's go with .lpdt 5. A visual designer is absolutely what I'd like and can be its own ADR as it'll be bigger. It should be both standalone as an app and also showcased in the demo app"): [ADR 0079](decisions/0079-document-templates.md), T1 to T12 as recommended. So:
+- templates are ZIPs of `manifest.json`, `document.json` and `assets/`;
+- `DocumentModel.FromJson` and `FromDictionary` fill them without a type, checked when built;
+- the source generator warns at build time of placeholders a project's templates misspell;
+- the extension is `.lpdt`, not `.lpd`, so it can't be taken for the LPD printing protocol, with the media type `application/vnd.latiprimere.document-template+zip`. ADR 0078's D15 says so.
+
+**Planned:** a visual designer for documents and templates, standalone as an app and shown in the demo app, added to plan.md under the Documents companion, with its own ADR once templates exist.
+
+**Next:** DS-1.
+
+## 2026-12-10: Documents stage 2 accepted (ADR 0078), and templates proposed (ADR 0079)
+
+**Accepted** (owner: "Accept as recommended, with the addition that it would be good to explore the opportunity to be able to save documents as templates with placeholders. We could have our own template format and extension (.lpd) for this and expect a specific type to build the document from using the template and an object"): [ADR 0078](decisions/0078-documents-page-model-and-pdf.md), D1 to D14 as recommended. So:
+- flowing elements with absolute placement beside them;
+- Data Matrix and PDF417 in this stage, after QR;
+- ZXing.Net in the tests only, to scan rendered barcodes;
+- Adobe's font metrics compiled in now, with the question on the lawyer's list;
+- the work packages in one PR, each shown before the next.
+
+ADR 0078's D15 records the addition: the element tree is public data, so a document can be saved, and templates get a work package before the docs.
+
+**Drafted:** [ADR 0079](decisions/0079-document-templates.md), Proposed:
+- `DocumentTemplate<TModel>`, made in code with `Placeholder.For(path)` or loaded from a file, and `Build(model)` giving a `Document`;
+- an `.lpd` file as a ZIP of `manifest.json`, `document.json` and `assets/`, with fixed names in the format and a published JSON Schema;
+- placeholders with .NET formats, repetition over collections and conditions, but no expressions;
+- a source generator, `DocumentModelContext`, as System.Text.Json's is, so binding is AOT safe and every path is checked when a template is loaded;
+- versions that keep loading, nothing unknown ignored, and limits that make templates from others safe to load;
+- DS-5, in two halves, before the docs, which become DS-6.
+
+**Questions for the owner:** a ZIP or one JSON file; models without a type, from JSON or a dictionary; checking `.lpd` files at compile time; `.lpd` beside the LPD printing protocol's name; and a visual designer as a later item.
+
+**Next:** DS-1. ADR 0079's answers before DS-5.
+
+## 2026-12-10: Documents stage 2 proposed (ADR 0078)
+
+**Chosen** (owner: "Documents stage 2 ADR"), on `feature/docs-stage-two`, from a list of what can proceed while the licence is with the lawyers.
+
+**Drafted:** [ADR 0078](decisions/0078-documents-page-model-and-pdf.md), Proposed, with fourteen decisions:
+- a tree of elements, laid out then written: columns, rows, layers, tables and absolute placement, with text, images, barcodes, lines, boxes and ellipses, and decorations such as padding, borders and keeping together;
+- `Length` and `PageSettings`, with `PageSettings.ForPrinter` taking the printer's printable area as the least margins;
+- the standard 14 fonts, not embedded, with Adobe's widths and kerning compiled in, Windows-1252 only, behind an internal font interface stage 2b extends;
+- text with spans, wrapping, alignment, widows and orphans, and page numbers with the total;
+- simple tables: header rows repeated, rows never split;
+- JPEG and PNG images through the PDF writer's readers, each written once;
+- Code 128, Code 39, EAN-13, EAN-8, UPC-A, Interleaved 2 of 5 and QR codes encoded here and drawn as rectangles, to be shared with stage 3;
+- `ToPrintContent()` and `WritePdf(Stream)`, laid out whole and written as it goes, with a 10,000-page limit;
+- the PDF writer extended where it is and compiled into the new package, with `Latiprimere.Ipp`'s output unchanged;
+- the package, tests, docs, samples and a demo page;
+- five work packages, DS-1 to DS-5.
+
+**Questions for the owner:** the API's shape; Data Matrix and PDF417 in this stage; ZXing.Net as a test-only barcode reader; Adobe's font metrics before the lawyer's view; and one PR or one per work package. The font metrics question is in the legal review log.
+
+**Learned:**
+- Nothing in the repository turns barcode data into bars or modules yet: stage 1 has the printer draw them, so `BarcodeData` only checks the data. Stage 2 writes the encoders.
+- The PDF writer has Courier, filled RGB rectangles, lines and images, but no font metrics, curves, stroke colours or clipping, which stage 2 adds.
+
+**Next:** the owner's answers, then DS-1.
+
+## 2026-12-09: ADR 0077 audited, and its findings fixed
+
+**Audited** (owner: an adversarial audit of the branch): eleven findings, two of them Medium and confirmed. Fixed (owner: "Yes, fix them"):
+- **One priority level was taken as ordering jobs.** `job-priority-supported` is the number of levels (RFC 8011 section 5.2.2.1), and `ippeveprinter` and many IPP Everywhere printers give 1. Such a printer was said to support `Priority`, was sent jobs with one that it then ignored, and on Windows was sent a prioritised PDF the queue would have ordered. A printer now orders jobs only when it gives more than one level.
+- **The tests couldn't catch a held job printing at once.** The fake IPP printer held any job sent with `job-hold-until`, even when it listed no way to release it. With `SupportsJobControl` off it now ignores the attribute, as a printer that doesn't know it does, prints the job and answers `successful-ok-ignored-or-substituted-attributes`. This is the profile D8 asked for.
+- **The tests:** unit tests for 0, 1, 2 and 100 levels, on IPP and on the Windows route; `ipp.jobs.priority` now orders jobs on a printer with a hundred levels, refuses them on `ippeveprinter`'s one, and shows that a hold sent to that printer directly is ignored.
+
+- **The `ipp:job-hold-until` vendor option skipped D2's check** (Low; owner: "Yes, fix H-04"). It's now checked as `Hold` is: refused before anything is sent unless the printer lists its value, and, for `indefinite`, lists Release-Job. Times of day don't need Release-Job. The fake printer gained `SupportsReleasingJobs`, a printer that holds such a job but can't release it, and `ipp.jobs.hold-release` shows both ways of asking refused on it, and the job held for good when sent to it directly. On Windows, a PDF sent over IPP whose printer refuses the key is refused too (owner: "Yes, close it"), rather than left to the queue, which ignores `ipp:` keys.
+
+**Fixed** (owner: "Pick up the remaining issues and put together fixes for them one-by-one"), the other Low findings:
+- **The jobs guide's "It prints next."** was printed for any `true` from `SetPriorityAsync`, which only means the printer took the new priority. The example is now `MoveAheadAsync`, and says so.
+- **The CLI's `hold`, `release`, `restart` and `priority` exited 0 when nothing changed.** They now exit 3, as the usage text says; the CLI scenario releases a held job twice to show 0, then 3.
+- **"Nothing was sent"** on `IPrintJob`'s four `NotSupportedException`s wasn't so for a CUPS queue, or for most network printers' priority: the printer refused the request. The docs and the guide now say so.
+- **The demo's priority and copies boxes** showed a rounded value but sent a truncated one: 50.7 showed 51 and sent 50. Both now round, away from zero.
+- **A restart could forget a cancel made while it was on its way,** and a final state read before a restart could be counted as the restart's end. A cancel now takes a mark the restart clears only if it saw it, and the catalog counts one end for each print, by the restarts made when the status was asked for. Each has a test that interleaves the two.
+- **Every held or prioritised job asked the printer what it lists first.** That's kept five minutes now, as the default paper is, and taken from a capabilities read or the Windows route's own question when there was one.
+- **The fake IPP printer** prints one job at a time, highest priority first, so `ipp.jobs.priority` shows a later job at 100 printing before an earlier one at 50.
+
+- **`Hold` on a Windows queue set to print directly blocked `SubmitAsync`** (owner: "Yes, add it", for a throwaway queue). On a temporary Generic / Text Only queue with the Direct attribute and a file port, a held raw job was still submitting after 30 seconds; unheld, it returned at once. One on `FILE:` held and released normally. `Hold` on a direct queue is now refused before anything is spooled, as with `OutputFile`, and its `SupportsHoldingJobs` is `false`. Rerun on the queue, the held job was refused at once. Both temporary queues and their port were removed.
+
+- **CUPS held a job that was printing, and printed it again from the start once released** (owner: "Return false if printing"). Confirmed in the test container with a throwaway slow queue: `HoldAsync` gave `true`, and a 12-line job came out as 3 + 12 lines. `HoldAsync` on IPP and CUPS now reads the job's state first and gives `false` for a printing job, as the docs said; rerun, the job kept printing.
+- **The CUPS integration tests crashed the test container.** Its workaround for Debian's crash on "Require user" covered Cancel-Job only, so the first hold, release, restart or priority test stopped cupsd, and 23 of 100 tests failed. `tools/virtual-printers/cupsd.conf` exempts the four operations too. With it, `Latiprimere.Cups.Tests` and `Latiprimere.Ipp.Tests` passed in full with every integration variable set: 100 and 1,308, none skipped.
+
+**Checked:** the solution builds in Release with no warnings. With the CUPS container and the Windows test queues: Ipp.Tests 1,308, Windows.Tests 572, Cups.Tests 100, Abstractions.Tests 191, Latiprimere.Tests 100 and Demo.Tests 344, none failed or skipped. The end-to-end harness: 110 passed, 0 failed, and 10 skipped, which need mDNS or a person.
+
+**Left:** nothing from the audit. One held sheet on the HP's queue when the owner says (D9).
+
+## 2026-12-09: Holding, releasing and restarting jobs built (ADR 0077), and the stage 0 guide
+
+**Built** (owner: "Yes, build", which also accepted refusing `Hold` with `OutputFile` on Windows), on `feature/hold-and-release-jobs`:
+- **The API:** `HoldAsync`, `ReleaseAsync`, `RestartAsync` and `SetPriorityAsync` on `IPrintJob`; `PrintOptions.Hold` and `Priority`; `PrintOptionKinds.Hold` and `Priority`; `PrinterCapabilities.SupportsHoldingJobs`, `SupportsJobPriority` and `SupportsRestartingJobs`; `PrintJobInfo.Priority`.
+- **IPP and CUPS:** Hold-Job, Release-Job, Restart-Job and Set-Job-Attributes, with `job-hold-until=indefinite` and `job-priority` at submission. `ipp:job-priority` is no longer a vendor option.
+- **Windows:** the job paused and its priority set straight after it starts, on the raw and GDI routes, and `SetJob` for each member. A queue printing PDFs over IPP leaves a job to the spooler when its printer can't hold or order it.
+- **AppSocket:** `false` for the three capabilities.
+- **The catalog:** four spans, and a restarted job's end counted again.
+- **The fake IPP printer** learnt the four operations.
+- **Tests:**
+  - unit tests for each package;
+  - two end-to-end scenarios, `ipp.jobs.hold-release` and `ipp.jobs.priority`;
+  - Windows integration tests on the test queues;
+  - CUPS and `ippeveprinter` integration tests, which run in CI.
+- **Samples:**
+  - **the CLI:** `hold`, `release`, `restart` and `priority`, `--hold` and `--priority` on `print`, and the priority in `jobs`;
+  - **the Examples sample:** `held`;
+  - **the demo:** Hold, Release, Restart and Set priority on the Jobs page, hold and priority on the Print tab, and the three capabilities.
+- **Docs:**
+  - a section in the jobs guide, with a table of what each print system does;
+  - the changelog, the API reference, plan.md and ADR 0068's coverage;
+  - [ADR 0077's "What building found"](decisions/0077-holding-releasing-and-restarting-jobs.md#what-building-found-2026-12-09).
+
+**Learned:**
+- `IppPrinter` used the interface's `AppliedOptions`, which leaves out the new flags, so the catalog refused them for every IPP printer until it listed them itself. The end-to-end scenarios found it.
+- SharpIppNext doesn't read `job-priority` from a job, so the client fills `job-priority-actual` from it.
+- Set-Job-Attributes is sent without reading `job-settable-attributes-supported`, which CUPS doesn't list. A refusal gives the same `NotSupportedException`.
+
+**Written** (owner: "Snippets only … for examples only"): [Printing PDFs from other libraries](site/guides/printing-pdfs-from-other-libraries.md), Documents stage 0. It has QuestPDF, PDFsharp, MigraDoc, PuppeteerSharp and Playwright snippets, each sized to the printer's paper and margins. A caution at the top, and a line in each section, say they're examples only and the reader must establish whether the licensing is right for them. The website's start page notes that this guide's code isn't in the Examples sample and doesn't change the libraries' licences. Questions on its wording are in the legal review log.
+
+**Checked:** the solution builds in Debug and Release with no warnings. 5,832 tests: 5,500 passed, none failed, and 332 skipped, mostly those needing Docker, a printer or the end-to-end switch. The Windows integration tests ran on the local test queues. The two new end-to-end scenarios passed when run on their own.
+
+**Next:** the owner reviews and commits the branch; CI runs the CUPS and `ippeveprinter` tests. One held sheet on the HP's queue when the owner says.
+
+## 2026-12-09: ADR 0077's Windows spike
+
+**Done** (owner: "Start the spike"), with a throwaway program outside the repository, on the local test queues and the Microsoft, XPS and ZDesigner drivers printing to files.
+
+**Learned** (in full in [ADR 0077's "What the spike found"](decisions/0077-holding-releasing-and-restarting-jobs.md#what-the-spike-found-2026-12-09)):
+- **A job paused straight after it starts stays held** when it goes to the queue's port. This held on the raw and GDI routes, and on 21 raw jobs, none of which reached the port until resumed. A priority set at the same point reads back as set.
+- **With an output file, `EndDoc` and `EndDocPrinter` block until the job is released,** on both routes and on v3 and v4 drivers. So Windows must refuse `Hold` with `OutputFile`, or `SubmitAsync` would never return.
+- **The queue's "print while spooling" didn't send an unpaused job early either,** so the race the spike was for wasn't seen.
+- **A v4 driver to its own port is untried:** only the HP's queue has one.
+
+**Next:** the owner decides on refusing `Hold` with `OutputFile` on Windows, and whether to try one held sheet on the HP's queue. Then the build.
+
+## 2026-12-09: Holding, releasing and restarting jobs accepted (ADR 0077), and stage 0 planned
+
+**Chosen** (owner: "Let's do both the documents stage 0 and Holding and releasing jobs (tier 2, item 7): hold, release, restart, print later and job priority. Put together a plan for review first"), on `feature/hold-and-release-jobs`. Owner's answers to the plan's questions:
+- **Stage 0:** "Snippets only, any references to third party PDF options should state that it's for examples only and that they will need to establish whether the licencing is right for them." So the guide's code isn't compiled in the Examples sample, and the guide adds no package references.
+- **Print later:** "Hold indefinitely and release."
+- **Restart:** "Yes, include restart."
+- **Changing a queued job's priority:** "Yes, include it."
+
+**Drafted** (owner: "Draft ADR0077"): [ADR 0077](decisions/0077-holding-releasing-and-restarting-jobs.md), Proposed, with nine decisions:
+- `HoldAsync`, `ReleaseAsync`, `RestartAsync` and `SetPriorityAsync` on `IPrintJob`, each giving `bool` as `CancelAsync` does;
+- `PrintOptions.Hold`, refused unless the printer can release what it holds;
+- `PrintOptions.Priority`, 1 to 100 on IPP's scale;
+- restart under the same ID, where the print system still has the document;
+- three `PrinterCapabilities` properties;
+- `ipp:job-priority` no longer a vendor option, and `ipp:job-hold-until` kept for its times of day;
+- spans in the catalog;
+- tests, samples and docs;
+- a Windows spike first, to show that a job paused straight after it starts never reaches the printer.
+
+**Learned:**
+- SharpIppNext 5.0.3 models Hold-Job, Release-Job, Restart-Job and Set-Job-Attributes; `IIppClient` has none yet.
+- IPP printers already show `ipp:job-hold-until` and `ipp:job-priority` as vendor options.
+- `IppPrinter` already reads `operations-supported`, for Validate-Job.
+- Windows declares `SetJob` and `JOB_INFO_1.Priority`, and maps a paused job to `Held`.
+- A queue sending PDFs over IPP already hands the queue a job its IPP printer can't do (`FindUnsupported`), which held and prioritised jobs can use.
+- RFC 8011 deprecates Restart-Job, but CUPS supports it while it keeps a job's files.
+- The spooler's default priority is usually 1, the lowest, where IPP's is 50, so the guide must say so.
+
+**Accepted** (owner: "Accept ADR 0077"), with D1 to D9 as recommended.
+
+**Next:** ADR 0077's Windows spike on `feature/hold-and-release-jobs`: a job paused straight after `StartDocPrinter` and `StartDoc`, on a queue that starts printing immediately, must not reach the port's file until released. Then the build. Stage 0's guide, written as snippets, with each library's licence left to the reader to check.
+
+## 2026-12-08: The samples under MIT-0 (ADR 0075)
+
+**Done** (owner: "Accept, use MIT-0", then "Branch created, build"), on `feature/samples-licence`, as [ADR 0075](decisions/0075-mit-0-licence-for-the-samples.md) decided:
+- **`samples/LICENSE`:** the MIT No Attribution licence, after a note on what it covers: the samples, and the guides' code, which is from the Examples. It says Latiprimere's packages stay under Latiprimere's licence, and that the logo in `samples/Latiprimere.Demo/Assets` and the name aren't covered.
+- **A copy in each of the five sample projects' folders.** `samples/Directory.Build.props` fails a sample's build when its copy is missing or differs, so a new sample project can't be added without one. Checked both ways on the CLI sample.
+- **The demo's builds** carry the demo's licence as `LICENSE-DEMO.txt` beside `LICENSE.txt`, and `README.txt` says which covers what. `publish-demo.sh` knows the new file.
+- **Docs:** the README's Licence section, CONTRIBUTING, the demo's README, the website's start page, the changelog, ADR 0015, and the legal review log.
+
+**Next:** the owner reviews and commits. The questions on marking, the implied licence, the demo's builds and the logo go to the lawyer with the rest of the log.
+
+## 2026-12-08: Third-party notices in every package
+
+**Done** (owner: "add in a THIRD-PARTY-NOTICES file so that the third party packages such as PDFium and ippsharp have their licences properly distributed with the Latiprimere packages"), on `feature/preview-without-ui-framework`:
+- **`THIRD-PARTY-NOTICES.txt`** at the repository root, packed beside `LICENSE` in every package (`src/Directory.Build.props`). It names:
+  - the Microsoft.Extensions packages, SharpIppNext and Tmds.MDns, under MIT, with their copyright lines;
+  - PDFium, with the texts its release ships.
+- **PDFium's texts** are copied by `tools/releasing/update-pdfium-notices.sh` from the pdfium-binaries release that the PDFium packages are built from, `chromium/8193`.
+  - It reads the archives for Windows, Linux and macOS and stops if their licences differ.
+  - It writes the texts into the packages' notices and into the demo's, which only linked to them before, at an older release, `chromium/8179`.
+  - It was checked to change nothing when run a second time.
+- **CI** fails if the notices aren't for the PDFium version in `Directory.Packages.props`, so a Dependabot update of PDFium waits for the texts to be copied again. It also fails if a package lacks `LICENSE` or the notices.
+- **Docs:** the README, the package readme, CONTRIBUTING's dependency rule, the changelog, the Dependabot config, and questions in the legal review log.
+
+**Learned:**
+- The PDFium packages carry no licence text. Their release's archives do, in `licenses/`: PDFium's, the build's own (MIT, although the packages say Apache-2.0), and those of 15 libraries built into PDFium. The archives for the three platforms hold the same set. The Windows DLL in the release is byte for byte the one in the package.
+- Latiprimere's own packages contain no third-party code. They only reference these packages.
+
+**Next:** the owner reviews and commits with the preview's work. The questions go to the lawyer with the rest of the log.
+
+## 2026-12-08: Preview without a UI framework built (ADR 0074)
+
+**Built** (owner: "Branch created, build"), on `feature/preview-without-ui-framework`, as ADR 0074 decided:
+- **The package,** `Latiprimere.Preview`: `PrintPreview.OpenAsync` with a printer or capabilities, `PreviewDocument` as an `IRasterDocument` with `RenderPage`, `IsPrinted` and `GetPrinterMargins`, `PreviewImage` with its own PNG writer, `AddLatiprimerePreview`, and a span for opening. `Latiprimere.Ipp`'s `RasterDocumentEncoder.Layout` became `PagePlacement`, which both use.
+- **Tests:** 156, 78 on each of .NET 10 and 11, among them twelve jobs compared pixel for pixel with the PWG raster `Latiprimere.Ipp` writes.
+- **Wiring:** the solution, the packaged-mode versions, the Native AOT check, the API reference, the package readme, the installation page and CONTRIBUTING.md.
+- **End-to-end:** `preview.pages.match-the-printout`, a PDF, text and a PNG previewed and printed to the scripted printer as PWG raster at 600 dpi, every pixel the same; `samples.examples.previewing-a-print`; and `samples.cli.ipp-printer` with the CLI's `preview` command.
+- **Samples:** the CLI's `preview <printer-id> <file> <folder>`, tried by hand on Microsoft Print to PDF; the Examples sample's PDF, text, bands and web endpoint; the demo's Print tab previewing with the package, `TextPreviewLayout` and the copied image rule removed, and ADR 0068's coverage table; 332 demo tests passing, fewer than 339 as the tests of the removed layout went with it.
+- **Docs:** the new guide, [Previewing a print](site/guides/previewing-a-print.md); the API reference; the changelog; plan.md; and ADR 0074's "What building found".
+
+**Learned** (in full in the ADR):
+- PDFium smooths text a hair differently depending on where a band starts, so a whole page and the same page in bands differ in under 0.02% of pixels at 600 dpi, along text edges. Drawn in the bands printing uses, the preview is the printout to the pixel.
+- The public API analysers allow no optional parameters on two overloads, so both `OpenAsync` overloads take options and a token.
+- The printer's margins are per page, as pages may be shown on paper lying different ways. The demo had turned them the wrong way for landscape.
+- Windows' `PageLayout.Fit` stays: it doesn't turn pages, as the driver does, so `PagePlacement` isn't a drop-in. The arithmetic is the same.
+- The demo's preview of an image or text now needs PDFium.
+
+**Next:** the owner reviews and commits; the API is reviewed in the PR.
+
+## 2026-12-08: Preview without a UI framework accepted (ADR 0074)
+
+**Chosen** as the next item (owner: "Let's take a look at what else we can develop while we're waiting for the law firm", then "Preview, draft the ADR"): plan.md's "Preview without a UI framework". The plan puts it before the UI add-ons, which use it; it needs no HP, Mac or lawyer; and its API is best reviewed before 1.0.
+
+**Drafted:** [ADR 0074](decisions/0074-preview-without-a-ui-framework.md), Proposed, with twelve decisions: a `Latiprimere.Preview` package that uses `Latiprimere.Ipp`'s layout through its internals, as `Latiprimere.Windows` does, rather than a copy; the preview public and the converter to PDF kept internal; `PrintPreview.OpenAsync` with capabilities or a printer, needing PDFium for every format; each page the paper with the document placed by printing's own rules, shown upright, every page with `IsPrinted` for the ranges, in grey or black and white as the job prints; the documentation saying where it is exact and where close, with no flag; `PreviewDocument` as an `IRasterDocument`, with whole pages up to 64 MiB and PNG output; raw content refused; PDFium's limits and one-at-a-time rendering noted for servers; a span for opening; a test comparing the preview with the PWG raster pixel for pixel; a guide, the CLI's `preview` command, the Examples sample and the demo's Print tab; built now.
+
+**Learned:**
+- PDF pages are placed on paper by the same rule in two places, `RasterDocumentEncoder.Layout` and Windows' `PageLayout.Fit`; the ADR moves the first into a class of its own for the preview.
+- Images and text reach a page only through a PDF, and Latiprimere has no JPEG decoder or font rasteriser, so even their preview needs PDFium.
+- Who lays a document out differs by print system: Latiprimere on Windows and for what direct IPP converts; CUPS, or the printer, otherwise. So the preview is exact for the first and close for the rest.
+- The demo's preview copies Latiprimere's rules, and ADR 0068 said it would use this preview once it exists.
+
+**Accepted** (owner: "Accept ADR 0074"), with D1 to D12 as recommended.
+
+**Next:** built on a branch the owner creates.
+
+## 2026-12-08: A print system for printers on port 9100 built (ADR 0073)
+
+**Built** (owner: "Branch created, build"), on `feature/app-socket`, as ADR 0073 decided:
+- **The package,** `Latiprimere.AppSocket`: `AddLatiprimereAppSocket` and `AppSocketPrintSystemFactory.Create`, `AppSocketOptions` and `AppSocketPrinterSettings`, with direct IPP's connection code compiled in. Printers by `socket://` address; one connection per printer at a time; refused connections retried for `BusyRetryDuration`; a stall guard; a clean close; jobs `Completed` once sent, the last 100 finished kept in memory; status from a connection check.
+- **The scripted socket printer** in `Latiprimere.Testing`, and 154 tests, 77 on each of .NET 10 and 11, passing three runs in a row.
+- **Wiring:** the solution, the packaged-mode versions, the Native AOT check, the API reference, the package readme, the installation page and CONTRIBUTING.md.
+- **End-to-end:** three `appsocket.*` scenarios (a built label and receipt byte for byte, a busy printer, one job at a time) and `samples.examples.printers-on-port-9100`, passing on net10.0 and net11.0.
+- **Samples:** the CLI sample's `LATIPRIMERE_SOCKET_PRINTERS`, tried by hand against a listener; the Examples sample's `socket-label`; the demo's Settings page, with every AppSocket option, and ADR 0068's coverage table; 339 demo tests passing.
+- **Docs:** the new guide, [Printers on port 9100](site/guides/printers-on-port-9100.md); the labels and receipts guide pointing to it; the changelog; plan.md; and ADR 0073's "What building found".
+
+**Learned** (in full in the ADR):
+- Status throws `PrintException` for a printer that can't be reached, as IPP's does; the default watch turns that into `Unknown` with why, and the health check into unhealthy. A refusal, which may be a printer busy with another computer, is `Unknown`, as D7 decided, so the health check says degraded.
+- Reviewed (owner: "Review the changes … and report back", then "Yes, fix them"): the status check now waits its turn behind jobs, so it can't take a printer's one connection from a job of ours; a refusal is `Unknown` rather than an error; a test that could cancel before its connection was recorded, and failed once in a full run, now waits for the connection; `UploadStallTimeout` takes `Timeout.InfiniteTimeSpan`, as IPP's does; the guide no longer promises a job is never printed twice, or that a slow printer is never cut short. Left as found: printers that never close the connection hold it for `CloseTimeout` after each job, to be seen on paper; and at 256 printers looked up by address, every idle one is dropped at once.
+- A small job reset straight after the connection is accepted can't be told from one sent and closed, so only refusals are retried in the tests.
+- How a cancelled job's connection ends, reset or close, depends on the platform.
+- The options take IPP's names, `BusyRetryDuration` and `UploadStallTimeout`, and the CLI an environment variable, as it does for IPP.
+
+**Next:** the owner reviews and commits; the API is reviewed in the PR. Tried on paper when a Zebra and a receipt printer are on hand.
+
+## 2026-12-08: A print system for printers on port 9100 accepted (ADR 0073)
+
+**Chosen** as the next item (owner: "Look at the plan and progress and let's pick the next item on the roadmap"): the capability review's "Raw connections without IPP". It completes the ZPL and ESC/POS builders, merged as #63, as many label and receipt printers take raw data on port 9100 and nothing else; it is a new package, so the core's API waits for the sign-off untouched; and it can be tested with a TCP listener, needing no HP or Mac.
+
+**Drafted** (owner: "Draft the ADR"): [ADR 0073](decisions/0073-appsocket-print-system.md), Proposed, with eleven decisions: a `Latiprimere.AppSocket` package referencing only the abstractions, with direct IPP's connection code compiled in; printers configured by `socket://` address, which is also their identifier, and no discovery; raw content only; `JobName` the only option applied; one connection per printer at a time, refused connections retried for 2 minutes, a stall timeout, and a clean close as CUPS's `socket` backend does; jobs `Completed` once sent, remembered in memory; status from a connection opened and closed, so the health check works; a scripted socket printer for tests; docs, samples and the demo's Settings page; built now.
+
+**Learned:**
+- The protocol has no status, queue, cancel or capabilities, and many printers take one connection at a time.
+- Closing with a reset can lose bytes the printer hasn't read; CUPS shuts down sending and waits for the printer to close.
+- `_pdl-datastream._tcp` discovery would mostly list printers direct IPP already lists, and miss the label and receipt printers this is for.
+- The health check needs `Idle` or `Processing`, so a print system that never connects for status would always be degraded.
+- progress.md and plan.md still had ADR 0072's builders as uncommitted; they were merged as #63.
+- A question about naming "JetDirect" is added to the legal review log.
+
+**Accepted** (owner: "Accept ADR 0073"), with D1 to D11 as recommended.
+
+**Next:** ADR 0073 built, on a branch the owner creates: the package, the scripted socket printer and their tests first, then the docs, samples and the demo's Settings page.
+
+## 2026-12-07: ZPL and ESC/POS builders built (ADR 0072)
+
+**Built** (owner: "Branch created, build"), on `feature/zpl-esc-pos-builders`: a new package, `Latiprimere.Documents.Commands`, with `ZplLabel`, `EscPosReceipt`, `MonochromeImage` and their settings and options, its PublicAPI files and its tests. `Latiprimere.Ipp`'s PNG decoder is split so its row decoding, in a new `PngRows`, compiles into the package too, and the decoder's messages moved to `ImageMessages.resx`. The package is registered in the solution, the packaged-mode versions, CONTRIBUTING.md, the installation page, the package readme, the API reference and the Native AOT check. Docs: the labels and receipts guide rewritten with the builders first and the hand-written commands under "Without the builders"; the API reference; the changelog; plan.md. Samples: the Examples print a built label, a built receipt and a receipt with a logo, keeping the hand-written two as `hand-label` and `hand-receipt`; the demo's raw samples are built with the package.
+
+**Tested:** no warnings in Debug and Release. 5,258 tests, 4,949 pass and 308 are skipped (each run on both frameworks); 218 of them the package's own, one the demo's. One failed: `GivenRawDataWhenPrintedToFilePortPrinterThenFileReceivesTheSameBytes`, a Windows spooler test this branch doesn't touch, whose job sometimes ends Canceled; run alone three times it passed twice. A new end-to-end scenario, `ipp.submission.built-label-and-receipt`, passes against the scripted printer.
+
+**Learned:** in [ADR 0072's "What building found"](decisions/0072-zpl-and-esc-pos-builders.md#what-building-found-2026-12-07). Mainly: the PNG decoder is shared by splitting it rather than making it public; the code page provider is part of the runtime, so no extra package; and the demo's existing raw samples became the builders' page, rather than a new one.
+
+**Fixed** (owner: "Just fix it in the current branch"): the full run's one failure, `GivenRawDataWhenPrintedToFilePortPrinterThenFileReceivesTheSameBytes`, was a bug in the library. The spooler marks a finished job printed and being deleted (`0x0094`, then `0x0084`) for up to about 60 ms as it removes it, and `WindowsJobStatusMapper` checked deleting before printed, so a poll in that moment reported `Canceled`. Found by polling the Raw queue with `EnumJobs` about 6,000 times a second through 16 jobs, all of which passed through that state, and 7 were reported `Canceled`. Printed and complete are now checked first; four flag combinations are added to the mapper's tests. All 1,056 Windows tests pass, and the flaky test 20 times out of 20 on both frameworks.
+
+**Next:** the owner reviews and commits the branch, with the API reviewed in its PR.
+
+## 2026-12-07: ZPL and ESC/POS builders accepted (ADR 0072)
+
+**Chosen** as the next item (owner: "Update the progress and plan docs and identify the next item to build"): ADR 0053's stage 1. It answers the developer behind ADR 0071, as raw ZPL is still the best route for a Zebra; ADR 0053 puts it first; it needs no HP or Mac; and it is a separate package, so the core's API waits for the sign-off untouched.
+
+**Drafted** (owner: "Draft the ADR"): [ADR 0072](decisions/0072-zpl-and-esc-pos-builders.md), Proposed, with nine decisions: `ZplLabel` and `EscPosReceipt` builders, placing things in dots and ending as `PrintContent`; what each language's builder has, and leaves for later; `MonochromeImage` from PNGs, grey pixels or packed rows, thresholded or dithered; barcode and text data checked when a method is called; one package, `Latiprimere.Documents.Commands`, released with the core; tests byte for byte against the manuals, with images decoded apart from the encoder; docs, samples and a demo page; built now.
+
+**Learned:**
+- In ZPL, `^` and `~` in a field's data start commands, so every field is escaped with `^FH`; UTF-8 needs `^CI28`.
+- Most ESC/POS printers have no UTF-8, so text is encoded in the code page chosen with `ESC t`, and a character outside it is an error rather than a `?`.
+- `Latiprimere.Ipp` already has a PNG decoder and 1-bit packing; there's no JPEG decoder, so images come from PNGs.
+- No printer on hand speaks either language, so paper checks wait for a Zebra and a receipt printer.
+- A question about naming other makers' marks (ZPL, ESC/POS) is added to the legal review log.
+
+**Accepted** (owner: "Accept ADR 0072"), with D1 to D9 as recommended.
+
+**Next:** ADR 0072 built, on a branch the owner creates: the package and its tests first, then the guide, samples and the demo page.
+
+## 2026-12-07: A review of ADR 0070's and ADR 0071's code
+
+**Reviewed** (owner: "Run a sweep for potential bugs, security, performance issues etc introduced"), the branch's committed queue listing and the uncommitted vector route; six findings. **Fixed** (owner: "Yes, fix them"), on the same branch:
+- **IPP's job listing could list a job twice,** when it finished between the two Get-Jobs requests. It is now listed once, as unfinished.
+- **A printer that ignores `limit` could lose its newest finished jobs:** the list was cut in the printer's order before it was sorted. Finished jobs are now sorted newest first, then cut.
+- **A printer that refuses `my-jobs` was asked with it twice,** once for each kind of job. The second request goes without it.
+- **The vector route left colour to the driver** for monochrome and bi-level jobs, though some drivers ignore it (ADR 0054). `IPdfPageDrawer.DrawPage` takes a `grayscale` argument, PDFium's `FPDF_GRAYSCALE`, set whenever the page's pixels would have been grey.
+- **A page drawn as vectors can't be stopped, and holds PDFium's lock meanwhile,** so one crafted PDF holds up every PDF in the process. No check can tell beforehand how long a page takes, so the option, the interface, the guide and the changelog say to use `Vector` for trusted PDFs and keep `Raster` for uploads.
+- **`FPDF_RenderPage` reports no errors;** the interface's docs say content PDFium can't draw is left out.
+
+**Tested:** no warnings in Debug and Release; 4,731 tests pass, none fail, seven of them new (each run on both frameworks).
+
+**Learned:** in both ADRs' "What building found". Mainly: PDFium's `FPDF_GRAYSCALE` works when drawing onto a device context, as a test in memory shows.
+
+**Next:** the owner reviews and commits the branch. Then [ADR 0053](decisions/0053-document-generation-companion.md)'s stage 1, the ZPL and ESC/POS builders, as the next item: an ADR for the builders' API first.
+
+## 2026-12-07: Vector PDF printing on Windows built (ADR 0071)
+
+**Built** (owner: "Build it"), on `feature/vector-pdf-printing-on-windows`: `IPdfPageDrawer` in the abstractions, which PDFium's documents implement through `FPDF_RenderPage` in its EMF print mode; `WindowsOptions.PdfRendering` with `WindowsPdfRendering.Raster`, the default, and `Vector`; the GDI printer drawing each page through the document when it is set, and logging once when the rasteriser can't. The demo's Settings page has the option; the Examples sample registers it. Docs: a "Drawing pages as vectors" section in "CUPS servers and the Windows spooler", a note in the labels guide, the changelog, the API reference and plan.md.
+
+**Learned:** in [ADR 0071's "What building found"](decisions/0071-vector-pdf-printing-on-windows.md#what-building-found-2026-12-07). Mainly: the route fits inside the existing GDI printer; PDFium's render timeout can't apply to drawing onto a device context.
+
+**Next:** the owner reviews and commits the branch.
+
+## 2026-12-07: ADR 0071's spike
+
+**Done** (owner: "Branch created and driver installed, start the spike"), on `feature/vector-pdf-printing-on-windows`, with a throwaway program outside the repository: the same PDFs printed through the raster route and through PDFium drawing to the printer's device context, on Microsoft Print to PDF, the HP ENVY's class driver (to files, then on paper by the owner: "Those prints for the HP printed absolutely fine and clear") and the ZDesigner ZD421 203 dpi driver on a FILE: port.
+
+**Learned:** in [ADR 0071's "What the spike found"](decisions/0071-vector-pdf-printing-on-windows.md#what-the-spike-found-2026-12-07). Mainly:
+- The vector route is faster and uses a quarter of the memory, but draws text as outlines, so Microsoft Print to PDF still gives no searchable text, and text-heavy jobs grow.
+- The Zebra driver sends one bitmap whatever it is given. Bars came out the same on every route; small type was best on the raster route with `BiLevel`, and broken on the vector route. A vector route wouldn't have helped the developer who asked.
+- `BiLevel` turns half grey white; the labels guide now says so.
+
+**Next:** ADR 0071 built on the same branch, with raster the default.
+
+## 2026-12-07: Why labels print as dots, and vector printing on Windows accepted (ADR 0071)
+
+**Asked** (owner, passing on a developer's question after the announcement): why PDFs print as bitmaps on Windows, with no vectors. A PDF they printed to a Zebra looked poor as a bitmap, so they moved to ZPL. Owner: "Do both", the guide section and the ADR.
+
+**Written:** a "Why a PDF label is printed as dots" section in the labels guide: only the Windows spooler path is always raster; a thermal printer prints dots whatever it is sent; Latiprimere renders at the printer's resolution, with `BiLevel` for no dithering and no scaling of a page that fits; raw ZPL is still best where it can be generated. Drafted [ADR 0071](decisions/0071-vector-pdf-printing-on-windows.md), Proposed: a vector route through PDFium's `FPDF_RenderPage`, chosen by `WindowsOptions.PdfRendering`, with raster the default and a spike first.
+
+**Learned:**
+- The PDFium build Latiprimere ships exports `FPDF_RenderPage` and `FPDF_SetPrintMode` on Windows, so a vector route needs no other renderer.
+- The Windows adapter knows PDFium only through band rendering, so drawing to a device context needs a new contract (ADR 0071, D3).
+- `BiLevel`'s promise of no dithering needs pixels, so it holds only on the raster route.
+
+**Accepted** (owner: "Accept ADR 0071"), with D1 to D7 as recommended.
+
+**Next:** ADR 0071's spike, on a branch the owner creates, with the ZDesigner driver installed on a FILE: port.
+
+## 2026-12-07: A printer's queue of jobs built (ADR 0070)
+
+**Built** (owner: "Branch created, build") on `feature/printer-job-queue`: `IPrinter.GetJobsAsync`, `PrintJobInfo` and `PrintJobQuery` in the abstractions; Get-Jobs for CUPS and network printers; `EnumJobs` for Windows, with the IPP printer's jobs added when `PrintPdfOverIpp` is on; the catalog's `latiprimere.printer.get_jobs` span; the CLI sample's `jobs` command, the Examples sample's `queue`, and a queue on the demo's Jobs page. Docs: a "List a printer's queue" section in the Print options guide, the changelog, ADR 0068's coverage, the API reference and plan.md.
+
+**Tested:** the solution builds with no warnings in Debug and Release; 4,657 tests pass, none fail. The Windows integration tests, two of them new, pass on the local test queues; the CUPS and IPP Everywhere ones, three new, need the containers, so run only in CI.
+
+**Learned:** in [ADR 0070's "What building found"](decisions/0070-a-printers-queue-of-jobs.md#what-building-found-2026-12-07). Mainly: printers don't sort finished jobs, so Latiprimere reads up to 1,000 and sorts them itself; a refused `my-jobs` is filtered locally; and the reference generator writes LF, which shows every page as changed on Windows.
+
+**Next:** the owner reviews and commits the branch, and CI runs the CUPS and IPP tests.
+
+## 2026-12-07: A printer's queue of jobs accepted (ADR 0070)
+
+**Decided** (owner: "Draft the ADR"), as the next item while the licence is with the lawyers: the capability review's "A printer's queue of jobs", chosen as it is a small addition to the core API, which can be reviewed with the rest before 1.0, fills a gap the demo's Jobs page shows, and needs no HP.
+
+**Drafted, then accepted** (owner: "Accept ADR 0070"): [ADR 0070](decisions/0070-a-printers-queue-of-jobs.md), with all eight decisions as recommended: `IPrinter.GetJobsAsync` giving `PrintJobInfo` descriptions, each with the same `PrintJobStatus` a job's own read gives; everyone's jobs by default, with only what the print system shows; unfinished jobs in the order they'll print, and finished ones on request; at most 100 by default, and 1,000; a Windows queue's IPP printer's jobs merged in with `PrintPdfOverIpp` on; a span in the catalog's layer; built now.
+
+**Learned:**
+- SharpIppNext 5.0.3 models Get-Jobs, with `which-jobs`, `my-jobs` and `first-index`; `IIppClient` doesn't have it yet.
+- `which-jobs` takes one value, so unfinished and finished jobs take two requests.
+- `JOB_INFO_1`, already read for one Windows job, has the owner, document name, time submitted and position a listing needs.
+- PDFs a Windows queue sends over IPP never reach the spooler, so the spooler alone wouldn't list them.
+- progress.md still had DA-7 as uncommitted; it was merged as #58.
+
+**Next:** ADR 0070 built, on a branch the owner creates.
 
 ---
+
+## 2026-12-03: The demo app's publishing built (DA-7)
+
+**Decided** (owner: "Build DA-7").
+
+**Built** (uncommitted, on `feature/da-7-publishing-native-aot-docs`):
+- **Native AOT in the demo's project,** with the symbols and XML documentation left out of a published build, and a readme, Latiprimere's licence and `THIRD-PARTY-NOTICES.txt` put in.
+- **The start-up check:** `--startup-check` starts the demo with its settings in a temporary folder, opens each page, and exits with 0, or with 1 and the reason.
+- **`tools/demo-publishing/publish-demo.sh <rid> [--startup-check]`:** publishes one target, fails on any trimming or AOT warning or a native library the notices don't name, packs it (a zip on Windows, a `.tar.gz` on Linux, an ad hoc signed `Latiprimere Demo.app` in a zip on macOS), and starts it with the check.
+- **CI:** `demo.yml` builds the six targets on their own runners from `main`, by hand, and in a pull request that changes how the demo is published, keeping them 7 days; `build.yml` checks each runner's own target in every pull request, and ShellCheck covers the script.
+- **The notices,** from the packages' own licence and notice files, with the Inter typeface and PDFium linked to where their licences are.
+- **Docs:** the demo's README (the downloads, starting each, publishing one), CONTRIBUTING, the root README, the changelog and plan.md.
+- **Tests:** 328 in the demo's tests, 4 more than DA-6, for the check opening every page, a page that fails, and an exception nothing handled.
+
+**Found:** see ADR 0068's "What building found":
+- A publish carried about 260 MB of symbols and documentation.
+- Clearing the selected page has the tabs choose the first again, so the check closes the last page instead.
+- The script's time limit held its output open for five minutes.
+- The macOS bundle's libraries need signing one by one.
+- GitHub zips each artifact again.
+- The Inter typeface is under the OFL, and the PDFium packages carry no licence file: both added to the private question about ready-built copies.
+
+**Checked:**
+- The whole solution builds with no warnings in Release, and the demo's tests pass three runs in a row in Debug and Release.
+- The `win-x64` build published, packed and started by the script, every page opening: 68 MB, a 27.8 MB zip.
+- The notices check failed when `pdfium.dll` was taken out of the notices.
+- Not tried here: the Linux, macOS and arm64 builds, which only CI can build.
+
+**Next:** the owner commits, and opens the pull request, whose Demo app run is the first try of the other five targets.
+
+---
+
+## 2026-12-03: The demo app's publishing designed (DA-7)
+
+**Decided** (owner: "Use recommendations"): DA-7's design, written into ADR 0068 as "DA-7 in detail". The demo is built with Native AOT for all six targets, by a workflow of its own on each target's own runner, and started there by itself. Each download carries its licences, and the docs say where the builds are and how to start them.
+
+**Learned:**
+- The demo publishes with Native AOT on `win-x64` with no trimming or AOT warning, and runs natively: listing, capabilities, settings and a health check. It is about 71 MB without the PDBs and XML documentation.
+- Publishing needs `--framework net10.0`, as the demo's one framework is set in `TargetFrameworks`.
+- `actions/upload-artifact` drops the executable bit, so Linux and macOS builds are packed before they are uploaded.
+- The repository is public, so GitHub's arm64 runners are free.
+- The Windows build carries ANGLE (`av_libglesv2.dll`), which the private question about ready-built copies didn't list; it does now.
+
+**Decided on the six questions:**
+1. Native AOT for all six targets, failing on any trimming or AOT warning.
+2. `demo.yml` on pushes to `main` and by hand, a runner for each target, with the artifacts kept 7 days. In pull requests, each build job publishes the demo for its own runner and starts it.
+3. A zip on Windows, a `.tar.gz` on Linux, and an ad hoc signed `.app` on macOS.
+4. `LICENSE`, `THIRD-PARTY-NOTICES.txt` and a short readme in each download, with CI checking that every native library is named in the notices.
+5. A `--startup-check` switch that opens each page and exits, run on every target.
+6. The demo's README, CONTRIBUTING, the root README and the changelog; no website page until the builds are attached to releases.
+
+**Next:** DA-7 built, once the owner says, on `feature/da-7-publishing-native-aot-docs`.
+
+---
+
+## 2026-12-03: The demo app's Diagnostics page built (DA-6)
+
+**Decided** (owner: "Build DA-6").
+
+**Built** (uncommitted, on `feature/da-6-diagnostics`):
+- **The Diagnostics page,** with four tabs:
+  - **Logs:** filtered by the lowest level, by category and by text.
+  - **Traces:** a list of spans, with the chosen one's tags and events beside it.
+  - **Metrics:** a row for each instrument and set of tags.
+  - **Health:** Latiprimere's health check for a printer picked on the page.
+  - Each tab but Health has Clear, and each has Copy and, but Health, "Copy all shown". The page reads what was collected every quarter of a second while it is open.
+- **The collectors,** registered in the demo's host from start-up:
+  - A log provider, with Debug and up kept for `Latiprimere` categories and Warning and up for the rest.
+  - An `ActivityListener` and a `MeterListener` on `LatiprimereTelemetry.Name`.
+  - The last 1,000 entries and 500 spans are kept, with the dropped ones counted.
+- **The health check** runs in a throwaway container, through `HealthCheckService` and `AddLatiprimerePrinter`, with a 10-second timeout, without disposing the catalog.
+- **Removed:** the placeholder page, which Diagnostics was the last to use.
+- **Tests:** 324 in the demo's tests, 35 more than DA-5. They include a job printed through Latiprimere's own catalog over fake print systems showing as its logs, spans, metrics and health, and the demo signed in to CUPS and IPP at dead addresses with no password in anything collected.
+
+**Found:** see ADR 0068's "What building found":
+- Metrics are a list, not a grid.
+- Health has no filter.
+- A health result stayed when another printer was picked; it is now cleared.
+- The Health tab's listing is traced too.
+- An instrument shows once the library has created it, so IPP's busy retries didn't show.
+- A submit to Microsoft Print to PDF lasts while its save dialog is open.
+- The chosen tab isn't kept between visits, as on the Printers page.
+
+**Checked:**
+- The demo and its tests build with no warnings in Debug and Release, and pass three runs in a row.
+- By hand, logs, spans, metrics and health for jobs printed to "Latiprimere Raw", to ippeveprinter in Docker (with the format it was sent in, `application/pdf`, and IPP's own log) and to Microsoft Print to PDF.
+- A failed submit's span, with its exception.
+- The filter and Clear.
+- Nothing went to the HP.
+
+**Next:** the owner commits, then DA-7's review.
+
+---
+
+## 2026-12-03: The demo app's Diagnostics page designed (DA-6)
+
+**Decided** (owner: "Use recommendations"): DA-6's design, written into ADR 0068 as "DA-6 in detail": a Diagnostics page with tabs for Logs, Traces, Metrics and Health, collected from start-up through the demo's own log provider, an `ActivityListener` and a `MeterListener` on `LatiprimereTelemetry.Name`, with no OpenTelemetry dependency; the health check run on request for a printer picked on the page.
+
+**Learned:** the library traces five operations (listing, finding a printer, capabilities, submitting and cancelling), not status reads, details, identifying or `GetJobAsync`, so the page says which are traced. The demo's host has no log provider, so Latiprimere's logs went nowhere until now, and the default lowest level, Information, would drop its 12 Debug messages. `AddLatiprimerePrinter` fixes its printer ID when the services are built, so the demo builds a throwaway container for each check.
+
+**Decided on the five questions:** collected from start-up, always, the last 1,000 log entries and 500 spans; Debug and up for `Latiprimere` categories, Warning and up for the rest; the health check for a printer picked on the page, starting at the Printers page's, through a throwaway container with a 10-second timeout; metrics as a table of totals and the submit duration's count, latest, average and longest; a text filter on each tab, with no link from the Jobs page.
+
+**Next:** DA-6 built, once the owner says, on `feature/da-6-diagnostics`.
+
+---
+
+## 2026-12-02: The demo app's Settings page built (DA-5)
+
+**Decided** (owner: "Build DA-5").
+
+**Built** (uncommitted, on `feature/DA-5-settings-page`):
+- **The Settings page:** a section for the print systems and the demo, then one each for CUPS, Windows, network printers (IPP) and PDFium, with every option of each, "Restore defaults" for each section, and one Apply and Revert. Apply checks the edits with the same configure code the print systems are built with. Only if every value is accepted does it save them and build the print systems again; otherwise each refusal is shown beside its field. Afterwards it lists printers once, to show which print systems are skipped and why.
+- **The prompts,** over the main window:
+  - **Trust a certificate,** at the printer's address or at any address, offered by a refused certificate on any page. For CUPS, it works through the demo's own callback, which records the fingerprint it refused.
+  - **Sign in,** setting the print system's credentials. The password is kept for the session only.
+  - **Add a printer,** by URI, from the Printers page.
+- **Around it:** `SettingsChanges` (check, save, apply), the print systems' configure code callable on its own, the skipped print systems remembered from the last listing, and about 145 strings.
+- **Tests:** 289 in the demo's tests, 65 more than DA-4, the Settings page and the prompts in the headless window test among them.
+
+**Found:** see ADR 0068's "What building found":
+- The sections are stacked on one page, not chosen from a list.
+- The library's options aren't services, so the check runs the configure code on throwaway service collections.
+- The page now shows the library's refusals and its own together.
+- A refused certificate's fingerprint was given twice.
+- The Settings page couldn't say what was skipped after Apply until the Printers page listed printers again.
+- The HP speaks IPPS on port 443, not 631.
+- A DA-4 test checked a moment too soon.
+
+**Checked:**
+- The demo and its tests build with no warnings in Debug and Release, and pass three runs in a row.
+- By hand, with the virtual printers in Docker:
+  - CUPS with encryption always, trusted from the prompt with the container's own fingerprint.
+  - The Secure queue signed in to from the prompt, and its label received byte for byte.
+  - `ippeveprinter` added by URI and chosen.
+- By hand, on the HP over IPPS: its certificate trusted at its address, then its Overview and Capabilities read. Nothing went to the HP.
+
+**Next:** the owner commits, then DA-6's review.
+
+---
+
+## 2026-12-02: The demo app's Settings page designed (DA-5)
+
+**Decided** (owner: "Use recommendations"): DA-5's design, written into ADR 0068 as "DA-5 in detail": a Settings page with every option of CUPS, Windows, network printers and PDFium, and the demo's own poll interval, checked against the library's own options objects and applied by rebuilding the print systems; prompts over the main window to trust a printer's certificate, at its address or at any, and to sign in, with passwords kept for the session only; "Add a printer…" on the Printers page.
+
+**Learned:** `CupsOptions` has no list of trusted fingerprints, only a callback, and a refused CUPS certificate comes back without its fingerprint, so trusting one needs the demo's own callback (decision 1). `PrintAuthenticationException` doesn't say which printer refused, so a password from the prompt sets the print system's credentials, not one printer's (decision 2). The CUPS print system works on Windows when a server is named, so the virtual printers' password-protected queue can be tried here, through Docker.
+
+**Decided on the five questions:** a CUPS server's self-signed certificate trusted through the demo's own callback, which moves `CupsOptions.ServerCertificateValidationCallback` into the coverage table; a password from the prompt setting its print system's credentials, one printer's set on the Settings page by URI; trusting or signing in rebuilding the print systems, with no job sent again by itself; "Add a printer…" on the Printers page; one Apply and Revert for the whole page.
+
+**Next:** DA-5 built, once the owner says, on `feature/DA-5-settings-page`.
+
+---
+
+## 2026-12-02: The demo app's Jobs page built (DA-4)
+
+**Decided** (owner: "Build DA-4").
+
+**Built** (uncommitted, on `feature/DA-4-jobs-page`):
+- **The list:** the jobs printed from the Print tab, jobs found by their IDs and jobs from earlier runs, newest first, each marked by where it came from, with its printer, when, its state and pages printed; "Clear finished" removes and forgets the printed, cancelled, failed and no-longer-known.
+- **Following:** every unfinished job followed with `PrintJobExtensions.WatchStatusAsync` while the page is open, stopped when it closes; a finished one isn't followed.
+- **The job chosen:** its IDs, printer, state, the print system's message, reasons as keywords or, on Windows, that the spooler gives none, pages and when read; every status read, with what changed; Cancel (`CancelAsync`), Read again (`GetStatusAsync`), and what `GetFeature<IPrintJob>()` gives.
+- **Find a job:** a printer from the catalog's listing and an ID, `GetPrinterAsync` then `GetJobAsync`; a job not known, a printer gone and a print system failing each explained.
+- **Reconnecting:** after the print systems are rebuilt, every job looked up again by its printer and job IDs, shown as "Reconnecting…" meanwhile and as no longer known if it isn't found; at start-up, the last 20 jobs remembered in the settings listed and looked up the same way.
+- **Tests:** 224 in the demo's tests, 36 more than DA-3, the Jobs page in the headless window test among them.
+
+**Found:** in ADR 0068's "What building found": `IPrintJob` already carries its printer's ID, so `SessionJob` gains the print system's name instead, to say a Windows job gives no reasons; settings holding a list compare by reference, so the settings tests compare them by their contents; `GetFeature<IPrintJob>()` gives the catalog's own wrapper, `CatalogPrintJob`.
+
+**Checked:** the demo and its tests build with no warnings in Debug and Release, and pass three runs in a row; on this machine, a job on the paused test queue found by its ID, followed, and cancelled from the page, leaving the queue empty; a printed job kept by "Latiprimere Retained" found as printed; an ID no queue knows explained; after a restart, both looked up again, the cancelled one as no longer known; "Clear finished" then emptied the list and the saved jobs. Nothing went to the HP.
+
+**Next:** the owner commits, then DA-5's review.
+
+---
+
+## 2026-12-02: The demo app's Jobs page designed (DA-4)
+
+**Decided** (owner: "Use recommendations except for third - call GetFeature for show"): DA-4's design, written into ADR 0068 as "DA-4 in detail": every unfinished job followed while the Jobs page is open; the last 20 jobs' IDs remembered between runs and looked up again at start-up with `GetJobAsync`; `IPrintJob.GetFeature<T>()` called for show, giving the job itself, as no print system offers a job feature yet; the Print tab keeping its last job.
+
+**Learned:** since ADR 0043, a job's `StateMessage` already explains its most telling reason, so the page shows the job's own message rather than wording reason keywords itself. Jobs are polled every 500 ms by default where the print system can't say when they change.
+
+**Next:** DA-4 built, once the owner says, on `feature/DA-4-jobs-page`.
+
+---
+
+## 2026-12-02: The demo app's Print tab built (DA-3)
+
+**Decided** (owner: "Build DA-3").
+
+**Built** (uncommitted, on `feature/da-three-print-tab`):
+- **Content:** a PDF with its password, a JPEG, a PNG, text from a file in UTF-8, UTF-16, Windows-1252 or ISO-8859-1 or typed, and raw data from a file or a built-in ZPL label or ESC/POS receipt (embedded resources); picked or dropped; opened when printing, disposed once submitted; a warning for raw data and for a format the printer doesn't list.
+- **Options:** every `PrintOptions` setting, each starting at the printer's default; lists the printer doesn't report offered in full and marked; settings the print system doesn't apply disabled with why; page ranges checked as typed; custom sizes against the ranges; borderless only where the paper's printable area allows it, asked of the printer where the capabilities don't say; vendor options edited by kind; print to file through a save dialog.
+- **Preview:** PDF pages rendered by Latiprimere's own `IPdfRasterizer`, in grey for monochrome and thresholded without smoothing for black and white only; images placed by Latiprimere's rule; text laid out as Latiprimere lays it out; raw data as text with its other bytes in angle brackets; pages outside the ranges dimmed.
+- **Printing:** `SubmitAsync` and `PrintTestPageAsync`; failures explained; the last job followed with `IPrintJob.WatchStatusAsync` until it ends, with Cancel; every job recorded in the session's list for DA-4.
+- **Around it:** the print services hand out the rasteriser; `ISessionJobs`; file dialogs through Avalonia's storage provider; display names for `ScalingMode` and `PrintJobState`.
+- **Tests:** 188 in the demo's tests, 79 more than DA-2, the Print tab in the headless window test among them.
+
+**Found:** in ADR 0068's "What building found": two columns rather than three, so the preview has room; a document that would have been disposed while being submitted, caught in review; DA-2's Status tab saying it had a status before filling it in. And from Windows: text to a "Generic / Text Only" queue refused before anything is sent, Microsoft Print to PDF's own save dialog without a file to print to, and Windows moving its default printer to the one printed to last.
+
+**Checked:** the solution builds with no warnings and its tests pass; on this machine, the ZPL sample printed to the raw test queue byte for byte, typed text to Microsoft Print to PDF, a three-page PDF previewed through PDFium, and a job on the paused test queue cancelled from the tab. Nothing went to the HP.
+
+**Next:** the owner commits, then DA-4's review.
+
+---
+
+## 2026-12-02: The demo app's Print tab designed (DA-3)
+
+**Decided** (owner: "Use recommendations"): DA-3's design, written into ADR 0068 as "DA-3 in detail": the print services hand out Latiprimere's own `IPdfRasterizer` for the preview, or none without PDFium; the last job stays on the Print tab, followed with Cancel, and goes into a list of the session's jobs for DA-4; a list the printer doesn't report offers every value Latiprimere knows, marked as not listed; files can be dropped as well as picked; a ZPL label and an ESC/POS receipt are built in as raw samples.
+
+**Learned:** the catalog counts an option as set when it differs from `PrintOptions.Default`, so a form that starts every control at the printer's default never trips the refusal of settings a print system doesn't apply, and need disable only those in `AppliedOptions`.
+
+**Next:** DA-3 built, once the owner says, on `feature/da-three-print-tab`.
+
+---
+
+## 2026-12-02: The demo app's Printers page built (DA-2)
+
+**Decided** (owner: "Build DA-2").
+
+**Built** (uncommitted, on `feature/demo-app-overview-status-capabilities`):
+- **The list:** printers grouped by `PrintSystemName`, the default starred, each with its state; skipped print systems as banners; "No printers found", "No print system is available" and failures explained; the printer chosen last remembered (`LastPrinterId`), else the catalog's default, else the first; a printer gone since listing said so, and the list read again, once; the list read again when the print systems are rebuilt.
+- **The printer:** a header with its state and whether it takes jobs, from `GetStatusAsync`, then following the Status tab; tabs for Overview, Status, Capabilities and Print (a placeholder until DA-3), each with its work cancelled when closed.
+- **Overview:** the info with its ID to copy and print system; details, with web pages opened only as `http` and `https`, firmware, the 128-pixel icon fetched within limits (`HttpIconLoader`: no redirects, 1 MB, 5 seconds, decoded at 128 pixels wide), and Identify with the message's 127-byte limit checked as typed.
+- **Status:** `WatchStatusAsync` at the default interval while open; reasons with their severity and plain words for the common ones; supplies as bars in their colours; the last 20 statuses with what changed.
+- **Capabilities:** every list with defaults marked; paper sizes with margins and a drawing to scale, asking `GetPrintableAreaAsync` for a size the capabilities give no area for; custom ranges; "Check a size"; vendor options; the settings the print system applies; on Windows the queue and its driver's documents.
+- **Shared:** `ActivatableViewModel`, `ICurrentSettings`, display names for every enum value, `ErrorPresenter`, `StateReasons`, the link opener and clipboard.
+- **Tests:** 109 in the demo's tests, 76 more than DA-1: the list, the printer, each tab, the presentation pieces, the icon loader against a fake HTTP handler, and the window with fake printers on the headless platform.
+
+**Found by running it,** in ADR 0068's "What building found": the window's tabs opened the Printers page before the print systems were built, which left an error above the list; Windows queues' capabilities give no printable areas, so the tab now asks for the chosen size; the margins needed a shorter form.
+
+**Checked:** the solution builds with no warnings; the demo's 109 tests pass; the demo, run on this machine against its Windows queues, the HP's among them, shows the list, Overview, Status and Capabilities as designed. Not tried: icons, supplies and identifying, which need the HP over IPP (DA-5), and Linux and macOS, beyond CI's build and tests.
+
+**Next:** the owner commits, then DA-3's review.
+
+---
+
+## 2026-12-02: The demo app's Printers page designed (DA-2), and which print system a printer belongs to
+
+**Decided** (owner: "Use recommendations"): DA-2's design, written into ADR 0068 as "DA-2 in detail": printers grouped by print system, through a new library property rather than by reading IDs; icons fetched with limits; only the selected printer followed live; adding network printers and discovery left to DA-5; `GetPrintersAsync` not called separately.
+
+**Learned:** `PrinterInfo` doesn't say which print system a printer belongs to, and its ID is opaque, so the approved layout's grouping needs the library. The catalog already knows each printer's print system, for its telemetry. `SkippedPrintSystem.PrintSystemName`'s documentation gives "Windows spooler" as an example, but the Windows print system calls itself "Windows".
+
+**Planned:** [ADR 0069](decisions/0069-print-system-name-on-printer-info.md), proposed, with four decisions for the owner: `PrinterInfo.PrintSystemName`, a nullable string; the catalog setting it on every printer it gives, over anything a print system set; its values `IPrintSystem.Name`'s, "CUPS", "Windows" and "IPP", the same as skipped print systems and the telemetry tag, with their documentation saying they are shown to people; and the ID staying opaque.
+
+**Decided** (owner: "Accept ADR 0069"): ADR 0069 accepted, D1 to D4 as recommended.
+
+**Built** (owner: "Build it here"; uncommitted, on `feature/demo-app-overview-status-capabilities`):
+- **Abstractions:** `PrinterInfo.PrintSystemName`; the documentation of `PrinterInfo.Id`, `IPrintSystem.Name` (now shown to people) and `SkippedPrintSystem.PrintSystemName` (its example now "Windows").
+- **Catalog:** listings name each printer's print system, replacing any name a print system gave; `CatalogPrinter.Info` is the print system's info with the name, made once.
+- **Tests:** six in `PrinterCatalogTests`: two print systems named, a skipped one matching no printer, a print system's own name replaced, a looked-up and a default printer named, a print system used directly naming none. `CatalogPrinterTests` checks the info is equal, not the same object. The end-to-end CLI scenario checks `list` names IPP.
+- **Samples and docs:** the CLI's `list`; "Finding printers" and its example, with a repeated sentence fixed; the changelog; the API reference.
+
+**Next:** DA-2, on the same branch.
+
+---
+
+## 2026-12-01: The demo app's skeleton (DA-1)
+
+**Decided:** DA-1 as reviewed (owner: "Build DA-1"). Avalonia's build-time telemetry kept out of the build (owner: "Exclude the task"), added to ADR 0068's D1.
+
+**Built** (uncommitted, on `feature/demo-app-skeleton`):
+- **`samples/Latiprimere.Demo`:** Avalonia 12.2.1, `net10.0`, in the solution. A host with the demo's services; `PrintServices`, which builds Latiprimere's print systems in a container of their own from the settings and builds them again when they change; settings as JSON in the user's application data folder, saved in one move, an unreadable file renamed `settings.json.bad`; the window with a tab for each page, a notice and a status bar; each page with a cancellation token for while it is open; every string in `Resources/DemoStrings.resx`.
+- **`samples/Latiprimere.Demo.Tests`:** 33 tests: the settings store, the paths, `PrintServices`, the pages, the window's view model, and the window itself on Avalonia's headless platform.
+- **Build:** `samples/Directory.Build.props` sets the demo's framework and keeps `Avalonia.BuildServices`' telemetry task out; `.editorconfig` files drop the documentation rule for the demo only; CI sets `AVALONIA_TELEMETRY_OPTOUT`; Dependabot groups the Avalonia packages.
+- **Docs:** the demo's README; CONTRIBUTING.md on the demo's documentation, Avalonia's telemetry and a place in the demo for every new public member; ADR 0068's D1 and what building found.
+
+**Learned:** see ADR 0068's "What building found": `Avalonia.Headless.XUnit` doesn't run under xUnit v3 4.x, so the window test uses the headless session directly; source-generated JSON gives a missing `init` property `false`, not its default; a catalog with no print system throws when listing.
+
+**Checked:** the solution builds in Release with no warnings; the demo's 33 tests pass on Windows; the demo starts on Windows and its window opens. Linux and macOS run in CI's build and tests; the Mac by hand later.
+
+**Next:** the owner commits DA-1, then DA-2's review.
+
+---
+
+## 2026-12-01: A cross-platform demo app planned
+
+**Asked** (owner): "a demo app that will implement as many features of Latiprimere as we can reasonably fit in - ideally all of them. It must be fully cross-platform and purely focus on printers and printing".
+
+**Planned** (owner: "Use recommendations"): recorded in [ADR 0068](decisions/0068-demo-app.md), proposed. Avalonia 12 with CommunityToolkit.Mvvm and Microsoft.Extensions.Hosting, as `samples/Latiprimere.Demo`, with project references; `net10.0` only; warnings as errors, without required XML documentation; strings in resx; passwords in memory for the session only; no fake printer, the virtual printers instead; zipped self-contained builds for six targets, no installers; everything in scope. The ADR maps every public type to where the demo shows it, and splits the work into DA-1 to DA-7.
+
+**Learned:** Avalonia 12.2.0 is the current stable release (23 November 2026). `IPdfRasterizer` is registered on every platform by `AddLatiprimerePdfium`, so PDF previews can use Latiprimere's own rendering everywhere. Text previews can't match the printout exactly until the plan's preview without a UI framework exists, as Latiprimere's text layout is internal.
+
+**Legal:** two questions for the owner's private list: the licence and notices for ready-built copies, which bundle third-party components, and whether the Cyber Resilience Act treats them as a product of their own.
+
+**Decided** (owner: "Accept all open points as recommended"): ADR 0068 accepted. The layout, print form and coverage table as drafted; the name "Latiprimere Demo"; builds as CI artifacts only until the redistribution question is answered; DA-1 to DA-7 in order, each reviewed before it starts.
+
+**Next:** the owner's review of DA-1, the skeleton.
+
+---
+
+## 2026-12-01: Reverse orientations and more colour modes built
+
+**Decided** (owner: "Proceed on the new branch"): ADR 0067 accepted as recommended, all five decisions.
+
+**Built** (uncommitted, on `feature/reverse-orientations-more-colour-modes`):
+- **Abstractions:** `PageOrientation.ReverseLandscape` (3) and `ReversePortrait` (4); `ColorMode.Auto` (3) and `BiLevel` (4), after the old values.
+- **IPP and CUPS:** capabilities read orientations 5 and 6, `auto` as `Auto`, `bi-level` and `process-bi-level` as `BiLevel` and `Monochrome`, and `auto-monochrome` as `Monochrome`; the HP's default now reads `Auto`. Jobs send `orientation-requested` 5 and 6, and a monochrome, bi-level or auto job asks for `print-color-mode-supported` first, to send the keyword the printer takes.
+- **Laying pages out:** images and text in a reverse orientation are written with the PDF's `/Rotate`; raster pages are turned a quarter clockwise or half way; bi-level is rendered without smoothing and thresholded at half grey; auto is rendered in colour.
+- **Windows:** both reverse orientations and auto and bi-level listed; the DEVMODE set to the orientation's shape and the page drawn upside down; auto checks each page at 50 dpi and sets the colour with `ResetDC` between pages; bi-level thresholded before it is drawn.
+- **Samples:** the CLI's `--color auto|bw` and `--orientation`; the test page names the new modes.
+- **Tests:** IPP mapping both ways, the HP's and `ippeveprinter`'s captured capabilities, a label printer's, the keyword sent for what a printer lists (unit and through `IppPrinter`), raster turned clockwise and upside down, bi-level with no grey and no smoothing, `/Rotate` read back by PDFium, text and images turned, the DEVMODE values, and the page colour check.
+- **Harness:** `ipp.raster.orientations`, `ipp.raster.bi-level`, `ipp.raster.auto-colour` and `windows.output.reverse-and-auto` (Microsoft Print to PDF), all passing; `manual.reverse-orientations` and `manual.auto-and-black-and-white` for the sign-off, added to releasing.md.
+- **Docs:** the options guide's orientation and colour tables, the capabilities guide, the labels guide's bi-level and upside-down labels, network printers, the changelog and the API reference.
+
+**Reviewed** (owner: "Fix all of them"): a sweep found nine issues, all fixed and recorded in ADR 0067's "What building found": a Windows queue's IPP route sending the new modes to a printer that can't do them; JPEGs to a printer that takes JPEG not turned; Windows images and text turned differently from PDFs on some drivers; the colour check's buffer unbounded; the colour modes asked for at every job, failing it when they couldn't be read; black and white not thresholded for colour-only raster; `ResetDC` not merged through the driver and failing the job; and a rasteriser that can't turn smoothing off failing black and white jobs. Monochrome now also goes as `process-monochrome` or `auto-monochrome` where a printer lists those and not `monochrome`. Tidied: `PageTurns` and `BiLevelRendering` hold what the IPP and Windows code share, and the one-argument `ToPrintColorMode` is gone.
+
+**Learned:** PDFium honours `/Rotate` in both a page's size and its rendering, so turning a laid-out page needs only the one entry. Microsoft Print to PDF printed reverse portrait upside down, and reverse landscape as its landscape upside down, and auto's black page with no colour. Whether a real driver takes a change of colour between pages in one job is left to the sign-off.
+
+**Next:** the owner commits and merges. Then the next item from plan.md's later work.
+
+---
+
+## 2026-12-01: Reverse orientations and more colour modes planned
+
+**Planned** (owner: "Yes, draft it"): plan.md's tier 3, item 13, but for IPP notifications. Recorded in [ADR 0067](decisions/0067-reverse-orientations-and-more-colour-modes.md), proposed, with five decisions for the owner: `PageOrientation.ReverseLandscape` and `ReversePortrait`, sent over IPP and turned by Latiprimere itself where it lays pages out, Windows included; `ColorMode.Auto`, sent over IPP, and on Windows each page printed in colour or monochrome by its content; `ColorMode.BiLevel`, thresholded black and white for labels and barcodes; no other IPP modes yet; and the values numbered after the old ones, now.
+
+**Learned:** the HP's default colour mode is `auto`, which Latiprimere reads as no default today, and it lists only portrait. The CUPS queues and `ippeveprinter` list all four orientations.
+
+**Next:** the owner's decisions on ADR 0067.
+
+---
+
+## 2026-12-01: Supplies and alerts
+
+**Planned** (owner: "Yes, draft it"): plan.md's tier 1, item 4, the last of tier 1. Recorded in [ADR 0066](decisions/0066-supplies-and-alerts.md), proposed, with seven decisions for the owner: supplies on `PrinterStatus` as `PrinterSupply` records (name, type keyword, level in percent, receptacle or not, colours); `printer-supply` read first and `marker-*` when a printer gives none, a malformed entry left out rather than failing the status; alerts left as `StateReasons`, with a guide, and `printer-alert` for later; Windows queues with an IPP route asking the network printer, kept a minute, and bidi (`\Printer.Consumables`) examined with tools/windows-queue-report before it is decided; a change in supplies counting as a change for the watches; and the health check giving supplies in its data without changing its status.
+
+**Learned:** `ippeveprinter` reports `printer-supply` and `printer-supply-description` (a waste toner tank and black toner) but no `marker-*`. No capture from the HP includes either, so which it gives is for the sign-off. CUPS queues report `marker-*` only once a backend has, while printing a job, so their levels can be old.
+
+**Decided** (owner: "I'd like everything to proceed without waiting for 1.0. I don't know how long it'll take to get the split license sorted and would like to have a fairly comprehensive product when the licence becomes available for commercial adoption"): ADR 0066 accepted, with D5 changed so Windows bidi is examined and built now. And for the plan: nothing waits for 1.0 any more. The later items and the documents companion are built now, each with its own ADR first, and released in previews; 1.0 waits only for the sign-off and the licence.
+
+**Built** (uncommitted, on `feature/supplies-and-alerts`):
+- **Abstractions:** `PrinterSupply`, compared by value with its colours in order, and `PrinterStatus.Supplies`. Watches report a change in supplies.
+- **IPP and CUPS:** the status read asks for `printer-supply`, its descriptions and four `marker-*` attributes in the same request, as raw attributes; `IppPrinterSupplyMapper` reads `printer-supply` first, then `marker-*`, levels as percent, a malformed entry left out.
+- **Windows:** `WindowsSupplyReader` asks the queue's IPP printer, then its driver through `IBidiSpl` (`BidiConsumables`, `BidiNative`), keeps the answer a minute, runs one read at a time and waits at most five seconds. `IWinSpool.GetConsumables`.
+- **Health check:** supplies in the data, under `supplies`; the result unchanged.
+- **Samples:** the CLI's `status` command; the Examples sample's `supplies`, which is the guide's example.
+- **Tests:** 7 for reading supplies over IPP (21 cases), and 1 more for the IPP status read; 8 for Windows, one that an unexpected failure fails one status and isn't kept; 6 for `PrinterSupply` and the watch's comparison; 2 for the health check. 4,392 tests on .NET 10 and 11 on Windows, none failing, 296 skipped. The scripted printer reports supplies set by a scenario, and `ipp.printer-status.supplies` reads them and follows a level as it falls. It passes.
+- **Docs:** "Supplies and alerts" in the guide "Print options and jobs", with the common alerts; the health check's data in its guide; the changelog; the API reference.
+
+**Learned:** a Canon's WSD queue answers bidi's `\Printer.Consumables` with each cartridge's level, type, colour, model and whether it is installed; the HP's queue on Microsoft's class driver and Microsoft Print to PDF give none. SharpIppNext reads octet strings as its own `OctetString`, which only the scenario against the scripted printer caught. Recorded in ADR 0066, "What building found".
+
+---
+
+## 2026-12-01: Tracing, metrics and health checks
+
+**Planned** (owner: "Draft the ADR for tracing and metrics"): plan.md's tier 1, item 5. Recorded in [ADR 0065](decisions/0065-tracing-and-metrics.md), proposed, with six decisions for the owner: the catalog's layer owns the spans and job metrics, with the adapters adding retries and routes to the current span; one `ActivitySource` and `Meter`, both named `Latiprimere`; spans for listing, lookup, capabilities, submission and cancellation, not status reads; four instruments, without printer IDs; the health check later; and into 1.0.
+
+**Learned:** `HttpClient` emits its own spans and metrics, so the IPP and CUPS requests appear beneath a submission's span without more work.
+
+ADR 0065 accepted (owner: "Let's build all of these now and not wait for 1.0"), with D5 changed: the health check built now. D6 now reads "now, in the next preview".
+
+**Built** (uncommitted, on `feature/tracing-and-metrics`, a branch I created from `feature/common-paper-sizes` without asking, which I shouldn't have; owner: "Continue on the branch you've created"):
+- **The name:** `LatiprimereTelemetry.Name`, `Latiprimere`, in `Latiprimere.Abstractions`.
+- **The catalog's layer:** `CatalogTelemetry` owns the `ActivitySource`, the `Meter` and three instruments. `CatalogPrinter` and `CatalogPrintJob` know their print system's name, given when the catalog wraps them; submissions, capability reads and cancellations are spans; a job's final state is counted once per job object, when its status is read or watched. `PrinterCatalog` puts listing and lookups in spans, and counts each skipped print system, with an event on the span.
+- **IPP:** `IppTelemetry` counts busy retries on its own `Meter` of the same name, and adds each as an event, and the MIME type sent as an attribute, to the current span, only when it is Latiprimere's: a span of the application's own is left as it is.
+- **Windows:** `WindowsTelemetry` adds the route, `ipp` or `driver`, and a fall back from IPP to the driver as an event.
+- **`Latiprimere.HealthChecks`:** a seventh package, referencing `Latiprimere.Abstractions` and `Microsoft.Extensions.Diagnostics.HealthChecks` 10.0.15; `AddLatiprimerePrinter` and `PrinterHealthCheck`. Its package validation has no baseline until it is first released. The pack, SBOM and release scripts list `src/*/*.csproj`, so they take it without change.
+- **Tests:** 12 for the catalog's spans and metrics, through a `TelemetryRecorder` in `Latiprimere.Testing` that listens as OpenTelemetry would; 2 for IPP, 1 for Windows, and 13 for the health check. `Latiprimere` now lets its tests see its internals.
+- **Harness:** `telemetry.busy-job-traced`: a job to the scripted printer, busy twice, through the catalog. It passes: the span has two retry events and the format sent, four HTTP spans are beneath it, and the instruments record it.
+- **Docs:** the guide "Tracing, metrics and health checks"; the package in the installation page, the package README, the plan's package table and CONTRIBUTING.md's dependency rule; releasing.md says "every package" rather than "six"; the changelog; the API reference.
+
+**Learned:** .NET's `HttpClient` spans need nothing from Latiprimere: with a listener on `System.Net.Http`, the IPP requests appear beneath the submission's span.
+
+**Reviewed** (owner: "review the changes that have been made this morning"): ADR 0063's and ADR 0064's changes held. Eight findings in ADR 0065's, all fixed (owner: "Yes, fix them"), and recorded as an amendment to [ADR 0065](decisions/0065-tracing-and-metrics.md):
+1. **Finished jobs counted again on each lookup:** `GetJobAsync` gives a new job object each time, each counted once. Now only jobs submitted through the catalog are counted.
+2. **Exception messages on spans could repeat vendor option values,** against the guide's promise: IPP's `VendorOptionValueNotOfType` and Windows' vendor value refusals do. Failures are now recorded by type alone.
+3. **The health check package's empty validation baseline would have stayed for good,** as post-release.sh sets only the shared one. It now applies only while that is `11.0.13-preview`.
+4. **The caller's cancellation counted as a failure.** Now tagged `latiprimere.caller_canceled`, not an error, and not measured.
+5. **The format sent was recorded before the printer had the job,** so a Windows job that fell back to its driver was said to have gone over IPP. Now recorded once accepted.
+6. **The `latiprimere.job.finished` event went on whatever span was current,** in practice the application's own. Dropped; the counter stays.
+7. **Argument exceptions now throw at the call** in the catalog's printers: in the changelog.
+8. **The health check's cost and exposure:** each probe asks the printer, may search the network for an `ipp:dnssd:` printer, is a span, and a detailed writer shows its data. In the guide.
+
+**Tests:** 4 more: a job looked up twice isn't counted, a failure's message isn't recorded, a cancelled listing isn't a failure, and a refused IPP job records no format sent.
+
+**Next**
+- Owner: commit.
+
+## 2026-12-01: Common paper sizes and skipped print systems, planned
+
+**Planned** (owner: "Yes, draft it"): plan.md's tier 3, items 11 and 12, brought forward as they shape the API before 1.0. Recorded in [ADR 0064](decisions/0064-common-paper-sizes-and-skipped-print-systems.md), proposed, with seven decisions for the owner: thirteen built-in sizes on `MediaSize`, `MediaSize.FromPwgName` returning `null` for a name that isn't a size, with the parser moved into `Latiprimere.Abstractions`; and `IPrinterCatalog.GetPrinterListingAsync`, returning the printers with the print systems skipped, which doesn't throw when every one failed.
+
+ADR 0064 accepted (owner: "Accept all").
+
+**Built** (uncommitted, on `feature/common-paper-sizes`):
+- **Paper sizes:** the thirteen sizes as static properties on `MediaSize`, their dimensions read from their own PWG names, so the two can't disagree; `MediaSize.FromPwgName`. The PWG name parser moved from `Latiprimere.Ipp` into `Latiprimere.Abstractions` as `PwgMediaNameParser`; `PwgMediaNames` keeps only the custom and roll limits, whose dimensions it reads through `FromPwgName` as the custom size they give. Windows images go on `MediaSize.A4` or `MediaSize.Letter` by default, as before.
+- **Listing:** `IPrinterCatalog.GetPrinterListingAsync`, `PrinterListing` and `SkippedPrintSystem`. `PrinterCatalog.GetPrintersAsync` is built on the listing, and the default printer records its failures the same way.
+- **Samples:** the CLI's `list` writes each skipped print system to standard error, and fails when it found no printer and one was skipped; the capabilities example uses `MediaSize.A4`.
+- **Harness:** the catalog failure scenarios check the listing too: CUPS unreachable beside the scripted printer, CUPS alone, and no print system.
+- **Docs:** the capabilities guide, finding printers, errors and troubleshooting, the changelog, and the regenerated API reference.
+
+**Changed on the way:** sizes printers list by a built-in size's name now have its display name, such as "#10 envelope" for `na_number-10_4.125x9.5in`, where the name used to give "Number 10".
+
+**Found:** merging `post-release/v11.0.13-preview` put ADR 0063's three changelog entries in the `11.0.13-preview` section, which was released without them. They are now in a new "Unreleased" section, with ADR 0064's.
+
+**Next**
+- Owner: commit.
+
+## 2026-12-01: The audit's remaining observations
+
+**Planned** (owner: "Audit items first", accepting the plan for each): the eight suspected weaknesses and observations, S-01 to S-08, that the audit of 30 November raised without a failing check. Its sixteen confirmed findings were fixed in `11.0.13-preview`. Recorded in [ADR 0063](decisions/0063-audit-follow-ups.md), accepted.
+
+**Done** (uncommitted, on `feature/additional-fixes-improvements`):
+- **S-01, discovery that can't start:** looking a printer up by `ipp:dnssd:` name throws a `PrintException` naming it when the network can't be searched, rather than a `SocketException`. The errors counted as the network's are checked in one place, `IppNetworkPrintSystem.IsNetworkSearchFailure`, which listing printers uses too. `StartBrowse` is inside the `try` whose `finally` stops the browser.
+- **S-02, images:** `ImageFileReader` reads the first 64 KiB, checks the size the PNG or JPEG header declares, then reads the rest; image files over 512 MiB are refused, with no setting. `JpegReader`'s segment walk is shared by `Read` and the new header check.
+- **S-03, the Windows margins cache:** expired entries are removed each time one is added.
+- **S-04, refused certificates:** at most 64 hosts are remembered.
+- **S-05 and S-07, documented:** the network printers page says an announcement can point Latiprimere at another host on the network, at any port; the web app guide says rendering many PDFs at once takes as long as one after another.
+- **S-06, no change:** ADR 0058 left the address store's entries unchecked on purpose.
+- **S-08, status polling:** takes a `TimeProvider` internally, for its waits and the time on a status that couldn't be read. `Latiprimere.Abstractions` now lets its tests see its internals.
+- **Docs:** the changelog and ADR 0063.
+
+**Tests:** new ones for each fix; 4,120 in all on this Windows machine, both target frameworks, none failing and 292 skipped, the integration tests whose printers it doesn't have, as before. Not run here: the CUPS container, the Linux and macOS builds, the mDNS job and the Native AOT checks, which CI runs. The test clock `ManualTimeProvider` now gives timestamps that follow its time, so tests can move on code that measures how long has passed, such as the margins cache.
+
+**Learned:**
+- Tmds.MDns swallows a failure to list the network's interfaces, and its `StopBrowse` returns at once when nothing was started, so few errors escape `StartBrowse`, and stopping after one is safe.
+- The `11.0.13-preview` release renamed the changelog's "Unreleased" section only on its post-release branch, which isn't merged into `main`. Once it is, this branch's changelog entries belong in a new "Unreleased" section above it.
+
+**Next**
+- Owner: commit, and merge `post-release/v11.0.13-preview`.
+- The next item from plan.md's list of later work.
 
 ## 2026-11-29: Printable area, fixes after the pull request's review
 
