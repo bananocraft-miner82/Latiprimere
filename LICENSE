@@ -14,20 +14,20 @@ If you don't meet any of the conditions in section 1, you may not use the
 Software without a Commercial Licence.
 
 "Software" means the Latiprimere libraries in the src folder of the
-repository, and the packages built from them. The examples in the
-samples/Latiprimere.Examples folder, the demo app in the
-samples/Latiprimere.Demo folder, their test projects, and the code examples in
-the documentation aren't part of the Software. They're licensed separately,
-under the MIT License, so that you can copy them into your own code.
+repository, and the packages built from them. The code in the samples folder
+of the repository, including the examples, the demo app and their test
+projects, and the code examples in the documentation, aren't part of the
+Software. They're licensed separately, under the MIT No Attribution License
+(MIT-0), so that you can copy them into your own code.
 
 "You" means the individual or organisation exercising rights under this
 licence. When an individual uses the Software for their employer, or for
 another organisation they work for, "you" means that organisation.
 
-"The copyright holder" means Jonathan Price, or anyone to whom the rights in the Software 
-are later transferred. The copyright holder licenses the contributions of others to the 
-Software under this licence, with the permission they gave in the Latiprimere Contributor 
-Licence Agreement.
+"The copyright holder" means Jonathan Price, or anyone to whom the rights in
+the Software are later transferred. The copyright holder licenses the
+contributions of others to the Software under this licence, with the
+permission they gave in the Latiprimere Contributor Licence Agreement.
 
 1. WHO CAN USE THE COMMUNITY LICENCE
 
@@ -49,8 +49,8 @@ applies to you:
      Initiative. This condition covers your use of the Software in that
      project only. That means developing and publishing the project. Anyone
      who uses the project in production must meet another condition in this
-     section themselves, or have a Commercial Licence. Projects under a licence 
-     that doesn't allow additional restrictions, such as the GNU GPL, can't 
+     section themselves, or have a Commercial Licence. Projects under a licence
+     that doesn't allow additional restrictions, such as the GNU GPL, can't
      include the Software, because section 2b applies to it.
 
   d. Evaluation and development. You use the Software only to evaluate it, or
@@ -79,7 +79,7 @@ developing and testing software with it. It includes:
   - use with real users, with real data, or in your own operations, even if
     you call it a test, a pilot or a beta.
 
-If you stop meeting the a condition you relied on, for example because your
+If you stop meeting the condition you relied on, for example because your
 revenue reaches the limit in 1a, you have 90 days to get a Commercial Licence.
 After that, your rights under that condition end. You keep your rights under
 any other condition you still meet, such as 1d.
@@ -101,22 +101,14 @@ don't. If you needed a Commercial Licence and didn't have one, you'll buy one,
 and pay its fees for the period you used the Software in production without it.
 
 
-1. COMMUNITY LICENCE TERMS
+2. COMMUNITY LICENCE TERMS
 
 If you meet a condition in section 1, the copyright holder grants you a
 worldwide, royalty-free, non-exclusive licence to use, copy, modify, merge,
 publish, distribute and sell copies of the Software, on these conditions:
 
-The copyright holder also grants you a worldwide, royalty-free, non-exclusive 
-licence under any patent claims the copyright holder can license that the 
-Software, as the copyright holder distributes it, would otherwise infringe, 
-to make, use, sell, offer for sale, import and distribute the Software, on the 
-same conditions. If you start a lawsuit, or another legal claim, alleging that 
-the Software infringes a patent, all licences you have under this licence end 
-on the date you start it.
-
-  a. If you distribute the Software in source form, you include this copyright 
-     notice and this licence, in full, in all copies or substantial portions of 
+  a. If you distribute the Software in source form, you include this copyright
+     notice and this licence, in full, in all copies or substantial portions of
      the Software. If you distribute it in compiled form only, you include
      them in the documentation or other materials that come with your
      product, or in a notices screen or file in your product.
@@ -143,11 +135,19 @@ on the date you start it.
      terms, including a Commercial Licence.
 
   c. Your rights end automatically if you break the conditions of this
-     licence. They're reinstated, as if they had never ended, if you put the 
-     breach right within 30 days of the copyright holder telling you about it, 
-     and it's the first time the copyright holder has told you about a breach. 
-     If the copyright holder doesn't tell you about it, they're reinstated 
+     licence. They're reinstated, as if they had never ended, if you put the
+     breach right within 30 days of the copyright holder telling you about it,
+     and it's the first time the copyright holder has told you about a breach.
+     If the copyright holder doesn't tell you about it, they're reinstated
      once you've put the breach right.
+
+The copyright holder also grants you a worldwide, royalty-free, non-exclusive
+licence under any patent claims the copyright holder can license that the
+Software, as the copyright holder distributes it, would otherwise infringe,
+to make, use, sell, offer for sale, import and distribute the Software, on the
+same conditions. If you start a lawsuit, or another legal claim, alleging that
+the Software infringes a patent, all licences you have under this licence end
+on the date you start it.
 
 
 3. NO WARRANTY
@@ -189,6 +189,6 @@ the name "Latiprimere" without the copyright holder's written permission.
 
 This licence is governed by the laws of the Netherlands.
 
-Any dispute about this licence will be decided by the competent court in 
-Zeeland-West-Brabant, the Netherlands. This doesn't take away any right you have 
+Any dispute about this licence will be decided by the competent court in
+Zeeland-West-Brabant, the Netherlands. This doesn't take away any right you have
 under mandatory law to go to, or be sued in, another court.
