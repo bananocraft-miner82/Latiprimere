@@ -1,1 +1,4 @@
 #nullable enable
+Microsoft.Extensions.DependencyInjection.LatiprimereHealthChecksBuilderExtensions
+static Microsoft.Extensions.DependencyInjection.LatiprimereHealthChecksBuilderExtensions.AddLatiprimerePrinter(this Microsoft.Extensions.DependencyInjection.IHealthChecksBuilder! builder, string! printerId, string? name = null, Microsoft.Extensions.Diagnostics.HealthChecks.HealthStatus? failureStatus = null, System.Collections.Generic.IEnumerable<string!>? tags = null, System.TimeSpan? timeout = null) -> Microsoft.Extensions.DependencyInjection.IHealthChecksBuilder!
+static readonly Microsoft.Extensions.DependencyInjection.LatiprimereHealthChecksBuilderExtensions.DefaultNamePrefix -> string!

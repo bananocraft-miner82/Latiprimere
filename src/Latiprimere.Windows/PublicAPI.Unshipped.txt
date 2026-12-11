@@ -1,6 +1,1 @@
 #nullable enable
-Latiprimere.Windows.WindowsOptions.PdfRendering.get -> Latiprimere.Windows.WindowsPdfRendering
-Latiprimere.Windows.WindowsOptions.PdfRendering.set -> void
-Latiprimere.Windows.WindowsPdfRendering
-Latiprimere.Windows.WindowsPdfRendering.Raster = 0 -> Latiprimere.Windows.WindowsPdfRendering
-Latiprimere.Windows.WindowsPdfRendering.Vector = 1 -> Latiprimere.Windows.WindowsPdfRendering

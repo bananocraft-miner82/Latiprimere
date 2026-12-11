@@ -19,9 +19,14 @@ Latiprimere.Windows.WindowsOptions.IppServerCertificateValidationCallback.set ->
 Latiprimere.Windows.WindowsOptions.IppTrustedCertificateFingerprints.get -> System.Collections.Generic.IList<string!>!
 Latiprimere.Windows.WindowsOptions.MaxRenderDpi.get -> int?
 Latiprimere.Windows.WindowsOptions.MaxRenderDpi.set -> void
+Latiprimere.Windows.WindowsOptions.PdfRendering.get -> Latiprimere.Windows.WindowsPdfRendering
+Latiprimere.Windows.WindowsOptions.PdfRendering.set -> void
 Latiprimere.Windows.WindowsOptions.PrintPdfOverIpp.get -> bool
 Latiprimere.Windows.WindowsOptions.PrintPdfOverIpp.set -> void
 Latiprimere.Windows.WindowsOptions.WindowsOptions() -> void
+Latiprimere.Windows.WindowsPdfRendering
+Latiprimere.Windows.WindowsPdfRendering.Raster = 0 -> Latiprimere.Windows.WindowsPdfRendering
+Latiprimere.Windows.WindowsPdfRendering.Vector = 1 -> Latiprimere.Windows.WindowsPdfRendering
 Latiprimere.Windows.WindowsPrintSystemFactory
 Microsoft.Extensions.DependencyInjection.LatiprimereWindowsServiceCollectionExtensions
 static Latiprimere.Windows.WindowsPrintSystemFactory.Create(Latiprimere.Rendering.IPdfRasterizer? pdfRasterizer = null, Latiprimere.Windows.WindowsOptions? options = null) -> Latiprimere.IPrintSystem!
