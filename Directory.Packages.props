@@ -42,14 +42,25 @@
 		<PackageVersion Include="Microsoft.Extensions.Hosting" Version="10.0.16" />
 	</ItemGroup>
 
+	<!-- The scheduled-printing sample's dependencies (samples/Latiprimere.ScheduledPrinting). Nothing in src/ uses them.
+	     Hangfire is LGPL-3.0 or commercial; Serilog is Apache-2.0. -->
+	<ItemGroup>
+		<PackageVersion Include="Hangfire.InMemory" Version="1.0.0" />
+		<PackageVersion Include="Hangfire.NetCore" Version="1.8.25" />
+		<!-- Newtonsoft.Json, in place of the vulnerable version Hangfire.Core asks for, is with the test dependencies -->
+		<PackageVersion Include="Serilog.Extensions.Hosting" Version="11.0.1" />
+		<PackageVersion Include="Serilog.Sinks.Console" Version="6.1.2" />
+	</ItemGroup>
+
 	<!-- Test dependencies -->
 	<ItemGroup>
 		<PackageVersion Include="xunit.v3" Version="4.0.4" />
 		<!-- A barcode reader, Apache 2.0, to scan the barcodes documents draw; the Documents tests only, never a package -->
 		<PackageVersion Include="ZXing.Net" Version="0.16.11" />
 		<!-- A JSON Schema validator, MIT, to check saved templates against the schema the website publishes
-		     (docs/schemas, ADR 0079, T2); the Documents tests only. Newtonsoft.Json is named so NJsonSchema doesn't
-		     bring in its oldest version, which has a known vulnerability -->
+		     (docs/schemas, ADR 0079, T2); the Documents tests only. Newtonsoft.Json, MIT, is named so neither NJsonSchema
+		     here nor Hangfire.Core in the scheduled-printing sample brings in an old version with a known vulnerability
+		     (GHSA-5crp-9r3c-p9vr). Declare it only once: a second PackageVersion fails every restore (NU1506) -->
 		<PackageVersion Include="NJsonSchema" Version="10.7.2" />
 		<PackageVersion Include="Newtonsoft.Json" Version="13.0.4" />
 	</ItemGroup>

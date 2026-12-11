@@ -5,6 +5,7 @@
     <Project Path="samples/Latiprimere.Demo.Tests/Latiprimere.Demo.Tests.csproj" />
     <Project Path="samples/Latiprimere.Examples/Latiprimere.Examples.csproj" />
     <Project Path="samples/Latiprimere.Examples.Tests/Latiprimere.Examples.Tests.csproj" />
+    <Project Path="samples/Latiprimere.ScheduledPrinting/Latiprimere.ScheduledPrinting.csproj" />
   </Folder>
   <Folder Name="/src/">
     <Project Path="src/Latiprimere.Abstractions/Latiprimere.Abstractions.csproj" />
