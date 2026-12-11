@@ -23,9 +23,9 @@
 		     needs, so it loads in every host that has incremental generators' ForAttributeWithMetadataName -->
 		<PackageVersion Include="Microsoft.CodeAnalysis.CSharp" Version="4.5.0" />
 		<PackageVersion Include="Microsoft.CodeAnalysis.Analyzers" Version="3.3.4" />
-		<PackageVersion Include="bblanchon.PDFium.Win32" Version="160.0.8193" />
-		<PackageVersion Include="bblanchon.PDFium.Linux" Version="160.0.8193" />
-		<PackageVersion Include="bblanchon.PDFium.macOS" Version="160.0.8193" />
+		<PackageVersion Include="bblanchon.PDFium.Win32" Version="161.0.8206" />
+		<PackageVersion Include="bblanchon.PDFium.Linux" Version="161.0.8206" />
+		<PackageVersion Include="bblanchon.PDFium.macOS" Version="161.0.8206" />
 	</ItemGroup>
 
 	<!-- The demo app's dependencies (samples/Latiprimere.Demo, ADR 0068). Nothing in src/ uses them.

@@ -4454,12 +4454,12 @@ SOFTWARE.
 END OF Sergio0694/ComputeSharp NOTICES AND INFORMATION
 
 ====================================================================================================================
-PDFIUM: the licence texts in pdfium-binaries' release chromium/8193
+PDFIUM: the licence texts in pdfium-binaries' release chromium/8206
 ====================================================================================================================
 
 The licence of the pdfium-binaries build, then those of PDFium and of the libraries built into it, copied from
 the licenses/ folder of the release's archives for Windows, Linux and macOS, which hold the same texts.
-https://github.com/bblanchon/pdfium-binaries/releases/tag/chromium%2F8193
+https://github.com/bblanchon/pdfium-binaries/releases/tag/chromium%2F8206
 
 --------------------------------------------------------------------------------------------------------------------
 pdfium-binaries (LICENSE)
@@ -7144,7 +7144,7 @@ Built into PDFium: licenses/zlib.txt
 --------------------------------------------------------------------------------------------------------------------
 
 /* zlib.h -- interface of the 'zlib' general purpose compression library
-  version 1.3.2.1, February xxth, 2026
+  version 1.4, November 4th, 2026
 
   Copyright (C) 1995-2026 Jean-loup Gailly and Mark Adler
 
