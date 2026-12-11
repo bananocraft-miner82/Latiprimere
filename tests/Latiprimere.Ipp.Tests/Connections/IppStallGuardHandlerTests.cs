@@ -75,14 +75,16 @@ public sealed class IppStallGuardHandlerTests
 	[Fact]
 	public async Task GivenAnAnswerTrickledInWithinTheStallTimeoutWhenReadThenThrowsOnceTheResponseDeadlinePasses()
 	{
-		// Arrange — a printer that answers at once, then sends its body a byte every 50 ms, well within the stall
-		// timeout, without end
-		TimeSpan deadline = TimeSpan.FromMilliseconds(600);
+		// Arrange — a printer that answers at once, then sends its body a byte every 50 ms, without end. The stall
+		// timeout is forty times that gap, so a busy CI machine that runs a 50 ms delay late can't make it the one that
+		// runs out; the deadline is longer, as the guard never lets it be shorter than the stall timeout.
+		TimeSpan stallTimeout = TimeSpan.FromSeconds(2);
+		TimeSpan deadline = TimeSpan.FromSeconds(3);
 		using HttpMessageInvoker invoker = new HttpMessageInvoker
 		(
 			new IppStallGuardHandler
 			(
-				IppStallGuardHandlerTests.ShortStall,
+				stallTimeout,
 				new DelegateHttpMessageHandler(async (request, token) =>
 				{
 					await request.Content!.CopyToAsync(Stream.Null, token);
