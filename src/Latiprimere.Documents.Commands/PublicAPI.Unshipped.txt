@@ -60,7 +60,7 @@ Latiprimere.Documents.Commands.EscPosReceipt.Line(string! text = "") -> Latiprim
 Latiprimere.Documents.Commands.EscPosReceipt.Normal() -> Latiprimere.Documents.Commands.EscPosReceipt!
 Latiprimere.Documents.Commands.EscPosReceipt.OpenCashDrawer(Latiprimere.Documents.Commands.EscPosDrawerPin pin = Latiprimere.Documents.Commands.EscPosDrawerPin.Pin2) -> Latiprimere.Documents.Commands.EscPosReceipt!
 Latiprimere.Documents.Commands.EscPosReceipt.Pdf417(string! data, int moduleWidth = 3, int rowHeight = 3, int errorCorrectionLevel = 1, int columns = 0) -> Latiprimere.Documents.Commands.EscPosReceipt!
-Latiprimere.Documents.Commands.EscPosReceipt.QrCode(string! data, int moduleSize = 6, Latiprimere.Documents.Commands.QrErrorCorrection errorCorrection = Latiprimere.Documents.Commands.QrErrorCorrection.Medium) -> Latiprimere.Documents.Commands.EscPosReceipt!
+Latiprimere.Documents.Commands.EscPosReceipt.QrCode(string! data, int moduleSize = 6, Latiprimere.QrErrorCorrection errorCorrection = Latiprimere.QrErrorCorrection.Medium) -> Latiprimere.Documents.Commands.EscPosReceipt!
 Latiprimere.Documents.Commands.EscPosReceipt.Raw(System.ReadOnlySpan<byte> commands) -> Latiprimere.Documents.Commands.EscPosReceipt!
 Latiprimere.Documents.Commands.EscPosReceipt.Settings.get -> Latiprimere.Documents.Commands.EscPosSettings!
 Latiprimere.Documents.Commands.EscPosReceipt.Size(int width, int height) -> Latiprimere.Documents.Commands.EscPosReceipt!
@@ -112,11 +112,6 @@ Latiprimere.Documents.Commands.MonochromeImageOptions.Threshold.get -> byte
 Latiprimere.Documents.Commands.MonochromeImageOptions.Threshold.init -> void
 Latiprimere.Documents.Commands.MonochromeImageOptions.WidthDots.get -> int?
 Latiprimere.Documents.Commands.MonochromeImageOptions.WidthDots.init -> void
-Latiprimere.Documents.Commands.QrErrorCorrection
-Latiprimere.Documents.Commands.QrErrorCorrection.High = 3 -> Latiprimere.Documents.Commands.QrErrorCorrection
-Latiprimere.Documents.Commands.QrErrorCorrection.Low = 0 -> Latiprimere.Documents.Commands.QrErrorCorrection
-Latiprimere.Documents.Commands.QrErrorCorrection.Medium = 1 -> Latiprimere.Documents.Commands.QrErrorCorrection
-Latiprimere.Documents.Commands.QrErrorCorrection.Quartile = 2 -> Latiprimere.Documents.Commands.QrErrorCorrection
 Latiprimere.Documents.Commands.ZplBarcodeOptions
 Latiprimere.Documents.Commands.ZplBarcodeOptions.<Clone>$() -> Latiprimere.Documents.Commands.ZplBarcodeOptions!
 Latiprimere.Documents.Commands.ZplBarcodeOptions.Equals(Latiprimere.Documents.Commands.ZplBarcodeOptions? other) -> bool
@@ -161,7 +156,7 @@ Latiprimere.Documents.Commands.ZplLabel.Interleaved2Of5(int x, int y, string! da
 Latiprimere.Documents.Commands.ZplLabel.LengthDots.get -> int?
 Latiprimere.Documents.Commands.ZplLabel.Line(int x, int y, int widthDots, int heightDots, Latiprimere.Documents.Commands.ZplColor color = Latiprimere.Documents.Commands.ZplColor.Black) -> Latiprimere.Documents.Commands.ZplLabel!
 Latiprimere.Documents.Commands.ZplLabel.Pdf417(int x, int y, string! data, int rowHeightDots = 10, int securityLevel = 2, int? columns = null, int moduleWidthDots = 2) -> Latiprimere.Documents.Commands.ZplLabel!
-Latiprimere.Documents.Commands.ZplLabel.QrCode(int x, int y, string! data, int magnification = 4, Latiprimere.Documents.Commands.QrErrorCorrection errorCorrection = Latiprimere.Documents.Commands.QrErrorCorrection.Medium) -> Latiprimere.Documents.Commands.ZplLabel!
+Latiprimere.Documents.Commands.ZplLabel.QrCode(int x, int y, string! data, int magnification = 4, Latiprimere.QrErrorCorrection errorCorrection = Latiprimere.QrErrorCorrection.Medium) -> Latiprimere.Documents.Commands.ZplLabel!
 Latiprimere.Documents.Commands.ZplLabel.Raw(string! commands) -> Latiprimere.Documents.Commands.ZplLabel!
 Latiprimere.Documents.Commands.ZplLabel.Settings.get -> Latiprimere.Documents.Commands.ZplLabelSettings!
 Latiprimere.Documents.Commands.ZplLabel.Text(int x, int y, string! text, Latiprimere.Documents.Commands.ZplFont! font, Latiprimere.Documents.Commands.ZplRotation rotation = Latiprimere.Documents.Commands.ZplRotation.Normal, bool reverse = false) -> Latiprimere.Documents.Commands.ZplLabel!

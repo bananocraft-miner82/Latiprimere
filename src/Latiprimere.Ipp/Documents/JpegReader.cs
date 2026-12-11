@@ -35,7 +35,7 @@ internal static class JpegReader
 
 		if (data.Length < 4 || data[0] != JpegReader.MarkerPrefix || data[1] != JpegReader.StartOfImage)
 		{
-			throw new PrintException(ExceptionMessages.ImageNotJpeg);
+			throw new PrintException(ImageMessages.ImageNotJpeg);
 		}
 
 		int position = 2;
@@ -51,7 +51,7 @@ internal static class JpegReader
 
 			if (found is null)
 			{
-				throw new PrintException(ExceptionMessages.ImageJpegDamaged);
+				throw new PrintException(ImageMessages.ImageJpegDamaged);
 			}
 
 			(byte marker, int start, int length, int next) = found.Value;
@@ -84,7 +84,7 @@ internal static class JpegReader
 
 		if (frame is null)
 		{
-			throw new PrintException(ExceptionMessages.ImageJpegDamaged);
+			throw new PrintException(ImageMessages.ImageJpegDamaged);
 		}
 
 		(int width, int height, int components) = frame.Value;
@@ -226,13 +226,13 @@ internal static class JpegReader
 	{
 		if (segment.Length < 6)
 		{
-			throw new PrintException(ExceptionMessages.ImageJpegDamaged);
+			throw new PrintException(ImageMessages.ImageJpegDamaged);
 		}
 
 		// SOF0, SOF1 and SOF2: lossless, hierarchical and arithmetic coding aren't in PDF readers' JPEG decoders
 		if (marker is not (0xC0 or 0xC1 or 0xC2))
 		{
-			throw new PrintException(ExceptionMessages.ImageJpegCodingUnsupported);
+			throw new PrintException(ImageMessages.ImageJpegCodingUnsupported);
 		}
 
 		int precision = segment[0];
@@ -242,18 +242,18 @@ internal static class JpegReader
 
 		if (precision != 8)
 		{
-			throw new PrintException(ExceptionMessages.FormatImageJpegPrecisionUnsupported(precision));
+			throw new PrintException(ImageMessages.FormatImageJpegPrecisionUnsupported(precision));
 		}
 
 		if (components is not (1 or 3 or 4))
 		{
-			throw new PrintException(ExceptionMessages.FormatImageJpegComponentsUnsupported(components));
+			throw new PrintException(ImageMessages.FormatImageJpegComponentsUnsupported(components));
 		}
 
 		// A height of 0 is given later, in a DNL segment, which PDF readers needn't support
 		if (width == 0 || height == 0)
 		{
-			throw new PrintException(ExceptionMessages.ImageJpegDamaged);
+			throw new PrintException(ImageMessages.ImageJpegDamaged);
 		}
 
 		// The JPEG isn't decoded here, but the PDF reader or printer would decode every pixel it declares

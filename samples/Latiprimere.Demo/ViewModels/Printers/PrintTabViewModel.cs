@@ -338,6 +338,7 @@ internal sealed partial class PrintTabViewModel : PrinterTabViewModel
 					Kind = content.Kind,
 					Open = !content.IsReady ? null
 						: content.IsText && content.UseTypedText ? null
+						: content.IsDocument ? () => new MemoryStream(content.BuildDocument(), writable: false)
 						: content.IsRaw && sample is string resource ? () => new MemoryStream(RawSamples.Read(resource), writable: false)
 						: () => File.OpenRead(path!),
 					Text = content.IsText && content.UseTypedText ? content.TypedText : null,

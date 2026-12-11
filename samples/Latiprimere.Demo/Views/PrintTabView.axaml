@@ -78,11 +78,34 @@
 									</ComboBox.ItemTemplate>
 								</ComboBox>
 
+								<ComboBox ItemsSource="{Binding DocumentSources}" SelectedItem="{Binding SelectedDocumentSource}" IsVisible="{Binding IsDocument}" HorizontalAlignment="Stretch">
+									<ComboBox.ItemTemplate>
+										<DataTemplate DataType="pg:OptionChoice">
+											<TextBlock Text="{Binding Label}" TextWrapping="Wrap" />
+										</DataTemplate>
+									</ComboBox.ItemTemplate>
+								</ComboBox>
+
 								<StackPanel Spacing="4" IsVisible="{Binding NeedsFile}">
 									<Button Content="{x:Static res:DemoStrings.ChooseFile}" Command="{Binding PickFileCommand}" />
 									<TextBlock Text="{Binding FileName}" TextWrapping="Wrap" FontWeight="SemiBold" />
 									<TextBlock Classes="hint" Text="{x:Static res:DemoStrings.DropHint}" />
 								</StackPanel>
+
+								<StackPanel Spacing="4" IsVisible="{Binding IsTemplateFile}">
+									<TextBlock Classes="label" Text="{x:Static res:DemoStrings.TemplateDataLabel}" />
+									<TextBlock Text="{Binding DataFileName, FallbackValue={x:Static res:DemoStrings.TemplateDataSample}, TargetNullValue={x:Static res:DemoStrings.TemplateDataSample}}" TextWrapping="Wrap" />
+									<StackPanel Orientation="Horizontal" Spacing="4">
+										<Button Content="{x:Static res:DemoStrings.ChooseDataFile}" Command="{Binding PickDataFileCommand}" />
+										<Button Content="{x:Static res:DemoStrings.UseSampleData}" Command="{Binding UseSampleDataCommand}" />
+									</StackPanel>
+									<TextBlock Classes="label" Text="{x:Static res:DemoStrings.TemplatePlaceholdersLabel}" IsVisible="{Binding Placeholders, Converter={x:Static ObjectConverters.IsNotNull}}" />
+									<TextBlock Text="{Binding Placeholders}" FontFamily="monospace" TextWrapping="Wrap" />
+								</StackPanel>
+
+								<TextBlock Text="{Binding DocumentProblem}" Foreground="Firebrick" TextWrapping="Wrap"
+								           IsVisible="{Binding DocumentProblem, Converter={x:Static ObjectConverters.IsNotNull}}" />
+								<Button Content="{x:Static res:DemoStrings.SaveSampleTemplate}" Command="{Binding SaveSampleTemplateCommand}" IsVisible="{Binding IsDocument}" />
 
 								<TextBox Text="{Binding TypedText}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="140" FontFamily="monospace"
 								         IsVisible="{Binding IsText}" IsEnabled="{Binding UseTypedText}" />

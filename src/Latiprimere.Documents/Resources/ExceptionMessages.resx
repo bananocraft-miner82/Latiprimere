@@ -1,0 +1,267 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<root>
+	<resheader name="resmimetype">
+		<value>text/microsoft-resx</value>
+	</resheader>
+	<resheader name="version">
+		<value>2.0</value>
+	</resheader>
+	<resheader name="reader">
+		<value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+	</resheader>
+	<resheader name="writer">
+		<value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+	</resheader>
+	<data name="TextCharacterUnsupported" xml:space="preserve">
+		<value>The character {0}, at position {1} of the text "{2}", can't be set in {3}, one of the standard PDF fonts, which show the Windows-1252 characters of Western European languages. Set TextStyle.MissingCharacter to print another character in its place.</value>
+		<comment>{0} is the character's code, such as U+0100; {1} its zero-based position in the text; {2} the text, shortened if long; {3} the font, such as Helvetica-Bold.</comment>
+	</data>
+	<data name="TextControlCharacter" xml:space="preserve">
+		<value>The control character {0}, at position {1} of the text "{2}", can't be printed. Line breaks are the only control characters text may hold.</value>
+		<comment>{0} is the character's code, such as U+0009; {1} its zero-based position; {2} the text, shortened if long.</comment>
+	</data>
+	<data name="TextMissingCharacterUnsupported" xml:space="preserve">
+		<value>TextStyle.MissingCharacter {0} can't be set in {1} itself, so it can't stand in for characters the font lacks.</value>
+		<comment>{0} is the character's code; {1} the font.</comment>
+	</data>
+	<data name="ColorHexInvalid" xml:space="preserve">
+		<value>'{0}' isn't a colour: give six hexadecimal digits, red, green and blue, such as #1F4E79, with or without the #, or three, such as #F80.</value>
+		<comment>{0} is the text given.</comment>
+	</data>
+	<data name="LengthNotFinite" xml:space="preserve">
+		<value>A length must be a finite number; {0} isn't.</value>
+		<comment>{0} is the value given.</comment>
+	</data>
+	<data name="TextStyleSizeInvalid" xml:space="preserve">
+		<value>A font size must be more than 0 and at most {1} points; {0} isn't.</value>
+		<comment>{0} is the size given; {1} the largest allowed.</comment>
+	</data>
+	<data name="TextStyleLineHeightInvalid" xml:space="preserve">
+		<value>A line height must be more than 0 and at most {1} times the font size; {0} isn't.</value>
+		<comment>{0} is the value given; {1} the largest allowed.</comment>
+	</data>
+	<data name="ElementMissing" xml:space="preserve">
+		<value>A {0} has no element where it needs one.</value>
+		<comment>{0} names the element, such as "row item".</comment>
+	</data>
+	<data name="ElementLengthNegative" xml:space="preserve">
+		<value>The {0} of a {1} can't be negative; it is {2}.</value>
+		<comment>{0} names the property; {1} the element; {2} the length.</comment>
+	</data>
+	<data name="ElementValueInvalid" xml:space="preserve">
+		<value>The {0} of a {1} must be {2}; {3} isn't.</value>
+		<comment>{0} names the property; {1} the element; {2} says what it must be; {3} is the value given.</comment>
+	</data>
+	<data name="ElementSizeRangeInvalid" xml:space="preserve">
+		<value>The minimum {0} of a box, {1}, is more than its maximum, {2}.</value>
+		<comment>{0} is "width" or "height"; {1} and {2} the lengths.</comment>
+	</data>
+	<data name="PageNumberFormatInvalid" xml:space="preserve">
+		<value>'{0}' isn't a page number's format. Use {1} for the page's number and {2} for how many pages there are, such as "Page {1} of {2}".</value>
+		<comment>{0} is the format given; {1} and {2} are the placeholders, given as arguments.</comment>
+	</data>
+	<data name="LayoutTooTall" xml:space="preserve">
+		<value>{0} is {1} tall, more than the {2} a page has for it, and can't be split across pages. Make it smaller, or put it where it can split, such as in a column.</value>
+		<comment>{0} describes the element; {1} its height; {2} the room on a page.</comment>
+	</data>
+	<data name="LayoutTooWide" xml:space="preserve">
+		<value>{0} needs {1} across, more than the {2} it is given.</value>
+		<comment>{0} describes the element; {1} the width it needs; {2} the width there is.</comment>
+	</data>
+	<data name="LayoutHeaderAndFooterTooTall" xml:space="preserve">
+		<value>The header and footer of page {0} take {1} together, leaving no room for the content in the {2} between the margins.</value>
+		<comment>{0} is the page's number; {1} their height; {2} the height between the margins.</comment>
+	</data>
+	<data name="LayoutTooManyPages" xml:space="preserve">
+		<value>The document runs to more than {0} pages, the most one may have. Content added in a loop that doesn't end does this.</value>
+		<comment>{0} is the limit.</comment>
+	</data>
+	<data name="PageMarginTooNarrow" xml:space="preserve">
+		<value>The {0} margin, {1}, is narrower than the {2} the printer can't print in on this paper. Make it at least that, or use Borderless() if the printer can print to the edge.</value>
+		<comment>{0} is "left", "top", "right" or "bottom"; {1} the margin; {2} the printer's.</comment>
+	</data>
+	<data name="PageMarginsTooWide" xml:space="preserve">
+		<value>The margins leave no room on the page: {0} across and {1} down between them.</value>
+		<comment>{0} and {1} are the room left.</comment>
+	</data>
+	<data name="PageBorderlessUnsupported" xml:space="preserve">
+		<value>The printer doesn't list borderless printing for {0}, so a page can't reach the paper's edge.</value>
+		<comment>{0} is the paper size's name.</comment>
+	</data>
+	<data name="ElementSlotUsed" xml:space="preserve">
+		<value>This place holds one element, and already has one. Use Column to put several elements in one place.</value>
+	</data>
+	<data name="ImageFormatUnknown" xml:space="preserve">
+		<value>The image isn't a JPEG or a PNG: it doesn't start as either.</value>
+	</data>
+	<data name="ImageDataTooLarge" xml:space="preserve">
+		<value>The image is more than {0} MiB; images up to that size can be printed.</value>
+		<comment>{0} is the most mebibytes.</comment>
+	</data>
+	<data name="TableRowSpanTooFar" xml:space="preserve">
+		<value>A cell in row {0} of the table spans {1} rows, past the end of its part of the table, which has {2}.</value>
+		<comment>{0} is the row's number, from 1, {1} the cell's row span and {2} the rows in the part: the header, the rows or the footer.</comment>
+	</data>
+	<data name="TableRowTooWide" xml:space="preserve">
+		<value>Row {0} of the table needs {1} columns, and the table has {2}.</value>
+		<comment>{0} is the row's number, from 1, {1} the columns its cells and the cells spanning into it take, and {2} the table's columns.</comment>
+	</data>
+	<data name="TableWithoutColumns" xml:space="preserve">
+		<value>The table has rows but no columns. Give it at least one column.</value>
+	</data>
+	<data name="BarcodeDataTooLarge" xml:space="preserve">
+		<value>A {0} can't hold the data: it takes {1} codewords, and the largest symbol holds {2}.</value>
+		<comment>{0} is the symbology, {1} the codewords the data takes and {2} the most the symbol holds.</comment>
+	</data>
+	<data name="ModelJsonNotObject" xml:space="preserve">
+		<value>A model's JSON must be an object, its properties the paths a template uses.</value>
+	</data>
+	<data name="ModelPropertyInvalid" xml:space="preserve">
+		<value>The model property {0} must give its type if, and only if, it is an object or a collection.</value>
+		<comment>{0} is the property's name.</comment>
+	</data>
+	<data name="PlaceholderFormatInvalid" xml:space="preserve">
+		<value>The format "{0}" isn't one a placeholder can have: it must be 1 to {1} characters, without }}}}.</value>
+		<comment>{0} is the format and {1} the most characters.</comment>
+	</data>
+	<data name="PlaceholderPathInvalid" xml:space="preserve">
+		<value>"{0}" isn't a path: it must be names of letters, digits and underscores, starting with a letter or underscore, separated by dots, at most 256 characters; or $index; or $root. followed by names.</value>
+		<comment>{0} is the path.</comment>
+	</data>
+	<data name="TemplateAssetHash" xml:space="preserve">
+		<value>The image {0} isn't the file its name says: its SHA-256 differs.</value>
+		<comment>{0} is the entry's name.</comment>
+	</data>
+	<data name="TemplateAssetMissing" xml:space="preserve">
+		<value>The image {0} isn't in the template's assets.</value>
+		<comment>{0} is the asset's name.</comment>
+	</data>
+	<data name="TemplateBarcodeData" xml:space="preserve">
+		<value>A barcode's data must be text, or one placeholder alone, not text and placeholders together.</value>
+	</data>
+	<data name="TemplateBarcodeDataTwice" xml:space="preserve">
+		<value>A barcode has both data and a placeholder for its data; it may have only one.</value>
+	</data>
+	<data name="TemplateCompressionRatio" xml:space="preserve">
+		<value>{0} expands {1} times; at most {2} is allowed, so a small file can't fill memory.</value>
+		<comment>{0} is the entry, {1} its ratio and {2} the most allowed.</comment>
+	</data>
+	<data name="TemplateCultureUnknown" xml:space="preserve">
+		<value>The culture "{0}" isn't known on this machine.</value>
+		<comment>{0} is the culture's name.</comment>
+	</data>
+	<data name="TemplateElementUnknown" xml:space="preserve">
+		<value>"{0}" isn't a type of element this release knows. The template may be from a later release.</value>
+		<comment>{0} is the type.</comment>
+	</data>
+	<data name="TemplateEntryMissing" xml:space="preserve">
+		<value>The template has no {0}.</value>
+		<comment>{0} is the file's name.</comment>
+	</data>
+	<data name="TemplateEntryUnknown" xml:space="preserve">
+		<value>The template holds {0}, which isn't a file a template has: only manifest.json, document.json, and images in assets/ named by their SHA-256.</value>
+		<comment>{0} is the entry's name.</comment>
+	</data>
+	<data name="TemplateFormatInvalid" xml:space="preserve">
+		<value>The format "{0}" doesn't suit the value of {1}.</value>
+		<comment>{0} is the format and {1} the path.</comment>
+	</data>
+	<data name="TemplateFormatVersion" xml:space="preserve">
+		<value>The template is in format version {0}; this release reads versions 1 to {1}. A later release is needed.</value>
+		<comment>{0} is the file's version and {1} the latest read.</comment>
+	</data>
+	<data name="TemplateImageInvalid" xml:space="preserve">
+		<value>The value of {0} isn't an image that can be printed: {1}</value>
+		<comment>{0} is the path and {1} why.</comment>
+	</data>
+	<data name="TemplateImageSource" xml:space="preserve">
+		<value>An image's source must be an asset's name, or one placeholder alone.</value>
+	</data>
+	<data name="TemplateInDocument" xml:space="preserve">
+		<value>The {0} has a placeholder, repetition or condition, which only a template may have. Make a DocumentTemplate, and build documents from it.</value>
+		<comment>{0} names the element.</comment>
+	</data>
+	<data name="TemplateIndexOutsideRepeat" xml:space="preserve">
+		<value>$index is only known inside an element that repeats.</value>
+	</data>
+	<data name="TemplateJsonInvalid" xml:space="preserve">
+		<value>The JSON can't be read: {0}</value>
+		<comment>{0} is why.</comment>
+	</data>
+	<data name="TemplateModelMismatch" xml:space="preserve">
+		<value>The template is for the model {0}, not {1}.</value>
+		<comment>{0} is the template's model and {1} the one given.</comment>
+	</data>
+	<data name="TemplateNotZip" xml:space="preserve">
+		<value>The file isn't a template: it isn't a ZIP, or it is damaged.</value>
+	</data>
+	<data name="TemplatePathNotCollection" xml:space="preserve">
+		<value>{0} isn't a collection, so nothing can repeat over it.</value>
+		<comment>{0} is the path.</comment>
+	</data>
+	<data name="TemplatePathNotFound" xml:space="preserve">
+		<value>{0} isn't in the model: it has no {1}.</value>
+		<comment>{0} is the path and {1} the missing name.</comment>
+	</data>
+	<data name="TemplatePathNotImage" xml:space="preserve">
+		<value>{0} isn't an image, so an image can't show it.</value>
+		<comment>{0} is the path.</comment>
+	</data>
+	<data name="TemplatePathNotValue" xml:space="preserve">
+		<value>{0} is an object or a collection, which can't be printed as text.</value>
+		<comment>{0} is the path.</comment>
+	</data>
+	<data name="TemplatePathThroughValue" xml:space="preserve">
+		<value>{0} can't be followed: {1} is a value, with nothing in it.</value>
+		<comment>{0} is the path and {1} the part that is a value.</comment>
+	</data>
+	<data name="TemplateProblems" xml:space="preserve">
+		<value>The template has {0} problem(s):
+{1}</value>
+		<comment>{0} is the count and {1} the problems, a line each.</comment>
+	</data>
+	<data name="TemplatePropertyMissing" xml:space="preserve">
+		<value>It needs "{0}".</value>
+		<comment>{0} is the property.</comment>
+	</data>
+	<data name="TemplatePropertyUnknown" xml:space="preserve">
+		<value>"{0}" isn't a property this release knows here. The template may be from a later release.</value>
+		<comment>{0} is the property.</comment>
+	</data>
+	<data name="TemplateRunText" xml:space="preserve">
+		<value>A run must have "text" or "pageNumber", and only one.</value>
+	</data>
+	<data name="TemplateTextTwice" xml:space="preserve">
+		<value>A paragraph has "runs" and also "text", "pageNumber", "style" or "default"; give runs, or one run's properties.</value>
+	</data>
+	<data name="TemplateTextUnclosed" xml:space="preserve">
+		<value>A placeholder in "{0}" isn't closed with }}}}. To print {{{{, write {{{{{{{{.</value>
+		<comment>{0} is the text.</comment>
+	</data>
+	<data name="TemplateTooLarge" xml:space="preserve">
+		<value>The template is more than {0} bytes, unpacked.</value>
+		<comment>{0} is the most bytes.</comment>
+	</data>
+	<data name="TemplateTooManyElements" xml:space="preserve">
+		<value>The template has more than {0} elements, runs, rows and cells.</value>
+		<comment>{0} is the most.</comment>
+	</data>
+	<data name="TemplateTooManyEntries" xml:space="preserve">
+		<value>The template has {0} files; at most {1} are allowed.</value>
+		<comment>{0} is the count and {1} the most.</comment>
+	</data>
+	<data name="TemplateValueKind" xml:space="preserve">
+		<value>It must be {0}.</value>
+		<comment>{0} is what it must be.</comment>
+	</data>
+	<data name="TemplateValueUnknown" xml:space="preserve">
+		<value>"{0}" isn't known here; it must be one of: {1}.</value>
+		<comment>{0} is the value and {1} those known.</comment>
+	</data>
+	<data name="TemplateWidth" xml:space="preserve">
+		<value>A width must be "auto", {"relative": share} or {"fixed": length}.</value>
+	</data>
+	<data name="TemplateImageDefault" xml:space="preserve">
+		<value>An image's placeholder can't have a default: an image the model doesn't give is left out.</value>
+	</data>
+</root>

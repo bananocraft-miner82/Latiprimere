@@ -3,8 +3,8 @@ using System.Text;
 namespace Latiprimere.Ipp.Documents;
 
 /// <summary>
-/// What a page of a <see cref="PdfDocumentWriter"/> holds until it ends: its size, its content's operators, and the
-/// resources they name.
+/// What a page of a <see cref="PdfDocumentWriter"/> holds until it ends: its size, its content's operators, the
+/// resources they name, and the state its operators must leave balanced.
 /// </summary>
 internal sealed class PdfPageContent
 {
@@ -22,7 +22,7 @@ internal sealed class PdfPageContent
 	/// <summary>Gets the page's width in points.</summary>
 	public double Width { get; }
 
-	/// <summary>Gets the page's height in points.</summary>
+	/// <summary>Gets its height in points.</summary>
 	public double Height { get; }
 
 	/// <summary>Gets its content stream's operators so far.</summary>
@@ -31,6 +31,12 @@ internal sealed class PdfPageContent
 	/// <summary>Gets the images it draws, by resource name and object number.</summary>
 	public List<(string Name, int Number)> Images { get; } = new List<(string Name, int Number)>();
 
-	/// <summary>Gets or sets a value indicating whether it sets text in Courier.</summary>
-	public bool UsesFont { get; set; }
+	/// <summary>Gets the fonts it sets text in, in the order it first uses them.</summary>
+	public List<PdfFontResource> Fonts { get; } = new List<PdfFontResource>();
+
+	/// <summary>Gets or sets how many graphics states it has saved and not yet restored.</summary>
+	public int SavedStates { get; set; }
+
+	/// <summary>Gets or sets a value indicating whether a path is being built, and not yet painted or ended.</summary>
+	public bool IsPathOpen { get; set; }
 }

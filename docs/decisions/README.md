@@ -83,6 +83,8 @@ Statuses: **Proposed** → **Accepted** / **Rejected**, or later **Superseded by
 | [0075](0075-mit-0-licence-for-the-samples.md) | The MIT No Attribution licence for the samples | Accepted |
 | [0076](0076-second-audit-fixes.md) | The second audit's fixes: text pages, shared address files, others' jobs, paper size digits, receipt columns, and four suspected weaknesses | Accepted |
 | [0077](0077-holding-releasing-and-restarting-jobs.md) | Holding, releasing and restarting jobs, and job priority | Accepted |
+| [0078](0078-documents-page-model-and-pdf.md) | Documents stage 2: the page model and PDF output | Accepted |
+| [0079](0079-document-templates.md) | Document templates, saved as .lpdt files | Accepted |
 
 ## Template
 

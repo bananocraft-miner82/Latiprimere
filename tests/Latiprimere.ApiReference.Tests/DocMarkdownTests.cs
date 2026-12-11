@@ -84,6 +84,21 @@ public sealed class DocMarkdownTests
 	}
 
 	[Fact]
+	public void GivenReferencesToDecisionRecordsWhenConvertedThenTheyAreLeftOut()
+	{
+		// Arrange — the source's comments cite the records for its maintainers; a reader of the reference has no use for them
+		XElement summary = XElement.Parse("<summary>A barcode's symbology (ADR 0078, D8): drawn as shapes (ADRs 0053 and 0078).</summary>");
+
+		// Act
+		string markdown = this.markdown.ToMarkdown(summary);
+		string text = this.markdown.ToPlainText(summary);
+
+		// Assert
+		Assert.Equal("A barcode's symbology: drawn as shapes.", markdown);
+		Assert.Equal("A barcode's symbology: drawn as shapes.", text);
+	}
+
+	[Fact]
 	public void GivenInlineCodeAndALinkWhenConvertedToPlainTextThenOnlyTheirTextIsLeft()
 	{
 		// Arrange

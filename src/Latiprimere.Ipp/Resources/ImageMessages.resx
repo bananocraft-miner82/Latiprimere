@@ -30,4 +30,21 @@
 		<value>The image is {0} by {1} pixels; images up to 100000 pixels across and down, and 300 million pixels in all, can be printed.</value>
 		<comment>{0} and {1} are the width and height in pixels.</comment>
 	</data>
+	<data name="ImageNotJpeg" xml:space="preserve">
+		<value>The document isn't a JPEG image: it doesn't start as one.</value>
+	</data>
+	<data name="ImageJpegDamaged" xml:space="preserve">
+		<value>The JPEG image is damaged: it ends before its frame header, or a segment runs past its end.</value>
+	</data>
+	<data name="ImageJpegCodingUnsupported" xml:space="preserve">
+		<value>The JPEG image uses a coding PDF can't carry, such as lossless, hierarchical or arithmetic coding. Save it as a baseline or progressive JPEG to print it.</value>
+	</data>
+	<data name="ImageJpegPrecisionUnsupported" xml:space="preserve">
+		<value>The JPEG image has {0} bits a sample; only 8 can be printed.</value>
+		<comment>{0} is the bits in each sample.</comment>
+	</data>
+	<data name="ImageJpegComponentsUnsupported" xml:space="preserve">
+		<value>The JPEG image has {0} colour components; grey (1), colour (3) and CMYK (4) can be printed.</value>
+		<comment>{0} is the number of components.</comment>
+	</data>
 </root>

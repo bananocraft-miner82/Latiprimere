@@ -1,6 +1,6 @@
 ---
 title: "PreviewDocument"
-description: "A document as Latiprimere would print it: each page the paper, white, with the document's page placed on it by the code that prints it (ADR 0074). Opened with PrintPreview.OpenAsync."
+description: "A document as Latiprimere would print it: each page the paper, white, with the document's page placed on it by the code that prints it. Opened with PrintPreview.OpenAsync."
 editUrl: false
 ---
 
@@ -12,7 +12,7 @@ editUrl: false
 public sealed class PreviewDocument : IRasterDocument
 ```
 
-A document as Latiprimere would print it: each page the paper, white, with the document's page placed on it by the code that prints it (ADR 0074). Opened with [PrintPreview.OpenAsync](/docs/reference/latiprimere-preview/printpreview/#openasync).
+A document as Latiprimere would print it: each page the paper, white, with the document's page placed on it by the code that prints it. Opened with [PrintPreview.OpenAsync](/docs/reference/latiprimere-preview/printpreview/#openasync).
 
 **Each page is shown upright,** as the reader holds it: a landscape page is on landscape paper, not turned on portrait paper as the printer receives it. The reverse orientations, which change only which edge feeds first, look the same as their forward ones.
 

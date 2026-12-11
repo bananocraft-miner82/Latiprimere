@@ -720,7 +720,7 @@ public sealed class EscPosReceipt
 
 		if (bytes.Length > 255)
 		{
-			throw new ArgumentException(ExceptionMessages.FormatBarcodeTooLong("GS k", bytes.Length, 255), paramName);
+			throw new ArgumentException(BarcodeMessages.FormatBarcodeTooLong("GS k", bytes.Length, 255), paramName);
 		}
 
 		this.Write(EscPosReceipt.Gs, (byte)'h', (byte)options.HeightDots);

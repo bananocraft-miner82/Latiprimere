@@ -2,10 +2,10 @@
 title: Printing PDFs from other libraries
 description: Print invoices, reports and pages made as PDFs by other .NET libraries, such as QuestPDF, PDFsharp, MigraDoc, PuppeteerSharp and Playwright, sized to the printer's paper and margins.
 sidebar:
-  order: 6
+  order: 9
 ---
 
-Latiprimere prints PDFs, but doesn't make them. Many .NET libraries do, and any PDF they make can be printed with `PrintContent.FromPdf`. This page shows a few of them, each making a short invoice on the printer's paper, inside the margins the printer can print.
+`Latiprimere.Documents` lays out print-first documents, such as packing slips, invoices and labels: see [Making documents](/docs/guides/making-documents/). For reports with charts, pages from HTML, text in scripts it doesn't yet cover, or a library you already use, many other .NET libraries make PDFs, and any PDF they make can be printed with `PrintContent.FromPdf`. This page shows a few of them, each making a short invoice on the printer's paper, inside the margins the printer can print.
 
 :::caution[Examples only]
 The libraries on this page are named as examples only. Latiprimere doesn't depend on any of them, recommend them, or support them, and we haven't checked whether their licences suit your application. Each has its own licence, and some charge for commercial use or above a revenue limit. **Establish whether a library's licensing is right for you before you use it.** Other libraries that make PDFs work the same way.

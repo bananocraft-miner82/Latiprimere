@@ -79,6 +79,31 @@ internal static class Program
 				}
 
 				return 0;
+
+			case "documents" when arguments.Length == 1:
+				Directory.CreateDirectory(arguments[0]);
+				File.WriteAllBytes(Path.Combine(arguments[0], "packing-slip.pdf"), MakingDocuments.PackingSlip(Latiprimere.Documents.PageSettings.For(MediaSize.A4), MakingDocuments.SampleOrder).ToPdf());
+				MakingDocuments.SaveInvoice(MakingDocuments.SampleOrder, Path.Combine(arguments[0], "invoice.pdf"));
+				File.WriteAllBytes(Path.Combine(arguments[0], "shipping-label.pdf"), MakingDocuments.ShippingLabel(MakingDocuments.SampleOrder, "1Z999AA10123456784").ToPdf());
+				return 0;
+
+			case "save-template" when arguments.Length == 1:
+				DocumentTemplates.SavePackingSlipTemplate(arguments[0]);
+				return 0;
+
+			case "fill-template" when arguments.Length == 2:
+				DocumentTemplates.SaveFromTemplate(arguments[0], MakingDocuments.SampleOrder, arguments[1]);
+				return 0;
+
+			case "fill-template-json" when arguments.Length == 3:
+				DocumentTemplates.SaveFromJson(arguments[0], arguments[1], arguments[2]);
+				return 0;
+
+			case "load-upload" when arguments.Length == 1:
+				using (FileStream upload = File.OpenRead(arguments[0]))
+				{
+					return DocumentTemplates.LoadUpload(upload) is null ? 1 : 0;
+				}
 		}
 
 		// The rest use the printer catalog with every print system registered
@@ -148,6 +173,18 @@ internal static class Program
 					await LabelsAndReceipts.PrintPdfLabelAsync(await catalog.GetPrinterAsync(arguments[0]), label);
 				}
 
+				return 0;
+
+			case "packing-slip" when arguments.Length == 1:
+				await MakingDocuments.PrintPackingSlipAsync(await catalog.GetPrinterAsync(arguments[0]), MakingDocuments.SampleOrder);
+				return 0;
+
+			case "shipping-label" when arguments.Length == 2:
+				await MakingDocuments.PrintShippingLabelAsync(await catalog.GetPrinterAsync(arguments[0]), MakingDocuments.SampleOrder, arguments[1]);
+				return 0;
+
+			case "print-template" when arguments.Length == 2:
+				await DocumentTemplates.PrintFromTemplateAsync(await catalog.GetPrinterAsync(arguments[0]), arguments[1], MakingDocuments.SampleOrder);
 				return 0;
 
 			case "label" when arguments.Length == 2:
@@ -225,6 +262,16 @@ internal static class Program
 		Console.WriteLine("  hand-receipt <printer-id>          Labels and receipts: an ESC/POS receipt written by hand");
 		Console.WriteLine("  socket-label <label-address> <receipt-address> <order>");
 		Console.WriteLine("                                     Printers on port 9100: a ZPL label sent over AppSocket");
+		Console.WriteLine("  packing-slip <printer-id>          Making documents: a packing slip on A4");
+		Console.WriteLine("  shipping-label <printer-id> <tracking-number>");
+		Console.WriteLine("                                     Making documents: a shipping label, 102 x 152 mm");
+		Console.WriteLine("  documents <folder>                 Making documents: the slip, an invoice and the label as PDFs");
+		Console.WriteLine("  save-template <lpdt>               Document templates: the packing slip saved as a template");
+		Console.WriteLine("  fill-template <lpdt> <pdf>         Document templates: the template filled from an order");
+		Console.WriteLine("  fill-template-json <lpdt> <json> <pdf>");
+		Console.WriteLine("                                     Document templates: the template filled from JSON");
+		Console.WriteLine("  print-template <printer-id> <lpdt> Document templates: the template filled and printed");
+		Console.WriteLine("  load-upload <lpdt>                 Document templates: a file from someone else, within limits");
 		Console.WriteLine("  errors <printer-id> <pdf>          Errors and troubleshooting");
 		Console.WriteLine("  logging                            Logging: listing printers, logging at Debug");
 		Console.WriteLine("  logging-without-di                 Logging, without dependency injection");

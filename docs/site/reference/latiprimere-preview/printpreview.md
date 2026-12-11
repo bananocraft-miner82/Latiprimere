@@ -1,6 +1,6 @@
 ---
 title: "PrintPreview"
-description: "Shows what a job will print, without a UI framework: each page of a PDF, image or text as Latiprimere would print it, laid out by the code that prints it, as pixels or PNG (ADR 0074)."
+description: "Shows what a job will print, without a UI framework: each page of a PDF, image or text as Latiprimere would print it, laid out by the code that prints it, as pixels or PNG."
 editUrl: false
 ---
 
@@ -12,7 +12,7 @@ editUrl: false
 public sealed class PrintPreview
 ```
 
-Shows what a job will print, without a UI framework: each page of a PDF, image or text as Latiprimere would print it, laid out by the code that prints it, as pixels or PNG (ADR 0074).
+Shows what a job will print, without a UI framework: each page of a PDF, image or text as Latiprimere would print it, laid out by the code that prints it, as pixels or PNG.
 
 **Exact where Latiprimere lays the document out:** on Windows, and for what direct IPP converts or sends as raster. Where CUPS or the printer lays it out, such as a PDF to a printer that takes PDF, the preview is close, as they fit pages much the same way, but not the same.
 

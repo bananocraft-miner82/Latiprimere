@@ -1,0 +1,29 @@
+<Project>
+
+	<!-- Checks the .lpdt templates a project lists as AdditionalFiles against the models its DocumentModelContexts
+	     describe, so a misspelt placeholder is a build warning (ADR 0079, T4). A template is a ZIP, and compilers give
+	     analyzers additional files only as text, so each one's manifest.json and document.json are unpacked into obj/
+	     and given to the generator, with the template's path, which its warnings name. -->
+
+	<ItemGroup>
+		<CompilerVisibleItemMetadata Include="AdditionalFiles" MetadataName="LatiprimereTemplate" />
+	</ItemGroup>
+
+	<Target Name="LatiprimereUnpackDocumentTemplates" BeforeTargets="GenerateMSBuildEditorConfigFileShouldRun;GenerateMSBuildEditorConfigFileCore;CoreCompile" Condition="'@(AdditionalFiles)' != ''">
+		<ItemGroup>
+			<_LatiprimereTemplate Include="@(AdditionalFiles)" Condition="'%(AdditionalFiles.Extension)' == '.lpdt' and '%(AdditionalFiles.LatiprimereTemplate)' == ''">
+				<UnpackedTo>$(IntermediateOutputPath)lpdt\%(Filename)-$([MSBuild]::StableStringHash('%(FullPath)'))\</UnpackedTo>
+				<LatiprimereTemplate>%(FullPath)</LatiprimereTemplate>
+			</_LatiprimereTemplate>
+		</ItemGroup>
+
+		<!-- A file that isn't a ZIP is a warning here, and the generator says the template can't be checked -->
+		<Unzip Condition="'@(_LatiprimereTemplate)' != ''" SourceFiles="%(_LatiprimereTemplate.FullPath)" DestinationFolder="%(_LatiprimereTemplate.UnpackedTo)" Include="manifest.json;document.json" SkipUnchangedFiles="true" ContinueOnError="WarnAndContinue" />
+
+		<ItemGroup>
+			<AdditionalFiles Include="@(_LatiprimereTemplate->'%(UnpackedTo)manifest.json');@(_LatiprimereTemplate->'%(UnpackedTo)document.json')" Condition="'@(_LatiprimereTemplate)' != ''" />
+			<FileWrites Include="@(_LatiprimereTemplate->'%(UnpackedTo)manifest.json');@(_LatiprimereTemplate->'%(UnpackedTo)document.json')" />
+		</ItemGroup>
+	</Target>
+
+</Project>

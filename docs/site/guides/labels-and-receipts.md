@@ -212,7 +212,7 @@ A thermal label printer prints a grid of black dots, 203 or 300 to the inch, wha
 
 On Windows, keep `WindowsOptions.PdfRendering` at its default, `Raster`, for label printers. `Vector` hands the driver text and shapes instead of a picture, but a label printer's driver turns them into dots itself, and a Zebra driver did so with thinner, broken small type.
 
-ZPL is still the best choice where you can build it, with `ZplLabel` or by hand: the printer uses its own fonts and draws barcodes at its own dot size, and a job is a few hundred bytes rather than a picture of the page. Use a PDF when the label comes from elsewhere, such as a carrier's shipping label.
+ZPL is still the best choice where you can build it, with `ZplLabel` or by hand: the printer uses its own fonts and draws barcodes at its own dot size, and a job is a few hundred bytes rather than a picture of the page. Use a PDF when the label comes from elsewhere, such as a carrier's shipping label, or when one layout must print on any printer: [Making documents](/docs/guides/making-documents/#a-shipping-label) lays out a shipping label as a PDF.
 
 ## Label printers on the network
 

@@ -45,10 +45,22 @@ internal static class PrintCommand
 			return ExitCodes.InvalidArguments;
 		}
 
+		return await PrintCommand.SubmitAndFollowAsync(printer, resolved, () => PrintCommand.SubmitAsync(printer, resolved));
+	}
+
+	/// <summary>
+	/// Submits a job, then holds, cancels or follows it as the arguments say, and reports how long it took if asked.
+	/// </summary>
+	/// <param name="printer">The printer.</param>
+	/// <param name="printArguments">The arguments, with paper and tray resolved.</param>
+	/// <param name="submit">Submits the job.</param>
+	/// <returns>The process exit code.</returns>
+	internal static async Task<int> SubmitAndFollowAsync(IPrinter printer, PrintArguments printArguments, Func<Task<IPrintJob>> submit)
+	{
 		// Submit, timing how long rendering and spooling take
 		Stopwatch stopwatch = Stopwatch.StartNew();
 
-		IPrintJob job = await PrintCommand.SubmitAsync(printer, resolved);
+		IPrintJob job = await submit();
 		TimeSpan submitTime = stopwatch.Elapsed;
 
 		ConsoleOutput.Write(CliMessages.JobSubmitted, job.Id, printer.Info.Name);

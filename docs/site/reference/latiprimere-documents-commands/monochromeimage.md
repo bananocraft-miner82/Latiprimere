@@ -1,6 +1,6 @@
 ---
 title: "MonochromeImage"
-description: "A picture of black and white dots, as label and receipt printers print images: rows of 1-bit pixels, packed eight to a byte from the most significant bit, with black as 1 (ADR 0072)."
+description: "A picture of black and white dots, as label and receipt printers print images: rows of 1-bit pixels, packed eight to a byte from the most significant bit, with black as 1."
 editUrl: false
 ---
 
@@ -12,7 +12,7 @@ editUrl: false
 public sealed class MonochromeImage
 ```
 
-A picture of black and white dots, as label and receipt printers print images: rows of 1-bit pixels, packed eight to a byte from the most significant bit, with black as 1 (ADR 0072).
+A picture of black and white dots, as label and receipt printers print images: rows of 1-bit pixels, packed eight to a byte from the most significant bit, with black as 1.
 
 Make one from a PNG with [MonochromeImage.FromPng](/docs/reference/latiprimere-documents-commands/monochromeimage/#frompng), from grey pixels with [MonochromeImage.FromGray](/docs/reference/latiprimere-documents-commands/monochromeimage/#fromgray), or from rows already packed with [MonochromeImage.FromPackedRows](/docs/reference/latiprimere-documents-commands/monochromeimage/#frompackedrows), then place it with [ZplLabel.Image](/docs/reference/latiprimere-documents-commands/zpllabel/#image) or [EscPosReceipt.Image](/docs/reference/latiprimere-documents-commands/escposreceipt/#image). A printer prints one dot for each pixel, so size it in dots at the printer's resolution, with [MonochromeImageOptions.WidthDots](/docs/reference/latiprimere-documents-commands/monochromeimageoptions/#widthdots) and [MonochromeImageOptions.HeightDots](/docs/reference/latiprimere-documents-commands/monochromeimageoptions/#heightdots).
 

@@ -210,23 +210,6 @@
 		<value>It asks for '{0}' authentication, which Latiprimere can't give: it sends a user name and password with HTTP Basic only.</value>
 		<comment>Added to a PrintAuthenticationException's message. {0} is the printer's uri-authentication-supported keyword, such as digest, certificate or negotiate.</comment>
 	</data>
-	<data name="ImageNotJpeg" xml:space="preserve">
-		<value>The document isn't a JPEG image: it doesn't start as one.</value>
-	</data>
-	<data name="ImageJpegDamaged" xml:space="preserve">
-		<value>The JPEG image is damaged: it ends before its frame header, or a segment runs past its end.</value>
-	</data>
-	<data name="ImageJpegCodingUnsupported" xml:space="preserve">
-		<value>The JPEG image uses a coding PDF can't carry, such as lossless, hierarchical or arithmetic coding. Save it as a baseline or progressive JPEG to print it.</value>
-	</data>
-	<data name="ImageJpegPrecisionUnsupported" xml:space="preserve">
-		<value>The JPEG image has {0} bits a sample; only 8 can be printed.</value>
-		<comment>{0} is the bits in each sample.</comment>
-	</data>
-	<data name="ImageJpegComponentsUnsupported" xml:space="preserve">
-		<value>The JPEG image has {0} colour components; grey (1), colour (3) and CMYK (4) can be printed.</value>
-		<comment>{0} is the number of components.</comment>
-	</data>
 	<data name="ImageFileTooLarge" xml:space="preserve">
 		<value>The image is {0} bytes or more; image files up to {1} MiB can be printed.</value>
 		<comment>{0} is the file's size in bytes, or what had been read of it when it passed the limit; {1} is the limit in MiB.</comment>
@@ -270,46 +253,6 @@
 	<data name="RasterMediaUnknown" xml:space="preserve">
 		<value>A PDF sent as raster needs the paper size, and the printer's default paper '{0}' doesn't give it. Choose one with PrintOptions.MediaSize.</value>
 		<comment>{0} is the printer's media-default keyword, or empty if it reports none.</comment>
-	</data>
-	<data name="PdfHeaderCommentInvalid" xml:space="preserve">
-		<value>The PDF header comment '{0}' must be one line of printable ASCII.</value>
-		<comment>{0} is the comment given. An internal error: Latiprimere writes its own comments.</comment>
-	</data>
-	<data name="PdfObjectNotReserved" xml:space="preserve">
-		<value>PDF object {0} isn't reserved, or is written already.</value>
-		<comment>{0} is the object number. An internal error in the PDF writer.</comment>
-	</data>
-	<data name="PdfObjectNotWritten" xml:space="preserve">
-		<value>PDF object {0} was reserved but never written.</value>
-		<comment>{0} is the object number. An internal error in the PDF writer.</comment>
-	</data>
-	<data name="PdfFileFinished" xml:space="preserve">
-		<value>The PDF file is finished, so nothing more can be written to it.</value>
-		<comment>An internal error in the PDF writer.</comment>
-	</data>
-	<data name="PdfPageAlreadyStarted" xml:space="preserve">
-		<value>A PDF page is started already: end it before starting another.</value>
-		<comment>An internal error in the PDF writer.</comment>
-	</data>
-	<data name="PdfPageNotStarted" xml:space="preserve">
-		<value>No PDF page is started: start one first.</value>
-		<comment>An internal error in the PDF writer.</comment>
-	</data>
-	<data name="PdfPageNotEnded" xml:space="preserve">
-		<value>The PDF page wasn't ended before the document was.</value>
-		<comment>An internal error in the PDF writer.</comment>
-	</data>
-	<data name="PdfDocumentWithoutPages" xml:space="preserve">
-		<value>A PDF document needs at least one page.</value>
-		<comment>An internal error in the PDF writer.</comment>
-	</data>
-	<data name="PdfImageInvalid" xml:space="preserve">
-		<value>A PDF image needs a width and height of at least 1, 1, 2, 4, 8 or 16 bits per sample, and either a filter for data compressed already or an encoding for the writer, not both.</value>
-		<comment>An internal error in the PDF writer.</comment>
-	</data>
-	<data name="PdfTextCharacterUnsupported" xml:space="preserve">
-		<value>The character {0}, at position {1}, can't be printed: text is set in Courier, which shows the Windows-1252 characters of Western European languages.</value>
-		<comment>{0} is the character's code, such as U+0100; {1} its zero-based position in the text.</comment>
 	</data>
 	<data name="PdfPasswordNotSentInClear" xml:space="preserve">
 		<value>The PDF is password-protected, and the printer at {0} is reached over plain IPP, where anyone watching the network could read its password, and can't be sent its pages as raster. Print to its ipps:// address, or allow the password over plain IPP with AllowDocumentPasswordOverPlainIpp.</value>

@@ -896,9 +896,10 @@ Latiprimere is split into packages with a strict, one-way dependency hierarchy. 
   `IPdfRasterizer`, so it carries no renderer: the application registers one, such as `Latiprimere.Rendering.Pdfium`.
 - **Extensions** such as `Latiprimere.HealthChecks` reference `Latiprimere.Abstractions` and the Microsoft.Extensions
   packages they extend, and use only its public API, as an application would.
-- **Document builders** such as `Latiprimere.Documents.Commands` reference only `Latiprimere.Abstractions`, and make
-  `PrintContent` from its public API. Code they share with an adapter, such as the PNG decoder, is compiled into them
-  from the adapter's source, not referenced ([ADR 0072](docs/decisions/0072-zpl-and-esc-pos-builders.md)).
+- **Document builders** such as `Latiprimere.Documents.Commands` and `Latiprimere.Documents` reference only
+  `Latiprimere.Abstractions`, and make `PrintContent` from its public API. Code they share with an adapter, such as the
+  PNG decoder or the PDF writer, is compiled into them from the adapter's source, not referenced
+  ([ADR 0072](docs/decisions/0072-zpl-and-esc-pos-builders.md), [ADR 0078](docs/decisions/0078-documents-page-model-and-pdf.md)).
 - **`Latiprimere`** references only `Latiprimere.Abstractions`, with the logging and dependency injection
   abstractions, and no adapter. Each adapter registers its print system through its own `AddLatiprimere…()`
   extension, and the catalog uses every registered print system that reports `IsSupported`; so an application
@@ -912,6 +913,9 @@ Latiprimere is split into packages with a strict, one-way dependency hierarchy. 
 
   Every package carries the file, as it carries `LICENSE`. When you add a dependency, add it there, with its licence
   text if no licence there covers it.
+- **Data derived from someone else's files,** such as the standard fonts' metrics generated from Adobe's AFM files, is
+  named there too, with the notices its terms ask for, and its generated source says where it came from and how it
+  was changed. The generator lives in `tools/`, with a README giving its sources.
 - **The PDFium packages carry no licence text of their own,** so the notices copy them from the pdfium-binaries
   release that the packages are built from. After updating PDFium, run
   `sh tools/releasing/update-pdfium-notices.sh`; it also updates the demo's notices. Then check the list of libraries

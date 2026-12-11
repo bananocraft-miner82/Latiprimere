@@ -1,0 +1,17 @@
+{
+  "Number": "SO-4711",
+  "Date": "10 December 2026",
+  "ShipTo": {
+    "Name": "Ann Example",
+    "Street": "1 High Street",
+    "City": "Leeds",
+    "Postcode": "LS1 4AP",
+    "Country": "United Kingdom"
+  },
+  "Lines": [
+    { "Sku": "WID-001", "Product": "Widget", "Quantity": 2 },
+    { "Sku": "GAD-007", "Product": "Gadget, boxed", "Quantity": 1 },
+    { "Sku": "SPR-030", "Product": "Sprocket, large", "Quantity": 10 }
+  ],
+  "Note": "Leave with a neighbour if no one is in"
+}

@@ -131,3 +131,8 @@ Latiprimere.PrinterCapabilities.SupportsRestartingJobs.get -> bool?
 Latiprimere.PrinterCapabilities.SupportsRestartingJobs.init -> void
 static readonly Latiprimere.PrintOptions.MaximumPriority -> int
 static readonly Latiprimere.PrintOptions.MinimumPriority -> int
+Latiprimere.QrErrorCorrection
+Latiprimere.QrErrorCorrection.High = 3 -> Latiprimere.QrErrorCorrection
+Latiprimere.QrErrorCorrection.Low = 0 -> Latiprimere.QrErrorCorrection
+Latiprimere.QrErrorCorrection.Medium = 1 -> Latiprimere.QrErrorCorrection
+Latiprimere.QrErrorCorrection.Quartile = 2 -> Latiprimere.QrErrorCorrection

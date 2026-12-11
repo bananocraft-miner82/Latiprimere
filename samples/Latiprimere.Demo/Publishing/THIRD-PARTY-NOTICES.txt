@@ -64,6 +64,22 @@ PDFium, as built by pdfium-binaries (bblanchon.PDFium.Win32, bblanchon.PDFium.Li
   Credit:    Portions of this software are copyright (c) 2026 The FreeType Project (www.freetype.org). All rights
              reserved.
 
+Adobe Core 14 AFM font metrics, and the Adobe Glyph List, in Latiprimere.Documents
+  Licence:   Adobe's notice for the Core 14 AFM files; the Adobe Glyph List under BSD-3-Clause
+  Copyright: Copyright (c) 1985-1997 Adobe Systems Incorporated; the Adobe Glyph List, Copyright 2002-2019 Adobe
+  In:        the executable, as the widths and kerning pairs of PDF's standard 14 fonts, modified from the AFM files
+  Texts:     the "ADOBE FONT METRICS" section at the end
+  Trademarks: Helvetica and Times are trademarks of Linotype-Hell AG and/or its subsidiaries; ITC Zapf Dingbats is a
+             registered trademark of International Typeface Corporation. The standard fonts are named only as PDF
+             names them, and none of them is embedded.
+
+ZXing.Net's PDF417 codeword table, in Latiprimere.Documents
+  Licence:   Apache-2.0
+  Copyright: Copyright 2006 Jeremias Maerki in part, and ZXing Authors in part
+  In:        the executable, as PDF417's bar-and-space patterns; only the table is taken, nothing else of ZXing.Net
+  Source:    Source/lib/pdf417/encoder/PDF417.cs, https://github.com/micjahn/ZXing.Net
+  Text:      the Apache License, Version 2.0, in the "PDFIUM" section at the end
+
 CommunityToolkit.Mvvm
   Licence:   MIT
   Copyright: Copyright (c) .NET Foundation and Contributors
@@ -7159,4 +7175,55 @@ Built into PDFium: licenses/zlib.txt
 
 ====================================================================================================================
 END OF PDFIUM
+====================================================================================================================
+
+====================================================================================================================
+ADOBE FONT METRICS: the notices for the Core 14 AFM files and the Adobe Glyph List
+====================================================================================================================
+
+MODIFIED FROM ADOBE'S AFM FILES: Latiprimere.Documents keeps only each glyph's width and the kerning pairs, rearranged
+by the byte that shows each glyph in WinAnsiEncoding or the font's own encoding. The AFM files carry these copyright
+notices:
+
+  Copyright (c) 1989, 1990, 1991, 1992, 1993, 1997 Adobe Systems Incorporated.  All Rights Reserved.
+  Copyright (c) 1989, 1990, 1991, 1993, 1997 Adobe Systems Incorporated.  All Rights Reserved.
+  Copyright (c) 1985, 1987, 1989, 1990, 1997 Adobe Systems Incorporated.  All Rights Reserved.
+  Copyright (c) 1985, 1987, 1989, 1990, 1993, 1997 Adobe Systems Incorporated.  All Rights Reserved.
+  Copyright (c) 1985, 1987, 1989, 1990, 1997 Adobe Systems Incorporated. All rights reserved.
+  Copyright (c) 1985, 1987, 1988, 1989, 1997 Adobe Systems Incorporated. All Rights Reserved.
+
+Adobe's notice for the AFM files, unmodified:
+
+  This file and the 14 PostScript(R) AFM files it accompanies may be used, copied, and distributed for any purpose and
+  without charge, with or without modification, provided that all copyright notices are retained; that the AFM files
+  are not distributed without this file; that all modifications to this file or any of the AFM files are prominently
+  noted in the modified file(s); and that this paragraph is not modified. Adobe Systems has no responsibility or
+  obligation to support the use of the AFM files.
+
+The Adobe Glyph List and its list for ITC Zapf Dingbats, under this licence:
+
+  Copyright 2002-2019 Adobe (http://www.adobe.com/).
+
+  Redistribution and use in source and binary forms, with or without modification, are permitted provided that the
+  following conditions are met:
+
+  Redistributions of source code must retain the above copyright notice, this list of conditions and the following
+  disclaimer.
+
+  Redistributions in binary form must reproduce the above copyright notice, this list of conditions and the following
+  disclaimer in the documentation and/or other materials provided with the distribution.
+
+  Neither the name of Adobe nor the names of its contributors may be used to endorse or promote products derived from
+  this software without specific prior written permission.
+
+  THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES,
+  INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+  DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+  SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
+  SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY,
+  WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+  OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+====================================================================================================================
+END OF ADOBE FONT METRICS
 ====================================================================================================================

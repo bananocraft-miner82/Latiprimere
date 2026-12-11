@@ -201,7 +201,7 @@ internal sealed partial class PreviewViewModel : ObservableObject, IDisposable
 		PrintContent content = request.Kind switch
 		{
 			ContentKind.Pdf when !string.IsNullOrEmpty(request.Password) => PrintContent.FromPdf(stream!, request.Password),
-			ContentKind.Pdf  => PrintContent.FromPdf(stream!),
+			ContentKind.Pdf or ContentKind.Document => PrintContent.FromPdf(stream!),
 			ContentKind.Png  => PrintContent.FromPng(stream!),
 			ContentKind.Jpeg => PrintContent.FromJpeg(stream!),
 			_                => typed != null ? PrintContent.FromText(typed) : PrintContent.FromText(stream!, request.Encoding),

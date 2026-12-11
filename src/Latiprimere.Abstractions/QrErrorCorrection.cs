@@ -1,4 +1,4 @@
-namespace Latiprimere.Documents.Commands;
+namespace Latiprimere;
 
 /// <summary>
 /// How much of a QR code can be damaged and still be read. More correction makes a larger symbol for the same data.

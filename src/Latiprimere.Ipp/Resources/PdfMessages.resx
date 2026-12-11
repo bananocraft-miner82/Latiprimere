@@ -1,0 +1,71 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<root>
+	<resheader name="resmimetype">
+		<value>text/microsoft-resx</value>
+	</resheader>
+	<resheader name="version">
+		<value>2.0</value>
+	</resheader>
+	<resheader name="reader">
+		<value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+	</resheader>
+	<resheader name="writer">
+		<value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+	</resheader>
+	<data name="PdfHeaderCommentInvalid" xml:space="preserve">
+		<value>The PDF header comment '{0}' must be one line of printable ASCII.</value>
+		<comment>{0} is the comment given. An internal error: Latiprimere writes its own comments.</comment>
+	</data>
+	<data name="PdfObjectNotReserved" xml:space="preserve">
+		<value>PDF object {0} isn't reserved, or is written already.</value>
+		<comment>{0} is the object number. An internal error in the PDF writer.</comment>
+	</data>
+	<data name="PdfObjectNotWritten" xml:space="preserve">
+		<value>PDF object {0} was reserved but never written.</value>
+		<comment>{0} is the object number. An internal error in the PDF writer.</comment>
+	</data>
+	<data name="PdfFileFinished" xml:space="preserve">
+		<value>The PDF file is finished, so nothing more can be written to it.</value>
+		<comment>An internal error in the PDF writer.</comment>
+	</data>
+	<data name="PdfPageAlreadyStarted" xml:space="preserve">
+		<value>A PDF page is started already: end it before starting another.</value>
+		<comment>An internal error in the PDF writer.</comment>
+	</data>
+	<data name="PdfPageNotStarted" xml:space="preserve">
+		<value>No PDF page is started: start one first.</value>
+		<comment>An internal error in the PDF writer.</comment>
+	</data>
+	<data name="PdfPageNotEnded" xml:space="preserve">
+		<value>The PDF page wasn't ended before the document was.</value>
+		<comment>An internal error in the PDF writer.</comment>
+	</data>
+	<data name="PdfDocumentWithoutPages" xml:space="preserve">
+		<value>A PDF document needs at least one page.</value>
+		<comment>An internal error in the PDF writer.</comment>
+	</data>
+	<data name="PdfImageInvalid" xml:space="preserve">
+		<value>A PDF image needs a width and height of at least 1, 1, 2, 4, 8 or 16 bits per sample, and either a filter for data compressed already or an encoding for the writer, not both.</value>
+		<comment>An internal error in the PDF writer.</comment>
+	</data>
+	<data name="PdfTextCharacterUnsupported" xml:space="preserve">
+		<value>The character {0}, at position {1}, can't be printed: text is set in Courier, which shows the Windows-1252 characters of Western European languages.</value>
+		<comment>{0} is the character's code, such as U+0100; {1} its zero-based position in the text.</comment>
+	</data>
+	<data name="PdfGraphicsStateUnbalanced" xml:space="preserve">
+		<value>The PDF page restores a graphics state it never saved, or ends with one still saved.</value>
+		<comment>An internal error in the PDF writer: every SaveState needs a RestoreState on the same page.</comment>
+	</data>
+	<data name="PdfDashPatternInvalid" xml:space="preserve">
+		<value>A PDF dash pattern needs lengths of zero or more, not all zero.</value>
+		<comment>An internal error in the PDF writer.</comment>
+	</data>
+	<data name="PdfPathNotPainted" xml:space="preserve">
+		<value>A PDF path being built must be painted, clipped or ended before anything else is drawn, and before the page ends.</value>
+		<comment>An internal error in the PDF writer.</comment>
+	</data>
+	<data name="PdfPathNotStarted" xml:space="preserve">
+		<value>A PDF path must be started with MoveTo or AppendRectangle before it is extended or painted.</value>
+		<comment>An internal error in the PDF writer.</comment>
+	</data>
+</root>

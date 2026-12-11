@@ -1,0 +1,298 @@
+using Latiprimere.Documents.Elements;
+using Latiprimere.Documents.Resources;
+
+namespace Latiprimere.Documents.Layout;
+
+/// <summary>
+/// Lays tables out (ADR 0078, D6): column widths, rows as tall as their tallest cells, rows linked by cells spanning
+/// down kept together, the header repeated on each page and the footer at the end.
+/// </summary>
+internal static class TableLayout
+{
+	/// <summary>
+	/// Lays a table out, from the row it carries on from.
+	/// </summary>
+	/// <param name="table">The table.</param>
+	/// <param name="region">Its space.</param>
+	/// <param name="resume">Where it carries on, or <see langword="null"/> to start.</param>
+	/// <param name="context">The layout's state.</param>
+	/// <returns>How it went.</returns>
+	/// <exception cref="DocumentLayoutException">Its fixed columns are wider than its space.</exception>
+	internal static LayoutResult Layout(TableElement table, LayoutRegion region, object? resume, LayoutContext context)
+	{
+		int columns = table.Columns.Count;
+
+		if (columns == 0)
+		{
+			return LayoutResult.Complete(0, 0);
+		}
+
+		Part header = new Part(table.Header, TableGrid.Place(table.Header, columns), table.HeaderStyle, false);
+		Part body = new Part(table.Rows, TableGrid.Place(table.Rows, columns), null, table.AlternateRowBackground is not null);
+		Part footer = new Part(table.Footer, TableGrid.Place(table.Footer, columns), null, false);
+		double[] widths = TableLayout.ColumnWidths(table, [header, body, footer], region, context);
+		double[] lefts = new double[columns + 1];
+		lefts[0] = region.X;
+
+		for (int column = 0; column < columns; column++)
+		{
+			lefts[column + 1] = lefts[column] + widths[column];
+		}
+
+		double tableWidth = lefts[columns] - region.X;
+		int mark = context.Mark;
+		double max = region.MaxHeight + ElementLayout.Tolerance;
+
+		// The header, on every page the table is on
+		double[] headerHeights = TableLayout.Heights(table, header, 0, header.Rows.Count, lefts, context);
+		double used = headerHeights.Sum();
+
+		if (used > max)
+		{
+			context.Rollback(mark);
+
+			return LayoutResult.NothingFits;
+		}
+
+		TableLayout.Draw(table, header, 0, header.Rows.Count, headerHeights, region.Y, lefts, context);
+
+		double[] footerHeights = TableLayout.Heights(table, footer, 0, footer.Rows.Count, lefts, context);
+		double footerHeight = footerHeights.Sum();
+		int row = resume is TableResume from ? from.Row : 0;
+		bool placed = false;
+
+		while (row < body.Rows.Count)
+		{
+			int end = TableLayout.GroupEnd(body, row);
+			double[] heights = TableLayout.Heights(table, body, row, end, lefts, context);
+			double height = heights.Sum();
+			bool last = end == body.Rows.Count;
+
+			// The last rows go with the footer, unless they are all this page has
+			if (used + height > max || (last && placed && region.CanSplit && used + height + footerHeight > max))
+			{
+				break;
+			}
+
+			TableLayout.Draw(table, body, row, end, heights, region.Y + used, lefts, context);
+			used += height;
+			placed = true;
+			row = end;
+		}
+
+		if (row == body.Rows.Count && used + footerHeight <= max)
+		{
+			TableLayout.Draw(table, footer, 0, footer.Rows.Count, footerHeights, region.Y + used, lefts, context);
+
+			return LayoutResult.Complete(used + footerHeight, tableWidth);
+		}
+
+		// In a space that can't continue on another page, the table is cut at its last whole rows
+		if (!region.CanSplit)
+		{
+			return LayoutResult.Complete(used, tableWidth);
+		}
+
+		if (!placed)
+		{
+			context.Rollback(mark);
+
+			return LayoutResult.NothingFits;
+		}
+
+		return LayoutResult.Partial(used, tableWidth, new TableResume(row));
+	}
+
+	/// <summary>
+	/// Finds the columns' widths: fixed ones as given, automatic ones as wide as their widest cell, relative ones
+	/// sharing the rest.
+	/// </summary>
+	private static double[] ColumnWidths(TableElement table, Part[] parts, LayoutRegion region, LayoutContext context)
+	{
+		IReadOnlyList<ItemWidth> columns = table.Columns;
+		double[] widths = new double[columns.Count];
+		double fixedWidth = columns.Where(column => column.Sizing == ItemSizing.Fixed).Sum(column => column.FixedWidth.Points);
+
+		if (fixedWidth > region.Width + ElementLayout.Tolerance)
+		{
+			throw new DocumentLayoutException(ExceptionMessages.FormatLayoutTooWide(ElementDescriber.Describe(table), Length.FromPoints(fixedWidth), Length.FromPoints(region.Width)));
+		}
+
+		double left = region.Width - fixedWidth;
+
+		for (int column = 0; column < columns.Count; column++)
+		{
+			if (columns[column].Sizing == ItemSizing.Fixed)
+			{
+				widths[column] = columns[column].FixedWidth.Points;
+			}
+			else if (columns[column].Sizing == ItemSizing.Auto)
+			{
+				double widest = 0;
+
+				foreach (Part part in parts)
+				{
+					foreach (TableGrid.PlacedCell cell in part.Cells.SelectMany(cells => cells).Where(cell => cell.Column == column && cell.Cell.ColumnSpan == 1))
+					{
+						LayoutRegion measuring = new LayoutRegion(region.X, 0, Math.Max(0, left), double.PositiveInfinity, 0, false, false);
+						widest = Math.Max(widest, TableLayout.Measure(table, part, cell, measuring, context).Width);
+					}
+				}
+
+				widths[column] = Math.Min(Math.Max(0, left), widest + ElementLayout.Tolerance);
+				left -= widths[column];
+			}
+		}
+
+		double shares = columns.Where(column => column.Sizing == ItemSizing.Relative).Sum(column => column.Share);
+
+		for (int column = 0; column < columns.Count; column++)
+		{
+			if (columns[column].Sizing == ItemSizing.Relative)
+			{
+				widths[column] = Math.Max(0, left) * columns[column].Share / shares;
+			}
+		}
+
+		return widths;
+	}
+
+	/// <summary>
+	/// Finds where rows linked by cells spanning down end, starting from one.
+	/// </summary>
+	/// <returns>The index after the group's last row.</returns>
+	private static int GroupEnd(Part part, int start)
+	{
+		int end = start + 1;
+
+		for (int row = start; row < end; row++)
+		{
+			foreach (TableGrid.PlacedCell cell in part.Cells[row])
+			{
+				end = Math.Max(end, row + cell.Cell.RowSpan);
+			}
+		}
+
+		return end;
+	}
+
+	/// <summary>
+	/// Measures rows: each as tall as its tallest cell, the last row a cell spans down to made taller if the cell
+	/// needs more than its rows give.
+	/// </summary>
+	private static double[] Heights(TableElement table, Part part, int start, int end, double[] lefts, LayoutContext context)
+	{
+		double[] heights = new double[end - start];
+		List<(TableGrid.PlacedCell Cell, double Height)> spanning = new List<(TableGrid.PlacedCell Cell, double Height)>();
+
+		for (int row = start; row < end; row++)
+		{
+			foreach (TableGrid.PlacedCell cell in part.Cells[row])
+			{
+				LayoutRegion measuring = new LayoutRegion(lefts[cell.Column], 0, lefts[cell.Column + cell.Cell.ColumnSpan] - lefts[cell.Column], double.PositiveInfinity, 0, false, false);
+				double height = TableLayout.Measure(table, part, cell, measuring, context).Height;
+
+				if (cell.Cell.RowSpan == 1)
+				{
+					heights[row - start] = Math.Max(heights[row - start], height);
+				}
+				else
+				{
+					spanning.Add((cell, height));
+				}
+			}
+		}
+
+		foreach ((TableGrid.PlacedCell cell, double height) in spanning.OrderBy(entry => entry.Cell.Row + entry.Cell.Cell.RowSpan))
+		{
+			int first = cell.Row - start;
+			int last = first + cell.Cell.RowSpan - 1;
+			double given = heights.AsSpan(first, cell.Cell.RowSpan).ToArray().Sum();
+
+			if (height > given)
+			{
+				heights[last] += height - given;
+			}
+		}
+
+		return heights;
+	}
+
+	/// <summary>
+	/// Draws rows: their backgrounds, then their cells, each as tall as the rows it spans.
+	/// </summary>
+	private static void Draw(TableElement table, Part part, int start, int end, double[] heights, double top, double[] lefts, LayoutContext context)
+	{
+		double[] tops = new double[end - start + 1];
+		tops[0] = top;
+
+		for (int row = start; row < end; row++)
+		{
+			tops[row - start + 1] = tops[row - start] + heights[row - start];
+
+			if (part.Alternates && row % 2 == 1 && heights[row - start] > 0)
+			{
+				context.Commands.Add(new FillCommand(lefts[0], tops[row - start], lefts[^1] - lefts[0], heights[row - start], table.AlternateRowBackground!.Value));
+			}
+		}
+
+		for (int row = start; row < end; row++)
+		{
+			foreach (TableGrid.PlacedCell cell in part.Cells[row])
+			{
+				double x = lefts[cell.Column];
+				double y = tops[row - start];
+				double height = tops[row - start + cell.Cell.RowSpan] - y;
+				LayoutRegion space = new LayoutRegion(x, y, lefts[cell.Column + cell.Cell.ColumnSpan] - x, height, height, false, false);
+				TableLayout.LayoutCell(table, part, cell, space, context);
+			}
+		}
+	}
+
+	/// <summary>
+	/// Lays a cell out to measure it, then takes its draw commands back.
+	/// </summary>
+	private static LayoutResult Measure(TableElement table, Part part, TableGrid.PlacedCell cell, LayoutRegion region, LayoutContext context)
+	{
+		int mark = context.Mark;
+		(DocumentElement Element, double Width)? tooLarge = context.TooLarge;
+		LayoutResult result = TableLayout.LayoutCell(table, part, cell, region, context);
+		context.Rollback(mark);
+		context.TooLarge = tooLarge;
+
+		return result;
+	}
+
+	/// <summary>
+	/// Lays a cell out inside the table's padding, in its part's text style.
+	/// </summary>
+	private static LayoutResult LayoutCell(TableElement table, Part part, TableGrid.PlacedCell cell, LayoutRegion region, LayoutContext context)
+	{
+		TextStyle saved = context.DefaultStyle;
+		context.DefaultStyle = part.Style ?? saved;
+
+		try
+		{
+			return ElementLayout.LayoutInset(cell.Cell.Content, table.CellPadding, region, null, context);
+		}
+		finally
+		{
+			context.DefaultStyle = saved;
+		}
+	}
+
+	/// <summary>
+	/// A part of a table: its header, rows or footer.
+	/// </summary>
+	/// <param name="Rows">Its rows.</param>
+	/// <param name="Cells">The cells starting in each row.</param>
+	/// <param name="Style">The text style of its text that gives none, or <see langword="null"/> to inherit it.</param>
+	/// <param name="Alternates">Whether every second row has the table's alternate background.</param>
+	private sealed record Part(IReadOnlyList<TableRow> Rows, List<TableGrid.PlacedCell>[] Cells, TextStyle? Style, bool Alternates);
+
+	/// <summary>
+	/// Where a table carries on.
+	/// </summary>
+	/// <param name="Row">Its first row not yet placed; the number of rows for its footer alone.</param>
+	private sealed record TableResume(int Row);
+}
