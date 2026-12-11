@@ -42,6 +42,18 @@
 		<PackageVersion Include="Microsoft.Extensions.Hosting" Version="10.0.16" />
 	</ItemGroup>
 
+	<!-- The scheduled-printing sample's dependencies (samples/Latiprimere.ScheduledPrinting). Nothing in src/ uses them.
+	     Hangfire is LGPL-3.0 or commercial; Serilog is Apache-2.0. -->
+	<ItemGroup>
+		<PackageVersion Include="Hangfire.InMemory" Version="1.0.0" />
+		<PackageVersion Include="Hangfire.NetCore" Version="1.8.25" />
+		<!-- Hangfire.Core asks for Newtonsoft.Json 11.0.1, which has a known vulnerability (GHSA-5crp-9r3c-p9vr); the
+		     sample references a fixed version directly. MIT. -->
+		<PackageVersion Include="Newtonsoft.Json" Version="13.0.4" />
+		<PackageVersion Include="Serilog.Extensions.Hosting" Version="11.0.1" />
+		<PackageVersion Include="Serilog.Sinks.Console" Version="6.1.2" />
+	</ItemGroup>
+
 	<!-- Test dependencies -->
 	<ItemGroup>
 		<PackageVersion Include="xunit.v3" Version="4.0.4" />
