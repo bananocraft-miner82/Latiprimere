@@ -258,6 +258,10 @@ The rest, each additive by the routes above, and each with its own ADR first. It
 19. **Cloud printing:** a print system for printers reached through a cloud service, such as Microsoft Universal Print, over its Graph API, or IPP's own infrastructure printers (PWG 5100.18), so a service in the cloud prints to an office's printer without a VPN. A new adapter package implementing `IPrintSystem`
 20. **Maintenance commands,** lowest priority: cleaning the heads, a nozzle check, the printer's own self-test page. No print system has a common way: CUPS has commands only for some PPD drivers (`application/vnd.cups-command`), IPP has none, and on Windows each maker has its own. Until one does, they stay with vendor options and the makers' tools
 
+### Licensing: a reminder at build time
+
+- [x] A licence reminder at build time with NuSeal: a warning in applications with neither a `Community` declaration nor a licence file, and a licence file from the website with each Commercial Licence ([ADR 0080](decisions/0080-build-time-licence-reminder.md)). Accepted and built 2026-12-12, after ICT Recht's answers; change 25 of the Commercial terms awaits the owner's check, and the website's licence-file keys are set as Worker secrets before sales open.
+
 ### Companion product: documents (now, beside the core)
 
 Making documents stays out of the core packages. A companion product beside them was accepted on 2026-11-23 ([ADR 0053](decisions/0053-document-generation-companion.md)):

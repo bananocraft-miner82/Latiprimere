@@ -13,6 +13,36 @@ Newest entries first. Each entry records what was done, what was learned, and wh
 | Blockers | The sign-off waits on the HP being on and on time at a Mac; 1.0 also waits on the completed licence. Owner: delete the leftover branches `post-release/v11.0.4-preview` and `post-release/v11.0.6-preview`, and reserve the `Latiprimere.` ID prefix on nuget.org ([releasing.md](releasing.md#one-time-setup-owner)). |
 ---
 
+## 2026-12-12: the build-time licence reminder built
+
+**Decided:** ICT Recht answered the three questions: a warning in a lapsed buyer's security-update builds is fine, the Commercial terms mention the check, and NuSeal's notice goes in `THIRD-PARTY-NOTICES.txt`. The owner: "Proceed with recommendations". [ADR 0080](decisions/0080-build-time-licence-reminder.md) is accepted, and built on `feature/build-time-licence-reminder`, uncommitted:
+- **`Latiprimere.Abstractions`** references NuSeal 0.8.0, pinned, with the production public key in `Licensing/latiprimere-licence.pem`, `Warning` mode, `Transitive` scope, `Community` allowed and a two-line banner. Applications built without a licence file or a `Community` declaration get NUSEAL101; class libraries get nothing.
+- **COMMERCIAL-TERMS.md** gains change 25, the licence file and build check, for the owner to check; COMMERCIAL.md mentions the licence file and has a section on the reminder.
+- **`THIRD-PARTY-NOTICES.txt`** lists NuSeal's validator under MIT. The SBOM script marks NuSeal `required`, not `excluded`. CI's pack step fails if the validator or its targets are missing.
+- **Packaged mode** declares `Community` in `tests/Directory.Build.props`.
+- **Docs:** a "Your licence" section in the installation guide; a sentence in the README and the package README; the changelog.
+- **The website** (its own repository, uncommitted): licence files signed with RSA (`src/lib/licence-file.ts`), stored by a new migration, emailed, and downloaded from `/buy/success/` and `/account/`; sandbox keys of their own, `LICENCE_FILE_SANDBOX_KEY` and, for the licence keys, `LICENCE_SIGNING_SANDBOX_KEY` (owner: "Yes, split it"); the licensing page's answer on licence checks; its README and proposal.
+
+**Learned:** MSBuild's warnings-as-errors (`-warnaserror`, `MSBuildTreatWarningsAsErrors`) fails a build on NuSeal's warnings, though the compiler's `TreatWarningsAsErrors` doesn't; NuSeal makes each line of the banner a warning of its own; CycloneDX lists NuSeal as excluded, as a build tool. The ADR's "What building found" has the results.
+
+**Checked:** packed packages, in a console app outside the repository, for no licence, `Community` (in the project, `Directory.Build.props` and the environment), a valid file and its text in the variable, a file in its grace period, an expired one, warnings as errors and a class library. The solution builds in Release with no warnings; Abstractions' tests pass (382); packaged mode passes on Windows; the website's unit tests (257), type check, build and smoke tests (43) pass.
+
+**Next:** the owner checks change 25 and whether the terms' version goes up, sets `LICENCE_FILE_KEY`, `LICENCE_FILE_SANDBOX_KEY` and `LICENCE_SIGNING_SANDBOX_KEY` as Worker secrets, applies migration 0004 to both databases, and branches and commits both repositories. A preview release carries the reminder to real projects before 1.0.
+
+## 2026-12-12: the licences signed off, and a build-time licence reminder proposed
+
+**The licences:** ICT Recht signed off Community Licence 1.1, the Commercial terms 1.0 and the CLA on 2026-12-11. Since then, on `feature/licence-corrections` (committed in cf3884f):
+- **`LICENSE`:** the patent paragraph moved below conditions a to c; "Software" leaves out the whole `samples` folder (MIT-0); wrapped at 80 columns.
+- **COMMERCIAL-TERMS.md:** the Cover Page's addresses point to latiprimere.com; the definitions use "Customer"; wrapped at 80 columns, with the tables unpadded.
+- **COMMERCIAL.md:** rewritten with business use only, shipping in products and SDKs, third-party components, warranty and liability, the terms' law and language, who grants the licence, and a draft of renewal consent and reminders for the owner's review.
+- **The owner's answers** to the lawyer's questions are recorded on the owner's private list.
+
+**The website** (its own repository, uncommitted): `/legal/commercial-licence/` and `/legal/commercial-terms/`, built from COMMERCIAL.md and COMMERCIAL-TERMS.md at the same version as `LICENSE`, and the terms of sale rewritten to match the signed-off terms.
+
+**Proposed:** [ADR 0080](decisions/0080-build-time-licence-reminder.md), a licence reminder at build time with NuSeal: warnings only, one check in `Latiprimere.Abstractions` for every executable, a `Community` declaration, and a licence file from the website. Three questions for ICT Recht on the owner's private list.
+
+**Next:** the owner decides ADR 0080, and reviews the renewal wording in COMMERCIAL.md and the terms of sale.
+
 ## 2026-12-10: the documents' API review decided and built
 
 **Decided** (owner: "Accept all four") and built, on `feature/docs-stage-two`, uncommitted, recorded in [the review](api-review-documents.md) and in amendments to [ADR 0078](decisions/0078-documents-page-model-and-pdf.md) and [ADR 0079](decisions/0079-document-templates.md):

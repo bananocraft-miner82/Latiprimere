@@ -220,7 +220,8 @@ jobs:
       # Packs on one runner, so every change shows that the packages still build and pass package validation. The
       # packages are kept for a few days to inspect. When release.yml calls this, these are the ones it publishes.
       # Each package carries its CycloneDX SBOM, at sbom/<package>.cdx.json (tools/releasing/generate-sboms.sh, ADR
-      # 0051), and the step fails if one doesn't, or lacks the licence or the third-party notices.
+      # 0051), and the step fails if one doesn't, or lacks the licence or the third-party notices, or if
+      # Latiprimere.Abstractions lacks the licence reminder.
       - name: Pack
         if: runner.os == 'Linux'
         run: |
@@ -239,6 +240,14 @@ jobs:
                 exit 1
               fi
             done
+          done
+          # The build-time licence reminder (ADR 0080), packed into Latiprimere.Abstractions, which every package
+          # depends on: NuSeal's validator, and the targets that run it in applications
+          for file in 'tools/NuSeal_*.dll' buildTransitive/Latiprimere.Abstractions.targets; do
+            if ! unzip -l artifacts/packages/Latiprimere.Abstractions.[0-9]*.nupkg "$file" > /dev/null; then
+              echo "::error::Latiprimere.Abstractions has no $file: the licence reminder is missing."
+              exit 1
+            fi
           done
 
       - name: Keep packages

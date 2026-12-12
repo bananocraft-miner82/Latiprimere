@@ -28,6 +28,8 @@
 		<DefaultItemExcludes>$(DefaultItemExcludes);bin\**;obj\**</DefaultItemExcludes>
 		<RestoreConfigFile>$([MSBuild]::EnsureTrailingSlash('$(LatiprimereFromPackages)'))nuget.config</RestoreConfigFile>
 		<LatiprimerePackageVersion Condition="'$(LatiprimerePackageVersion)' == ''">$(VersionPrefix)-$(VersionSuffix)</LatiprimerePackageVersion>
+		<!-- The packages' build-time licence reminder (ADR 0080): the copyright holder's own use -->
+		<LatiprimereLicense>Community</LatiprimereLicense>
 	</PropertyGroup>
 
 </Project>

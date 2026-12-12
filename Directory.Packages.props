@@ -19,6 +19,9 @@
 		<PackageVersion Include="Tmds.MDns" Version="0.10.1" />
 		<PackageVersion Include="Microsoft.CodeAnalysis.ResxSourceGenerator" Version="3.11.0-beta1.26226.5" />
 		<PackageVersion Include="Microsoft.CodeAnalysis.PublicApiAnalyzers" Version="5.6.0" />
+		<!-- The build-time licence reminder (ADR 0080). Before 1.0, so pinned, and each upgrade reviewed on its own: the
+		     validator it generates is packed into Latiprimere.Abstractions -->
+		<PackageVersion Include="NuSeal" Version="0.8.0" />
 		<!-- What Latiprimere.Documents' source generator is built against (ADR 0079, T4 and T7): the oldest compiler it
 		     needs, so it loads in every host that has incremental generators' ForAttributeWithMetadataName -->
 		<PackageVersion Include="Microsoft.CodeAnalysis.CSharp" Version="4.5.0" />
