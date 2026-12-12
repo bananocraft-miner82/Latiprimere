@@ -1,0 +1,60 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:res="using:Latiprimere.Designer.Resources"
+        xmlns:pr="using:Latiprimere.Designer.Printing"
+        xmlns:lp="using:Latiprimere"
+        x:Class="Latiprimere.Designer.Printing.PrintWindow"
+        x:DataType="pr:PrintDialogViewModel"
+        Title="{x:Static res:AppStrings.PrintTitle}"
+        Width="460"
+        SizeToContent="Height"
+        CanResize="False"
+        WindowStartupLocation="CenterOwner">
+
+	<!-- The printer, its paper, the copies and the pages (ADR 0081, D11) -->
+	<StackPanel Margin="20" Spacing="12">
+		<Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto" ColumnSpacing="12" RowSpacing="10">
+			<Label Grid.Row="0" Grid.Column="0" VerticalAlignment="Center" Content="{x:Static res:AppStrings.PrintPrinter}" Target="PrinterBox" />
+			<ComboBox x:Name="PrinterBox" Grid.Row="0" Grid.Column="1" HorizontalAlignment="Stretch"
+			          ItemsSource="{Binding Printers}" SelectedItem="{Binding SelectedPrinter}"
+			          AutomationProperties.Name="{x:Static res:AppStrings.PrintPrinter}">
+				<ComboBox.ItemTemplate>
+					<DataTemplate x:DataType="lp:PrinterInfo">
+						<TextBlock Text="{Binding Name}" />
+					</DataTemplate>
+				</ComboBox.ItemTemplate>
+			</ComboBox>
+
+			<Label Grid.Row="1" Grid.Column="0" VerticalAlignment="Center" Content="{x:Static res:AppStrings.PrintPaper}" Target="PaperBox" />
+			<ComboBox x:Name="PaperBox" Grid.Row="1" Grid.Column="1" HorizontalAlignment="Stretch"
+			          ItemsSource="{Binding Papers}" SelectedItem="{Binding SelectedPaper}"
+			          AutomationProperties.Name="{x:Static res:AppStrings.PrintPaper}">
+				<ComboBox.ItemTemplate>
+					<DataTemplate x:DataType="lp:MediaSize">
+						<TextBlock Text="{Binding DisplayName}" />
+					</DataTemplate>
+				</ComboBox.ItemTemplate>
+			</ComboBox>
+
+			<Label Grid.Row="2" Grid.Column="0" VerticalAlignment="Center" Content="{x:Static res:AppStrings.PrintCopies}" Target="CopiesBox" />
+			<NumericUpDown x:Name="CopiesBox" Grid.Row="2" Grid.Column="1" HorizontalAlignment="Left" Width="140"
+			               Minimum="1" Maximum="999" Increment="1" FormatString="0"
+			               Value="{Binding Copies}"
+			               AutomationProperties.Name="{x:Static res:AppStrings.PrintCopies}" />
+
+			<Label Grid.Row="3" Grid.Column="0" VerticalAlignment="Center" Content="{x:Static res:AppStrings.PrintPages}" Target="PagesBox" />
+			<TextBox x:Name="PagesBox" Grid.Row="3" Grid.Column="1"
+			         Text="{Binding Pages}" PlaceholderText="{x:Static res:AppStrings.PrintPagesHint}"
+			         AutomationProperties.Name="{x:Static res:AppStrings.PrintPages}" />
+		</Grid>
+
+		<ProgressBar IsIndeterminate="True" IsVisible="{Binding IsBusy}" />
+		<TextBlock Foreground="#C62828" TextWrapping="Wrap" Text="{Binding Error}" IsVisible="{Binding Error, Converter={x:Static ObjectConverters.IsNotNull}}" />
+
+		<StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+			<Button Content="{x:Static res:AppStrings.Print}" Command="{Binding PrintCommand}" IsDefault="True" />
+			<Button Content="{x:Static res:AppStrings.Cancel}" Click="OnCancel" IsCancel="True" />
+		</StackPanel>
+	</StackPanel>
+
+</Window>

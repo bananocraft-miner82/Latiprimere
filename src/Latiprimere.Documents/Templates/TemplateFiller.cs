@@ -11,6 +11,9 @@ namespace Latiprimere.Documents.Templates;
 /// <param name="culture">The culture values are formatted in.</param>
 internal sealed class TemplateFiller(CultureInfo culture)
 {
+	/// <summary>Gets what's told of each filled element and the template's element it came from, if anything is.</summary>
+	public Action<DocumentElement, DocumentElement>? Filled { get; init; }
+
 	/// <summary>
 	/// Fills an element, which may come out as no elements, one, or one for each item.
 	/// </summary>
@@ -30,6 +33,7 @@ internal sealed class TemplateFiller(CultureInfo culture)
 
 				if (filled is not null)
 				{
+					this.Filled?.Invoke(filled, element);
 					yield return filled;
 				}
 			}

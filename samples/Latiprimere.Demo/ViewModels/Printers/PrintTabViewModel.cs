@@ -83,6 +83,12 @@ internal sealed partial class PrintTabViewModel : PrinterTabViewModel
 	/// <inheritdoc/>
 	protected override async Task OnActivatedAsync(CancellationToken cancellationToken)
 	{
+		// A template the Designer page handed over, previewed and printed here as a template file
+		if (this.services.Handoff?.Take() is string designed)
+		{
+			this.Content.SetFile(designed);
+		}
+
 		// The capabilities once, which the options are built from; then the last job and the preview again
 		if (this.capabilities == null)
 		{

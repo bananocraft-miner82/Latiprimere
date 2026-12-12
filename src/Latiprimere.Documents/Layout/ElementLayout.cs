@@ -57,6 +57,17 @@ internal static class ElementLayout
 			context.TooLarge ??= (element, region.Width);
 		}
 
+		// Where it landed, for the designer; dropped with the rest when a measurement is rolled back
+		if (context.MarksElements && result.Status != LayoutStatus.NothingFits)
+		{
+			// A size element with a width is as wide as that, whatever space it's given
+			double width = element is SizeElement { Width: Length fixedWidth }
+			    ? fixedWidth.Points
+				: double.IsFinite(region.Width) ? region.Width : result.Width;
+
+			context.Commands.Add(new ElementMark(element, region.X, region.Y, width, result.Height));
+		}
+
 		return result;
 	}
 

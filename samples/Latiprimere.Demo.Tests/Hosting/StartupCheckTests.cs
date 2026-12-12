@@ -62,6 +62,7 @@ public sealed class StartupCheckTests
 					[
 						"Opened the Printers page.",
 						"Opened the Jobs page.",
+						"Opened the Designer page.",
 						"Opened the Settings page.",
 						"Opened the Diagnostics page.",
 						"The demo started, and every page opened.",

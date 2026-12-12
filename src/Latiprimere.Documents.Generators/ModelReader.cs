@@ -32,6 +32,9 @@ internal sealed class ModelReader
 	/// <summary>The types described, by key, in the order found.</summary>
 	private readonly Dictionary<string, ModelTypeInfo?> types = new Dictionary<string, ModelTypeInfo?>();
 
+	/// <summary>The keys of the models the context was given, in order.</summary>
+	private readonly List<string> models = new List<string>();
+
 	/// <summary>The types found and yet to be described, with their keys.</summary>
 	private readonly Queue<(INamedTypeSymbol Type, string Key)> pending = new Queue<(INamedTypeSymbol Type, string Key)>();
 
@@ -94,7 +97,12 @@ internal sealed class ModelReader
 				continue;
 			}
 
-			reader.Add(classified.Element);
+			string modelKey = reader.Add(classified.Element);
+
+			if (!reader.models.Contains(modelKey))
+			{
+				reader.models.Add(modelKey);
+			}
 		}
 
 		while (reader.pending.Count > 0)
@@ -338,7 +346,80 @@ internal sealed class ModelReader
 		string? elementKey = classified.Element is null ? null : this.Add(classified.Element);
 		string access = $"(({ModelReader.KeyOf(property.ContainingType)})value).{ModelReader.Identifier(property.Name)}";
 
-		return new ModelProperty(property.Name, classified.Kind, elementKey, access);
+		bool isValue = classified.Kind == ModelKinds.Value;
+
+		return new ModelProperty(
+			property.Name,
+			classified.Kind,
+			elementKey,
+			access,
+			isValue ? ModelReader.ValueSort(property.Type) : null,
+			isValue ? this.TypeOfName(property.Type) : null,
+			DocumentationText.Summary(property));
+	}
+
+	/// <summary>
+	/// How a value's type is named for <c>typeof</c>: fully qualified, and without the nullable reference types'
+	/// <c>?</c>, which <c>typeof</c> refuses anywhere in its type.
+	/// </summary>
+	private static readonly SymbolDisplayFormat TypeOfFormat = SymbolDisplayFormat.FullyQualifiedFormat
+		.RemoveMiscellaneousOptions(SymbolDisplayMiscellaneousOptions.IncludeNullableReferenceTypeModifier);
+
+	/// <summary>
+	/// Names a value's type as <c>typeof</c> takes it, if the context can reach it (ADR 0081, D9).
+	/// </summary>
+	/// <param name="type">The property's type.</param>
+	/// <returns>The name, or <see langword="null"/> if <c>typeof</c> can't take it here.</returns>
+	private string? TypeOfName(ITypeSymbol type)
+	{
+		bool named = type.TypeKind is not (TypeKind.Dynamic or TypeKind.Pointer or TypeKind.FunctionPointer or TypeKind.Error or TypeKind.TypeParameter);
+
+		return named && this.compilation.IsSymbolAccessibleWithin(type, this.context)
+			? type.WithNullableAnnotation(NullableAnnotation.NotAnnotated).ToDisplayString(ModelReader.TypeOfFormat)
+			: null;
+	}
+
+	/// <summary>
+	/// Gets what sort of value a property holds, so a designer can make up a sample of it (ADR 0081, D10).
+	/// </summary>
+	/// <param name="type">The property's type.</param>
+	/// <returns><c>number</c>, <c>date</c>, <c>time</c>, <c>boolean</c>, or <c>text</c> for anything else.</returns>
+	private static string ValueSort(ITypeSymbol type)
+	{
+		if (type is INamedTypeSymbol { OriginalDefinition.SpecialType: SpecialType.System_Nullable_T } nullable)
+		{
+			type = nullable.TypeArguments[0];
+		}
+
+		switch (type.SpecialType)
+		{
+			case SpecialType.System_SByte:
+			case SpecialType.System_Byte:
+			case SpecialType.System_Int16:
+			case SpecialType.System_UInt16:
+			case SpecialType.System_Int32:
+			case SpecialType.System_UInt32:
+			case SpecialType.System_Int64:
+			case SpecialType.System_UInt64:
+			case SpecialType.System_Decimal:
+			case SpecialType.System_Single:
+			case SpecialType.System_Double:
+				return "number";
+
+			case SpecialType.System_DateTime:
+				return "date";
+
+			case SpecialType.System_Boolean:
+				return "boolean";
+		}
+
+		return type.ToDisplayString() switch
+		{
+			"System.DateTimeOffset" or "System.DateOnly"                                         => "date",
+			"System.TimeOnly" or "System.TimeSpan"                                               => "time",
+			"System.Int128" or "System.UInt128" or "System.Half" or "System.Numerics.BigInteger" => "number",
+			_                                                                                    => "text",
+		};
 	}
 
 	/// <summary>
@@ -543,6 +624,8 @@ internal sealed class ModelReader
 			ModelReader.Identifier(this.context.Name),
 			isValid,
 			new EquatableArray<ModelTypeInfo>(isValid ? this.types.Values.Select(type => type!).ToArray() : System.Array.Empty<ModelTypeInfo>()),
-			new EquatableArray<DiagnosticInfo>(this.diagnostics.ToArray()));
+			new EquatableArray<DiagnosticInfo>(this.diagnostics.ToArray()),
+			ModelReader.KeyOf(this.context).Replace("global::", string.Empty),
+			new EquatableArray<string>(isValid ? this.models.Select(key => this.types[key]!.Name).ToArray() : System.Array.Empty<string>()));
 	}
 }

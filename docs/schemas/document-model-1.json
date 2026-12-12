@@ -1,0 +1,97 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://latiprimere.com/schemas/document-model-1.json",
+  "title": "Latiprimere document model description, format version 1",
+  "description": "An .lpdm file: the shape of a DocumentModelContext's models, as the source generator writes it when a project sets LatiprimereWriteDocumentModels, for Latiprimere Designer to offer the models' properties as placeholders (ADR 0081, D9). It holds names and kinds only: no values and no code. Names not listed here are refused when it is read.",
+  "type": "object",
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "formatVersion": {
+      "const": 1,
+      "description": "The format's version. A reader refuses a version it doesn't know."
+    },
+    "context": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 1024,
+      "description": "The context's full name, which named the file."
+    },
+    "models": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 4096,
+      "items": {
+        "$ref": "#/definitions/typeName"
+      },
+      "uniqueItems": true,
+      "description": "The models the context was given, each the name of one of the types. A template saved for one names it in its manifest's model."
+    },
+    "types": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 4096,
+      "items": {
+        "$ref": "#/definitions/type"
+      },
+      "description": "Every type the models reach, each named once."
+    }
+  },
+  "required": ["formatVersion", "models", "types"],
+  "additionalProperties": false,
+  "definitions": {
+    "typeName": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 1024,
+      "description": "A type's name, as DocumentModelType.Name gives it, such as Order, Box<Item> or Outer.Inner."
+    },
+    "type": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "$ref": "#/definitions/typeName"
+        },
+        "properties": {
+          "type": "array",
+          "maxItems": 4096,
+          "items": {
+            "$ref": "#/definitions/property"
+          }
+        }
+      },
+      "required": ["name", "properties"],
+      "additionalProperties": false
+    },
+    "property": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "pattern": "^[A-Za-z_][A-Za-z0-9_]{0,255}$",
+          "description": "Its name in a placeholder's path."
+        },
+        "kind": {
+          "enum": ["value", "object", "collection", "image"],
+          "description": "What it holds, as DocumentModelPropertyKind names it."
+        },
+        "type": {
+          "$ref": "#/definitions/typeName",
+          "description": "For an object, its type; for a collection, its items' type. Only those have one."
+        },
+        "value": {
+          "enum": ["text", "number", "date", "time", "boolean"],
+          "description": "For a value, what sort it is, so a designer can make up a sample of it. Only a value has one; a reader takes a missing one as text."
+        },
+        "summary": {
+          "type": "string",
+          "maxLength": 4096,
+          "description": "What the property is: its documentation comment's summary as plain text, when the project parses documentation comments. DocumentModelProperty.Summary."
+        }
+      },
+      "required": ["name", "kind"],
+      "additionalProperties": false
+    }
+  }
+}

@@ -425,6 +425,26 @@ The template.
 
 - [ArgumentNullException](https://learn.microsoft.com/dotnet/api/system.argumentnullexception): `culture` is `null`.
 
+### WithModelName
+
+```csharp
+public DocumentTemplate WithModelName(string? modelName)
+```
+
+Gives the template naming another model, or none, as a template designed without the model's type is saved. Loading the template with a model type then checks that it names that model.
+
+**Parameters**
+
+- `modelName`: The model's name, as [DocumentModelType.Name](/docs/reference/latiprimere-documents/documentmodeltype/#name) gives it, or `null` for none.
+
+**Returns**
+
+The template, which is untyped: a typed template's model is its type's, so naming another can't keep the type.
+
+**Exceptions**
+
+- [ArgumentException](https://learn.microsoft.com/dotnet/api/system.argumentexception): `modelName` is empty or white space.
+
 ## Fields
 
 ### FileExtension

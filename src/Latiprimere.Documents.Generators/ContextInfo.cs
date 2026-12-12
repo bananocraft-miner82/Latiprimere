@@ -10,6 +10,8 @@ namespace Latiprimere.Documents.Generators;
 /// <param name="IsValid">Whether it can be completed.</param>
 /// <param name="Types">The model types it describes.</param>
 /// <param name="Diagnostics">What to report about it.</param>
+/// <param name="FullName">Its full name, without <c>global::</c>, which names its model description.</param>
+/// <param name="Models">The names of the models it was given, in its attributes' order.</param>
 internal sealed record ContextInfo(
 	string HintName,
 	string? Namespace,
@@ -17,4 +19,6 @@ internal sealed record ContextInfo(
 	string Name,
 	bool IsValid,
 	EquatableArray<ModelTypeInfo> Types,
-	EquatableArray<DiagnosticInfo> Diagnostics);
+	EquatableArray<DiagnosticInfo> Diagnostics,
+	string FullName,
+	EquatableArray<string> Models);

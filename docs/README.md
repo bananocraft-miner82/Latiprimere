@@ -8,6 +8,7 @@
 | [poc-plan.md](poc-plan.md) | Phase 0 proof-of-concept spikes and go/no-go criteria |
 | [go-no-go.md](go-no-go.md) | Phase 0 go/no-go review: results against the criteria, and the recommendation |
 | [api-review-0.1.md](api-review-0.1.md) | Review of the public API before the first preview package: decisions for the owner, additive changes, documentation fixes |
+| [api-review-designer-models.md](api-review-designer-models.md) | Review of the visual designer's models: `DocumentTemplate.WithModelName`, the generator's `.lpdm` model description and its MSBuild properties, the designer control's model methods, and the additions decided with them: `DocumentModelProperty.ValueType` and `Summary`, and `DocumentModelDescription` (decided, [ADR 0082](decisions/0082-api-review-designer-models.md)) |
 | [releasing.md](releasing.md) | How packages are published to nuget.org: one-time setup and the steps for each release |
 | [feasibility.md](feasibility.md) | Market and technical feasibility research, with sources |
 | [decisions/](decisions/README.md) | Architecture decision records |

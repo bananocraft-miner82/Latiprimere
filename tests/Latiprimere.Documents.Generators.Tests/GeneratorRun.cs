@@ -76,6 +76,30 @@ internal sealed class GeneratorRun
 	/// <returns>What it made.</returns>
 	public static GeneratorRun Of(string source, MetadataReference[] references, params (string Template, string FileName, string Text)[] templates)
 	{
+		return GeneratorRun.Run(source, references, describes: false, templates);
+	}
+
+	/// <summary>
+	/// Runs the generator as a project that sets <c>LatiprimereWriteDocumentModels</c> does, so it writes each
+	/// context's model description too (ADR 0081, D9).
+	/// </summary>
+	/// <param name="source">The project's code.</param>
+	/// <returns>What it made.</returns>
+	public static GeneratorRun Described(string source)
+	{
+		return GeneratorRun.Run(source, [], describes: true, []);
+	}
+
+	/// <summary>
+	/// Runs the generator.
+	/// </summary>
+	/// <param name="source">The project's code.</param>
+	/// <param name="references">The other assemblies.</param>
+	/// <param name="describes">Whether the project asks for model descriptions.</param>
+	/// <param name="templates">Templates' unpacked files.</param>
+	/// <returns>What it made.</returns>
+	private static GeneratorRun Run(string source, MetadataReference[] references, bool describes, (string Template, string FileName, string Text)[] templates)
+	{
 		CSharpCompilation compilation = GeneratorRun.Compile("Model", source, references);
 
 		IEnumerable<(AdditionalText File, string? Template)> files = templates
@@ -85,8 +109,8 @@ internal sealed class GeneratorRun
 		GeneratorDriver driver = CSharpGeneratorDriver.Create(
 			new[] { new DocumentModelGenerator().AsSourceGenerator() },
 			files.Select(file => file.File),
-			new CSharpParseOptions(LanguageVersion.Preview),
-			new Options(files.ToDictionary(file => file.File.Path, file => file.Template)));
+			new CSharpParseOptions(LanguageVersion.Preview, DocumentationMode.Parse),
+			new Options(files.ToDictionary(file => file.File.Path, file => file.Template), describes));
 
 		driver = driver.RunGeneratorsAndUpdateCompilation(compilation, out Compilation output, out ImmutableArray<Diagnostic> diagnostics);
 
@@ -104,7 +128,7 @@ internal sealed class GeneratorRun
 	{
 		return CSharpCompilation.Create(
 			name,
-			new[] { CSharpSyntaxTree.ParseText(source, new CSharpParseOptions(LanguageVersion.Preview), path: name + ".cs") },
+			new[] { CSharpSyntaxTree.ParseText(source, new CSharpParseOptions(LanguageVersion.Preview, DocumentationMode.Parse), path: name + ".cs") },
 			GeneratorRun.References.AddRange(references),
 			new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, nullableContextOptions: NullableContextOptions.Enable));
 	}
@@ -139,9 +163,9 @@ internal sealed class GeneratorRun
 	/// <summary>
 	/// The build's options: each unpacked file's template, as the build targets give it.
 	/// </summary>
-	private sealed class Options(Dictionary<string, string?> templates) : AnalyzerConfigOptionsProvider
+	private sealed class Options(Dictionary<string, string?> templates, bool describes) : AnalyzerConfigOptionsProvider
 	{
-		public override AnalyzerConfigOptions GlobalOptions { get; } = new FileOptions(null);
+		public override AnalyzerConfigOptions GlobalOptions { get; } = new ProjectOptions(describes);
 
 		public override AnalyzerConfigOptions GetOptions(SyntaxTree tree)
 		{
@@ -164,6 +188,20 @@ internal sealed class GeneratorRun
 			value = template ?? string.Empty;
 
 			return template is not null && key == "build_metadata.AdditionalFiles.LatiprimereTemplate";
+		}
+	}
+
+	/// <summary>
+	/// The project's properties the generator sees: whether it asks for model descriptions.
+	/// </summary>
+	/// <param name="describes">Whether it does.</param>
+	private sealed class ProjectOptions(bool describes) : AnalyzerConfigOptions
+	{
+		public override bool TryGetValue(string key, out string value)
+		{
+			value = describes ? "true" : string.Empty;
+
+			return describes && key == "build_property.LatiprimereWriteDocumentModels";
 		}
 	}
 }

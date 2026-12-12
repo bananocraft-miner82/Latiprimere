@@ -1,0 +1,9 @@
+# Test-project overrides, as tests/.editorconfig has them. See "Unit Tests" in CONTRIBUTING.md.
+
+[*.cs]
+
+# Inline expected-value arrays in assertions keep tests readable; their allocation cost doesn't matter here
+dotnet_diagnostic.CA1861.severity = none
+
+# Test methods are named GivenWhenThen, without an Async suffix
+dotnet_naming_rule.async_methods_end_with_async.severity = none

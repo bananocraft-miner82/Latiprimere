@@ -258,6 +258,10 @@ Each problem's `Location` says where it is, the file in the template and the pla
 
 Every template records its format version, 1 for now. Each release of Latiprimere reads every earlier version, and a file of a later version throws, saying a later release is needed. Nothing in a file is ignored: an element, a property or a value the release doesn't know throws, rather than printing without it. [The template file format](/docs/guides/template-file-format/) describes the file, for tools that write templates.
 
+## Design templates by eye
+
+[Latiprimere Designer](/docs/guides/designing-documents/), or its control in your own Avalonia app, designs templates on the pages as they print, offering your model's properties to place as placeholders. It saves the same `.lpdt` files, so everything on this page applies to them. Set `LatiprimereWriteDocumentModels` in your project to give it your model, as [Designing documents](/docs/guides/designing-documents/#describe-your-model-for-the-designer) says.
+
 ## Any document is a template
 
 `DocumentTemplate.FromDocument(document)` saves a document with no placeholders, such as one built in code: a template of a fixed document, to print again later. `DocumentTemplate.Create(page, build)` makes a template with placeholders but no model type, to fill only from JSON or a dictionary.

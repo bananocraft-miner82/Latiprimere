@@ -20,6 +20,9 @@
 		<DataTemplate DataType="vm:JobsPageViewModel">
 			<views:JobsPageView />
 		</DataTemplate>
+		<DataTemplate DataType="vm:DesignerPageViewModel">
+			<views:DesignerPageView />
+		</DataTemplate>
 		<DataTemplate DataType="vm:SettingsPageViewModel">
 			<views:SettingsPageView />
 		</DataTemplate>

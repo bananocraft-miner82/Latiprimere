@@ -72,10 +72,12 @@ internal static class DemoHost
 
 		// The jobs printed in this session, for the Jobs page
 		services.AddSingleton<ISessionJobs, SessionJobs>();
+		services.AddSingleton<DesignHandoff>();
 
 		// The pages, in the order of their tabs, and the window
 		services.AddSingleton<PageViewModel, PrintersPageViewModel>();
 		services.AddSingleton<PageViewModel, JobsPageViewModel>();
+		services.AddSingleton<PageViewModel, DesignerPageViewModel>();
 		services.AddSingleton<PageViewModel, SettingsPageViewModel>();
 		services.AddSingleton<PageViewModel, DiagnosticsPageViewModel>();
 		services.AddSingleton<PromptHostViewModel>();

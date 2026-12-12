@@ -37,6 +37,7 @@ internal sealed partial class PrintersPageViewModel : PageViewModel
 	/// <param name="clipboard">Copies text.</param>
 	/// <param name="fileDialogs">Asks for a file to print, or to print to.</param>
 	/// <param name="jobs">The jobs printed in this session.</param>
+	/// <param name="handoff">The Designer page's hand-off, whose template a printer's Print tab opens; <see langword="null"/> without one.</param>
 	public PrintersPageViewModel(
 		IPrintServices printServices,
 		ICurrentSettings settings,
@@ -44,7 +45,8 @@ internal sealed partial class PrintersPageViewModel : PageViewModel
 		ILinkOpener linkOpener,
 		IClipboardWriter clipboard,
 		IFileDialogs fileDialogs,
-		ISessionJobs jobs)
+		ISessionJobs jobs,
+		DesignHandoff? handoff = null)
 		: base(DemoStrings.PrintersPageTitle, DemoStrings.PrintersPageDescription)
 	{
 		ArgumentNullException.ThrowIfNull(printServices);
@@ -52,7 +54,7 @@ internal sealed partial class PrintersPageViewModel : PageViewModel
 
 		this.printServices = printServices;
 		this.settings = settings;
-		this.viewServices = new PrinterViewServices(iconLoader, linkOpener, clipboard, fileDialogs, jobs, printServices, settings);
+		this.viewServices = new PrinterViewServices(iconLoader, linkOpener, clipboard, fileDialogs, jobs, printServices, settings) { Handoff = handoff };
 		this.printServices.Changed += this.OnPrintServicesChanged;
 	}
 

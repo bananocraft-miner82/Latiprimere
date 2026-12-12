@@ -1,0 +1,183 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<root>
+	<resheader name="resmimetype">
+		<value>text/microsoft-resx</value>
+	</resheader>
+	<resheader name="version">
+		<value>2.0</value>
+	</resheader>
+	<resheader name="reader">
+		<value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+	</resheader>
+	<resheader name="writer">
+		<value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+	</resheader>
+	<data name="WindowTitle" xml:space="preserve">
+		<value>{0} – Latiprimere Designer</value>
+		<comment>{0} is the document's name.</comment>
+	</data>
+	<data name="Untitled" xml:space="preserve">
+		<value>Untitled</value>
+	</data>
+	<data name="MenuFile" xml:space="preserve">
+		<value>_File</value>
+	</data>
+	<data name="MenuNew" xml:space="preserve">
+		<value>_New</value>
+	</data>
+	<data name="MenuOpen" xml:space="preserve">
+		<value>_Open…</value>
+	</data>
+	<data name="MenuSave" xml:space="preserve">
+		<value>_Save</value>
+	</data>
+	<data name="MenuSaveAs" xml:space="preserve">
+		<value>Save _as…</value>
+	</data>
+	<data name="MenuExit" xml:space="preserve">
+		<value>E_xit</value>
+	</data>
+	<data name="FileTypeTemplate" xml:space="preserve">
+		<value>Latiprimere templates</value>
+	</data>
+	<data name="FileTypeAll" xml:space="preserve">
+		<value>All files</value>
+	</data>
+	<data name="OpenTitle" xml:space="preserve">
+		<value>Open a template</value>
+	</data>
+	<data name="SaveTitle" xml:space="preserve">
+		<value>Save the template</value>
+	</data>
+	<data name="OpenFailed" xml:space="preserve">
+		<value>Couldn't open {0}: {1}</value>
+		<comment>{0} is the file's name; {1} why.</comment>
+	</data>
+	<data name="SaveFailed" xml:space="preserve">
+		<value>Couldn't save {0}: {1}</value>
+		<comment>{0} is the file's name; {1} why.</comment>
+	</data>
+	<data name="UnsavedTitle" xml:space="preserve">
+		<value>Save changes?</value>
+	</data>
+	<data name="UnsavedMessage" xml:space="preserve">
+		<value>{0} has changes that aren't saved. Save them first?</value>
+		<comment>{0} is the document's name.</comment>
+	</data>
+	<data name="Save" xml:space="preserve">
+		<value>Save</value>
+	</data>
+	<data name="DontSave" xml:space="preserve">
+		<value>Don't save</value>
+	</data>
+	<data name="Cancel" xml:space="preserve">
+		<value>Cancel</value>
+	</data>
+	<data name="Dismiss" xml:space="preserve">
+		<value>Dismiss</value>
+	</data>
+	<data name="MenuOpenModel" xml:space="preserve">
+		<value>Open _model description…</value>
+	</data>
+	<data name="MenuOpenSample" xml:space="preserve">
+		<value>Open sa_mple data…</value>
+	</data>
+	<data name="OpenModelTitle" xml:space="preserve">
+		<value>Open a model description</value>
+	</data>
+	<data name="OpenSampleTitle" xml:space="preserve">
+		<value>Open sample data</value>
+	</data>
+	<data name="FileTypeModel" xml:space="preserve">
+		<value>Latiprimere document model description</value>
+	</data>
+	<data name="FileTypeSample" xml:space="preserve">
+		<value>JSON sample data</value>
+	</data>
+	<data name="MenuExportPdf" xml:space="preserve">
+		<value>_Export as PDF…</value>
+	</data>
+	<data name="MenuPrint" xml:space="preserve">
+		<value>_Print…</value>
+	</data>
+	<data name="ExportPdfTitle" xml:space="preserve">
+		<value>Export as PDF</value>
+	</data>
+	<data name="FileTypePdf" xml:space="preserve">
+		<value>PDF document</value>
+	</data>
+	<data name="ExportFailed" xml:space="preserve">
+		<value>Couldn't export {0}: {1}</value>
+		<comment>{0} is the file's name; {1} why.</comment>
+	</data>
+	<data name="PrintNotBuilt" xml:space="preserve">
+		<value>The document can't be printed as it is: {0}</value>
+		<comment>{0} is why.</comment>
+	</data>
+	<data name="PrintTitle" xml:space="preserve">
+		<value>Print</value>
+	</data>
+	<data name="PrintPrinter" xml:space="preserve">
+		<value>_Printer</value>
+	</data>
+	<data name="PrintPaper" xml:space="preserve">
+		<value>P_aper</value>
+	</data>
+	<data name="PrintCopies" xml:space="preserve">
+		<value>_Copies</value>
+	</data>
+	<data name="PrintPages" xml:space="preserve">
+		<value>Pa_ges</value>
+	</data>
+	<data name="PrintPagesHint" xml:space="preserve">
+		<value>All, or such as 1-3, 5</value>
+	</data>
+	<data name="Print" xml:space="preserve">
+		<value>_Print</value>
+	</data>
+	<data name="PrintNoPrinters" xml:space="preserve">
+		<value>No printers were found.</value>
+	</data>
+	<data name="PrintFailed" xml:space="preserve">
+		<value>Couldn't print: {0}</value>
+		<comment>{0} is why.</comment>
+	</data>
+	<data name="PrintPagesInvalid" xml:space="preserve">
+		<value>The pages must be numbers and ranges in order, such as 1-3, 5.</value>
+	</data>
+	<data name="PrintCopiesInvalid" xml:space="preserve">
+		<value>The copies must be a whole number from 1 to {0}.</value>
+		<comment>{0} is the most.</comment>
+	</data>
+	<data name="PrintSent" xml:space="preserve">
+		<value>Sent {0} to {1}.</value>
+		<comment>{0} is the document; {1} the printer.</comment>
+	</data>
+	<data name="StartupCheckOpened" xml:space="preserve">
+		<value>Opened a template with placeholders and a repeated table.</value>
+	</data>
+	<data name="StartupCheckFilled" xml:space="preserve">
+		<value>Showed it filled with values made up from its model.</value>
+	</data>
+	<data name="StartupCheckPdf" xml:space="preserve">
+		<value>Wrote it as PDF, filled ({0} bytes) and designed ({1} bytes).</value>
+		<comment>{0} and {1} are sizes in bytes.</comment>
+	</data>
+	<data name="StartupCheckDrawn" xml:space="preserve">
+		<value>Drew a page with PDFium.</value>
+	</data>
+	<data name="StartupCheckPrinting" xml:space="preserve">
+		<value>Set up Latiprimere's printer catalog.</value>
+	</data>
+	<data name="StartupCheckPassed" xml:space="preserve">
+		<value>Start-up check passed.</value>
+	</data>
+	<data name="StartupCheckFailed" xml:space="preserve">
+		<value>Start-up check failed: {0}</value>
+		<comment>{0} is the exception.</comment>
+	</data>
+	<data name="StartupCheckTimedOut" xml:space="preserve">
+		<value>Start-up check failed: it took longer than {0} seconds.</value>
+		<comment>{0} is the limit.</comment>
+	</data>
+</root>

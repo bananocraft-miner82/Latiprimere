@@ -191,6 +191,27 @@ public sealed class DocumentTemplateTests
 	}
 
 	[Fact]
+	public void GivenATemplateWhenItsModelIsNamedThenItIsSavedWithTheNameAndLoadsCheckedAgainstThatModel()
+	{
+		// Arrange — designed without a model, as Latiprimere Designer may open one, then named for TestOrder
+		DocumentTemplate untyped = DocumentTemplate.Create(DocumentTemplateTests.Page, document => document.Content(content => content.Text(Placeholder.For("Number"))));
+
+		// Act
+		DocumentTemplate named = untyped.WithModelName("TestOrder");
+		using MemoryStream file = new MemoryStream();
+		named.Save(file);
+		file.Position = 0;
+		DocumentTemplate<TestOrder> loaded = DocumentTemplate.Load(file, TestModels.Order);
+
+		// Assert
+		Assert.Null(untyped.ModelName);
+		Assert.Equal("TestOrder", named.ModelName);
+		Assert.Null(named.WithModelName(null).ModelName);
+		Assert.Equal("TestOrder", loaded.ModelName);
+		Assert.Throws<ArgumentException>(() => untyped.WithModelName(" "));
+	}
+
+	[Fact]
 	public void GivenAFormatThatDoesNotSuitAValueWhenBuiltThenTheExceptionNamesThePath()
 	{
 		// Arrange
