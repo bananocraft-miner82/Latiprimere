@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+	<!-- The visual designer's tests (ADR 0081, D13): its editing model, its view models, and the control in Avalonia's
+	     headless platform -->
+
+	<PropertyGroup>
+		<AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\src\Latiprimere.Documents.Designer\Latiprimere.Documents.Designer.csproj" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<PackageReference Include="Avalonia.Headless" />
+		<PackageReference Include="Avalonia.Themes.Fluent" />
+	</ItemGroup>
+
+	<!-- A template saved by the format's first version, kept by the documents' own tests -->
+	<ItemGroup>
+		<None Include="..\Latiprimere.Documents.Tests\Templates\Files\packing-slip-v1.lpdt" Link="Files\packing-slip-v1.lpdt" CopyToOutputDirectory="PreserveNewest" />
+	</ItemGroup>
+
+</Project>

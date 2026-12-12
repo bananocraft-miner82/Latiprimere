@@ -160,6 +160,29 @@ public sealed class MainWindowViewModelTests
 		Assert.Single(printServices.Applied);
 	}
 
+	[Fact]
+	public void GivenAnotherPageOpenWhenTheDesignerOffersATemplateThenThePrintersPageOpens()
+	{
+		// Arrange
+		CurrentSettings settings = TestPrinters.Settings(new FakeSettingsStore());
+		FakePrintServices printServices = new FakePrintServices();
+		FakeViewServices view = new FakeViewServices();
+		DesignHandoff handoff = new DesignHandoff();
+		PageViewModel[] pages =
+		[
+			new PrintersPageViewModel(printServices, settings, view, view, view, view, new SessionJobs(), handoff),
+			new DesignerPageViewModel(TestPrinters.Paths, view, handoff),
+		];
+		MainWindowViewModel viewModel = new MainWindowViewModel(settings, printServices, pages, MainWindowViewModelTests.TestAppInfo, TestPrinters.Prompts(settings, printServices), handoff);
+		viewModel.SelectedPage = pages[1];
+
+		// Act
+		handoff.Offer(Path.Combine(TestPrinters.Paths.DataDirectory, DesignerPageViewModel.DesignedFileName));
+
+		// Assert
+		Assert.Same(pages[0], viewModel.SelectedPage);
+	}
+
 	private static MainWindowViewModel Create(FakeSettingsStore store, FakePrintServices printServices)
 	{
 		CurrentSettings settings = TestPrinters.Settings(store);

@@ -2008,4 +2008,36 @@
 		<value>Document template</value>
 		<comment>A file type in the save dialog.</comment>
 	</data>
+	<data name="DesignerPageTitle" xml:space="preserve">
+		<value>Designer</value>
+	</data>
+	<data name="DesignerPageDescription" xml:space="preserve">
+		<value>Design documents and templates with Latiprimere's visual designer, then preview and print them on a printer's Print tab</value>
+	</data>
+	<data name="DesignerSample" xml:space="preserve">
+		<value>Sample</value>
+	</data>
+	<data name="DesignerOpenSample" xml:space="preserve">
+		<value>Open sample</value>
+	</data>
+	<data name="DesignerOpenFile" xml:space="preserve">
+		<value>Open template…</value>
+	</data>
+	<data name="DesignerPrint" xml:space="preserve">
+		<value>Print…</value>
+	</data>
+	<data name="DesignerPrintHint" xml:space="preserve">
+		<value>Saves the design and opens it on the Print tab of the printer you choose, to preview and print it</value>
+	</data>
+	<data name="DesignerSampleDataName" xml:space="preserve">
+		<value>the demo's sample order</value>
+	</data>
+	<data name="DesignerOpenFailed" xml:space="preserve">
+		<value>Couldn't open {0}: {1}</value>
+		<comment>{0} is the file's name; {1} why.</comment>
+	</data>
+	<data name="DesignerSaveFailed" xml:space="preserve">
+		<value>Couldn't save the design to print it: {0}</value>
+		<comment>{0} is why.</comment>
+	</data>
 </root>

@@ -250,6 +250,26 @@ public class DocumentTemplate
 	}
 
 	/// <summary>
+	/// Creates a template of a document, with the model's name and the culture given, as the visual designer saves a
+	/// template it has edited (ADR 0081, D6). The model's name isn't checked against a type, as the designer has none.
+	/// </summary>
+	/// <param name="document">The document, with any placeholders.</param>
+	/// <param name="modelName">The model's name, or <see langword="null"/> for none.</param>
+	/// <param name="culture">The culture its values are formatted in.</param>
+	/// <returns>The template.</returns>
+	/// <exception cref="ArgumentException">The document has an element a template can't hold.</exception>
+	internal static DocumentTemplate FromDocument(Document document, string? modelName, CultureInfo culture)
+	{
+		ArgumentNullException.ThrowIfNull(document);
+		ArgumentNullException.ThrowIfNull(culture);
+
+		TemplateParts parts = new TemplateParts(document.Content, document.Header, document.Footer, document.DefaultTextStyle, document.Title, document.Author, document.Subject);
+		DocumentTemplate.Check(parts);
+
+		return new DocumentTemplate(document.Page, parts, modelName, culture);
+	}
+
+	/// <summary>
 	/// Loads a template, to fill from untyped data, within the default limits.
 	/// </summary>
 	/// <param name="stream">The <c>.lpdt</c> file. It isn't disposed.</param>
@@ -441,6 +461,25 @@ public class DocumentTemplate
 	}
 
 	/// <summary>
+	/// Gives the template naming another model, or none, as a template designed without the model's type is saved
+	/// (ADR 0081, D11). Loading the template with a model type then checks that it names that model.
+	/// </summary>
+	/// <param name="modelName">The model's name, as <see cref="DocumentModelType.Name"/> gives it, or
+	/// <see langword="null"/> for none.</param>
+	/// <returns>The template, which is untyped: a typed template's model is its type's, so naming another can't keep
+	/// the type.</returns>
+	/// <exception cref="ArgumentException"><paramref name="modelName"/> is empty or white space.</exception>
+	public DocumentTemplate WithModelName(string? modelName)
+	{
+		if (modelName is not null)
+		{
+			ArgumentException.ThrowIfNullOrWhiteSpace(modelName);
+		}
+
+		return new DocumentTemplate(this.Page, this.Parts, modelName, this.Culture);
+	}
+
+	/// <summary>
 	/// Builds a document, filling the placeholders from a model, in the template's culture.
 	/// </summary>
 	/// <param name="model">The model.</param>
@@ -454,7 +493,22 @@ public class DocumentTemplate
 	{
 		ArgumentNullException.ThrowIfNull(model);
 
-		TemplateFiller filler = new TemplateFiller(this.Culture);
+		return this.Build(model, null);
+	}
+
+	/// <summary>
+	/// Builds a document, saying which of the template's elements each filled one came from, as the visual
+	/// designer's filled view needs to choose an element by a click (ADR 0081, D10).
+	/// </summary>
+	/// <param name="model">The model.</param>
+	/// <param name="filled">Told of each filled element and the template's element it came from, or
+	/// <see langword="null"/>.</param>
+	/// <returns>The document, its elements checked.</returns>
+	internal Document Build(DocumentModel model, Action<DocumentElement, DocumentElement>? filled)
+	{
+		ArgumentNullException.ThrowIfNull(model);
+
+		TemplateFiller filler = new TemplateFiller(this.Culture) { Filled = filled };
 		TemplateScope scope = new TemplateScope(model.Root, model.Root, null);
 		TemplateParts parts = this.Parts;
 
@@ -531,6 +585,22 @@ public class DocumentTemplate
 		{
 			DocumentValidator.ValidateTemplate(parts.Footer, "document's footer", parts.DefaultTextStyle);
 		}
+	}
+
+	/// <summary>
+	/// Lists the paths that don't fit a model, as loading the template with it would, for the visual designer to show
+	/// (ADR 0081, D9).
+	/// </summary>
+	/// <param name="model">The model.</param>
+	/// <returns>The problems; none when every path fits.</returns>
+	internal IReadOnlyList<DocumentTemplateProblem> ProblemsWith(DocumentModelType model)
+	{
+		ArgumentNullException.ThrowIfNull(model);
+
+		TemplateChecker checker = new TemplateChecker(model);
+		DocumentTemplate.Walk(this.Parts, (element, location) => checker.Check(element, model, false, location));
+
+		return checker.Problems;
 	}
 
 	/// <summary>

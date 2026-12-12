@@ -1,0 +1,328 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Latiprimere.Documents.Designer.ViewModels"
+             xmlns:res="using:Latiprimere.Documents.Designer.Resources"
+             xmlns:local="using:Latiprimere.Documents.Designer"
+             xmlns:edit="using:Latiprimere.Documents.Designer.Editing"
+             x:Class="Latiprimere.Documents.Designer.DocumentDesigner"
+             x:DataType="vm:DocumentDesignerViewModel">
+
+	<!-- The designer (ADR 0081, D1): the outline on the left, the pages in the middle, and the chosen item's properties
+	     on the right. -->
+
+	<UserControl.DataTemplates>
+		<!-- A property edited as text: committed on Enter, Ctrl+Enter for text of several lines, or when the box loses
+		     focus -->
+		<DataTemplate DataType="vm:TextPropertyEditorViewModel">
+			<StackPanel Spacing="2" Margin="0,0,0,8">
+				<TextBlock Text="{Binding Name}" FontWeight="SemiBold" />
+				<TextBox Text="{Binding Text}"
+				         IsReadOnly="{Binding IsReadOnly}"
+				         AcceptsReturn="{Binding IsMultiline}"
+				         TextWrapping="Wrap"
+				         AutomationProperties.Name="{Binding Name}"
+				         LostFocus="OnTextBoxLostFocus"
+				         KeyDown="OnTextBoxKeyDown">
+					<TextBox.KeyBindings>
+						<KeyBinding Gesture="Ctrl+Enter" Command="{Binding CommitCommand}" />
+					</TextBox.KeyBindings>
+				</TextBox>
+				<TextBlock Text="{Binding Hint}" Classes="hint" IsVisible="{Binding Hint, Converter={x:Static ObjectConverters.IsNotNull}}" />
+				<TextBlock Text="{Binding Error}" Classes="error" IsVisible="{Binding HasError}" />
+			</StackPanel>
+		</DataTemplate>
+
+		<!-- A property that is on or off -->
+		<DataTemplate DataType="vm:BooleanPropertyEditorViewModel">
+			<StackPanel Spacing="2" Margin="0,0,0,8">
+				<CheckBox Content="{Binding Name}" IsChecked="{Binding Value}" AutomationProperties.Name="{Binding Name}" />
+				<TextBlock Text="{Binding Error}" Classes="error" IsVisible="{Binding HasError}" />
+			</StackPanel>
+		</DataTemplate>
+
+		<!-- A property with one of a list of values -->
+		<DataTemplate DataType="vm:ChoicePropertyEditorViewModel">
+			<StackPanel Spacing="2" Margin="0,0,0,8">
+				<TextBlock Text="{Binding Name}" FontWeight="SemiBold" />
+				<ComboBox ItemsSource="{Binding Choices}"
+				          SelectedIndex="{Binding SelectedIndex}"
+				          HorizontalAlignment="Stretch"
+				          AutomationProperties.Name="{Binding Name}" />
+				<TextBlock Text="{Binding Error}" Classes="error" IsVisible="{Binding HasError}" />
+			</StackPanel>
+		</DataTemplate>
+	</UserControl.DataTemplates>
+
+	<UserControl.Styles>
+		<Style Selector="TextBlock.hint">
+			<Setter Property="Opacity" Value="0.7" />
+			<Setter Property="FontSize" Value="11" />
+			<Setter Property="TextWrapping" Value="Wrap" />
+		</Style>
+		<Style Selector="TextBlock.error">
+			<Setter Property="Foreground" Value="#E53935" />
+			<Setter Property="TextWrapping" Value="Wrap" />
+		</Style>
+		<!-- Where an element dragged in the outline would go: a line above or below an item, or the item lit up -->
+		<Style Selector="Border.outlineItem">
+			<Setter Property="BorderBrush" Value="#1E88E5" />
+			<Setter Property="Padding" Value="2,1" />
+		</Style>
+		<Style Selector="Border.outlineItem.dropBefore">
+			<Setter Property="BorderThickness" Value="0,2,0,0" />
+		</Style>
+		<Style Selector="Border.outlineItem.dropAfter">
+			<Setter Property="BorderThickness" Value="0,0,0,2" />
+		</Style>
+		<Style Selector="Border.outlineItem.dropInto">
+			<Setter Property="Background" Value="#401E88E5" />
+		</Style>
+		<Style Selector="StackPanel.toolbar > Button">
+			<Setter Property="Padding" Value="8,4" />
+		</Style>
+		<Style Selector="TextBlock.panel">
+			<Setter Property="FontSize" Value="15" />
+			<Setter Property="FontWeight" Value="SemiBold" />
+			<Setter Property="Margin" Value="8,8,8,4" />
+		</Style>
+	</UserControl.Styles>
+
+	<DockPanel>
+
+		<!-- The toolbar (ADR 0081, D7 and D12): its commands are on keys too -->
+		<Border DockPanel.Dock="Top" Padding="6,4" BorderThickness="0,0,0,1" BorderBrush="#20808080">
+			<StackPanel Orientation="Horizontal" Spacing="4" Classes="toolbar">
+				<Button Content="↶" Command="{Binding UndoCommand}" ToolTip.Tip="{x:Static res:DesignerStrings.ToolUndo}" AutomationProperties.Name="{x:Static res:DesignerStrings.ToolUndo}" />
+				<Button Content="↷" Command="{Binding RedoCommand}" ToolTip.Tip="{x:Static res:DesignerStrings.ToolRedo}" AutomationProperties.Name="{x:Static res:DesignerStrings.ToolRedo}" />
+				<Separator Width="1" Margin="4,2" Background="#30808080" />
+				<Button Content="{x:Static res:DesignerStrings.ToolInsert}" ToolTip.Tip="{x:Static res:DesignerStrings.ToolInsertHint}">
+					<Button.Flyout>
+						<MenuFlyout Placement="BottomEdgeAlignedLeft">
+							<MenuItem Header="{x:Static res:DesignerStrings.ElementText}" Command="{Binding InsertCommand}" CommandParameter="{x:Static edit:NewElementKind.Text}" />
+							<MenuItem Header="{x:Static res:DesignerStrings.ElementImage}" Command="{Binding InsertCommand}" CommandParameter="{x:Static edit:NewElementKind.Image}" />
+							<MenuItem Header="{x:Static res:DesignerStrings.ElementBarcode}" Command="{Binding InsertCommand}" CommandParameter="{x:Static edit:NewElementKind.Barcode}" />
+							<MenuItem Header="{x:Static res:DesignerStrings.ElementTable}" Command="{Binding InsertCommand}" CommandParameter="{x:Static edit:NewElementKind.Table}" />
+							<Separator />
+							<MenuItem Header="{x:Static res:DesignerStrings.ElementLine}" Command="{Binding InsertCommand}" CommandParameter="{x:Static edit:NewElementKind.Line}" />
+							<MenuItem Header="{x:Static res:DesignerStrings.ElementBox}" Command="{Binding InsertCommand}" CommandParameter="{x:Static edit:NewElementKind.Box}" />
+							<MenuItem Header="{x:Static res:DesignerStrings.ElementEllipse}" Command="{Binding InsertCommand}" CommandParameter="{x:Static edit:NewElementKind.Ellipse}" />
+							<MenuItem Header="{x:Static res:DesignerStrings.ElementSpacer}" Command="{Binding InsertCommand}" CommandParameter="{x:Static edit:NewElementKind.Spacer}" />
+							<MenuItem Header="{x:Static res:DesignerStrings.ElementPageBreak}" Command="{Binding InsertCommand}" CommandParameter="{x:Static edit:NewElementKind.PageBreak}" />
+							<Separator />
+							<MenuItem Header="{x:Static res:DesignerStrings.ElementColumn}" Command="{Binding InsertCommand}" CommandParameter="{x:Static edit:NewElementKind.Column}" />
+							<MenuItem Header="{x:Static res:DesignerStrings.ElementRow}" Command="{Binding InsertCommand}" CommandParameter="{x:Static edit:NewElementKind.Row}" />
+							<MenuItem Header="{x:Static res:DesignerStrings.ElementLayers}" Command="{Binding InsertCommand}" CommandParameter="{x:Static edit:NewElementKind.Layers}" />
+							<MenuItem Header="{x:Static res:DesignerStrings.ElementAbsolute}" Command="{Binding InsertCommand}" CommandParameter="{x:Static edit:NewElementKind.Absolute}" />
+							<Separator />
+							<MenuItem Header="{x:Static res:DesignerStrings.ToolHeader}" Command="{Binding AddHeaderCommand}" />
+							<MenuItem Header="{x:Static res:DesignerStrings.ToolFooter}" Command="{Binding AddFooterCommand}" />
+						</MenuFlyout>
+					</Button.Flyout>
+				</Button>
+				<Button Content="{x:Static res:DesignerStrings.ToolWrap}">
+					<Button.Flyout>
+						<MenuFlyout Placement="BottomEdgeAlignedLeft">
+							<MenuItem Header="{x:Static res:DesignerStrings.ElementPadding}" Command="{Binding WrapCommand}" CommandParameter="{x:Static edit:WrapKind.Padding}" />
+							<MenuItem Header="{x:Static res:DesignerStrings.ElementBorder}" Command="{Binding WrapCommand}" CommandParameter="{x:Static edit:WrapKind.Border}" />
+							<MenuItem Header="{x:Static res:DesignerStrings.ElementBackground}" Command="{Binding WrapCommand}" CommandParameter="{x:Static edit:WrapKind.Background}" />
+							<MenuItem Header="{x:Static res:DesignerStrings.ElementSize}" Command="{Binding WrapCommand}" CommandParameter="{x:Static edit:WrapKind.Size}" />
+							<MenuItem Header="{x:Static res:DesignerStrings.ElementAlign}" Command="{Binding WrapCommand}" CommandParameter="{x:Static edit:WrapKind.Align}" />
+							<MenuItem Header="{x:Static res:DesignerStrings.ElementKeepTogether}" Command="{Binding WrapCommand}" CommandParameter="{x:Static edit:WrapKind.KeepTogether}" />
+							<MenuItem Header="{x:Static res:DesignerStrings.ElementShowOnce}" Command="{Binding WrapCommand}" CommandParameter="{x:Static edit:WrapKind.ShowOnce}" />
+							<MenuItem Header="{x:Static res:DesignerStrings.ElementDefaultTextStyle}" Command="{Binding WrapCommand}" CommandParameter="{x:Static edit:WrapKind.TextStyle}" />
+						</MenuFlyout>
+					</Button.Flyout>
+				</Button>
+				<Button Content="{x:Static res:DesignerStrings.ToolUnwrap}" Command="{Binding UnwrapCommand}" />
+				<Separator Width="1" Margin="4,2" Background="#30808080" />
+				<Button Content="↑" Command="{Binding MoveUpCommand}" ToolTip.Tip="{x:Static res:DesignerStrings.ToolMoveUp}" AutomationProperties.Name="{x:Static res:DesignerStrings.ToolMoveUp}" />
+				<Button Content="↓" Command="{Binding MoveDownCommand}" ToolTip.Tip="{x:Static res:DesignerStrings.ToolMoveDown}" AutomationProperties.Name="{x:Static res:DesignerStrings.ToolMoveDown}" />
+				<Button Content="⧉" Command="{Binding DuplicateCommand}" ToolTip.Tip="{x:Static res:DesignerStrings.ToolDuplicate}" AutomationProperties.Name="{x:Static res:DesignerStrings.ToolDuplicate}" />
+				<Button Content="✕" Command="{Binding DeleteCommand}" ToolTip.Tip="{x:Static res:DesignerStrings.ToolDelete}" AutomationProperties.Name="{x:Static res:DesignerStrings.ToolDelete}" />
+				<Separator Width="1" Margin="4,2" Background="#30808080" />
+				<Button Content="{x:Static res:DesignerStrings.ToolTable}">
+					<Button.Flyout>
+						<MenuFlyout Placement="BottomEdgeAlignedLeft">
+							<MenuItem Header="{x:Static res:DesignerStrings.ToolAddRow}" Command="{Binding AddRowCommand}" />
+							<MenuItem Header="{x:Static res:DesignerStrings.ToolAddColumn}" Command="{Binding AddColumnCommand}" />
+							<MenuItem Header="{x:Static res:DesignerStrings.ToolRemoveColumn}" Command="{Binding RemoveColumnCommand}" />
+						</MenuFlyout>
+					</Button.Flyout>
+				</Button>
+			</StackPanel>
+		</Border>
+
+		<!-- Why the last edit was refused -->
+		<Border DockPanel.Dock="Top" Padding="8,4" Background="#20E53935" IsVisible="{Binding HasEditError}">
+			<DockPanel>
+				<Button DockPanel.Dock="Right" Content="{x:Static res:DesignerStrings.ToolDismiss}" Command="{Binding DismissEditErrorCommand}" />
+				<TextBlock Classes="error" VerticalAlignment="Center" Text="{Binding EditError}" />
+			</DockPanel>
+		</Border>
+
+		<Grid ColumnDefinitions="280,4,*,4,320">
+
+			<!-- The outline -->
+			<Grid Grid.Column="0" RowDefinitions="*,4,*">
+				<DockPanel Grid.Row="0">
+					<TextBlock DockPanel.Dock="Top" Classes="panel" Text="{x:Static res:DesignerStrings.PanelOutline}" />
+					<TreeView x:Name="OutlineTree"
+					          ItemsSource="{Binding Outline}"
+					          SelectedItem="{Binding SelectedNode}"
+					          AutomationProperties.Name="{x:Static res:DesignerStrings.PanelOutline}">
+						<TreeView.Styles>
+							<Style Selector="TreeViewItem" x:DataType="vm:OutlineNodeViewModel">
+								<Setter Property="IsExpanded" Value="{Binding IsExpanded}" />
+							</Style>
+						</TreeView.Styles>
+						<TreeView.ItemTemplate>
+							<TreeDataTemplate DataType="vm:OutlineNodeViewModel" ItemsSource="{Binding Children}">
+								<Border Classes="outlineItem"
+								        Classes.dropBefore="{Binding IsDropBefore}"
+								        Classes.dropInto="{Binding IsDropInto}"
+								        Classes.dropAfter="{Binding IsDropAfter}">
+									<StackPanel Orientation="Horizontal" Spacing="6">
+										<TextBlock Text="{Binding Title}" />
+										<TextBlock Text="{Binding Summary}" Opacity="0.6" IsVisible="{Binding HasSummary}" />
+									</StackPanel>
+								</Border>
+							</TreeDataTemplate>
+						</TreeView.ItemTemplate>
+					</TreeView>
+				</DockPanel>
+
+				<GridSplitter Grid.Row="1" ResizeDirection="Rows" />
+
+				<!-- The model panel (ADR 0081, D9): its properties, dragged onto an element or used on the chosen one -->
+				<DockPanel Grid.Row="2">
+					<TextBlock DockPanel.Dock="Top" Classes="panel" Text="{x:Static res:DesignerStrings.PanelModel}" />
+					<TextBlock DockPanel.Dock="Top" Margin="8,0,8,4" Opacity="0.7" TextWrapping="Wrap" Text="{Binding ModelPanel.Source}" />
+					<DockPanel DockPanel.Dock="Top" Margin="8,0,8,4" IsVisible="{Binding ModelPanel.HasModelChoice}">
+						<TextBlock DockPanel.Dock="Left" VerticalAlignment="Center" Margin="0,0,6,0" Text="{x:Static res:DesignerStrings.ModelChoose}" />
+						<ComboBox HorizontalAlignment="Stretch"
+						          ItemsSource="{Binding ModelPanel.ModelNames}"
+						          SelectedItem="{Binding ModelPanel.ChosenModelName}"
+						          AutomationProperties.Name="{x:Static res:DesignerStrings.ModelChoose}" />
+					</DockPanel>
+
+					<!-- Paths not in the model; choosing one chooses where it is -->
+					<DockPanel DockPanel.Dock="Bottom" IsVisible="{Binding ModelPanel.HasProblems}" Margin="8,4">
+						<TextBlock DockPanel.Dock="Top" Classes="error" Text="{x:Static res:DesignerStrings.ModelProblems}" />
+						<ListBox MaxHeight="120"
+						         ItemsSource="{Binding ModelPanel.Problems}"
+						         SelectedItem="{Binding ModelPanel.SelectedProblem}"
+						         AutomationProperties.Name="{x:Static res:DesignerStrings.ModelProblems}">
+							<ListBox.ItemTemplate>
+								<DataTemplate DataType="vm:ModelProblemViewModel">
+									<TextBlock Text="{Binding Text}" TextWrapping="Wrap" />
+								</DataTemplate>
+							</ListBox.ItemTemplate>
+						</ListBox>
+					</DockPanel>
+
+					<Grid DockPanel.Dock="Bottom" ColumnDefinitions="Auto,*,Auto" Margin="8,4" ColumnSpacing="6">
+						<TextBlock Grid.Column="0" VerticalAlignment="Center" Text="{x:Static res:DesignerStrings.ModelFormat}" />
+						<AutoCompleteBox Grid.Column="1"
+						                 ItemsSource="{x:Static vm:ModelPanelViewModel.Formats}"
+						                 Text="{Binding ModelPanel.Format}"
+						                 MinimumPrefixLength="0"
+						                 FilterMode="StartsWith"
+						                 ToolTip.Tip="{x:Static res:DesignerStrings.ModelFormatHint}"
+						                 AutomationProperties.Name="{x:Static res:DesignerStrings.ModelFormat}" />
+						<Button Grid.Column="2" Content="{x:Static res:DesignerStrings.ModelUse}" Command="{Binding UseFieldCommand}"
+						        ToolTip.Tip="{x:Static res:DesignerStrings.ModelUseHint}" />
+					</Grid>
+
+					<TextBlock DockPanel.Dock="Top" Margin="8,4" Opacity="0.7" TextWrapping="Wrap"
+					           IsVisible="{Binding ModelPanel.IsEmpty}" Text="{x:Static res:DesignerStrings.ModelEmpty}" />
+
+					<TreeView x:Name="ModelTree"
+					          ItemsSource="{Binding ModelPanel.Fields}"
+					          SelectedItem="{Binding ModelPanel.SelectedField}"
+					          ToolTip.Tip="{x:Static res:DesignerStrings.ModelUseHint}"
+					          AutomationProperties.Name="{x:Static res:DesignerStrings.PanelModel}">
+						<TreeView.Styles>
+							<Style Selector="TreeViewItem" x:DataType="vm:ModelFieldViewModel">
+								<Setter Property="IsExpanded" Value="{Binding IsExpanded, Mode=TwoWay}" />
+							</Style>
+						</TreeView.Styles>
+						<TreeView.ItemTemplate>
+							<TreeDataTemplate DataType="vm:ModelFieldViewModel" ItemsSource="{Binding Children}">
+								<StackPanel Orientation="Horizontal" Spacing="6" Background="Transparent" ToolTip.Tip="{Binding Documentation}">
+									<TextBlock Text="{Binding Name}" />
+									<TextBlock Text="{Binding Summary}" Opacity="0.6" />
+								</StackPanel>
+							</TreeDataTemplate>
+						</TreeView.ItemTemplate>
+					</TreeView>
+				</DockPanel>
+			</Grid>
+
+			<GridSplitter Grid.Column="1" ResizeDirection="Columns" />
+
+			<!-- The pages, as they print, with the zoom above them (ADR 0081, D6) -->
+			<DockPanel Grid.Column="2" Background="#14808080">
+				<Border DockPanel.Dock="Top" Padding="8,4" BorderThickness="0,0,0,1" BorderBrush="#20808080" ClipToBounds="True">
+					<DockPanel>
+						<StackPanel DockPanel.Dock="Left" Orientation="Horizontal" Spacing="4">
+							<Button Content="−" Command="{Binding Canvas.ZoomOutCommand}"
+							        ToolTip.Tip="{x:Static res:DesignerStrings.ZoomOut}"
+							        AutomationProperties.Name="{x:Static res:DesignerStrings.ZoomOut}" />
+							<TextBlock Text="{Binding Canvas.ZoomText}" MinWidth="48" TextAlignment="Center" VerticalAlignment="Center" />
+							<Button Content="+" Command="{Binding Canvas.ZoomInCommand}"
+							        ToolTip.Tip="{x:Static res:DesignerStrings.ZoomIn}"
+							        AutomationProperties.Name="{x:Static res:DesignerStrings.ZoomIn}" />
+							<Button Content="{x:Static res:DesignerStrings.ActualSize}" Command="{Binding Canvas.ActualSizeCommand}" />
+							<Button Content="{x:Static res:DesignerStrings.FitWidth}" Command="{Binding Canvas.FitWidthCommand}" />
+							<Button Content="{x:Static res:DesignerStrings.FitPage}" Command="{Binding Canvas.FitPageCommand}" />
+							<ToggleButton Content="{x:Static res:DesignerStrings.ViewFilled}" IsChecked="{Binding IsFilled}"
+							              Margin="8,0,0,0"
+							              ToolTip.Tip="{x:Static res:DesignerStrings.ViewToggleHint}"
+							              AutomationProperties.Name="{x:Static res:DesignerStrings.ViewFilled}" />
+						</StackPanel>
+						<TextBlock Classes="hint"
+						           Margin="8,0,0,0"
+						           VerticalAlignment="Center"
+						           TextWrapping="NoWrap"
+						           TextTrimming="CharacterEllipsis"
+						           Text="{x:Static res:DesignerStrings.CanvasHint}"
+						           ToolTip.Tip="{x:Static res:DesignerStrings.CanvasHint}" />
+					</DockPanel>
+				</Border>
+				<Border DockPanel.Dock="Top" Padding="8,6" Background="#20E53935" IsVisible="{Binding Canvas.HasError}">
+					<TextBlock Classes="error" Text="{Binding Canvas.Error}" />
+				</Border>
+				<ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
+					<local:PageCanvas ViewModel="{Binding Canvas}" Focusable="True" AutomationProperties.Name="{x:Static res:DesignerStrings.PanelPages}" />
+				</ScrollViewer>
+			</DockPanel>
+
+			<GridSplitter Grid.Column="3" ResizeDirection="Columns" />
+
+			<!-- The chosen item's properties -->
+			<DockPanel Grid.Column="4">
+				<TextBlock DockPanel.Dock="Top" Classes="panel" Text="{x:Static res:DesignerStrings.PanelProperties}" />
+				<TextBlock DockPanel.Dock="Top"
+				           Margin="8"
+				           Classes="hint"
+				           Text="{x:Static res:DesignerStrings.NoSelection}"
+				           IsVisible="{Binding !HasSelection}" />
+				<ScrollViewer>
+					<ItemsControl ItemsSource="{Binding PropertyGroups}" Margin="8,0,12,8">
+						<ItemsControl.ItemTemplate>
+							<DataTemplate DataType="vm:PropertyGroupViewModel">
+								<StackPanel>
+									<TextBlock Text="{Binding Name}" FontSize="13" Opacity="0.8" Margin="0,8,0,6" />
+									<ItemsControl ItemsSource="{Binding Editors}" />
+								</StackPanel>
+							</DataTemplate>
+						</ItemsControl.ItemTemplate>
+					</ItemsControl>
+				</ScrollViewer>
+			</DockPanel>
+
+		</Grid>
+
+	</DockPanel>
+
+</UserControl>

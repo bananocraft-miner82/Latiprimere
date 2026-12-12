@@ -62,6 +62,14 @@
 		<None Include="$(SbomDirectory)/$(PackageId).cdx.json" Pack="true" PackagePath="sbom/" Visible="false" />
 	</ItemGroup>
 
+	<!-- The designer's control library uses Avalonia (ADR 0081, D2). Every Avalonia package brings
+	     Avalonia.BuildServices, whose build task sends telemetry about each build to Avalonia; referencing it directly
+	     without its build assets keeps that task out of every build, as for the demo (ADR 0068, D1). PrivateAssets keeps
+	     the exclusion out of the package, so it doesn't decide for the package's users. -->
+	<ItemGroup Condition="'$(MSBuildProjectName)' == 'Latiprimere.Documents.Designer'">
+		<PackageReference Include="Avalonia.BuildServices" ExcludeAssets="build;buildTransitive;analyzers" PrivateAssets="all" />
+	</ItemGroup>
+
 	<!-- Every public API change shows up as a change to PublicAPI.Unshipped.txt, which reviewers see (ADR 0018).
 	     tools/releasing/prepare-release.sh moves its lines to PublicAPI.Shipped.txt for each release. -->
 	<ItemGroup>

@@ -26,12 +26,26 @@ internal static class DocumentPaginator
 	/// than <see cref="Document.MaxPages"/> pages.</exception>
 	internal static IReadOnlyList<PageLayout> Paginate(Document document)
 	{
+		return DocumentPaginator.Paginate(document, marksElements: false);
+	}
+
+	/// <summary>
+	/// Lays a document out, recording where each element lands if asked, for the designer (ADR 0081, D6).
+	/// </summary>
+	/// <param name="document">The document.</param>
+	/// <param name="marksElements">Whether each page's commands include an <see cref="ElementMark"/> for each element
+	/// on it.</param>
+	/// <returns>Its pages.</returns>
+	/// <exception cref="DocumentLayoutException">Something can't be placed on any page, or the document runs to more
+	/// than <see cref="Document.MaxPages"/> pages.</exception>
+	internal static IReadOnlyList<PageLayout> Paginate(Document document, bool marksElements)
+	{
 		int pageCount = 1;
 		List<PageLayout> pages = [];
 
 		for (int round = 0; round < DocumentPaginator.MaxRounds; round++)
 		{
-			LayoutContext context = new LayoutContext(document.DefaultTextStyle, pageCount);
+			LayoutContext context = new LayoutContext(document.DefaultTextStyle, pageCount) { MarksElements = marksElements };
 			pages = DocumentPaginator.PaginateOnce(document, context);
 
 			if (!context.UsesPageCount || pages.Count == pageCount)

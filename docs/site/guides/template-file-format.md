@@ -1,6 +1,6 @@
 ---
 title: The template file format
-description: What an .lpdt document template holds, its manifest and its document's JSON, for tools that read or write templates, with the JSON Schema that checks it.
+description: What an .lpdt document template holds, its manifest and its document's JSON, and what an .lpdm model description holds, for tools that read or write them, with the JSON Schemas that check them.
 sidebar:
   order: 8
 ---
@@ -135,3 +135,40 @@ There are no comparisons, arithmetic or functions.
 ## Limits
 
 A file is refused, saying why, beyond the limits the loader is given: by default 1,000 entries, 64 MiB unpacked, a file over 1 MiB expanding more than 1,000 times, JSON nested more than 64 deep, or 100,000 elements, runs, rows and cells. Entry names that would leave the archive are refused whatever the limits. [Templates from others](/docs/guides/document-templates/#templates-from-others) says how to change them.
+
+## Model descriptions
+
+An `.lpdm` file describes the models a `DocumentModelContext` gives, for a tool that designs templates without loading the application's code, such as [Latiprimere Designer](/docs/guides/designing-documents/). The build writes one for each context when the project sets `LatiprimereWriteDocumentModels`, as [Designing documents](/docs/guides/designing-documents/#describe-your-model-for-the-designer) says. It holds names and kinds only: no values and no code.
+
+It's one UTF-8 JSON object, at most 4 MiB:
+
+```json
+{
+  "$schema": "https://latiprimere.com/schemas/document-model-1.json",
+  "formatVersion": 1,
+  "context": "Shop.OrderModels",
+  "models": [ "Order" ],
+  "types": [
+    {
+      "name": "Order",
+      "properties": [
+        { "name": "Number", "kind": "value", "value": "text", "summary": "The order's number, such as SO-1042." },
+        { "name": "Date", "kind": "value", "value": "date" },
+        { "name": "ShipTo", "kind": "object", "type": "Address" },
+        { "name": "Lines", "kind": "collection", "type": "OrderLine" },
+        { "name": "Logo", "kind": "image" }
+      ]
+    },
+    { "name": "Address", "properties": [ { "name": "Name", "kind": "value", "value": "text" } ] },
+    { "name": "OrderLine", "properties": [ { "name": "Quantity", "kind": "value", "value": "number" } ] }
+  ]
+}
+```
+
+- **`formatVersion`:** 1. A reader refuses a version it doesn't know.
+- **`context`:** the context's full name, which names the file.
+- **`models`:** the models the context was given, each the name of one of the types. A template saved for one names it in its manifest's `model`.
+- **`types`:** every type the models reach, each once, by the name `DocumentModelType.Name` gives, such as `Order`, `Box<Item>` or `Outer.Inner`.
+- **A property** has a `name`, as a placeholder's path uses it, and a `kind`: `value`, `object`, `collection` or `image`. An object has the `type` it is, and a collection its items' `type`. A value has its sort, `value`: `text`, `number`, `date`, `time` or `boolean`, taken as `text` when left out. `summary` is the property's documentation summary as plain text, when the project generates documentation.
+
+[`document-model-1.json`](https://latiprimere.com/schemas/document-model-1.json) is its JSON Schema. As with templates, a name the format doesn't know is refused rather than ignored. In .NET, `DocumentModelDescription.Read(stream)` reads one, checking every name it refers to, and refuses a file over 4 MiB, with more than 4,096 types or 4,096 properties in a type, or nested more than 8 deep.

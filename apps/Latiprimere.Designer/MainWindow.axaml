@@ -1,0 +1,52 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:app="using:Latiprimere.Designer"
+        xmlns:designer="using:Latiprimere.Documents.Designer"
+        xmlns:res="using:Latiprimere.Designer.Resources"
+        x:Class="Latiprimere.Designer.MainWindow"
+        x:DataType="app:MainWindowViewModel"
+        Title="{Binding Title}"
+        Icon="/Assets/latiprimere.ico"
+        Width="1280"
+        Height="800"
+        MinWidth="800"
+        MinHeight="500">
+
+	<Window.KeyBindings>
+		<KeyBinding Gesture="Ctrl+N" Command="{Binding NewCommand}" />
+		<KeyBinding Gesture="Ctrl+O" Command="{Binding OpenCommand}" />
+		<KeyBinding Gesture="Ctrl+S" Command="{Binding SaveCommand}" />
+		<KeyBinding Gesture="Ctrl+Shift+S" Command="{Binding SaveAsCommand}" />
+		<KeyBinding Gesture="Ctrl+P" Command="{Binding PrintCommand}" />
+	</Window.KeyBindings>
+
+	<DockPanel>
+		<Menu DockPanel.Dock="Top">
+			<MenuItem Header="{x:Static res:AppStrings.MenuFile}">
+				<MenuItem Header="{x:Static res:AppStrings.MenuNew}" Command="{Binding NewCommand}" InputGesture="Ctrl+N" />
+				<MenuItem Header="{x:Static res:AppStrings.MenuOpen}" Command="{Binding OpenCommand}" InputGesture="Ctrl+O" />
+				<MenuItem Header="{x:Static res:AppStrings.MenuSave}" Command="{Binding SaveCommand}" InputGesture="Ctrl+S" />
+				<MenuItem Header="{x:Static res:AppStrings.MenuSaveAs}" Command="{Binding SaveAsCommand}" InputGesture="Ctrl+Shift+S" />
+				<Separator />
+				<MenuItem Header="{x:Static res:AppStrings.MenuExportPdf}" Command="{Binding ExportPdfCommand}" />
+				<MenuItem Header="{x:Static res:AppStrings.MenuPrint}" Command="{Binding PrintCommand}" InputGesture="Ctrl+P" />
+				<Separator />
+				<MenuItem Header="{x:Static res:AppStrings.MenuOpenModel}" Command="{Binding OpenModelDescriptionCommand}" />
+				<MenuItem Header="{x:Static res:AppStrings.MenuOpenSample}" Command="{Binding OpenSampleDataCommand}" />
+				<Separator />
+				<MenuItem Header="{x:Static res:AppStrings.MenuExit}" Click="OnExit" />
+			</MenuItem>
+		</Menu>
+
+		<!-- What went wrong last, such as a file that couldn't be opened -->
+		<Border DockPanel.Dock="Top" Background="#33E53935" Padding="10,6" IsVisible="{Binding HasError}">
+			<DockPanel>
+				<Button DockPanel.Dock="Right" Content="{x:Static res:AppStrings.Dismiss}" Command="{Binding DismissErrorCommand}" />
+				<SelectableTextBlock Text="{Binding Error}" TextWrapping="Wrap" VerticalAlignment="Center" />
+			</DockPanel>
+		</Border>
+
+		<designer:DocumentDesigner x:Name="DesignerControl" />
+	</DockPanel>
+
+</Window>

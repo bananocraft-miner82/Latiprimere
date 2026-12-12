@@ -109,7 +109,14 @@ internal static class ContextWriter
 
 			code.Append(indent).Append("\t\t\tnew ").Append(ContextWriter.Templates).Append("DocumentModelProperty(\"").Append(property.Name).Append("\", ")
 				.Append(ContextWriter.Templates).Append("DocumentModelPropertyKind.").Append(ModelKinds.Name(property.Kind)).Append(", ")
-				.Append(element).Append(", static value => ").Append(property.Access).AppendLine("),");
+				.Append(element).Append(", static value => ").Append(property.Access).Append(')');
+
+			if (property.ValueType is not null)
+			{
+				code.Append(" { ValueType = typeof(").Append(property.ValueType).Append(") }");
+			}
+
+			code.AppendLine(",");
 		}
 
 		code.Append(indent).AppendLine("\t\t}));");

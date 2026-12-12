@@ -34,6 +34,19 @@ public sealed class DocumentModelGenerator : IIncrementalGenerator
 			}
 		});
 
+		// With LatiprimereWriteDocumentModels, each context's description too, which the build copies out (ADR 0081, D9)
+		IncrementalValueProvider<bool> describes = context.AnalyzerConfigOptionsProvider.Select(static (options, _) =>
+			options.GlobalOptions.TryGetValue("build_property.LatiprimereWriteDocumentModels", out string? value)
+			&& string.Equals(value?.Trim(), "true", System.StringComparison.OrdinalIgnoreCase));
+
+		context.RegisterSourceOutput(contexts.Combine(describes), static (output, pair) =>
+		{
+			if (pair.Right && pair.Left.IsValid)
+			{
+				output.AddSource(DescriptionWriter.HintName(pair.Left), DescriptionWriter.Write(pair.Left));
+			}
+		});
+
 		IncrementalValuesProvider<TemplatePart> parts = context.AdditionalTextsProvider
 			.Combine(context.AnalyzerConfigOptionsProvider)
 			.Select(static (pair, cancellationToken) => TemplatePart.Read(pair.Left, pair.Right, cancellationToken))

@@ -26,6 +26,12 @@ internal sealed class LayoutContext
 	}
 
 	/// <summary>
+	/// Gets or sets a value indicating whether where each element lands is recorded, as an <see cref="ElementMark"/>
+	/// among the draw commands, for the designer. Printing never records them.
+	/// </summary>
+	public bool MarksElements { get; init; }
+
+	/// <summary>
 	/// Gets the draw commands of the page being laid out.
 	/// </summary>
 	public List<DrawCommand> Commands { get; private set; } = new List<DrawCommand>();

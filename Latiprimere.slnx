@@ -1,4 +1,8 @@
 <Solution>
+  <Folder Name="/apps/">
+    <Project Path="apps/Latiprimere.Designer/Latiprimere.Designer.csproj" />
+    <Project Path="apps/Latiprimere.Designer.Tests/Latiprimere.Designer.Tests.csproj" />
+  </Folder>
   <Folder Name="/samples/">
     <Project Path="samples/Latiprimere.Cli/Latiprimere.Cli.csproj" />
     <Project Path="samples/Latiprimere.Demo/Latiprimere.Demo.csproj" />
@@ -13,6 +17,7 @@
     <Project Path="src/Latiprimere.Cups/Latiprimere.Cups.csproj" />
     <Project Path="src/Latiprimere.Documents/Latiprimere.Documents.csproj" />
     <Project Path="src/Latiprimere.Documents.Commands/Latiprimere.Documents.Commands.csproj" />
+    <Project Path="src/Latiprimere.Documents.Designer/Latiprimere.Documents.Designer.csproj" />
     <Project Path="src/Latiprimere.Documents.Generators/Latiprimere.Documents.Generators.csproj" />
     <Project Path="src/Latiprimere.HealthChecks/Latiprimere.HealthChecks.csproj" />
     <Project Path="src/Latiprimere.Ipp/Latiprimere.Ipp.csproj" />
@@ -28,6 +33,7 @@
     <Project Path="tests/Latiprimere.Cups.Tests/Latiprimere.Cups.Tests.csproj" />
     <Project Path="tests/Latiprimere.Documents.Tests/Latiprimere.Documents.Tests.csproj" />
     <Project Path="tests/Latiprimere.Documents.Commands.Tests/Latiprimere.Documents.Commands.Tests.csproj" />
+    <Project Path="tests/Latiprimere.Documents.Designer.Tests/Latiprimere.Documents.Designer.Tests.csproj" />
     <Project Path="tests/Latiprimere.Documents.Generators.Tests/Latiprimere.Documents.Generators.Tests.csproj" />
     <Project Path="tests/Latiprimere.EndToEnd/Latiprimere.EndToEnd.csproj" />
     <Project Path="tests/Latiprimere.EndToEnd.Tests/Latiprimere.EndToEnd.Tests.csproj" />
