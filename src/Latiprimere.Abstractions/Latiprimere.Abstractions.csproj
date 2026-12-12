@@ -16,4 +16,23 @@
 		<InternalsVisibleTo Include="Latiprimere.Abstractions.Tests" />
 	</ItemGroup>
 
+	<!-- The licence reminder at build time (ADR 0080). NuSeal packs a validator and build files into this package, and
+	     every package depends on this one, so each application built with any of them is checked once: warnings only,
+	     never errors; executables only (Transitive); no warning with a licence file signed with the website's key
+	     (Latiprimere.lic, or the LatiprimereLicense environment variable) or <LatiprimereLicense>Community</...>.
+	     NuSeal itself isn't a dependency of the package. Its notice is in THIRD-PARTY-NOTICES.txt. -->
+	<ItemGroup>
+		<PackageReference Include="NuSeal" PrivateAssets="all" />
+		<NuSealPem Include="Licensing/latiprimere-licence.pem" ProductName="Latiprimere" AllowedLicenses="Community" />
+	</ItemGroup>
+	<PropertyGroup>
+		<NuSealValidationMode>Warning</NuSealValidationMode>
+		<NuSealValidationScope>Transitive</NuSealValidationScope>
+		<!-- Each line of the banner is a warning of its own, so it's kept to two -->
+		<NuSealBannerOnInvalidLicense>
+			Latiprimere is free under its Community Licence for individuals, smaller organisations, non-profits, education, open-source projects, evaluation and development. If that covers you, add &lt;LatiprimereLicense&gt;Community&lt;/LatiprimereLicense&gt; to your project.
+			Otherwise you need a Commercial Licence: https://latiprimere.com/licensing/
+		</NuSealBannerOnInvalidLicense>
+	</PropertyGroup>
+
 </Project>

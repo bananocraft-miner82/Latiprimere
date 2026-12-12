@@ -277,6 +277,24 @@ These changes to the Standard Terms apply, by section number.
       replace or remove that component. If that isn't reasonably possible,
       either party may end the Agreement by notice, and Provider refunds the
       Fees Customer prepaid for the rest of the Subscription Period.
+25. **Licence file and build check (new).** Provider gives Customer a licence
+    file for each Subscription Period, for Customer's own use.
+    - **The check.** When software that uses the Software is built, the
+      Software looks for a valid licence file, or for a declaration in the
+      project that the Community Licence applies. If it finds neither, or the
+      licence file has expired, it shows a warning. The check runs only on the
+      machine that builds, and sends nothing to Provider.
+    - **The check is a reminder only.** The warning, or its absence, doesn't
+      change either party's rights or obligations under the Agreement or the
+      Community Licence. Customer needs no licence file to use the Software as
+      the Agreement allows, and a licence file doesn't by itself show that a
+      use is allowed.
+    - **After the Agreement ends,** the warning may show when Customer builds
+      Security Updates under change 12. Customer may carry on: change 12 still
+      applies.
+    - **Customer doesn't publish the licence file,** for example in public
+      source code, or share it outside Customer, except with those who build
+      Customer's software for it.
 
 ## Attribution
 

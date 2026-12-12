@@ -84,6 +84,26 @@ foreach (PrinterInfo printer in printers)
 
 The code on this page is in [Installation.cs](https://github.com/bananocraft-miner82/Latiprimere/blob/main/samples/Latiprimere.Examples/Installation.cs).
 
+## Your licence
+
+When you build an application that uses Latiprimere, the build looks for your licence. If it finds none, it shows a warning, `NUSEAL101`, saying which licence you need. The warning is a reminder only. It doesn't change what either licence allows, the build carries on, and nothing is sent anywhere: the check runs on the machine that builds.
+
+- **If the [Community Licence](https://latiprimere.com/licensing/) covers you,** say so in your project file, or once for every project in `Directory.Build.props`:
+
+  ```xml
+  <PropertyGroup>
+    <LatiprimereLicense>Community</LatiprimereLicense>
+  </PropertyGroup>
+  ```
+
+  Setting the environment variable `LatiprimereLicense` to `Community` does the same, for example in CI.
+- **With a Commercial Licence,** you get a licence file, `Latiprimere.lic`, for each year. Put it in your project's folder or any folder above it, such as your repository's root. In CI, set the environment variable `LatiprimereLicense` to the file's text, as a secret. Keep the file out of public source code: add `Latiprimere.lic` to your `.gitignore`. You can download it again from [your account](https://latiprimere.com/account/).
+- **When the licence file's year ends,** the build warns with `NUSEAL104` for 30 days, then with `NUSEAL103`. Each renewal comes with a new file: put it in place of the old one.
+
+Only applications are checked: executables, and old-style projects that use `packages.config`. A class library that uses Latiprimere isn't, so it passes no warning to its own users, but an application built on it is checked, as it uses Latiprimere too.
+
+If your build treats MSBuild's warnings as errors, with `-warnaserror` or `MSBuildTreatWarningsAsErrors`, the warning fails it. Declare your licence or add the licence file, as above, or exempt the warnings with `<MSBuildWarningsNotAsErrors>NUSEAL101;NUSEAL103;NUSEAL104</MSBuildWarningsNotAsErrors>`. The compiler's `TreatWarningsAsErrors` doesn't change them.
+
 ## Next
 
 [Your first print job](/docs/getting-started/first-print-job/) puts this together into a complete program.
