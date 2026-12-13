@@ -345,6 +345,19 @@ public sealed class IppNetworkOptions
 	public bool AllowDocumentPasswordOverPlainIpp { get; set; }
 
 	/// <summary>
+	/// Gets or sets a value indicating whether a job password given as the <c>ipp:job-password</c> vendor option may
+	/// be sent to a printer reached over plain IPP. Defaults to <see langword="false"/>.
+	/// </summary>
+	/// <remarks>
+	/// A job password is the PIN that releases a job at the printer, so that only the person who knows it collects the
+	/// pages (PWG 5100.11). Over plain IPP anyone able to watch the network could read it, so by default such a job is
+	/// refused with a <see cref="PrintException"/> before anything is sent. Over IPPS it is always sent. Set this only
+	/// for a network you trust: the PIN goes as clear text, unless <c>ipp:job-password-encryption</c> asks for a hash,
+	/// which a short PIN doesn't protect for long.
+	/// </remarks>
+	public bool AllowJobPasswordOverPlainIpp { get; set; }
+
+	/// <summary>
 	/// Gets or sets a value indicating whether a printer found on the network that announced a UUID may be used at its
 	/// remembered address when the printer there reports no UUID at all. Defaults to <see langword="false"/>.
 	/// </summary>

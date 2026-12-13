@@ -43,6 +43,15 @@ public sealed partial class ScheduledPrints
 	[AutomaticRetry(Attempts = 3, ExceptOn = [typeof(NotSupportedException)])] // Refused every time it's tried
 	public async Task PrintAsync(string printerId, string documentPath, string? jobName, CancellationToken cancellationToken)
 	{
+		// The path comes from Hangfire's storage, so only a copy in the waiting folder is read and deleted, never a
+		// file a job written into shared storage names
+		if (!ScheduledPrints.IsWaitingCopy(documentPath))
+		{
+			ScheduledPrints.LogNotAWaitingCopy(this.logger, documentPath);
+
+			return;
+		}
+
 		// The copy is deleted once the job is sent, so a retry after that finds it gone and doesn't print twice
 		if (!File.Exists(documentPath))
 		{
@@ -107,6 +116,25 @@ public sealed partial class ScheduledPrints
 			ScheduledPrints.LogNotHeld(this.logger, jobId, printer.Info.Name);
 		}
 	}
+
+	/// <summary>
+	/// Tells whether a path is a copy <see cref="PrintScheduler"/> kept, directly in its waiting folder.
+	/// </summary>
+	/// <param name="path">The path.</param>
+	/// <returns><see langword="true"/> if the file's folder, once the path is resolved, is the waiting folder.</returns>
+	private static bool IsWaitingCopy(string path)
+	{
+		StringComparison comparison = OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
+
+		return Path.GetDirectoryName(Path.GetFullPath(path)) is string folder
+			&& string.Equals(folder, Path.GetFullPath(PrintScheduler.WaitingFolder), comparison);
+	}
+
+	/// <summary>Logs that a scheduled print named a file outside the waiting folder.</summary>
+	/// <param name="logger">The logger.</param>
+	/// <param name="documentPath">The path it named.</param>
+	[LoggerMessage(Level = LogLevel.Error, Message = "A scheduled print named {DocumentPath}, which isn't in the waiting folder; it wasn't read, sent or deleted.")]
+	private static partial void LogNotAWaitingCopy(ILogger logger, string documentPath);
 
 	/// <summary>Logs that a scheduled PDF was sent.</summary>
 	/// <param name="logger">The logger.</param>

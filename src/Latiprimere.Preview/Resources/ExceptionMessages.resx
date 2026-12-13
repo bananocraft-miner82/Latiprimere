@@ -40,4 +40,8 @@
 		<value>The band, rows {0} to {1}, isn't within the page, which is {2} rows high.</value>
 		<comment>{0} is the band's first row; {1} is the row after its last; {2} is the page's height in pixels.</comment>
 	</data>
+	<data name="TooManyPages" xml:space="preserve">
+		<value>The document has {0} pages; up to {1} can be previewed.</value>
+		<comment>{0} is the document's pages; {1} is the most.</comment>
+	</data>
 </root>

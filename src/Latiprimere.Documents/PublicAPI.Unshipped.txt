@@ -11,3 +11,5 @@ Latiprimere.Documents.Templates.DocumentModelProperty.Summary.get -> string?
 Latiprimere.Documents.Templates.DocumentModelProperty.Summary.init -> void
 Latiprimere.Documents.Templates.DocumentModelProperty.ValueType.get -> System.Type?
 Latiprimere.Documents.Templates.DocumentModelProperty.ValueType.init -> void
+Latiprimere.Documents.Templates.DocumentTemplateLimits.MaxBuildElements.get -> int
+Latiprimere.Documents.Templates.DocumentTemplateLimits.MaxBuildElements.init -> void

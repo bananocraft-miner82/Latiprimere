@@ -1,1 +1,3 @@
 #nullable enable
+Latiprimere.Cups.CupsOptions.AllowJobPasswordOverPlainIpp.get -> bool
+Latiprimere.Cups.CupsOptions.AllowJobPasswordOverPlainIpp.set -> void

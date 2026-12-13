@@ -13,6 +13,9 @@ namespace Latiprimere.Documents.Layout;
 /// </summary>
 internal static class DocumentValidator
 {
+	/// <summary>The most characters a page number's format may have.</summary>
+	internal const int MaxPageNumberFormatLength = 64;
+
 	/// <summary>Whether a template is being checked, whose placeholders, repetition and conditions are allowed.</summary>
 	[ThreadStatic]
 	private static bool isTemplate;
@@ -381,6 +384,12 @@ internal static class DocumentValidator
 	/// <exception cref="ArgumentException">The format isn't one.</exception>
 	private static string FormatPageNumber(string? format)
 	{
+		// Formatted again on every page, so a format can't ask for huge text: {0,999999} or {0:D999999999}
+		if (format is not null && (format.Length > DocumentValidator.MaxPageNumberFormatLength || FormatLimits.HasLargeItem(format)))
+		{
+			throw new ArgumentException(ExceptionMessages.FormatPageNumberFormatTooLarge(format, DocumentValidator.MaxPageNumberFormatLength, FormatLimits.MaxAlignmentDigits), nameof(format));
+		}
+
 		try
 		{
 			return string.Format(CultureInfo.InvariantCulture, format ?? throw new FormatException(), 8, 8);

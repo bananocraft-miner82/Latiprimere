@@ -24,6 +24,9 @@ internal static partial class IppVendorAttributeMapper
 	/// <summary>The prefix only CUPS reads.</summary>
 	internal const string CupsPrefix = "cups:";
 
+	/// <summary>The PIN that releases a job at the printer (PWG 5100.11), sent only over protected connections.</summary>
+	internal const string JobPassword = "job-password";
+
 	/// <summary>The keys a direct IPP printer reads.</summary>
 	internal static readonly IReadOnlyList<string> NetworkPrefixes = [IppVendorAttributeMapper.IppPrefix];
 
@@ -41,7 +44,8 @@ internal static partial class IppVendorAttributeMapper
 		"print-quality",
 	};
 
-	/// <summary>Print-Job operation attributes a caller may add (RFC 8011 and PWG 5100.7); the rest go with the job.</summary>
+	/// <summary>Print-Job operation attributes a caller may add (RFC 8011, PWG 5100.7 and PWG 5100.11); the rest go
+	/// with the job.</summary>
 	private static readonly HashSet<string> OperationAttributes = new HashSet<string>(StringComparer.Ordinal)
 	{
 		"compression",
@@ -52,6 +56,8 @@ internal static partial class IppVendorAttributeMapper
 		"job-k-octets",
 		"job-mandatory-attributes",
 		"job-media-sheets",
+		IppVendorAttributeMapper.JobPassword,
+		"job-password-encryption",
 	};
 
 	/// <summary>Options that size the pages: IPP's, and CUPS's own, which CUPS reads in place of IPP's.</summary>

@@ -178,7 +178,7 @@ internal sealed class TemplateJsonReader(Func<string, DocumentImage?> asset, int
 				return this.Table(json, location);
 
 			case "barcode":
-				return TemplateJsonReader.Barcode(json, location);
+				return this.Barcode(json, location);
 
 			case "padding":
 				TemplateJsonReader.Only(json, location, "padding", "content");
@@ -269,12 +269,12 @@ internal sealed class TemplateJsonReader(Func<string, DocumentImage?> asset, int
 			{
 				this.Count(runLocation);
 				Values.Allowed(File, run, runLocation, "text", "pageNumber", "style", "default");
-				runs.AddRange(TemplateJsonReader.Run(run, runLocation));
+				runs.AddRange(this.Run(run, runLocation));
 			}
 		}
 		else
 		{
-			runs.AddRange(TemplateJsonReader.Run(json, location));
+			runs.AddRange(this.Run(json, location));
 		}
 
 		return new TextElement
@@ -354,7 +354,7 @@ internal sealed class TemplateJsonReader(Func<string, DocumentImage?> asset, int
 
 		if (source.StartsWith("{{", StringComparison.Ordinal) && !source.StartsWith("{{{{", StringComparison.Ordinal))
 		{
-			List<object> parts = TemplateJsonReader.Parse(source, null, location + ".image");
+			List<object> parts = this.Parse(source, null, location + ".image");
 
 			return parts is [Placeholder placeholder]
 				? new ImageElement { ImagePlaceholder = placeholder, Fit = fit }
@@ -423,7 +423,7 @@ internal sealed class TemplateJsonReader(Func<string, DocumentImage?> asset, int
 	/// <summary>
 	/// Reads a run, which may be several: text with placeholders in it is a run for each part, in one style.
 	/// </summary>
-	private static TextRun[] Run(JsonElement json, string location)
+	private TextRun[] Run(JsonElement json, string location)
 	{
 		TextStyle? style = json.TryGetProperty("style", out JsonElement styleJson) ? TemplateJsonReader.Style(styleJson, location + ".style") : null;
 		string? text = Values.String(File, json, "text", location);
@@ -440,7 +440,7 @@ internal sealed class TemplateJsonReader(Func<string, DocumentImage?> asset, int
 			return [new PageNumberRun { Format = pageNumber, Style = style }];
 		}
 
-		return TemplateJsonReader.Parse(text!, defaultValue, location + ".text")
+		return this.Parse(text!, defaultValue, location + ".text")
 			.Select(part => part is Placeholder placeholder
 				? (TextRun)new PlaceholderRun { Placeholder = placeholder, Style = style }
 				: new PlainTextRun { Text = (string)part, Style = style })
@@ -450,12 +450,12 @@ internal sealed class TemplateJsonReader(Func<string, DocumentImage?> asset, int
 	/// <summary>
 	/// Reads a barcode: its data is text, or one placeholder.
 	/// </summary>
-	private static BarcodeElement Barcode(JsonElement json, string location)
+	private BarcodeElement Barcode(JsonElement json, string location)
 	{
 		TemplateJsonReader.Only(json, location, "kind", "data", "default", "moduleWidth", "height", "showText", "qrErrorCorrection", "pdf417ErrorCorrectionLevel", "pdf417Columns");
 
 		string data = Values.String(File, json, "data", location) ?? throw Values.Problem(File, location, ExceptionMessages.FormatTemplatePropertyMissing("data"));
-		List<object> parts = TemplateJsonReader.Parse(data, Values.String(File, json, "default", location), location + ".data");
+		List<object> parts = this.Parse(data, Values.String(File, json, "default", location), location + ".data");
 
 		if (parts.Count != 1)
 		{
@@ -581,11 +581,11 @@ internal sealed class TemplateJsonReader(Func<string, DocumentImage?> asset, int
 	/// <summary>
 	/// Reads text with placeholders in it.
 	/// </summary>
-	private static List<object> Parse(string text, string? defaultValue, string location)
+	private List<object> Parse(string text, string? defaultValue, string location)
 	{
 		try
 		{
-			return TemplateText.Parse(text, defaultValue);
+			return TemplateText.Parse(text, defaultValue, () => this.Count(location));
 		}
 		catch (ArgumentException exception)
 		{

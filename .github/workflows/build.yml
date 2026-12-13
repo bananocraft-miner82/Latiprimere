@@ -46,6 +46,8 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ inputs.ref }}
+          # Not kept for later steps, as nothing in this job pushes
+          persist-credentials: false
 
       # The .NET 11 SDK (from global.json) builds both targets; the .NET 10 runtime runs the net10.0 tests
       - name: Set up .NET
@@ -295,6 +297,8 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ inputs.ref }}
+          # Not kept for later steps, as nothing in this job pushes
+          persist-credentials: false
 
       - name: Set up .NET
         uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0

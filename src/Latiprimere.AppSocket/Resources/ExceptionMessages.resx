@@ -16,6 +16,10 @@
 		<value>'{0}' isn't an AppSocket printer address. It must be a socket://host or socket://host:port URI, with no path, query or user name, and a port from 1 to 65535.</value>
 		<comment>{0} is the address as given.</comment>
 	</data>
+	<data name="PrinterAddressHasUserInfo" xml:space="preserve">
+		<value>The AppSocket printer address '{0}' has a user name or password in it, left out here. AppSocket has no sign-in, so give the address as socket://host or socket://host:port alone.</value>
+		<comment>{0} is the address as given, without its user name and password.</comment>
+	</data>
 	<data name="PrinterAddressMissing" xml:space="preserve">
 		<value>An AppSocket printer has no address. Each of AppSocketOptions.Printers needs one, such as socket://192.168.1.30.</value>
 		<comment>Thrown when a printer's settings, or the settings themselves, are null.</comment>

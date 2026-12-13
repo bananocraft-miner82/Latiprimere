@@ -117,6 +117,8 @@ public sealed class SettingsChangesTests
 				AllowAnyPrinterName = true,
 				PrintPdfOverIpp = true,
 				IppPrinterUris = [new QueueUri { QueueName = "Office", PrinterUri = "ipp://192.168.1.20/ipp/print" }],
+				FindWsdPrintersByUuid = true,
+				RequireIppsForWsdPrinters = true,
 				IppTrustedCertificateFingerprints = [PrintSystemSetupTests.Fingerprint],
 				IppPrinterCertificateFingerprints = [new PrinterFingerprint { PrinterUri = "ipps://192.168.1.20/ipp/print", Fingerprint = PrintSystemSetupTests.OtherFingerprint }],
 				IppSignInUserName = "everyone",

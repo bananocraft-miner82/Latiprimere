@@ -35,6 +35,10 @@ internal sealed class FakeIppClient : IIppClient, IDisposable
 	/// <summary>Gets the number of CUPS-Get-Default requests sent.</summary>
 	public int CupsGetDefaultRequestCount { get; private set; }
 
+	/// <summary>Gets or sets a task CUPS-Get-Default waits for before it answers, or <see langword="null"/> to answer
+	/// at once, so a test can see what is sent while it is outstanding.</summary>
+	public Task? CupsGetDefaultAnswerGate { get; set; }
+
 	/// <summary>Gets or sets the job ID returned by Print-Job. Zero simulates a response without one.</summary>
 	public int PrintJobId { get; set; } = 1;
 
@@ -167,7 +171,7 @@ internal sealed class FakeIppClient : IIppClient, IDisposable
 	/// <param name="requestingUserName">Not used.</param>
 	/// <param name="cancellationToken">Not used.</param>
 	/// <returns>The default queue name.</returns>
-	public Task<string?> GetCupsDefaultPrinterNameAsync
+	public async Task<string?> GetCupsDefaultPrinterNameAsync
 	(
 		Uri serverUri,
 		string requestingUserName,
@@ -177,7 +181,12 @@ internal sealed class FakeIppClient : IIppClient, IDisposable
 		this.CupsGetDefaultRequestCount++;
 		this.ThrowIfFailing();
 
-		return Task.FromResult(this.DefaultPrinterName);
+		if (this.CupsGetDefaultAnswerGate is not null)
+		{
+			await this.CupsGetDefaultAnswerGate.ConfigureAwait(false);
+		}
+
+		return this.DefaultPrinterName;
 	}
 
 	/// <summary>

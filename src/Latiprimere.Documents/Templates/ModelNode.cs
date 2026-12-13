@@ -91,4 +91,16 @@ internal abstract class ModelNode
 	{
 		return null;
 	}
+
+	/// <summary>
+	/// Gets what its image would be made from, compared as the same value wherever it is reached: an array, a segment
+	/// of one, or a stream. Or <see langword="null"/>, if that can't be told.
+	/// </summary>
+	public virtual object? ImageSource
+	{
+		get
+		{
+			return null;
+		}
+	}
 }

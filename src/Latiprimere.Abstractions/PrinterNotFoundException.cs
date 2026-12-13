@@ -43,11 +43,13 @@ public sealed class PrinterNotFoundException : PrintException
 	/// Creates an exception for a printer identifier that was not found, with a standard message.
 	/// </summary>
 	/// <param name="printerId">The identifier of the printer that was not found.</param>
+	/// <remarks>The message leaves out the user name and password of an address in the identifier, such as
+	/// <c>ipp:ipps://user:secret@host/</c>, as messages are often logged; <see cref="PrinterId"/> keeps it as given.</remarks>
 	/// <returns>The exception, ready to throw.</returns>
 	public static PrinterNotFoundException FromPrinterId(string printerId)
 	{
-		// Build the localised message and record the identifier for callers to inspect
-		string message = ExceptionMessages.FormatPrinterNotFoundWithId(printerId);
+		// Build the localised message, without credentials, and record the identifier as given for callers to inspect
+		string message = ExceptionMessages.FormatPrinterNotFoundWithId(PrinterIdRedaction.WithoutUserInfo(printerId));
 
 		return new PrinterNotFoundException(message)
 		{

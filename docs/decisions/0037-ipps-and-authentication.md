@@ -47,3 +47,7 @@ Direct IPP could reach a printer's `ipps://` address, but only through the syste
     - `ipp.security.password-not-sent-in-clear` never sends them over plain IPP.
   - **Integration test against `ippeveprinter`:** IPPS on its own port, refused with the fingerprint, then pinned, then printed. It skips, saying why, if that `ippeveprinter` doesn't offer TLS. It passed here against the scripted printer; CI runs it against the container.
 - **Still to check:** the HP over `ipps://` with its certificate pinned (D9).
+
+## Amendment, 2026-12-13: the fallback on Windows
+
+The fallback to plain IPP of decision D4 no longer applies to a WSD queue's printer once it has been reached over IPPS, unless `WindowsOptions.IppAllowPlainIppAfterIpps` is set, as decision 1 of ADR 0058 already had it for printers printed to directly. A job password in `ipp:job-password` goes, like a PDF's password, only over a protected connection. See ADR 0058's amendment of 2026-12-13.

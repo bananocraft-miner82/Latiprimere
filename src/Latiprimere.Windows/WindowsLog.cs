@@ -85,6 +85,35 @@ internal static partial class WindowsLog
 	internal static partial void IppPrinterNotMatched(ILogger logger, string printerName, Uri printerUri);
 
 	/// <summary>
+	/// Logs that more than one host announced a WSD queue's printer UUID, so none is trusted with its jobs.
+	/// </summary>
+	/// <param name="logger">The logger.</param>
+	/// <param name="uuid">The UUID.</param>
+	/// <param name="hosts">The hosts that announced it.</param>
+	[LoggerMessage(Level = LogLevel.Warning, Message = "More than one host on the network announces the printer UUID {Uuid}: {Hosts}. Another device may be claiming to be the printer, so the WSD queue's jobs go through the queue. Give the queue's IPP URI in WindowsOptions.IppPrinterUris to send them to the printer.")]
+	internal static partial void IppPrinterUuidDisputed(ILogger logger, string uuid, string hosts);
+
+	/// <summary>
+	/// Logs that a WSD queue's printer found by UUID has no IPPS address, which
+	/// <see cref="WindowsOptions.RequireIppsForWsdPrinters"/> needs.
+	/// </summary>
+	/// <param name="logger">The logger.</param>
+	/// <param name="printerName">The queue.</param>
+	/// <param name="printerUri">Its plain IPP address.</param>
+	[LoggerMessage(Level = LogLevel.Information, Message = "The printer of the WSD queue '{PrinterName}', at {PrinterUri}, announces no IPPS address, which WindowsOptions.RequireIppsForWsdPrinters needs, so the job goes through the queue.")]
+	internal static partial void IppPrinterHasNoSecureAddress(ILogger logger, string printerName, Uri printerUri);
+
+	/// <summary>
+	/// Logs that a WSD queue's printer, reached over IPPS before, now announces no IPPS address, so its jobs go through
+	/// the queue rather than over plain IPP (<see cref="WindowsOptions.IppAllowPlainIppAfterIpps"/>).
+	/// </summary>
+	/// <param name="logger">The logger.</param>
+	/// <param name="printerName">The queue.</param>
+	/// <param name="printerUri">The plain IPP address it announces.</param>
+	[LoggerMessage(Level = LogLevel.Warning, Message = "The printer of the WSD queue '{PrinterName}' was reached over IPPS before, but is now announced at {PrinterUri} only, over plain IPP. Another device may be forcing its jobs onto plain IPP, so they go through the queue. Set WindowsOptions.IppAllowPlainIppAfterIpps to allow plain IPP.")]
+	internal static partial void IppPrinterLostSecureAddress(ILogger logger, string printerName, Uri printerUri);
+
+	/// <summary>
 	/// Logs that searching the network for a WSD queue's printer failed (ADR 0036).
 	/// </summary>
 	/// <param name="logger">The logger.</param>

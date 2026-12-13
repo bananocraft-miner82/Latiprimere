@@ -1,3 +1,4 @@
+using System.Buffers.Binary;
 using Latiprimere.Documents.Elements;
 using Latiprimere.Documents.Layout;
 using Latiprimere.Ipp.Tests.Documents;
@@ -118,6 +119,38 @@ public sealed class ShapeLayoutTests
 		// Assert
 		ArgumentException exception = Assert.Throws<ArgumentException>(read);
 		Assert.Equal("data", exception.ParamName);
+	}
+
+	[Fact]
+	public void GivenAStreamThatIsntAnImageWhenReadThenItIsRefusedFromItsStartWithoutReadingTheRest()
+	{
+		// Arrange — zeros without end, as a hostile upload could send
+		EndlessStream stream = new EndlessStream([]);
+
+		// Act
+		Action read = () => DocumentImage.FromStream(stream);
+
+		// Assert
+		ArgumentException exception = Assert.Throws<ArgumentException>(read);
+		Assert.Equal("stream", exception.ParamName);
+		Assert.True(stream.BytesRead < 1024 * 1024, $"{stream.BytesRead} bytes were read");
+	}
+
+	[Fact]
+	public void GivenAStreamOfAPngDeclaringTooManyPixelsWhenReadThenItIsRefusedFromItsHeader()
+	{
+		// Arrange — a PNG's signature and a header declaring 200,000 pixels across, then zeros without end
+		byte[] start = PngTestEncoder.Encode(1, 1, 2, 8, (x, y) => [0, 0, 0])[..24];
+		BinaryPrimitives.WriteInt32BigEndian(start.AsSpan(16), 200_000);
+		EndlessStream stream = new EndlessStream(start);
+
+		// Act
+		Action read = () => DocumentImage.FromStream(stream);
+
+		// Assert
+		ArgumentException exception = Assert.Throws<ArgumentException>(read);
+		Assert.Contains("200000", exception.Message.Replace(",", string.Empty, StringComparison.Ordinal), StringComparison.Ordinal);
+		Assert.True(stream.BytesRead < 1024 * 1024, $"{stream.BytesRead} bytes were read");
 	}
 
 	[Fact]

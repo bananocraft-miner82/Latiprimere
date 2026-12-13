@@ -215,6 +215,7 @@ internal static partial class WindowsVendorOptions
 			throw new ArgumentException(message);
 		}
 
-		return devMode;
+		// Only what the sizes describe is kept, so bytes padded on after them aren't held or passed to the driver
+		return devMode.Length == size + driverExtra ? devMode : devMode[..(size + driverExtra)];
 	}
 }

@@ -22,6 +22,10 @@
 		<value>The CUPS_SERVER environment variable is set to '{0}', which isn't a valid CUPS server, so CUPS can't be used. Set it to a socket path such as /run/cups/cups.sock or a host name with an optional port such as printserver:631, or unset it.</value>
 		<comment>{0} is the environment variable's value. Raised by every CUPS request, so the printer catalog can still offer other print systems.</comment>
 	</data>
+	<data name="CupsServerHasUserInfo" xml:space="preserve">
+		<value>The CUPS server '{0}' was given with a user name or password, left out here. Give the host name and optional port alone, such as printserver:631, and the credentials in CupsOptions.UserName or CupsOptions.Credentials.</value>
+		<comment>{0} is the configured server value, without its user name and password.</comment>
+	</data>
 	<data name="InvalidCupsServer" xml:space="preserve">
 		<value>'{0}' is not a valid CUPS server. Use a socket path such as /run/cups/cups.sock, or a host name with an optional port such as printserver:631.</value>
 		<comment>{0} is the configured server value.</comment>

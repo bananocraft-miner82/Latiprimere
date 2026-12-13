@@ -5,13 +5,24 @@ set -e
 mkdir -p /output/pdf /var/spool/ippeve /run/dbus
 chmod 777 /output /output/pdf
 
+# ippeveprinter runs as its own account, so it needs only its spool folder
+chown ippeve:ippeve /var/spool/ippeve
+
+# On the host's network (compose.host-network.yaml), CUPS listens on the host's loopback interface only, so the
+# test server and its throwaway password aren't offered to the local network. Only ippeveprinter must be reachable
+# there, for its mDNS announcement to be followed
+if [ -n "$LATIPRIMERE_CUPS_LISTEN" ]; then
+	sed -i -E "s|^Listen [^/][^ ]*:631\$|Listen $LATIPRIMERE_CUPS_LISTEN|" /etc/cups/cupsd.conf
+fi
+
 # Files left by the previous run when the container restarts, as it does after the host restarts: a stale CUPS
 # socket would make the wait below pass before cupsd is listening, and lpadmin would then fail
 rm -f /run/dbus/pid /run/avahi-daemon/pid /run/cups/cups.sock
 
 # D-Bus and Avahi, which ippeveprinter needs for DNS-SD
 dbus-daemon --system --fork
-avahi-daemon --daemonize --no-drop-root --no-chroot
+# Avahi drops to its own account once started; it isn't chrooted, as the container is its boundary
+avahi-daemon --daemonize --no-chroot
 until avahi-daemon --check; do sleep 0.5; done
 
 # Virtual IPP Everywhere printer on port 8631. Keeps received documents in /var/spool/ippeve.
@@ -19,7 +30,8 @@ until avahi-daemon --check; do sleep 0.5; done
 # 5-15 s, and since it takes one job at a time, parallel test runs queued behind each other for most of a minute.
 # It announces itself through Avahi as "Virtual IPP Printer", which the harness's mDNS scenario finds when the
 # container runs on the host's network (compose.host-network.yaml). No "-r off": that turns the announcement off.
-ippeveprinter -p 8631 -k -d /var/spool/ippeve -c /bin/true \
+# It runs as the unprivileged ippeve account: its port is above 1024, and it writes only its spool folder.
+setpriv --reuid=ippeve --regid=ippeve --init-groups env HOME=/var/spool/ippeve ippeveprinter -p 8631 -k -d /var/spool/ippeve -c /bin/true \
 	-f application/pdf,image/pwg-raster,image/jpeg \
 	-M Latiprimere -m "Virtual IPP Printer" \
 	"Virtual IPP Printer" &

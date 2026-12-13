@@ -65,6 +65,8 @@ public sealed class PrintSystemSetupTests
 			AllowAnyPrinterName = true,
 			PrintPdfOverIpp = true,
 			IppPrinterUris = [new QueueUri { QueueName = "Office", PrinterUri = PrintSystemSetupTests.PrinterUri.AbsoluteUri }],
+			FindWsdPrintersByUuid = true,
+			RequireIppsForWsdPrinters = true,
 			IppTrustedCertificateFingerprints = [PrintSystemSetupTests.Fingerprint],
 			IppPrinterCertificateFingerprints = [new PrinterFingerprint { PrinterUri = PrintSystemSetupTests.PrinterUri.AbsoluteUri, Fingerprint = PrintSystemSetupTests.OtherFingerprint }],
 			IppSignInUserName = "everyone",
@@ -88,6 +90,8 @@ public sealed class PrintSystemSetupTests
 		Assert.False(check.HasErrors);
 		Assert.True(options.AllowAnyPrinterName);
 		Assert.True(options.PrintPdfOverIpp);
+		Assert.True(options.FindWsdPrintersByUuid);
+		Assert.True(options.RequireIppsForWsdPrinters);
 		Assert.Equal(PrintSystemSetupTests.PrinterUri, options.IppPrinterUris["office"]);
 		Assert.Equal([PrintSystemSetupTests.Fingerprint], options.IppTrustedCertificateFingerprints);
 		Assert.Equal(PrintSystemSetupTests.OtherFingerprint, options.IppPrinterCertificateFingerprints[PrintSystemSetupTests.PrinterUri]);

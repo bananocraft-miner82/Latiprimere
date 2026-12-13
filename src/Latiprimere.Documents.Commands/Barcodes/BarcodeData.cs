@@ -22,6 +22,12 @@ internal static class BarcodeData
 	/// <summary>The most rows a PDF417 symbol has, which with a fixed number of columns limits its codewords.</summary>
 	internal const int Pdf417MaxRows = 90;
 
+	/// <summary>
+	/// The most characters a Code 128 or Code 39 barcode may have: 256, far more than fits across a page or a label, so a
+	/// template's data can't make one of millions of bars.
+	/// </summary>
+	internal const int MaxLinearLength = 256;
+
 	/// <summary>The characters Code 39 encodes.</summary>
 	private const string Code39Characters = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ -.$/+%";
 
@@ -31,10 +37,12 @@ internal static class BarcodeData
 	/// <param name="data">The data.</param>
 	/// <param name="paramName">The argument's name, for the exception.</param>
 	/// <returns>The data.</returns>
-	/// <exception cref="ArgumentException">It is empty or has another character.</exception>
+	/// <exception cref="ArgumentException">It is empty, longer than <see cref="MaxLinearLength"/>, or has another
+	/// character.</exception>
 	internal static string Code128(string data, string paramName)
 	{
 		BarcodeData.CheckNotEmpty(data, paramName);
+		BarcodeData.CheckLinearLength(data, "Code 128", paramName);
 
 		foreach (char character in data)
 		{
@@ -53,10 +61,12 @@ internal static class BarcodeData
 	/// <param name="data">The data.</param>
 	/// <param name="paramName">The argument's name, for the exception.</param>
 	/// <returns>The data.</returns>
-	/// <exception cref="ArgumentException">It is empty or has another character, such as a small letter.</exception>
+	/// <exception cref="ArgumentException">It is empty, longer than <see cref="MaxLinearLength"/>, or has another
+	/// character, such as a small letter.</exception>
 	internal static string Code39(string data, string paramName)
 	{
 		BarcodeData.CheckNotEmpty(data, paramName);
+		BarcodeData.CheckLinearLength(data, "Code 39", paramName);
 
 		foreach (char character in data)
 		{
@@ -253,6 +263,21 @@ internal static class BarcodeData
 			{
 				throw new ArgumentException(BarcodeMessages.FormatBarcodeCharacter(CharacterNames.Describe(character), symbology), paramName);
 			}
+		}
+	}
+
+	/// <summary>
+	/// Checks a Code 128 or Code 39 barcode's data is no longer than <see cref="MaxLinearLength"/>.
+	/// </summary>
+	/// <param name="data">The data.</param>
+	/// <param name="symbology">The symbology's name, for the exception.</param>
+	/// <param name="paramName">The argument's name, for the exception.</param>
+	/// <exception cref="ArgumentException">It is longer.</exception>
+	private static void CheckLinearLength(string data, string symbology, string paramName)
+	{
+		if (data.Length > BarcodeData.MaxLinearLength)
+		{
+			throw new ArgumentException(BarcodeMessages.FormatBarcodeTooLong(symbology, data.Length, BarcodeData.MaxLinearLength), paramName);
 		}
 	}
 

@@ -298,7 +298,9 @@ public sealed record PrintOptions
 	/// and names are recognised; collections such as <c>media-col</c> are not. Digits with a leading zero, such as
 	/// <c>0012</c>, are a name, not an integer. A prefix gives a value's type where it would be read as another:
 	/// <c>integer:</c>, <c>enum:</c>, <c>boolean:</c>, <c>keyword:</c>, <c>name:</c>, <c>text:</c> or
-	/// <c>octetString:</c>, as in <c>ipp:job-password</c> = <c>octetString:1234</c>.
+	/// <c>octetString:</c>, as in <c>ipp:job-password</c> = <c>octetString:1234</c>. A job password goes only over
+	/// an encrypted connection, or CUPS's local socket; over plain IPP the job is refused unless the print system's
+	/// options allow it.
 	/// </description></item>
 	/// <item><description>
 	/// <c>cups:</c>, read by CUPS only, and sent the same way: a CUPS option, such as <c>cups:fit-to-page</c> =

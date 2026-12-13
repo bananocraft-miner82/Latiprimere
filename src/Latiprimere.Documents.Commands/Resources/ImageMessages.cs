@@ -58,6 +58,17 @@ internal static class ImageMessages
 		return string.Format(CultureInfo.CurrentCulture, ImageMessages.Get("ImageTooLarge"), width, height);
 	}
 
+	/// <summary>Formats the message for an interlaced image too large to put together.</summary>
+	/// <param name="width">The width.</param>
+	/// <param name="height">The height.</param>
+	/// <param name="mebibytes">The mebibytes it would need.</param>
+	/// <param name="most">The most.</param>
+	/// <returns>The message.</returns>
+	internal static string FormatImagePngInterlacedTooLarge(object? width, object? height, object? mebibytes, object? most)
+	{
+		return string.Format(CultureInfo.CurrentCulture, ImageMessages.Get("ImagePngInterlacedTooLarge"), width, height, mebibytes, most);
+	}
+
 	/// <summary>Reads one message.</summary>
 	/// <param name="name">Its name.</param>
 	/// <returns>The message.</returns>

@@ -54,6 +54,9 @@ jobs:
     steps:
       - name: Check out
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # Not kept for later steps, as nothing in this job pushes
+          persist-credentials: false
 
       # The .NET 11 SDK (from global.json) builds the app's net10.0 target; the .NET 10 runtime is installed beside it,
       # as build.yml does

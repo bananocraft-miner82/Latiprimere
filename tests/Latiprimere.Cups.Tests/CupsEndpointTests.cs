@@ -78,6 +78,51 @@ public sealed class CupsEndpointTests
 		Assert.Throws<ArgumentException>(resolve);
 	}
 
+	[Theory]
+	[InlineData("ann:s3cret@printserver:631", "printserver:631")]
+	[InlineData("ann:p@ss@printserver/version=1.1", "printserver/version=1.1")]
+	public void GivenConfiguredServerWithCredentialsWhenResolveThenTheMessageLeavesThemOut(string server, string shown)
+	{
+		// Arrange — a user name and password before the host (provided by InlineData above)
+		string configuredServer = server;
+
+		// Act
+		ArgumentException exception = Assert.Throws<ArgumentException>(() => CupsEndpoint.Resolve(configuredServer, null, CupsEndpointTests.SocketNeverExists, CupsPlatform.Linux));
+
+		// Assert
+		Assert.Contains($"'{shown}'", exception.Message, StringComparison.Ordinal);
+		Assert.DoesNotContain("ann", exception.Message, StringComparison.Ordinal);
+		Assert.DoesNotContain("ss@", exception.Message, StringComparison.Ordinal);
+	}
+
+	[Fact]
+	public void GivenEnvironmentServerWithCredentialsWhenResolveThenTheRecordedValueLeavesThemOut()
+	{
+		// Arrange — CUPS_SERVER with a user name and password, which every CUPS request then reports
+		const string environmentServer = "ann:s3cret@printserver:631";
+
+		// Act
+		CupsEndpoint endpoint = CupsEndpoint.Resolve(null, environmentServer, CupsEndpointTests.SocketNeverExists, CupsPlatform.Linux);
+
+		// Assert
+		Assert.Equal("printserver:631", endpoint.InvalidEnvironmentServer);
+	}
+
+	[Theory]
+	[InlineData("/run/cups/user@host.sock")]
+	[InlineData("printserver:631")]
+	public void GivenServerWithoutCredentialsWhenWithoutUserInfoThenItIsUnchanged(string server)
+	{
+		// Arrange — a socket path, which may have an @ in it, and a plain host (provided by InlineData above)
+		string given = server;
+
+		// Act
+		string shown = CupsEndpoint.WithoutUserInfo(given);
+
+		// Assert
+		Assert.Equal(given, shown);
+	}
+
 	[Fact]
 	public void GivenInvalidEnvironmentServerWhenResolveThenReturnsEndpointThatRecordsIt()
 	{

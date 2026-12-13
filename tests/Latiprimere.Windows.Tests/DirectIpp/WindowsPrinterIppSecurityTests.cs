@@ -89,6 +89,89 @@ public sealed class WindowsPrinterIppSecurityTests : IDisposable
 	}
 
 	[Fact]
+	public async Task GivenPrinterReachedOverIppsWhenItsCertificateIsLaterRefusedThenTheDriverPrintsNotPlainIpp()
+	{
+		// Arrange — the first job goes over IPPS; then a device answers there with a certificate that isn't trusted
+		this.AddWsdPrinter(WindowsPrinterIppSecurityTests.SecureUri);
+		this.AddWsdPrinter(WindowsPrinterIppSecurityTests.PlainUri);
+		WindowsIppRoute route = this.CreateRoute(IppConnectionSecurity.None, prefersIpps: true);
+		WindowsPrinter first = this.CreatePrinter(WindowsPrinterIppSecurityTests.PrinterName, WindowsPrinterIppSecurityTests.PortName, route);
+		using MemoryStream firstDocument = WindowsPrinterIppSecurityTests.CreatePdf();
+		await first.SubmitAsync(PrintContent.FromPdf(firstDocument), PrintOptions.Default, TestContext.Current.CancellationToken);
+		this.client.AddUntrusted(WindowsPrinterIppSecurityTests.SecureUri);
+		WindowsPrinter second = this.CreatePrinter(WindowsPrinterIppSecurityTests.PrinterName, WindowsPrinterIppSecurityTests.PortName, route);
+		using MemoryStream secondDocument = WindowsPrinterIppSecurityTests.CreatePdf();
+
+		// Act
+		IPrintJob job = await second.SubmitAsync(PrintContent.FromPdf(secondDocument), PrintOptions.Default, TestContext.Current.CancellationToken);
+
+		// Assert — the queue's driver printed it, and plain IPP was never asked
+		Assert.Equal("5", job.Id);
+		Assert.NotNull(this.gdi.LastRequest);
+		Assert.DoesNotContain(this.client.GetPrinterAttributesRequests, request => request.OperationAttributes?.PrinterUri?.Value == WindowsPrinterIppSecurityTests.PlainUri);
+	}
+
+	[Fact]
+	public async Task GivenPlainIppAllowedAfterIppsWhenCertificateIsLaterRefusedThenItGoesOverPlainIpp()
+	{
+		// Arrange
+		this.AddWsdPrinter(WindowsPrinterIppSecurityTests.SecureUri);
+		this.AddWsdPrinter(WindowsPrinterIppSecurityTests.PlainUri);
+		WindowsIppRoute route = this.CreateRoute(IppConnectionSecurity.None, prefersIpps: true, allowsPlainIppAfterIpps: true);
+		WindowsPrinter first = this.CreatePrinter(WindowsPrinterIppSecurityTests.PrinterName, WindowsPrinterIppSecurityTests.PortName, route);
+		using MemoryStream firstDocument = WindowsPrinterIppSecurityTests.CreatePdf();
+		await first.SubmitAsync(PrintContent.FromPdf(firstDocument), PrintOptions.Default, TestContext.Current.CancellationToken);
+		this.client.AddUntrusted(WindowsPrinterIppSecurityTests.SecureUri);
+		WindowsPrinter second = this.CreatePrinter(WindowsPrinterIppSecurityTests.PrinterName, WindowsPrinterIppSecurityTests.PortName, route);
+		using MemoryStream secondDocument = WindowsPrinterIppSecurityTests.CreatePdf();
+
+		// Act
+		IPrintJob job = await second.SubmitAsync(PrintContent.FromPdf(secondDocument), PrintOptions.Default, TestContext.Current.CancellationToken);
+
+		// Assert
+		Assert.Equal("ipp:88", job.Id);
+		Assert.Equal(WindowsPrinterIppSecurityTests.PlainUri, this.client.LastPrintJobRequest?.OperationAttributes?.PrinterUri?.Value);
+	}
+
+	[Fact]
+	public async Task GivenJobPasswordWhenPdfSubmittedOverPlainIppThenRefusedAndNothingIsPrinted()
+	{
+		// Arrange — the printer is reached over plain IPP only
+		this.AddUrlPrinter("none");
+		WindowsPrinter printer = this.CreateUrlPrinter(IppConnectionSecurity.None);
+		using MemoryStream document = WindowsPrinterIppSecurityTests.CreatePdf();
+		PrintOptions options = new PrintOptions { VendorOptions = new Dictionary<string, string> { ["ipp:job-password"] = "octetString:1234" } };
+
+		// Act
+		Func<Task> submit = () => printer.SubmitAsync(PrintContent.FromPdf(document), options, TestContext.Current.CancellationToken);
+
+		// Assert — neither the printer nor the driver got it, and the PIN isn't in the message
+		PrintException exception = await Assert.ThrowsAsync<PrintException>(submit);
+		Assert.Contains("ipp:job-password", exception.Message, StringComparison.Ordinal);
+		Assert.DoesNotContain("1234", exception.Message, StringComparison.Ordinal);
+		Assert.Null(this.client.LastPrintJobRequest);
+		Assert.Empty(this.client.ValidateJobRequests);
+		Assert.Null(this.gdi.LastRequest);
+	}
+
+	[Fact]
+	public async Task GivenJobPasswordWhenTheJobWouldGoThroughTheQueueThenRefused()
+	{
+		// Arrange — no printer answers at the queue's URL, so the queue would print it, ignoring ipp: keys
+		WindowsPrinter printer = this.CreateUrlPrinter(IppConnectionSecurity.None);
+		using MemoryStream document = WindowsPrinterIppSecurityTests.CreatePdf();
+		PrintOptions options = new PrintOptions { VendorOptions = new Dictionary<string, string> { ["ipp:job-password"] = "octetString:1234" } };
+
+		// Act
+		Func<Task> submit = () => printer.SubmitAsync(PrintContent.FromPdf(document), options, TestContext.Current.CancellationToken);
+
+		// Assert
+		PrintException exception = await Assert.ThrowsAsync<PrintException>(submit);
+		Assert.Contains("for anyone to collect", exception.Message, StringComparison.Ordinal);
+		Assert.Null(this.gdi.LastRequest);
+	}
+
+	[Fact]
 	public async Task GivenOnlySystemTrustWhenPdfSubmittedToWsdQueueThenIppsIsNotTried()
 	{
 		// Arrange — nothing beyond the system's trust, so nothing changes for those who configure nothing
@@ -290,8 +373,9 @@ public sealed class WindowsPrinterIppSecurityTests : IDisposable
 	/// </summary>
 	/// <param name="security">How requests are protected.</param>
 	/// <param name="prefersIpps">Whether IPPS addresses are tried first.</param>
+	/// <param name="allowsPlainIppAfterIpps">Whether a printer reached over IPPS may fall back to plain IPP.</param>
 	/// <returns>The route, disposed after the test.</returns>
-	private WindowsIppRoute CreateRoute(IppConnectionSecurity security, bool prefersIpps)
+	private WindowsIppRoute CreateRoute(IppConnectionSecurity security, bool prefersIpps, bool allowsPlainIppAfterIpps = false)
 	{
 		IppPrintContext context = new IppPrintContextBuilder()
 			.WithClient(this.client)
@@ -300,8 +384,9 @@ public sealed class WindowsPrinterIppSecurityTests : IDisposable
 
 		WindowsIppRoute route = new WindowsIppRoute(context, [], this.discovery)
 		{
-			Security    = security,
-			PrefersIpps = prefersIpps
+			Security                = security,
+			PrefersIpps             = prefersIpps,
+			AllowsPlainIppAfterIpps = allowsPlainIppAfterIpps
 		};
 
 		this.routes.Add(route);

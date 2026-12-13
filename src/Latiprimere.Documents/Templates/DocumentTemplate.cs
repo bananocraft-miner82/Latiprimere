@@ -486,7 +486,8 @@ public class DocumentTemplate
 	/// <returns>The document, its elements checked.</returns>
 	/// <exception cref="ArgumentNullException"><paramref name="model"/> is <see langword="null"/>.</exception>
 	/// <exception cref="DocumentTemplateException">An untyped model lacks a path, or a path reaches the wrong kind of
-	/// value, or a format doesn't fit its value.</exception>
+	/// value, or a format doesn't fit its value, or filling it makes more than
+	/// <see cref="DocumentTemplateLimits.MaxBuildElements"/> elements.</exception>
 	/// <exception cref="ArgumentException">A value can't be printed where it goes, such as a character no font has,
 	/// or a barcode's data its symbology can't take.</exception>
 	public Document Build(DocumentModel model)
@@ -508,7 +509,7 @@ public class DocumentTemplate
 	{
 		ArgumentNullException.ThrowIfNull(model);
 
-		TemplateFiller filler = new TemplateFiller(this.Culture) { Filled = filled };
+		TemplateFiller filler = new TemplateFiller(this.Culture, this.Parts.MaxBuildElements) { Filled = filled };
 		TemplateScope scope = new TemplateScope(model.Root, model.Root, null);
 		TemplateParts parts = this.Parts;
 
@@ -638,7 +639,8 @@ public class DocumentTemplate
 			throw DocumentTemplateException.One(TemplateJsonReader.File, null, exception.Message, exception);
 		}
 
-		return (modelName, culture, page, parts);
+		// Kept with the document, so Build honours the limit the file was loaded with
+		return (modelName, culture, page, parts with { MaxBuildElements = limits.MaxBuildElements });
 	}
 
 	/// <summary>

@@ -1,6 +1,6 @@
 ---
 title: "DocumentLayoutException"
-description: "The exception thrown when a document can't be laid out: an element that can't be split is taller than a page, or wider than its space, the header and footer leave no room, or the document runs to more than Document.MaxPages pages. Its message names the element and its size, so nothing is clipped without a word."
+description: "The exception thrown when a document can't be laid out: an element that can't be split is taller than a page, or wider than its space, the header and footer leave no room, laying it out would take too much work, or the document runs to more than Document.MaxPages pages. Its message names the element and its size, so nothing is clipped without a word."
 editUrl: false
 ---
 
@@ -12,7 +12,7 @@ editUrl: false
 public sealed class DocumentLayoutException : Exception
 ```
 
-The exception thrown when a document can't be laid out: an element that can't be split is taller than a page, or wider than its space, the header and footer leave no room, or the document runs to more than [Document.MaxPages](/docs/reference/latiprimere-documents/document/#maxpages) pages. Its message names the element and its size, so nothing is clipped without a word.
+The exception thrown when a document can't be laid out: an element that can't be split is taller than a page, or wider than its space, the header and footer leave no room, laying it out would take too much work, or the document runs to more than [Document.MaxPages](/docs/reference/latiprimere-documents/document/#maxpages) pages. Its message names the element and its size, so nothing is clipped without a word.
 
 ## Constructors
 

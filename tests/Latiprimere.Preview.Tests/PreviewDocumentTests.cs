@@ -218,6 +218,21 @@ public sealed class PreviewDocumentTests
 	}
 
 	[Fact]
+	public async Task GivenABandSoWideItsRowsOverflowWhenRenderedThenItIsRefused()
+	{
+		// Arrange — 600 million pixels of four bytes is past int's range, so unchecked it would wrap to below a stride
+		// of four bytes
+		using PreviewDocument document = await PreviewDocumentTests.OpenAsync(PreviewTestData.PortraitA4);
+		RasterBand band = new RasterBand(600_000_000, 1, 0, 1, 4);
+
+		// Act
+		Exception? exception = Record.Exception(() => document.RenderBand(0, band, new byte[4]));
+
+		// Assert
+		Assert.IsType<ArgumentOutOfRangeException>(exception);
+	}
+
+	[Fact]
 	public async Task GivenABufferTooSmallWhenRenderedThenItIsRefused()
 	{
 		// Arrange

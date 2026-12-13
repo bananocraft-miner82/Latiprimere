@@ -10,7 +10,7 @@ internal static class Program
 	/// Writes the reference.
 	/// </summary>
 	/// <param name="args">The folder to write to, or nothing for docs/site/reference in this repository.</param>
-	/// <returns>0 once the pages are written.</returns>
+	/// <returns>0 once the pages are written; 1 if the folder isn't one it may clear.</returns>
 	private static int Main(string[] args)
 	{
 		string folder = args.Length > 0
@@ -18,7 +18,18 @@ internal static class Program
 			: Path.Combine(Program.FindRepository(), "docs", "site", "reference");
 
 		ReferenceGenerator generator = new ReferenceGenerator(ApiPackages.All, XmlDocumentation.Load(ApiPackages.All));
-		int count = generator.Write(folder);
+		int count;
+
+		try
+		{
+			count = generator.Write(folder);
+		}
+		catch (InvalidOperationException exception)
+		{
+			Console.Error.WriteLine(exception.Message);
+
+			return 1;
+		}
 
 		Console.WriteLine($"Wrote {count} pages to {folder}");
 

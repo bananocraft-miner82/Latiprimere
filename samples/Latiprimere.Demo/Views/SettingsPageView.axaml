@@ -207,6 +207,14 @@
 							<TextBlock Classes="hint" Text="{x:Static res:DemoStrings.OptWindowsPdfOverIppHint}" />
 						</StackPanel>
 						<StackPanel Classes="field">
+							<CheckBox IsChecked="{Binding FindWsdPrintersByUuid}" Content="{x:Static res:DemoStrings.OptWindowsFindWsdByUuid}" />
+							<TextBlock Classes="hint" Text="{x:Static res:DemoStrings.OptWindowsFindWsdByUuidHint}" />
+						</StackPanel>
+						<StackPanel Classes="field" IsEnabled="{Binding FindWsdPrintersByUuid}">
+							<CheckBox IsChecked="{Binding RequireIppsForWsdPrinters}" Content="{x:Static res:DemoStrings.OptWindowsRequireIppsForWsd}" />
+							<TextBlock Classes="hint" Text="{x:Static res:DemoStrings.OptWindowsRequireIppsForWsdHint}" />
+						</StackPanel>
+						<StackPanel Classes="field">
 							<TextBlock Classes="label" Text="{x:Static res:DemoStrings.OptWindowsQueueUris}" />
 							<TextBlock Classes="fieldError" Text="{Binding QueueUris.Error}" IsVisible="{Binding QueueUris.Error, Converter={x:Static ObjectConverters.IsNotNull}}" />
 							<ItemsControl ItemsSource="{Binding QueueUris.Rows}">

@@ -42,7 +42,8 @@ internal sealed record CupsEndpoint
 
 	/// <summary>
 	/// Gets the <c>CUPS_SERVER</c> value, if it was set but isn't a valid server; then every request fails, saying
-	/// so, rather than the application failing to start.
+	/// so, rather than the application failing to start. Any user name and password in it are left out, as it is shown
+	/// in messages.
 	/// </summary>
 	public string? InvalidEnvironmentServer { get; init; }
 
@@ -87,7 +88,7 @@ internal sealed record CupsEndpoint
 				{
 					ServerUri                = CupsEndpoint.CreateServerUri(CupsEndpoint.LocalHost, CupsEndpoint.DefaultPort),
 					IsExplicit               = true,
-					InvalidEnvironmentServer = environmentServer.Trim()
+					InvalidEnvironmentServer = CupsEndpoint.WithoutUserInfo(environmentServer.Trim())
 				};
 			}
 		}
@@ -148,7 +149,11 @@ internal sealed record CupsEndpoint
 			|| parsedUri.UserInfo.Length > 0
 			|| string.IsNullOrEmpty(parsedUri.Host))
 		{
-			string message = ExceptionMessages.FormatInvalidCupsServer(server);
+			// Messages are often logged, so a user name and password aren't repeated in one
+			string withoutUserInfo = CupsEndpoint.WithoutUserInfo(server);
+			string message = withoutUserInfo.Length < server.Length
+				? ExceptionMessages.FormatCupsServerHasUserInfo(withoutUserInfo)
+				: ExceptionMessages.FormatInvalidCupsServer(server);
 
 			throw new ArgumentException(message, nameof(server));
 		}
@@ -158,6 +163,25 @@ internal sealed record CupsEndpoint
 			ServerUri  = CupsEndpoint.CreateServerUri(parsedUri.Host, parsedUri.Port),
 			IsExplicit = true
 		};
+	}
+
+	/// <summary>
+	/// Leaves out the user name and password of a server setting, such as <c>user:secret@printserver:631</c>, so that
+	/// it can be shown. A host name can't have an <c>@</c> in it, so everything up to the last one is left out.
+	/// </summary>
+	/// <param name="server">A socket path or <c>host[:port]</c>, optionally followed by <c>/version=...</c>.</param>
+	/// <returns>The setting without its user name and password; a socket path as it is.</returns>
+	internal static string WithoutUserInfo(string server)
+	{
+		if (server.StartsWith('/'))
+		{
+			return server;
+		}
+
+		int end = server.IndexOf('/', StringComparison.Ordinal);
+		int at = (end < 0 ? server.AsSpan() : server.AsSpan(0, end)).LastIndexOf('@');
+
+		return at < 0 ? server : server[(at + 1)..];
 	}
 
 	/// <summary>

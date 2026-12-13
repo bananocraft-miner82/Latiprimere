@@ -34,6 +34,18 @@ Looking up `\\server\printer` contacts that server, and Windows may sign in to i
 
 Turn this on to look up printers on servers that aren't connected yet, when every identifier the application looks up is trusted. Plain local printer names work either way.
 
+### FindWsdPrintersByUuid
+
+```csharp
+public bool FindWsdPrintersByUuid { get; set; }
+```
+
+Gets or sets a value indicating whether, with [WindowsOptions.PrintPdfOverIpp](/docs/reference/latiprimere-windows/windowsoptions/#printpdfoveripp), a WSD queue's printer is searched for on the network by the UUID its port records, when [WindowsOptions.IppPrinterUris](/docs/reference/latiprimere-windows/windowsoptions/#ippprinteruris) doesn't give its URI. Defaults to `false`.
+
+The printer is searched for over mDNS at the queue's first PDF job, for two seconds, and used only if one host announces the UUID, and the printer there reports it when asked. A printer not found isn't searched for again for five minutes.
+
+**This trusts the local network.** A printer's UUID is no secret, as it announces it itself, and nothing in mDNS or IPP shows who sent an announcement. So a device on the network that claims the UUID while the printer is off, or answers in its place, is sent the queue's PDF jobs; over plain IPP, anyone on the network can read them. A UUID that more than one host announces is refused, which catches a device claiming it beside the printer, but not one alone. Turn this on only on a network whose devices are trusted, or with [WindowsOptions.RequireIppsForWsdPrinters](/docs/reference/latiprimere-windows/windowsoptions/#requireippsforwsdprinters). On any other, give the queue's URI in [WindowsOptions.IppPrinterUris](/docs/reference/latiprimere-windows/windowsoptions/#ippprinteruris), best an `ipps` one with its certificate in [WindowsOptions.IppPrinterCertificateFingerprints](/docs/reference/latiprimere-windows/windowsoptions/#ippprintercertificatefingerprints).
+
 ### IppAllowDocumentPasswordOverPlainIpp
 
 ```csharp
@@ -43,6 +55,30 @@ public bool IppAllowDocumentPasswordOverPlainIpp { get; set; }
 Gets or sets a value indicating whether [WindowsOptions.PrintPdfOverIpp](/docs/reference/latiprimere-windows/windowsoptions/#printpdfoveripp) may send a password-protected PDF's password to a printer reached over plain IPP. Defaults to `false`.
 
 A printer that lists `document-password-supported` can be sent a PDF with its password. Over plain IPP anyone able to watch the network could read the password, so by default the PDF is rendered here and sent as raster instead, if the printer takes raster; otherwise it prints through the Windows queue. Over IPPS the password is always sent. Set this only for a network you trust: the password goes as clear text.
+
+### IppAllowJobPasswordOverPlainIpp
+
+```csharp
+public bool IppAllowJobPasswordOverPlainIpp { get; set; }
+```
+
+Gets or sets a value indicating whether [WindowsOptions.PrintPdfOverIpp](/docs/reference/latiprimere-windows/windowsoptions/#printpdfoveripp) may send a job password, given as the `ipp:job-password` vendor option, to a printer reached over plain IPP. Defaults to `false`.
+
+A job password is the PIN that releases a job at the printer (PWG 5100.11). Over plain IPP anyone able to watch the network could read it, so by default such a job is refused with a [PrintException](/docs/reference/latiprimere-abstractions/printexception/) before anything is sent. Over IPPS it is always sent. Set this only for a network you trust: the PIN goes as clear text.
+
+The Windows queue ignores `ipp:` keys, so it would print such a job at once for anyone to collect. A job with `ipp:job-password` that can't go to the queue's IPP printer is refused with a [PrintException](/docs/reference/latiprimere-abstractions/printexception/) instead, whatever this says.
+
+### IppAllowPlainIppAfterIpps
+
+```csharp
+public bool IppAllowPlainIppAfterIpps { get; set; }
+```
+
+Gets or sets a value indicating whether a WSD queue's printer that [WindowsOptions.PrintPdfOverIpp](/docs/reference/latiprimere-windows/windowsoptions/#printpdfoveripp) has reached over IPPS may be sent jobs over plain IPP again, when its IPPS address stops working. Defaults to `false`.
+
+By default, once such a printer has been reached over IPPS with a trusted certificate, while a certificate is pinned or [WindowsOptions.IppServerCertificateValidationCallback](/docs/reference/latiprimere-windows/windowsoptions/#ippservercertificatevalidationcallback) is set, its jobs go through the queue rather than over plain IPP if its IPPS address stops answering, its certificate is no longer trusted, or it is announced with only a plain address. Any of those could be a device on the network forcing its jobs onto plain IPP, where they can be read. A printer that has never been reached over IPPS falls back either way, and whether it was is remembered while the print system lives. This works as `IppNetworkOptions.AllowPlainIppAfterIpps` does for printers printed to directly.
+
+Set it to `true` to fall back as before, for printers whose certificates change often and whose documents needn't be kept private. [WindowsOptions.RequireIppsForWsdPrinters](/docs/reference/latiprimere-windows/windowsoptions/#requireippsforwsdprinters) never allows plain IPP, whatever this says.
 
 ### IppCredentials
 
@@ -112,7 +148,7 @@ Gets the SHA-256 fingerprints of printer certificates to trust when [WindowsOpti
 
 Printers nearly always present a certificate they made themselves, which no computer trusts, so until its certificate is trusted a queue whose printer is reached over IPPS prints through the Windows queue instead. The fingerprint is logged when that happens; check it against the one the printer's web page shows before adding it. They work as `IppNetworkOptions.TrustedCertificateFingerprints` do for printing to network printers directly.
 
-Once a certificate is pinned, or [WindowsOptions.IppServerCertificateValidationCallback](/docs/reference/latiprimere-windows/windowsoptions/#ippservercertificatevalidationcallback) is set, a WSD queue's printer that announces an IPPS address as well is reached over IPPS, and over plain IPP only if its certificate isn't trusted.
+Once a certificate is pinned, or [WindowsOptions.IppServerCertificateValidationCallback](/docs/reference/latiprimere-windows/windowsoptions/#ippservercertificatevalidationcallback) is set, a WSD queue's printer that announces an IPPS address as well is reached over IPPS, and over plain IPP only if its certificate isn't trusted or nothing answers there, and only until it has been reached over IPPS once ([WindowsOptions.IppAllowPlainIppAfterIpps](/docs/reference/latiprimere-windows/windowsoptions/#ippallowplainippafteripps)).
 
 ### MaxRenderDpi
 
@@ -160,7 +196,7 @@ Gets or sets a value indicating whether to send PDF jobs straight to the printer
 
 A PDF sent over IPP reaches the printer as it is, instead of as a picture of each page drawn through the driver: it prints faster, with sharp text, and the job reports how it really ended. A job goes this way only when all of these hold, and otherwise through the Windows queue as before:
 
-- the queue's IPP URI is in [WindowsOptions.IppPrinterUris](/docs/reference/latiprimere-windows/windowsoptions/#ippprinteruris); or the queue was added by URL, so its port is named after the printer's address; or it is on a WSD port, and a printer on the network announces itself over mDNS with the UUID the port records, and reports that UUID when asked;
+- the queue's IPP URI is in [WindowsOptions.IppPrinterUris](/docs/reference/latiprimere-windows/windowsoptions/#ippprinteruris); or the queue was added by URL, so its port is named after the printer's address; or, with [WindowsOptions.FindWsdPrintersByUuid](/docs/reference/latiprimere-windows/windowsoptions/#findwsdprintersbyuuid) on, it is on a WSD port, and its printer is found by the UUID the port records;
 - the queue isn't on a print server;
 - the printer says it accepts PDF, or, with a PDF rasteriser, a raster format in [WindowsOptions.IppRasterFormats](/docs/reference/latiprimere-windows/windowsoptions/#ipprasterformats), which is asked at its first PDF job. A PDF it can't take is rendered and sent in the first of those it takes, at the printer's resolution limited by [WindowsOptions.MaxRenderDpi](/docs/reference/latiprimere-windows/windowsoptions/#maxrenderdpi);
 - the job doesn't set [PrintOptions.OutputFile](/docs/reference/latiprimere-abstractions/printoptions/#outputfile), an [PrintOptions.InputTray](/docs/reference/latiprimere-abstractions/printoptions/#inputtray), or a `windows:` vendor option.
@@ -168,3 +204,13 @@ A PDF sent over IPP reaches the printer as it is, instead of as a picture of eac
 Such jobs bypass the Windows queue: they don't appear in its queue window, and its pause, permissions, pooling and accounting don't apply to them. Their job IDs are the printer's, and `ipp:` vendor options are sent with them. If the printer can't be reached, the job goes through the Windows queue, which holds it until the printer is back. Finding a WSD queue's printer listens on the network for up to two seconds at its first PDF job; a printer not found isn't searched for again for five minutes.
 
 A borderless PDF sent this way is checked against the IPP printer, which may print sizes to the edge that the driver can't, or not print some that it can. [IPrinter.GetPrintableAreaAsync](/docs/reference/latiprimere-abstractions/iprinter/#getprintableareaasync) answers for the driver, which is right for every other job, and for PDFs when the printer can't be reached.
+
+### RequireIppsForWsdPrinters
+
+```csharp
+public bool RequireIppsForWsdPrinters { get; set; }
+```
+
+Gets or sets a value indicating whether a WSD queue's printer found by UUID, with [WindowsOptions.FindWsdPrintersByUuid](/docs/reference/latiprimere-windows/windowsoptions/#findwsdprintersbyuuid), is sent jobs only over IPPS, with no plain IPP to fall back on. Defaults to `false`.
+
+The printer's certificate is then what shows it is the printer, so a device that only claims its UUID gets nothing. A certificate is trusted as for any IPPS printer: by the system, or listed in [WindowsOptions.IppTrustedCertificateFingerprints](/docs/reference/latiprimere-windows/windowsoptions/#ipptrustedcertificatefingerprints); most printers' are self-signed, so list theirs there. A printer that announces no IPPS address, or whose certificate isn't trusted, has its jobs go through the queue, and the untrusted certificate's fingerprint is logged as a warning, to be pinned.

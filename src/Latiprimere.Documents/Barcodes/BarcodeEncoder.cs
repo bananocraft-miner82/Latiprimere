@@ -1,4 +1,5 @@
 using System.Runtime.CompilerServices;
+using System.Text;
 using Latiprimere.Documents.Commands;
 using Latiprimere.Documents.Elements;
 using Latiprimere.Documents.Resources;
@@ -89,6 +90,10 @@ internal static class BarcodeEncoder
 				return DataMatrixEncoder.Encode(data) ?? throw BarcodeEncoder.TooLarge(barcode, BarcodeEncoder.Parameter, DataMatrixEncoder.Codewords(data).Count, DataMatrixEncoder.MaxCodewords);
 
 			default:
+				// Checked against the most the symbol could hold before its codewords are built, so data of any length
+				// costs no more than counting its bytes; then again at the level chosen
+				BarcodeData.CheckCapacity(Encoding.UTF8.GetByteCount(data), BarcodeData.Pdf417Capacity(barcode.Pdf417ErrorCorrectionLevel ?? 0, barcode.Pdf417Columns ?? 0), "PDF417", BarcodeEncoder.Parameter);
+
 				int codewords = Pdf417Encoder.Codewords(data).Count + 1;
 				int level = barcode.Pdf417ErrorCorrectionLevel ?? Pdf417Encoder.RecommendedLevel(codewords);
 				BarcodeData.TwoDimensional(data, BarcodeData.Pdf417Capacity(level, barcode.Pdf417Columns ?? 0), "PDF417", BarcodeEncoder.Parameter);

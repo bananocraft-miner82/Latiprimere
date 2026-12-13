@@ -228,8 +228,13 @@ A template may come from a customer or a database, so loading one is safe by des
 | `MaxCompressionRatio` | 1,000      | How much a file over 1 MiB may expand when unpacked; beyond it, it's taken for a ZIP bomb. |
 | `MaxJsonDepth`        | 64         | How deeply the JSON nests. |
 | `MaxElements`         | 100,000    | Elements, runs, rows and cells together. |
+| `MaxBuildElements`    | 1,000,000  | Elements, runs, rows and cells a built document may have, after every repeated part is filled. |
 
-Names that would leave the archive are refused, and a document built from a template can't run past 10,000 pages. Lower the limits for files people upload, and show them what's wrong with a file rather than throwing. `Load` reads the stream synchronously, as from a file or an uploaded file's `IFormFile.OpenReadStream()`, which is buffered. ASP.NET Core's request body refuses synchronous reads: use `await DocumentTemplate.LoadAsync(request.Body, model, limits, cancellationToken)`, which takes the same arguments and throws the same exceptions:
+Names that would leave the archive are refused, and a document built from a template can't run past 10,000 pages. `MaxElements` counts what the file holds, and `MaxBuildElements` what it makes: a template's repeats nested in each other multiply, so a small file and a large model could otherwise make millions of elements. An image from the model that is repeated, such as a logo on every line, is read once.
+
+Some things are refused whatever the limits, as no real template needs them: a format asking for more than two digits of precision, such as `F100`; a page-number format over 64 characters, or with a width or precision over two digits; and a document that would take more than 25 million elements to lay out, counting its headers and footers on every page. In images, a PNG declaring a size past the limits is refused from its header, before it is read, and an interlaced PNG is refused if it would need more than 256 MiB to unpack. A Code 128 or Code 39 barcode holds up to 256 characters.
+
+Lower the limits for files people upload, and show them what's wrong with a file rather than throwing. `Load` reads the stream synchronously, as from a file or an uploaded file's `IFormFile.OpenReadStream()`, which is buffered. ASP.NET Core's request body refuses synchronous reads: use `await DocumentTemplate.LoadAsync(request.Body, model, limits, cancellationToken)`, which takes the same arguments and throws the same exceptions:
 
 ```csharp
 public static DocumentTemplate<Order>? LoadUpload(Stream upload)

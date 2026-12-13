@@ -63,6 +63,8 @@ public static PrinterNotFoundException FromPrinterId(string printerId)
 
 Creates an exception for a printer identifier that was not found, with a standard message.
 
+The message leaves out the user name and password of an address in the identifier, such as `ipp:ipps://user:secret@host/`, as messages are often logged; [PrinterNotFoundException.PrinterId](/docs/reference/latiprimere-abstractions/printernotfoundexception/#printerid) keeps it as given.
+
 **Parameters**
 
 - `printerId`: The identifier of the printer that was not found.

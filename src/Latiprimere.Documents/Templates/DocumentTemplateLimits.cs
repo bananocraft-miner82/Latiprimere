@@ -7,8 +7,8 @@ namespace Latiprimere.Documents.Templates;
 public sealed record DocumentTemplateLimits
 {
 	/// <summary>
-	/// Gets the defaults: 1,000 files, 64 MiB unpacked, files expanding at most 1,000 times, JSON nested 64 deep, and
-	/// 100,000 elements.
+	/// Gets the defaults: 1,000 files, 64 MiB unpacked, files expanding at most 1,000 times, JSON nested 64 deep,
+	/// 100,000 elements, and 1,000,000 elements in a document built from it.
 	/// </summary>
 	public static DocumentTemplateLimits Default { get; } = new DocumentTemplateLimits();
 
@@ -37,4 +37,11 @@ public sealed record DocumentTemplateLimits
 	/// Gets the most elements, runs, rows and cells its document may have, together.
 	/// </summary>
 	public int MaxElements { get; init; } = 100_000;
+
+	/// <summary>
+	/// Gets the most elements, runs, rows and cells a document built from the template may have, together, once its
+	/// repetitions are filled. A template of a few elements, repeated within repetitions, could otherwise make
+	/// billions: <c>Build</c> throws a <see cref="DocumentTemplateException"/> beyond it.
+	/// </summary>
+	public int MaxBuildElements { get; init; } = 1_000_000;
 }

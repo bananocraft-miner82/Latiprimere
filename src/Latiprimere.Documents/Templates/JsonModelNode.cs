@@ -1,5 +1,7 @@
 using System.Globalization;
+using System.Runtime.InteropServices;
 using System.Text.Json;
+using Latiprimere.Documents.Resources;
 
 namespace Latiprimere.Documents.Templates;
 
@@ -85,11 +87,24 @@ internal sealed class JsonModelNode(JsonElement json) : ModelNode
 	/// <inheritdoc/>
 	public override DocumentImage? ToImage()
 	{
-		if (json.ValueKind != JsonValueKind.String || !json.TryGetBytesFromBase64(out byte[]? bytes))
+		if (json.ValueKind != JsonValueKind.String)
 		{
 			return null;
 		}
 
-		return DocumentImage.FromBytes(bytes);
+		// Four characters of base64 give three bytes; the raw value's length, quotes and all, is known without
+		// decoding it, so one too large is refused before it is
+		if (JsonMarshal.GetRawUtf8Value(json).Length / 4L * 3 > (long)DocumentImage.MaxMebibytes * 1024 * 1024 + 3)
+		{
+			throw new ArgumentException(ExceptionMessages.FormatImageDataTooLarge(DocumentImage.MaxMebibytes), "model");
+		}
+
+		if (!json.TryGetBytesFromBase64(out byte[]? bytes))
+		{
+			return null;
+		}
+
+		// Decoded for this image alone, so not copied again
+		return DocumentImage.FromOwnBytes(bytes, "model");
 	}
 }

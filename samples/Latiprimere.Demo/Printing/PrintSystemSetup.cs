@@ -176,6 +176,8 @@ internal static class PrintSystemSetup
 	{
 		options.AllowAnyPrinterName = settings.AllowAnyPrinterName;
 		options.PrintPdfOverIpp = settings.PrintPdfOverIpp;
+		options.FindWsdPrintersByUuid = settings.FindWsdPrintersByUuid;
+		options.RequireIppsForWsdPrinters = settings.RequireIppsForWsdPrinters;
 
 		for (int index = 0; index < settings.IppPrinterUris.Count; index++)
 		{

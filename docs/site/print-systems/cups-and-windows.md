@@ -63,6 +63,8 @@ A callback that accepts every certificate gives up what encryption is for: anyon
 
 If a server asks for a password that wasn't given, or refuses the one given, requests throw `PrintAuthenticationException`. To ask the user, catch it, then create the print system again with their credentials.
 
+Over an encrypted connection, keep calls to one CUPS server to one at a time where you can. Calls at the same time open more connections, and one can be left unused once it is encrypted. CUPS 2.4 then waits up to 10 seconds for that connection's request, and answers no other program meanwhile. A connection being opened during that wait can fail its `ConnectTimeout`. Latiprimere's own lookups send their requests one after the other for this reason.
+
 ### Turning PDF pages
 
 Latiprimere sends `PrintOptions.Orientation` to CUPS as IPP's `orientation-requested`. CUPS versions differ in what they do with it for a PDF:
@@ -142,11 +144,25 @@ services.AddLatiprimereWindows(options =>
 });
 ```
 
-Latiprimere finds a queue's printer in one of three ways:
+Latiprimere finds a queue's printer in one of these ways:
 
 - **Configured:** the queue's name is in `IppPrinterUris`. Needed for queues on Standard TCP/IP ports, as their port doesn't give the IPP address and Latiprimere doesn't guess it.
 - **Added by URL:** the queue was added with the printer's address, so its port is named after it.
-- **WSD:** the queue is on a WSD port, which Windows sets up for printers it finds itself. Its port records the printer's UUID, and Latiprimere looks on the network, over mDNS, for a printer announcing that UUID, then checks the printer reports the same UUID when asked. The first PDF job listens for up to two seconds; a printer not found isn't looked for again for five minutes. Any device on the network can announce a UUID, so for documents that must reach the real printer, configure its `ipps://` address in `IppPrinterUris` and pin its certificate (see [Anyone on the network can announce a printer](/docs/print-systems/network-printers/#anyone-on-the-network-can-announce-a-printer)), or leave `PrintPdfOverIpp` off.
+- **WSD, when asked for:** with `FindWsdPrintersByUuid` on as well, a queue on a WSD port, which Windows sets up for printers it finds itself. Its port records the printer's UUID, and Latiprimere listens on the network, over mDNS, for two seconds at the queue's first PDF job, for a printer announcing that UUID, then checks the printer reports the same UUID when asked. A UUID announced by more than one host is refused, with a warning, as another device may be claiming to be the printer. A printer not found, or a UUID refused, isn't looked for again for five minutes.
+
+Finding a printer by its UUID trusts the local network. The UUID is no secret, as the printer announces it itself, and nothing in mDNS or IPP shows who sent an announcement, so a device that claims the UUID while the printer is off is sent the queue's PDF jobs, which over plain IPP anyone on the network can read. Turn `FindWsdPrintersByUuid` on only where the network's devices are trusted, or set `RequireIppsForWsdPrinters` too: the printer is then sent jobs only over IPPS, once its certificate is trusted or pinned, so a device that only claims its UUID gets nothing. For documents that must reach the real printer, configure its `ipps://` address in `IppPrinterUris` and pin its certificate (see [Anyone on the network can announce a printer](/docs/print-systems/network-printers/#anyone-on-the-network-can-announce-a-printer)).
+
+```csharp
+services.AddLatiprimereWindows(options =>
+{
+	options.PrintPdfOverIpp = true;
+
+	// WSD queues' printers, found by UUID, only over IPPS with a certificate pinned
+	options.FindWsdPrintersByUuid = true;
+	options.RequireIppsForWsdPrinters = true;
+	options.IppTrustedCertificateFingerprints.Add(fingerprint);
+});
+```
 
 A job goes through the queue's driver as before when any of these is so:
 
@@ -183,7 +199,8 @@ services.AddLatiprimereWindows(options =>
 
 - **Until its certificate is trusted,** the queue's jobs go through its driver, and the fingerprint is logged as a warning, naming `IppTrustedCertificateFingerprints`. Check it against the printer's web page before adding it. `IppServerCertificateValidationCallback` is there for any other rule.
 - **Passwords** in `IppCredentials`, for every printer, or `IppPrinterCredentials`, for one, go only over IPPS, as HTTP Basic authentication, never in clear text. With `IppCredentials` set, a WSD queue's printer must have its certificate pinned before it gets the password, as anyone on the network could announce a printer with the queue's UUID.
-- **Once a certificate is pinned** or the callback is set, a WSD queue's printer that announces an IPPS address as well is reached there first, and over plain IPP if its certificate isn't trusted.
+- **Once a certificate is pinned** or the callback is set, a WSD queue's printer that announces an IPPS address as well is reached there first, and over plain IPP if its certificate isn't trusted or nothing answers there, unless `RequireIppsForWsdPrinters` is set. **Once it has been reached over IPPS,** it isn't sent jobs over plain IPP again while the print system lives: if its IPPS address stops working, its certificate changes, or it's announced without one, which a device on the network could cause, its jobs go through the queue instead, with a warning. Set `IppAllowPlainIppAfterIpps` to fall back as before.
+- **A job password** in the `ipp:job-password` vendor option goes only over IPPS, unless `IppAllowJobPasswordOverPlainIpp` is set. The queue ignores `ipp:` keys and would print the job at once, for anyone to collect, so a job with one that can't go to the printer over IPP is refused with a `PrintException`.
 - **A printer says what it asks for** at each of its addresses. One that asks for a password it won't be sent, as at a plain `ipp://` address, or for authentication other than a user name and password, has its jobs printed through the driver instead, without being sent any, and that's logged.
 
 ### Printers on print servers
