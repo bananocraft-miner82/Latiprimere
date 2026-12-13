@@ -40,6 +40,8 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
+          # Not kept for later steps, as nothing in this job pushes
+          persist-credentials: false
 
       - name: Compare with the latest release
         id: check
@@ -73,6 +75,8 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
+          # Kept for the push below; only this repository's own scripts run after checkout
+          persist-credentials: true
 
       # Releases are previews, such as 11.0.42-preview, until the repository variable RELEASE_PREVIEW is set to
       # false (Settings → Secrets and variables → Actions → Variables). Unset counts as true, so nothing is
@@ -193,6 +197,8 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ needs.prepare.outputs.sha }}
+          # Kept for the push below; only this repository's own scripts and gh run after checkout
+          persist-credentials: true
 
       # The website shows the docs of the newest tag. The tag is the commit the packages were built from. Pushing it
       # again on a re-run is harmless; pushing it for another commit fails, as it should.
