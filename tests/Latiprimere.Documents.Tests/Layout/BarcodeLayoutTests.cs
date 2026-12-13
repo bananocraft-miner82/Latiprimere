@@ -145,6 +145,30 @@ public sealed class BarcodeLayoutTests
 	}
 
 	[Fact]
+	public void GivenPdf417DataOfTenMegabytesWhenTheDocumentIsMadeThenItIsRefusedByItsLengthAlone()
+	{
+		// Arrange — far past the most a symbol holds, so it is refused before any codeword is built
+		string data = new string('a', 10 * 1024 * 1024);
+
+		// Act
+		ArgumentException exception = Assert.Throws<ArgumentException>(() => BarcodeLayoutTests.LayOut(content => content.Pdf417(data)));
+
+		// Assert
+		Assert.Contains("PDF417", exception.Message, StringComparison.Ordinal);
+		Assert.Contains("10485760", exception.Message.Replace(",", string.Empty, StringComparison.Ordinal), StringComparison.Ordinal);
+	}
+
+	[Fact]
+	public void GivenACode128OfAThousandCharactersWhenTheDocumentIsMadeThenItIsRefused()
+	{
+		// Act
+		ArgumentException exception = Assert.Throws<ArgumentException>(() => BarcodeLayoutTests.LayOut(content => content.Barcode(BarcodeKind.Code128, new string('7', 1_000))));
+
+		// Assert
+		Assert.Contains("256", exception.Message, StringComparison.Ordinal);
+	}
+
+	[Fact]
 	public void GivenEachCode128PatternThenItIsElevenModulesAndTheStopThirteen()
 	{
 		// Act — each character alone, in code set B

@@ -83,3 +83,20 @@ Left fixed, as switches would only weaken them:
   - `IppNetworkOptions.RequireEncryption`, `AllowPlainIppAfterIpps`, `AllowRememberedAddressWithoutUuid` and `PrinterCertificateFingerprints`;
   - `WindowsOptions.IppPrinterCertificateFingerprints`;
   - `PdfiumOptions`, `PdfiumRasterizer(PdfiumOptions)` and `AddLatiprimerePdfium(Action<PdfiumOptions>)`.
+
+## Amendment, 2026-12-13: plaintext transport, from the pen test
+
+Decided (owner: "Yes, make A–D"), from two findings of a security report.
+
+**"Windows trusted-IPPS route downgrades PDF jobs to plaintext IPP".** It held. A WSD queue's printer reached over IPPS, with trust beyond the system's configured, fell back to plain IPP whenever its handshake was refused or nothing answered at its IPPS address, so a device able to block or answer there could force every job onto plain IPP. Passwords never went that way, and the queue's own WSD path is no more private, but the rule of decision 1 for printers printed to directly didn't apply to the route.
+
+- **Once over IPPS, always over IPPS, on Windows too.** A WSD queue's printer that has been reached over IPPS with a trusted certificate, and reported the UUID it was found by, has only its IPPS address as the target from then on, while a certificate is pinned or the callback is set. If that fails, its jobs go through the queue. If it is announced with no IPPS address, the job goes through the queue and a warning names the setting.
+- **`WindowsOptions.IppAllowPlainIppAfterIpps`,** off by default, falls back as before, as `IppNetworkOptions.AllowPlainIppAfterIpps` does.
+- **Kept while the print system lives,** by UUID, not in an address store: the route has none, and the UUIDs come from the spooler's own ports. After a restart the first job may fall back once more, until the printer is reached over IPPS again. `RequireIppsForWsdPrinters` closes that too.
+
+**"Supported IPP job passwords can be sent over unencrypted transport".** It held. A PDF's own `document-password` was sent only over a protected connection (ADR 0054), but a job password, the PIN of PWG 5100.11 that releases a job at the printer, given as the `ipp:job-password` vendor option, went over any connection, plain IPP included.
+
+- **Sent only over a protected connection:** an `ipps://` URI, or CUPS over TLS or its local socket. Otherwise the job is refused with a `PrintException` before anything is sent, Validate-Job included, naming the key but never the PIN.
+- **`AllowJobPasswordOverPlainIpp`** on `IppNetworkOptions` and `CupsOptions`, and `WindowsOptions.IppAllowJobPasswordOverPlainIpp`, off by default, allow it, for a network the application trusts.
+- **The Windows queue** ignores `ipp:` keys, so a job meant to wait for its PIN would print at once for anyone to collect. A job with `ipp:job-password` that can't go to the queue's IPP printer is refused with a `PrintException`, whatever the option says.
+- **Operation attributes:** `job-password` and `job-password-encryption` now go in the operation group, where PWG 5100.11 defines them, rather than with the job's attributes, where a printer could ignore them.

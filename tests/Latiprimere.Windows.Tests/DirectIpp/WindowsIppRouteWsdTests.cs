@@ -1,8 +1,10 @@
 using Latiprimere.Ipp;
 using Latiprimere.Ipp.Testing.Builders;
 using Latiprimere.Ipp.Testing.Fakes;
+using Latiprimere.Testing.Fakes;
 using Latiprimere.Windows.DirectIpp;
 using Latiprimere.Windows.Tests.Fakes;
+using Microsoft.Extensions.Logging;
 using Xunit;
 
 namespace Latiprimere.Windows.Tests.DirectIpp;
@@ -153,6 +155,126 @@ public sealed class WindowsIppRouteWsdTests : IDisposable
 
 		// Assert
 		Assert.Null(target);
+	}
+
+	[Fact]
+	public async Task GivenAnotherHostAnnouncingTheUuidTooWhenFindingThenNoneAndNotSearchedAgainForAWhile()
+	{
+		// Arrange — a device on the network claiming the printer's UUID, which is no secret, beside the printer
+		this.discovery.AddPrinter("Canon", WindowsIppRouteWsdTests.PrinterUri, WindowsIppRouteWsdTests.Uuid);
+		this.discovery.AddPrinter("Canon", new Uri("ipp://192.168.1.66:631/ipp/print"), WindowsIppRouteWsdTests.Uuid);
+		CancellationToken token = TestContext.Current.CancellationToken;
+
+		// Act
+		WindowsIppTarget? first = await this.route.FindTargetAsync("Canon", WindowsIppRouteWsdTests.PortName, this.spool, token);
+		WindowsIppTarget? soon = await this.route.FindTargetAsync("Canon", WindowsIppRouteWsdTests.PortName, this.spool, token);
+
+		// Assert — neither is trusted, so the queue's driver prints
+		Assert.Null(first);
+		Assert.Null(soon);
+		Assert.Single(this.discovery.SearchedUuids);
+	}
+
+	[Fact]
+	public async Task GivenIppsRequiredWhenThePrinterAnnouncesAnIppsAddressThenOnlyThatIsTheTarget()
+	{
+		// Arrange
+		using WindowsIppRoute strict = new WindowsIppRoute(new IppPrintContextBuilder().Build(), [], this.discovery) { RequiresIppsForWsdPrinters = true };
+		Uri secure = new Uri("ipps://canon.local:443/ipp/print");
+		this.discovery.AddPrinter("Canon", WindowsIppRouteWsdTests.PrinterUri, WindowsIppRouteWsdTests.Uuid, secure);
+
+		// Act
+		WindowsIppTarget? target = await strict.FindTargetAsync("Canon", WindowsIppRouteWsdTests.PortName, this.spool, TestContext.Current.CancellationToken);
+
+		// Assert — no plain IPP to fall back on, so an untrusted certificate sends the job through the queue
+		Assert.Equal(secure, target?.PrinterUri);
+		Assert.Null(target?.FallbackUri);
+		Assert.Equal(WindowsIppRouteWsdTests.Uuid, target?.Uuid);
+	}
+
+	[Fact]
+	public async Task GivenIppsRequiredWhenThePrinterAnnouncesOnlyPlainIppThenNone()
+	{
+		// Arrange
+		using WindowsIppRoute strict = new WindowsIppRoute(new IppPrintContextBuilder().Build(), [], this.discovery) { RequiresIppsForWsdPrinters = true };
+		this.discovery.AddPrinter("Canon", WindowsIppRouteWsdTests.PrinterUri, WindowsIppRouteWsdTests.Uuid);
+
+		// Act
+		WindowsIppTarget? target = await strict.FindTargetAsync("Canon", WindowsIppRouteWsdTests.PortName, this.spool, TestContext.Current.CancellationToken);
+
+		// Assert
+		Assert.Null(target);
+	}
+
+	[Fact]
+	public async Task GivenIppsRequiredWhenAQueuesUriIsConfiguredThenItIsUsedAsGiven()
+	{
+		// Arrange — the strict mode is for printers found by UUID; a URI given is the caller's to choose
+		Uri configured = new Uri("ipp://10.0.0.5:631/ipp/print");
+		using WindowsIppRoute strict = new WindowsIppRoute(new IppPrintContextBuilder().Build(), [new KeyValuePair<string, Uri>("Canon", configured)], this.discovery) { RequiresIppsForWsdPrinters = true };
+
+		// Act
+		WindowsIppTarget? target = await strict.FindTargetAsync("Canon", WindowsIppRouteWsdTests.PortName, this.spool, TestContext.Current.CancellationToken);
+
+		// Assert
+		Assert.Equal(configured, target?.PrinterUri);
+	}
+
+	[Fact]
+	public async Task GivenPrinterReachedOverIppsWhenFoundAgainThenItsIppsAddressIsTheTargetWithoutPlainIpp()
+	{
+		// Arrange — trust beyond the system's, and it has been reached over IPPS before
+		using WindowsIppRoute preferring = new WindowsIppRoute(new IppPrintContextBuilder().Build(), [], this.discovery) { PrefersIpps = true };
+		Uri secure = new Uri("ipps://canon.local:443/ipp/print");
+		this.discovery.AddPrinter("Canon", WindowsIppRouteWsdTests.PrinterUri, WindowsIppRouteWsdTests.Uuid, secure);
+		preferring.RememberReachedOverIpps(WindowsIppRouteWsdTests.Uuid);
+
+		// Act
+		WindowsIppTarget? target = await preferring.FindTargetAsync("Canon", WindowsIppRouteWsdTests.PortName, this.spool, TestContext.Current.CancellationToken);
+
+		// Assert — a failing IPPS address sends the job through the queue, not over plain IPP
+		Assert.Equal(secure, target?.PrinterUri);
+		Assert.Null(target?.FallbackUri);
+	}
+
+	[Fact]
+	public async Task GivenPrinterReachedOverIppsWhenAnnouncedWithOnlyPlainIppThenNoneAndAWarning()
+	{
+		// Arrange — a device announcing the printer's UUID without an IPPS address
+		RecordingLogger logger = new RecordingLogger();
+		using WindowsIppRoute preferring = new WindowsIppRoute(new IppPrintContextBuilder().Build(), [], this.discovery, logger) { PrefersIpps = true };
+		this.discovery.AddPrinter("Canon", WindowsIppRouteWsdTests.PrinterUri, WindowsIppRouteWsdTests.Uuid);
+		preferring.RememberReachedOverIpps(WindowsIppRouteWsdTests.Uuid);
+
+		// Act
+		WindowsIppTarget? target = await preferring.FindTargetAsync("Canon", WindowsIppRouteWsdTests.PortName, this.spool, TestContext.Current.CancellationToken);
+
+		// Assert
+		Assert.Null(target);
+		(LogLevel Level, string Message, Exception? Exception) warning = Assert.Single(logger.Entries, entry => entry.Level == LogLevel.Warning);
+		Assert.Contains("WindowsOptions.IppAllowPlainIppAfterIpps", warning.Message, StringComparison.Ordinal);
+	}
+
+	[Fact]
+	public async Task GivenPlainIppAllowedAfterIppsWhenPrinterReachedOverIppsIsFoundAgainThenPlainIppIsTheFallback()
+	{
+		// Arrange
+		using WindowsIppRoute allowing = new WindowsIppRoute(new IppPrintContextBuilder().Build(), [], this.discovery)
+		{
+			PrefersIpps             = true,
+			AllowsPlainIppAfterIpps = true
+		};
+
+		Uri secure = new Uri("ipps://canon.local:443/ipp/print");
+		this.discovery.AddPrinter("Canon", WindowsIppRouteWsdTests.PrinterUri, WindowsIppRouteWsdTests.Uuid, secure);
+		allowing.RememberReachedOverIpps(WindowsIppRouteWsdTests.Uuid);
+
+		// Act
+		WindowsIppTarget? target = await allowing.FindTargetAsync("Canon", WindowsIppRouteWsdTests.PortName, this.spool, TestContext.Current.CancellationToken);
+
+		// Assert
+		Assert.Equal(secure, target?.PrinterUri);
+		Assert.Equal(WindowsIppRouteWsdTests.PrinterUri, target?.FallbackUri);
 	}
 
 	/// <inheritdoc/>

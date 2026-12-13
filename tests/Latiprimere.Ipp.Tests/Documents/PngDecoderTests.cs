@@ -299,21 +299,9 @@ public sealed class PngDecoderTests
 	[Fact]
 	public void GivenATinyInterlacedPngDeclaringAHugeImageWhenDecodedThenThrowsWithoutAllocatingTheImage()
 	{
-		// Arrange — 17,000 × 17,000 colour pixels, within the pixel limit, interlaced, with almost no image data: the
-		// whole image would take about 870 MB
-		byte[] header = new byte[13];
-		BinaryPrimitives.WriteInt32BigEndian(header, 17_000);
-		BinaryPrimitives.WriteInt32BigEndian(header.AsSpan(4), 17_000);
-		header[8] = 8;
-		header[9] = 2;
-		header[12] = 1;
-
-		using MemoryStream file = new MemoryStream();
-		file.Write([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]);
-		PngTestEncoder.WriteChunk(file, "IHDR", header);
-		PngTestEncoder.WriteChunk(file, "IDAT", [0x78, 0x9C, 0x63, 0x00, 0x00, 0x00, 0x01, 0x00, 0x01]); // zlib of one 0 byte
-		PngTestEncoder.WriteChunk(file, "IEND", []);
-		byte[] png = file.ToArray();
+		// Arrange — 9,000 × 9,000 colour pixels, within the interlaced limit, with almost no image data: the whole
+		// image would take about 243 MB
+		byte[] png = PngDecoderTests.InterlacedHeaderOnly(9_000, 9_000);
 
 		long before = GC.GetAllocatedBytesForCurrentThread();
 
@@ -324,6 +312,43 @@ public sealed class PngDecoderTests
 		PrintException exception = Assert.Throws<PrintException>(decode);
 		Assert.Contains("ends early", exception.Message, StringComparison.Ordinal);
 		Assert.True(GC.GetAllocatedBytesForCurrentThread() - before < 16 * 1024 * 1024, "the image was allocated");
+	}
+
+	[Fact]
+	public void GivenAnInterlacedPngNeedingMoreThanTheMostToPutTogetherWhenReadThenItIsRefusedBeforeDecoding()
+	{
+		// Arrange — 17,000 × 17,000 colour pixels, within the pixel limit, but about 830 MiB once put together; a
+		// valid file of this size compresses to a few megabytes
+		byte[] png = PngDecoderTests.InterlacedHeaderOnly(17_000, 17_000);
+
+		// Act
+		Action read = () => PngReader.Read(png);
+
+		// Assert
+		PrintException exception = Assert.Throws<PrintException>(read);
+		Assert.Contains("interlaced", exception.Message, StringComparison.Ordinal);
+		Assert.Contains("256 MiB", exception.Message, StringComparison.Ordinal);
+	}
+
+	/// <summary>
+	/// Writes an interlaced 8-bit colour PNG's header, with image data of one byte.
+	/// </summary>
+	private static byte[] InterlacedHeaderOnly(int width, int height)
+	{
+		byte[] header = new byte[13];
+		BinaryPrimitives.WriteInt32BigEndian(header, width);
+		BinaryPrimitives.WriteInt32BigEndian(header.AsSpan(4), height);
+		header[8] = 8;
+		header[9] = 2;
+		header[12] = 1;
+
+		using MemoryStream file = new MemoryStream();
+		file.Write([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]);
+		PngTestEncoder.WriteChunk(file, "IHDR", header);
+		PngTestEncoder.WriteChunk(file, "IDAT", [0x78, 0x9C, 0x63, 0x00, 0x00, 0x00, 0x01, 0x00, 0x01]); // zlib of one 0 byte
+		PngTestEncoder.WriteChunk(file, "IEND", []);
+
+		return file.ToArray();
 	}
 
 	[Theory]

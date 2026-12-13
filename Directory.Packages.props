@@ -64,7 +64,7 @@
 		     (docs/schemas, ADR 0079, T2); the Documents tests only. Newtonsoft.Json, MIT, is named so neither NJsonSchema
 		     here nor Hangfire.Core in the scheduled-printing sample brings in an old version with a known vulnerability
 		     (GHSA-5crp-9r3c-p9vr). Declare it only once: a second PackageVersion fails every restore (NU1506) -->
-		<PackageVersion Include="NJsonSchema" Version="10.7.2" />
+		<PackageVersion Include="NJsonSchema" Version="11.6.2" />
 		<PackageVersion Include="Newtonsoft.Json" Version="13.0.4" />
 	</ItemGroup>
 

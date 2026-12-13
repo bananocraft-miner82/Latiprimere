@@ -368,7 +368,7 @@ internal sealed class IppPrinter : IPrinter
 		if (content.Password is not null && content.Format == Latiprimere.DocumentFormat.Pdf && rasterPlan is null)
 		{
 			IppAttribute? offered = await this.CreatePasswordAttributeAsync(content.Password, cancellationToken).ConfigureAwait(false);
-			bool isWithheld = offered is not null && !this.CanSendDocumentPassword();
+			bool isWithheld = offered is not null && !this.CanSendSecret(this.context.AllowsDocumentPasswordOverPlainIpp);
 			password = isWithheld ? null : offered;
 
 			if (password is null)
@@ -388,6 +388,14 @@ internal sealed class IppPrinter : IPrinter
 			this.context.VendorOptionPrefixes,
 			request
 		);
+
+		// A job password, the PIN that releases a job at the printer, goes as a PDF's password does: only over a
+		// protected connection, unless the application allows plain IPP. Checked before Validate-Job, which carries it too
+		if (!this.CanSendSecret(this.context.AllowsJobPasswordOverPlainIpp)
+			&& IppVendorAttributeMapper.FindOption(options.VendorOptions, this.context.VendorOptionPrefixes, IppVendorAttributeMapper.JobPassword) is { } jobPassword)
+		{
+			throw new PrintException(ExceptionMessages.FormatJobPasswordNotSentInClear(IppPrinter.WithoutCredentials(this.printerUri), jobPassword.Key));
+		}
 
 		// Opened before anything is sent, so a PDF that can't be read fails first; rendered as it is uploaded
 		using IRasterDocument? rasterDocument = rasterPlan is null
@@ -1355,15 +1363,16 @@ internal sealed class IppPrinter : IPrinter
 	}
 
 	/// <summary>
-	/// Checks whether a PDF's password may go to the printer: over a protected connection, or over any once the
-	/// application allows it.
+	/// Checks whether a password, a PDF's or a job's, may go to the printer: over a protected connection, or over any
+	/// once the application allows it.
 	/// </summary>
+	/// <param name="allowsPlainIpp">Whether the application allows this password over plain IPP.</param>
 	/// <returns>Whether it may.</returns>
-	private bool CanSendDocumentPassword()
+	private bool CanSendSecret(bool allowsPlainIpp)
 	{
 		return this.printerUri.Scheme == "ipps"
 			|| this.context.ProtectsEveryRequest
-			|| this.context.AllowsDocumentPasswordOverPlainIpp;
+			|| allowsPlainIpp;
 	}
 
 	/// <summary>

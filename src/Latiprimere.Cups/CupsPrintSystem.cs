@@ -65,16 +65,13 @@ internal sealed class CupsPrintSystem : IPrintSystem
 	/// <inheritdoc/>
 	public async Task<IReadOnlyList<PrinterInfo>> GetPrintersAsync(CancellationToken cancellationToken = default)
 	{
-		// Ask for the default, to flag it, and for the queues at the same time: neither needs the other's answer
+		// Ask for the default, to flag it, and then for the queues. Not at the same time: two requests at once open a
+		// second connection, and over TLS one of them can be left idle in the pool once its handshake is done. CUPS
+		// 2.4 then waits up to 10 s for that connection's request and answers nobody else meanwhile, so the server
+		// stalls for every client, and a connection being opened then fails its connect timeout
+		string? defaultQueueName = await this.GetDefaultQueueNameAsync(cancellationToken).ConfigureAwait(false);
 		CUPSGetPrintersRequest request = this.CreateGetPrintersRequest(IppRequestedAttributes.PrinterSummaryAttributes);
-		Task<string?> defaultLookup = this.GetDefaultQueueNameAsync(cancellationToken);
-		Task<CUPSGetPrintersResponse> queuesLookup = this.context.Client.GetCupsPrintersAsync(request, cancellationToken);
-
-		// Waiting for both observes both, so a failure in either is reported and neither goes unobserved
-		await Task.WhenAll(defaultLookup, queuesLookup).ConfigureAwait(false);
-
-		string? defaultQueueName = await defaultLookup.ConfigureAwait(false);
-		CUPSGetPrintersResponse response = await queuesLookup.ConfigureAwait(false);
+		CUPSGetPrintersResponse response = await this.context.Client.GetCupsPrintersAsync(request, cancellationToken).ConfigureAwait(false);
 
 		// Queues without a name can't be addressed, so they're skipped
 		List<PrinterInfo> printers = new List<PrinterInfo>();

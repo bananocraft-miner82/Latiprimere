@@ -89,6 +89,15 @@ When it's due, Hangfire creates `ScheduledPrints` through dependency injection a
 [AutomaticRetry(Attempts = 3, ExceptOn = [typeof(NotSupportedException)])] // Refused every time it's tried
 public async Task PrintAsync(string printerId, string documentPath, string? jobName, CancellationToken cancellationToken)
 {
+	// The path comes from Hangfire's storage, so only a copy in the waiting folder is read and deleted, never a
+	// file a job written into shared storage names
+	if (!ScheduledPrints.IsWaitingCopy(documentPath))
+	{
+		ScheduledPrints.LogNotAWaitingCopy(this.logger, documentPath);
+
+		return;
+	}
+
 	// The copy is deleted once the job is sent, so a retry after that finds it gone and doesn't print twice
 	if (!File.Exists(documentPath))
 	{
@@ -121,6 +130,8 @@ public async Task PrintAsync(string printerId, string documentPath, string? jobN
 ```
 
 Hangfire retries a job that throws, so a printer that's busy or asleep when the print is due gets another chance. A retry must not print a document twice: deleting the copy once it's sent is what stops that here. A `NotSupportedException` means the printer can't do what was asked, such as print a PDF on a text-only driver, and would be refused every time, so it isn't retried: Hangfire marks the job failed at once, and the copy is kept for you to deal with. See [Errors and troubleshooting](/docs/guides/errors-and-troubleshooting/).
+
+Hangfire stores the path with the job, and a storage shared with other applications can be written by them. `IsWaitingCopy` checks that the path, once resolved, is directly in the waiting folder, so a job someone else wrote can't make the worker send or delete another file.
 
 ## Send it now, held, and release it when it's due
 

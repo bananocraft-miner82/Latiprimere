@@ -18,6 +18,26 @@ Each release is a heading in the form `## <version> - <yyyy-mm-dd>`, with `###` 
 - **Latiprimere Designer**, an app built on the control, opens and saves `.lpdt` files, opens model descriptions and sample data, exports the document as PDF, and prints it through Latiprimere to any printer it finds, choosing the paper, copies and pages. CI publishes it with Native AOT for Windows, Linux and macOS, on x64 and Arm64, and starts each build with `--startup-check`; the builds are kept as the run's artifacts.
 - **A new guide, [Designing documents](https://latiprimere.com/docs/guides/designing-documents/),** covers Latiprimere Designer, the control in your own app, placing a model's properties, and describing your model for the designer. [The template file format](https://latiprimere.com/docs/guides/template-file-format/#model-descriptions) now describes `.lpdm` model descriptions too, and the API reference has the designer's package.
 - **The demo's Designer page** opens the demo's samples or a template file in the designer, and hands what's designed to a printer's Print tab to preview and print.
+- **`WindowsOptions.RequireIppsForWsdPrinters`:** a WSD queue's printer found by UUID is sent PDF jobs only over IPPS, once its certificate is trusted or pinned, so a device that only claims the printer's UUID gets nothing.
+- **`DocumentTemplateLimits.MaxBuildElements`,** 1,000,000 by default: the most elements, runs, rows and cells a template may make when built, as repeats nested in each other multiply.
+
+### Changed
+
+- **Finding a WSD queue's printer by its UUID is its own option, `WindowsOptions.FindWsdPrintersByUuid`, off by default.** It trusts the local network, as any device on it can announce a printer's UUID, so `PrintPdfOverIpp` alone now sends PDFs only to URIs in `IppPrinterUris` or named by a queue's port. Set the new option as well to keep matching WSD queues. A UUID announced by more than one host is now refused, with a warning.
+- **A job password is sent only over an encrypted connection.** A job with the `ipp:job-password` vendor option, the PIN that releases it at the printer, is refused with `PrintException` over plain IPP, before anything is sent, unless the new `AllowJobPasswordOverPlainIpp` on `IppNetworkOptions` or `CupsOptions`, or `WindowsOptions.IppAllowJobPasswordOverPlainIpp`, allows it. On Windows, a job with one that would go through the queue, which ignores `ipp:` keys and would print it at once, is refused too. `job-password` and `job-password-encryption` now go as operation attributes, as PWG 5100.11 defines them.
+- **A WSD queue's printer reached over IPPS isn't sent jobs over plain IPP again,** while a certificate is pinned or the callback is set: if its IPPS address stops working, its jobs go through the queue. The new `WindowsOptions.IppAllowPlainIppAfterIpps` falls back as before, as `IppNetworkOptions.AllowPlainIppAfterIpps` does for printers printed to directly.
+
+### Fixed
+
+- **Hardening from a security review**, so input from others can't take unbounded time or memory:
+  - templates: a ZIP's entries counted before it is unpacked; format strings asking for more than two digits of precision, page-number formats over 64 characters, and table spans that overflow are refused; each part of a text counts towards `MaxElements`;
+  - documents: laying one out stops past 25 million elements, counting headers and footers on every page; a long table is no longer placed again on every page, which made its time grow with the square of its rows;
+  - images: `DocumentImage.FromStream` refuses a file that isn't an image, or a PNG too large, from its first bytes; an interlaced PNG needing more than 256 MiB is refused; an image in a JSON model is checked by its length before it is decoded;
+  - barcodes: Code 128 and Code 39 hold up to 256 characters, and PDF417 data is checked by its length before it is encoded;
+  - previews refuse more than 10,000 pages and can be cancelled while opening; an IPP raster page is limited to 1.2 billion pixels; mDNS discovery keeps at most 1,000 services; a saved DEVMODE is cut to the size its header gives.
+- **Listing CUPS printers with credentials could stall the CUPS server for 10 seconds,** for every program using it, and fail with a connection timeout. The default queue and the queues were asked for at the same time, which could leave an encrypted connection unused, and CUPS 2.4 waits for its request before answering anyone else. They are now asked for one after the other.
+- **The Demo and Designer builds include .NET 10.0.16,** with the System.Text.Json fixes for CVE-2026-128145 and CVE-2026-136570: the repository now builds with SDK 11.0.101. Latiprimere's packages don't carry System.Text.Json, which comes with the .NET runtime, so applications get the fixes by updating .NET.
+- **The ScheduledPrinting sample** reads and deletes only files in its waiting folder, and the API reference generator clears only the pages it wrote.
 
 ## 11.0.14-preview - 2026-12-11
 

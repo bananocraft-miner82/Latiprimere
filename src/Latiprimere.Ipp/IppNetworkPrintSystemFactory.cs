@@ -114,6 +114,7 @@ public static class IppNetworkPrintSystemFactory
 			MaxRenderDpi                       = options.MaxRenderDpi,
 			RasterFormats                      = IppNetworkPrintSystemFactory.ToRasterFormats(options.RasterFormats),
 			AllowsDocumentPasswordOverPlainIpp = options.AllowDocumentPasswordOverPlainIpp,
+			AllowsJobPasswordOverPlainIpp      = options.AllowJobPasswordOverPlainIpp,
 			Logger                             = IppLog.CreateLogger(loggerFactory)
 		};
 

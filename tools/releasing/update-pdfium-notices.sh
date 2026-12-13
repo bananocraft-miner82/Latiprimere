@@ -61,12 +61,36 @@ normalise()
 	fi
 }
 
+# The licence files must be plain files. A link in the archive would have this script copy whatever it points at,
+# such as a key in the home folder, into notices that every package ships. On Linux and macOS tar makes it a link,
+# which the check after extracting finds; Git Bash's tar copies the file it points at instead, which then looks like
+# any other, so the archive's own listing is checked first. Its first column is the type: - for a file, d for a
+# directory, anything else is refused. tar already refuses member names with .. in them.
+check_listing()
+{
+	tar -tvzf "$1" LICENSE licenses | while IFS= read -r entry; do
+		case "$entry" in
+			-* | d*) ;;
+			*)
+				echo "The $2 archive holds something other than a file or directory among its licences, so nothing is copied from it: $entry" >&2
+				exit 1
+				;;
+		esac
+	done
+}
+
 for platform in $PLATFORMS; do
 	url="https://github.com/bblanchon/pdfium-binaries/releases/download/$(echo "$TAG" | sed 's|/|%2F|')/pdfium-$platform.tgz"
 	echo "Reading the licences in $url"
 	mkdir -p "$WORK/$platform"
 	curl -fsSL "$url" -o "$WORK/$platform.tgz"
+	check_listing "$WORK/$platform.tgz" "$platform"
 	tar -xzf "$WORK/$platform.tgz" -C "$WORK/$platform" LICENSE licenses
+	unexpected=$(find "$WORK/$platform" ! -type f ! -type d)
+	if [ -n "$unexpected" ]; then
+		echo "The $platform archive extracted something other than a file or directory, so nothing is copied from it: $unexpected" >&2
+		exit 1
+	fi
 done
 
 # Windows' archive is the one copied. The others must hold the same licences, though the macOS build has left the
@@ -137,13 +161,14 @@ for file in $NOTICES; do
 		{ print }
 		END { if (pending != "") print pending }
 	' > "$WORK/notices"
-	if [ "$(tr -cd '\r' < "$file" | wc -c)" -gt 0 ]; then
-		sed 's/$/\r/' "$WORK/notices" > "$WORK/notices.crlf"
-		mv "$WORK/notices.crlf" "$WORK/notices"
-	fi
+	# Checked before the line endings go back: grep -x on Linux doesn't match a line that ends in a carriage return
 	if ! grep -qxF "$HEADING" "$WORK/notices"; then
 		echo "$file has neither PDFium's licence texts nor the line $PLACEHOLDER to put them in place of." >&2
 		exit 1
+	fi
+	if [ "$(tr -cd '\r' < "$file" | wc -c)" -gt 0 ]; then
+		sed 's/$/\r/' "$WORK/notices" > "$WORK/notices.crlf"
+		mv "$WORK/notices.crlf" "$WORK/notices"
 	fi
 	cp "$WORK/notices" "$file"
 	echo "Wrote PDFium's licence texts for $TAG into $file."

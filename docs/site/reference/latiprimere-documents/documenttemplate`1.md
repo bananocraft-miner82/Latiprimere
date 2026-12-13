@@ -45,7 +45,7 @@ The document, its elements checked.
 **Exceptions**
 
 - [ArgumentNullException](https://learn.microsoft.com/dotnet/api/system.argumentnullexception): `model` is `null`.
-- [DocumentTemplateException](/docs/reference/latiprimere-documents/documenttemplateexception/): A format doesn't fit its value.
+- [DocumentTemplateException](/docs/reference/latiprimere-documents/documenttemplateexception/): A format doesn't fit its value, or filling it makes more than [DocumentTemplateLimits.MaxBuildElements](/docs/reference/latiprimere-documents/documenttemplatelimits/#maxbuildelements) elements.
 - [ArgumentException](https://learn.microsoft.com/dotnet/api/system.argumentexception): A value can't be printed where it goes, such as a character no font has, or a barcode's data its symbology can't take.
 
 ### WithCulture

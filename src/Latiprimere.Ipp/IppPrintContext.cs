@@ -61,6 +61,11 @@ internal sealed record IppPrintContext
 	/// its password and sent as raster instead, if the printer takes raster.</summary>
 	public bool AllowsDocumentPasswordOverPlainIpp { get; init; }
 
+	/// <summary>Gets whether a job password given as the <c>ipp:job-password</c> vendor option may go to a printer
+	/// over a connection that isn't protected, where anyone watching the network could read it. When not, such a job
+	/// is refused before anything is sent.</summary>
+	public bool AllowsJobPasswordOverPlainIpp { get; init; }
+
 	/// <summary>Gets where to log what the caller isn't told, such as vendor options that couldn't be read.</summary>
 	public ILogger Logger { get; init; } = NullLogger.Instance;
 

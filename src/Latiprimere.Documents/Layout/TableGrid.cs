@@ -40,21 +40,22 @@ internal static class TableGrid
 					column++;
 				}
 
-				int end = row + cell.RowSpan;
-
-				if (end > rows.Count)
+				// Compared by subtraction, as a span from a template can be large enough to overflow a sum
+				if (cell.RowSpan > rows.Count - row)
 				{
 					throw new ArgumentException(ExceptionMessages.FormatTableRowSpanTooFar(row + 1, cell.RowSpan, rows.Count), nameof(rows));
 				}
+
+				int end = row + cell.RowSpan;
 
 				while (taken.Count < end)
 				{
 					taken.Add(new bool[columns]);
 				}
 
-				if (column + cell.ColumnSpan > columns || Enumerable.Range(row, cell.RowSpan).Any(spanned => taken[spanned].AsSpan(column, cell.ColumnSpan).Contains(true)))
+				if (cell.ColumnSpan > columns - column || Enumerable.Range(row, cell.RowSpan).Any(spanned => taken[spanned].AsSpan(column, cell.ColumnSpan).Contains(true)))
 				{
-					throw new ArgumentException(ExceptionMessages.FormatTableRowTooWide(row + 1, column + cell.ColumnSpan, columns), nameof(rows));
+					throw new ArgumentException(ExceptionMessages.FormatTableRowTooWide(row + 1, (long)column + cell.ColumnSpan, columns), nameof(rows));
 				}
 
 				for (int spanned = row; spanned < end; spanned++)

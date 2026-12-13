@@ -261,6 +261,28 @@ public sealed class WindowsPrintSystemTests
 		Assert.Equal("application/pdf", route.Context.DocumentFormats.GetMimeType(DocumentFormat.Pdf));
 	}
 
+	[Theory]
+	[InlineData(false, false)]
+	[InlineData(true, true)]
+	[SupportedOSPlatform("windows")] // Skipped elsewhere
+	public void GivenPdfOverIppWhenCreateOnWindowsThenWsdQueuesAreMatchedByUuidOnlyWhenAskedFor(bool findByUuid, bool requireIpps)
+	{
+		// Arrange — a WSD queue whose port records a UUID (provided by InlineData above)
+		Assert.SkipUnless(OperatingSystem.IsWindows(), "The route is only created on Windows.");
+		WindowsOptions options = new WindowsOptions { PrintPdfOverIpp = true, FindWsdPrintersByUuid = findByUuid, RequireIppsForWsdPrinters = requireIpps };
+		Fakes.FakeWinSpool spool = new Fakes.FakeWinSpool();
+		spool.WsdPrinterUuids["WSD-adb74ae8-1d57-46ea-9170-4b578f4949be"] = "00000000-0000-1000-8000-00117d58570e";
+
+		// Act
+		using IPrintSystem printSystem = WindowsPrintSystemFactory.Create(pdfRasterizer: null, options);
+
+		// Assert — PrintPdfOverIpp alone routes only to URIs given, as matching by UUID trusts the network
+		Latiprimere.Windows.DirectIpp.WindowsIppRoute? route = Assert.IsType<WindowsPrintSystem>(printSystem).IppRoute;
+		Assert.NotNull(route);
+		Assert.Equal(findByUuid, route.MayHaveTarget("Canon", "WSD-adb74ae8-1d57-46ea-9170-4b578f4949be", spool));
+		Assert.Equal(requireIpps, route.RequiresIppsForWsdPrinters);
+	}
+
 	[Fact]
 	public void GivenPdfOverIppWithUriIppCantUseWhenCreateThenThrowsArgumentException()
 	{

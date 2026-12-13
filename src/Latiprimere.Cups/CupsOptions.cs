@@ -108,6 +108,20 @@ public sealed class CupsOptions
 	public bool AllowDocumentPasswordOverPlainIpp { get; set; }
 
 	/// <summary>
+	/// Gets or sets a value indicating whether a job password given as the <c>ipp:job-password</c> or
+	/// <c>cups:job-password</c> vendor option may be sent to a CUPS server over a TCP connection that isn't encrypted.
+	/// Defaults to <see langword="false"/>.
+	/// </summary>
+	/// <remarks>
+	/// A job password is the PIN that releases a job at the printer (PWG 5100.11). Through the local scheduler's
+	/// socket, or over an encrypted connection (see <see cref="Encryption"/>), it is always sent. Over an unencrypted
+	/// connection anyone able to watch the network could read it, so by default such a job is refused with a
+	/// <see cref="PrintException"/> before anything is sent. Set this only for a network you trust: the PIN goes as
+	/// clear text. How CUPS passes it on to the printer is up to the queue.
+	/// </remarks>
+	public bool AllowJobPasswordOverPlainIpp { get; set; }
+
+	/// <summary>
 	/// Gets or sets the longest wait for a TCP connection to the CUPS server to open. Defaults to
 	/// <see cref="DefaultConnectTimeout"/>, 10 seconds; without a limit, a server address with nothing behind it can
 	/// take about 21 seconds to fail on Windows. Connections through the scheduler's Unix domain socket open at once

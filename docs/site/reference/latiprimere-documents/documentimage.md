@@ -65,6 +65,8 @@ public static DocumentImage FromFile(string path)
 
 Reads an image from a file.
 
+The path is opened as given, with the application's own access to files. For an image a user or a request names or sends, don't build the path from what they give: check it is in a folder of yours, or read their upload with [DocumentImage.FromStream](/docs/reference/latiprimere-documents/documentimage/#fromstream).
+
 **Parameters**
 
 - `path`: The JPEG or PNG file's path.

@@ -25,7 +25,7 @@ internal sealed class MdnsIppPrinterDiscovery : IIppPrinterDiscovery
 	public async Task<IReadOnlyList<DiscoveredIppPrinter>> DiscoverAsync(TimeSpan duration, CancellationToken cancellationToken)
 	{
 		AnnouncementCollector collector = new AnnouncementCollector();
-		await MdnsIppPrinterDiscovery.BrowseAsync(collector, duration, cancellationToken).ConfigureAwait(false);
+		await MdnsIppPrinterDiscovery.BrowseAsync(collector, duration, stopsWhenFound: true, cancellationToken).ConfigureAwait(false);
 
 		return MdnsIppPrinterDiscovery.ToPrinters(collector.GetServices());
 	}
@@ -44,29 +44,51 @@ internal sealed class MdnsIppPrinterDiscovery : IIppPrinterDiscovery
 			service => MdnsIppPrinterDiscovery.EndsSearch(service, instanceName)
 		);
 
-		await MdnsIppPrinterDiscovery.BrowseAsync(collector, timeout, cancellationToken).ConfigureAwait(false);
+		await MdnsIppPrinterDiscovery.BrowseAsync(collector, timeout, stopsWhenFound: true, cancellationToken).ConfigureAwait(false);
 
 		return MdnsIppPrinterDiscovery.FindInstance(collector.GetServices(), instanceName);
 	}
 
 	/// <inheritdoc/>
 	/// <remarks>
-	/// Stops as soon as the printer is announced over plain IPP. If it only answers over IPPS, that is used once the
-	/// timeout has passed.
+	/// Anyone on the network can announce any UUID, and the printer's is no secret: it announces it itself. So the
+	/// search doesn't stop at the first answer, and every announcement of the UUID counts, even one later replaced
+	/// under the same name, for the caller to refuse a UUID that more than one host claims.
 	/// </remarks>
-	public async Task<DiscoveredIppPrinter?> FindByUuidAsync(string uuid, TimeSpan timeout, CancellationToken cancellationToken)
+	public async Task<UuidSearchResult> FindByUuidAsync(string uuid, TimeSpan timeout, CancellationToken cancellationToken)
 	{
 		ArgumentNullException.ThrowIfNull(uuid);
 
 		AnnouncementCollector collector = new AnnouncementCollector
 		(
-			service => service.ServiceType.StartsWith(DnsSdServiceMapper.IppServiceType, StringComparison.OrdinalIgnoreCase)
-				&& DnsSdServiceMapper.ToDiscoveredPrinter(service)?.Uuid == uuid
+			service => DnsSdServiceMapper.ToDiscoveredPrinter(service)?.Uuid == uuid
 		);
 
-		await MdnsIppPrinterDiscovery.BrowseAsync(collector, timeout, cancellationToken).ConfigureAwait(false);
+		await MdnsIppPrinterDiscovery.BrowseAsync(collector, timeout, stopsWhenFound: false, cancellationToken).ConfigureAwait(false);
 
-		return MdnsIppPrinterDiscovery.FindUuid(collector.GetServices(), uuid);
+		return MdnsIppPrinterDiscovery.ToUuidResult(collector.GetServices(), collector.GetWantedAnnouncements(), uuid);
+	}
+
+	/// <summary>
+	/// Works out what a search by UUID found: the printer, from the services still announced, and the hosts, from
+	/// every announcement of the UUID.
+	/// </summary>
+	/// <param name="services">The services announced at the end of the search.</param>
+	/// <param name="announcements">Every announcement of the UUID during it.</param>
+	/// <param name="uuid">The normalised UUID.</param>
+	/// <returns>The result.</returns>
+	internal static UuidSearchResult ToUuidResult(IEnumerable<DnsSdService> services, IEnumerable<DnsSdService> announcements, string uuid)
+	{
+		List<string> hosts = announcements
+			.Select(DnsSdServiceMapper.ToDiscoveredPrinter)
+			.Where(printer => printer?.Uuid == uuid)
+			.Select(printer => printer!.PrinterUri.Host)
+			.Distinct(StringComparer.OrdinalIgnoreCase)
+			.ToList();
+
+		DiscoveredIppPrinter? printer = MdnsIppPrinterDiscovery.FindUuid(services, uuid);
+
+		return printer is null && hosts.Count == 0 ? UuidSearchResult.None : new UuidSearchResult(printer, hosts);
 	}
 
 	/// <summary>
@@ -157,10 +179,11 @@ internal sealed class MdnsIppPrinterDiscovery : IIppPrinterDiscovery
 	/// </summary>
 	/// <param name="collector">Collects the announcements.</param>
 	/// <param name="duration">How long to browse at most.</param>
+	/// <param name="stopsWhenFound">Whether to stop once the collector finds the service it wants.</param>
 	/// <param name="cancellationToken">A token to stop browsing early.</param>
 	/// <returns>A task that completes when browsing has stopped.</returns>
 	/// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> was cancelled.</exception>
-	private static async Task BrowseAsync(AnnouncementCollector collector, TimeSpan duration, CancellationToken cancellationToken)
+	private static async Task BrowseAsync(AnnouncementCollector collector, TimeSpan duration, bool stopsWhenFound, CancellationToken cancellationToken)
 	{
 		// Collect services from the browser's events: its own collection is cleared by StopBrowse, and isn't
 		// safe to read while it is being updated on the browser's threads
@@ -182,7 +205,7 @@ internal sealed class MdnsIppPrinterDiscovery : IIppPrinterDiscovery
 			using CancellationTokenSource delayCancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
 
 			Task delay = Task.Delay(duration, delayCancellation.Token);
-			await Task.WhenAny(delay, collector.WantedServiceFound).ConfigureAwait(false);
+			await (stopsWhenFound ? Task.WhenAny(delay, collector.WantedServiceFound) : Task.WhenAny(delay)).ConfigureAwait(false);
 			delayCancellation.Cancel();
 			cancellationToken.ThrowIfCancellationRequested();
 		}

@@ -211,15 +211,21 @@ public static class WindowsPrintSystemFactory
 			MaxRenderDpi                       = options.MaxRenderDpi,
 			RasterFormats                      = IppNetworkPrintSystemFactory.ToRasterFormats(options.IppRasterFormats),
 			AllowsDocumentPasswordOverPlainIpp = options.IppAllowDocumentPasswordOverPlainIpp,
+			AllowsJobPasswordOverPlainIpp      = options.IppAllowJobPasswordOverPlainIpp,
 			Logger                             = IppLog.CreateLogger(loggerFactory)
 		};
 
-		// A WSD queue's printer is found by the UUID its port records, among printers announced over mDNS
-		return new WindowsIppRoute(ippContext, options.IppPrinterUris, new MdnsIppPrinterDiscovery(), logger)
+		// A WSD queue's printer is found by the UUID its port records, among printers announced over mDNS, only when
+		// asked for, as that trusts the local network (ADR 0036, amended)
+		IIppPrinterDiscovery? discovery = options.FindWsdPrintersByUuid ? new MdnsIppPrinterDiscovery() : null;
+
+		return new WindowsIppRoute(ippContext, options.IppPrinterUris, discovery, logger)
 		{
-			Security    = security,
+			Security                   = security,
 			// As for printers printed to directly: IPPS first once trust beyond the system's is configured (D4)
-			PrefersIpps = trust.TrustsBeyondSystem
+			PrefersIpps                = trust.TrustsBeyondSystem,
+			RequiresIppsForWsdPrinters = options.RequireIppsForWsdPrinters,
+			AllowsPlainIppAfterIpps    = options.IppAllowPlainIppAfterIpps
 		};
 	}
 

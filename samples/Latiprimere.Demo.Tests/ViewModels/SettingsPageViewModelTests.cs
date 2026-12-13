@@ -47,6 +47,8 @@ public sealed class SettingsPageViewModelTests
 		Assert.Equal("localhost:631", page.Cups.Server.Text);
 		Assert.Equal("latiprimere", page.Cups.SignIn.UserName.Text);
 		Assert.Equal("Office", Assert.Single(page.Windows.QueueUris.Rows).First);
+		Assert.True(page.Windows.FindWsdPrintersByUuid);
+		Assert.True(page.Windows.RequireIppsForWsdPrinters);
 		Assert.Equal(300m, page.Windows.MaxRenderDpi.Value);
 		Assert.Equal(WindowsPdfRendering.Vector, page.Windows.PdfRendering);
 		Assert.Equal(4m, page.Ipp.DiscoveryDuration.Value);

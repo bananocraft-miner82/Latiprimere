@@ -106,6 +106,43 @@ public sealed class PrintPreviewTests
 		}
 	}
 
+	[Fact]
+	public async Task GivenAPdfOfMoreThanTheMostPagesWhenOpenedThenItIsRefusedAndClosed()
+	{
+		// Arrange
+		QuadrantRasterizer rasterizer = new QuadrantRasterizer([.. Enumerable.Repeat(PreviewTestData.PortraitA4, 10_001)]);
+		PrintPreview preview = new PrintPreview(rasterizer);
+
+		// Act
+		Func<Task> open = () => preview.OpenAsync(PreviewTestData.AnyPdf(), PreviewTestData.OnA4(), null, TestContext.Current.CancellationToken);
+
+		// Assert
+		PrintException exception = await Assert.ThrowsAsync<PrintException>(open);
+		Assert.Contains("10001", exception.Message.Replace(",", string.Empty, StringComparison.Ordinal), StringComparison.Ordinal);
+		Assert.True(rasterizer.Opened!.IsDisposed);
+		Assert.Equal(0, rasterizer.Opened.PageSizeReads);
+	}
+
+	[Fact]
+	public async Task GivenATokenCancelledWhileThePagesAreReadWhenOpenedThenItStopsAndCloses()
+	{
+		// Arrange — cancelled as the first page is read, of a thousand
+		using CancellationTokenSource cancellation = new CancellationTokenSource();
+		QuadrantRasterizer rasterizer = new QuadrantRasterizer([.. Enumerable.Repeat(PreviewTestData.PortraitA4, 1_000)])
+		{
+			PageSizeRead = _ => cancellation.Cancel(),
+		};
+		PrintPreview preview = new PrintPreview(rasterizer);
+
+		// Act
+		Func<Task> open = () => preview.OpenAsync(PreviewTestData.AnyPdf(), PreviewTestData.OnA4(), null, cancellation.Token);
+
+		// Assert
+		await Assert.ThrowsAnyAsync<OperationCanceledException>(open);
+		Assert.True(rasterizer.Opened!.IsDisposed);
+		Assert.True(rasterizer.Opened.PageSizeReads < 1_000, $"{rasterizer.Opened.PageSizeReads} pages were read");
+	}
+
 	[Theory]
 	[InlineData(PageOrientation.PrinterDefault, true)]
 	[InlineData(PageOrientation.Portrait, false)]

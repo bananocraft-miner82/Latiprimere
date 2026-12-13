@@ -143,7 +143,8 @@ public sealed class Document
 	/// <returns>How many pages it has.</returns>
 	/// <exception cref="ArgumentException">An element is out of range, or text can't be printed.</exception>
 	/// <exception cref="DocumentLayoutException">Something can't be placed on any page, or there would be more than
-	/// <see cref="MaxPages"/> pages.</exception>
+	/// <see cref="MaxPages"/> pages, or laying it out would take too much work, such as a header of thousands of
+	/// elements on every page.</exception>
 	public int CountPages()
 	{
 		return this.Pages.Count;
@@ -158,7 +159,8 @@ public sealed class Document
 	/// <exception cref="ArgumentNullException"><paramref name="output"/> is <see langword="null"/>.</exception>
 	/// <exception cref="ArgumentException">An element is out of range, or text can't be printed.</exception>
 	/// <exception cref="DocumentLayoutException">Something can't be placed on any page, or there would be more than
-	/// <see cref="MaxPages"/> pages.</exception>
+	/// <see cref="MaxPages"/> pages, or laying it out would take too much work, such as a header of thousands of
+	/// elements on every page.</exception>
 	public void WritePdf(Stream output)
 	{
 		ArgumentNullException.ThrowIfNull(output);
@@ -177,7 +179,8 @@ public sealed class Document
 	/// <exception cref="ArgumentNullException"><paramref name="output"/> is <see langword="null"/>.</exception>
 	/// <exception cref="ArgumentException">An element is out of range, or text can't be printed.</exception>
 	/// <exception cref="DocumentLayoutException">Something can't be placed on any page, or there would be more than
-	/// <see cref="MaxPages"/> pages.</exception>
+	/// <see cref="MaxPages"/> pages, or laying it out would take too much work, such as a header of thousands of
+	/// elements on every page.</exception>
 	/// <exception cref="OperationCanceledException">The copy was stopped.</exception>
 	public Task WritePdfAsync(Stream output, CancellationToken cancellationToken = default)
 	{
@@ -201,7 +204,8 @@ public sealed class Document
 	/// <returns>The PDF's bytes.</returns>
 	/// <exception cref="ArgumentException">An element is out of range, or text can't be printed.</exception>
 	/// <exception cref="DocumentLayoutException">Something can't be placed on any page, or there would be more than
-	/// <see cref="MaxPages"/> pages.</exception>
+	/// <see cref="MaxPages"/> pages, or laying it out would take too much work, such as a header of thousands of
+	/// elements on every page.</exception>
 	public byte[] ToPdf()
 	{
 		using MemoryStream output = new MemoryStream();
@@ -216,7 +220,8 @@ public sealed class Document
 	/// <returns>The content.</returns>
 	/// <exception cref="ArgumentException">An element is out of range, or text can't be printed.</exception>
 	/// <exception cref="DocumentLayoutException">Something can't be placed on any page, or there would be more than
-	/// <see cref="MaxPages"/> pages.</exception>
+	/// <see cref="MaxPages"/> pages, or laying it out would take too much work, such as a header of thousands of
+	/// elements on every page.</exception>
 	public PrintContent ToPrintContent()
 	{
 		return PrintContent.FromPdf(new MemoryStream(this.ToPdf(), writable: false));

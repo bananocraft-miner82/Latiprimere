@@ -55,7 +55,7 @@ Neither overload has optional parameters, so more can be added later without bre
 - `content`: What to print. Its stream is read from its position to its end, and isn't needed once this returns.
 - `printer`: The printer it is for.
 - `options`: How it is to be printed: [PrintOptions.Default](/docs/reference/latiprimere-abstractions/printoptions/#default) for the printer's defaults.
-- `cancellationToken`: A token to cancel reading the capabilities and the content.
+- `cancellationToken`: A token to cancel reading the capabilities, and reading and laying out the content.
 
 **Returns**
 
@@ -66,7 +66,7 @@ The preview. Dispose it when finished.
 - [ArgumentNullException](https://learn.microsoft.com/dotnet/api/system.argumentnullexception): `content`, `printer` or `options` is `null`.
 - [ArgumentException](https://learn.microsoft.com/dotnet/api/system.argumentexception): Neither the options nor the printer give the paper, or the page ranges select no page.
 - [NotSupportedException](https://learn.microsoft.com/dotnet/api/system.notsupportedexception): The content is raw data, or text with a character that can't be shown without an embedded font.
-- [PrintException](/docs/reference/latiprimere-abstractions/printexception/): The printer couldn't be asked, or the content can't be read: a PDF that isn't one, or whose password is missing or wrong, or an image that is unreadable or too large.
+- [PrintException](/docs/reference/latiprimere-abstractions/printexception/): The printer couldn't be asked, or the content can't be read: a PDF that isn't one, or whose password is missing or wrong, or an image that is unreadable or too large; or a document of more than 10,000 pages.
 - [OperationCanceledException](https://learn.microsoft.com/dotnet/api/system.operationcanceledexception): The token was cancelled.
 
 ```csharp
@@ -82,7 +82,7 @@ Neither overload has optional parameters, so more can be added later without bre
 - `content`: What to print. Its stream is read from its position to its end, and isn't needed once this returns.
 - `options`: How it is to be printed, such as [PrintOptions.Default](/docs/reference/latiprimere-abstractions/printoptions/#default). Its paper is needed, unless the capabilities give a default.
 - `capabilities`: The printer's capabilities, for its default paper, its margins and whether it prints in colour; or `null` when there is no printer, and the options give the paper.
-- `cancellationToken`: A token to cancel reading the content.
+- `cancellationToken`: A token to cancel reading and laying out the content.
 
 **Returns**
 
@@ -93,5 +93,5 @@ The preview. Dispose it when finished.
 - [ArgumentNullException](https://learn.microsoft.com/dotnet/api/system.argumentnullexception): `content` or `options` is `null`.
 - [ArgumentException](https://learn.microsoft.com/dotnet/api/system.argumentexception): Neither the options nor the capabilities give the paper, or the page ranges select no page.
 - [NotSupportedException](https://learn.microsoft.com/dotnet/api/system.notsupportedexception): The content is raw data, or text with a character that can't be shown without an embedded font.
-- [PrintException](/docs/reference/latiprimere-abstractions/printexception/): The content can't be read: a PDF that isn't one, or whose password is missing or wrong, or an image that is unreadable or too large.
+- [PrintException](/docs/reference/latiprimere-abstractions/printexception/): The content can't be read: a PDF that isn't one, or whose password is missing or wrong, or an image that is unreadable or too large; or a document of more than 10,000 pages.
 - [OperationCanceledException](https://learn.microsoft.com/dotnet/api/system.operationcanceledexception): The token was cancelled.

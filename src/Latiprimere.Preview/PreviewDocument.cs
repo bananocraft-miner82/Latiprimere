@@ -184,7 +184,7 @@ public sealed class PreviewDocument : IRasterDocument
 		// Grey jobs render in grey, as they print, and are widened to colour if the band asks for it
 		RasterPixelFormat renderFormat = this.PixelFormat == RasterPixelFormat.Gray8 ? RasterPixelFormat.Gray8 : band.PixelFormat;
 		int renderBytesPerPixel = RasterBand.GetBytesPerPixel(renderFormat);
-		int renderStride = contentWidth * renderBytesPerPixel;
+		int renderStride = checked(contentWidth * renderBytesPerPixel);
 		int rows = end - first;
 		byte[] rendered = ArrayPool<byte>.Shared.Rent(checked(renderStride * rows));
 
@@ -366,7 +366,7 @@ public sealed class PreviewDocument : IRasterDocument
 			throw new ArgumentOutOfRangeException(nameof(band), band, message);
 		}
 
-		ArgumentOutOfRangeException.ThrowIfLessThan(band.Stride, band.PageWidth * band.BytesPerPixel, nameof(band));
+		ArgumentOutOfRangeException.ThrowIfLessThan((long)band.Stride, (long)band.PageWidth * band.BytesPerPixel, nameof(band));
 
 		if (pixels.Length < band.ByteCount)
 		{

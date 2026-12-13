@@ -27,10 +27,12 @@ internal static class TableLayout
 			return LayoutResult.Complete(0, 0);
 		}
 
-		Part header = new Part(table.Header, TableGrid.Place(table.Header, columns), table.HeaderStyle, false);
-		Part body = new Part(table.Rows, TableGrid.Place(table.Rows, columns), null, table.AlternateRowBackground is not null);
-		Part footer = new Part(table.Footer, TableGrid.Place(table.Footer, columns), null, false);
-		double[] widths = TableLayout.ColumnWidths(table, [header, body, footer], region, context);
+		// Placed once for the layout, not on every page the table is on, so a long table costs its rows once
+		TablePlan plan = context.GetTablePlan(table, TableLayout.Plan);
+		Part header = plan.Header;
+		Part body = plan.Body;
+		Part footer = plan.Footer;
+		double[] widths = TableLayout.CachedColumnWidths(table, plan, region, context);
 		double[] lefts = new double[columns + 1];
 		lefts[0] = region.X;
 
@@ -101,6 +103,63 @@ internal static class TableLayout
 		}
 
 		return LayoutResult.Partial(used, tableWidth, new TableResume(row));
+	}
+
+	/// <summary>
+	/// Places a table's cells in its columns, for each of its parts.
+	/// </summary>
+	/// <param name="table">The table.</param>
+	/// <returns>Its parts, placed.</returns>
+	/// <exception cref="ArgumentException">A row needs more columns than the table has, or a cell spans past its
+	/// part's last row.</exception>
+	private static TablePlan Plan(TableElement table)
+	{
+		int columns = table.Columns.Count;
+
+		return new TablePlan
+		(
+			new Part(table.Header, TableGrid.Place(table.Header, columns), table.HeaderStyle, false),
+			new Part(table.Rows, TableGrid.Place(table.Rows, columns), null, table.AlternateRowBackground is not null),
+			new Part(table.Footer, TableGrid.Place(table.Footer, columns), null, false)
+		);
+	}
+
+	/// <summary>
+	/// Gets the columns' widths, worked out once for each width, text style and repeat the table is laid out at,
+	/// unless measuring them showed page numbers, which differ from page to page.
+	/// </summary>
+	private static double[] CachedColumnWidths(TableElement table, TablePlan plan, LayoutRegion region, LayoutContext context)
+	{
+		foreach ((double width, TextStyle style, bool isRepeat, double[] cached) in plan.Widths)
+		{
+			if (width == region.Width && ReferenceEquals(style, context.DefaultStyle) && isRepeat == context.IsRepeat)
+			{
+				return cached;
+			}
+		}
+
+		// Whether measuring printed a page number is found by clearing the flag, then setting it back as it was
+		bool usedPageCount = context.UsesPageCount;
+		context.UsesPageCount = false;
+		double[] widths;
+		bool numbered;
+
+		try
+		{
+			widths = TableLayout.ColumnWidths(table, [plan.Header, plan.Body, plan.Footer], region, context);
+		}
+		finally
+		{
+			numbered = context.UsesPageCount;
+			context.UsesPageCount |= usedPageCount;
+		}
+
+		if (!numbered)
+		{
+			plan.Widths.Add((region.Width, context.DefaultStyle, context.IsRepeat, widths));
+		}
+
+		return widths;
 	}
 
 	/// <summary>
@@ -288,7 +347,21 @@ internal static class TableLayout
 	/// <param name="Cells">The cells starting in each row.</param>
 	/// <param name="Style">The text style of its text that gives none, or <see langword="null"/> to inherit it.</param>
 	/// <param name="Alternates">Whether every second row has the table's alternate background.</param>
-	private sealed record Part(IReadOnlyList<TableRow> Rows, List<TableGrid.PlacedCell>[] Cells, TextStyle? Style, bool Alternates);
+	internal sealed record Part(IReadOnlyList<TableRow> Rows, List<TableGrid.PlacedCell>[] Cells, TextStyle? Style, bool Alternates);
+
+	/// <summary>
+	/// A table's cells placed, and its column widths worked out, kept for the rest of a layout.
+	/// </summary>
+	/// <param name="Header">Its header.</param>
+	/// <param name="Body">Its rows.</param>
+	/// <param name="Footer">Its footer.</param>
+	internal sealed record TablePlan(Part Header, Part Body, Part Footer)
+	{
+		/// <summary>
+		/// Gets the column widths worked out, with the width, text style and repeat each was for.
+		/// </summary>
+		public List<(double Width, TextStyle Style, bool IsRepeat, double[] Widths)> Widths { get; } = [];
+	}
 
 	/// <summary>
 	/// Where a table carries on.

@@ -54,6 +54,16 @@ Gets or sets a value indicating whether a password-protected PDF's password may 
 
 A printer that lists `document-password-supported` can be sent a PDF with its password, as `document-password`. Over plain IPP anyone able to watch the network could read the password, so by default the PDF is rendered here with its password and sent as raster instead, if the printer takes raster and a PDF rasteriser is registered; otherwise the job is refused with [NotSupportedException](https://learn.microsoft.com/dotnet/api/system.notsupportedexception). Over IPPS the password is always sent. Set this only for a network you trust: the password goes as clear text.
 
+### AllowJobPasswordOverPlainIpp
+
+```csharp
+public bool AllowJobPasswordOverPlainIpp { get; set; }
+```
+
+Gets or sets a value indicating whether a job password given as the `ipp:job-password` vendor option may be sent to a printer reached over plain IPP. Defaults to `false`.
+
+A job password is the PIN that releases a job at the printer, so that only the person who knows it collects the pages (PWG 5100.11). Over plain IPP anyone able to watch the network could read it, so by default such a job is refused with a [PrintException](/docs/reference/latiprimere-abstractions/printexception/) before anything is sent. Over IPPS it is always sent. Set this only for a network you trust: the PIN goes as clear text, unless `ipp:job-password-encryption` asks for a hash, which a short PIN doesn't protect for long.
+
 ### AllowPlainIppAfterIpps
 
 ```csharp

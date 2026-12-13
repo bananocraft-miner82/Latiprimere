@@ -21,6 +21,12 @@ internal sealed record WindowsSettings
 	/// <summary>Gets or sets the IPP URIs of queues whose port doesn't give the printer's address.</summary>
 	public IReadOnlyList<QueueUri> IppPrinterUris { get; set; } = [];
 
+	/// <summary>Gets or sets a value indicating whether a WSD queue's printer is searched for by its UUID.</summary>
+	public bool FindWsdPrintersByUuid { get; set; }
+
+	/// <summary>Gets or sets a value indicating whether a WSD queue's printer found by UUID is sent PDFs only over IPPS.</summary>
+	public bool RequireIppsForWsdPrinters { get; set; }
+
 	/// <summary>Gets or sets the fingerprints of certificates trusted at any address, for PDFs over IPP.</summary>
 	public IReadOnlyList<string> IppTrustedCertificateFingerprints { get; set; } = [];
 

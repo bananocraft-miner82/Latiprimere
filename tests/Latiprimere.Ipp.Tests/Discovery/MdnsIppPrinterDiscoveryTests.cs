@@ -162,6 +162,75 @@ public sealed class MdnsIppPrinterDiscoveryTests
 	}
 
 	[Fact]
+	public void GivenAPrinterAnnouncedOverIppAndIppsFromOneHostWhenTheUuidResultIsWorkedOutThenItIsNotDisputed()
+	{
+		// Arrange
+		const string uuid = "00000000-0000-1000-8000-00117d58570e";
+
+		DnsSdService[] announcements =
+		[
+			MdnsIppPrinterDiscoveryTests.CreateService("Canon", "_ipp._tcp", "192.168.1.40", 631) with { Txt = ["rp=ipp/print", "UUID=" + uuid] },
+			MdnsIppPrinterDiscoveryTests.CreateService("Canon", "_ipps._tcp", "192.168.1.40", 443) with { Txt = ["rp=ipp/print", "UUID=" + uuid] },
+		];
+
+		// Act
+		UuidSearchResult result = MdnsIppPrinterDiscovery.ToUuidResult(announcements, announcements, uuid);
+
+		// Assert
+		Assert.False(result.IsDisputed);
+		Assert.Equal(new Uri("ipp://192.168.1.40:631/ipp/print"), result.Printer?.PrinterUri);
+		Assert.Equal(new Uri("ipps://192.168.1.40:443/ipp/print"), result.Printer?.SecureUri);
+	}
+
+	[Fact]
+	public void GivenAnotherHostAnnouncingThePrintersUuidUnderItsNameWhenTheUuidResultIsWorkedOutThenItIsDisputed()
+	{
+		// Arrange — the second announcement, from another host under the same name, replaced the first among the
+		// services, but both were heard
+		const string uuid = "00000000-0000-1000-8000-00117d58570e";
+		DnsSdService printer = MdnsIppPrinterDiscoveryTests.CreateService("Canon", "_ipp._tcp", "192.168.1.40", 631) with { Txt = ["rp=ipp/print", "UUID=" + uuid] };
+		DnsSdService impostor = MdnsIppPrinterDiscoveryTests.CreateService("Canon", "_ipp._tcp", "192.168.1.66", 631) with { Txt = ["rp=ipp/print", "UUID=" + uuid] };
+
+		// Act
+		UuidSearchResult result = MdnsIppPrinterDiscovery.ToUuidResult([impostor], [printer, impostor], uuid);
+
+		// Assert
+		Assert.True(result.IsDisputed);
+		Assert.Equal(["192.168.1.40", "192.168.1.66"], result.Hosts);
+	}
+
+	[Fact]
+	public void GivenTheUuidWantedWhenAnnouncedFromTwoHostsUnderOneNameThenTheCollectorKeepsBothAnnouncements()
+	{
+		// Arrange
+		const string uuid = "00000000-0000-1000-8000-00117d58570e";
+		AnnouncementCollector collector = new AnnouncementCollector(service => DnsSdServiceMapper.ToDiscoveredPrinter(service)?.Uuid == uuid);
+
+		// Act
+		collector.Add(MdnsIppPrinterDiscoveryTests.CreateService("Canon", "_ipp._tcp", "192.168.1.40", 631) with { Txt = ["UUID=" + uuid] });
+		collector.Add(MdnsIppPrinterDiscoveryTests.CreateService("Canon", "_ipp._tcp", "192.168.1.66", 631) with { Txt = ["UUID=" + uuid] });
+		collector.Add(MdnsIppPrinterDiscoveryTests.CreateService("Other", "_ipp._tcp", "192.168.1.50", 631));
+
+		// Assert — one service under the name, the last announced, but both announcements of the UUID
+		Assert.Equal(2, collector.GetServices().Count);
+		Assert.Equal(2, collector.GetWantedAnnouncements().Count);
+		Assert.Equal(2, MdnsIppPrinterDiscovery.ToUuidResult(collector.GetServices(), collector.GetWantedAnnouncements(), uuid).Hosts.Count);
+	}
+
+	[Fact]
+	public void GivenNoAnnouncementOfTheUuidWhenTheUuidResultIsWorkedOutThenItIsNone()
+	{
+		// Arrange
+		DnsSdService[] services = [MdnsIppPrinterDiscoveryTests.CreateService("Other", "_ipp._tcp", "192.168.1.50", 631) with { Txt = ["UUID=11111111-2222-3333-4444-555555555555"] }];
+
+		// Act
+		UuidSearchResult result = MdnsIppPrinterDiscovery.ToUuidResult(services, [], "00000000-0000-1000-8000-00117d58570e");
+
+		// Assert
+		Assert.Same(UuidSearchResult.None, result);
+	}
+
+	[Fact]
 	public void GivenOnlyIppsAnnouncementWhenFindInstanceThenReturnsIt()
 	{
 		// Arrange

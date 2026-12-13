@@ -1,4 +1,5 @@
 using Latiprimere.Documents.Resources;
+using Latiprimere.Documents.Text;
 
 namespace Latiprimere.Documents;
 
@@ -62,7 +63,8 @@ public sealed record Placeholder
 	/// <returns>The placeholder.</returns>
 	/// <exception cref="ArgumentNullException"><paramref name="path"/> is <see langword="null"/>.</exception>
 	/// <exception cref="ArgumentException">The path isn't one, or the format is longer than
-	/// <see cref="MaxFormatLength"/> or holds <c>}}</c>.</exception>
+	/// <see cref="MaxFormatLength"/>, holds <c>}}</c>, or asks for a precision of more than two digits, such as
+	/// <c>F100</c>.</exception>
 	public static Placeholder For(string path, string? format = null, string? defaultValue = null)
 	{
 		ArgumentNullException.ThrowIfNull(path);
@@ -75,6 +77,12 @@ public sealed record Placeholder
 		if (format is not null && (format.Length == 0 || format.Length > Placeholder.MaxFormatLength || format.Contains("}}", StringComparison.Ordinal)))
 		{
 			throw new ArgumentException(ExceptionMessages.FormatPlaceholderFormatInvalid(format, Placeholder.MaxFormatLength), nameof(format));
+		}
+
+		// A standard format's precision, such as F999999999, would make text of up to a billion digits
+		if (format is not null && FormatLimits.HasLargePrecision(format))
+		{
+			throw new ArgumentException(ExceptionMessages.FormatPlaceholderFormatPrecision(format, FormatLimits.MaxPrecisionDigits), nameof(format));
 		}
 
 		return new Placeholder(path, format, defaultValue);

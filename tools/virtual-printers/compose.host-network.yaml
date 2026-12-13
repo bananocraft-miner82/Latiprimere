@@ -8,3 +8,6 @@ services:
   cups:
     network_mode: host
     ports: !reset []
+    environment:
+      # CUPS on the host's loopback interface only; ippeveprinter's 8631 stays on every interface, for mDNS
+      LATIPRIMERE_CUPS_LISTEN: "127.0.0.1:631"

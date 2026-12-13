@@ -2,9 +2,9 @@ namespace Latiprimere.Documents;
 
 /// <summary>
 /// The exception thrown when a document can't be laid out: an element that can't be split is taller than a page, or
-/// wider than its space, the header and footer leave no room, or the document runs to more than
-/// <see cref="Document.MaxPages"/> pages (ADR 0078, D1 and D9). Its message names the element and its size, so
-/// nothing is clipped without a word.
+/// wider than its space, the header and footer leave no room, laying it out would take too much work, or the
+/// document runs to more than <see cref="Document.MaxPages"/> pages (ADR 0078, D1 and D9). Its message names the
+/// element and its size, so nothing is clipped without a word.
 /// </summary>
 public sealed class DocumentLayoutException : Exception
 {

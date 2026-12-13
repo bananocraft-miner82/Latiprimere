@@ -26,6 +26,8 @@ internal static class ElementLayout
 	/// <exception cref="DocumentLayoutException">The element is wider than its space.</exception>
 	internal static LayoutResult Layout(DocumentElement element, LayoutRegion region, object? resume, LayoutContext context)
 	{
+		context.CountStep();
+
 		LayoutResult result = element switch
 		{
 			ColumnElement column              => ElementLayout.LayoutColumn(column, region, resume, context),

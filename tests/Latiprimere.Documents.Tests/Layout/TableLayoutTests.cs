@@ -84,6 +84,30 @@ public sealed class TableLayoutTests
 	}
 
 	[Fact]
+	public void GivenATableOfSixtyThousandRowsWithAnAutomaticColumnWhenLaidOutThenItsRowsArePlacedAndMeasuredOnce()
+	{
+		// Arrange — nine rows a page, so about 6,700 pages. Placing every row and measuring the automatic column on
+		// each page would be 400 million cells, past the 25 million elements a layout may take, and minutes of work
+		Document document = TableLayoutTests.Create(table =>
+		{
+			table.Columns(columns => columns.Auto().Relative());
+			table.Header("Item", "Note");
+
+			for (int number = 1; number <= 60_000; number++)
+			{
+				table.Row("R" + number, "Note");
+			}
+		});
+
+		// Act
+		IReadOnlyList<PageLayout> pages = document.Pages;
+
+		// Assert
+		Assert.Equal(6_667, pages.Count);
+		Assert.Equal(["Item", "Note", "R59995", "Note", "R59996", "Note", "R59997", "Note", "R59998", "Note", "R59999", "Note", "R60000", "Note"], LaidOut.Texts(pages[^1]));
+	}
+
+	[Fact]
 	public void GivenAFooterWhenTheLastRowWouldLeaveNoRoomForItThenTheLastRowMovesWithIt()
 	{
 		// Act — ten rows fill the page; the footer needs an eleventh line
@@ -304,6 +328,10 @@ public sealed class TableLayoutTests
 			{ new TableElement { Columns = [ItemWidth.Relative(1), ItemWidth.Relative(1)], Rows = [new TableRow { Cells = [cell with { RowSpan = 2 }, cell] }, new TableRow { Cells = [cell, cell] }] }, "Row 2 of the table needs 3 columns" },
 			{ new TableElement { Columns = [ItemWidth.Relative(0)] }, "share of a table column" },
 			{ new TableElement { Columns = [ItemWidth.Relative(1)], Rows = [new TableRow { Cells = [cell with { ColumnSpan = 0 }] }] }, "column span" },
+
+			// Spans large enough to overflow a sum, as a template could give, are refused the same way
+			{ new TableElement { Columns = [ItemWidth.Relative(1)], Rows = [new TableRow { Cells = [cell] }, new TableRow { Cells = [cell with { RowSpan = int.MaxValue }] }] }, "spans 2147483647 rows" },
+			{ new TableElement { Columns = [ItemWidth.Relative(1), ItemWidth.Relative(1)], Rows = [new TableRow { Cells = [cell, cell with { ColumnSpan = int.MaxValue }] }] }, "Row 1 of the table needs 2147483648 columns" },
 		};
 	}
 

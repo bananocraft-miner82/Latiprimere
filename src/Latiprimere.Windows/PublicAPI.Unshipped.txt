@@ -1,1 +1,9 @@
 #nullable enable
+Latiprimere.Windows.WindowsOptions.FindWsdPrintersByUuid.get -> bool
+Latiprimere.Windows.WindowsOptions.FindWsdPrintersByUuid.set -> void
+Latiprimere.Windows.WindowsOptions.RequireIppsForWsdPrinters.get -> bool
+Latiprimere.Windows.WindowsOptions.RequireIppsForWsdPrinters.set -> void
+Latiprimere.Windows.WindowsOptions.IppAllowJobPasswordOverPlainIpp.get -> bool
+Latiprimere.Windows.WindowsOptions.IppAllowJobPasswordOverPlainIpp.set -> void
+Latiprimere.Windows.WindowsOptions.IppAllowPlainIppAfterIpps.get -> bool
+Latiprimere.Windows.WindowsOptions.IppAllowPlainIppAfterIpps.set -> void
