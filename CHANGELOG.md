@@ -29,6 +29,7 @@ Each release is a heading in the form `## <version> - <yyyy-mm-dd>`, with `###` 
 
 ### Fixed
 
+- **Credentials are left out of messages and telemetry,** from a security review: the span of `GetDefaultPrinterAsync` now records the default printer's ID without a user name and password, as the other spans do, for print systems of an application's own whose IDs carry them; `PrinterNotFoundException.FromPrinterId` leaves them out of its message, while `PrinterId` keeps the ID as given; and an AppSocket printer address, or a CUPS server in `CupsOptions.Server` or `CUPS_SERVER`, refused for having them no longer repeats them in the message.
 - **Hardening from a security review**, so input from others can't take unbounded time or memory:
   - templates: a ZIP's entries counted before it is unpacked; format strings asking for more than two digits of precision, page-number formats over 64 characters, and table spans that overflow are refused; each part of a text counts towards `MaxElements`;
   - documents: laying one out stops past 25 million elements, counting headers and footers on every page; a long table is no longer placed again on every page, which made its time grow with the square of its rows;

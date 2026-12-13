@@ -8,7 +8,6 @@ public sealed class AppSocketPrintSystemFactoryTests
 	[Theory]
 	[InlineData("ipp://10.0.0.5/ipp/print")]
 	[InlineData("socket://10.0.0.5/raw")]
-	[InlineData("socket://user:secret@10.0.0.5")]
 	public void GivenAPrinterWithAnAddressThatIsNotASocketUriWhenCreatedThenItIsRefused(string address)
 	{
 		// Arrange — address isn't socket://host[:port] (provided by InlineData above)
@@ -20,6 +19,25 @@ public sealed class AppSocketPrintSystemFactoryTests
 
 		// Assert
 		Assert.Contains(address, exception.Message, StringComparison.Ordinal);
+	}
+
+	[Theory]
+	[InlineData(false)]
+	[InlineData(true)]
+	public void GivenAnAddressWithCredentialsWhenCreatedThenItIsRefusedWithoutRepeatingThem(bool isDefault)
+	{
+		// Arrange — the address as a printer's, or as the default printer's (provided by InlineData above)
+		Uri address = new Uri("socket://alice:s3cret@10.0.0.5:9100");
+		AppSocketOptions options = new AppSocketOptions { DefaultPrinterAddress = isDefault ? address : null };
+		options.Printers.Add(new AppSocketPrinterSettings { Address = isDefault ? new Uri("socket://10.0.0.5") : address });
+
+		// Act
+		ArgumentException exception = Assert.Throws<ArgumentException>(() => AppSocketPrintSystemFactory.Create(options));
+
+		// Assert
+		Assert.Contains("socket://10.0.0.5:9100", exception.Message, StringComparison.Ordinal);
+		Assert.DoesNotContain("alice", exception.Message, StringComparison.Ordinal);
+		Assert.DoesNotContain("s3cret", exception.Message, StringComparison.Ordinal);
 	}
 
 	[Fact]

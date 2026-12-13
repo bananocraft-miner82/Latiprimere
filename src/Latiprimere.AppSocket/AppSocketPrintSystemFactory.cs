@@ -69,7 +69,7 @@ public static class AppSocketPrintSystemFactory
 
 			if (!AppSocketAddress.TryParse(settings.Address, out AppSocketAddress? address))
 			{
-				throw new ArgumentException(ExceptionMessages.FormatInvalidPrinterAddress(settings.Address.OriginalString), nameof(options));
+				throw AppSocketPrintSystemFactory.InvalidAddress(settings.Address, nameof(options));
 			}
 
 			if (!ids.Add(address.Id))
@@ -103,7 +103,7 @@ public static class AppSocketPrintSystemFactory
 
 		if (!AppSocketAddress.TryParse(options.DefaultPrinterAddress, out AppSocketAddress? address))
 		{
-			throw new ArgumentException(ExceptionMessages.FormatInvalidPrinterAddress(options.DefaultPrinterAddress.OriginalString), nameof(options));
+			throw AppSocketPrintSystemFactory.InvalidAddress(options.DefaultPrinterAddress, nameof(options));
 		}
 
 		if (!printers.Any(printer => printer.Address.Id == address.Id))
@@ -112,5 +112,21 @@ public static class AppSocketPrintSystemFactory
 		}
 
 		return address;
+	}
+
+	/// <summary>
+	/// Creates the exception for an address that isn't an AppSocket printer's, without the user name and password it
+	/// may have in it, as messages are often logged.
+	/// </summary>
+	/// <param name="address">The address as given.</param>
+	/// <param name="parameterName">The name of the parameter it came from.</param>
+	/// <returns>The exception, ready to throw.</returns>
+	private static ArgumentException InvalidAddress(Uri address, string parameterName)
+	{
+		string message = address.IsAbsoluteUri && address.UserInfo.Length > 0
+			? ExceptionMessages.FormatPrinterAddressHasUserInfo(address.GetComponents(UriComponents.AbsoluteUri & ~UriComponents.UserInfo, UriFormat.UriEscaped))
+			: ExceptionMessages.FormatInvalidPrinterAddress(address.OriginalString);
+
+		return new ArgumentException(message, parameterName);
 	}
 }
