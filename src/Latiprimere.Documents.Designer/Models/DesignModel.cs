@@ -9,8 +9,8 @@ namespace Latiprimere.Documents.Designer.Models;
 /// </summary>
 internal sealed class DesignModel
 {
-	/// <summary>Sample data made up from the model, once it's needed.</summary>
-	private readonly Lazy<JsonElement> madeUp;
+	/// <summary>The data the filled view shows, made once it's needed.</summary>
+	private readonly Lazy<JsonElement> data;
 
 	/// <summary>
 	/// Initialises a new instance of the <see cref="DesignModel"/> class.
@@ -32,7 +32,7 @@ internal sealed class DesignModel
 		this.Root = root;
 		this.Sample = sample;
 		this.SampleName = sampleName;
-		this.madeUp = new Lazy<JsonElement>(() => SampleData.Make(this));
+		this.data = new Lazy<JsonElement>(() => sample is JsonElement given ? SampleData.Complete(this, given) : SampleData.Make(this));
 	}
 
 	/// <summary>Gets where it came from.</summary>
@@ -66,12 +66,15 @@ internal sealed class DesignModel
 		}
 	}
 
-	/// <summary>Gets the data the filled view shows: the sample given, or values made up from the model.</summary>
+	/// <summary>
+	/// Gets the data the filled view shows: the sample given, with values made up for what the model has and it
+	/// doesn't, such as an image the template shows; or, with no sample, values made up from the model.
+	/// </summary>
 	public JsonElement Data
 	{
 		get
 		{
-			return this.Sample ?? this.madeUp.Value;
+			return this.data.Value;
 		}
 	}
 

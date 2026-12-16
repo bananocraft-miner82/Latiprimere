@@ -176,6 +176,53 @@ public sealed class ModelUseTests
 		Assert.Equal(ModelUseTests.Content.Child(0), paths[Assert.IsType<ColumnElement>(filled.Content).Children[0]]);
 	}
 
+	[Fact]
+	public void GivenSampleDataWithoutAnImageTheTemplateShowsWhenFilledThenTheStandInPictureIsShown()
+	{
+		// Arrange — an image inserted into a template whose sample data has no picture for it
+		DesignDocument containers = SampleDocuments.Containers();
+		ColumnElement content = Assert.IsType<ColumnElement>(containers.Content);
+		DesignDocument design = containers with
+		{
+			Content = content with { Children = [.. content.Children, new ImageElement { ImagePlaceholder = Placeholder.For("Image") }] },
+		};
+		using JsonDocument json = JsonDocument.Parse("""{"Name":"Ann","Lines":[{"Description":"Tea","Quantity":2}]}""");
+		DesignModel model = ModelInference.FromSample(json.RootElement.Clone(), "order.json", design);
+
+		// Act
+		(Document filled, _) = FilledView.Build(design, model);
+
+		// Assert — the sample's values kept, and the image filled
+		Assert.Equal("Ann", model.Data.GetProperty("Name").GetString());
+		Assert.False(model.Data.GetProperty("Image").GetString() is null or "");
+		ImageElement image = Assert.IsType<ImageElement>(Assert.IsType<ColumnElement>(filled.Content).Children[^1]);
+		Assert.NotNull(image.Image);
+	}
+
+	[Fact]
+	public void GivenSampleDataWithoutAnImageInARepeatedRowWhenFilledThenEachItemGetsTheStandInPicture()
+	{
+		// Arrange — a picture in each line, which the sample's lines don't have
+		DesignDocument containers = SampleDocuments.Containers();
+		ColumnElement content = Assert.IsType<ColumnElement>(containers.Content);
+		TableElement table = Assert.IsType<TableElement>(content.Children[3]);
+		TableRow row = table.Rows[0] with { Cells = [.. table.Rows[0].Cells.Take(1), new TableCell { Content = new ImageElement { ImagePlaceholder = Placeholder.For("Photo") } }] };
+		DesignDocument design = containers with { Content = content with { Children = [.. content.Children.Take(3), table with { Rows = [row] }] } };
+		using JsonDocument json = JsonDocument.Parse("""{"Name":"Ann","Lines":[{"Description":"Tea"},{"Description":"Cake"}]}""");
+		DesignModel model = ModelInference.FromSample(json.RootElement.Clone(), "order.json", design);
+
+		// Act
+		(Document filled, _) = FilledView.Build(design, model);
+
+		// Assert
+		JsonElement[] lines = model.Data.GetProperty("Lines").EnumerateArray().ToArray();
+		Assert.Equal(["Tea", "Cake"], lines.Select(line => line.GetProperty("Description").GetString()));
+		Assert.All(lines, line => Assert.Equal(JsonValueKind.String, line.GetProperty("Photo").ValueKind));
+		TableElement filledTable = Assert.IsType<TableElement>(Assert.IsType<ColumnElement>(filled.Content).Children[3]);
+		Assert.Equal(2, filledTable.Rows.Count);
+		Assert.All(filledTable.Rows, filledRow => Assert.NotNull(Assert.IsType<ImageElement>(filledRow.Cells[1].Content).Image));
+	}
+
 	private static string LastPath(DesignDocument document, ElementPath path)
 	{
 		return Assert.IsType<PlaceholderRun>(Assert.IsType<TextElement>(document.Get(path)).Runs[^1]).Placeholder.Path;
