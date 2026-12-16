@@ -51,6 +51,9 @@ public sealed partial class DocumentDesigner : UserControl
 	/// <summary>The outline's item a dragged property is over, lit up, or <see langword="null"/>.</summary>
 	private OutlineNodeViewModel? fieldOver;
 
+	/// <summary>The menu opened on the chosen element, on the canvas or in the outline.</summary>
+	private readonly ContextMenu elementMenu;
+
 	/// <summary>
 	/// Initialises a new instance of the <see cref="DocumentDesigner"/> class, with an empty A4 document open.
 	/// </summary>
@@ -75,6 +78,11 @@ public sealed partial class DocumentDesigner : UserControl
 		model.AddHandler(InputElement.PointerMovedEvent, this.OnFieldMoved, both, handledEventsToo: true);
 		model.AddHandler(InputElement.PointerReleasedEvent, this.OnFieldReleased, both, handledEventsToo: true);
 		model.AddHandler(InputElement.PointerCaptureLostEvent, this.OnFieldCaptureLost, RoutingStrategies.Direct | RoutingStrategies.Bubble, handledEventsToo: true);
+
+		// The menu on the chosen element, from a right-click on the canvas or the outline (ADR 0081, D7 as amended)
+		this.elementMenu = ElementMenu.Make(this.ViewModel);
+		outline.AddHandler(InputElement.PointerPressedEvent, this.OnOutlineRightPressed, RoutingStrategies.Tunnel, handledEventsToo: true);
+		this.AddHandler(Control.ContextRequestedEvent, this.OnContextRequested);
 	}
 
 	/// <summary>
@@ -239,6 +247,14 @@ public sealed partial class DocumentDesigner : UserControl
 		bool shift = e.KeyModifiers.HasFlag(KeyModifiers.Shift);
 		bool alt = e.KeyModifiers.HasFlag(KeyModifiers.Alt);
 
+		// Shift+F10 opens the menu at the chosen element (ADR 0081, D12); the Menu key does when it's let go
+		if (e.Key == Key.F10 && shift && !control && !alt)
+		{
+			e.Handled = this.OpenElementMenu(e.Source as Visual, null);
+
+			return;
+		}
+
 		System.Windows.Input.ICommand? command = e.Key switch
 		{
 			Key.Z when control && shift => designer.RedoCommand,
@@ -280,6 +296,107 @@ public sealed partial class DocumentDesigner : UserControl
 		}
 
 		return border is { DataContext: OutlineNodeViewModel node } ? (border, node) : null;
+	}
+
+	/// <summary>Gets the menu opened on the chosen element, which the tests open.</summary>
+	internal ContextMenu ElementMenuForTests
+	{
+		get
+		{
+			return this.elementMenu;
+		}
+	}
+
+	/// <summary>
+	/// Chooses the outline's item right-clicked, for the menu opened when it's let go.
+	/// </summary>
+	/// <param name="sender">The outline.</param>
+	/// <param name="e">The press.</param>
+	private void OnOutlineRightPressed(object? sender, PointerPressedEventArgs e)
+	{
+		if (sender is TreeView outline && e.GetCurrentPoint(outline).Properties.IsRightButtonPressed && DocumentDesigner.ItemOf(e.Source as Visual) is (_, OutlineNodeViewModel node))
+		{
+			this.ViewModel.SelectedNode = node;
+		}
+	}
+
+	/// <summary>
+	/// Opens the menu on the chosen element when the canvas or the outline asks for a context menu.
+	/// </summary>
+	/// <param name="sender">The designer.</param>
+	/// <param name="e">The request, with where the pointer is when it came from one.</param>
+	private void OnContextRequested(object? sender, ContextRequestedEventArgs e)
+	{
+		if (e.Handled)
+		{
+			return;
+		}
+
+		Visual? source = e.Source as Visual;
+		Control? over = DocumentDesigner.MenuOwner(source);
+		e.Handled = over is not null && this.OpenElementMenu(source, e.TryGetPosition(over, out Point point) ? point : null);
+	}
+
+	/// <summary>
+	/// Opens the menu on the chosen element: at the pointer, or, from the keyboard, beside the chosen element on the
+	/// canvas or its item in the outline.
+	/// </summary>
+	/// <param name="source">What the request came from, which must be the canvas or the outline.</param>
+	/// <param name="pointer">Where the pointer is, on that, or <see langword="null"/> from the keyboard.</param>
+	/// <returns>Whether it was opened.</returns>
+	private bool OpenElementMenu(Visual? source, Point? pointer)
+	{
+		Control? owner = DocumentDesigner.MenuOwner(source);
+
+		if (owner is null)
+		{
+			return false;
+		}
+
+		Control target = owner;
+		Rect? place = null;
+
+		if (pointer is Point at)
+		{
+			place = new Rect(at, new Size(1, 1));
+		}
+		else if (owner is PageCanvas canvas)
+		{
+			place = canvas.SelectedPlace();
+		}
+		else if (owner is TreeView outline && this.ViewModel.SelectedNode is OutlineNodeViewModel chosen && outline.TreeContainerFromItem(chosen) is Control row)
+		{
+			target = row;
+		}
+
+		this.elementMenu.Placement = PlacementMode.BottomEdgeAlignedLeft;
+		this.elementMenu.PlacementRect = place;
+		this.elementMenu.Open(target);
+
+		return true;
+	}
+
+	/// <summary>
+	/// Finds the canvas or the outline a visual is part of, which have the menu.
+	/// </summary>
+	/// <param name="visual">The visual.</param>
+	/// <returns>The canvas or the outline, or <see langword="null"/>.</returns>
+	private static Control? MenuOwner(Visual? visual)
+	{
+		for (Visual? at = visual; at is not null; at = at.GetVisualParent())
+		{
+			if (at is PageCanvas canvas)
+			{
+				return canvas;
+			}
+
+			if (at is TreeView { Name: "OutlineTree" } outline)
+			{
+				return outline;
+			}
+		}
+
+		return null;
 	}
 
 	/// <summary>

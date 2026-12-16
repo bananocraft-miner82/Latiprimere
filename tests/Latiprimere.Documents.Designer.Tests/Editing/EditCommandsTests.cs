@@ -65,6 +65,61 @@ public sealed class EditCommandsTests
 	}
 
 	[Fact]
+	public void GivenAnElementInAListWhenOneIsInsertedBeforeOrAfterItThenItGoesThereChosen()
+	{
+		// Arrange
+		DesignDocument document = SampleDocuments.Containers();
+		ElementPath row = EditCommandsTests.Content.Child(1);
+		TextElement before = SampleDocuments.Text("Before");
+		TextElement after = SampleDocuments.Text("After");
+
+		// Act
+		EditResult first = EditCommands.InsertAt(document, row, DropPosition.Before, before);
+		EditResult second = EditCommands.InsertAt(document, row, DropPosition.After, after);
+
+		// Assert
+		Assert.Same(before, first.Document.Get(row));
+		Assert.Equal(OutlineTarget.Element(row), first.Selection);
+		Assert.IsType<RowElement>(first.Document.Get(EditCommandsTests.Content.Child(2)));
+		Assert.Same(after, second.Document.Get(EditCommandsTests.Content.Child(2)));
+		Assert.Equal(OutlineTarget.Element(EditCommandsTests.Content.Child(2)), second.Selection);
+	}
+
+	[Fact]
+	public void GivenAListWhenOneIsInsertedIntoItThenItGoesLastAndANonListRefusesIt()
+	{
+		// Arrange
+		DesignDocument document = SampleDocuments.Containers();
+		TextElement text = SampleDocuments.Text("New");
+
+		// Act
+		EditResult result = EditCommands.InsertAt(document, EditCommandsTests.Content, DropPosition.Into, text);
+
+		// Assert
+		Assert.Same(text, result.Document.Get(EditCommandsTests.Content.Child(4)));
+		Assert.Equal(OutlineTarget.Element(EditCommandsTests.Content.Child(4)), result.Selection);
+		Assert.Throws<InvalidOperationException>(() => EditCommands.InsertAt(document, EditCommandsTests.Content.Child(0), DropPosition.Into, text));
+	}
+
+	[Fact]
+	public void GivenAnElementInNoListWhenOneIsInsertedBeforeItThenTheTwoArePutInAColumnNewFirst()
+	{
+		// Arrange
+		DesignDocument document = SampleDocuments.Containers();
+		ElementPath header = ElementPath.Root(DesignPart.Header);
+		TextElement text = SampleDocuments.Text("New");
+
+		// Act
+		EditResult result = EditCommands.InsertAt(document, header, DropPosition.Before, text);
+
+		// Assert
+		ColumnElement column = Assert.IsType<ColumnElement>(result.Document.Header);
+		Assert.Same(text, column.Children[0]);
+		Assert.Same(document.Header, column.Children[1]);
+		Assert.Equal(OutlineTarget.Element(header.Child(0)), result.Selection);
+	}
+
+	[Fact]
 	public void GivenARowAndPlacedItemsChosenWhenElementsAreInsertedThenTheyGoInAsItems()
 	{
 		// Arrange

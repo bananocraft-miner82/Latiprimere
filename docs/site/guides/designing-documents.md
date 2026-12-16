@@ -51,6 +51,8 @@ The toolbar works on the chosen element:
 
 Undo (Ctrl+Z) and redo (Ctrl+Y or Ctrl+Shift+Z) keep 200 steps.
 
+Right-click an element on the pages or in the outline, or press Shift+F10 or the Menu key, for a menu of the same commands for that element: **Insert before**, **Insert after** and **Insert into**, **Wrap in** and **Unwrap**, **Duplicate**, **Delete**, **Move up** and **Move down**, **Choose what holds it**, and, for a table's row, **Add a row above** or **below** and its columns.
+
 On the pages:
 
 - **Drag** placed items, the edges of a size element and the edges of a table's columns. They snap to a millimetre grid and to other items; hold Alt to place freely.
@@ -159,5 +161,6 @@ Avalonia's packages include a build task, Avalonia.BuildServices, that sends Ava
 ## Not in the designer yet
 
 - **Text is typed in the properties panel,** not on the pages.
+- **One element is chosen at a time,** by clicking it: there's no choosing several, or by dragging a rectangle, and no tools to align elements to each other.
 - **Conditions,** `when` and `unless`, are kept and shown with a ?, but are set in the template's JSON or in code.
 - **A placeholder is shown in colour,** not as a chip, as text has no background.

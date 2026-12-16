@@ -293,6 +293,76 @@ public sealed class DocumentDesignerViewModelTests : IDisposable
 	}
 
 	[Fact]
+	public void GivenAChosenElementWhenTheMenuInsertsThenEachGoesBeforeAfterOrIntoAndCanBeUndone()
+	{
+		// Arrange
+		DocumentDesignerViewModel designer = new DocumentDesignerViewModel(SampleDocuments.Containers(), TimeSpan.FromHours(1));
+		ElementPath content = ElementPath.Root(DesignPart.Content);
+		ElementPath text = content.Child(0);
+		designer.SelectedNode = DocumentDesignerViewModelTests.Node(designer, text);
+
+		// Act and assert — text isn't a list, so nothing goes into it
+		Assert.False(designer.InsertIntoCommand.CanExecute(NewElementKind.Box));
+		designer.InsertBeforeCommand.Execute(NewElementKind.Spacer);
+		Assert.IsType<SpacerElement>(designer.Document.Get(text));
+		Assert.Equal(OutlineTarget.Element(text), designer.SelectedNode?.Target);
+
+		designer.SelectedNode = DocumentDesignerViewModelTests.Node(designer, content);
+		Assert.True(designer.InsertIntoCommand.CanExecute(NewElementKind.Box));
+		designer.InsertIntoCommand.Execute(NewElementKind.Line);
+		Assert.IsType<LineElement>(designer.Document.Get(content.Child(5)));
+
+		designer.SelectedNode = DocumentDesignerViewModelTests.Node(designer, content.Child(1));
+		designer.InsertAfterCommand.Execute(NewElementKind.PageBreak);
+		Assert.IsType<PageBreakElement>(designer.Document.Get(content.Child(2)));
+
+		designer.UndoCommand.Execute(null);
+		designer.UndoCommand.Execute(null);
+		designer.UndoCommand.Execute(null);
+		Assert.IsType<TextElement>(designer.Document.Get(text));
+		Assert.Equal(4, ((ColumnElement)designer.Document.Get(content)).Children.Count);
+	}
+
+	[Fact]
+	public void GivenAnElementOrATableRowChosenWhenItsParentIsChosenThenWhatHoldsItIs()
+	{
+		// Arrange
+		DocumentDesignerViewModel designer = new DocumentDesignerViewModel(SampleDocuments.Containers(), TimeSpan.FromHours(1));
+		ElementPath table = new ElementPath(DesignPart.Content, [3]);
+		OutlineTarget row = OutlineTarget.TableRow(table, TableSection.Body, 0);
+		designer.Outline[0].Reveal(row);
+		designer.SelectedNode = designer.Outline[0].Find(row);
+
+		// Act and assert
+		designer.ChooseParentCommand.Execute(null);
+		Assert.Equal(OutlineTarget.Element(table), designer.SelectedNode?.Target);
+		designer.ChooseParentCommand.Execute(null);
+		Assert.Equal(OutlineTarget.Element(ElementPath.Root(DesignPart.Content)), designer.SelectedNode?.Target);
+		Assert.False(designer.ChooseParentCommand.CanExecute(null));
+	}
+
+	[Fact]
+	public void GivenATableRowChosenWhenARowIsAddedAboveThenTheNewRowIsBeforeItChosen()
+	{
+		// Arrange
+		DocumentDesignerViewModel designer = new DocumentDesignerViewModel(SampleDocuments.Containers(), TimeSpan.FromHours(1));
+		ElementPath table = new ElementPath(DesignPart.Content, [3]);
+		OutlineTarget row = OutlineTarget.TableRow(table, TableSection.Body, 0);
+		designer.Outline[0].Reveal(row);
+		designer.SelectedNode = designer.Outline[0].Find(row);
+		TableRow repeated = ((TableElement)designer.Document.Get(table)).Rows[0];
+
+		// Act
+		designer.AddRowAboveCommand.Execute(null);
+
+		// Assert
+		TableElement result = (TableElement)designer.Document.Get(table);
+		Assert.Equal(2, result.Rows.Count);
+		Assert.Same(repeated, result.Rows[1]);
+		Assert.Equal(OutlineTarget.TableRow(table, TableSection.Body, 0), designer.SelectedNode?.Target);
+	}
+
+	[Fact]
 	public void GivenAnElementWhenItIsDroppedInTheOutlineThenItGoesWhereItWasDropped()
 	{
 		// Arrange

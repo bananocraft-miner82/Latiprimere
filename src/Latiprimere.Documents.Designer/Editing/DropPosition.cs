@@ -1,7 +1,7 @@
 namespace Latiprimere.Documents.Designer.Editing;
 
 /// <summary>
-/// Where an element dropped on another in the outline goes.
+/// Where an element goes against another: dropped on it in the outline or on the canvas, or inserted from the menu.
 /// </summary>
 internal enum DropPosition
 {
