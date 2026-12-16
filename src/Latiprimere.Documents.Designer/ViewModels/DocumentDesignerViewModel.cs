@@ -355,6 +355,79 @@ internal sealed partial class DocumentDesignerViewModel : ObservableObject, ICan
 	}
 
 	/// <summary>
+	/// Inserts a new element before the chosen one, as the menu on the canvas and the outline does.
+	/// </summary>
+	/// <param name="kind">The kind of element.</param>
+	[RelayCommand(CanExecute = nameof(IsElementChosen))]
+	private void InsertBefore(NewElementKind kind)
+	{
+		this.InsertAt(DropPosition.Before, kind);
+	}
+
+	/// <summary>
+	/// Inserts a new element after the chosen one.
+	/// </summary>
+	/// <param name="kind">The kind of element.</param>
+	[RelayCommand(CanExecute = nameof(IsElementChosen))]
+	private void InsertAfter(NewElementKind kind)
+	{
+		this.InsertAt(DropPosition.After, kind);
+	}
+
+	/// <summary>
+	/// Inserts a new element into the chosen one, last, when it holds a list.
+	/// </summary>
+	/// <param name="kind">The kind of element.</param>
+	[RelayCommand(CanExecute = nameof(IsListChosen))]
+	private void InsertInto(NewElementKind kind)
+	{
+		this.InsertAt(DropPosition.Into, kind);
+	}
+
+	/// <summary>
+	/// Chooses what holds the chosen element, or the table of the chosen row.
+	/// </summary>
+	[RelayCommand(CanExecute = nameof(HasParent))]
+	private void ChooseParent()
+	{
+		OutlineTarget target = this.ChosenTarget;
+
+		if (target is { Kind: OutlineTargetKind.TableRow, Path: ElementPath table })
+		{
+			this.Choose(table);
+		}
+		else if (target.Path is { IsRoot: false } path)
+		{
+			this.Choose(path.Parent());
+		}
+	}
+
+	/// <summary>
+	/// Inserts an empty row before the chosen table row.
+	/// </summary>
+	[RelayCommand(CanExecute = nameof(IsTableRowChosen))]
+	private void AddRowAbove()
+	{
+		if (this.ChosenTarget is { Kind: OutlineTargetKind.TableRow, Path: ElementPath table } target)
+		{
+			this.Edit(document => EditCommands.InsertRow(document, table, target.Section, target.Row - 1));
+		}
+	}
+
+	/// <summary>
+	/// Inserts a new element against the chosen one.
+	/// </summary>
+	/// <param name="position">Where, against it.</param>
+	/// <param name="kind">The kind of element.</param>
+	private void InsertAt(DropPosition position, NewElementKind kind)
+	{
+		if (this.ChosenElement is ElementPath path)
+		{
+			this.Edit(document => EditCommands.InsertAt(document, path, position, NewElements.Make(kind)));
+		}
+	}
+
+	/// <summary>
 	/// Gives the document a header.
 	/// </summary>
 	[RelayCommand(CanExecute = nameof(CanAddHeader))]
@@ -579,6 +652,27 @@ internal sealed partial class DocumentDesignerViewModel : ObservableObject, ICan
 		return this.ChosenElement is { IsRoot: false } path && EditCommands.IsList(this.Document.Get(path.Parent()));
 	}
 
+	/// <summary>Gets a value indicating whether the chosen element holds a list, which an element can go into.</summary>
+	/// <returns>Whether it does.</returns>
+	private bool IsListChosen()
+	{
+		return this.ChosenElement is ElementPath path && EditCommands.IsList(this.Document.Get(path));
+	}
+
+	/// <summary>Gets a value indicating whether the chosen element is held by another, or a table's row is chosen.</summary>
+	/// <returns>Whether it is.</returns>
+	private bool HasParent()
+	{
+		return this.ChosenTarget.Kind == OutlineTargetKind.TableRow || this.ChosenElement is { IsRoot: false };
+	}
+
+	/// <summary>Gets a value indicating whether a table's row is chosen.</summary>
+	/// <returns>Whether one is.</returns>
+	private bool IsTableRowChosen()
+	{
+		return this.ChosenTarget.Kind == OutlineTargetKind.TableRow && this.ChosenTable() is not null;
+	}
+
 	/// <summary>Gets a value indicating whether a table or one of its rows is chosen.</summary>
 	/// <returns>Whether one is.</returns>
 	private bool IsTableChosen()
@@ -711,7 +805,8 @@ internal sealed partial class DocumentDesignerViewModel : ObservableObject, ICan
 		[
 			this.UndoCommand, this.RedoCommand, this.AddHeaderCommand, this.AddFooterCommand, this.WrapCommand, this.UnwrapCommand,
 			this.DeleteCommand, this.DuplicateCommand, this.MoveUpCommand, this.MoveDownCommand, this.AddRowCommand,
-			this.AddColumnCommand, this.RemoveColumnCommand, this.UseFieldCommand,
+			this.AddColumnCommand, this.RemoveColumnCommand, this.UseFieldCommand, this.InsertBeforeCommand, this.InsertAfterCommand,
+			this.InsertIntoCommand, this.ChooseParentCommand, this.AddRowAboveCommand,
 		];
 
 		foreach (IRelayCommand command in commands)

@@ -54,6 +54,46 @@ internal static class EditCommands
 	}
 
 	/// <summary>
+	/// Inserts an element against another: before or after it in its list, or into it, last, as the menu on the
+	/// canvas and the outline does (ADR 0081, D7 as amended). Before or after an element that isn't in a list, such as
+	/// a part's top element or a cell's, the two are put in a column.
+	/// </summary>
+	/// <param name="document">The document.</param>
+	/// <param name="at">The element it goes against.</param>
+	/// <param name="position">Where, against it.</param>
+	/// <param name="element">The element to insert.</param>
+	/// <returns>The document with the element, chosen.</returns>
+	/// <exception cref="InvalidOperationException">Into an element that doesn't hold a list.</exception>
+	public static EditResult InsertAt(DesignDocument document, ElementPath at, DropPosition position, DocumentElement element)
+	{
+		ArgumentNullException.ThrowIfNull(document);
+		ArgumentNullException.ThrowIfNull(at);
+		ArgumentNullException.ThrowIfNull(element);
+
+		DocumentElement target = document.Get(at);
+
+		if (position == DropPosition.Into)
+		{
+			return EditCommands.IsList(target)
+				? EditCommands.Placed(document.With(at, EditCommands.InsertChild(target, ElementTree.Children(target).Count, element)), element)
+				: throw new InvalidOperationException(DesignerStrings.EditNotAList);
+		}
+
+		int after = position == DropPosition.After ? 1 : 0;
+
+		if (!at.IsRoot && EditCommands.IsList(document.Get(at.Parent())))
+		{
+			ElementPath parent = at.Parent();
+
+			return EditCommands.Placed(document.With(parent, EditCommands.InsertChild(document.Get(parent), at.Indexes[^1] + after, element)), element);
+		}
+
+		ColumnElement column = new ColumnElement { Children = after == 1 ? [target, element] : [element, target] };
+
+		return EditCommands.Placed(document.With(at, column), element);
+	}
+
+	/// <summary>
 	/// Gives the document a header or a footer, of one line of text, if it has none.
 	/// </summary>
 	/// <param name="document">The document.</param>

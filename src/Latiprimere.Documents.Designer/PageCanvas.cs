@@ -1,6 +1,6 @@
-using System.Globalization;
 using System.ComponentModel;
 using System.Diagnostics.CodeAnalysis;
+using System.Globalization;
 using System.Runtime.InteropServices;
 using Avalonia;
 using Avalonia.Controls;
@@ -258,7 +258,25 @@ internal sealed class PageCanvas : Control
 
 		base.OnPointerPressed(e);
 
-		if (!e.GetCurrentPoint(this).Properties.IsLeftButtonPressed || this.ViewModel is not CanvasViewModel canvas)
+		if (this.ViewModel is not CanvasViewModel canvas)
+		{
+			return;
+		}
+
+		// A right-click chooses what's under the pointer, for the menu the designer opens when it's let go
+		if (e.GetCurrentPoint(this).Properties.IsRightButtonPressed)
+		{
+			this.Focus();
+
+			if (this.Locate(e.GetPosition(this)) is (int at, double atX, double atY))
+			{
+				canvas.ChooseAt(at, atX, atY);
+			}
+
+			return;
+		}
+
+		if (!e.GetCurrentPoint(this).Properties.IsLeftButtonPressed)
 		{
 			return;
 		}
@@ -593,6 +611,31 @@ internal sealed class PageCanvas : Control
 	private static Rect Place(ElementBox box, Rect page, double scale)
 	{
 		return new Rect(page.X + (box.X * scale), page.Y + (box.Y * scale), Math.Max(1, box.Width * scale), Math.Max(1, box.Height * scale));
+	}
+
+	/// <summary>
+	/// Gets where the chosen element is drawn, on its first page, for the menu opened from the keyboard.
+	/// </summary>
+	/// <returns>Its place on the canvas, or <see langword="null"/> when nothing chosen is drawn.</returns>
+	internal Rect? SelectedPlace()
+	{
+		if (this.ViewModel is not CanvasViewModel canvas || canvas.Selected is null)
+		{
+			return null;
+		}
+
+		IReadOnlyList<Rect> pages = PageCanvas.PlacePages(canvas.Pages, canvas.Zoom, this.Bounds.Width);
+		double scale = canvas.Zoom * CanvasViewModel.PixelsPerPoint;
+
+		for (int index = 0; index < pages.Count; index++)
+		{
+			if (canvas.Pages[index].Boxes.FirstOrDefault(box => box.Path.Equals(canvas.Selected)) is ElementBox box)
+			{
+				return PageCanvas.Place(box, pages[index], scale);
+			}
+		}
+
+		return null;
 	}
 
 	/// <summary>

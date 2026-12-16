@@ -131,3 +131,14 @@ Owner, 2026-12-12: "Accept all five".
 - **A new top-level folder, `apps/`,** for products that aren't packages or samples, with its own `Directory.Build.props`.
 - **The demo gains a Designer page,** which the demo's coverage table lists.
 - **plan.md** lists the work packages VD-1 to VD-6 under the visual designer.
+
+## Amendment, 2026-12-16: editing on the canvas
+
+Decided (owner: "Amend 0081 D7"; the clipboard "In-app"), after manual testing found that elements could be chosen on the canvas but not dragged, nor changed or inserted from a menu there:
+
+- **D7, flowing elements dragged by structure:** a flowing element can be dragged on the canvas to a place in the tree, before or after another element in its list, or into a container, with a line showing where it would go, as the outline's drag and drop does. It is never dropped at a position the layout would ignore, which is what D7 ruled out. Items of an absolute or layers element keep being moved and sized freely. Dragging an element into or out of absolute placement is left for later.
+- **A menu on right-click,** on the canvas and in the outline, the same in both: insert before, after or into, wrap and unwrap, duplicate, delete, move up and down, choose the parent, and a table's rows and columns. Shift+F10 and the Menu key open it at the chosen element, for D12.
+- **A palette** of element kinds, clicked to insert as the toolbox does, or dragged onto the canvas or the outline to a place shown as above.
+- **Cut, copy and paste** of elements, Ctrl+X, Ctrl+C and Ctrl+V, within the designer only: nothing is put on or read from the system clipboard, so nothing from outside has to be parsed.
+- **Later:** typing text on the canvas (Q4), choosing several elements at once, choosing by dragging a rectangle, and tools to align elements to each other.
+- **Built** on `feature/designer-wysiwyg-editor` as VD-7, in four parts, each shown before the next: the menu, dragging on the canvas, the palette, and the clipboard.

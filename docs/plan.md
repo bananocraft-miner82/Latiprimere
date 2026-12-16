@@ -284,6 +284,12 @@ Stages, each useful alone (sizes rough, from ADR 0053):
   - [ ] VD-4: models and placeholders: the generator's `.lpdm` output, sample data, the model panel, design and filled views, `DocumentTemplate.WithModelName`, and their API review
   - [x] VD-5: the demo's Designer page, printing and PDF from the app, and the app published as CI artifacts for six targets
   - [x] VD-6: docs: the "Designing documents" guide, the `.lpdm` format and its schema, the app's README and the changelog
+  - [ ] VD-7: editing on the canvas ([ADR 0081](decisions/0081-visual-document-designer.md)'s amendment of 2026-12-16), on `feature/designer-wysiwyg-editor`, each part shown before the next:
+    - [ ] VD-7a: a right-click menu on the canvas and in the outline, also opened with Shift+F10 and the Menu key
+    - [ ] VD-7b: flowing elements dragged on the canvas to a place in the tree
+    - [ ] VD-7c: a palette of element kinds, clicked or dragged to insert
+    - [ ] VD-7d: cut, copy and paste of elements, within the designer
+  - [ ] Later, for the designer (owner, 2026-12-16: "make a note of these for later"): typing text on the canvas; choosing several elements at once; choosing by dragging a rectangle; aligning elements to each other; dragging an element into or out of absolute placement
 
 ## Risks
 
