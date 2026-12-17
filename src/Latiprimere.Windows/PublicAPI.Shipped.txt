@@ -6,8 +6,14 @@ Latiprimere.Windows.IWindowsPrinter.QueueName.get -> string!
 Latiprimere.Windows.WindowsOptions
 Latiprimere.Windows.WindowsOptions.AllowAnyPrinterName.get -> bool
 Latiprimere.Windows.WindowsOptions.AllowAnyPrinterName.set -> void
+Latiprimere.Windows.WindowsOptions.FindWsdPrintersByUuid.get -> bool
+Latiprimere.Windows.WindowsOptions.FindWsdPrintersByUuid.set -> void
 Latiprimere.Windows.WindowsOptions.IppAllowDocumentPasswordOverPlainIpp.get -> bool
 Latiprimere.Windows.WindowsOptions.IppAllowDocumentPasswordOverPlainIpp.set -> void
+Latiprimere.Windows.WindowsOptions.IppAllowJobPasswordOverPlainIpp.get -> bool
+Latiprimere.Windows.WindowsOptions.IppAllowJobPasswordOverPlainIpp.set -> void
+Latiprimere.Windows.WindowsOptions.IppAllowPlainIppAfterIpps.get -> bool
+Latiprimere.Windows.WindowsOptions.IppAllowPlainIppAfterIpps.set -> void
 Latiprimere.Windows.WindowsOptions.IppCredentials.get -> System.Net.NetworkCredential?
 Latiprimere.Windows.WindowsOptions.IppCredentials.set -> void
 Latiprimere.Windows.WindowsOptions.IppPrinterCertificateFingerprints.get -> System.Collections.Generic.IDictionary<System.Uri!, string!>!
@@ -23,6 +29,8 @@ Latiprimere.Windows.WindowsOptions.PdfRendering.get -> Latiprimere.Windows.Windo
 Latiprimere.Windows.WindowsOptions.PdfRendering.set -> void
 Latiprimere.Windows.WindowsOptions.PrintPdfOverIpp.get -> bool
 Latiprimere.Windows.WindowsOptions.PrintPdfOverIpp.set -> void
+Latiprimere.Windows.WindowsOptions.RequireIppsForWsdPrinters.get -> bool
+Latiprimere.Windows.WindowsOptions.RequireIppsForWsdPrinters.set -> void
 Latiprimere.Windows.WindowsOptions.WindowsOptions() -> void
 Latiprimere.Windows.WindowsPdfRendering
 Latiprimere.Windows.WindowsPdfRendering.Raster = 0 -> Latiprimere.Windows.WindowsPdfRendering
