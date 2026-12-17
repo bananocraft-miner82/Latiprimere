@@ -177,6 +177,26 @@ public sealed class PrintPreviewTests
 	}
 
 	[Fact]
+	public async Task GivenPagesPerSheetWithPageRangesWhenOpenedThenTheSheetsOfThePagesChosenAreShown()
+	{
+		// Arrange — five pages, the last four chosen, two on each sheet
+		QuadrantRasterizer rasterizer = new QuadrantRasterizer(PreviewTestData.PortraitA4, PreviewTestData.PortraitA4, PreviewTestData.PortraitA4, PreviewTestData.PortraitA4, PreviewTestData.PortraitA4);
+		PrintPreview preview = new PrintPreview(rasterizer);
+		PrintOptions options = PreviewTestData.OnA4() with { PageRanges = [new PageRange(2, 5)], PagesPerSheet = 2 };
+
+		// Act
+		PreviewDocument document = await preview.OpenAsync(PreviewTestData.AnyPdf(), options, null, TestContext.Current.CancellationToken);
+
+		// Assert — portrait sheets of A4, every one printed; the PDF is closed with the preview (ADR 0083)
+		Assert.Equal(2, document.PageCount);
+		Assert.Equal([true, true], [document.IsPrinted(0), document.IsPrinted(1)]);
+		Assert.False(document.GetPageSize(0).IsLandscape);
+		Assert.False(rasterizer.Opened?.IsDisposed);
+		document.Dispose();
+		Assert.True(rasterizer.Opened?.IsDisposed);
+	}
+
+	[Fact]
 	public async Task GivenPageRangesSelectingNoPageWhenOpenedThenItFailsAsPrintingDoesAndTheDocumentIsClosed()
 	{
 		// Arrange

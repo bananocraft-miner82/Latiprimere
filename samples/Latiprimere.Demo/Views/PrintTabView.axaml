@@ -186,6 +186,8 @@
 									<ContentControl Content="{Binding Orientation}" />
 									<ContentControl Content="{Binding ColorMode}" />
 									<ContentControl Content="{Binding Quality}" />
+									<ContentControl Content="{Binding Resolution}" />
+									<ContentControl Content="{Binding PagesPerSheet}" />
 									<ContentControl Content="{Binding Scaling}" IsEnabled="{Binding ScalingEnabled}" />
 
 									<TextBlock Classes="label" Text="{x:Static res:DemoStrings.CapabilityFinishings}" />

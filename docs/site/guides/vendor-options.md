@@ -13,7 +13,7 @@ Each key starts with the print system that reads it, and each print system ignor
 
 | Key                                  | Read by                         | Example                                              |
 | ------------------------------------ | ------------------------------- | ---------------------------------------------------- |
-| `ipp:<attribute>`                    | CUPS and network printers       | `ipp:number-up` = `2`, `ipp:printer-resolution` = `1200dpi` |
+| `ipp:<attribute>`                    | CUPS and network printers       | `ipp:print-content-optimize` = `text`                |
 | `cups:<option>`                      | CUPS                            | `cups:fit-to-page` = `true`                          |
 | `windows:feature:<feature>`          | Windows                         | `windows:feature:psk:DocumentNUp` = `psk:PagesPerSheet=2` |
 | `windows:parameter:<parameter>`      | Windows                         | `windows:parameter:ns0000:JobDarkness` = `2`         |
@@ -61,7 +61,6 @@ windows:feature:psk:PageMediaType (Media Type): ns0000:_0_1004_4770 (Plain Paper
 and for the same printer over IPP:
 
 ```text
-ipp:printer-resolution (Resolution): 300dpi (300dpi), 600dpi (600dpi), 1200dpi (1200dpi); default 600dpi
 ipp:print-content-optimize (Optimise for): auto (Auto), photo (Photo), graphics (Graphics), text (Text), text-and-graphics (Text and graphics); default auto
 ```
 
@@ -81,29 +80,25 @@ Settings the typed options cover, such as paper size, duplex, colour, trays, cop
 
 ## Print with one
 
-Pass a listed value back. This asks for two pages on each sheet, on whichever print system the printer is on:
+Pass a listed value back. This asks a printer that offers it to optimise its output for text:
 
 ```csharp
-static async Task<PrintOptions> ChooseTwoPagesPerSheetAsync(IPrinter printer)
+static async Task<PrintOptions> ChooseTextOptimisedAsync(IPrinter printer)
 {
 	PrinterCapabilities capabilities = await printer.GetCapabilitiesAsync();
 
-	// IPP printers and CUPS list ipp:number-up; Windows drivers list the Print Schema's DocumentNUp
-	VendorOption? pagesPerSheet = capabilities.VendorOptions.FirstOrDefault
-	(
-		option => option.Key is "ipp:number-up" or "windows:feature:psk:DocumentNUp"
-	);
+	// IPP printers and CUPS list it, with the kinds of content they optimise for
+	VendorOption? optimise = capabilities.VendorOptions.FirstOrDefault(option => option.Key == "ipp:print-content-optimize");
+	VendorOptionChoice? text = optimise?.Choices.FirstOrDefault(choice => choice.Value == "text");
 
-	VendorOptionChoice? two = pagesPerSheet?.Choices.FirstOrDefault(choice => choice.Value is "2" or "psk:PagesPerSheet=2");
-
-	if (pagesPerSheet is null || two is null)
+	if (optimise is null || text is null)
 	{
 		return PrintOptions.Default;
 	}
 
 	return new PrintOptions
 	{
-		VendorOptions = new Dictionary<string, string> { [pagesPerSheet.Key] = two.Value }
+		VendorOptions = new Dictionary<string, string> { [optimise.Key] = text.Value }
 	};
 }
 ```
@@ -112,7 +107,7 @@ static async Task<PrintOptions> ChooseTwoPagesPerSheetAsync(IPrinter printer)
 
 ## Where they come from
 
-- **CUPS and network printers** list the job attributes they accept (`job-creation-attributes-supported`) with their supported values, as `ipp:` keys, except those a typed option sets, such as `print-quality` for `Quality`. `finishings` is listed, as it holds far more than the `Finishing` names. They're sent as IPP job attributes. A printer that can't do one may print something close instead, or refuse the job with a `PrintException` naming the setting; a network printer that lists Validate-Job refuses it before the document is sent. `ipp:job-hold-until` is checked first, as `Hold` is: a value the printer doesn't list in `job-hold-until-supported` would be ignored and the job printed at once, and `indefinite` on a printer without Release-Job would hold it for good, so both are refused with `NotSupportedException` before anything is sent. A Windows queue sending a PDF over IPP refuses it too, rather than printing the job itself, which would ignore the key.
+- **CUPS and network printers** list the job attributes they accept (`job-creation-attributes-supported`) with their supported values, as `ipp:` keys, except those a typed option sets, such as `print-quality` for `Quality`, and `printer-resolution` and `number-up` for `Resolution` and `PagesPerSheet`. `finishings` is listed, as it holds far more than the `Finishing` names. They're sent as IPP job attributes. A printer that can't do one may print something close instead, or refuse the job with a `PrintException` naming the setting; a network printer that lists Validate-Job refuses it before the document is sent. `ipp:job-hold-until` is checked first, as `Hold` is: a value the printer doesn't list in `job-hold-until-supported` would be ignored and the job printed at once, and `indefinite` on a printer without Release-Job would hold it for good, so both are refused with `NotSupportedException` before anything is sent. A Windows queue sending a PDF over IPP refuses it too, rather than printing the job itself, which would ignore the key.
 - **Windows** lists the driver's Print Capabilities: its features as `windows:feature:` keys, and its parameters as `windows:parameter:` keys. A feature's name and its options use the prefixes the driver's document declares, such as `psk:` for the Print Schema's own keywords and `ns0000:` for the driver's. An option without a name is identified by its properties, as in `psk:PagesPerSheet=4`. Features a typed option also sets, such as `psk:PageOutputQuality`, are listed as the driver gives them; the typed option is the one that works on every print system.
   - **When printed,** each key is checked against the printer's Print Capabilities, for the job's own settings (its `windows:devmode` and `windows:print-ticket`, if it has them). A feature, option or value the printer doesn't offer is refused with `ArgumentException` before anything is queued, and the message lists what it does offer.
   - **Options the device or an administrator rules out** aren't listed, and are refused if asked for, since the driver would only print with another one instead.

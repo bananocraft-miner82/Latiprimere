@@ -16,6 +16,7 @@ internal sealed class WindowsPrintContextBuilder
 	private Latiprimere.Windows.DirectIpp.WindowsIppRoute? ippRoute = null; // The route to IPP printers, if on
 	private Microsoft.Extensions.Logging.ILogger logger = Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance; // Where to log
 	private TimeProvider timeProvider = TimeProvider.System; // The clock
+	private WindowsQualityWithResolution qualityWithResolution = WindowsQualityWithResolution.Resolution; // Which the driver is sent
 
 	/// <summary>Sets the spooler.</summary>
 	/// <param name="spool">The spooler.</param>
@@ -77,6 +78,16 @@ internal sealed class WindowsPrintContextBuilder
 		return this;
 	}
 
+	/// <summary>Sets which setting the driver is sent when a job sets both quality and resolution.</summary>
+	/// <param name="choice">The setting.</param>
+	/// <returns>This builder.</returns>
+	public WindowsPrintContextBuilder WithQualityWithResolution(WindowsQualityWithResolution choice)
+	{
+		this.qualityWithResolution = choice;
+
+		return this;
+	}
+
 	/// <summary>Builds the context.</summary>
 	/// <returns>The context.</returns>
 	public WindowsPrintContext Build()
@@ -88,7 +99,8 @@ internal sealed class WindowsPrintContextBuilder
 			PdfRasterizer = this.pdfRasterizer,
 			IppRoute      = this.ippRoute,
 			Logger        = this.logger,
-			TimeProvider  = this.timeProvider
+			TimeProvider  = this.timeProvider,
+			QualityWithResolution = this.qualityWithResolution
 		};
 	}
 }

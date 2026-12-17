@@ -254,7 +254,8 @@ public interface IPrinter
 	/// </para>
 	/// <para>
 	/// The default implementation gives every setting <see cref="PrintOptions"/> had before
-	/// <see cref="PrintOptions.Hold"/> and <see cref="PrintOptions.Priority"/>, which a printer written without them
+	/// <see cref="PrintOptions.Hold"/>, <see cref="PrintOptions.Priority"/>, <see cref="PrintOptions.Resolution"/> and
+	/// <see cref="PrintOptions.PagesPerSheet"/>, which a printer written without them
 	/// wouldn't apply. A print system that applies a setting added later says so by overriding this.
 	/// </para>
 	/// </remarks>

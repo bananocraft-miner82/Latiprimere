@@ -5,6 +5,7 @@ using Latiprimere.Ipp.Raster;
 using Latiprimere.Rendering;
 using Latiprimere.Windows.Interop;
 using Latiprimere.Windows.PrintTickets;
+using Latiprimere.Windows.Resources;
 using Latiprimere.Windows.Spooler;
 
 namespace Latiprimere.Windows.Gdi;
@@ -70,8 +71,13 @@ internal sealed unsafe class GdiRasterPrinter : IGdiPrinter
 	{
 		ArgumentNullException.ThrowIfNull(request);
 
-		// Settings go in the DEVMODE before the device context exists; the driver may adjust them
-		bool isFirstPageLandscape = request.Pages.Count > 0 && request.Document.GetPageSize(request.Pages[0]).IsLandscape;
+		this.CheckRenderLimit(request);
+
+		// Settings go in the DEVMODE before the device context exists; the driver may adjust them. Sheets of several
+		// pages are the paper's own shape unless the job says otherwise, as on IPP (ADR 0083)
+		bool isFirstPageLandscape = request.Options.PagesPerSheet == 1
+									&& request.Pages.Count > 0
+									&& request.Document.GetPageSize(request.Pages[0]).IsLandscape;
 
 		byte[] devModeBuffer = GdiRasterPrinter.CreateDevMode(request, isFirstPageLandscape);
 
@@ -192,6 +198,11 @@ internal sealed unsafe class GdiRasterPrinter : IGdiPrinter
 	)
 	{
 		DeviceGeometry area = GdiRasterPrinter.ReadDeviceGeometry(deviceContext);
+
+		// Several pages on each sheet, placed here on the paper the driver chose, so it works with any driver; copies
+		// and two-sided printing then count the sheets (ADR 0083)
+		request = GdiRasterPrinter.PlaceSheets(request, area);
+
 		int jobId = GdiRasterPrinter.StartDocument(deviceContext, request);
 
 		try
@@ -263,6 +274,44 @@ internal sealed unsafe class GdiRasterPrinter : IGdiPrinter
 		}
 
 		return jobId;
+	}
+
+	/// <summary>
+	/// Refuses a resolution above the render cap when the pages are rendered as pixels, which are rendered at no more
+	/// than the cap, so would print at less than asked; the driver draws vectors itself, which the cap doesn't limit
+	/// (ADR 0083).
+	/// </summary>
+	/// <param name="request">What to print.</param>
+	/// <exception cref="NotSupportedException">The resolution is above the cap, and the pages are rendered as pixels.
+	/// </exception>
+	internal void CheckRenderLimit(GdiPrintRequest request)
+	{
+		if (request.Options.Resolution is PrintResolution resolution
+			&& this.maxRenderDpi != GdiRenderSettings.UnlimitedRenderDpi
+			&& Math.Max(resolution.Across, resolution.Down) > this.maxRenderDpi
+			&& this.GetDrawer(request) is null)
+		{
+			throw new NotSupportedException(ExceptionMessages.FormatResolutionAboveRenderLimit(resolution, this.maxRenderDpi));
+		}
+	}
+
+	/// <summary>
+	/// Puts the job's pages on sheets of the driver's paper, when the job asks for several on each (ADR 0083).
+	/// </summary>
+	/// <param name="request">What to print.</param>
+	/// <param name="area">The printer's geometry, whose paper is the sheet.</param>
+	/// <returns>The request with the sheets as its document and pages, or the request as it was.</returns>
+	internal static GdiPrintRequest PlaceSheets(GdiPrintRequest request, DeviceGeometry area)
+	{
+		if (request.Options.PagesPerSheet <= 1 || request.Pages.Count == 0 || area.DpiX <= 0 || area.DpiY <= 0)
+		{
+			return request;
+		}
+
+		PageSize sheet = new PageSize(area.PaperWidth * 72.0 / area.DpiX, area.PaperHeight * 72.0 / area.DpiY);
+		IRasterDocument sheets = SheetDocument.Create(request.Document, request.Pages, request.Options.PagesPerSheet, sheet);
+
+		return request with { Document = sheets, Pages = Enumerable.Range(0, sheets.PageCount).ToList() };
 	}
 
 	/// <summary>

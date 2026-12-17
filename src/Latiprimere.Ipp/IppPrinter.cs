@@ -35,6 +35,9 @@ internal sealed class IppPrinter : IPrinter
 	private readonly Lock jobControlLock = new Lock();            // Guards the two fields below
 	private PrinterDescriptionAttributes? jobControl;             // What it lists for holds and priorities, once read
 	private long jobControlReadAt;                                // When, from the context's clock
+	private readonly Lock sheetLock = new Lock();                 // Guards the two fields below
+	private PrinterDescriptionAttributes? sheetAttributes;        // Its resolutions and pages per sheet, once read
+	private long sheetAttributesReadAt;                           // When, from the context's clock
 
 	private readonly IppPrintContext context;                     // Client and settings shared with the print system
 	private readonly Uri printerUri;                              // The printer's IPP URI
@@ -109,7 +112,9 @@ internal sealed class IppPrinter : IPrinter
 					| PrintOptionKinds.MediaType
 					| PrintOptionKinds.Borderless
 					| PrintOptionKinds.Hold
-					| PrintOptionKinds.Priority;
+					| PrintOptionKinds.Priority
+					| PrintOptionKinds.Resolution
+					| PrintOptionKinds.PagesPerSheet;
 		}
 	}
 
@@ -330,9 +335,25 @@ internal sealed class IppPrinter : IPrinter
 			throw new NotSupportedException(ExceptionMessages.PageRangesNotForRawData);
 		}
 
+		// Nor can its pages be placed on sheets (ADR 0083)
+		if (content.Format == Latiprimere.DocumentFormat.Raw && options.PagesPerSheet > 1)
+		{
+			throw new NotSupportedException(ExceptionMessages.PagesPerSheetNotForRawData);
+		}
+
+		// What the printer lists for resolutions and pages per sheet, when the job sets either (ADR 0083)
+		PrinterDescriptionAttributes? sheet = options.Resolution is not null || options.PagesPerSheet > 1
+			? await this.ReadSheetAttributesAsync(cancellationToken).ConfigureAwait(false)
+			: null;
+
+		bool printerPlacesPages = options.PagesPerSheet == 1 || IppPrinter.PlacesPages(sheet, options.PagesPerSheet);
+
 		// An image or text the printer can't take itself goes as a PDF on its paper, then as any PDF does (ADR 0047,
-		// ADR 0048); so does a JPEG it would take but can't turn as asked, as the PDF's page turns itself (ADR 0067)
-		if (!this.TakesAsItIs(content.Format) || await this.CantTurnAsync(content.Format, options.Orientation, cancellationToken).ConfigureAwait(false))
+		// ADR 0048); so does a JPEG it would take but can't turn as asked, as the PDF's page turns itself (ADR 0067),
+		// and one whose pages the printer wouldn't place on sheets as asked, so they can be placed here (ADR 0083)
+		if (!this.TakesAsItIs(content.Format)
+			|| (!printerPlacesPages && DocumentConverter.CanConvert(content.Format))
+			|| await this.CantTurnAsync(content.Format, options.Orientation, cancellationToken).ConfigureAwait(false))
 		{
 			MediaSize paper = await this.ChooseConvertedPaperAsync(content.Format, options, cancellationToken).ConfigureAwait(false);
 			PageMargins? margins = await this.ReadLayoutMarginsAsync(paper, cancellationToken).ConfigureAwait(false);
@@ -342,8 +363,13 @@ internal sealed class IppPrinter : IPrinter
 			{
 				IppLog.PrintingConvertedAsPdf(this.context.Logger, this.printerUri, content.Format, landscape);
 
-				// The page is laid out already: the printer, or the raster renderer, turns it to fit the paper
-				PrintOptions pdfOptions = options with { Orientation = PageOrientation.PrinterDefault, Scaling = ScalingMode.PrinterDefault };
+				// The page is laid out already: the printer, or the raster renderer, turns it to fit the paper. Sheets
+				// Latiprimere places take the laid-out page's orientation, as on Windows (ADR 0083)
+				PageOrientation laidOut = options.PagesPerSheet > 1 && !printerPlacesPages
+					? PageTurns.ToOrientation(landscape, PageTurns.IsReverse(options.Orientation))
+					: PageOrientation.PrinterDefault;
+
+				PrintOptions pdfOptions = options with { Orientation = laidOut, Scaling = ScalingMode.PrinterDefault };
 
 				return await this.SubmitCoreAsync(PrintContent.FromPdf(pdf), pdfOptions, cancellationToken).ConfigureAwait(false);
 			}
@@ -359,6 +385,19 @@ internal sealed class IppPrinter : IPrinter
 
 		// A PDF to a printer that can't take PDF goes as raster, when it takes a raster format (ADR 0035)
 		RasterJobPlan? rasterPlan = await this.PlanRasterAsync(content.Format, options, cancellationToken).ConfigureAwait(false);
+
+		// Pages the printer wouldn't place on sheets as asked are placed here, as raster, where they can be; a
+		// resolution it doesn't list is refused, unless the job is rendered here, where the raster format's own list
+		// decides (ADR 0083)
+		if (rasterPlan is null && !printerPlacesPages)
+		{
+			rasterPlan = await this.PlanSheetsRasterAsync(content.Format, options, sheet, cancellationToken).ConfigureAwait(false);
+		}
+
+		if (rasterPlan is null && options.Resolution is PrintResolution resolution)
+		{
+			this.CheckResolution(resolution, sheet);
+		}
 
 		// A password-protected PDF the printer would take as it is goes with its password, if the printer takes one,
 		// and otherwise as raster, rendered here with the password (ADR 0054). The password goes only over a protected
@@ -740,9 +779,10 @@ internal sealed class IppPrinter : IPrinter
 
 		return capabilities with
 		{
-			DocumentFormats = this.ListDocumentFormats(),
-			VendorOptions   = vendorOptions,
-			PrintableAreas  = printableAreas
+			DocumentFormats  = this.ListDocumentFormats(),
+			VendorOptions    = vendorOptions,
+			PrintableAreas   = printableAreas,
+			MaxPagesPerSheet = this.CanPlacePages() ? PrintOptions.MaximumPagesPerSheet : null
 		};
 	}
 
@@ -1376,6 +1416,118 @@ internal sealed class IppPrinter : IPrinter
 	}
 
 	/// <summary>
+	/// Reads what the printer lists for resolutions and pages per sheet, kept a few minutes, so a batch of jobs asks
+	/// once, yet a printer that changes is seen soon (ADR 0083).
+	/// </summary>
+	/// <param name="cancellationToken">A token to cancel the request.</param>
+	/// <returns>The attributes.</returns>
+	/// <exception cref="PrintException">The printer couldn't be asked.</exception>
+	private async Task<PrinterDescriptionAttributes> ReadSheetAttributesAsync(CancellationToken cancellationToken)
+	{
+		lock (this.sheetLock)
+		{
+			if (this.sheetAttributes is not null
+				&& this.context.TimeProvider.GetElapsedTime(this.sheetAttributesReadAt) < IppPrinter.JobControlLifetime)
+			{
+				return this.sheetAttributes;
+			}
+		}
+
+		PrinterDescriptionAttributes attributes = await IppPrinterQueries
+			.GetAttributesAsync(this.context, this.printerUri, IppRequestedAttributes.SheetAttributes, cancellationToken)
+			.ConfigureAwait(false)
+			?? throw new PrintException(ExceptionMessages.FormatPrinterNoLongerAvailable(this.printerUri));
+
+		lock (this.sheetLock)
+		{
+			this.sheetAttributes = attributes;
+			this.sheetAttributesReadAt = this.context.TimeProvider.GetTimestamp();
+		}
+
+		return attributes;
+	}
+
+	/// <summary>
+	/// Tells whether the printer places a number of pages on each sheet itself: it lists the count in
+	/// <c>number-up-supported</c> (ADR 0083).
+	/// </summary>
+	/// <param name="attributes">Its <see cref="IppRequestedAttributes.SheetAttributes"/>, or <see langword="null"/>
+	/// when not read.</param>
+	/// <param name="pagesPerSheet">The count.</param>
+	/// <returns>Whether it does.</returns>
+	internal static bool PlacesPages(PrinterDescriptionAttributes? attributes, int pagesPerSheet)
+	{
+		return attributes is not null && IppCapabilitiesMapper.ToPagesPerSheet(attributes).Contains(pagesPerSheet);
+	}
+
+	/// <summary>
+	/// Tells whether Latiprimere can place a PDF's pages on sheets for this printer: it renders PDFs as raster, which
+	/// needs a PDF rasteriser and a raster format the printer takes (ADR 0083).
+	/// </summary>
+	/// <returns>Whether it can.</returns>
+	internal bool CanPlacePages()
+	{
+		return this.supportedFormats is not null
+			&& this.context.PdfRasterizer is not null
+			&& RasterJobPlanner.ChooseFormat(this.supportedFormats, this.context.RasterFormats) is not null;
+	}
+
+	/// <summary>
+	/// Plans a PDF as raster so its pages are placed on sheets here, for a printer that doesn't place that many itself
+	/// (ADR 0083).
+	/// </summary>
+	/// <param name="format">The document's format.</param>
+	/// <param name="options">The job's options.</param>
+	/// <param name="attributes">The printer's <see cref="IppRequestedAttributes.SheetAttributes"/>.</param>
+	/// <param name="cancellationToken">A token to cancel the request.</param>
+	/// <returns>The plan.</returns>
+	/// <exception cref="NotSupportedException">The document isn't a PDF, or Latiprimere can't render it for this
+	/// printer.</exception>
+	private async Task<RasterJobPlan> PlanSheetsRasterAsync
+	(
+		Latiprimere.DocumentFormat    format,
+		PrintOptions                  options,
+		PrinterDescriptionAttributes? attributes,
+		CancellationToken             cancellationToken
+	)
+	{
+		if (format != Latiprimere.DocumentFormat.Pdf || !this.CanPlacePages())
+		{
+			List<int> listed = attributes is null ? [] : IppCapabilitiesMapper.ToPagesPerSheet(attributes);
+			string counts = listed.Count > 0 ? string.Join(", ", listed) : "none listed";
+
+			throw new NotSupportedException
+			(
+				ExceptionMessages.FormatPagesPerSheetNotSupported(IppPrinter.WithoutCredentials(this.printerUri), options.PagesPerSheet, counts)
+			);
+		}
+
+		RasterFormat rasterFormat = RasterJobPlanner.ChooseFormat(this.supportedFormats!, this.context.RasterFormats)!.Value;
+
+		return await this.PlanRasterAsync(rasterFormat, options, cancellationToken).ConfigureAwait(false);
+	}
+
+	/// <summary>
+	/// Refuses a resolution the printer doesn't list, for a job it renders itself; a printer that lists none is sent
+	/// it, and decides (ADR 0083).
+	/// </summary>
+	/// <param name="resolution">The resolution asked for.</param>
+	/// <param name="attributes">The printer's <see cref="IppRequestedAttributes.SheetAttributes"/>.</param>
+	/// <exception cref="NotSupportedException">The printer lists resolutions, and not this one.</exception>
+	private void CheckResolution(PrintResolution resolution, PrinterDescriptionAttributes? attributes)
+	{
+		List<PrintResolution> listed = attributes is null ? [] : IppCapabilitiesMapper.ToResolutions(attributes);
+
+		if (listed.Count > 0 && !listed.Contains(resolution))
+		{
+			throw new NotSupportedException
+			(
+				ExceptionMessages.FormatResolutionNotSupported(IppPrinter.WithoutCredentials(this.printerUri), resolution, string.Join(", ", listed))
+			);
+		}
+	}
+
+	/// <summary>
 	/// Plans a password-protected PDF as raster, for a printer that would take the PDF but not its password, or that
 	/// takes its password but is reached over a connection the password mustn't cross.
 	/// </summary>
@@ -1700,9 +1852,12 @@ internal sealed class IppPrinter : IPrinter
 
 		if (rasterPlan is not null)
 		{
-			// The pages are turned and chosen as they are rendered, so the printer mustn't turn or choose them again
+			// The pages are turned, chosen and placed on sheets as they are rendered, at the resolution in the pages'
+			// headers, so the printer mustn't turn, choose or place them again (ADR 0083)
 			jobAttributes.OrientationRequested = null;
 			jobAttributes.PageRanges = null;
+			jobAttributes.NumberUp = null;
+			jobAttributes.PrinterResolution = null;
 		}
 
 		// An image sent as it is is sized by the printer. A PDF it is asked to turn is shrunk to fit, as the raster

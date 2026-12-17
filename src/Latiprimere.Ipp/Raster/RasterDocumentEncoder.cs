@@ -61,6 +61,15 @@ internal static class RasterDocumentEncoder
 
 		try
 		{
+			// Several pages on each sheet, placed as the sheets are rendered: page ranges are applied as they are placed,
+			// and sides alternate by sheet (ADR 0083)
+			if (settings.PagesPerSheet > 1)
+			{
+				PageSize paper = new PageSize(RasterDocumentEncoder.ToPoints(settings.Media.WidthMillimeters), RasterDocumentEncoder.ToPoints(settings.Media.HeightMillimeters));
+				document = SheetDocument.Create(document, settings.PageRanges, settings.PagesPerSheet, paper, settings.Orientation);
+				settings = settings with { PageRanges = Array.Empty<PageRange>() };
+			}
+
 			// Only the pages asked for; sides alternate by the pages printed, not by their place in the document
 			IReadOnlyList<int> pages = PageSelection.Select(settings.PageRanges, document.PageCount);
 			writer.WriteStart(pages.Count);
@@ -97,6 +106,18 @@ internal static class RasterDocumentEncoder
 		long hundredths = (long)Math.Round(millimetres * 100, MidpointRounding.AwayFromZero);
 
 		return (int)Math.Max(1, hundredths * dpi / RasterDocumentEncoder.HundredthsPerInch);
+	}
+
+	/// <summary>
+	/// Converts a length on paper from millimetres to points.
+	/// </summary>
+	/// <param name="millimetres">The length.</param>
+	/// <returns>The points.</returns>
+	internal static double ToPoints(double millimetres)
+	{
+		const double millimetresPerInch = 25.4;
+
+		return millimetres / millimetresPerInch * PageSize.PointsPerInch;
 	}
 
 	/// <summary>

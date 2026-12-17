@@ -31,6 +31,11 @@ public sealed record PrintOptions
 	public static readonly int MaximumPriority = 100;
 
 	/// <summary>
+	/// The most pages a job can print on each sheet (<see cref="PagesPerSheet"/>).
+	/// </summary>
+	public static readonly int MaximumPagesPerSheet = 100;
+
+	/// <summary>
 	/// The prefixes a <see cref="VendorOptions"/> key may start with, one for each print system that reads them.
 	/// </summary>
 	private static readonly string[] VendorOptionPrefixes = ["ipp:", "cups:", "windows:"];
@@ -51,6 +56,8 @@ public sealed record PrintOptions
 	private IReadOnlyList<Finishing> finishings = Array.Empty<Finishing>();                   // Staples, holes and folds
 	private IReadOnlyDictionary<string, string> vendorOptions = PrintOptions.NoVendorOptions; // Settings for one print system
 	private int? priority;                                                                    // 1 to 100, or the print system's default
+	private PrintResolution? resolution;                                                      // Dots per inch, or the printer's default
+	private int pagesPerSheet = 1;                                                            // Pages placed on each sheet
 
 	/// <summary>
 	/// Gets the name shown for the job in print queues, or <see langword="null"/> to let the print system choose.
@@ -234,6 +241,76 @@ public sealed record PrintOptions
 			}
 
 			this.priority = value;
+		}
+	}
+
+	/// <summary>
+	/// Gets the resolution to print at, or <see langword="null"/>, the default, for the printer's default.
+	/// </summary>
+	/// <remarks>
+	/// <para>
+	/// Use one of the printer's <see cref="PrinterCapabilities.Resolutions"/>. A printer that lists resolutions refuses
+	/// one it doesn't list with <see cref="NotSupportedException"/>, before anything is sent. Where Latiprimere renders
+	/// the pages, a resolution above the print system's render limit, such as <c>MaxRenderDpi</c>, is refused the
+	/// same way rather than printed lower.
+	/// </para>
+	/// <para>
+	/// The Windows spooler keeps quality and resolution in one setting of the driver, so a job that sets both sends
+	/// the resolution and not <see cref="Quality"/>, unless the Windows print system's options say otherwise.
+	/// </para>
+	/// </remarks>
+	/// <exception cref="ArgumentOutOfRangeException">The value is <c>default</c>, which has no dots.</exception>
+	public PrintResolution? Resolution
+	{
+		get
+		{
+			return this.resolution;
+		}
+
+		init
+		{
+			if (value is { } given && (given.Across < 1 || given.Down < 1))
+			{
+				throw new ArgumentOutOfRangeException(nameof(PrintOptions.Resolution), given, null);
+			}
+
+			this.resolution = value;
+		}
+	}
+
+	/// <summary>
+	/// Gets how many pages to print on each side of a sheet, from 1, the default, to
+	/// <see cref="MaximumPagesPerSheet"/>.
+	/// </summary>
+	/// <remarks>
+	/// <para>
+	/// The pages are placed left to right, then top to bottom, in the grid that gives them the most room, turned a
+	/// quarter where that fits them better: two side by side on a portrait sheet, four in two rows of two, and so on
+	/// for any count. Where Latiprimere renders the pages, as on the Windows spooler and for raster, it places them
+	/// itself. A printer or CUPS queue sent a PDF as it is is asked to place them, with IPP's <c>number-up</c>, when
+	/// it lists the count in <see cref="PrinterCapabilities.PagesPerSheet"/>; otherwise Latiprimere renders the PDF
+	/// and places them, where it can, or refuses the job with <see cref="NotSupportedException"/>.
+	/// </para>
+	/// <para>
+	/// <see cref="PageRanges"/> choose the pages before they are placed, and <see cref="Duplex"/> and
+	/// <see cref="Copies"/> count sheets. Raw data's pages can't be seen, so a raw job with more than one page per
+	/// sheet is refused with <see cref="NotSupportedException"/>.
+	/// </para>
+	/// </remarks>
+	/// <exception cref="ArgumentOutOfRangeException">The value is outside 1 to
+	/// <see cref="MaximumPagesPerSheet"/>.</exception>
+	public int PagesPerSheet
+	{
+		get
+		{
+			return this.pagesPerSheet;
+		}
+
+		init
+		{
+			ArgumentOutOfRangeException.ThrowIfLessThan(value, 1, nameof(PrintOptions.PagesPerSheet));
+			ArgumentOutOfRangeException.ThrowIfGreaterThan(value, PrintOptions.MaximumPagesPerSheet, nameof(PrintOptions.PagesPerSheet));
+			this.pagesPerSheet = value;
 		}
 	}
 

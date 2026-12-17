@@ -13,6 +13,22 @@ Newest entries first. Each entry records what was done, what was learned, and wh
 | Blockers | The sign-off waits on the HP being on and on access to a Mac; 1.0 also waits on the completed licence, whose Cover Page needs the KvK number once the business is registered. Owner: delete the leftover branches `post-release/v11.0.4-preview` and `post-release/v11.0.6-preview`, and reserve the `Latiprimere.` ID prefix on nuget.org ([releasing.md](releasing.md#one-time-setup-owner)). |
 ---
 
+## 2026-12-17: Resolution and pages per sheet built
+
+**Built**, not committed, on `feature/resolution-pages-per-sheet`: item 6 of the tier 2 gaps, as [ADR 0083](decisions/0083-resolution-and-pages-per-sheet.md) decides, accepted the same day:
+- **API:** `PrintOptions.Resolution` (`PrintResolution`, in dots per inch) and `PagesPerSheet` (1 to 100); `PrinterCapabilities.Resolutions`, `DefaultResolution`, `PagesPerSheet` and `MaxPagesPerSheet`; `PrintOptionKinds.Resolution` and `PagesPerSheet`; `WindowsOptions.QualityWithResolution`.
+- **The layout,** one for raster, the GDI path and the preview: `SheetLayout` chooses the grid, and `SheetDocument` is a document of sheets.
+- **IPP and CUPS:** `printer-resolution` and `number-up`, sent or placed here as the ADR says; the capabilities read; the vendor keys refused with the typed options and no longer listed.
+- **Windows:** `dmPrintQuality` and `dmYResolution`, `DC_ENUMRESOLUTIONS`, quality and resolution together, the render cap on the raster route, sheets placed in the GDI path, `psk:DocumentNUp` refused with the typed option, and the IPP route's fallback.
+- **The preview, the CLI** (`--resolution`, `--pages-per-sheet`, and both in `caps`), **the examples** (`handout`), **the demo's Print and Capabilities tabs, the guides and the changelog.** The vendor options guide's two-per-sheet example now optimises for text.
+- **ADR 0083's "What building found"** records where the code differs from the decision: the whole paper divided, pages shrunk to fit rather than scaled, text sheets in the laid-out page's orientation, and the driver's feature name.
+
+**Checked:** the solution builds with no warnings; 7,451 tests on both target frameworks, none failing, 366 skipped. The preview matches the PWG raster printout pixel for pixel at two, three and four per sheet. The harness passes `windows.output.pages-per-sheet` (three pages at four per sheet to Microsoft Print to PDF come out as one portrait page with text) and the CLI scenarios.
+
+**Not checked:** paper. The sign-off gains four and six per sheet, and a resolution other than the default, over IPP and through the HP's Windows queue.
+
+**Next:** the owner's review, then the commit.
+
 ## 2026-12-12: VD-6 of the visual designer written
 
 **Written**, not committed, on `feature/visual-designer`, after VD-5. This finishes the visual designer's work packages ([ADR 0081](decisions/0081-visual-document-designer.md)):

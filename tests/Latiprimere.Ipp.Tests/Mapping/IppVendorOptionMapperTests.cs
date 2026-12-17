@@ -9,7 +9,7 @@ namespace Latiprimere.Ipp.Tests.Mapping;
 public sealed class IppVendorOptionMapperTests
 {
 	[Fact]
-	public async Task GivenHpEnvyAttributesWhenToVendorOptionsThenListsResolutionWithDefaultsButNotQuality()
+	public async Task GivenHpEnvyAttributesWhenToVendorOptionsThenListsNeitherQualityNorResolution()
 	{
 		// Arrange — a real printer's response
 		IReadOnlyList<IppAttribute> attributes = await IppVendorOptionMapperTests.LoadAsync("hp-envy-5640");
@@ -18,15 +18,10 @@ public sealed class IppVendorOptionMapperTests
 		IReadOnlyList<VendorOption> options = IppVendorOptionMapper.ToVendorOptions(attributes);
 
 		// Assert
-		// print-quality has a typed option, PrintOptions.Quality, so it isn't listed (ADR 0057)
+		// print-quality and printer-resolution have typed options, PrintOptions.Quality (ADR 0057) and
+		// PrintOptions.Resolution (ADR 0083), so they aren't listed
 		Assert.DoesNotContain(options, option => option.Key == "ipp:print-quality");
-
-		VendorOption resolution = Assert.Single(options, option => option.Key == "ipp:printer-resolution");
-		Assert.Equal("Resolution", resolution.DisplayName);
-		Assert.Equal(VendorOptionKind.Choice, resolution.Kind);
-		Assert.False(resolution.AllowsSeveralValues);
-		Assert.Equal(["300dpi", "600dpi", "1200dpi"], resolution.Choices.Select(choice => choice.Value));
-		Assert.Equal("600dpi", resolution.DefaultValue);
+		Assert.DoesNotContain(options, option => option.Key == "ipp:printer-resolution");
 
 		VendorOption optimise = Assert.Single(options, option => option.Key == "ipp:print-content-optimize");
 		Assert.Contains(optimise.Choices, choice => choice is { Value: "text-and-graphics", DisplayName: "Text and graphics" });
@@ -52,7 +47,7 @@ public sealed class IppVendorOptionMapperTests
 			"ipp:copies", "ipp:sides", "ipp:media", "ipp:media-col", "ipp:media-source", "ipp:orientation-requested",
 			"ipp:print-color-mode", "ipp:job-name", "ipp:ipp-attribute-fidelity", "ipp:page-ranges", "ipp:finishings-col",
 			"ipp:document-format", "ipp:document-name", "ipp:overrides", "ipp:media-type", "ipp:print-quality",
-			"ipp:output-bin", "ipp:multiple-document-handling"
+			"ipp:output-bin", "ipp:multiple-document-handling", "ipp:printer-resolution", "ipp:number-up"
 		];
 
 		Assert.DoesNotContain(options, option => excluded.Contains(option.Key));
