@@ -28,6 +28,8 @@ internal sealed class WindowsIppRoute : IDisposable
 		new ConcurrentDictionary<string, DiscoveredIppPrinter>(StringComparer.Ordinal); // Printers found by UUID, by UUID
 	private readonly ConcurrentDictionary<string, DateTimeOffset> unmatchedUntil =
 		new ConcurrentDictionary<string, DateTimeOffset>(StringComparer.Ordinal); // UUIDs not found, until when
+	private readonly ConcurrentDictionary<string, bool> reachedOverIpps =
+		new ConcurrentDictionary<string, bool>(StringComparer.Ordinal); // UUIDs of printers reached over IPPS (ADR 0058)
 
 	/// <summary>
 	/// Initialises a new instance of the <see cref="WindowsIppRoute"/> class.
@@ -89,6 +91,18 @@ internal sealed class WindowsIppRoute : IDisposable
 	/// when certificates beyond the system's are trusted (decision D4 of the Phase 3 plan).
 	/// </summary>
 	public bool PrefersIpps { get; init; }
+
+	/// <summary>
+	/// Gets a value indicating whether a WSD queue's printer found by UUID is sent jobs only over IPPS, so only one
+	/// whose certificate is trusted or pinned is used (<see cref="WindowsOptions.RequireIppsForWsdPrinters"/>).
+	/// </summary>
+	public bool RequiresIppsForWsdPrinters { get; init; }
+
+	/// <summary>
+	/// Gets a value indicating whether a WSD queue's printer reached over IPPS before may be reached over plain IPP
+	/// again, when its IPPS address stops working (<see cref="WindowsOptions.IppAllowPlainIppAfterIpps"/>).
+	/// </summary>
+	public bool AllowsPlainIppAfterIpps { get; init; }
 
 	/// <summary>
 	/// Finds the IPP URI of a queue: configured for its name, or its port's name when that is the printer's URL.
@@ -165,10 +179,57 @@ internal sealed class WindowsIppRoute : IDisposable
 			return null;
 		}
 
+		// Only over IPPS, with no plain IPP to fall back on: the printer's certificate, trusted or pinned, is what
+		// shows it is the printer, as anyone on the network can announce its UUID
+		if (this.RequiresIppsForWsdPrinters)
+		{
+			Uri? secure = found.PrinterUri.Scheme == "ipps" ? found.PrinterUri : found.SecureUri;
+
+			if (secure is null)
+			{
+				WindowsLog.IppPrinterHasNoSecureAddress(this.logger, printerName, found.PrinterUri);
+
+				return null;
+			}
+
+			return new WindowsIppTarget { PrinterUri = secure, Uuid = uuid };
+		}
+
+		// Once reached over IPPS, never over plain IPP again, while trust beyond the system's is configured: a device
+		// that blocks its IPPS port, answers there with another certificate, or announces it without one could
+		// otherwise force its jobs onto plain IPP. They go through the queue instead (ADR 0058, amended)
+		bool staysOnIpps = this.PrefersIpps && !this.AllowsPlainIppAfterIpps && this.reachedOverIpps.ContainsKey(uuid);
+		Uri? secureUri = found.PrinterUri.Scheme == "ipps" ? found.PrinterUri : found.SecureUri;
+
+		if (staysOnIpps)
+		{
+			if (secureUri is null)
+			{
+				WindowsLog.IppPrinterLostSecureAddress(this.logger, printerName, found.PrinterUri);
+
+				return null;
+			}
+
+			return new WindowsIppTarget { PrinterUri = secureUri, Uuid = uuid };
+		}
+
 		// Over IPPS first when trusted; plain IPP if its encrypted connection can't be opened (ADR 0037)
 		return this.PrefersIpps && found.SecureUri is not null
 			? new WindowsIppTarget { PrinterUri = found.SecureUri, FallbackUri = found.PrinterUri, Uuid = uuid }
 			: new WindowsIppTarget { PrinterUri = found.PrinterUri, Uuid = uuid };
+	}
+
+	/// <summary>
+	/// Remembers that the printer with a UUID was reached over IPPS with a trusted certificate, so it isn't reached
+	/// over plain IPP again while trust beyond the system's is configured (ADR 0058, amended). Kept while the print
+	/// system lives; the UUIDs come from the spooler's own ports, so there are no more of them than WSD queues.
+	/// </summary>
+	/// <param name="uuid">The printer's UUID, as normalised.</param>
+	public void RememberReachedOverIpps(string uuid)
+	{
+		ArgumentNullException.ThrowIfNull(uuid);
+
+		this.reachedOverIpps.TryAdd(uuid, true);
 	}
 
 	/// <summary>
@@ -272,7 +333,16 @@ internal sealed class WindowsIppRoute : IDisposable
 
 		try
 		{
-			found = await this.discovery!.FindByUuidAsync(uuid, this.DiscoveryTimeout, cancellationToken).ConfigureAwait(false);
+			UuidSearchResult result = await this.discovery!.FindByUuidAsync(uuid, this.DiscoveryTimeout, cancellationToken).ConfigureAwait(false);
+			found = result.Printer;
+
+			// Anyone on the network can announce a UUID, so one claimed by more than one host isn't trusted to any:
+			// the driver prints, and the UUID isn't searched for again until the wait is over
+			if (result.IsDisputed)
+			{
+				WindowsLog.IppPrinterUuidDisputed(this.logger, uuid, string.Join(", ", result.Hosts));
+				found = null;
+			}
 		}
 		catch (Exception exception) when (exception is not OperationCanceledException)
 		{

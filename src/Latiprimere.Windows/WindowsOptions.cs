@@ -44,8 +44,8 @@ public sealed class WindowsOptions
 	/// </para>
 	/// <list type="bullet">
 	/// <item><description>the queue's IPP URI is in <see cref="IppPrinterUris"/>; or the queue was added by URL, so
-	/// its port is named after the printer's address; or it is on a WSD port, and a printer on the network announces
-	/// itself over mDNS with the UUID the port records, and reports that UUID when asked;</description></item>
+	/// its port is named after the printer's address; or, with <see cref="FindWsdPrintersByUuid"/> on, it is on a WSD
+	/// port, and its printer is found by the UUID the port records;</description></item>
 	/// <item><description>the queue isn't on a print server;</description></item>
 	/// <item><description>the printer says it accepts PDF, or, with a PDF rasteriser, a raster format in
 	/// <see cref="IppRasterFormats"/>, which is asked at its first PDF job. A PDF it can't take is rendered and sent in
@@ -79,6 +79,66 @@ public sealed class WindowsOptions
 	public IDictionary<string, Uri> IppPrinterUris { get; } = new Dictionary<string, Uri>(StringComparer.OrdinalIgnoreCase);
 
 	/// <summary>
+	/// Gets or sets a value indicating whether, with <see cref="PrintPdfOverIpp"/>, a WSD queue's printer is searched
+	/// for on the network by the UUID its port records, when <see cref="IppPrinterUris"/> doesn't give its URI.
+	/// Defaults to <see langword="false"/>.
+	/// </summary>
+	/// <remarks>
+	/// <para>
+	/// The printer is searched for over mDNS at the queue's first PDF job, for two seconds, and used only if one host
+	/// announces the UUID, and the printer there reports it when asked. A printer not found isn't searched for again
+	/// for five minutes.
+	/// </para>
+	/// <para>
+	/// <b>This trusts the local network.</b> A printer's UUID is no secret, as it announces it itself, and nothing in
+	/// mDNS or IPP shows who sent an announcement. So a device on the network that claims the UUID while the printer is
+	/// off, or answers in its place, is sent the queue's PDF jobs; over plain IPP, anyone on the network can read
+	/// them. A UUID that more than one host announces is refused, which catches a device claiming it beside the
+	/// printer, but not one alone. Turn this on only on a network whose devices are trusted, or with
+	/// <see cref="RequireIppsForWsdPrinters"/>. On any other, give the queue's URI in <see cref="IppPrinterUris"/>,
+	/// best an <c>ipps</c> one with its certificate in <see cref="IppPrinterCertificateFingerprints"/>.
+	/// </para>
+	/// </remarks>
+	public bool FindWsdPrintersByUuid { get; set; }
+
+	/// <summary>
+	/// Gets or sets a value indicating whether a WSD queue's printer found by UUID, with
+	/// <see cref="FindWsdPrintersByUuid"/>, is sent jobs only over IPPS, with no plain IPP to fall back on. Defaults
+	/// to <see langword="false"/>.
+	/// </summary>
+	/// <remarks>
+	/// The printer's certificate is then what shows it is the printer, so a device that only claims its UUID gets
+	/// nothing. A certificate is trusted as for any IPPS printer: by the system, or listed in
+	/// <see cref="IppTrustedCertificateFingerprints"/>; most printers' are self-signed, so list theirs there. A printer
+	/// that announces no IPPS address, or whose certificate isn't trusted, has its jobs go through the queue, and the
+	/// untrusted certificate's fingerprint is logged as a warning, to be pinned.
+	/// </remarks>
+	public bool RequireIppsForWsdPrinters { get; set; }
+
+	/// <summary>
+	/// Gets or sets a value indicating whether a WSD queue's printer that <see cref="PrintPdfOverIpp"/> has reached
+	/// over IPPS may be sent jobs over plain IPP again, when its IPPS address stops working. Defaults to
+	/// <see langword="false"/>.
+	/// </summary>
+	/// <remarks>
+	/// <para>
+	/// By default, once such a printer has been reached over IPPS with a trusted certificate, while a certificate is
+	/// pinned or <see cref="IppServerCertificateValidationCallback"/> is set, its jobs go through the queue rather than
+	/// over plain IPP if its IPPS address stops answering, its certificate is no longer trusted, or it is announced
+	/// with only a plain address. Any of those could be a device on the network forcing its jobs onto plain IPP, where
+	/// they can be read. A printer that has never been reached over IPPS falls back either way, and whether it was is
+	/// remembered while the print system lives. This works as <c>IppNetworkOptions.AllowPlainIppAfterIpps</c> does
+	/// for printers printed to directly.
+	/// </para>
+	/// <para>
+	/// Set it to <see langword="true"/> to fall back as before, for printers whose certificates change often and whose
+	/// documents needn't be kept private. <see cref="RequireIppsForWsdPrinters"/> never allows plain IPP, whatever
+	/// this says.
+	/// </para>
+	/// </remarks>
+	public bool IppAllowPlainIppAfterIpps { get; set; }
+
+	/// <summary>
 	/// Gets the SHA-256 fingerprints of printer certificates to trust when <see cref="PrintPdfOverIpp"/> sends a job
 	/// over IPPS (<c>ipps://</c>), in hexadecimal, with or without colons between the bytes, such as <c>3A:7F:…</c>.
 	/// </summary>
@@ -93,7 +153,8 @@ public sealed class WindowsOptions
 	/// <para>
 	/// Once a certificate is pinned, or <see cref="IppServerCertificateValidationCallback"/> is set, a WSD queue's
 	/// printer that announces an IPPS address as well is reached over IPPS, and over plain IPP only if its certificate
-	/// isn't trusted.
+	/// isn't trusted or nothing answers there, and only until it has been reached over IPPS once
+	/// (<see cref="IppAllowPlainIppAfterIpps"/>).
 	/// </para>
 	/// </remarks>
 	public IList<string> IppTrustedCertificateFingerprints { get; } = new List<string>();
@@ -160,6 +221,25 @@ public sealed class WindowsOptions
 	/// password is always sent. Set this only for a network you trust: the password goes as clear text.
 	/// </remarks>
 	public bool IppAllowDocumentPasswordOverPlainIpp { get; set; }
+
+	/// <summary>
+	/// Gets or sets a value indicating whether <see cref="PrintPdfOverIpp"/> may send a job password, given as the
+	/// <c>ipp:job-password</c> vendor option, to a printer reached over plain IPP. Defaults to <see langword="false"/>.
+	/// </summary>
+	/// <remarks>
+	/// <para>
+	/// A job password is the PIN that releases a job at the printer (PWG 5100.11). Over plain IPP anyone able to watch
+	/// the network could read it, so by default such a job is refused with a <see cref="PrintException"/> before
+	/// anything is sent. Over IPPS it is always sent. Set this only for a network you trust: the PIN goes as clear
+	/// text.
+	/// </para>
+	/// <para>
+	/// The Windows queue ignores <c>ipp:</c> keys, so it would print such a job at once for anyone to collect. A job
+	/// with <c>ipp:job-password</c> that can't go to the queue's IPP printer is refused with a
+	/// <see cref="PrintException"/> instead, whatever this says.
+	/// </para>
+	/// </remarks>
+	public bool IppAllowJobPasswordOverPlainIpp { get; set; }
 
 	/// <summary>
 	/// Gets the raster formats <see cref="PrintPdfOverIpp"/> may render a PDF into for a printer that can't take PDF,

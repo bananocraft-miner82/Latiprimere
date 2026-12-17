@@ -5,7 +5,9 @@
 # runner. So the Release workflow runs this before post-release.sh and the post-release build.
 #
 # Usage: sh tools/releasing/wait-for-packages.sh <version> [timeout in seconds, default 1800], from the repository
-# root. The packages are the projects in src/. Exits 1 if any package still isn't served when the time is up.
+# root. The packages are the projects in src/, but for any that sets IsPackable to false, such as
+# Latiprimere.Documents.Generators, which Latiprimere.Documents carries as an analyzer. Exits 1 if any package still
+# isn't served when the time is up.
 set -eu
 
 if [ $# -lt 1 ] || [ $# -gt 2 ]; then
@@ -37,6 +39,11 @@ while :; do
 	waiting=""
 
 	for project in src/*/*.csproj; do
+		# Not a package of its own, so never on nuget.org
+		if grep -q '<IsPackable>false</IsPackable>' "$project"; then
+			continue
+		fi
+
 		package=$(basename "$project" .csproj | tr '[:upper:]' '[:lower:]')
 
 		if ! is_served "$package"; then

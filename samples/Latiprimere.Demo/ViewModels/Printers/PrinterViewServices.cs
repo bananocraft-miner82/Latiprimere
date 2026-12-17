@@ -21,4 +21,8 @@ internal sealed record PrinterViewServices(
 	IFileDialogs FileDialogs,
 	ISessionJobs Jobs,
 	IPrintServices PrintServices,
-	ICurrentSettings Settings);
+	ICurrentSettings Settings)
+{
+	/// <summary>Gets the hand-off from the Designer page, whose template a Print tab opens, or <see langword="null"/>.</summary>
+	public DesignHandoff? Handoff { get; init; }
+}

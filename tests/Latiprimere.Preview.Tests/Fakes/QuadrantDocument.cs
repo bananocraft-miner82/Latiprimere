@@ -44,6 +44,12 @@ internal sealed class QuadrantDocument : IRasterDocument
 	/// <summary>Gets a value indicating whether the document has been disposed.</summary>
 	internal bool IsDisposed { get; private set; }
 
+	/// <summary>Gets or sets what is told each time a page's size is read, or <see langword="null"/>.</summary>
+	internal Action<int>? PageSizeRead { get; set; }
+
+	/// <summary>Gets how many times a page's size has been read.</summary>
+	internal int PageSizeReads { get; private set; }
+
 	/// <inheritdoc/>
 	public int PageCount
 	{
@@ -56,6 +62,9 @@ internal sealed class QuadrantDocument : IRasterDocument
 	/// <inheritdoc/>
 	public PageSize GetPageSize(int pageIndex)
 	{
+		this.PageSizeReads++;
+		this.PageSizeRead?.Invoke(pageIndex);
+
 		return this.pages[pageIndex];
 	}
 

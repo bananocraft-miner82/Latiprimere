@@ -18,6 +18,7 @@ Latiprimere is split into small packages: one that finds printers, and one for e
 | `Latiprimere.Ipp`              | Prints straight to network printers, without CUPS or the spooler, on any platform.  |
 | `Latiprimere.HealthChecks`     | Optional: a health check that a printer is ready, for ASP.NET Core and worker services. See [Tracing, metrics and health checks](/docs/guides/tracing-metrics-and-health-checks/#health-checks). |
 | `Latiprimere.Documents` | Optional: lays out documents such as packing slips, invoices and labels in code, with text, tables, images and barcodes, as PDF; and saves them as templates to fill from your data or JSON. See [Making documents](/docs/guides/making-documents/) and [Document templates](/docs/guides/document-templates/). |
+| `Latiprimere.Documents.Designer` | Optional: the visual designer for document templates, as an Avalonia control to host in your own app. See [Designing documents](/docs/guides/designing-documents/). |
 | `Latiprimere.Documents.Commands` | Optional: builds labels in ZPL and receipts in ESC/POS, with text, barcodes, QR codes and images, to print as raw data. See [Labels and receipts](/docs/guides/labels-and-receipts/). |
 | `Latiprimere.AppSocket` | Optional: prints raw data, such as ZPL or ESC/POS, to label and receipt printers on port 9100, with no print queue set up. See [Printers on port 9100](/docs/guides/printers-on-port-9100/). |
 | `Latiprimere.Preview` | Optional: shows each page of a PDF, image or text as it would print, as pixels or PNG, for a web app, a service or a UI control, with no UI framework. Needs a renderer, such as `Latiprimere.Rendering.Pdfium`. See [Previewing a print](/docs/guides/previewing-a-print/). |
@@ -83,6 +84,26 @@ foreach (PrinterInfo printer in printers)
 - **Each factory takes the same settings** as its `Add…` method, for example `CupsPrintSystemFactory.Create(new CupsOptions { Server = "printserver:631" })`. To log, pass an `ILoggerFactory` to the overload that takes one: see [Logging](/docs/guides/logging/#without-dependency-injection).
 
 The code on this page is in [Installation.cs](https://github.com/bananocraft-miner82/Latiprimere/blob/main/samples/Latiprimere.Examples/Installation.cs).
+
+## Your licence
+
+When you build an application that uses Latiprimere, the build looks for your licence. If it finds none, it shows a warning, `NUSEAL101`, saying which licence you need. The warning is a reminder only. It doesn't change what either licence allows, the build carries on, and nothing is sent anywhere: the check runs on the machine that builds.
+
+- **If the [Community Licence](https://latiprimere.com/licensing/) covers you,** say so in your project file, or once for every project in `Directory.Build.props`:
+
+  ```xml
+  <PropertyGroup>
+    <LatiprimereLicense>Community</LatiprimereLicense>
+  </PropertyGroup>
+  ```
+
+  Setting the environment variable `LatiprimereLicense` to `Community` does the same, for example in CI.
+- **With a Commercial Licence,** you get a licence file, `Latiprimere.lic`, for each year. Put it in your project's folder or any folder above it, such as your repository's root. In CI, set the environment variable `LatiprimereLicense` to the file's text, as a secret. Keep the file out of public source code: add `Latiprimere.lic` to your `.gitignore`. You can download it again from [your account](https://latiprimere.com/account/).
+- **When the licence file's year ends,** the build warns with `NUSEAL104` for 30 days, then with `NUSEAL103`. Each renewal comes with a new file: put it in place of the old one.
+
+Only applications are checked: executables, and old-style projects that use `packages.config`. A class library that uses Latiprimere isn't, so it passes no warning to its own users, but an application built on it is checked, as it uses Latiprimere too.
+
+If your build treats MSBuild's warnings as errors, with `-warnaserror` or `MSBuildTreatWarningsAsErrors`, the warning fails it. Declare your licence or add the licence file, as above, or exempt the warnings with `<MSBuildWarningsNotAsErrors>NUSEAL101;NUSEAL103;NUSEAL104</MSBuildWarningsNotAsErrors>`. The compiler's `TreatWarningsAsErrors` doesn't change them.
 
 ## Next
 

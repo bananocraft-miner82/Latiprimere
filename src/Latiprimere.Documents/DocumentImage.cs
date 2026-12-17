@@ -15,7 +15,13 @@ namespace Latiprimere.Documents;
 public sealed class DocumentImage
 {
 	/// <summary>The most bytes an image may have: 512 MiB, as Latiprimere.Ipp allows for printing one.</summary>
-	private const int MaxMebibytes = 512;
+	internal const int MaxMebibytes = 512;
+
+	/// <summary>
+	/// The bytes of a file's start checked before the rest is read: a PNG's signature, and its header's length, type,
+	/// width and height.
+	/// </summary>
+	private const int StartLength = 24;
 
 	/// <summary>
 	/// Initialises a new instance of the <see cref="DocumentImage"/> class.
@@ -117,6 +123,7 @@ public sealed class DocumentImage
 		using MemoryStream copy = new MemoryStream();
 		byte[] buffer = new byte[81920];
 		int read;
+		bool startChecked = false;
 
 		while ((read = stream.Read(buffer, 0, buffer.Length)) > 0)
 		{
@@ -126,9 +133,62 @@ public sealed class DocumentImage
 			}
 
 			copy.Write(buffer, 0, read);
+
+			// Something that isn't an image, or a PNG too large to print, is refused from its start, not after
+			// hundreds of megabytes have been read
+			if (!startChecked && copy.Length >= DocumentImage.StartLength)
+			{
+				DocumentImage.CheckStart(copy.GetBuffer().AsSpan(0, (int)copy.Length), nameof(stream));
+				startChecked = true;
+			}
 		}
 
 		return DocumentImage.Read(copy.ToArray(), nameof(stream));
+	}
+
+	/// <summary>
+	/// Reads an image from bytes of its caller's own, decoded for it, so they needn't be copied again.
+	/// </summary>
+	/// <param name="data">The bytes, which no one else holds.</param>
+	/// <param name="parameter">The argument they came from, for the message.</param>
+	/// <returns>The image.</returns>
+	/// <exception cref="ArgumentException">They aren't a JPEG or a PNG that can be printed.</exception>
+	internal static DocumentImage FromOwnBytes(byte[] data, string parameter)
+	{
+		if (data.LongLength > (long)DocumentImage.MaxMebibytes * 1024 * 1024)
+		{
+			throw new ArgumentException(ExceptionMessages.FormatImageDataTooLarge(DocumentImage.MaxMebibytes), parameter);
+		}
+
+		return DocumentImage.Read(data, parameter);
+	}
+
+	/// <summary>
+	/// Checks the start of an image's file: a PNG's or a JPEG's signature, and a PNG's declared size.
+	/// </summary>
+	/// <param name="start">At least <see cref="StartLength"/> bytes.</param>
+	/// <param name="parameter">The argument they came from, for the message.</param>
+	/// <exception cref="ArgumentException">They aren't the start of an image that can be printed.</exception>
+	private static void CheckStart(ReadOnlySpan<byte> start, string parameter)
+	{
+		if (start[0] == 0xFF && start[1] == 0xD8)
+		{
+			return;
+		}
+
+		if (start[0] != 0x89 || start[1] != (byte)'P' || start[2] != (byte)'N' || start[3] != (byte)'G')
+		{
+			throw new ArgumentException(ExceptionMessages.ImageFormatUnknown, parameter);
+		}
+
+		try
+		{
+			PngReader.CheckDeclaredSize(start);
+		}
+		catch (PrintException exception)
+		{
+			throw new ArgumentException(exception.Message, parameter, exception);
+		}
 	}
 
 	/// <summary>
@@ -140,6 +200,11 @@ public sealed class DocumentImage
 	/// <exception cref="ArgumentException">The file isn't a JPEG or a PNG that can be printed: damaged, too large, or a
 	/// JPEG coding PDF can't carry. The message says which.</exception>
 	/// <exception cref="IOException">The file can't be read.</exception>
+	/// <remarks>
+	/// The path is opened as given, with the application's own access to files. For an image a user or a request
+	/// names or sends, don't build the path from what they give: check it is in a folder of yours, or read their
+	/// upload with <see cref="FromStream(Stream)"/>.
+	/// </remarks>
 	public static DocumentImage FromFile(string path)
 	{
 		ArgumentNullException.ThrowIfNull(path);

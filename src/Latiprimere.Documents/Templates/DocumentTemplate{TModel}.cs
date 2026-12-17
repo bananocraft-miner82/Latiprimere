@@ -44,7 +44,8 @@ public sealed class DocumentTemplate<TModel> : DocumentTemplate
 	/// <param name="model">The model.</param>
 	/// <returns>The document, its elements checked.</returns>
 	/// <exception cref="ArgumentNullException"><paramref name="model"/> is <see langword="null"/>.</exception>
-	/// <exception cref="DocumentTemplateException">A format doesn't fit its value.</exception>
+	/// <exception cref="DocumentTemplateException">A format doesn't fit its value, or filling it makes more than
+	/// <see cref="DocumentTemplateLimits.MaxBuildElements"/> elements.</exception>
 	/// <exception cref="ArgumentException">A value can't be printed where it goes, such as a character no font has,
 	/// or a barcode's data its symbology can't take.</exception>
 	public Document Build(TModel model)

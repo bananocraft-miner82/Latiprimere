@@ -18,6 +18,12 @@
 		<PackageReference Include="xunit.v3" />
 	</ItemGroup>
 
+	<!-- The designer's tests use Avalonia, whose Avalonia.BuildServices sends telemetry about each build; referencing it
+	     without its build assets keeps that task out, as for the demo and the designer (ADR 0068, D1; ADR 0081, D2) -->
+	<ItemGroup Condition="'$(MSBuildProjectName)' == 'Latiprimere.Documents.Designer.Tests'">
+		<PackageReference Include="Avalonia.BuildServices" ExcludeAssets="build;buildTransitive;analyzers" PrivateAssets="all" />
+	</ItemGroup>
+
 	<!-- Packaged mode (docs/test-harness-plan.md): LatiprimereFromPackages names a folder of packed .nupkg files, with
 	     the nuget.config that tools/test-harness writes beside them, and LatiprimerePackageVersion their version. The
 	     end-to-end scenarios then use those packages instead of the projects, building into out/packaged, outside the
@@ -28,6 +34,8 @@
 		<DefaultItemExcludes>$(DefaultItemExcludes);bin\**;obj\**</DefaultItemExcludes>
 		<RestoreConfigFile>$([MSBuild]::EnsureTrailingSlash('$(LatiprimereFromPackages)'))nuget.config</RestoreConfigFile>
 		<LatiprimerePackageVersion Condition="'$(LatiprimerePackageVersion)' == ''">$(VersionPrefix)-$(VersionSuffix)</LatiprimerePackageVersion>
+		<!-- The packages' build-time licence reminder (ADR 0080): the copyright holder's own use -->
+		<LatiprimereLicense>Community</LatiprimereLicense>
 	</PropertyGroup>
 
 </Project>

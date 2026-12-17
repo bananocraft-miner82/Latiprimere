@@ -32,6 +32,12 @@ VERSION=$(dotnet msbuild src/Latiprimere.Abstractions/Latiprimere.Abstractions.c
 count=0
 
 for project in src/*/*.csproj; do
+	# Not a package of its own, such as Latiprimere.Documents.Generators, which Latiprimere.Documents carries as an
+	# analyzer, so no package would carry its SBOM
+	if grep -q '<IsPackable>false</IsPackable>' "$project"; then
+		continue
+	fi
+
 	# The package ID is the project's name
 	package=$(basename "$project" .csproj)
 
@@ -55,6 +61,12 @@ for project in src/*/*.csproj; do
 		echo "No SBOM was written for $package." >&2
 		exit 1
 	fi
+
+	# NuSeal is a build tool, but the licence validator it generates ships in Latiprimere.Abstractions, which every
+	# package depends on (ADR 0080), so it's part of what ships, not "excluded" as other build tools are
+	sed '/"name": "NuSeal",/,/"scope":/ s/"scope": "excluded"/"scope": "required"/' "$OUTPUT/$package.cdx.json" \
+		> "$OUTPUT/$package.cdx.json.tmp"
+	mv "$OUTPUT/$package.cdx.json.tmp" "$OUTPUT/$package.cdx.json"
 
 	count=$((count + 1))
 done

@@ -99,6 +99,29 @@ public sealed class AnnouncementCollectorTests
 	}
 
 	[Fact]
+	public void GivenAFloodOfAnnouncementsWhenAddedThenTheMostAreKeptAndTheWantedOneStill()
+	{
+		// Arrange — someone on the network announcing made-up printers without end
+		AnnouncementCollector collector = new AnnouncementCollector(AnnouncementCollectorTests.IsOffice);
+
+		// Act
+		for (int index = 0; index < 5_000; index++)
+		{
+			collector.Add(AnnouncementCollectorTests.CreateService(FormattableString.Invariant($"Fake {index}"), "_ipp._tcp", 631));
+		}
+
+		collector.Add(AnnouncementCollectorTests.CreateService("Fake 0", "_ipp._tcp", 8631));
+		collector.Add(AnnouncementCollectorTests.CreateService("Office", "_ipp._tcp", 631));
+
+		// Assert — the first thousand, one of them updated, and the printer looked for
+		IReadOnlyList<DnsSdService> services = collector.GetServices();
+		Assert.Equal(AnnouncementCollector.MaxServices + 1, services.Count);
+		Assert.Equal(8631, services.Single(service => service.Instance == "Fake 0").Port);
+		Assert.Contains(services, service => service.Instance == "Office");
+		Assert.True(collector.WantedServiceFound.IsCompletedSuccessfully);
+	}
+
+	[Fact]
 	public void GivenNoWantedServiceTestWhenServicesAnnouncedThenNeverReportsAWantedOne()
 	{
 		// Arrange — listing collects everything for as long as the browser runs

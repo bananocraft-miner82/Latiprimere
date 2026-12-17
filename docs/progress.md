@@ -7,11 +7,195 @@ Newest entries first. Each entry records what was done, what was learned, and wh
 | Item | Value |
 |---|---|
 | Phase | 4: PCLm, images and text, and events, before 1.0 ([phase-4-plan.md](phase-4-plan.md), accepted 2026-11-20). P4-1 to P4-6 and P4-8 to P4-10 done ([ADR 0045](decisions/0045-pdf-writer.md) to [ADR 0049](decisions/0049-following-printers-and-jobs.md), [ADR 0054](decisions/0054-rasteriser-options.md) to [ADR 0057](decisions/0057-api-review-phase-4.md)), with printable area and borderless printing brought into 1.0 ([ADR 0061](decisions/0061-printable-area-and-borderless-printing.md), [ADR 0062](decisions/0062-api-review-printable-area.md)). P4-7, the sign-off's additions, to come. Phase 3 ([phase-3-plan.md](phase-3-plan.md)) is done but for its checks on the HP, the Mac (P3-8) and the stable switch, which wait for the sign-off |
-| Released | `11.0.13-preview`, tagged 2026-11-30, with printable area and borderless printing and the fixes from the audit of 30 November. The next release is a preview, or the first stable one, 1.0, after the sign-off ([releasing.md](releasing.md#the-first-stable-release-10)) |
-| State | The demo app ([ADR 0068](decisions/0068-demo-app.md)) is complete, with ready-built copies for six targets as CI artifacts. Merged into `main` since the last release: a printer's queue of jobs ([ADR 0070](decisions/0070-a-printers-queue-of-jobs.md), #61), vector PDF printing on Windows ([ADR 0071](decisions/0071-vector-pdf-printing-on-windows.md), #62), the ZPL and ESC/POS builders ([ADR 0072](decisions/0072-zpl-and-esc-pos-builders.md), #63), AppSocket ([ADR 0073](decisions/0073-appsocket-print-system.md), #64), preview without a UI framework ([ADR 0074](decisions/0074-preview-without-a-ui-framework.md), #65), the samples under MIT-0 ([ADR 0075](decisions/0075-mit-0-licence-for-the-samples.md), #66), the second audit's fixes ([ADR 0076](decisions/0076-second-audit-fixes.md), #69), and holding, releasing and restarting jobs and job priority, with the Documents companion's stage 0 guide ([ADR 0077](decisions/0077-holding-releasing-and-restarting-jobs.md), #70). The builders and AppSocket are not yet tried on paper. On `feature/docs-stage-two`: [ADR 0078](decisions/0078-documents-page-model-and-pdf.md), the Documents companion's stage 2, accepted, and [ADR 0079](decisions/0079-document-templates.md), its templates as `.lpdt` files, accepted. |
-| Next step | Documents stage 2, DS-1 to DS-6, built on `feature/docs-stage-two`, uncommitted, with the [API review](api-review-documents.md) decided and built, for the owner to review; then its PR, and the website to serve `docs/schemas/document-template-1.json`. The visual designer's ADR once templates exist. A preview release of what's merged since `11.0.13-preview`. One held sheet on the HP's queue when the owner says. The lawyer's view on the stage 0 guide's wording, on Adobe's font metrics and on ZXing.Net's PDF417 table. The builders and AppSocket tried on paper when a Zebra and a receipt printer are on hand. The sign-off, as [releasing.md](releasing.md#1-the-sign-off) lists it, extended by P4-7: the HP over IPP, IPPS and its Windows queue (each sheet only when you say), and the Mac. Then the stable switch, once the licence is complete. |
-| Blockers | The sign-off waits on the HP being on and on time at a Mac; 1.0 also waits on the completed licence. Owner: delete the leftover branches `post-release/v11.0.4-preview` and `post-release/v11.0.6-preview`, and reserve the `Latiprimere.` ID prefix on nuget.org ([releasing.md](releasing.md#one-time-setup-owner)). |
+| Released | `11.0.14-preview`, tagged 2026-12-11, with everything merged since `11.0.13-preview`: a printer's queue of jobs, vector PDF printing on Windows, the ZPL and ESC/POS builders, AppSocket, preview without a UI framework, holding and releasing jobs, the Documents companion's stage 2 with templates, and the licences as reviewed by ICT Recht. The next release is a preview, or the first stable one, 1.0, after the sign-off ([releasing.md](releasing.md#the-first-stable-release-10)) |
+| State | Everything built is merged into `main` and released in `11.0.14-preview`. Since the last entry: Documents stage 2, the page model, PDF output and `.lpdt` templates ([ADR 0078](decisions/0078-documents-page-model-and-pdf.md), [ADR 0079](decisions/0079-document-templates.md), #71); the licences updated with ICT Recht's reviewed commercial terms (#73) and reformatted, with the CLA's draft notice removed (#74); a PDFium update (#72); and a guide and sample for scheduled printing. The lawyer's questions on the stage 0 guide, Adobe's font metrics and ZXing.Net's PDF417 table are answered. The builders and AppSocket are not yet tried on paper. Unmerged: `feature/build-time-licence-reminder`, one commit. |
+| Next step | The owner's review of the visual designer, VD-1 to VD-6 ([ADR 0081](decisions/0081-visual-document-designer.md)), built and not committed on `feature/visual-designer`, with the canvas's drags, the outline's drag and drop, the model panel's drags and printing from the app tried by hand, and the designer workflow's first run in CI. Then the designer's conditions and the template's checks. Then the Documents companion's stage 3 (ZPL and ESC/POS from documents) and stage 2b (embedded fonts), and the "Later" items in [plan.md](plan.md), each with its ADR first. The website to serve `docs/schemas/document-template-1.json`. The build-time licence reminder finished or merged. One held sheet on the HP's queue when the owner says. The builders and AppSocket tried on paper when a Zebra and a receipt printer are on hand. The sign-off, as [releasing.md](releasing.md#1-the-sign-off) lists it, extended by P4-7: the HP over IPP, IPPS and its Windows queue (each sheet only when you say), and the Mac. Then the stable switch, once the licence is complete. |
+| Blockers | The sign-off waits on the HP being on and on access to a Mac; 1.0 also waits on the completed licence, whose Cover Page needs the KvK number once the business is registered. Owner: delete the leftover branches `post-release/v11.0.4-preview` and `post-release/v11.0.6-preview`, and reserve the `Latiprimere.` ID prefix on nuget.org ([releasing.md](releasing.md#one-time-setup-owner)). |
 ---
+
+## 2026-12-12: VD-6 of the visual designer written
+
+**Written**, not committed, on `feature/visual-designer`, after VD-5. This finishes the visual designer's work packages ([ADR 0081](decisions/0081-visual-document-designer.md)):
+- **A guide, [Designing documents](site/guides/designing-documents.md):** Latiprimere Designer and its menu; the outline, pages, toolbar and keys; placing a model's properties, Design and Filled, and where the model comes from; `LatiprimereWriteDocumentModels`; and the control in your own Avalonia app, with each public member. It ends with what the designer doesn't do yet.
+- **The `.lpdm` format:** a "Model descriptions" section in [The template file format](site/guides/template-file-format.md), with an example, each field, the schema `docs/schemas/document-model-1.json`, and the reader's limits.
+- **The app's README,** [apps/Latiprimere.Designer/README.md](../apps/Latiprimere.Designer/README.md), after the demo's: running it, the CI builds and starting them on each platform, publishing one, models and sample data, printing, and Avalonia's telemetry.
+- **The API reference** has the designer's package, `DocumentDesigner`'s page, and the pages for VD-4's additions: `DocumentModelDescription`, and `DocumentModelProperty.ValueType` and `Summary`. `DocumentDesigner`'s summary now names the pages, the model panel and `ToDocument`.
+- **Links:** the site's index, the installation page's table of packages, the Document templates guide, the root README and the demo's README.
+- **The changelog** names the guide.
+- **The schema's model limit** raised from 256 to 4,096, the reader's, so a description the reader takes also passes the schema.
+
+**Checked:** the solution builds in Release with no warnings, and every test suite passes, the API reference's included. The generator rewrote the reference's pages with LF line endings: 84 of them differ from the working copy only in line endings, which git normalises.
+
+**Not checked:** the site built with the new guide. The site's build is outside this repository.
+
+**Next:** the owner's review of VD-1 to VD-6.
+
+## 2026-12-12: VD-5 of the visual designer built
+
+**Built**, not committed, on `feature/visual-designer`, after VD-4 ([ADR 0081](decisions/0081-visual-document-designer.md), D1, D11 and D13):
+- **The control:** `DocumentDesigner.ToDocument(filled)` gives the document as the pages show it, filled or with its placeholders, and `IsFilled` gets or sets which is shown. Both are in the designer's public API.
+- **The app's File menu:**
+  - *Export as PDF…* writes the document as it is shown, with `Document.WritePdf`.
+  - *Print…* (Ctrl+P) opens a print dialog with the printer, its paper, the copies (1 to 999) and the pages, such as `1-3, 5`. The dialog lists every printer Latiprimere's catalog finds, the default first. The catalog covers Windows, CUPS and IPP, and is set up the first time the user prints. The paper offered is the printer's own, or the common sizes when it gives none, and the size the document was designed on is chosen where the printer has it. A printer that refuses the job, or pages or copies that can't be printed, are reported in the dialog.
+- **The demo's Designer page,** third after Printers and Jobs:
+  - It opens the packing slip as a template with its sample data, or the invoice or shipping label as templates without placeholders, or a template file.
+  - *Print…* saves the design as `designed.lpdt` in the demo's data folder, and opens the Printers page. The next printer opened goes to its Print tab, which takes the file to preview and print, once.
+  - The demo's start-up check opens the page, as it does every page.
+- **Publishing the app:**
+  - `tools/designer-publishing/publish-designer.sh` publishes the app with Native AOT, fails on trimming or AOT warnings, checks every native library is named in its third-party notices, and packs a zip, a tar.gz or a signed "Latiprimere Designer.app".
+  - With `--startup-check`, it then starts what it packed. The app's check opens a template with placeholders and a repeated table, shows it filled, writes it as PDF filled and designed, draws a page with PDFium, sets up the printer catalog, and exits with 0, or with 1 and why.
+  - `.github/workflows/designer.yml` runs it for win-x64, win-arm64, linux-x64, linux-arm64, osx-arm64 and osx-x64, as `demo.yml` does the demo, and keeps the downloads for 7 days.
+  - The app carries a readme, Latiprimere's licence and its own third-party notices, `apps/Latiprimere.Designer/Publishing`.
+- **Tests:**
+  - App: 45, 36 of them new. They cover reading the pages, the print dialog with a fake printing (the first printer, the paper matched, the job's options, refusals and a printer that fails), export and print from the window, filled or not, with data that doesn't fill, printing set up once, and the start-up check's switch and template.
+  - Designer: 270, 2 new on .NET 10 and 11, for `ToDocument` filled and designed in a headless window.
+  - Demo: 357, 7 new, for the page's samples, a bad template file, saving and offering, the Print tab taking the template, and the window opening the Printers page. Four tests updated for the new page.
+
+**Checked here:**
+- The solution builds in Release with no warnings, and every test suite passes.
+- The app published for win-x64 with Native AOT had no trimming or AOT warnings, and its packed build passed the start-up check.
+- The demo, now with the designer, published for win-x64 the same way, and its packed build opened every page, the Designer page included.
+
+**Not checked:**
+- The other five targets: they run in CI, as `designer.yml` has never run yet.
+- The print dialog on a real printer, and the Designer page's hand-off in the running demo. The view models behind both are tested.
+
+**Next:** the owner's review of VD-1 to VD-5; then VD-6.
+
+## 2026-12-12: VD-4 of the visual designer built
+
+**Built**, not committed, on `feature/visual-designer`, after VD-3 ([ADR 0081](decisions/0081-visual-document-designer.md), D9, D10 and D11):
+- **The generator's model description:** with `<LatiprimereWriteDocumentModels>true</LatiprimereWriteDocumentModels>`, each `DocumentModelContext` is described in `<context>.lpdm`, written to the output folder or `LatiprimereDocumentModelsPath`: its models, and each type's properties with their kind, type and, for a value, its sort (text, number, date, time or boolean). A generator can't write files, so the JSON goes in a comment of a generated file, and the build targets turn on `EmitCompilerGeneratedFiles` and copy it out. Its schema is `docs/schemas/document-model-1.json`. Tried on `samples/Latiprimere.Examples`.
+- **`DocumentTemplate.WithModelName(string?)`,** so a template designed without its model's type names the model, and `Load` checks it.
+- **The model panel,** under the outline: where the model came from, a tree of its properties with their kinds and sorts, a choice of models when a description has several, a format (common .NET formats offered, any typed), and the template's paths not in the model, each choosing where it's used when clicked. The model comes from a description (`OpenModelDescription`), an application's own `DocumentModelType` (`UseModel`), sample data (`OpenSampleData`), or else the template's own placeholders and repeats, kept in step as it changes. A description or a type names the document's model, as an edit that can be undone.
+- **Using a property:** dragged onto the outline or the pages, or with Use on what's chosen. A value goes into text as a placeholder, in the last run's style, or into a barcode's data; an image into an image; a collection repeats a column or a table's row (dropped in a cell, the cell's row). Paths are relative inside the matching repeat, `$root.` for the root's properties there; an item's property outside its repeat is refused, saying where to use it.
+- **Design and filled views:** designed, a placeholder is shown as itself in blue, and in red and underlined when the model hasn't its path (ADR 0079's checks); repeated and conditional elements carry a badge, ↻ and ?. Filled, the pages are the template built from the sample data, or from values made up from the model (names, numbers, dates and times, a stand-in picture, three items for each collection), and a click still chooses the element it came from. Handles are off while filled.
+- **The app:** File, Open model description… and Open sample data….
+- **API review:** [api-review-designer-models.md](api-review-designer-models.md), decided by the owner the same day, as recorded in [ADR 0082](decisions/0082-api-review-designer-models.md). All six were accepted, and decision 6's additions were made now rather than after 1.0:
+  - `DocumentModelProperty.ValueType`, which the generator sets with `typeof` for every value the context can name, and which the designer takes a value's sort from;
+  - `DocumentModelProperty.Summary`, which the generator writes into the description from each property's documentation summary, and which the designer shows as a tooltip;
+  - `DocumentModelDescription`, the `.lpdm` reader, now public in `Latiprimere.Documents`, with the designer's reader a wrapper over it.
+- **Tests:** 268 for the designer (46 new, on .NET 10 and 11: guessing the model from a template and from data, made-up values, each use and refusal, the paths not in a model, the filled view's mapping, the colours and marks, and the view model's panel, undo, commands, value types and summaries); in the Documents tests, the description's reader, refusing 17 kinds of bad file and an endless stream, `ValueType` from the generated context, and `WithModelName`; the generator's description checked against the schema, with summaries and `typeof` value types; and the app's two commands. The solution builds in Release with no warnings; the Documents (686), generator (92), designer (268), Commands (252), Preview (156) and app (9) tests pass.
+
+**Deviations from the ADR:** a placeholder is shown in colour rather than as a chip, as `TextStyle` has no background.
+
+**Not checked by hand:** the model panel's drags onto the outline and the pages, the filled view's switch, and the menu's dialogs. The commands behind them are tested.
+
+**Next:** the owner's review of VD-1 to VD-4; then VD-5.
+
+## 2026-12-12: VD-3 of the visual designer built
+
+**Built**, not committed, on `feature/visual-designer`, after VD-2 ([ADR 0081](decisions/0081-visual-document-designer.md), D5, D7 and D12):
+- **Edits as commands** on the immutable tree, each giving the new document and what's chosen after it: insert, add a header or footer, delete, duplicate, move (to any list, and up or down), wrap in a decoration and unwrap, add and delete a table's rows, add and remove its last column (a cell spanning it spans one less), place and size a placed item, size a size element, and move the edge between two table columns (relative widths stay relative; fixed and automatic ones become fixed). Each edit is checked as before; one that can't be made, or couldn't print, is refused with a reason above the panels.
+- **Undo and redo** of up to 200 steps, with what was chosen in each; the document is unmodified again when undone back to where it was saved.
+- **The toolbar:** undo and redo; Insert, of the 13 kinds of element and a header or footer, after what's chosen or into it when it holds a list (a column, layers, a row, placed items), or with what's chosen in a new column when it's in no list; Wrap in, of the eight decorations; unwrap, move up and down, duplicate, delete; and a table's rows and columns. Keys: Ctrl+Z, Ctrl+Y and Ctrl+Shift+Z, Delete, Ctrl+D, Alt+Up and Alt+Down; a text box keeps its own.
+- **The outline's drag and drop:** an element dragged onto another goes before it, after it, or into it when it holds a list; a line or a highlight shows where, and only where it can go.
+- **The canvas's drags:** a placed item moves, and sizes from its corner and edges; a size element sizes from its edges; the edge between two table columns moves. Moves and sizes snap to 1 mm and to the other items' edges within 1.5 mm, unless Alt is held; an outline shows where it will go, and the document changes once, when it's let go. The arrow keys move a placed item 0.5 mm, or 0.1 mm with Shift.
+- **In `Latiprimere.Documents`:** a size element with a width is recorded with that width on the designer's pages, not the space it's given; printing is unchanged.
+- **Tests:** 222 for the package (110 new: every command and its selection, every kind and decoration printing, undo's limit, snapping, the table's columns from the page, the view model's commands, drops, drags and nudges), on .NET 10 and 11. The solution builds in Release with no warnings; the Documents (640), Commands (252), Preview (156) and app (7) tests pass. The app starts with the toolbar, its commands disabled where they can't run.
+
+**Not checked by hand:** the toolbar's menus, the drags on the canvas and in the outline, and the keys, as the window came to the front and the check works only in the background. The commands behind them are tested; the gestures themselves, such as where a drop lands between two rows of the outline, need a try.
+
+**Next:** the owner's review of VD-1 to VD-3; then VD-4.
+
+## 2026-12-12: VD-2 of the visual designer built
+
+**Built**, not committed, on `feature/visual-designer`, after VD-1 ([ADR 0081](decisions/0081-visual-document-designer.md), D6):
+- **The canvas** shows the pages as they print, one after another: laid out by `Latiprimere.Documents`'s own layout and drawn with PDFium. Zoom from 25% to 800%, in steps or with Ctrl and the mouse wheel, or fitted to the width (the default) or to the page; the pages are drawn at the screen's resolution, within 48 million pixels for all of them.
+- **Choosing by a click:** the innermost element under the pointer is chosen, in the outline and the properties panel too; the chosen element is outlined on every page it's on, and the one under the pointer faintly. A table row chosen in the outline outlines its table.
+- **A template without a model:** a placeholder is shown as itself, such as `{{Customer.Name}}`; an image from the model as a stand-in picture; a barcode from the model with its default, the placeholder, or a sample its kind can encode; repetitions and conditions dropped, so each element shows once.
+- **Drawn again** about 100 ms after a change, off the UI thread, a drawing in progress giving way to the next; a design that can't be laid out says why above the pages.
+- **The internals it needs:** `Latiprimere.Documents`'s layout records where each element landed, as an internal `ElementMark` among a page's draw commands, only when the designer asks (`DocumentPaginator.Paginate(document, marksElements: true)`); printing records none and writes the same PDF as before. The designer package now references `Latiprimere.Rendering.Pdfium`.
+- **Tests:** 112 for the package (34 new: the design view, the layout's boxes, drawing, zoom, hit testing, choosing from the canvas), on .NET 10 and 11. The solution builds in Release with no warnings; the Documents (640), Preview (156) and app (7) tests pass. The app was started on the packing slip: the pages draw, with the placeholders and the stand-in picture.
+
+**Differs from the ADR:** D6 says the pages are drawn "through `Latiprimere.Preview`"; they're drawn with `Latiprimere.Rendering.Pdfium` directly, as the preview's printer margins need a printer, which the designer doesn't choose yet. The preview comes in when it does.
+
+**Not checked by hand:** clicking on the canvas in the app, as the window came to the front and the check works only in the background; the tests cover it.
+
+**Next:** the owner's review of VD-1 and VD-2; then VD-3.
+
+## 2026-12-12: VD-1 of the visual designer built
+
+**Built**, not committed, on `feature/visual-designer` ([ADR 0081](decisions/0081-visual-document-designer.md)):
+- `src/Latiprimere.Documents.Designer`, a new package: the `DocumentDesigner` control, with `Open`, `ToTemplate`, `IsModified`, `MarkSaved` and `DocumentChanged` as its only public API. It shows the outline of the header, content and footer, with a table's rows between it and its cells, and a properties panel for the item chosen: the element's own properties, its place in its parent (a row item's width, an absolute item's position and size, a cell's spans), and its repetition and conditions; a table row's; and the document's page, paper, margins, details, culture and default text style. A change applies at once and is checked as a template is, so one that couldn't print is refused beside its field. Editing is written per element type, with no reflection, so the package stays AOT-compatible.
+- `apps/Latiprimere.Designer`, the app: New, Open, Save and Save As for `.lpdt` files, saved through a temporary file so a failed save leaves the old one; a `•` in the title for changes not saved, and a question before they're lost; a file given on the command line opened at start.
+- `DocumentTemplate` gained an internal `FromDocument(document, modelName, culture)`, reached by the designer through `InternalsVisibleTo`, so saving keeps a template's model and culture. A file opened and saved unchanged is the same, byte for byte.
+- Tests: 78 for the package, on .NET 10 and 11, the control among them in Avalonia's headless platform; 7 for the app. The solution builds in Release with no warnings, and the Documents (640) and demo (350) tests pass. The app was started on the packing slip and looked at: the outline, the properties and the title's mark work.
+
+**Not in VD-1:** the canvas (VD-2); undo, adding, moving and deleting elements (VD-3); choosing a model (VD-4). Until then a table's header style, an image's picture, text styled run by run and the model are shown but not editable. The designer isn't yet in the API reference pages, which come with its guide in VD-6.
+
+**Next:** the owner's review of VD-1; plan.md's VD-1 is ticked when it's merged.
+
+## 2026-12-12: The visual designer accepted (ADR 0081)
+
+**Decided** (owner: "Accept all five"): [ADR 0081](decisions/0081-visual-document-designer.md) accepted, D1 to D14 as recommended:
+- the control as a package, `Latiprimere.Documents.Designer`, and the app, "Latiprimere Designer", in `apps/Latiprimere.Designer`, both under the split licence;
+- the app as CI artifacts, as the demo is;
+- models from a `.lpdm` description the source generator writes, with sample JSON beside it;
+- text edited in the properties panel, not yet typed on the canvas.
+
+plan.md lists VD-1 to VD-6 under the visual designer.
+
+**Next:** VD-1, on `feature/visual-designer`, when the owner says.
+
+## 2026-12-12: The visual designer proposed (ADR 0081)
+
+**Drafted** (owner: "Draft the visual designer ADR"): [ADR 0081](decisions/0081-visual-document-designer.md), Proposed, with fourteen decisions:
+- an Avalonia control, `Latiprimere.Documents.Designer`, hosted by a standalone app, "Latiprimere Designer", in a new `apps/` folder, and by a Designer page in the demo;
+- the element tree edited as it is, saving `.lpdt` files with nothing added to the format;
+- edits as commands on the immutable tree, with undo;
+- a canvas drawn by PDFium as printed, with selection from the layout through `Latiprimere.Documents`' internals;
+- structure edited in an outline, and dragging on the canvas only where the layout is absolute;
+- models for the standalone app from a `.lpdm` description the source generator writes, from sample JSON, or from the template's own paths;
+- design and filled views;
+- one API addition, `DocumentTemplate.WithModelName`;
+- six work packages, VD-1 to VD-6.
+
+Five questions for the owner: the licence and folder, how the app is distributed, the `.lpdm` format, text typed on the canvas, and the names.
+
+**Next:** the owner's answers, then VD-1 on `feature/visual-designer`.
+
+## 2026-12-12: the build-time licence reminder built
+
+**Decided:** ICT Recht answered the three questions: a warning in a lapsed buyer's security-update builds is fine, the Commercial terms mention the check, and NuSeal's notice goes in `THIRD-PARTY-NOTICES.txt`. The owner: "Proceed with recommendations". [ADR 0080](decisions/0080-build-time-licence-reminder.md) is accepted, and built on `feature/build-time-licence-reminder`, uncommitted:
+- **`Latiprimere.Abstractions`** references NuSeal 0.8.0, pinned, with the production public key in `Licensing/latiprimere-licence.pem`, `Warning` mode, `Transitive` scope, `Community` allowed and a two-line banner. Applications built without a licence file or a `Community` declaration get NUSEAL101; class libraries get nothing.
+- **COMMERCIAL-TERMS.md** gains change 25, the licence file and build check, for the owner to check; COMMERCIAL.md mentions the licence file and has a section on the reminder.
+- **`THIRD-PARTY-NOTICES.txt`** lists NuSeal's validator under MIT. The SBOM script marks NuSeal `required`, not `excluded`. CI's pack step fails if the validator or its targets are missing.
+- **Packaged mode** declares `Community` in `tests/Directory.Build.props`.
+- **Docs:** a "Your licence" section in the installation guide; a sentence in the README and the package README; the changelog.
+- **The website** (its own repository, uncommitted): licence files signed with RSA (`src/lib/licence-file.ts`), stored by a new migration, emailed, and downloaded from `/buy/success/` and `/account/`; sandbox keys of their own, `LICENCE_FILE_SANDBOX_KEY` and, for the licence keys, `LICENCE_SIGNING_SANDBOX_KEY` (owner: "Yes, split it"); the licensing page's answer on licence checks; its README and proposal.
+
+**Learned:** MSBuild's warnings-as-errors (`-warnaserror`, `MSBuildTreatWarningsAsErrors`) fails a build on NuSeal's warnings, though the compiler's `TreatWarningsAsErrors` doesn't; NuSeal makes each line of the banner a warning of its own; CycloneDX lists NuSeal as excluded, as a build tool. The ADR's "What building found" has the results.
+
+**Checked:** packed packages, in a console app outside the repository, for no licence, `Community` (in the project, `Directory.Build.props` and the environment), a valid file and its text in the variable, a file in its grace period, an expired one, warnings as errors and a class library. The solution builds in Release with no warnings; Abstractions' tests pass (382); packaged mode passes on Windows; the website's unit tests (257), type check, build and smoke tests (43) pass.
+
+**Next:** the owner checks change 25 and whether the terms' version goes up, sets `LICENCE_FILE_KEY`, `LICENCE_FILE_SANDBOX_KEY` and `LICENCE_SIGNING_SANDBOX_KEY` as Worker secrets, applies migration 0004 to both databases, and branches and commits both repositories. A preview release carries the reminder to real projects before 1.0.
+
+## 2026-12-12: the licences signed off, and a build-time licence reminder proposed
+
+**The licences:** ICT Recht signed off Community Licence 1.1, the Commercial terms 1.0 and the CLA on 2026-12-11. Since then, on `feature/licence-corrections` (committed in cf3884f):
+- **`LICENSE`:** the patent paragraph moved below conditions a to c; "Software" leaves out the whole `samples` folder (MIT-0); wrapped at 80 columns.
+- **COMMERCIAL-TERMS.md:** the Cover Page's addresses point to latiprimere.com; the definitions use "Customer"; wrapped at 80 columns, with the tables unpadded.
+- **COMMERCIAL.md:** rewritten with business use only, shipping in products and SDKs, third-party components, warranty and liability, the terms' law and language, who grants the licence, and a draft of renewal consent and reminders for the owner's review.
+- **The owner's answers** to the lawyer's questions are recorded on the owner's private list.
+
+**The website** (its own repository, uncommitted): `/legal/commercial-licence/` and `/legal/commercial-terms/`, built from COMMERCIAL.md and COMMERCIAL-TERMS.md at the same version as `LICENSE`, and the terms of sale rewritten to match the signed-off terms.
+
+**Proposed:** [ADR 0080](decisions/0080-build-time-licence-reminder.md), a licence reminder at build time with NuSeal: warnings only, one check in `Latiprimere.Abstractions` for every executable, a `Community` declaration, and a licence file from the website. Three questions for ICT Recht on the owner's private list.
+
+**Next:** the owner decides ADR 0080, and reviews the renewal wording in COMMERCIAL.md and the terms of sale.
+
+## 2026-12-12: Documents stage 2 merged, `11.0.14-preview` released, and the plan brought up to date
+
+**Merged** into `main`: Documents stage 2 (#71, 2026-12-11), with DS-1 to DS-6 and the API review's changes; the licences updated with the commercial terms and licence ICT Recht reviewed (#73), then reformatted for reading, with the CLA's draft notice removed (#74); and PDFium's packages updated (#72). A guide and sample for printing later, on a schedule, came in the same release.
+
+**Released:** `11.0.14-preview`, tagged 2026-12-11, and its post-release update (#76).
+
+**Answered** in the legal review log, 2026-12-11: the stage 0 guide's naming of other libraries, Adobe's font metrics and ZXing.Net's PDF417 table.
+
+**Updated:** [plan.md](plan.md) ticks stage 2, and notes that the visual designer's ADR can start now that templates exist.
+
+**Next:** the visual designer's ADR, then stage 3 and stage 2b. The Mac checks wait on access to a Mac, and 1.0's licence on the KvK registration.
 
 ## 2026-12-10: the documents' API review decided and built
 

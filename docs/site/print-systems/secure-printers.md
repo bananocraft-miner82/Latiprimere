@@ -83,6 +83,10 @@ A certificate the computer already trusts, such as one your organisation's certi
 
 If you pin several printers but have a password for only one, give it in `PrinterCredentials` rather than `Credentials`.
 
+### Job passwords
+
+A job password, given as the `ipp:job-password` vendor option, is the PIN that releases a job at the printer, so that only whoever knows it collects the pages. Like a PDF's password, it goes only over IPPS, or to a CUPS server over TLS or its local socket. Over plain IPP the job is refused with a `PrintException` before anything is sent, Validate-Job included, as anyone watching the network could read the PIN. To send it anyway on a network you trust, set `AllowJobPasswordOverPlainIpp`, or `WindowsOptions.IppAllowJobPasswordOverPlainIpp`. Hashing it with `ipp:job-password-encryption` doesn't protect a short PIN for long.
+
 ## Printers found on the network
 
 Once a certificate is pinned or the callback is set, a printer found on the network that announces both an IPP and an IPPS address is reached over IPPS. If its certificate isn't trusted, or nothing answers at its IPPS address, it's reached over plain IPP instead, without any password, and that's logged as a warning. With neither set, printers found on the network are reached over plain IPP, as when IPPS wasn't supported. An IPPS address is only taken from an announcement by the same host as the printer's IPP one.

@@ -30,6 +30,10 @@
 		<value>The image is {0} by {1} pixels; images up to 100000 pixels across and down, and 300 million pixels in all, can be printed.</value>
 		<comment>{0} and {1} are the width and height in pixels.</comment>
 	</data>
+	<data name="ImagePngInterlacedTooLarge" xml:space="preserve">
+		<value>The PNG image is interlaced and {0} by {1} pixels, which would need {2} MiB to put together; interlaced images up to {3} MiB can be printed. Save it without interlacing to print it.</value>
+		<comment>{0} and {1} are the width and height in pixels, {2} the mebibytes it needs and {3} the most.</comment>
+	</data>
 	<data name="ImageNotJpeg" xml:space="preserve">
 		<value>The document isn't a JPEG image: it doesn't start as one.</value>
 	</data>

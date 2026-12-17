@@ -80,7 +80,7 @@ public sealed class FakeIppPrinterDiscovery : IIppPrinterDiscovery
 	public Exception? UuidSearchFailure { get; set; }
 
 	/// <inheritdoc/>
-	Task<DiscoveredIppPrinter?> IIppPrinterDiscovery.FindByUuidAsync
+	Task<UuidSearchResult> IIppPrinterDiscovery.FindByUuidAsync
 	(
 		string            uuid,
 		TimeSpan          timeout,
@@ -91,11 +91,25 @@ public sealed class FakeIppPrinterDiscovery : IIppPrinterDiscovery
 
 		if (this.UuidSearchFailure is not null)
 		{
-			return Task.FromException<DiscoveredIppPrinter?>(this.UuidSearchFailure);
+			return Task.FromException<UuidSearchResult>(this.UuidSearchFailure);
 		}
-		DiscoveredIppPrinter? printer = this.printers.FirstOrDefault(candidate => candidate.Uuid == uuid);
 
-		return Task.FromResult(printer);
+		// Every printer added with the UUID announced it, so two at different hosts dispute it, as on a network
+		List<DiscoveredIppPrinter> announcing = this.printers.Where(candidate => candidate.Uuid == uuid).ToList();
+
+		if (announcing.Count == 0)
+		{
+			return Task.FromResult(UuidSearchResult.None);
+		}
+
+		List<string> hosts = announcing
+			.SelectMany(printer => new[] { printer.PrinterUri, printer.SecureUri })
+			.OfType<Uri>()
+			.Select(uri => uri.Host)
+			.Distinct(StringComparer.OrdinalIgnoreCase)
+			.ToList();
+
+		return Task.FromResult(new UuidSearchResult(announcing[0], hosts));
 	}
 
 	/// <inheritdoc/>

@@ -75,8 +75,8 @@ public sealed class IppVendorAttributeMapperTests
 		// Act
 		IppVendorAttributes attributes = IppVendorAttributeMapper.ToAttributes(options, IppVendorAttributeMapper.NetworkPrefixes, new PrintJobRequest());
 
-		// Assert
-		IppAttribute attribute = Assert.Single(attributes.Job);
+		// Assert — an operation attribute in PWG 5100.11
+		IppAttribute attribute = Assert.Single(attributes.Operation);
 		Assert.Equal(Tag.OctetStringWithAnUnspecifiedFormat, attribute.Tag);
 		Assert.Equal(System.Text.Encoding.UTF8.GetBytes("0012é"), Assert.IsType<byte[]>(attribute.Value));
 	}
@@ -214,6 +214,24 @@ public sealed class IppVendorAttributeMapperTests
 		// Assert
 		Assert.Equal("ipp-attribute-fidelity", Assert.Single(attributes.Operation).Name);
 		Assert.Equal("print-quality", Assert.Single(attributes.Job).Name);
+	}
+
+	[Fact]
+	public void GivenJobPasswordAndItsEncryptionWhenToAttributesThenBothGoInTheOperationGroup()
+	{
+		// Arrange — PWG 5100.11 defines both as operation attributes of Print-Job and Create-Job
+		Dictionary<string, string> options = new Dictionary<string, string>
+		{
+			["ipp:job-password"]            = "octetString:1234",
+			["ipp:job-password-encryption"] = "none"
+		};
+
+		// Act
+		IppVendorAttributes attributes = IppVendorAttributeMapper.ToAttributes(options, IppVendorAttributeMapper.NetworkPrefixes, new PrintJobRequest());
+
+		// Assert
+		Assert.Equal(["job-password", "job-password-encryption"], attributes.Operation.Select(attribute => attribute.Name));
+		Assert.Empty(attributes.Job);
 	}
 
 	[Theory]

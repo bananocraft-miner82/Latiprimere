@@ -116,6 +116,10 @@
 	<data name="ModelJsonNotObject" xml:space="preserve">
 		<value>A model's JSON must be an object, its properties the paths a template uses.</value>
 	</data>
+	<data name="ModelPropertyValueType" xml:space="preserve">
+		<value>The model property {0} isn't a value, so it has no value's type.</value>
+		<comment>{0} is the property's name.</comment>
+	</data>
 	<data name="ModelPropertyInvalid" xml:space="preserve">
 		<value>The model property {0} must give its type if, and only if, it is an object or a collection.</value>
 		<comment>{0} is the property's name.</comment>
@@ -263,5 +267,84 @@
 	</data>
 	<data name="TemplateImageDefault" xml:space="preserve">
 		<value>An image's placeholder can't have a default: an image the model doesn't give is left out.</value>
+	</data>
+	<data name="ModelDescriptionInvalid" xml:space="preserve">
+		<value>The model description can't be read: {0}</value>
+		<comment>{0} is why.</comment>
+	</data>
+	<data name="ModelDescriptionTooLarge" xml:space="preserve">
+		<value>it's larger than {0} MB.</value>
+		<comment>{0} is the limit.</comment>
+	</data>
+	<data name="ModelDescriptionVersion" xml:space="preserve">
+		<value>it isn't format version {0}, the one this version of Latiprimere reads.</value>
+		<comment>{0} is the version.</comment>
+	</data>
+	<data name="ModelDescriptionTypeTwice" xml:space="preserve">
+		<value>the type {0} is described twice.</value>
+		<comment>{0} is the type's name.</comment>
+	</data>
+	<data name="ModelDescriptionTypeMissing" xml:space="preserve">
+		<value>the type {0} isn't described.</value>
+		<comment>{0} is the type's name.</comment>
+	</data>
+	<data name="ModelDescriptionNoModels" xml:space="preserve">
+		<value>it names no model.</value>
+	</data>
+	<data name="ModelDescriptionValueUnknown" xml:space="preserve">
+		<value>{0} is {1}, which isn't one it can be.</value>
+		<comment>{0} is where, such as types[0].properties[2].kind; {1} the value.</comment>
+	</data>
+	<data name="ModelDescriptionTypeWrong" xml:space="preserve">
+		<value>{0} has a type or a value's sort that doesn't fit its kind: an object and a collection have a type, and only a value has a sort.</value>
+		<comment>{0} is where.</comment>
+	</data>
+	<data name="ModelDescriptionPropertyTwice" xml:space="preserve">
+		<value>{0}: the property {1} is described twice.</value>
+		<comment>{0} is where; {1} the property's name.</comment>
+	</data>
+	<data name="ModelDescriptionNotObject" xml:space="preserve">
+		<value>{0} isn't an object.</value>
+		<comment>{0} is where.</comment>
+	</data>
+	<data name="ModelDescriptionNameUnknown" xml:space="preserve">
+		<value>{0} has {1}, which a model description doesn't have.</value>
+		<comment>{0} is where; {1} the name.</comment>
+	</data>
+	<data name="ModelDescriptionNameMissing" xml:space="preserve">
+		<value>{0} has no {1}.</value>
+		<comment>{0} is where; {1} the name.</comment>
+	</data>
+	<data name="ModelDescriptionArray" xml:space="preserve">
+		<value>{0} isn't a list of at most {1} items.</value>
+		<comment>{0} is where; {1} the most.</comment>
+	</data>
+	<data name="ModelDescriptionNotString" xml:space="preserve">
+		<value>{0} isn't a name.</value>
+		<comment>{0} is where.</comment>
+	</data>
+	<data name="ModelDescriptionTooLong" xml:space="preserve">
+		<value>{0} is longer than {1} characters.</value>
+		<comment>{0} is where; {1} the most.</comment>
+	</data>
+	<data name="TemplateMoreEntriesThan" xml:space="preserve">
+		<value>The template has more than {0} files, the most allowed.</value>
+		<comment>{0} is the most.</comment>
+	</data>
+	<data name="PlaceholderFormatPrecision" xml:space="preserve">
+		<value>The format "{0}" asks for too many digits: a placeholder's format can give a precision of at most {1} digits, such as F2 or D10.</value>
+		<comment>{0} is the format and {1} the most digits the precision may have.</comment>
+	</data>
+	<data name="PageNumberFormatTooLarge" xml:space="preserve">
+		<value>The page number's format '{0}' is too large: it can have at most {1} characters, and an alignment or precision of at most {2} digits.</value>
+		<comment>{0} is the format, {1} the most characters and {2} the most digits.</comment>
+	</data>
+	<data name="TemplateTooManyBuiltElements" xml:space="preserve">
+		<value>Filling the template makes more than {0} elements, runs, rows and cells. Its repetitions make too many for the data given; raise DocumentTemplateLimits.MaxBuildElements when loading it if the document really needs them.</value>
+		<comment>{0} is the most.</comment>
+	</data>
+	<data name="LayoutTooMuchWork" xml:space="preserve">
+		<value>Laying out the document means laying out more than {0} elements, counting its headers and footers on every page and each time it is laid out again for its page count. Split it into smaller documents, or give it fewer elements.</value>
+		<comment>{0} is the most.</comment>
 	</data>
 </root>

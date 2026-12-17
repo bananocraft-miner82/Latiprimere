@@ -85,6 +85,28 @@ Prices exclude VAT and sales tax, which are added at checkout where they apply.
   data and sends nothing to us.
 - **Your name stays private.** We name you as a customer, or use your name or
   logo, only with your written consent. An email is enough.
+- **A licence file,** `Latiprimere.lic`, for each year. It stops the licence
+  reminder in your builds (below).
+
+## The licence reminder in your builds
+
+When you build an application that uses Latiprimere, the build looks for a
+licence. If it finds none, it shows a warning with a link to this page. The
+warning never stops a build, and the check runs only on your machine: nothing
+is sent to us.
+
+- **With a Commercial Licence,** put `Latiprimere.lic` in your project's folder,
+  or in any folder above it, such as your repository's root. In CI, put the
+  file's contents in an environment variable named `LatiprimereLicense`,
+  stored as a secret. Keep the file out of source control, and replace it each
+  year when the licence renews. An expired file still works for 30 days.
+- **With the Community Licence,** add one line to your project, or to a
+  `Directory.Build.props` for a whole solution:
+  `<LatiprimereLicense>Community</LatiprimereLicense>`.
+
+The reminder doesn't change what either licence allows. After a Commercial
+Licence ends, you'll see it again when you build security updates for copies
+you've already shipped, which you may still do.
 
 Everyone, with either licence, can use [GitHub
 issues](https://github.com/bananocraft-miner82/Latiprimere/issues) and the

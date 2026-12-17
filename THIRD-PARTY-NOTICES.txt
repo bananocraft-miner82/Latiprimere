@@ -2,13 +2,14 @@ THIRD-PARTY NOTICES FOR LATIPRIMERE
 
 Latiprimere is under its own licence, in LICENSE beside this file. Latiprimere's packages contain Latiprimere's own
 code and, in Latiprimere.Documents, font metrics derived from Adobe's files and PDF417's patterns taken from
-ZXing.Net, listed below. Some of the packages depend on the other packages below, which NuGet installs with them,
-each under its own licence. They are listed here so that their licences travel with Latiprimere, and so that an
-application that ships Latiprimere has them in one place. For each, this file gives its licence, its copyright, and
-which of Latiprimere's packages bring it in. The licence texts follow the list.
+ZXing.Net, and, in Latiprimere.Abstractions, a licence check built by NuSeal, listed below. Some of the packages
+depend on the other packages below, which NuGet installs with them, each under its own licence. They are listed here
+so that their licences travel with Latiprimere, and so that an application that ships Latiprimere has them in one
+place. For each, this file gives its licence, its copyright, and which of Latiprimere's packages bring it in. The
+licence texts follow the list.
 
 The tools that build Latiprimere, such as its analysers and source generators, are not in its packages and are not
-listed.
+listed, apart from the part of NuSeal that is.
 
 --------------------------------------------------------------------------------------------------------------------
 COMPONENTS
@@ -34,6 +35,15 @@ ZXing.Net's PDF417 codeword table
              of ZXing.Net is in any package
   Source:    Source/lib/pdf417/encoder/PDF417.cs, https://github.com/micjahn/ZXing.Net
   Texts:     the Apache License, Version 2.0, in the "PDFIUM" section below
+
+NuSeal's licence validator
+  Licence:   MIT
+  Copyright: Copyright (c) 2026 Fati Iseni
+  Used by:   Latiprimere.Abstractions, which carries a validator NuSeal generates from its own code, in
+             tools/NuSeal_<id>.dll, with the build files that run it, in build/ and buildTransitive/. It runs only
+             when an application that uses Latiprimere is built, to remind its developers of Latiprimere's licence.
+             NuSeal itself is not a dependency of any package
+  Source:    https://github.com/fiseni/NuSeal, version 0.8.0
 
 Microsoft.Extensions.DependencyInjection.Abstractions, Microsoft.Extensions.Logging.Abstractions,
 Microsoft.Extensions.Diagnostics.HealthChecks, and the Microsoft.Extensions packages they depend on
@@ -95,7 +105,7 @@ PDFium, as built by pdfium-binaries (bblanchon.PDFium.Win32, bblanchon.PDFium.Li
 THE MIT LICENCE
 --------------------------------------------------------------------------------------------------------------------
 
-The .NET components, SharpIppNext and Tmds.MDns are under these terms, each with its own copyright line, given above,
+The .NET components, NuSeal, SharpIppNext and Tmds.MDns are under these terms, each with its own copyright line, given above,
 in place of "<copyright holders>":
 
 Copyright (c) <copyright holders>

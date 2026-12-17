@@ -74,7 +74,7 @@ Metrics carry no printer ID, as every printer found on the network would add tim
 
 ## What is never recorded
 
-Not the document, the job's name (`PrintOptions.JobName`), its output file, a PDF's password, credentials, or vendor option values. Only the print system, the printer's and job's IDs, the document's format, and the kind of failure, by its exception's type, never its message. A printer's ID names a queue or a printer's address; a printer address with a user name or password in it is refused, so an ID can't carry one.
+Not the document, the job's name (`PrintOptions.JobName`), its output file, a PDF's password, credentials, or vendor option values. Only the print system, the printer's and job's IDs, the document's format, and the kind of failure, by its exception's type, never its message. A printer's ID names a queue or a printer's address. Latiprimere's print systems refuse an address with a user name or password in it, and any that an ID has, as one an application looks up or one from a print system of its own, are left out of what's recorded.
 
 ## Health checks
 

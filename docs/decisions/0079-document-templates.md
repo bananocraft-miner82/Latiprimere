@@ -154,3 +154,16 @@ Decided (owner: "Accept all four"), from the [API review of Latiprimere.Document
 
 - **Loading without blocking:** `DocumentTemplate.LoadAsync`, with `Load`'s four overloads and a cancellation token, for a stream that refuses synchronous reads, such as an ASP.NET Core request's body. It copies the file into memory within `MaxSize` without blocking, then loads it as `Load` does, with the same checks and exceptions.
 - **The generator's codes** are `LPDT001` to `LPDT004` and `LPDT010` to `LPDT012`, after the extension, rather than `LPD`, the letters turned down for the extension in T8. They can't change after 1.0 without breaking every `.editorconfig` and `#pragma` that names them.
+
+## Amendment, 2026-12-12: the pen test's resource findings
+
+Decided (owner: "Yes, all six"), from a security report of uncontrolled resource consumption. T6's limits bounded what a file holds, but not everything it could make or ask for:
+
+- **What a template makes:** `DocumentTemplateLimits.MaxBuildElements`, 1,000,000 by default, counts the elements, runs, rows and cells `Build` makes, after every repeat is filled, as repeats nested in each other multiply. `WithCulture` keeps it. An image from the model that a repeat shows on every line, such as a logo, is decoded once and shared.
+- **Counted before unpacking:** the ZIP's entries are counted from its central directory before any is opened, so `MaxEntries` holds whatever the archive's other records say.
+- **Refused whatever the limits:** a placeholder's format asking for more than two digits of precision (`F100`); a page-number format over 64 characters, or with a width or precision over two digits. Each part a text's placeholders split it into now counts towards `MaxElements`, as it is a run.
+- **Laying out:** a document that would lay out more than 25 million elements, counting headers and footers on every page and each time it is laid out again for its page count, is refused with a `DocumentLayoutException`. Measured, 32,000 paragraphs lay out in under a second, and the hostile case, a large header on 9,000 pages, about five seconds to refuse; the 5 million first proposed would have refused real documents. A table's cells are placed, and its automatic columns measured, once for the layout rather than on every page it is on, which had made a long table's cost grow with the square of its rows: 16,000 rows took 4.5 seconds, and take 0.4 now.
+- **Images:** `DocumentImage.FromStream` reads a PNG's or JPEG's start and refuses one that isn't an image, or a PNG too large, before reading the rest; an interlaced PNG is refused if unpacking it would take more than 256 MiB; and an image in a JSON model is refused by its base64 length before it is decoded.
+- **Barcodes:** Code 128 and Code 39 hold up to 256 characters, and PDF417 data is checked against the most a symbol holds before its codewords are built.
+
+Outside templates, from the same report: a preview refuses a document of more than 10,000 pages and can be cancelled while it is opened; an IPP raster page is limited to 1.2 billion pixels in all, as well as 100,000 each way; mDNS discovery keeps at most 1,000 services from a browse, the one looked for always among them; and a saved DEVMODE is cut to the size its header gives.

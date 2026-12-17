@@ -34,6 +34,7 @@ Checked and fine as they are:
 - **`Placeholder.For(path, format, defaultValue)`:** the parameter can't be named `default`, a keyword, so it's `defaultValue`, read back as `Placeholder.Default`.
 - **Constants:** `Document.MaxPages`, `Placeholder.MaxFormatLength`, `DocumentTemplate.FormatVersion`, `FileExtension` and `MediaType` are `const`, as `PreviewDocument.MaxImageBytes` is. Each is fixed by the format or by a decision, so a caller compiled against one value never sees another.
 - **The format's names** are camelCase, lengths are points as numbers or text with a unit, and defaults are left out, so a saved file is short and reads well in a diff.
+- **Added after the review:** `DocumentTemplateLimits.MaxBuildElements`, from the pen test's resource findings ([ADR 0079](decisions/0079-document-templates.md), amendment of 2026-12-12). An `init` property with a default, beside the other limits, so an addition rather than a change.
 
 ## Decisions
 

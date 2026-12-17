@@ -77,6 +77,12 @@ internal static class ApiPackages
 		},
 		new ApiPackage
 		{
+			Name        = "Latiprimere.Documents.Designer",
+			Assembly    = typeof(Latiprimere.Documents.Designer.DocumentDesigner).Assembly,
+			Description = "A visual designer for document templates, as an Avalonia control to host in your own app: the pages as they print, an outline and properties to edit, and a model's properties to place as placeholders."
+		},
+		new ApiPackage
+		{
 			Name        = "Latiprimere.AppSocket",
 			Assembly    = typeof(Latiprimere.AppSocket.AppSocketOptions).Assembly,
 			Description = "Printing raw data, such as ZPL or ESC/POS, to label, receipt and other printers on port 9100, with no print queue set up."

@@ -33,6 +33,12 @@ public sealed class PrintPreview
 	private const double SizeTolerance = 0.5;       // Millimetres a printer's paper may differ from the job's and match
 	private const double MillimetresPerInch = 25.4; // Millimetres in an inch
 
+	/// <summary>
+	/// The most pages a preview may have: 10,000, as many as a document Latiprimere lays out. Each is described when
+	/// the preview opens, so a PDF of millions of pages would otherwise take its time and memory then.
+	/// </summary>
+	internal const int MaxPages = 10_000;
+
 	private readonly IPdfRasterizer rasterizer; // Draws every page
 
 	/// <summary>
@@ -56,7 +62,7 @@ public sealed class PrintPreview
 	/// <param name="printer">The printer it is for.</param>
 	/// <param name="options">How it is to be printed: <see cref="PrintOptions.Default"/> for the printer's
 	/// defaults.</param>
-	/// <param name="cancellationToken">A token to cancel reading the capabilities and the content.</param>
+	/// <param name="cancellationToken">A token to cancel reading the capabilities, and reading and laying out the content.</param>
 	/// <returns>The preview. Dispose it when finished.</returns>
 	/// <exception cref="ArgumentNullException"><paramref name="content"/>, <paramref name="printer"/> or
 	/// <paramref name="options"/> is <see langword="null"/>.</exception>
@@ -65,7 +71,8 @@ public sealed class PrintPreview
 	/// <exception cref="NotSupportedException">The content is raw data, or text with a character that can't be
 	/// shown without an embedded font.</exception>
 	/// <exception cref="PrintException">The printer couldn't be asked, or the content can't be read: a PDF that
-	/// isn't one, or whose password is missing or wrong, or an image that is unreadable or too large.</exception>
+	/// isn't one, or whose password is missing or wrong, or an image that is unreadable or too large; or a document of
+	/// more than 10,000 pages.</exception>
 	/// <exception cref="OperationCanceledException">The token was cancelled.</exception>
 	/// <remarks>
 	/// Neither overload has optional parameters, so more can be added later without breaking compiled callers (RS0026
@@ -91,7 +98,7 @@ public sealed class PrintPreview
 	/// unless the capabilities give a default.</param>
 	/// <param name="capabilities">The printer's capabilities, for its default paper, its margins and whether it
 	/// prints in colour; or <see langword="null"/> when there is no printer, and the options give the paper.</param>
-	/// <param name="cancellationToken">A token to cancel reading the content.</param>
+	/// <param name="cancellationToken">A token to cancel reading and laying out the content.</param>
 	/// <returns>The preview. Dispose it when finished.</returns>
 	/// <exception cref="ArgumentNullException"><paramref name="content"/> or <paramref name="options"/> is
 	/// <see langword="null"/>.</exception>
@@ -100,7 +107,7 @@ public sealed class PrintPreview
 	/// <exception cref="NotSupportedException">The content is raw data, or text with a character that can't be
 	/// shown without an embedded font.</exception>
 	/// <exception cref="PrintException">The content can't be read: a PDF that isn't one, or whose password is missing
-	/// or wrong, or an image that is unreadable or too large.</exception>
+	/// or wrong, or an image that is unreadable or too large; or a document of more than 10,000 pages.</exception>
 	/// <exception cref="OperationCanceledException">The token was cancelled.</exception>
 	/// <remarks>
 	/// Neither overload has optional parameters, so more can be added later without breaking compiled callers (RS0026
@@ -121,7 +128,7 @@ public sealed class PrintPreview
 				?? throw new ArgumentException(ExceptionMessages.PaperUnknown, nameof(options));
 
 			// Reading and laying out are blocking and CPU-bound, so they run off the caller's thread
-			PreviewDocument document = await Task.Run(() => this.Open(content, options, capabilities, paper), cancellationToken).ConfigureAwait(false);
+			PreviewDocument document = await Task.Run(() => this.Open(content, options, capabilities, paper, cancellationToken), cancellationToken).ConfigureAwait(false);
 			PreviewTelemetry.RecordOpened(span, document.PageCount);
 
 			return document;
@@ -244,9 +251,12 @@ public sealed class PrintPreview
 	/// <param name="options">The job's options.</param>
 	/// <param name="capabilities">The printer's capabilities, or <see langword="null"/>.</param>
 	/// <param name="paper">The paper.</param>
+	/// <param name="cancellationToken">Cancels it, between converting, opening and describing each page.</param>
 	/// <returns>The preview.</returns>
-	private PreviewDocument Open(PrintContent content, PrintOptions options, PrinterCapabilities? capabilities, MediaSize paper)
+	private PreviewDocument Open(PrintContent content, PrintOptions options, PrinterCapabilities? capabilities, MediaSize paper, CancellationToken cancellationToken)
 	{
+		cancellationToken.ThrowIfCancellationRequested();
+
 		PageMargins? margins = PrintPreview.FindMargins(capabilities, paper);
 		bool isReverse = PageTurns.IsReverse(options.Orientation);
 		PageOrientation forward = PageTurns.ToForward(options.Orientation);
@@ -265,18 +275,27 @@ public sealed class PrintPreview
 
 			using (pdf)
 			{
+				cancellationToken.ThrowIfCancellationRequested();
 				document = this.rasterizer.Open(pdf);
 			}
 		}
 
 		try
 		{
+			cancellationToken.ThrowIfCancellationRequested();
+
+			if (document.PageCount > PrintPreview.MaxPages)
+			{
+				throw new PrintException(ExceptionMessages.FormatTooManyPages(document.PageCount, PrintPreview.MaxPages));
+			}
+
 			HashSet<int> printed = [.. PageSelection.Select(options.PageRanges, document.PageCount)];
 			bool isLandscapePaper = paper.WidthMillimeters > paper.HeightMillimeters;
 			List<PreviewPage> pages = new List<PreviewPage>(document.PageCount);
 
 			for (int pageIndex = 0; pageIndex < document.PageCount; pageIndex++)
 			{
+				cancellationToken.ThrowIfCancellationRequested();
 				PageSize contentSize = document.GetPageSize(pageIndex);
 
 				// A PDF's page is placed in the job's orientation; an image's or text's page is laid out in it already

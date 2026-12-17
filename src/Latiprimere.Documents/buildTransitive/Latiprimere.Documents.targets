@@ -26,4 +26,57 @@
 		</ItemGroup>
 	</Target>
 
+	<!-- With <LatiprimereWriteDocumentModels>true</LatiprimereWriteDocumentModels>, writes a description of each
+	     DocumentModelContext's models, a .lpdm file Latiprimere Designer reads without loading the project's code
+	     (ADR 0081, D9). A generator can't write files, so the generator puts each description in a comment in a
+	     generated file; the compiler writes the generated files out, and the description is copied from there, to the
+	     output folder or to $(LatiprimereDocumentModelsPath). -->
+
+	<ItemGroup>
+		<CompilerVisibleProperty Include="LatiprimereWriteDocumentModels" />
+	</ItemGroup>
+
+	<PropertyGroup Condition="'$(LatiprimereWriteDocumentModels)' == 'true'">
+		<EmitCompilerGeneratedFiles>true</EmitCompilerGeneratedFiles>
+	</PropertyGroup>
+
+	<Target Name="LatiprimereFindDocumentModels" AfterTargets="CoreCompile" Condition="'$(LatiprimereWriteDocumentModels)' == 'true'">
+		<ItemGroup>
+			<_LatiprimereModelDescription Remove="@(_LatiprimereModelDescription)" />
+			<_LatiprimereModelDescription Include="$(CompilerGeneratedFilesOutputPath)\**\*.lpdm.g.cs" />
+		</ItemGroup>
+
+		<PropertyGroup>
+			<_LatiprimereModelsTo>$(OutDir)</_LatiprimereModelsTo>
+			<_LatiprimereModelsTo Condition="'$(LatiprimereDocumentModelsPath)' != ''">$([MSBuild]::EnsureTrailingSlash('$(LatiprimereDocumentModelsPath)'))</_LatiprimereModelsTo>
+		</PropertyGroup>
+	</Target>
+
+	<!-- One description at a time: the JSON is the generated file's only line that starts with a brace -->
+	<Target Name="LatiprimereWriteDocumentModels" AfterTargets="LatiprimereFindDocumentModels" Condition="'@(_LatiprimereModelDescription)' != ''" Inputs="@(_LatiprimereModelDescription)" Outputs="%(_LatiprimereModelDescription.Identity).written">
+		<ItemGroup>
+			<_LatiprimereModelLine Remove="@(_LatiprimereModelLine)" />
+		</ItemGroup>
+
+		<ReadLinesFromFile File="%(_LatiprimereModelDescription.FullPath)">
+			<Output TaskParameter="Lines" ItemName="_LatiprimereModelLine" />
+		</ReadLinesFromFile>
+
+		<PropertyGroup>
+			<_LatiprimereModelFile>$(_LatiprimereModelsTo)$([System.IO.Path]::GetFileNameWithoutExtension('%(_LatiprimereModelDescription.Filename)'))</_LatiprimereModelFile>
+		</PropertyGroup>
+
+		<ItemGroup>
+			<_LatiprimereModelJson Remove="@(_LatiprimereModelJson)" />
+			<_LatiprimereModelJson Include="@(_LatiprimereModelLine)" Condition="$([System.String]::Copy('%(Identity)').StartsWith('{'))" />
+		</ItemGroup>
+
+		<MakeDir Directories="$(_LatiprimereModelsTo)" />
+		<WriteLinesToFile File="$(_LatiprimereModelFile)" Lines="@(_LatiprimereModelJson)" Overwrite="true" WriteOnlyWhenDifferent="true" />
+
+		<ItemGroup>
+			<FileWrites Include="$(_LatiprimereModelFile)" Condition="'$(LatiprimereDocumentModelsPath)' == ''" />
+		</ItemGroup>
+	</Target>
+
 </Project>

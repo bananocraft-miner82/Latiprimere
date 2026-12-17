@@ -534,6 +534,39 @@ public sealed class RasterJobPlannerTests
 		Assert.Contains("100000", exception.Message, StringComparison.Ordinal);
 	}
 
+	[Fact]
+	public void GivenAPrintersCustomPaperAMetreSquareAt2400DpiWhenPlannedThenItsAreaIsTooLargeToRender()
+	{
+		// Arrange — under 100,000 pixels each way, but about 8.9 billion in all: hours a page
+		List<IppAttribute> attributes = RasterJobPlannerTests.PwgAttributes("sgray_8");
+		attributes.RemoveAll(attribute => attribute.Name is "media-default" or "pwg-raster-document-resolution-supported" or "printer-resolution-default");
+		attributes.Add(new IppAttribute(Tag.Keyword, "media-default", "custom_square_1000x1000mm"));
+		attributes.Add(new IppAttribute(Tag.Resolution, "pwg-raster-document-resolution-supported", new Resolution(2400, 2400, ResolutionUnit.DotsPerInch)));
+
+		// Act
+		Action plan = () => RasterJobPlanner.Plan(RasterFormat.PwgRaster, attributes, PrintOptions.Default, maxRenderDpi: null);
+
+		// Assert
+		NotSupportedException exception = Assert.Throws<NotSupportedException>(plan);
+		Assert.Contains("1200 million pixels", exception.Message.Replace(",", string.Empty, StringComparison.Ordinal), StringComparison.Ordinal);
+	}
+
+	[Fact]
+	public void GivenA3At2400DpiWhenPlannedThenItIsWithinTheArea()
+	{
+		// Arrange — the largest office paper at the finest resolution used, about 1.1 billion pixels
+		List<IppAttribute> attributes = RasterJobPlannerTests.PwgAttributes("sgray_8");
+		attributes.RemoveAll(attribute => attribute.Name is "media-default" or "pwg-raster-document-resolution-supported" or "printer-resolution-default");
+		attributes.Add(new IppAttribute(Tag.Keyword, "media-default", "iso_a3_297x420mm"));
+		attributes.Add(new IppAttribute(Tag.Resolution, "pwg-raster-document-resolution-supported", new Resolution(2400, 2400, ResolutionUnit.DotsPerInch)));
+
+		// Act
+		RasterJobPlan plan = RasterJobPlanner.Plan(RasterFormat.PwgRaster, attributes, PrintOptions.Default, maxRenderDpi: null);
+
+		// Assert
+		Assert.Equal(2400, plan.Settings.Dpi);
+	}
+
 	/// <summary>
 	/// The HP ENVY 5640's raster attributes, as it reports them (Data/hp-envy-5640-printer-attributes.ipp).
 	/// </summary>

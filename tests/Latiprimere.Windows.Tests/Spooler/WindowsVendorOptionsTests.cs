@@ -42,7 +42,7 @@ public sealed class WindowsVendorOptionsTests
 	}
 
 	[Fact]
-	public void GivenSavedDevModeInLongerMemoryBlockWhenReadThenAcceptsIt()
+	public void GivenSavedDevModeInLongerMemoryBlockWhenReadThenAcceptsItWithoutTheBytesAfter()
 	{
 		// Arrange — GlobalAlloc may round a block up, so the bytes can outlast the DEVMODE
 		byte[] saved = WindowsVendorOptionsTests.CreateDevMode(WindowsVendorOptionsTests.PublicSize, driverExtra: 8, length: 240);
@@ -51,8 +51,22 @@ public sealed class WindowsVendorOptionsTests
 		// Act
 		byte[]? devMode = WindowsVendorOptions.Read(options).DevMode;
 
+		// Assert — the DEVMODE and its driver's data, as dmSize and dmDriverExtra describe them
+		Assert.Equal(saved.AsSpan(0, WindowsVendorOptionsTests.PublicSize + 8).ToArray(), devMode);
+	}
+
+	[Fact]
+	public void GivenSavedDevModePaddedWithAMegabyteWhenReadThenOnlyTheDevModeIsKept()
+	{
+		// Arrange — a value from someone else, its sizes right but a megabyte of padding after them
+		byte[] saved = WindowsVendorOptionsTests.CreateDevMode(WindowsVendorOptionsTests.PublicSize, driverExtra: 0, length: 1024 * 1024);
+		Dictionary<string, string> options = new Dictionary<string, string> { ["windows:devmode"] = Convert.ToBase64String(saved) };
+
+		// Act
+		byte[]? devMode = WindowsVendorOptions.Read(options).DevMode;
+
 		// Assert
-		Assert.Equal(240, devMode?.Length);
+		Assert.Equal(WindowsVendorOptionsTests.PublicSize, devMode?.Length);
 	}
 
 	[Theory]

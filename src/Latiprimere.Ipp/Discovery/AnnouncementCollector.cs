@@ -11,9 +11,22 @@ namespace Latiprimere.Ipp.Discovery;
 /// </remarks>
 internal sealed class AnnouncementCollector
 {
-	private readonly Lock gate = new Lock(); // Guards the dictionary, which browser threads update
+	/// <summary>
+	/// The most services kept from one browse: 1,000, far more than a network has printers. Each is copied and may be
+	/// asked for its attributes, so a flood of announcements would otherwise cost memory and connections.
+	/// </summary>
+	internal const int MaxServices = 1_000;
+
+	/// <summary>
+	/// The most announcements of the wanted service kept as they arrived, changes included: far more than one printer
+	/// makes in a search, on every interface, over IPP and IPPS.
+	/// </summary>
+	internal const int MaxWantedAnnouncements = 64;
+
+	private readonly Lock gate = new Lock(); // Guards the dictionary and the list, which browser threads update
 	private readonly Dictionary<(string Instance, string Type), DnsSdService> services =
 		new Dictionary<(string Instance, string Type), DnsSdService>(); // Current services, copied, by identity
+	private readonly List<DnsSdService> wantedAnnouncements = new List<DnsSdService>(); // Each wanted one, as it came
 	private readonly Func<DnsSdService, bool>? isWanted; // Recognises the service being looked for, if any
 	private readonly TaskCompletionSource wantedServiceFound =
 		new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously); // Completes when it appears
@@ -67,12 +80,29 @@ internal sealed class AnnouncementCollector
 	/// <param name="service">The service.</param>
 	public void Add(DnsSdService service)
 	{
+		bool wanted = this.isWanted is not null && this.isWanted(service);
+
 		lock (this.gate)
 		{
-			this.services[AnnouncementCollector.KeyOf(service)] = service;
+			(string Instance, string Type) key = AnnouncementCollector.KeyOf(service);
+
+			// Anyone on the network can announce, so a flood of made-up names stops at the most kept. A service already
+			// kept is still updated, and the one looked for is kept whatever else has been announced
+			if (this.services.Count >= AnnouncementCollector.MaxServices && !wanted && !this.services.ContainsKey(key))
+			{
+				return;
+			}
+
+			this.services[key] = service;
+
+			// Kept apart as well, as a later announcement under the same name replaces an earlier one among the services
+			if (wanted && this.wantedAnnouncements.Count < AnnouncementCollector.MaxWantedAnnouncements)
+			{
+				this.wantedAnnouncements.Add(service);
+			}
 		}
 
-		if (this.isWanted is not null && this.isWanted(service))
+		if (wanted)
 		{
 			this.wantedServiceFound.TrySetResult();
 		}
@@ -99,6 +129,19 @@ internal sealed class AnnouncementCollector
 		lock (this.gate)
 		{
 			return this.services.Values.ToList();
+		}
+	}
+
+	/// <summary>
+	/// Returns every announcement of a wanted service, in the order they came, up to
+	/// <see cref="MaxWantedAnnouncements"/>: one that was since changed, replaced or removed among the services too.
+	/// </summary>
+	/// <returns>The announcements.</returns>
+	public IReadOnlyList<DnsSdService> GetWantedAnnouncements()
+	{
+		lock (this.gate)
+		{
+			return this.wantedAnnouncements.ToList();
 		}
 	}
 

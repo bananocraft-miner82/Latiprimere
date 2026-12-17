@@ -1,0 +1,34 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:res="using:Latiprimere.Demo.Resources"
+             xmlns:vm="using:Latiprimere.Demo.ViewModels"
+             xmlns:pvm="using:Latiprimere.Demo.ViewModels.Printing"
+             xmlns:designer="using:Latiprimere.Documents.Designer"
+             x:Class="Latiprimere.Demo.Views.DesignerPageView"
+             x:DataType="vm:DesignerPageViewModel">
+
+	<!-- Latiprimere's visual designer, the same control as Latiprimere Designer's (ADR 0081, D1) -->
+	<DockPanel>
+		<Border DockPanel.Dock="Top" Padding="8,6" BorderThickness="0,0,0,1" BorderBrush="#20808080">
+			<StackPanel Orientation="Horizontal" Spacing="8">
+				<ComboBox ItemsSource="{Binding Samples}" SelectedItem="{Binding SelectedSample}" MinWidth="180"
+				          AutomationProperties.Name="{x:Static res:DemoStrings.DesignerSample}">
+					<ComboBox.ItemTemplate>
+						<DataTemplate x:DataType="pvm:OptionChoice">
+							<TextBlock Text="{Binding Label}" />
+						</DataTemplate>
+					</ComboBox.ItemTemplate>
+				</ComboBox>
+				<Button Content="{x:Static res:DemoStrings.DesignerOpenSample}" Command="{Binding OpenSampleCommand}" />
+				<Button Content="{x:Static res:DemoStrings.DesignerOpenFile}" Command="{Binding OpenFileCommand}" />
+				<Button Content="{x:Static res:DemoStrings.DesignerPrint}" Command="{Binding PrintCommand}" Classes="accent"
+				        ToolTip.Tip="{x:Static res:DemoStrings.DesignerPrintHint}" />
+			</StackPanel>
+		</Border>
+		<Border DockPanel.Dock="Top" Padding="8,4" Background="#20E53935" IsVisible="{Binding Problem, Converter={x:Static ObjectConverters.IsNotNull}}">
+			<TextBlock Text="{Binding Problem}" TextWrapping="Wrap" />
+		</Border>
+		<designer:DocumentDesigner x:Name="Designer" />
+	</DockPanel>
+
+</UserControl>

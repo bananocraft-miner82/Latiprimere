@@ -8,6 +8,20 @@ services:
       # Published on the loopback interface only
       - "127.0.0.1:631:631"
       - "127.0.0.1:8631:8631"
+    # Least privilege for a container whose entrypoint starts as root (see the Dockerfile): no process may gain
+    # privileges, and only the capabilities cupsd and the daemons need to drop to their accounts are kept
+    security_opt:
+      - "no-new-privileges:true"
+    cap_drop:
+      - ALL
+    cap_add:
+      - CHOWN
+      - DAC_OVERRIDE
+      - FOWNER
+      - SETGID
+      - SETUID
+      - KILL
+      - NET_BIND_SERVICE
     volumes:
       # Job output. A volume of its own by default; set LATIPRIMERE_TEST_CUPS_OUTPUT to a host directory to read the
       # files from the host, as the integration tests do

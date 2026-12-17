@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Runtime.CompilerServices;
 using Latiprimere.Documents.Elements;
+using Latiprimere.Documents.Resources;
 using Latiprimere.Documents.Text;
 
 namespace Latiprimere.Documents.Layout;
@@ -14,6 +15,9 @@ internal sealed class LayoutContext
 	/// <summary>Text already wrapped, by element, for the widths and styles it was wrapped at.</summary>
 	private readonly ConditionalWeakTable<TextElement, List<(double Width, TextStyle Style, TextBlock Block)>> blocks = new ConditionalWeakTable<TextElement, List<(double Width, TextStyle Style, TextBlock Block)>>();
 
+	/// <summary>Tables already placed, by element, with the column widths worked out for them.</summary>
+	private readonly ConditionalWeakTable<TableElement, TableLayout.TablePlan> tables = new ConditionalWeakTable<TableElement, TableLayout.TablePlan>();
+
 	/// <summary>
 	/// Initialises a new instance of the <see cref="LayoutContext"/> class.
 	/// </summary>
@@ -23,6 +27,31 @@ internal sealed class LayoutContext
 	{
 		this.DefaultStyle = defaultStyle;
 		this.PageCount = pageCount;
+	}
+
+	/// <summary>
+	/// Gets or sets a value indicating whether where each element lands is recorded, as an <see cref="ElementMark"/>
+	/// among the draw commands, for the designer. Printing never records them.
+	/// </summary>
+	public bool MarksElements { get; init; }
+
+	/// <summary>
+	/// Gets or sets how many elements have been laid out, counting every page and every round of pagination, so a
+	/// document can't take unbounded work: see <see cref="CountStep"/>.
+	/// </summary>
+	public long Steps { get; set; }
+
+	/// <summary>
+	/// Counts an element laid out.
+	/// </summary>
+	/// <exception cref="DocumentLayoutException">More than <see cref="DocumentPaginator.MaxLayoutSteps"/> have been
+	/// laid out.</exception>
+	public void CountStep()
+	{
+		if (++this.Steps > DocumentPaginator.MaxLayoutSteps)
+		{
+			throw new DocumentLayoutException(ExceptionMessages.FormatLayoutTooMuchWork(DocumentPaginator.MaxLayoutSteps));
+		}
 	}
 
 	/// <summary>
@@ -90,6 +119,23 @@ internal sealed class LayoutContext
 	public void Rollback(int mark)
 	{
 		this.Commands.RemoveRange(mark, this.Commands.Count - mark);
+	}
+
+	/// <summary>
+	/// Gets a table's cells placed, from the cache once it has been placed in this layout.
+	/// </summary>
+	/// <param name="table">The table.</param>
+	/// <param name="plan">Places it, the first time.</param>
+	/// <returns>Its plan.</returns>
+	public TableLayout.TablePlan GetTablePlan(TableElement table, Func<TableElement, TableLayout.TablePlan> plan)
+	{
+		if (!this.tables.TryGetValue(table, out TableLayout.TablePlan? planned))
+		{
+			planned = plan(table);
+			this.tables.Add(table, planned);
+		}
+
+		return planned;
 	}
 
 	/// <summary>

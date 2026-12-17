@@ -45,7 +45,7 @@ public sealed class MainWindowTests
 				await MainWindowTests.SettleAsync(viewModel);
 
 				// Assert
-				TabControl pages = Assert.Single(window.GetVisualDescendants().OfType<TabControl>(), tabs => tabs.ItemCount == 4 && tabs.SelectedItem is PageViewModel);
+				TabControl pages = Assert.Single(window.GetVisualDescendants().OfType<TabControl>(), tabs => tabs.ItemCount == 5 && tabs.SelectedItem is PageViewModel);
 				ListBox printers = Assert.Single(window.GetVisualDescendants().OfType<ListBox>());
 
 				Assert.Equal("Latiprimere Demo", window.Title);
@@ -167,11 +167,11 @@ public sealed class MainWindowTests
 				await MainWindowTests.SettleAsync(viewModel);
 
 				// Act
-				viewModel.SelectedPage = viewModel.Pages[2];
-				await viewModel.Pages[2].ActivationTask;
+				viewModel.SelectedPage = viewModel.Pages[3];
+				await viewModel.Pages[3].ActivationTask;
 				Dispatcher.UIThread.RunJobs();
 
-				SettingsPageViewModel page = Assert.IsType<SettingsPageViewModel>(viewModel.Pages[2]);
+				SettingsPageViewModel page = Assert.IsType<SettingsPageViewModel>(viewModel.Pages[3]);
 
 				page.Ipp.DiscoveryDuration.Value = 1;
 				await page.ApplyCommand.ExecuteAsync(null);
@@ -288,7 +288,7 @@ public sealed class MainWindowTests
 				await viewModel.InitializeCommand.ExecuteAsync(null);
 				await MainWindowTests.SettleAsync(viewModel);
 
-				DiagnosticsPageViewModel page = Assert.IsType<DiagnosticsPageViewModel>(viewModel.Pages[3]);
+				DiagnosticsPageViewModel page = Assert.IsType<DiagnosticsPageViewModel>(viewModel.Pages[4]);
 
 				// Act: the page refreshes until it closes, so it is only shown, not waited for; each tab is opened
 				viewModel.SelectedPage = page;

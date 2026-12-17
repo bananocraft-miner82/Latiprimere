@@ -267,7 +267,7 @@ public sealed partial class PrinterCatalog : IPrinterCatalog
 		}
 
 		activity?.SetTag(CatalogTelemetry.PrintSystemTag, printSystemEnumerator.Current.Name);
-		activity?.SetTag(CatalogTelemetry.PrinterIdTag, defaultPrinter.Info.Id);
+		activity?.SetTag(CatalogTelemetry.PrinterIdTag, PrinterIdRedaction.WithoutUserInfo(defaultPrinter.Info.Id));
 
 		return CatalogPrinter.Wrap(defaultPrinter, printSystemEnumerator.Current.Name);
 	}

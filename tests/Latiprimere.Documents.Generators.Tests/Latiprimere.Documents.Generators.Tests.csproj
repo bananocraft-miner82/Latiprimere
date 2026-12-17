@@ -7,6 +7,10 @@
 
 	<ItemGroup>
 		<PackageReference Include="Microsoft.CodeAnalysis.CSharp" />
+		<!-- A JSON Schema validator, to check model descriptions against docs/schemas (ADR 0081, D13); for these tests only -->
+		<PackageReference Include="NJsonSchema" />
+		<PackageReference Include="Newtonsoft.Json" />
+		<None Include="..\..\docs\schemas\document-model-1.json" Link="document-model-1.json" CopyToOutputDirectory="PreserveNewest" />
 	</ItemGroup>
 
 </Project>

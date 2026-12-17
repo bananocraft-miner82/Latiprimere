@@ -39,6 +39,14 @@ internal sealed partial class WindowsSectionViewModel : SectionViewModel
 	/// <summary>Gets the queues' IPP URIs, where the spooler doesn't give them: each a queue's name and its URI.</summary>
 	public RowListViewModel QueueUris { get; }
 
+	/// <summary>Gets or sets a value indicating whether a WSD queue's printer is searched for on the network by UUID.</summary>
+	[ObservableProperty]
+	public partial bool FindWsdPrintersByUuid { get; set; }
+
+	/// <summary>Gets or sets a value indicating whether a WSD queue's printer found by UUID is sent PDFs only over IPPS.</summary>
+	[ObservableProperty]
+	public partial bool RequireIppsForWsdPrinters { get; set; }
+
 	/// <summary>Gets the fingerprints of certificates trusted at any address, for PDFs over IPP.</summary>
 	public RowListViewModel Fingerprints { get; }
 
@@ -76,6 +84,8 @@ internal sealed partial class WindowsSectionViewModel : SectionViewModel
 		this.AllowAnyPrinterName = settings.AllowAnyPrinterName;
 		this.PrintPdfOverIpp = settings.PrintPdfOverIpp;
 		this.QueueUris.Load(settings.IppPrinterUris.Select(queue => (queue.QueueName, queue.PrinterUri)));
+		this.FindWsdPrintersByUuid = settings.FindWsdPrintersByUuid;
+		this.RequireIppsForWsdPrinters = settings.RequireIppsForWsdPrinters;
 		this.Fingerprints.Load(settings.IppTrustedCertificateFingerprints);
 		this.PrinterFingerprints.Load(settings.IppPrinterCertificateFingerprints.Select(printer => (printer.PrinterUri, printer.Fingerprint)));
 		this.SignIn.Load(settings.IppSignInUserName, settings.IppPrinterSignIns);
@@ -97,6 +107,8 @@ internal sealed partial class WindowsSectionViewModel : SectionViewModel
 			AllowAnyPrinterName = this.AllowAnyPrinterName,
 			PrintPdfOverIpp = this.PrintPdfOverIpp,
 			IppPrinterUris = [.. this.QueueUris.Rows.Select(row => new QueueUri { QueueName = row.First.Trim(), PrinterUri = row.Second.Trim() })],
+			FindWsdPrintersByUuid = this.FindWsdPrintersByUuid,
+			RequireIppsForWsdPrinters = this.RequireIppsForWsdPrinters,
 			IppTrustedCertificateFingerprints = SectionViewModel.ReadValues(this.Fingerprints),
 			IppPrinterCertificateFingerprints = [.. this.PrinterFingerprints.Rows.Select(row => new PrinterFingerprint { PrinterUri = row.First.Trim(), Fingerprint = row.Second.Trim() })],
 			IppSignInUserName = this.SignIn.UserName.Value,

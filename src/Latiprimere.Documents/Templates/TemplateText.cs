@@ -25,8 +25,10 @@ internal static class TemplateText
 	/// <param name="text">The text.</param>
 	/// <param name="defaultValue">The default for its placeholders, or <see langword="null"/>.</param>
 	/// <returns>The parts: a string or a <see cref="Placeholder"/>.</returns>
+	/// <param name="partAdded">Called before each part after the first is added, so a reader can count them as they
+	/// are found, and stop, rather than after text of millions of placeholders has been read; or <see langword="null"/>.</param>
 	/// <exception cref="ArgumentException">A placeholder isn't closed, or isn't one.</exception>
-	public static List<object> Parse(string text, string? defaultValue)
+	public static List<object> Parse(string text, string? defaultValue, Action? partAdded = null)
 	{
 		List<object> parts = new List<object>();
 		StringBuilder literal = new StringBuilder();
@@ -53,11 +55,11 @@ internal static class TemplateText
 
 				if (literal.Length > 0)
 				{
-					parts.Add(literal.ToString());
+					TemplateText.Add(parts, partAdded, literal.ToString());
 					literal.Clear();
 				}
 
-				parts.Add(colon < 0 ? Placeholder.For(inside, null, defaultValue) : Placeholder.For(inside[..colon], inside[(colon + 1)..], defaultValue));
+				TemplateText.Add(parts, partAdded, colon < 0 ? Placeholder.For(inside, null, defaultValue) : Placeholder.For(inside[..colon], inside[(colon + 1)..], defaultValue));
 				index = end + 2;
 			}
 			else
@@ -69,9 +71,25 @@ internal static class TemplateText
 
 		if (literal.Length > 0 || parts.Count == 0)
 		{
-			parts.Add(literal.ToString());
+			TemplateText.Add(parts, partAdded, literal.ToString());
 		}
 
 		return parts;
+	}
+
+	/// <summary>
+	/// Adds a part, telling the reader first if it isn't the first.
+	/// </summary>
+	/// <param name="parts">The parts so far.</param>
+	/// <param name="partAdded">Called for a part after the first, or <see langword="null"/>.</param>
+	/// <param name="part">The part.</param>
+	private static void Add(List<object> parts, Action? partAdded, object part)
+	{
+		if (parts.Count > 0)
+		{
+			partAdded?.Invoke();
+		}
+
+		parts.Add(part);
 	}
 }

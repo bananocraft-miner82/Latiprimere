@@ -85,6 +85,9 @@ Statuses: **Proposed** → **Accepted** / **Rejected**, or later **Superseded by
 | [0077](0077-holding-releasing-and-restarting-jobs.md) | Holding, releasing and restarting jobs, and job priority | Accepted |
 | [0078](0078-documents-page-model-and-pdf.md) | Documents stage 2: the page model and PDF output | Accepted |
 | [0079](0079-document-templates.md) | Document templates, saved as .lpdt files | Accepted |
+| [0080](0080-build-time-licence-reminder.md) | A licence reminder at build time, with NuSeal | Accepted |
+| [0081](0081-visual-document-designer.md) | A visual designer for documents and templates | Accepted |
+| [0082](0082-api-review-designer-models.md) | Public API review of the designer's models | Accepted |
 
 ## Template
 

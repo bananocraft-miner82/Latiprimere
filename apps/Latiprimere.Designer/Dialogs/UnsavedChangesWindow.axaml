@@ -1,0 +1,20 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:res="using:Latiprimere.Designer.Resources"
+        x:Class="Latiprimere.Designer.Dialogs.UnsavedChangesWindow"
+        Title="{x:Static res:AppStrings.UnsavedTitle}"
+        Width="420"
+        SizeToContent="Height"
+        CanResize="False"
+        WindowStartupLocation="CenterOwner">
+
+	<StackPanel Margin="20" Spacing="16">
+		<TextBlock x:Name="MessageText" TextWrapping="Wrap" />
+		<StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+			<Button Content="{x:Static res:AppStrings.Save}" Click="OnSave" IsDefault="True" />
+			<Button Content="{x:Static res:AppStrings.DontSave}" Click="OnDiscard" />
+			<Button Content="{x:Static res:AppStrings.Cancel}" Click="OnCancel" IsCancel="True" />
+		</StackPanel>
+	</StackPanel>
+
+</Window>

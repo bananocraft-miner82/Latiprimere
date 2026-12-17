@@ -176,6 +176,138 @@ public sealed class DocumentTemplateTests
 		Assert.Throws<ArgumentException>(make);
 	}
 
+	[Theory]
+	[InlineData("F100", false)]
+	[InlineData("D999999999", false)]
+	[InlineData("N0000000100", false)]
+	[InlineData("F99", true)]
+	[InlineData("D0010", true)]
+	[InlineData("#,##0.00", true)]
+	[InlineData("yyyy-MM-dd", true)]
+	public void GivenAFormatWhenAPlaceholderIsMadeThenAPrecisionOfMoreThanTwoDigitsIsRefused(string format, bool allowed)
+	{
+		// Act
+		Exception? exception = Record.Exception(() => Placeholder.For("Total", format));
+
+		// Assert
+		if (allowed)
+		{
+			Assert.Null(exception);
+		}
+		else
+		{
+			Assert.Contains("too many digits", Assert.IsType<ArgumentException>(exception).Message, StringComparison.Ordinal);
+		}
+	}
+
+	[Theory]
+	[InlineData("{0,100}")]
+	[InlineData("{0,-999999}")]
+	[InlineData("Page {0:D100} of {1}")]
+	[InlineData("{1,5} {0:D999999999}")]
+	public void GivenAPageNumberFormatAskingForHugeTextWhenTheDocumentIsMadeThenItIsRefused(string format)
+	{
+		// Act
+		Action create = () => Document.Create(DocumentTemplateTests.Page, document => document.Footer(footer => footer.PageNumber(format)));
+
+		// Assert
+		Assert.Contains("too large", Assert.Throws<ArgumentException>(create).Message, StringComparison.Ordinal);
+	}
+
+	[Fact]
+	public void GivenAPageNumberFormatLongerThanTheMostWhenTheDocumentIsMadeThenItIsRefused()
+	{
+		// Act
+		Action create = () => Document.Create(DocumentTemplateTests.Page, document => document.Footer(footer => footer.PageNumber(new string('-', 65) + "{0}")));
+
+		// Assert
+		Assert.Contains("too large", Assert.Throws<ArgumentException>(create).Message, StringComparison.Ordinal);
+	}
+
+	[Fact]
+	public void GivenAPageNumberFormatWithSmallAlignmentAndPrecisionWhenTheDocumentIsMadeThenItIsAllowed()
+	{
+		// Act
+		Exception? exception = Record.Exception(() => Document.Create(DocumentTemplateTests.Page, document => document.Footer(footer => footer.PageNumber("Page {0,3:D2} of {{{1,-99}}}"))));
+
+		// Assert
+		Assert.Null(exception);
+	}
+
+	[Fact]
+	public void GivenRepetitionsWithinRepetitionsWhenBuiltBeyondTheLimitThenItIsRefusedAndAnotherCultureKeepsTheLimit()
+	{
+		// Arrange — every line repeated for every line: 40 lines make 1,600 paragraphs
+		DocumentTemplate<TestOrder> made = DocumentTemplate.Create(TestModels.Order, DocumentTemplateTests.Page, document => document.Content(content =>
+			content.Repeat("Lines").Column(column => column.Repeat("$root.Lines").Text(Placeholder.For("Product")))));
+		using MemoryStream file = new MemoryStream();
+		made.Save(file);
+		file.Position = 0;
+		DocumentTemplate<TestOrder> loaded = DocumentTemplate.Load(file, TestModels.Order, DocumentTemplateLimits.Default with { MaxBuildElements = 1_000 });
+		TestOrder order = TestModels.MakeOrder() with { Lines = [.. Enumerable.Range(1, 40).Select(number => new TestOrderLine("Item " + number, 1, 1m))] };
+
+		// Act
+		Action build = () => loaded.Build(order);
+		Action buildInAnotherCulture = () => loaded.WithCulture(CultureInfo.GetCultureInfo("nl-NL")).Build(order);
+
+		// Assert
+		Assert.Contains("more than 1000 elements", Assert.Throws<DocumentTemplateException>(build).Message, StringComparison.Ordinal);
+		Assert.Contains("more than 1000 elements", Assert.Throws<DocumentTemplateException>(buildInAnotherCulture).Message, StringComparison.Ordinal);
+		Assert.Equal(1_600, DocumentTemplateTests.Find<TextElement>(made.Build(order).Content).Count);
+	}
+
+	[Fact]
+	public void GivenALogoFromTheRootOnEveryLineWhenBuiltThenOneImageIsMadeForAllOfThem()
+	{
+		// Arrange
+		DocumentTemplate<TestOrder> template = DocumentTemplate.Create(TestModels.Order, DocumentTemplateTests.Page, document => document.Content(content =>
+			content.Repeat("Lines").Image(Placeholder.For("$root.Logo"))));
+		TestOrder order = TestModels.MakeOrder() with { Lines = [.. Enumerable.Range(1, 50).Select(number => new TestOrderLine("Item " + number, 1, 1m))] };
+
+		// Act
+		List<ImageElement> images = DocumentTemplateTests.Find<ImageElement>(template.Build(order).Content);
+
+		// Assert
+		Assert.Equal(50, images.Count);
+		Assert.Single(images.Select(image => image.Image).Distinct(ReferenceEqualityComparer.Instance));
+	}
+
+	[Fact]
+	public void GivenALogoInJsonFromTheRootOnEveryLineWhenBuiltThenOneImageIsMadeForAllOfThem()
+	{
+		// Arrange
+		DocumentTemplate template = DocumentTemplate.Create(DocumentTemplateTests.Page, document => document.Content(content =>
+			content.Repeat("Lines").Image(Placeholder.For("$root.Logo"))));
+		string lines = string.Join(',', Enumerable.Repeat("{}", 20));
+		using JsonDocument json = JsonDocument.Parse($$"""{ "Logo": "{{Convert.ToBase64String(TestModels.Logo)}}", "Lines": [{{lines}}] }""");
+
+		// Act
+		List<ImageElement> images = DocumentTemplateTests.Find<ImageElement>(template.Build(DocumentModel.FromJson(json.RootElement)).Content);
+
+		// Assert
+		Assert.Equal(20, images.Count);
+		Assert.Single(images.Select(image => image.Image).Distinct(ReferenceEqualityComparer.Instance));
+	}
+
+	[Fact]
+	public void GivenOneStreamFilledInSeveralPlacesWhenBuiltThenEachHasTheImage()
+	{
+		// Arrange — a stream can be read once, so it is read once and its image used for both
+		using MemoryStream logo = new MemoryStream(TestModels.Logo);
+		DocumentTemplate template = DocumentTemplate.Create(DocumentTemplateTests.Page, document => document.Content(content =>
+		{
+			content.Image(Placeholder.For("Logo"));
+			content.Image(Placeholder.For("Logo"));
+		}));
+
+		// Act
+		List<ImageElement> images = DocumentTemplateTests.Find<ImageElement>(template.Build(DocumentModel.FromDictionary(new Dictionary<string, object?> { ["Logo"] = logo })).Content);
+
+		// Assert
+		Assert.Equal(2, images.Count);
+		Assert.Single(images.Select(image => image.Image).Distinct(ReferenceEqualityComparer.Instance));
+	}
+
 	[Fact]
 	public void GivenACultureWhenBuiltThenValuesAreFormattedInIt()
 	{
@@ -188,6 +320,27 @@ public sealed class DocumentTemplateTests
 
 		// Assert
 		Assert.Equal(expected.ToPdf(), built.ToPdf());
+	}
+
+	[Fact]
+	public void GivenATemplateWhenItsModelIsNamedThenItIsSavedWithTheNameAndLoadsCheckedAgainstThatModel()
+	{
+		// Arrange — designed without a model, as Latiprimere Designer may open one, then named for TestOrder
+		DocumentTemplate untyped = DocumentTemplate.Create(DocumentTemplateTests.Page, document => document.Content(content => content.Text(Placeholder.For("Number"))));
+
+		// Act
+		DocumentTemplate named = untyped.WithModelName("TestOrder");
+		using MemoryStream file = new MemoryStream();
+		named.Save(file);
+		file.Position = 0;
+		DocumentTemplate<TestOrder> loaded = DocumentTemplate.Load(file, TestModels.Order);
+
+		// Assert
+		Assert.Null(untyped.ModelName);
+		Assert.Equal("TestOrder", named.ModelName);
+		Assert.Null(named.WithModelName(null).ModelName);
+		Assert.Equal("TestOrder", loaded.ModelName);
+		Assert.Throws<ArgumentException>(() => untyped.WithModelName(" "));
 	}
 
 	[Fact]
@@ -295,5 +448,20 @@ public sealed class DocumentTemplateTests
 				content.Text("31.50", alignment: TextAlignment.Right);
 			});
 		});
+	}
+
+	/// <summary>
+	/// Finds the elements of a kind in a tree of columns and decorations.
+	/// </summary>
+	private static List<T> Find<T>(DocumentElement element)
+		where T : DocumentElement
+	{
+		return element switch
+		{
+			T found                       => [found],
+			ColumnElement column          => [.. column.Children.SelectMany(DocumentTemplateTests.Find<T>)],
+			DecorationElement decoration  => DocumentTemplateTests.Find<T>(decoration.Content),
+			_                             => [],
+		};
 	}
 }

@@ -9,8 +9,18 @@ namespace Latiprimere.Documents.Templates;
 /// repeated elements and rows once for each item; and elements and rows whose conditions don't hold left out.
 /// </summary>
 /// <param name="culture">The culture values are formatted in.</param>
-internal sealed class TemplateFiller(CultureInfo culture)
+/// <param name="maxElements">The most elements, runs, rows and cells it may make, together.</param>
+internal sealed class TemplateFiller(CultureInfo culture, int maxElements)
 {
+	/// <summary>Images made, by what they were made from, so a logo filled on every line is made, and kept, once.</summary>
+	private readonly Dictionary<object, DocumentImage> images = new Dictionary<object, DocumentImage>();
+
+	/// <summary>How many elements, runs, rows and cells have been made.</summary>
+	private long count;
+
+	/// <summary>Gets what's told of each filled element and the template's element it came from, if anything is.</summary>
+	public Action<DocumentElement, DocumentElement>? Filled { get; init; }
+
 	/// <summary>
 	/// Fills an element, which may come out as no elements, one, or one for each item.
 	/// </summary>
@@ -30,6 +40,8 @@ internal sealed class TemplateFiller(CultureInfo culture)
 
 				if (filled is not null)
 				{
+					this.Count(itemLocation, 1);
+					this.Filled?.Invoke(filled, element);
 					yield return filled;
 				}
 			}
@@ -81,6 +93,8 @@ internal sealed class TemplateFiller(CultureInfo culture)
 				};
 
 			case TextElement text:
+				this.Count(location, text.Runs.Count);
+
 				return text with { Runs = text.Runs.Select((run, index) => this.FillRun(run, scope, $"{location}.runs[{index}]")).ToArray() };
 
 			case BarcodeElement { DataPlaceholder: Placeholder placeholder } barcode:
@@ -89,7 +103,7 @@ internal sealed class TemplateFiller(CultureInfo culture)
 				return string.IsNullOrEmpty(data) ? null : barcode with { Data = data, DataPlaceholder = null };
 
 			case ImageElement { ImagePlaceholder: Placeholder placeholder } image:
-				DocumentImage? filled = TemplateFiller.Image(placeholder, scope, location + ".image");
+				DocumentImage? filled = this.Image(placeholder, scope, location + ".image");
 
 				return filled is null ? null : image with { Image = filled, ImagePlaceholder = null };
 
@@ -122,6 +136,8 @@ internal sealed class TemplateFiller(CultureInfo culture)
 			{
 				if (TemplateFiller.Holds(row.When, row.Unless, itemScope, itemLocation))
 				{
+					this.Count(itemLocation, 1 + row.Cells.Count);
+
 					filled.Add(row with
 					{
 						Repeat = null,
@@ -210,9 +226,25 @@ internal sealed class TemplateFiller(CultureInfo culture)
 	}
 
 	/// <summary>
-	/// Gives a placeholder's value as an image.
+	/// Counts what has been made, refusing more than the most.
 	/// </summary>
-	private static DocumentImage? Image(Placeholder placeholder, TemplateScope scope, string location)
+	/// <param name="location">Where it was made, for the message.</param>
+	/// <param name="made">How many elements, runs, rows or cells were made.</param>
+	/// <exception cref="DocumentTemplateException">More than the most have been made.</exception>
+	private void Count(string location, int made)
+	{
+		this.count += made;
+
+		if (this.count > maxElements)
+		{
+			throw DocumentTemplateException.One(location, null, ExceptionMessages.FormatTemplateTooManyBuiltElements(maxElements));
+		}
+	}
+
+	/// <summary>
+	/// Gives a placeholder's value as an image: the one already made from the same value, if there is one.
+	/// </summary>
+	private DocumentImage? Image(Placeholder placeholder, TemplateScope scope, string location)
 	{
 		ModelNode? value = TemplateFiller.Resolve(placeholder.Path, scope, location);
 
@@ -221,14 +253,32 @@ internal sealed class TemplateFiller(CultureInfo culture)
 			return null;
 		}
 
+		// The same bytes, array or stream gives the same image; and a path from the model's root, the same value
+		// wherever it is filled. A stream can only be read once, so this is also what lets one fill several images
+		object? key = value.ImageSource ?? (PlaceholderPath.Parse(placeholder.Path) is { FromRoot: true } ? placeholder.Path : null);
+
+		if (key is not null && this.images.TryGetValue(key, out DocumentImage? made))
+		{
+			return made;
+		}
+
+		DocumentImage image;
+
 		try
 		{
-			return value.ToImage() ?? throw DocumentTemplateException.One(location, placeholder.Path, ExceptionMessages.FormatTemplatePathNotImage(placeholder.Path));
+			image = value.ToImage() ?? throw DocumentTemplateException.One(location, placeholder.Path, ExceptionMessages.FormatTemplatePathNotImage(placeholder.Path));
 		}
 		catch (ArgumentException exception)
 		{
 			throw DocumentTemplateException.One(location, placeholder.Path, ExceptionMessages.FormatTemplateImageInvalid(placeholder.Path, exception.Message), exception);
 		}
+
+		if (key is not null)
+		{
+			this.images.Add(key, image);
+		}
+
+		return image;
 	}
 
 	/// <summary>

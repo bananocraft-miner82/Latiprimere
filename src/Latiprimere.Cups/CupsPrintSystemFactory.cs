@@ -112,6 +112,7 @@ public static class CupsPrintSystemFactory
 			// The scheduler's socket never leaves the machine; TCP is protected only when encrypted
 			ProtectsEveryRequest               = endpoint.SocketPath is not null || security.UseTls,
 			AllowsDocumentPasswordOverPlainIpp = options.AllowDocumentPasswordOverPlainIpp,
+			AllowsJobPasswordOverPlainIpp      = options.AllowJobPasswordOverPlainIpp,
 			Logger                             = logger
 		};
 

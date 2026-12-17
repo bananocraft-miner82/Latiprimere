@@ -74,7 +74,11 @@ Latiprimere is free under the [Community Licence](https://github.com/bananocraft
 - evaluation and development;
 - use through someone else's product.
 
-Larger organisations using it in production need a [Commercial Licence](https://github.com/bananocraft-miner82/Latiprimere/blob/main/COMMERCIAL.md). The licence text is in each package, with `THIRD-PARTY-NOTICES.txt`, which gives the licences of the packages Latiprimere depends on, such as PDFium and SharpIppNext.
+Larger organisations using it in production need a [Commercial Licence](https://github.com/bananocraft-miner82/Latiprimere/blob/main/COMMERCIAL.md).
+
+When an application that uses Latiprimere is built without a licence file or a declaration that the Community Licence covers it, the build shows a warning as a reminder. If you're covered, add `<LatiprimereLicense>Community</LatiprimereLicense>` to your project. See [Your licence](https://latiprimere.com/docs/getting-started/installation/#your-licence).
+
+The licence text is in each package, with `THIRD-PARTY-NOTICES.txt`, which gives the licences of the packages Latiprimere depends on, such as PDFium and SharpIppNext.
 
 ## Links
 

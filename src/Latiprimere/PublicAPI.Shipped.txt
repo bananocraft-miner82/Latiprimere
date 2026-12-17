@@ -3,6 +3,7 @@ Latiprimere.PrintJobExtensions
 Latiprimere.PrinterCatalog
 Latiprimere.PrinterCatalog.GetDefaultPrinterAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Latiprimere.IPrinter?>!
 Latiprimere.PrinterCatalog.GetPrinterAsync(string! printerId, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Latiprimere.IPrinter!>!
+Latiprimere.PrinterCatalog.GetPrinterListingAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Latiprimere.PrinterListing!>!
 Latiprimere.PrinterCatalog.GetPrintersAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<Latiprimere.PrinterInfo!>!>!
 Latiprimere.PrinterCatalog.PrinterCatalog(System.Collections.Generic.IEnumerable<Latiprimere.IPrintSystem!>! printSystems, Microsoft.Extensions.Logging.ILogger<Latiprimere.PrinterCatalog!>? logger = null) -> void
 Latiprimere.PrinterExtensions

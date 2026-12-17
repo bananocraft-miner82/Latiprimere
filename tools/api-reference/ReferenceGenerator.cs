@@ -29,6 +29,8 @@ internal sealed class ReferenceGenerator
 	/// </summary>
 	/// <param name="folder">The folder, such as docs/site/reference.</param>
 	/// <returns>How many pages it wrote.</returns>
+	/// <exception cref="InvalidOperationException">The folder has something in it, but not a reference this wrote,
+	/// so nothing in it is touched.</exception>
 	public int Write(string folder)
 	{
 		ArgumentException.ThrowIfNullOrWhiteSpace(folder);
@@ -57,7 +59,12 @@ internal sealed class ReferenceGenerator
 	/// Removes the Markdown pages a previous run wrote, and the folders that leaves empty, so a type that has gone
 	/// loses its page.
 	/// </summary>
+	/// <remarks>
+	/// Only a folder that is empty or holds a reference this wrote is cleared, and only pages carrying the generated
+	/// notice are removed, so naming the wrong folder, such as the repository's own, deletes nothing.
+	/// </remarks>
 	/// <param name="folder">The reference's folder.</param>
+	/// <exception cref="InvalidOperationException">The folder has something in it, but no index page this wrote.</exception>
 	private static void RemovePages(string folder)
 	{
 		if (!Directory.Exists(folder))
@@ -65,7 +72,12 @@ internal sealed class ReferenceGenerator
 			return;
 		}
 
-		foreach (string file in Directory.EnumerateFiles(folder, "*.md", SearchOption.AllDirectories))
+		if (Directory.EnumerateFileSystemEntries(folder).Any() && !ReferenceGenerator.IsGeneratedPage(Path.Combine(folder, "index.md")))
+		{
+			throw new InvalidOperationException($"{folder} isn't empty and has no index.md written by this tool, so nothing in it was changed. Name an empty folder, or one this tool wrote the reference in.");
+		}
+
+		foreach (string file in Directory.EnumerateFiles(folder, "*.md", SearchOption.AllDirectories).Where(ReferenceGenerator.IsGeneratedPage))
 		{
 			File.Delete(file);
 		}
@@ -74,6 +86,16 @@ internal sealed class ReferenceGenerator
 		{
 			Directory.Delete(directory);
 		}
+	}
+
+	/// <summary>
+	/// Tells whether a file is a page this wrote, by the notice at its top.
+	/// </summary>
+	/// <param name="path">The file.</param>
+	/// <returns><see langword="true"/> if the file exists and carries the generated notice.</returns>
+	private static bool IsGeneratedPage(string path)
+	{
+		return File.Exists(path) && File.ReadLines(path).Take(20).Any(line => line == TypePageWriter.GeneratedNotice);
 	}
 
 	/// <summary>

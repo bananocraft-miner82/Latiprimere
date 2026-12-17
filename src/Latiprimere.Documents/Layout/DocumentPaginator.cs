@@ -18,6 +18,12 @@ internal static class DocumentPaginator
 	private const int MaxRounds = 5;
 
 	/// <summary>
+	/// The most elements laid out for one document, counting every page and round: headers and footers are laid out on
+	/// every page, so a small document can otherwise ask for unbounded work.
+	/// </summary>
+	internal const long MaxLayoutSteps = 25_000_000;
+
+	/// <summary>
 	/// Lays a document out.
 	/// </summary>
 	/// <param name="document">The document.</param>
@@ -26,13 +32,29 @@ internal static class DocumentPaginator
 	/// than <see cref="Document.MaxPages"/> pages.</exception>
 	internal static IReadOnlyList<PageLayout> Paginate(Document document)
 	{
+		return DocumentPaginator.Paginate(document, marksElements: false);
+	}
+
+	/// <summary>
+	/// Lays a document out, recording where each element lands if asked, for the designer (ADR 0081, D6).
+	/// </summary>
+	/// <param name="document">The document.</param>
+	/// <param name="marksElements">Whether each page's commands include an <see cref="ElementMark"/> for each element
+	/// on it.</param>
+	/// <returns>Its pages.</returns>
+	/// <exception cref="DocumentLayoutException">Something can't be placed on any page, or the document runs to more
+	/// than <see cref="Document.MaxPages"/> pages.</exception>
+	internal static IReadOnlyList<PageLayout> Paginate(Document document, bool marksElements)
+	{
 		int pageCount = 1;
+		long steps = 0;
 		List<PageLayout> pages = [];
 
 		for (int round = 0; round < DocumentPaginator.MaxRounds; round++)
 		{
-			LayoutContext context = new LayoutContext(document.DefaultTextStyle, pageCount);
+			LayoutContext context = new LayoutContext(document.DefaultTextStyle, pageCount) { MarksElements = marksElements, Steps = steps };
 			pages = DocumentPaginator.PaginateOnce(document, context);
+			steps = context.Steps;
 
 			if (!context.UsesPageCount || pages.Count == pageCount)
 			{

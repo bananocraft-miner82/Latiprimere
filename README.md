@@ -2,7 +2,7 @@
 
 A cross-platform printing library for .NET: discover printers, read their capabilities, submit jobs and track them to completion, with the same code on Windows, Linux and macOS.
 
-> **Status:** preview. Version 11.0.13-preview is on [NuGet](https://www.nuget.org/packages/Latiprimere) for evaluation. The API may still change before 1.0, so it isn't ready for production use yet.
+> **Status:** preview. Version 11.0.14-preview is on [NuGet](https://www.nuget.org/packages/Latiprimere) for evaluation. The API may still change before 1.0, so it isn't ready for production use yet.
 
 ## Goals
 
@@ -105,6 +105,7 @@ catch (OperationCanceledException) when (timeout.IsCancellationRequested)
 - **[Developer documentation](https://latiprimere.com/docs/)**: installation, guides and the print systems, from easy to advanced. The pages are in [docs/site/](docs/site/).
 - **[Examples](samples/Latiprimere.Examples/)**: every example from the documentation, as a program built with every change. Run one with `dotnet run --project samples/Latiprimere.Examples -f net10.0 -- list`.
 - **[Demo app](samples/Latiprimere.Demo/)**: every feature in one desktop app, on Windows, Linux and macOS. Run it with `dotnet run --project samples/Latiprimere.Demo`, or take a ready-built copy from CI, as its README says.
+- **[Latiprimere Designer](apps/Latiprimere.Designer/)**: design document templates by eye, on Windows, Linux and macOS, and print them. Run it with `dotnet run --project apps/Latiprimere.Designer`, or take a ready-built copy from CI, as its README says.
 - **[Project documents](docs/README.md)**: the feasibility research, project plan, decision records and progress log.
 
 ## Security
@@ -121,6 +122,8 @@ Latiprimere is free under the [Community Licence](LICENSE) for:
 - use through someone else's product.
 
 Larger organisations using it in production need a [Commercial Licence](COMMERCIAL.md).
+
+When an application that uses Latiprimere is built without a licence file or a declaration that the Community Licence covers it, the build shows a warning as a reminder. If you're covered, add `<LatiprimereLicense>Community</LatiprimereLicense>` to your project. See [Your licence](https://latiprimere.com/docs/getting-started/installation/#your-licence) and [ADR 0080](docs/decisions/0080-build-time-licence-reminder.md).
 
 The samples in [samples/](samples/), the examples, the CLI sample and the demo app, are under the [MIT No Attribution licence](samples/LICENSE), so their code can be copied into any application without conditions, as can the code in the website's guides. They use Latiprimere's packages, which stay under Latiprimere's licence. The demo's logo, Latiprimere's, isn't covered.
 

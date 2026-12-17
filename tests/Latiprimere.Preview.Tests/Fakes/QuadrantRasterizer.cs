@@ -28,6 +28,10 @@ internal sealed class QuadrantRasterizer : IPdfRasterizer
 	/// <summary>Gets or sets a value indicating whether the documents opened refuse to render without smoothing.</summary>
 	internal bool RefusesSharpEdges { get; set; }
 
+	/// <summary>Gets or sets what the documents opened tell each time a page's size is read, or
+	/// <see langword="null"/>.</summary>
+	internal Action<int>? PageSizeRead { get; set; }
+
 	/// <inheritdoc/>
 	public IRasterDocument Open(Stream content, PdfOpenOptions? options = null)
 	{
@@ -35,7 +39,7 @@ internal sealed class QuadrantRasterizer : IPdfRasterizer
 
 		content.CopyTo(Stream.Null);
 		this.OpenOptions = options;
-		this.Opened = new QuadrantDocument(this.pages) { RefusesSharpEdges = this.RefusesSharpEdges };
+		this.Opened = new QuadrantDocument(this.pages) { RefusesSharpEdges = this.RefusesSharpEdges, PageSizeRead = this.PageSizeRead };
 
 		return this.Opened;
 	}

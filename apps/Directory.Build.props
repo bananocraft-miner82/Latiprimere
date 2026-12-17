@@ -1,0 +1,22 @@
+<Project>
+
+	<Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(MSBuildThisFileDirectory)../'))" />
+
+	<!-- Latiprimere's own applications, such as the visual designer (ADR 0081, D3): products under the split licence in
+	     the repository's LICENSE, not samples to copy, which are MIT-0 (ADR 0075). Applications, never packed. -->
+	<PropertyGroup>
+		<IsPackable>false</IsPackable>
+	</PropertyGroup>
+
+	<!-- Desktop apps on .NET 10, the LTS release, only, as the demo is (ADR 0068, D3). Every Avalonia package brings
+	     Avalonia.BuildServices, whose build task sends telemetry about each build to Avalonia. Referencing it directly
+	     without its build assets keeps that task out of every build, on every machine, for every project here: the
+	     exclusion doesn't flow through a project reference, so each project needs it. -->
+	<PropertyGroup>
+		<TargetFrameworks>net10.0</TargetFrameworks>
+	</PropertyGroup>
+	<ItemGroup>
+		<PackageReference Include="Avalonia.BuildServices" ExcludeAssets="build;buildTransitive;analyzers" PrivateAssets="all" />
+	</ItemGroup>
+
+</Project>

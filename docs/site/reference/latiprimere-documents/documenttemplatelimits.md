@@ -28,7 +28,15 @@ public DocumentTemplateLimits()
 public static DocumentTemplateLimits Default { get; }
 ```
 
-Gets the defaults: 1,000 files, 64 MiB unpacked, files expanding at most 1,000 times, JSON nested 64 deep, and 100,000 elements.
+Gets the defaults: 1,000 files, 64 MiB unpacked, files expanding at most 1,000 times, JSON nested 64 deep, 100,000 elements, and 1,000,000 elements in a document built from it.
+
+### MaxBuildElements
+
+```csharp
+public int MaxBuildElements { get; init; }
+```
+
+Gets the most elements, runs, rows and cells a document built from the template may have, together, once its repetitions are filled. A template of a few elements, repeated within repetitions, could otherwise make billions: `Build` throws a [DocumentTemplateException](/docs/reference/latiprimere-documents/documenttemplateexception/) beyond it.
 
 ### MaxCompressionRatio
 

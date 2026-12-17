@@ -15,6 +15,10 @@
 
 	<ItemGroup>
 		<InternalsVisibleTo Include="Latiprimere.Documents.Tests" />
+		<!-- The visual designer reads the layout and keeps a template's model and culture when it saves one, through
+		     internals, so no API is made public before it's needed (ADR 0081, D6) -->
+		<InternalsVisibleTo Include="Latiprimere.Documents.Designer" />
+		<InternalsVisibleTo Include="Latiprimere.Documents.Designer.Tests" />
 	</ItemGroup>
 
 	<!-- Latiprimere.Ipp's PDF writer and image readers, compiled in from the same source rather than made public, as

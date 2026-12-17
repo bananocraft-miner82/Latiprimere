@@ -1,0 +1,46 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+	<!-- The visual designer for documents and templates, as an Avalonia control that the standalone app, the demo and
+	     any Avalonia app can host (ADR 0081, D1): the outline, the properties panel, the pages as they print, the model
+	     panel, and the document made from the template, filled or not. -->
+
+	<PropertyGroup>
+		<Description>A visual designer for Latiprimere's documents and templates, as an Avalonia control: the pages as they print, the outline of a document's elements, a panel to edit their properties and a panel of the model's properties to place, opening and saving .lpdt templates, filled with sample data or not.</Description>
+		<PackageTags>$(PackageTags);documents;templates;designer;avalonia</PackageTags>
+		<!-- Bindings are compiled, so they need no reflection and survive trimming and Native AOT -->
+		<AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
+		<!-- The controls load their XAML themselves, and name no parts, so Avalonia needn't generate InitializeComponent,
+		     which it would make public, outside the package's reviewed API -->
+		<AvaloniaNameGeneratorIsEnabled>false</AvaloniaNameGeneratorIsEnabled>
+		<!-- A new package, with no earlier release to compare with while the shared baseline is the last release before
+		     it. post-release.sh moves that baseline on after the first release that includes it, and from then on this
+		     no longer applies, so the package is compared with its own last release like every other -->
+		<PackageValidationBaselineVersion Condition="'$(PackageValidationBaselineVersion)' == '11.0.14-preview'"></PackageValidationBaselineVersion>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\Latiprimere.Documents\Latiprimere.Documents.csproj" />
+		<!-- The canvas draws pages with PDFium, as the preview and the print path do (ADR 0081, D6) -->
+		<ProjectReference Include="..\Latiprimere.Rendering.Pdfium\Latiprimere.Rendering.Pdfium.csproj" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<PackageReference Include="Avalonia" />
+		<PackageReference Include="CommunityToolkit.Mvvm" />
+	</ItemGroup>
+
+	<!-- The picture shown for an image filled from the model -->
+	<ItemGroup>
+		<EmbeddedResource Include="Canvas\ImagePlaceholder.png" LogicalName="Latiprimere.Documents.Designer.Canvas.ImagePlaceholder.png" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<InternalsVisibleTo Include="Latiprimere.Documents.Designer.Tests" />
+	</ItemGroup>
+
+	<!-- The designer's text; the source generator gives it a strongly typed class the editor sees without a build -->
+	<ItemGroup>
+		<PackageReference Include="Microsoft.CodeAnalysis.ResxSourceGenerator" PrivateAssets="all" />
+	</ItemGroup>
+
+</Project>

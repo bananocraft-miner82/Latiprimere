@@ -129,7 +129,7 @@ The document, its elements checked.
 **Exceptions**
 
 - [ArgumentNullException](https://learn.microsoft.com/dotnet/api/system.argumentnullexception): `model` is `null`.
-- [DocumentTemplateException](/docs/reference/latiprimere-documents/documenttemplateexception/): An untyped model lacks a path, or a path reaches the wrong kind of value, or a format doesn't fit its value.
+- [DocumentTemplateException](/docs/reference/latiprimere-documents/documenttemplateexception/): An untyped model lacks a path, or a path reaches the wrong kind of value, or a format doesn't fit its value, or filling it makes more than [DocumentTemplateLimits.MaxBuildElements](/docs/reference/latiprimere-documents/documenttemplatelimits/#maxbuildelements) elements.
 - [ArgumentException](https://learn.microsoft.com/dotnet/api/system.argumentexception): A value can't be printed where it goes, such as a character no font has, or a barcode's data its symbology can't take.
 
 ### Create
@@ -424,6 +424,26 @@ The template.
 **Exceptions**
 
 - [ArgumentNullException](https://learn.microsoft.com/dotnet/api/system.argumentnullexception): `culture` is `null`.
+
+### WithModelName
+
+```csharp
+public DocumentTemplate WithModelName(string? modelName)
+```
+
+Gives the template naming another model, or none, as a template designed without the model's type is saved. Loading the template with a model type then checks that it names that model.
+
+**Parameters**
+
+- `modelName`: The model's name, as [DocumentModelType.Name](/docs/reference/latiprimere-documents/documentmodeltype/#name) gives it, or `null` for none.
+
+**Returns**
+
+The template, which is untyped: a typed template's model is its type's, so naming another can't keep the type.
+
+**Exceptions**
+
+- [ArgumentException](https://learn.microsoft.com/dotnet/api/system.argumentexception): `modelName` is empty or white space.
 
 ## Fields
 

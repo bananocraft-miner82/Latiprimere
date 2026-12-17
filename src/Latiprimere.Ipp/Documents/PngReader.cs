@@ -23,6 +23,13 @@ internal static class PngReader
 	/// </summary>
 	internal const long MaxPixels = 300_000_000;
 
+	/// <summary>
+	/// The most bytes an interlaced image may need once put together: 256 MiB. Its passes each cover the whole image,
+	/// so the image is held whole before any row is written, where a plain one is written a row at a time; a file of
+	/// a megabyte could otherwise ask for nearly a gigabyte.
+	/// </summary>
+	internal const long MaxInterlacedBytes = 256L * 1024 * 1024;
+
 	private const double MetresPerInch = 0.0254;
 
 	/// <summary>Gets the eight bytes every PNG starts with.</summary>
@@ -145,6 +152,14 @@ internal static class PngReader
 		if (header.ColorType == 3 && palette is null)
 		{
 			throw new PrintException(ImageMessages.FormatImagePngChunkDamaged("PLTE"));
+		}
+
+		// Grey is written as one byte a pixel, anything else as three, as PngRows puts the passes together
+		long interlacedBytes = (long)header.Width * header.Height * (header.IsGrey ? 1 : 3);
+
+		if (header.Interlaced && interlacedBytes > PngReader.MaxInterlacedBytes)
+		{
+			throw new PrintException(ImageMessages.FormatImagePngInterlacedTooLarge(header.Width, header.Height, (interlacedBytes + (1024 * 1024) - 1) / (1024 * 1024), PngReader.MaxInterlacedBytes / (1024 * 1024)));
 		}
 
 		return header with

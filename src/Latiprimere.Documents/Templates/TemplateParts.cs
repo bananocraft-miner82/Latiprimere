@@ -12,4 +12,11 @@ namespace Latiprimere.Documents.Templates;
 /// <param name="Title">The title, or <see langword="null"/>.</param>
 /// <param name="Author">The author, or <see langword="null"/>.</param>
 /// <param name="Subject">The subject, or <see langword="null"/>.</param>
-internal sealed record TemplateParts(DocumentElement Content, DocumentElement? Header, DocumentElement? Footer, TextStyle DefaultTextStyle, string? Title, string? Author, string? Subject);
+internal sealed record TemplateParts(DocumentElement Content, DocumentElement? Header, DocumentElement? Footer, TextStyle DefaultTextStyle, string? Title, string? Author, string? Subject)
+{
+	/// <summary>
+	/// Gets the most elements, runs, rows and cells a document built from it may have: the limit it was loaded with,
+	/// kept with the document so every copy of the template, such as one with another culture, keeps it too.
+	/// </summary>
+	public int MaxBuildElements { get; init; } = DocumentTemplateLimits.Default.MaxBuildElements;
+}

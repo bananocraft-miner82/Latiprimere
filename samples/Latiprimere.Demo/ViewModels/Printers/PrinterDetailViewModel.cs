@@ -15,6 +15,9 @@ internal sealed partial class PrinterDetailViewModel : ActivatableViewModel
 {
 	private readonly PrinterItemViewModel item; // The printer's line in the list
 
+	/// <summary>What the tabs use besides the printer, with the Designer page's hand-off.</summary>
+	private readonly PrinterViewServices services;
+
 	/// <summary>
 	/// Initialises a new instance of the <see cref="PrinterDetailViewModel"/> class.
 	/// </summary>
@@ -26,6 +29,8 @@ internal sealed partial class PrinterDetailViewModel : ActivatableViewModel
 		ArgumentNullException.ThrowIfNull(item);
 		ArgumentNullException.ThrowIfNull(printer);
 		ArgumentNullException.ThrowIfNull(services);
+
+		this.services = services;
 
 		this.item = item;
 		this.Printer = printer;
@@ -94,8 +99,14 @@ internal sealed partial class PrinterDetailViewModel : ActivatableViewModel
 	/// <inheritdoc/>
 	protected override async Task OnActivatedAsync(CancellationToken cancellationToken)
 	{
-		// Open the tab last open, or the first
-		if (this.SelectedTab == null)
+		// The Print tab when the Designer page has handed it a template, else the tab last open, or the first
+		PrintTabViewModel printTab = this.Tabs.OfType<PrintTabViewModel>().First();
+
+		if (this.services.Handoff?.Pending is not null && !ReferenceEquals(this.SelectedTab, printTab))
+		{
+			this.SelectedTab = printTab;
+		}
+		else if (this.SelectedTab == null)
 		{
 			this.SelectedTab = this.Tabs[0];
 		}

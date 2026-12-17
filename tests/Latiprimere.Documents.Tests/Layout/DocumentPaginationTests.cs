@@ -288,6 +288,36 @@ public sealed class DocumentPaginationTests
 	}
 
 	[Fact]
+	public void GivenAHeaderOfThousandsOfElementsOnThousandsOfPagesWhenLaidOutThenItStopsAtTheMostWork()
+	{
+		// Arrange — 3,000 elements laid out on each of 9,000 pages: more than the most, though each page is small
+		Document document = Document.Create(LaidOut.Page(DocumentPaginationTests.Width, DocumentPaginationTests.Height), builder =>
+		{
+			builder.Header(header => header.Column(column =>
+			{
+				for (int index = 0; index < 3_000; index++)
+				{
+					column.Spacer(Length.Zero);
+				}
+			}));
+			builder.Content(content =>
+			{
+				for (int page = 0; page < 9_000; page++)
+				{
+					content.PageBreak();
+				}
+			});
+		});
+
+		// Act
+		Action layOut = () => document.CountPages();
+
+		// Assert
+		DocumentLayoutException exception = Assert.Throws<DocumentLayoutException>(layOut);
+		Assert.Contains("more than 25000000 elements", exception.Message.Replace(",", string.Empty, StringComparison.Ordinal), StringComparison.Ordinal);
+	}
+
+	[Fact]
 	public void GivenMoreThanTheMostPagesWhenLaidOutThenThrowsDocumentLayoutException()
 	{
 		// Arrange

@@ -52,7 +52,7 @@
 	     sets the baseline; empty means there is no earlier release to compare with. -->
 	<PropertyGroup>
 		<EnablePackageValidation>true</EnablePackageValidation>
-		<PackageValidationBaselineVersion>11.0.13-preview</PackageValidationBaselineVersion>
+		<PackageValidationBaselineVersion>11.0.14-preview</PackageValidationBaselineVersion>
 	</PropertyGroup>
 
 	<!-- A software bill of materials in each package, at sbom/<package>.cdx.json, as the EU Cyber Resilience Act asks of
@@ -60,6 +60,14 @@
 	     output directory when packing. CI always does, and the pack fails if a package's SBOM is missing. -->
 	<ItemGroup Condition="'$(SbomDirectory)' != ''">
 		<None Include="$(SbomDirectory)/$(PackageId).cdx.json" Pack="true" PackagePath="sbom/" Visible="false" />
+	</ItemGroup>
+
+	<!-- The designer's control library uses Avalonia (ADR 0081, D2). Every Avalonia package brings
+	     Avalonia.BuildServices, whose build task sends telemetry about each build to Avalonia; referencing it directly
+	     without its build assets keeps that task out of every build, as for the demo (ADR 0068, D1). PrivateAssets keeps
+	     the exclusion out of the package, so it doesn't decide for the package's users. -->
+	<ItemGroup Condition="'$(MSBuildProjectName)' == 'Latiprimere.Documents.Designer'">
+		<PackageReference Include="Avalonia.BuildServices" ExcludeAssets="build;buildTransitive;analyzers" PrivateAssets="all" />
 	</ItemGroup>
 
 	<!-- Every public API change shows up as a change to PublicAPI.Unshipped.txt, which reviewers see (ADR 0018).

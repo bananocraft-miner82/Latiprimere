@@ -54,6 +54,16 @@ public string Name { get; }
 
 Gets the property's name.
 
+### Summary
+
+```csharp
+public string? Summary { get; init; }
+```
+
+Gets what the property is, in a sentence for people, such as the summary of its documentation comment, or `null`.
+
+Filling a template doesn't use it. A model description carries the summaries of the properties' documentation comments, which the visual designer shows beside them.
+
 ### Type
 
 ```csharp
@@ -61,6 +71,20 @@ public DocumentModelType? Type { get; }
 ```
 
 Gets the type of the object it holds, or of its collection's items, or `null` for a value or an image.
+
+### ValueType
+
+```csharp
+public Type? ValueType { get; init; }
+```
+
+Gets the type of the value it holds, such as [DateTime](https://learn.microsoft.com/dotnet/api/system.datetime) or [Nullable](https://learn.microsoft.com/dotnet/api/system.nullable-1) of [Decimal](https://learn.microsoft.com/dotnet/api/system.decimal), or `null` if it isn't known or the property isn't a [DocumentModelPropertyKind.Value](/docs/reference/latiprimere-documents/documentmodelpropertykind/#values).
+
+Filling a template doesn't need it: a value is formatted as it comes. Tools do, such as the visual designer, which offers formats and makes up sample values to suit it. The source generator sets it for every value whose type the context can name; a [DocumentModelDescription](/docs/reference/latiprimere-documents/documentmodeldescription/) sets it from the description's sort of value: [String](https://learn.microsoft.com/dotnet/api/system.string), [Decimal](https://learn.microsoft.com/dotnet/api/system.decimal), [DateTime](https://learn.microsoft.com/dotnet/api/system.datetime), [TimeSpan](https://learn.microsoft.com/dotnet/api/system.timespan) or [Boolean](https://learn.microsoft.com/dotnet/api/system.boolean).
+
+**Exceptions**
+
+- [ArgumentException](https://learn.microsoft.com/dotnet/api/system.argumentexception): Set on a property that isn't a value.
 
 ## Methods
 

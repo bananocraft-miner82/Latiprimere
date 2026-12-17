@@ -118,7 +118,7 @@ How many pages it has.
 **Exceptions**
 
 - [ArgumentException](https://learn.microsoft.com/dotnet/api/system.argumentexception): An element is out of range, or text can't be printed.
-- [DocumentLayoutException](/docs/reference/latiprimere-documents/documentlayoutexception/): Something can't be placed on any page, or there would be more than [Document.MaxPages](/docs/reference/latiprimere-documents/document/#maxpages) pages.
+- [DocumentLayoutException](/docs/reference/latiprimere-documents/documentlayoutexception/): Something can't be placed on any page, or there would be more than [Document.MaxPages](/docs/reference/latiprimere-documents/document/#maxpages) pages, or laying it out would take too much work, such as a header of thousands of elements on every page.
 
 ### Create
 
@@ -157,7 +157,7 @@ The PDF's bytes.
 **Exceptions**
 
 - [ArgumentException](https://learn.microsoft.com/dotnet/api/system.argumentexception): An element is out of range, or text can't be printed.
-- [DocumentLayoutException](/docs/reference/latiprimere-documents/documentlayoutexception/): Something can't be placed on any page, or there would be more than [Document.MaxPages](/docs/reference/latiprimere-documents/document/#maxpages) pages.
+- [DocumentLayoutException](/docs/reference/latiprimere-documents/documentlayoutexception/): Something can't be placed on any page, or there would be more than [Document.MaxPages](/docs/reference/latiprimere-documents/document/#maxpages) pages, or laying it out would take too much work, such as a header of thousands of elements on every page.
 
 ### ToPrintContent
 
@@ -174,7 +174,7 @@ The content.
 **Exceptions**
 
 - [ArgumentException](https://learn.microsoft.com/dotnet/api/system.argumentexception): An element is out of range, or text can't be printed.
-- [DocumentLayoutException](/docs/reference/latiprimere-documents/documentlayoutexception/): Something can't be placed on any page, or there would be more than [Document.MaxPages](/docs/reference/latiprimere-documents/document/#maxpages) pages.
+- [DocumentLayoutException](/docs/reference/latiprimere-documents/documentlayoutexception/): Something can't be placed on any page, or there would be more than [Document.MaxPages](/docs/reference/latiprimere-documents/document/#maxpages) pages, or laying it out would take too much work, such as a header of thousands of elements on every page.
 
 ### WritePdf
 
@@ -192,7 +192,7 @@ Writes the document as PDF, to a file or an e-mail's attachment, synchronously. 
 
 - [ArgumentNullException](https://learn.microsoft.com/dotnet/api/system.argumentnullexception): `output` is `null`.
 - [ArgumentException](https://learn.microsoft.com/dotnet/api/system.argumentexception): An element is out of range, or text can't be printed.
-- [DocumentLayoutException](/docs/reference/latiprimere-documents/documentlayoutexception/): Something can't be placed on any page, or there would be more than [Document.MaxPages](/docs/reference/latiprimere-documents/document/#maxpages) pages.
+- [DocumentLayoutException](/docs/reference/latiprimere-documents/documentlayoutexception/): Something can't be placed on any page, or there would be more than [Document.MaxPages](/docs/reference/latiprimere-documents/document/#maxpages) pages, or laying it out would take too much work, such as a header of thousands of elements on every page.
 
 ### WritePdfAsync
 
@@ -215,7 +215,7 @@ When the PDF has been written.
 
 - [ArgumentNullException](https://learn.microsoft.com/dotnet/api/system.argumentnullexception): `output` is `null`.
 - [ArgumentException](https://learn.microsoft.com/dotnet/api/system.argumentexception): An element is out of range, or text can't be printed.
-- [DocumentLayoutException](/docs/reference/latiprimere-documents/documentlayoutexception/): Something can't be placed on any page, or there would be more than [Document.MaxPages](/docs/reference/latiprimere-documents/document/#maxpages) pages.
+- [DocumentLayoutException](/docs/reference/latiprimere-documents/documentlayoutexception/): Something can't be placed on any page, or there would be more than [Document.MaxPages](/docs/reference/latiprimere-documents/document/#maxpages) pages, or laying it out would take too much work, such as a header of thousands of elements on every page.
 - [OperationCanceledException](https://learn.microsoft.com/dotnet/api/system.operationcanceledexception): The copy was stopped.
 
 ## Fields

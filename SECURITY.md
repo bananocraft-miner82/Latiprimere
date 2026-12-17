@@ -56,6 +56,7 @@ Latiprimere is maintained by one developer. These are goals, not promises:
 **Reported to their own projects, please,** with a note to us too, as we may need to update:
 
 - Latiprimere's dependencies, such as PDFium, SharpIppNext and Tmds.MDns;
+- .NET itself, including System.Text.Json, which Latiprimere uses to read templates and document models. It comes with the runtime, not in Latiprimere's packages, so keep the .NET your application runs on updated;
 - printers' own firmware.
 
 Some risks come with printing on a network, and the documentation says what Latiprimere can and can't do about them:

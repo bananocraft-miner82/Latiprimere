@@ -38,6 +38,12 @@ internal static class RasterJobPlanner
 	/// <summary>The most pixels a page may be across or down, so a page size can't make rendering run without end.</summary>
 	internal const int MaxPagePixels = 100_000;
 
+	/// <summary>
+	/// The most pixels a page may have in all: 1.2 billion, an A3 page at 2400 dpi with room to spare. Without it, a
+	/// printer listing a custom paper a metre square would ask for ten billion pixels a page, hours of rendering.
+	/// </summary>
+	internal const long MaxPageArea = 1_200_000_000;
+
 	/// <summary>The printer attributes a raster job is planned from.</summary>
 	internal static readonly string[] Attributes =
 	[
@@ -524,7 +530,8 @@ internal static class RasterJobPlanner
 	}
 
 	/// <summary>
-	/// Checks a page can be rendered: no more than <see cref="MaxPagePixels"/> across or down.
+	/// Checks a page can be rendered: no more than <see cref="MaxPagePixels"/> across or down, and no more than
+	/// <see cref="MaxPageArea"/> in all.
 	/// </summary>
 	/// <param name="media">The paper, chosen by the application or the printer's default.</param>
 	/// <param name="resolution">The resolution.</param>
@@ -534,13 +541,24 @@ internal static class RasterJobPlanner
 		const double millimetresPerInch = 25.4;
 
 		// As double, since a printer's paper size, or the application's, could overflow integer pixels
-		double longest = Math.Max(media.WidthMillimeters * resolution.Across, media.HeightMillimeters * resolution.Down) / millimetresPerInch;
+		double across = media.WidthMillimeters * resolution.Across / millimetresPerInch;
+		double down = media.HeightMillimeters * resolution.Down / millimetresPerInch;
 
-		if (!(longest <= RasterJobPlanner.MaxPagePixels))
+		if (!(Math.Max(across, down) <= RasterJobPlanner.MaxPagePixels))
 		{
 			string message = ExceptionMessages.FormatRasterPageTooLarge
 			(
 				media.WidthMillimeters, media.HeightMillimeters, resolution, RasterJobPlanner.MaxPagePixels
+			);
+
+			throw new NotSupportedException(message);
+		}
+
+		if (!(across * down <= RasterJobPlanner.MaxPageArea))
+		{
+			string message = ExceptionMessages.FormatRasterPageAreaTooLarge
+			(
+				media.WidthMillimeters, media.HeightMillimeters, resolution, RasterJobPlanner.MaxPageArea / 1_000_000
 			);
 
 			throw new NotSupportedException(message);

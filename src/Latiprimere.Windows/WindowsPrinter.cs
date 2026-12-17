@@ -186,6 +186,13 @@ internal sealed class WindowsPrinter : IWindowsPrinter
 			}
 		}
 
+		// The queue ignores ipp: keys, so a job meant to wait for its PIN at the printer would print at once, for
+		// anyone to collect: refused instead
+		if (IppVendorAttributeMapper.FindOption(options.VendorOptions, IppVendorAttributeMapper.NetworkPrefixes, IppVendorAttributeMapper.JobPassword) is { } jobPassword)
+		{
+			throw new PrintException(ExceptionMessages.FormatJobPasswordNeedsIppPrinter(this.printerName, jobPassword.Key));
+		}
+
 		// A queue that prints directly writes each job to its port as it is submitted, so a held job's last call never
 		// returns, as for a file (H-05 of the ADR 0077 audit)
 		if (options.Hold && await this.PrintsDirectlyAsync(cancellationToken).ConfigureAwait(false))
@@ -736,6 +743,13 @@ internal sealed class WindowsPrinter : IWindowsPrinter
 			route.ForgetMatch(target.Uuid);
 
 			return null;
+		}
+
+		// Its certificate was trusted and it reported the UUID it was found by: from now on it is reached only over
+		// IPPS, unless the application allows plain IPP after IPPS (ADR 0058, amended)
+		if (target.Uuid is not null && printerUri.Scheme == "ipps")
+		{
+			route.RememberReachedOverIpps(target.Uuid);
 		}
 
 		// A printer that says it wants a password it won't be sent, or authentication Latiprimere can't give, would

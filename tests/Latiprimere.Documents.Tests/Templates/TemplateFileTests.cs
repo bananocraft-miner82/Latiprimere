@@ -246,7 +246,55 @@ public sealed class TemplateFileTests
 		DocumentTemplateException exception = TemplateFileTests.LoadFails(TemplateFileTests.SavedLabel(), DocumentTemplateLimits.Default with { MaxEntries = 1 });
 
 		// Assert
-		Assert.Contains("at most 1", exception.Message, StringComparison.Ordinal);
+		Assert.Contains("more than 1 files", exception.Message, StringComparison.Ordinal);
+	}
+
+	[Fact]
+	public void GivenAZipOfManySmallEntriesWhenLoadedThenItIsRefusedFromItsCentralDirectory()
+	{
+		// Arrange — the template's own entries, and thousands of empty ones, each costing an object once read
+		byte[] file = TemplateFileTests.Change(TemplateFileTests.SavedLabel(), files =>
+		{
+			for (int index = 0; index < 5_000; index++)
+			{
+				files.Add(FormattableString.Invariant($"padding/{index}"), []);
+			}
+		});
+
+		// Act
+		DocumentTemplateException exception = TemplateFileTests.LoadFails(file);
+
+		// Assert
+		Assert.Contains("more than 1000 files", exception.Message.Replace(",", string.Empty, StringComparison.Ordinal), StringComparison.Ordinal);
+	}
+
+	[Fact]
+	public void GivenTextOfManyPlaceholdersWhenLoadedThenEachCountsTowardsTheElements()
+	{
+		// Arrange — one run that would be a thousand runs once read
+		string many = string.Concat(Enumerable.Repeat("{{Total:C}}", 1_000));
+		byte[] file = TemplateFileTests.ChangeJson(TemplateFileTests.SavedLabel(), "document.json", "\"{{Total:C}}\"", "\"" + many + "\"");
+
+		// Act
+		DocumentTemplateException exception = TemplateFileTests.LoadFails(file, DocumentTemplateLimits.Default with { MaxElements = 200 });
+
+		// Assert
+		Assert.Contains("more than 200 elements", exception.Message, StringComparison.Ordinal);
+	}
+
+	[Theory]
+	[InlineData("{{Total:F100}}")]
+	[InlineData("{{Total:D999999999}}")]
+	public void GivenAFormatAskingForAHugePrecisionWhenLoadedThenItIsRefused(string placeholder)
+	{
+		// Arrange
+		byte[] file = TemplateFileTests.ChangeJson(TemplateFileTests.SavedLabel(), "document.json", "\"{{Total:C}}\"", "\"" + placeholder + "\"");
+
+		// Act
+		DocumentTemplateException exception = TemplateFileTests.LoadFails(file);
+
+		// Assert
+		Assert.Contains("too many digits", exception.Message, StringComparison.Ordinal);
 	}
 
 	[Fact]

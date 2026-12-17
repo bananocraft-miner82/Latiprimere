@@ -1,3 +1,4 @@
+using System.Buffers.Binary;
 using System.Globalization;
 using System.IO.Compression;
 using System.Reflection;
@@ -186,10 +187,87 @@ internal static class TemplatePackage
 	}
 
 	/// <summary>
+	/// Counts the headers in a ZIP's central directory, from its end records (APPNOTE 4.3.12 to 4.3.16), refusing it
+	/// as soon as there are more than the most allowed. A ZIP whose records can't be found is left for
+	/// <see cref="ZipArchive"/> to refuse.
+	/// </summary>
+	/// <param name="copy">The file.</param>
+	/// <param name="maxEntries">The most entries allowed.</param>
+	/// <exception cref="DocumentTemplateException">It has more.</exception>
+	internal static void EnsureFewEnoughEntries(MemoryStream copy, int maxEntries)
+	{
+		const uint endSignature = 0x06054b50;          // End of central directory record
+		const uint zip64LocatorSignature = 0x07064b50; // Zip64 end of central directory locator
+		const uint zip64EndSignature = 0x06064b50;     // Zip64 end of central directory record
+		const uint headerSignature = 0x02014b50;       // Central directory file header
+		const int endLength = 22;
+		const int headerLength = 46;
+
+		ReadOnlySpan<byte> data = copy.GetBuffer().AsSpan(0, (int)copy.Length);
+		int end = -1;
+
+		// The record is last, followed only by a comment of up to 65,535 bytes
+		for (int position = data.Length - endLength; position >= Math.Max(0, data.Length - endLength - ushort.MaxValue); position--)
+		{
+			if (BinaryPrimitives.ReadUInt32LittleEndian(data[position..]) == endSignature)
+			{
+				end = position;
+
+				break;
+			}
+		}
+
+		if (end < 0)
+		{
+			return;
+		}
+
+		long start = BinaryPrimitives.ReadUInt32LittleEndian(data[(end + 16)..]);
+
+		if (start == uint.MaxValue && end >= 20 && BinaryPrimitives.ReadUInt32LittleEndian(data[(end - 20)..]) == zip64LocatorSignature)
+		{
+			long zip64End = (long)BinaryPrimitives.ReadUInt64LittleEndian(data[(end - 12)..]);
+
+			if (zip64End < 0 || zip64End > data.Length - 56 || BinaryPrimitives.ReadUInt32LittleEndian(data[(int)zip64End..]) != zip64EndSignature)
+			{
+				return;
+			}
+
+			start = (long)BinaryPrimitives.ReadUInt64LittleEndian(data[((int)zip64End + 48)..]);
+		}
+
+		long count = 0;
+
+		for (long position = start; position >= 0 && position <= data.Length - headerLength; )
+		{
+			ReadOnlySpan<byte> header = data[(int)position..];
+
+			if (BinaryPrimitives.ReadUInt32LittleEndian(header) != headerSignature)
+			{
+				break;
+			}
+
+			if (++count > maxEntries)
+			{
+				throw DocumentTemplateException.One("(file)", null, ExceptionMessages.FormatTemplateMoreEntriesThan(maxEntries));
+			}
+
+			position += headerLength
+				+ BinaryPrimitives.ReadUInt16LittleEndian(header[28..])  // The name's length
+				+ BinaryPrimitives.ReadUInt16LittleEndian(header[30..])  // The extra field's
+				+ BinaryPrimitives.ReadUInt16LittleEndian(header[32..]); // The comment's
+		}
+	}
+
+	/// <summary>
 	/// Reads the ZIP's files, checking their names, sizes and number, and that each image is named by its contents.
 	/// </summary>
 	private static Dictionary<string, byte[]> Unpack(MemoryStream copy, DocumentTemplateLimits limits)
 	{
+		// ZipArchive reads every entry of the central directory before any can be counted, so they are counted first
+		// in the bytes: a file of small entries could otherwise make a million objects
+		TemplatePackage.EnsureFewEnoughEntries(copy, limits.MaxEntries);
+
 		ZipArchive zip;
 
 		try

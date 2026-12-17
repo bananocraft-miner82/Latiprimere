@@ -84,6 +84,26 @@ public sealed class CupsPrintSystemTests
 		);
 	}
 
+	[Fact]
+	public async Task GivenGetPrintersWhenDefaultLookupOutstandingThenQueuesAreNotRequestedUntilItAnswers()
+	{
+		// Arrange — two requests at once can leave an idle TLS connection, which stalls CUPS 2.4 for 10 s
+		TaskCompletionSource defaultAnswer = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+		FakeIppClient client = new FakeIppClient { DefaultPrinterName = "Raw", CupsGetDefaultAnswerGate = defaultAnswer.Task };
+		using CupsPrintSystem printSystem = CupsPrintSystemTests.CreatePrintSystem(client);
+
+		// Act
+		Task<IReadOnlyList<PrinterInfo>> getPrinters = printSystem.GetPrintersAsync(TestContext.Current.CancellationToken);
+		int queueRequestsWhileOutstanding = client.CupsGetPrintersRequests.Count;
+		defaultAnswer.SetResult();
+		await getPrinters;
+
+		// Assert
+		Assert.Equal(1, client.CupsGetDefaultRequestCount);
+		Assert.Equal(0, queueRequestsWhileOutstanding);
+		Assert.Single(client.CupsGetPrintersRequests);
+	}
+
 	[Theory]
 	[InlineData("Office")]
 	[InlineData("windows:Office")]

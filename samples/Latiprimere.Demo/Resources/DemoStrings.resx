@@ -1488,6 +1488,18 @@
 	<data name="OptWindowsPdfOverIppHint" xml:space="preserve">
 		<value>When the queue's IPP printer is known: the PDF reaches the printer as it is, not as pictures of its pages.</value>
 	</data>
+	<data name="OptWindowsFindWsdByUuid" xml:space="preserve">
+		<value>Find WSD queues' printers by their UUID</value>
+	</data>
+	<data name="OptWindowsFindWsdByUuidHint" xml:space="preserve">
+		<value>Listens on the network for the printer announcing the UUID a WSD queue's port records. This trusts the network: any device on it can claim a printer's UUID, so use it only where the devices are trusted, or with the next option.</value>
+	</data>
+	<data name="OptWindowsRequireIppsForWsd" xml:space="preserve">
+		<value>Only over IPPS, with a trusted certificate</value>
+	</data>
+	<data name="OptWindowsRequireIppsForWsdHint" xml:space="preserve">
+		<value>A printer found by its UUID is sent PDFs only over IPPS, once its certificate is trusted or pinned below, so a device that only claims its UUID gets nothing.</value>
+	</data>
 	<data name="OptWindowsQueueUris" xml:space="preserve">
 		<value>Queues' IPP URIs</value>
 	</data>
@@ -2007,5 +2019,37 @@
 	<data name="FileTypeTemplate" xml:space="preserve">
 		<value>Document template</value>
 		<comment>A file type in the save dialog.</comment>
+	</data>
+	<data name="DesignerPageTitle" xml:space="preserve">
+		<value>Designer</value>
+	</data>
+	<data name="DesignerPageDescription" xml:space="preserve">
+		<value>Design documents and templates with Latiprimere's visual designer, then preview and print them on a printer's Print tab</value>
+	</data>
+	<data name="DesignerSample" xml:space="preserve">
+		<value>Sample</value>
+	</data>
+	<data name="DesignerOpenSample" xml:space="preserve">
+		<value>Open sample</value>
+	</data>
+	<data name="DesignerOpenFile" xml:space="preserve">
+		<value>Open template…</value>
+	</data>
+	<data name="DesignerPrint" xml:space="preserve">
+		<value>Print…</value>
+	</data>
+	<data name="DesignerPrintHint" xml:space="preserve">
+		<value>Saves the design and opens it on the Print tab of the printer you choose, to preview and print it</value>
+	</data>
+	<data name="DesignerSampleDataName" xml:space="preserve">
+		<value>the demo's sample order</value>
+	</data>
+	<data name="DesignerOpenFailed" xml:space="preserve">
+		<value>Couldn't open {0}: {1}</value>
+		<comment>{0} is the file's name; {1} why.</comment>
+	</data>
+	<data name="DesignerSaveFailed" xml:space="preserve">
+		<value>Couldn't save the design to print it: {0}</value>
+		<comment>{0} is why.</comment>
 	</data>
 </root>

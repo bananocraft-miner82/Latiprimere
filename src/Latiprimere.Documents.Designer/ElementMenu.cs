@@ -1,0 +1,124 @@
+using System.Windows.Input;
+using Avalonia.Controls;
+using Avalonia.Input;
+using Latiprimere.Documents.Designer.Editing;
+using Latiprimere.Documents.Designer.Resources;
+using Latiprimere.Documents.Designer.ViewModels;
+
+namespace Latiprimere.Documents.Designer;
+
+/// <summary>
+/// The menu opened on the chosen element, by right-clicking it on the canvas or in the outline, or with Shift+F10 or
+/// the Menu key (ADR 0081, D7 as amended, and D12): the same in both, each item one of the designer's commands, so
+/// it's enabled as the toolbar's are.
+/// </summary>
+internal static class ElementMenu
+{
+	/// <summary>The kinds of element offered to insert, in the toolbox's groups: <see langword="null"/> between them.</summary>
+	private static readonly (NewElementKind Kind, string Name)?[] Offered =
+	[
+		(NewElementKind.Text, DesignerStrings.ElementText),
+		(NewElementKind.Image, DesignerStrings.ElementImage),
+		(NewElementKind.Barcode, DesignerStrings.ElementBarcode),
+		(NewElementKind.Table, DesignerStrings.ElementTable),
+		null,
+		(NewElementKind.Line, DesignerStrings.ElementLine),
+		(NewElementKind.Box, DesignerStrings.ElementBox),
+		(NewElementKind.Ellipse, DesignerStrings.ElementEllipse),
+		(NewElementKind.Spacer, DesignerStrings.ElementSpacer),
+		(NewElementKind.PageBreak, DesignerStrings.ElementPageBreak),
+		null,
+		(NewElementKind.Column, DesignerStrings.ElementColumn),
+		(NewElementKind.Row, DesignerStrings.ElementRow),
+		(NewElementKind.Layers, DesignerStrings.ElementLayers),
+		(NewElementKind.Absolute, DesignerStrings.ElementAbsolute),
+	];
+
+	/// <summary>The decorations offered to wrap in.</summary>
+	private static readonly (WrapKind Kind, string Name)[] Wraps =
+	[
+		(WrapKind.Padding, DesignerStrings.ElementPadding),
+		(WrapKind.Border, DesignerStrings.ElementBorder),
+		(WrapKind.Background, DesignerStrings.ElementBackground),
+		(WrapKind.Size, DesignerStrings.ElementSize),
+		(WrapKind.Align, DesignerStrings.ElementAlign),
+		(WrapKind.KeepTogether, DesignerStrings.ElementKeepTogether),
+		(WrapKind.ShowOnce, DesignerStrings.ElementShowOnce),
+		(WrapKind.TextStyle, DesignerStrings.ElementDefaultTextStyle),
+	];
+
+	/// <summary>
+	/// Makes the menu.
+	/// </summary>
+	/// <param name="designer">The designer whose commands it gives.</param>
+	/// <returns>The menu.</returns>
+	public static ContextMenu Make(DocumentDesignerViewModel designer)
+	{
+		ArgumentNullException.ThrowIfNull(designer);
+
+		MenuItem table = ElementMenu.Item(DesignerStrings.ToolTable);
+		table.Items.Add(ElementMenu.Item(DesignerStrings.MenuAddRowAbove, designer.AddRowAboveCommand));
+		table.Items.Add(ElementMenu.Item(DesignerStrings.MenuAddRowBelow, designer.AddRowCommand));
+		table.Items.Add(ElementMenu.Item(DesignerStrings.ToolAddColumn, designer.AddColumnCommand));
+		table.Items.Add(ElementMenu.Item(DesignerStrings.ToolRemoveColumn, designer.RemoveColumnCommand));
+
+		MenuItem wrap = ElementMenu.Item(DesignerStrings.ToolWrap);
+
+		foreach ((WrapKind kind, string name) in ElementMenu.Wraps)
+		{
+			wrap.Items.Add(ElementMenu.Item(name, designer.WrapCommand, kind));
+		}
+
+		ContextMenu menu = new ContextMenu();
+		menu.Items.Add(ElementMenu.Kinds(DesignerStrings.MenuInsertBefore, designer.InsertBeforeCommand));
+		menu.Items.Add(ElementMenu.Kinds(DesignerStrings.MenuInsertAfter, designer.InsertAfterCommand));
+		menu.Items.Add(ElementMenu.Kinds(DesignerStrings.MenuInsertInto, designer.InsertIntoCommand));
+		menu.Items.Add(new Separator());
+		menu.Items.Add(wrap);
+		menu.Items.Add(ElementMenu.Item(DesignerStrings.ToolUnwrap, designer.UnwrapCommand));
+		menu.Items.Add(new Separator());
+		menu.Items.Add(ElementMenu.Item(DesignerStrings.MenuDuplicate, designer.DuplicateCommand, gesture: new KeyGesture(Key.D, KeyModifiers.Control)));
+		menu.Items.Add(ElementMenu.Item(DesignerStrings.MenuDelete, designer.DeleteCommand, gesture: new KeyGesture(Key.Delete)));
+		menu.Items.Add(ElementMenu.Item(DesignerStrings.MenuMoveUp, designer.MoveUpCommand, gesture: new KeyGesture(Key.Up, KeyModifiers.Alt)));
+		menu.Items.Add(ElementMenu.Item(DesignerStrings.MenuMoveDown, designer.MoveDownCommand, gesture: new KeyGesture(Key.Down, KeyModifiers.Alt)));
+		menu.Items.Add(ElementMenu.Item(DesignerStrings.MenuChooseParent, designer.ChooseParentCommand));
+		menu.Items.Add(new Separator());
+		menu.Items.Add(table);
+
+		return menu;
+	}
+
+	/// <summary>
+	/// Makes an item of the kinds of element, each inserting one with a command.
+	/// </summary>
+	/// <param name="name">The item's name.</param>
+	/// <param name="command">The command, given the kind.</param>
+	/// <returns>The item.</returns>
+	private static MenuItem Kinds(string name, ICommand command)
+	{
+		MenuItem item = ElementMenu.Item(name);
+
+		foreach ((NewElementKind Kind, string Name)? kind in ElementMenu.Offered)
+		{
+			item.Items.Add(kind is (NewElementKind value, string header) ? ElementMenu.Item(header, command, value) : new Separator());
+		}
+
+		return item;
+	}
+
+	/// <summary>
+	/// Makes an item.
+	/// </summary>
+	/// <param name="name">Its name, which a screen reader reads too.</param>
+	/// <param name="command">Its command, or <see langword="null"/> for an item of others.</param>
+	/// <param name="parameter">The command's parameter.</param>
+	/// <param name="gesture">The key that does the same, shown beside it, or <see langword="null"/>.</param>
+	/// <returns>The item.</returns>
+	private static MenuItem Item(string name, ICommand? command = null, object? parameter = null, KeyGesture? gesture = null)
+	{
+		MenuItem item = new MenuItem { Header = name, Command = command, CommandParameter = parameter, InputGesture = gesture };
+		Avalonia.Automation.AutomationProperties.SetName(item, name);
+
+		return item;
+	}
+}

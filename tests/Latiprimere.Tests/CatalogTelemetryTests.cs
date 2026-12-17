@@ -404,6 +404,23 @@ public sealed class CatalogTelemetryTests
 	}
 
 	[Fact]
+	public async Task GivenADefaultPrinterWhoseIdHasCredentialsWhenFoundThenTheSpanLeavesThemOut()
+	{
+		// Arrange — a print system of an application's own, as Latiprimere's never give an ID with credentials
+		using TelemetryRecorder recorder = new TelemetryRecorder();
+		string system = CatalogTelemetryTests.UniqueName();
+		FakePrinter printer = new FakePrinter(new PrinterInfoBuilder().WithId(system + ":ipps://alice:s3cret@printer.local/ipp/print").AsDefault().Build());
+		PrinterCatalog catalog = new PrinterCatalog([new FakePrintSystem(system, isSupported: true, printer)]);
+
+		// Act
+		await catalog.GetDefaultPrinterAsync(TestContext.Current.CancellationToken);
+
+		// Assert
+		Activity span = Assert.Single(recorder.FindSpans("latiprimere.catalog.get_printer", "latiprimere.print_system", system));
+		Assert.Equal(system + ":ipps://printer.local/ipp/print", span.GetTagItem("latiprimere.printer.id"));
+	}
+
+	[Fact]
 	public async Task GivenAFailingPrintSystemWhenPrintersAreListedThenItIsCountedAndAnEventOnTheListsSpan()
 	{
 		// Arrange

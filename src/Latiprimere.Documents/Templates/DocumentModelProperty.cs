@@ -14,6 +14,9 @@ public sealed class DocumentModelProperty
 	/// <summary>Reads the property from an instance of its type.</summary>
 	private readonly Func<object, object?> getValue;
 
+	/// <summary>The type of the value it holds, if known.</summary>
+	private readonly Type? valueType;
+
 	/// <summary>
 	/// Initialises a new instance of the <see cref="DocumentModelProperty"/> class.
 	/// </summary>
@@ -63,6 +66,47 @@ public sealed class DocumentModelProperty
 	/// image.
 	/// </summary>
 	public DocumentModelType? Type { get; }
+
+	/// <summary>
+	/// Gets the type of the value it holds, such as <see cref="DateTime"/> or <see cref="Nullable{T}"/> of
+	/// <see cref="decimal"/>, or <see langword="null"/> if it isn't known or the property isn't a
+	/// <see cref="DocumentModelPropertyKind.Value"/>.
+	/// </summary>
+	/// <remarks>
+	/// Filling a template doesn't need it: a value is formatted as it comes. Tools do, such as the visual designer,
+	/// which offers formats and makes up sample values to suit it (ADR 0081, D9). The source generator sets it for
+	/// every value whose type the context can name; a <see cref="DocumentModelDescription"/> sets it from the
+	/// description's sort of value: <see cref="string"/>, <see cref="decimal"/>, <see cref="DateTime"/>,
+	/// <see cref="TimeSpan"/> or <see cref="bool"/>.
+	/// </remarks>
+	/// <exception cref="ArgumentException">Set on a property that isn't a value.</exception>
+	public Type? ValueType
+	{
+		get
+		{
+			return this.valueType;
+		}
+
+		init
+		{
+			if (value is not null && this.Kind != DocumentModelPropertyKind.Value)
+			{
+				throw new ArgumentException(ExceptionMessages.FormatModelPropertyValueType(this.Name), nameof(value));
+			}
+
+			this.valueType = value;
+		}
+	}
+
+	/// <summary>
+	/// Gets what the property is, in a sentence for people, such as the summary of its documentation comment, or
+	/// <see langword="null"/>.
+	/// </summary>
+	/// <remarks>
+	/// Filling a template doesn't use it. A model description carries the summaries of the properties' documentation
+	/// comments, which the visual designer shows beside them (ADR 0081, D9).
+	/// </remarks>
+	public string? Summary { get; init; }
 
 	/// <summary>
 	/// Reads the property.

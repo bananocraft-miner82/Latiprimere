@@ -119,6 +119,40 @@ public sealed class BarcodeDataTests
 	}
 
 	[Fact]
+	public void GivenLinearDataOfTheMostCharactersWhenCheckedThenItIsAccepted()
+	{
+		// Arrange
+		string data = new string('A', BarcodeData.MaxLinearLength);
+
+		// Act
+		string code128 = BarcodeData.Code128(data, "barcode");
+		string code39 = BarcodeData.Code39(data, "barcode");
+
+		// Assert
+		Assert.Equal((data, data), (code128, code39));
+	}
+
+	[Theory]
+	[InlineData("Code 128")]
+	[InlineData("Code 39")]
+	public void GivenLinearDataOfAMillionCharactersWhenCheckedThenItIsRefusedAsTooLong(string symbology)
+	{
+		// Arrange — a template's data that would otherwise lay out millions of bars
+		string data = new string('A', 1_000_000);
+
+		// Act
+		Action check = symbology == "Code 128"
+			? () => BarcodeData.Code128(data, "barcode")
+			: () => BarcodeData.Code39(data, "barcode");
+
+		// Assert
+		ArgumentException exception = Assert.Throws<ArgumentException>(check);
+		Assert.Equal("barcode", exception.ParamName);
+		Assert.Contains(symbology, exception.Message, StringComparison.Ordinal);
+		Assert.Contains("256", exception.Message, StringComparison.Ordinal);
+	}
+
+	[Fact]
 	public void GivenTwoDimensionalDataWhenCheckedThenItIsUtf8WithinItsCapacity()
 	{
 		// Act
