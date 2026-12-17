@@ -1,15 +1,1 @@
 #nullable enable
-Latiprimere.Documents.Templates.DocumentTemplate.WithModelName(string? modelName) -> Latiprimere.Documents.Templates.DocumentTemplate!
-const Latiprimere.Documents.Templates.DocumentModelDescription.FileExtension = ".lpdm" -> string!
-const Latiprimere.Documents.Templates.DocumentModelDescription.FormatVersion = 1 -> int
-Latiprimere.Documents.Templates.DocumentModelDescription
-Latiprimere.Documents.Templates.DocumentModelDescription.Context.get -> string?
-Latiprimere.Documents.Templates.DocumentModelDescription.Find(string! name) -> Latiprimere.Documents.Templates.DocumentModelType?
-Latiprimere.Documents.Templates.DocumentModelDescription.Models.get -> System.Collections.Generic.IReadOnlyList<Latiprimere.Documents.Templates.DocumentModelType!>!
-static Latiprimere.Documents.Templates.DocumentModelDescription.Read(System.IO.Stream! stream) -> Latiprimere.Documents.Templates.DocumentModelDescription!
-Latiprimere.Documents.Templates.DocumentModelProperty.Summary.get -> string?
-Latiprimere.Documents.Templates.DocumentModelProperty.Summary.init -> void
-Latiprimere.Documents.Templates.DocumentModelProperty.ValueType.get -> System.Type?
-Latiprimere.Documents.Templates.DocumentModelProperty.ValueType.init -> void
-Latiprimere.Documents.Templates.DocumentTemplateLimits.MaxBuildElements.get -> int
-Latiprimere.Documents.Templates.DocumentTemplateLimits.MaxBuildElements.init -> void

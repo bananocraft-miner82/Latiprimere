@@ -474,12 +474,20 @@ Latiprimere.Documents.Templates.DocumentModelAttribute.DocumentModelAttribute(Sy
 Latiprimere.Documents.Templates.DocumentModelAttribute.Type.get -> System.Type!
 Latiprimere.Documents.Templates.DocumentModelContext
 Latiprimere.Documents.Templates.DocumentModelContext.DocumentModelContext() -> void
+Latiprimere.Documents.Templates.DocumentModelDescription
+Latiprimere.Documents.Templates.DocumentModelDescription.Context.get -> string?
+Latiprimere.Documents.Templates.DocumentModelDescription.Find(string! name) -> Latiprimere.Documents.Templates.DocumentModelType?
+Latiprimere.Documents.Templates.DocumentModelDescription.Models.get -> System.Collections.Generic.IReadOnlyList<Latiprimere.Documents.Templates.DocumentModelType!>!
 Latiprimere.Documents.Templates.DocumentModelProperty
 Latiprimere.Documents.Templates.DocumentModelProperty.DocumentModelProperty(string! name, Latiprimere.Documents.Templates.DocumentModelPropertyKind kind, Latiprimere.Documents.Templates.DocumentModelType? type, System.Func<object!, object?>! getValue) -> void
 Latiprimere.Documents.Templates.DocumentModelProperty.GetValue(object! instance) -> object?
 Latiprimere.Documents.Templates.DocumentModelProperty.Kind.get -> Latiprimere.Documents.Templates.DocumentModelPropertyKind
 Latiprimere.Documents.Templates.DocumentModelProperty.Name.get -> string!
+Latiprimere.Documents.Templates.DocumentModelProperty.Summary.get -> string?
+Latiprimere.Documents.Templates.DocumentModelProperty.Summary.init -> void
 Latiprimere.Documents.Templates.DocumentModelProperty.Type.get -> Latiprimere.Documents.Templates.DocumentModelType?
+Latiprimere.Documents.Templates.DocumentModelProperty.ValueType.get -> System.Type?
+Latiprimere.Documents.Templates.DocumentModelProperty.ValueType.init -> void
 Latiprimere.Documents.Templates.DocumentModelPropertyKind
 Latiprimere.Documents.Templates.DocumentModelPropertyKind.Collection = 2 -> Latiprimere.Documents.Templates.DocumentModelPropertyKind
 Latiprimere.Documents.Templates.DocumentModelPropertyKind.Image = 3 -> Latiprimere.Documents.Templates.DocumentModelPropertyKind
@@ -507,6 +515,7 @@ Latiprimere.Documents.Templates.DocumentTemplate.Save(System.IO.Stream! output) 
 Latiprimere.Documents.Templates.DocumentTemplate.Subject.get -> string?
 Latiprimere.Documents.Templates.DocumentTemplate.Title.get -> string?
 Latiprimere.Documents.Templates.DocumentTemplate.WithCulture(System.Globalization.CultureInfo! culture) -> Latiprimere.Documents.Templates.DocumentTemplate!
+Latiprimere.Documents.Templates.DocumentTemplate.WithModelName(string? modelName) -> Latiprimere.Documents.Templates.DocumentTemplate!
 Latiprimere.Documents.Templates.DocumentTemplate<TModel>
 Latiprimere.Documents.Templates.DocumentTemplate<TModel>.Build(TModel model) -> Latiprimere.Documents.Document!
 Latiprimere.Documents.Templates.DocumentTemplate<TModel>.Model.get -> Latiprimere.Documents.Templates.DocumentModelType<TModel>!
@@ -521,6 +530,8 @@ Latiprimere.Documents.Templates.DocumentTemplateLimits
 Latiprimere.Documents.Templates.DocumentTemplateLimits.<Clone>$() -> Latiprimere.Documents.Templates.DocumentTemplateLimits!
 Latiprimere.Documents.Templates.DocumentTemplateLimits.DocumentTemplateLimits() -> void
 Latiprimere.Documents.Templates.DocumentTemplateLimits.Equals(Latiprimere.Documents.Templates.DocumentTemplateLimits? other) -> bool
+Latiprimere.Documents.Templates.DocumentTemplateLimits.MaxBuildElements.get -> int
+Latiprimere.Documents.Templates.DocumentTemplateLimits.MaxBuildElements.init -> void
 Latiprimere.Documents.Templates.DocumentTemplateLimits.MaxCompressionRatio.get -> int
 Latiprimere.Documents.Templates.DocumentTemplateLimits.MaxCompressionRatio.init -> void
 Latiprimere.Documents.Templates.DocumentTemplateLimits.MaxElements.get -> int
@@ -601,6 +612,8 @@ abstract Latiprimere.Documents.Elements.DocumentElement.<Clone>$() -> Latiprimer
 abstract Latiprimere.Documents.Elements.TextRun.<Clone>$() -> Latiprimere.Documents.Elements.TextRun!
 const Latiprimere.Documents.Document.MaxPages = 10000 -> int
 const Latiprimere.Documents.Placeholder.MaxFormatLength = 64 -> int
+const Latiprimere.Documents.Templates.DocumentModelDescription.FileExtension = ".lpdm" -> string!
+const Latiprimere.Documents.Templates.DocumentModelDescription.FormatVersion = 1 -> int
 const Latiprimere.Documents.Templates.DocumentTemplate.FileExtension = ".lpdt" -> string!
 const Latiprimere.Documents.Templates.DocumentTemplate.FormatVersion = 1 -> int
 const Latiprimere.Documents.Templates.DocumentTemplate.MediaType = "application/vnd.latiprimere.document-template+zip" -> string!
@@ -900,6 +913,7 @@ static Latiprimere.Documents.Placeholder.operator ==(Latiprimere.Documents.Place
 static Latiprimere.Documents.Templates.DocumentModel.From<T>(T value, Latiprimere.Documents.Templates.DocumentModelType<T>! type) -> Latiprimere.Documents.Templates.DocumentModel!
 static Latiprimere.Documents.Templates.DocumentModel.FromDictionary(System.Collections.Generic.IReadOnlyDictionary<string!, object?>! values) -> Latiprimere.Documents.Templates.DocumentModel!
 static Latiprimere.Documents.Templates.DocumentModel.FromJson(System.Text.Json.JsonElement json) -> Latiprimere.Documents.Templates.DocumentModel!
+static Latiprimere.Documents.Templates.DocumentModelDescription.Read(System.IO.Stream! stream) -> Latiprimere.Documents.Templates.DocumentModelDescription!
 static Latiprimere.Documents.Templates.DocumentTemplate.Create(Latiprimere.Documents.PageSettings! page, System.Action<Latiprimere.Documents.DocumentBuilder!>! build) -> Latiprimere.Documents.Templates.DocumentTemplate!
 static Latiprimere.Documents.Templates.DocumentTemplate.Create<TModel>(Latiprimere.Documents.Templates.DocumentModelType<TModel>! model, Latiprimere.Documents.PageSettings! page, System.Action<Latiprimere.Documents.DocumentBuilder!>! build) -> Latiprimere.Documents.Templates.DocumentTemplate<TModel>!
 static Latiprimere.Documents.Templates.DocumentTemplate.FromDocument(Latiprimere.Documents.Document! document) -> Latiprimere.Documents.Templates.DocumentTemplate!

@@ -1,14 +1,1 @@
 #nullable enable
-Latiprimere.Documents.Designer.DocumentDesigner
-Latiprimere.Documents.Designer.DocumentDesigner.DocumentChanged -> System.EventHandler?
-Latiprimere.Documents.Designer.DocumentDesigner.DocumentDesigner() -> void
-Latiprimere.Documents.Designer.DocumentDesigner.IsModified.get -> bool
-Latiprimere.Documents.Designer.DocumentDesigner.MarkSaved() -> void
-Latiprimere.Documents.Designer.DocumentDesigner.Open(Latiprimere.Documents.Templates.DocumentTemplate! template) -> void
-Latiprimere.Documents.Designer.DocumentDesigner.ToTemplate() -> Latiprimere.Documents.Templates.DocumentTemplate!
-Latiprimere.Documents.Designer.DocumentDesigner.UseModel(Latiprimere.Documents.Templates.DocumentModelType! model) -> void
-Latiprimere.Documents.Designer.DocumentDesigner.OpenModelDescription(System.IO.Stream! stream, string? fileName = null) -> void
-Latiprimere.Documents.Designer.DocumentDesigner.OpenSampleData(System.IO.Stream! stream, string? fileName = null) -> void
-Latiprimere.Documents.Designer.DocumentDesigner.IsFilled.get -> bool
-Latiprimere.Documents.Designer.DocumentDesigner.IsFilled.set -> void
-Latiprimere.Documents.Designer.DocumentDesigner.ToDocument(bool filled) -> Latiprimere.Documents.Document!

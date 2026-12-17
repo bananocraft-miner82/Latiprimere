@@ -1,3 +1,1 @@
 #nullable enable
-Latiprimere.Ipp.IppNetworkOptions.AllowJobPasswordOverPlainIpp.get -> bool
-Latiprimere.Ipp.IppNetworkOptions.AllowJobPasswordOverPlainIpp.set -> void
