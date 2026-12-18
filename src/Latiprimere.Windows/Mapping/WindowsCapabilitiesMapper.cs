@@ -71,6 +71,10 @@ internal static class WindowsCapabilitiesMapper
 				.Select(type => new MediaType { Id = type.Id.ToString(CultureInfo.InvariantCulture), Name = type.Name })
 				.ToList(),
 			CustomMediaSizes  = WindowsCapabilitiesMapper.ToCustomRange(record) is { } range ? [range] : [],
+			Resolutions       = WindowsCapabilitiesMapper.ToResolutions(record),
+			// Latiprimere places the pages on the GDI path, so every driver takes any count (ADR 0083)
+			MaxPagesPerSheet  = PrintOptions.MaximumPagesPerSheet,
+			DefaultResolution = record.DefaultResolution is { } resolution ? new PrintResolution(resolution.Across, resolution.Down) : null,
 
 			// The spooler pauses, resumes, restarts and orders any queue's jobs (ADR 0077)
 			SupportsHoldingJobs    = true,
@@ -103,6 +107,24 @@ internal static class WindowsCapabilitiesMapper
 			MinHeightMillimeters = min.Length / 10.0,
 			MaxHeightMillimeters = max.Length / 10.0
 		};
+	}
+
+	/// <summary>
+	/// Gets the resolutions a driver lists, coarsest first (ADR 0083).
+	/// </summary>
+	/// <param name="record">The driver's capabilities.</param>
+	/// <returns>The resolutions.</returns>
+	internal static List<PrintResolution> ToResolutions(WindowsCapabilitiesRecord record)
+	{
+		ArgumentNullException.ThrowIfNull(record);
+
+		return record.Resolutions
+			.Where(resolution => resolution.Across > 0 && resolution.Down > 0)
+			.Select(resolution => new PrintResolution(resolution.Across, resolution.Down))
+			.Distinct()
+			.OrderBy(resolution => Math.Max(resolution.Across, resolution.Down))
+			.ThenBy(resolution => resolution.Across)
+			.ToList();
 	}
 
 	/// <summary>

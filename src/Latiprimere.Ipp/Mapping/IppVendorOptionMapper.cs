@@ -48,6 +48,8 @@ internal static class IppVendorOptionMapper
 		"media-type",
 		"job-name",
 		"job-priority",
+		"printer-resolution",
+		"number-up",
 		"ipp-attribute-fidelity",
 		"job-mandatory-attributes",
 		"compression",

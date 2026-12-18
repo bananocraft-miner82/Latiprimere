@@ -96,6 +96,18 @@ public static class OutputScenarios
 	};
 
 	/// <summary>
+	/// Latiprimere places several pages on each sheet on the GDI path, so any driver prints them (ADR 0083).
+	/// </summary>
+	public static readonly Scenario WindowsPagesPerSheet = new Scenario
+	{
+		Id = "windows.output.pages-per-sheet",
+		Area = ScenarioArea.Rendering,
+		Title = "A three-page PDF at four pages per sheet to Microsoft Print to PDF comes out as one portrait page with text on it, which the driver doesn't place itself",
+		Needs = TargetNeeds.MicrosoftPrintToPdf,
+		RunAsync = OutputScenarios.WindowsPagesPerSheetAsync
+	};
+
+	/// <summary>
 	/// Microsoft Print to PDF prints in grey when monochrome is chosen, and in colour when colour is.
 	/// </summary>
 	public static readonly Scenario WindowsColourMode = new Scenario
@@ -308,6 +320,28 @@ public static class OutputScenarios
 		for (int index = 0; index < summary.PageCount; index++)
 		{
 			context.Check($"page {index + 1} has text on it", summary.Pages[index].Ink > OutputScenarios.NotBlank, summary.Pages[index].ToString());
+		}
+	}
+
+	/// <summary>
+	/// Runs <see cref="WindowsPagesPerSheet"/>.
+	/// </summary>
+	/// <param name="context">The scenario's context.</param>
+	/// <returns>A task that completes when the scenario has run.</returns>
+	private static async Task WindowsPagesPerSheetAsync(ScenarioContext context)
+	{
+		await using CatalogFixture fixture = context.CreateCatalog();
+		IPrinter printer = await fixture.Catalog.GetPrinterAsync(TestPrinters.MicrosoftPrintToPdf, context.CancellationToken);
+		PrintOptions options = new PrintOptions { MediaSize = MediaSize.A4, PagesPerSheet = 4 };
+
+		PdfSummary summary = await PdfPrinters.PrintToMicrosoftPdfAsync(context, printer, TestDocuments.ThreePages, options, "pages-per-sheet");
+		context.CheckEqual("three pages come out on one sheet", 1, summary.PageCount);
+
+		if (summary.PageCount == 1)
+		{
+			PdfPage sheet = summary.Pages[0];
+			context.Check("the sheet is portrait, the paper's own shape", sheet.Size.HeightPoints > sheet.Size.WidthPoints, sheet.ToString());
+			context.Check("and has text on it", sheet.Ink > OutputScenarios.NotBlank, sheet.ToString());
 		}
 	}
 

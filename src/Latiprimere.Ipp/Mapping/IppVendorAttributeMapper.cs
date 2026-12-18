@@ -380,6 +380,8 @@ internal static partial class IppVendorAttributeMapper
 		IppVendorAttributeMapper.AddIf(names, job?.PrintScaling is not null, "print-scaling");
 		IppVendorAttributeMapper.AddIf(names, job?.JobHoldUntil is not null, "job-hold-until");
 		IppVendorAttributeMapper.AddIf(names, job?.JobPriority is not null, "job-priority");
+		IppVendorAttributeMapper.AddIf(names, job?.PrinterResolution is not null, "printer-resolution");
+		IppVendorAttributeMapper.AddIf(names, job?.NumberUp is not null, "number-up");
 
 		return names;
 	}

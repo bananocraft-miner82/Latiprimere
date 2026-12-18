@@ -81,7 +81,8 @@ internal sealed class WindowsPrinter : IWindowsPrinter
 	/// <remarks>
 	/// Every setting but <see cref="PrintOptions.Finishings"/> and <see cref="PrintOptions.OutputBin"/>, which a
 	/// driver reaches only through its Print Capabilities: set them with <c>windows:feature:</c> vendor options
-	/// (ADR 0056).
+	/// (ADR 0056). A job that sets both <see cref="PrintOptions.Quality"/> and <see cref="PrintOptions.Resolution"/>
+	/// is sent one of them, as <see cref="WindowsOptions.QualityWithResolution"/> says (ADR 0083).
 	/// </remarks>
 	public PrintOptionKinds AppliedOptions
 	{
@@ -103,7 +104,9 @@ internal sealed class WindowsPrinter : IWindowsPrinter
 					| PrintOptionKinds.MediaType
 					| PrintOptionKinds.Borderless
 					| PrintOptionKinds.Hold
-					| PrintOptionKinds.Priority;
+					| PrintOptionKinds.Priority
+					| PrintOptionKinds.Resolution
+					| PrintOptionKinds.PagesPerSheet;
 		}
 	}
 
@@ -172,6 +175,12 @@ internal sealed class WindowsPrinter : IWindowsPrinter
 		// Checked for raw jobs too, which don't use a DEVMODE, so an unsupported key is never ignored
 		WindowsVendorSettings vendorSettings = WindowsVendorOptions.Read(options.VendorOptions);
 
+		// Latiprimere places the pages itself, so a driver asked to as well would put sheets on sheets (ADR 0083)
+		if (options.PagesPerSheet > 1 && WindowsPrinter.FindPagesPerSheetFeature(vendorSettings) is { } feature)
+		{
+			throw new ArgumentException(ExceptionMessages.FormatPagesPerSheetWithFeature(feature), nameof(options));
+		}
+
 		// A PDF, image or text for a queue in front of an IPP printer may go straight to it (ADR 0027, ADR 0047,
 		// ADR 0048)
 		if (content.Format is DocumentFormat.Pdf || DocumentConverter.CanConvert(content.Format))
@@ -199,6 +208,15 @@ internal sealed class WindowsPrinter : IWindowsPrinter
 		{
 			throw new NotSupportedException(ExceptionMessages.FormatHoldNotOnDirectQueue(this.printerName));
 		}
+
+		// Raw data's pages can't be seen, so they can't be placed (ADR 0083)
+		if (content.Format is DocumentFormat.Raw && options.PagesPerSheet > 1)
+		{
+			throw new NotSupportedException(ExceptionMessages.PagesPerSheetNotForRawData);
+		}
+
+		// The driver keeps quality and resolution in one setting, so it is sent one of them (ADR 0083)
+		options = this.ChooseQualityOrResolution(options);
 
 		WindowsTelemetry.RecordRoute(WindowsTelemetry.DriverRoute);
 
@@ -811,6 +829,9 @@ internal sealed class WindowsPrinter : IWindowsPrinter
 			},
 			Uuid         = target.Uuid,
 			TakesPdf     = takesPdf,
+			TakesRaster  = takesRaster,
+			Resolutions  = attributes is null ? [] : IppCapabilitiesMapper.ToResolutions(attributes),
+			PagesPerSheet = attributes is null ? [] : IppCapabilitiesMapper.ToPagesPerSheet(attributes),
 			Orientations = attributes is null ? [] : IppCapabilitiesMapper.ToCapabilities(attributes).Orientations,
 			ColorModes   = colorModes,
 			CanHoldJobs  = attributes is not null && IppCapabilitiesMapper.CanHoldJobs(attributes, operations ?? [], needsHoldJob: false),
@@ -968,7 +989,9 @@ internal sealed class WindowsPrinter : IWindowsPrinter
 				IppRequestedAttributes.OrientationRequestedSupported,
 				IppRequestedAttributes.PrintColorModeSupported,
 				IppRequestedAttributes.JobHoldUntilSupported,
-				IppRequestedAttributes.JobPrioritySupported
+				IppRequestedAttributes.JobPrioritySupported,
+				IppRequestedAttributes.PrinterResolutionSupported,
+				IppRequestedAttributes.NumberUpSupported
 			],
 			cancellationToken
 		);
@@ -1552,7 +1575,7 @@ internal sealed class WindowsPrinter : IWindowsPrinter
 	/// <exception cref="PrintException">The printer can no longer be found.</exception>
 	private PaperChoice FindPaperAndBin(PrintOptions options)
 	{
-		if (options.MediaSize is null && options.InputTray is null && options.MediaType is null)
+		if (options.MediaSize is null && options.InputTray is null && options.MediaType is null && options.Resolution is null)
 		{
 			return new PaperChoice(null, null, null, null);
 		}
@@ -1593,6 +1616,17 @@ internal sealed class WindowsPrinter : IWindowsPrinter
 				);
 		}
 
+		// A resolution the driver doesn't list would be changed by it without a word; one that lists none is left to
+		// decide (ADR 0083)
+		if (options.Resolution is PrintResolution resolution
+			&& record.Resolutions.Count > 0
+			&& !record.Resolutions.Contains((resolution.Across, resolution.Down)))
+		{
+			string listed = string.Join(", ", WindowsCapabilitiesMapper.ToResolutions(record));
+
+			throw new NotSupportedException(ExceptionMessages.FormatResolutionNotListed(this.printerName, resolution, listed));
+		}
+
 		if (options.InputTray is not null)
 		{
 			binId = WindowsCapabilitiesMapper.FindBinId(record, options.InputTray.Id)
@@ -1603,6 +1637,46 @@ internal sealed class WindowsPrinter : IWindowsPrinter
 		}
 
 		return new PaperChoice(paperId, binId, customPaper, mediaTypeId);
+	}
+
+	/// <summary>
+	/// Leaves out quality or resolution when a job sets both, as <see cref="WindowsOptions.QualityWithResolution"/>
+	/// says, and logs the one left out: the driver keeps them in one setting (ADR 0083).
+	/// </summary>
+	/// <param name="options">The job's options.</param>
+	/// <returns>The options with one of them left out, or as they were.</returns>
+	private PrintOptions ChooseQualityOrResolution(PrintOptions options)
+	{
+		if (options.Resolution is not PrintResolution resolution || options.Quality == PrintQuality.PrinterDefault)
+		{
+			return options;
+		}
+
+		if (this.context.QualityWithResolution == WindowsQualityWithResolution.Quality)
+		{
+			WindowsLog.ResolutionNotSent(this.context.Logger, this.printerName, resolution, options.Quality);
+
+			return options with { Resolution = null };
+		}
+
+		WindowsLog.QualityNotSent(this.context.Logger, this.printerName, options.Quality, resolution);
+
+		return options with { Quality = PrintQuality.PrinterDefault };
+	}
+
+	/// <summary>
+	/// Finds a <c>windows:feature:</c> vendor option that asks the driver to put several pages on each sheet: the
+	/// Print Schema's <c>DocumentNUp</c> or <c>JobNUpAllDocumentsContiguously</c>.
+	/// </summary>
+	/// <param name="vendorSettings">The job's <c>windows:</c> vendor options.</param>
+	/// <returns>The key, or <see langword="null"/> if there is none.</returns>
+	internal static string? FindPagesPerSheetFeature(WindowsVendorSettings vendorSettings)
+	{
+		return vendorSettings.Features.Keys
+			.Where(key => key.StartsWith(PrintCapabilitiesDocument.FeaturePrefix, StringComparison.Ordinal))
+			.Where(key => key[(key.LastIndexOf(':') + 1)..] is "DocumentNUp" or "JobNUpAllDocumentsContiguously")
+			.Order(StringComparer.Ordinal)
+			.FirstOrDefault();
 	}
 
 	/// <summary>

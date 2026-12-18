@@ -79,6 +79,14 @@ internal sealed partial class OptionsViewModel : ObservableObject
 		this.Orientation = OptionsViewModel.EnumOption(DemoStrings.OptionOrientation, capabilities.Orientations, PageOrientation.PrinterDefault, DisplayNames.For, this.Applies(PrintOptionKinds.Orientation));
 		this.ColorMode = OptionsViewModel.EnumOption(DemoStrings.OptionColorMode, capabilities.ColorModes, Latiprimere.ColorMode.PrinterDefault, DisplayNames.For, this.Applies(PrintOptionKinds.ColorMode));
 		this.Quality = OptionsViewModel.EnumOption(DemoStrings.OptionQuality, capabilities.PrintQualities, PrintQuality.PrinterDefault, DisplayNames.For, this.Applies(PrintOptionKinds.Quality));
+		this.Resolution = new ChoiceOptionViewModel(
+			DemoStrings.OptionResolution,
+			capabilities.Resolutions.Select(resolution => new OptionChoice(DemoStrings.FormatResolutionChoice(resolution), resolution)),
+			this.Applies(PrintOptionKinds.Resolution));
+		this.PagesPerSheet = new ChoiceOptionViewModel(
+			DemoStrings.OptionPagesPerSheet,
+			OptionsViewModel.PagesPerSheetCounts(capabilities).Select(count => new OptionChoice(count.ToString(CultureInfo.CurrentCulture), count)),
+			this.Applies(PrintOptionKinds.PagesPerSheet));
 		this.Scaling = OptionsViewModel.EnumOption(DemoStrings.OptionScaling, [], ScalingMode.PrinterDefault, DisplayNames.For, this.Applies(PrintOptionKinds.Scaling), markUnlisted: false);
 		this.Collate = new ChoiceOptionViewModel(
 			DemoStrings.OptionCollate,
@@ -126,6 +134,12 @@ internal sealed partial class OptionsViewModel : ObservableObject
 
 	/// <summary>Gets the quality.</summary>
 	public ChoiceOptionViewModel Quality { get; }
+
+	/// <summary>Gets the resolution (ADR 0083).</summary>
+	public ChoiceOptionViewModel Resolution { get; }
+
+	/// <summary>Gets the pages on each sheet (ADR 0083).</summary>
+	public ChoiceOptionViewModel PagesPerSheet { get; }
 
 	/// <summary>Gets how an image is sized.</summary>
 	public ChoiceOptionViewModel Scaling { get; }
@@ -483,6 +497,8 @@ internal sealed partial class OptionsViewModel : ObservableObject
 				Orientation = this.SelectedOrientation,
 				ColorMode = this.ColorMode.Value as ColorMode? ?? Latiprimere.ColorMode.PrinterDefault,
 				Quality = this.Quality.Value as PrintQuality? ?? PrintQuality.PrinterDefault,
+				Resolution = this.Resolution.Value as PrintResolution?,
+				PagesPerSheet = this.PagesPerSheet.Value as int? ?? 1,
 				Scaling = this.SelectedScaling,
 				Finishings = this.FinishingsApplied
 					? [.. this.Finishings.Where(finishing => finishing.IsChecked).Select(finishing => (Finishing)finishing.Value)]
@@ -642,8 +658,22 @@ internal sealed partial class OptionsViewModel : ObservableObject
 		return
 		[
 			this.PaperSize, this.MediaType, this.InputTray, this.OutputBin, this.Duplex, this.Orientation, this.ColorMode,
-			this.Quality, this.Scaling, this.Collate, .. this.Finishings, .. this.VendorOptions,
+			this.Quality, this.Resolution, this.PagesPerSheet, this.Scaling, this.Collate, .. this.Finishings, .. this.VendorOptions,
 		];
+	}
+
+	/// <summary>
+	/// Gives the counts of pages on each sheet to offer: those the printer places, and the usual ones up to the most
+	/// Latiprimere places, as any count to it works (ADR 0083).
+	/// </summary>
+	/// <param name="capabilities">The printer's capabilities.</param>
+	/// <returns>The counts above one, smallest first.</returns>
+	internal static IEnumerable<int> PagesPerSheetCounts(PrinterCapabilities capabilities)
+	{
+		int[] usual = [2, 4, 6, 9, 16];
+		IEnumerable<int> placed = capabilities.MaxPagesPerSheet is int maximum ? usual.Where(count => count <= maximum) : [];
+
+		return capabilities.PagesPerSheet.Concat(placed).Where(count => count > 1).Distinct().Order();
 	}
 
 	/// <summary>
