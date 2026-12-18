@@ -38,6 +38,9 @@ internal static class DevModeConstants
 	/// <summary>DM_PRINTQUALITY.</summary>
 	internal const uint FieldPrintQuality = 0x00000400;
 
+	/// <summary>DM_YRESOLUTION.</summary>
+	internal const uint FieldYResolution = 0x00002000;
+
 	/// <summary>DM_MEDIATYPE.</summary>
 	internal const uint FieldMediaType = 0x02000000;
 

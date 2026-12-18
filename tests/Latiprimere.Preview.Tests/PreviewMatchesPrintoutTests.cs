@@ -39,15 +39,41 @@ public sealed class PreviewMatchesPrintoutTests
 	public async Task GivenAJobWhenPreviewedAtThePrintersResolutionThenEveryPixelIsThePrintout(string fileName, PageOrientation orientation, int colorMode)
 	{
 		// Arrange
-		PdfiumRasterizer rasterizer = new PdfiumRasterizer();
 		PrintOptions options = new PrintOptions { MediaSize = PreviewTestData.A4, Orientation = orientation, ColorMode = (ColorMode)colorMode };
+
+		// Act and assert
+		await PreviewMatchesPrintoutTests.AssertPreviewIsPrintoutAsync(fileName, options);
+	}
+
+	[Theory]
+	[InlineData(TestDocuments.ThreePages, 2, PageOrientation.PrinterDefault)]
+	[InlineData(TestDocuments.ThreePages, 4, PageOrientation.Landscape)]
+	[InlineData(TestDocuments.ThreePages, 3, PageOrientation.ReversePortrait)]
+	[InlineData(TestDocuments.TwoPagesText, 2, PageOrientation.Landscape)]
+	public async Task GivenPagesPerSheetWhenPreviewedAtThePrintersResolutionThenEveryPixelIsThePrintout(string fileName, int pagesPerSheet, PageOrientation orientation)
+	{
+		// Arrange — the sheets as Latiprimere places them for raster (ADR 0083) (provided by InlineData above)
+		PrintOptions options = new PrintOptions { MediaSize = PreviewTestData.A4, Orientation = orientation, ColorMode = ColorMode.Monochrome, PagesPerSheet = pagesPerSheet };
+
+		// Act and assert
+		await PreviewMatchesPrintoutTests.AssertPreviewIsPrintoutAsync(fileName, options);
+	}
+
+	/// <summary>
+	/// Previews a job, and checks each page against its printout as PWG raster, pixel for pixel.
+	/// </summary>
+	/// <param name="fileName">The document.</param>
+	/// <param name="options">The job's options.</param>
+	/// <returns>A task that completes when checked.</returns>
+	private static async Task AssertPreviewIsPrintoutAsync(string fileName, PrintOptions options)
+	{
+		PageOrientation orientation = options.Orientation;
+		PdfiumRasterizer rasterizer = new PdfiumRasterizer();
 		RasterDocument printout = PreviewMatchesPrintoutTests.Print(rasterizer, fileName, options);
 		PrintPreview preview = new PrintPreview(rasterizer);
 
-		// Act
 		using PreviewDocument document = await preview.OpenAsync(PreviewMatchesPrintoutTests.Open(fileName), options, null, TestContext.Current.CancellationToken);
 
-		// Assert
 		Assert.Equal(printout.Pages.Count, document.PageCount);
 
 		for (int pageIndex = 0; pageIndex < document.PageCount; pageIndex++)
@@ -75,7 +101,10 @@ public sealed class PreviewMatchesPrintoutTests
 	{
 		PrintContent content = PreviewMatchesPrintoutTests.Open(fileName);
 		bool isPdf = content.Format == DocumentFormat.Pdf;
-		Stream pdf = isPdf ? content.Content : DocumentConverter.ToPdf(content, PreviewTestData.A4, options).Pdf;
+		(Stream pdf, bool landscape) = isPdf ? (content.Content, false) : DocumentConverter.ToPdf(content, PreviewTestData.A4, options);
+
+		// Sheets of an image or text take its laid-out page's orientation, as IppPrinter sends it (ADR 0083)
+		PageOrientation laidOut = options.PagesPerSheet > 1 ? PageTurns.ToOrientation(landscape, PageTurns.IsReverse(options.Orientation)) : PageOrientation.PrinterDefault;
 
 		using (pdf)
 		using (IRasterDocument document = rasterizer.Open(pdf))
@@ -88,7 +117,8 @@ public sealed class PreviewMatchesPrintoutTests
 				IsBiLevel   = options.ColorMode == ColorMode.BiLevel,
 				Dpi         = PreviewMatchesPrintoutTests.Dpi,
 				Media       = PreviewTestData.A4,
-				Orientation = isPdf ? options.Orientation : PageOrientation.PrinterDefault
+				Orientation = isPdf ? options.Orientation : laidOut,
+				PagesPerSheet = options.PagesPerSheet
 			};
 
 			RasterDocumentEncoder.Encode(document, settings, output, TestContext.Current.CancellationToken);

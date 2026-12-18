@@ -38,3 +38,5 @@ A value is added for each setting a later version adds to [PrintOptions](/docs/r
 - **`Borderless`** (`65536`): [PrintOptions.Borderless](/docs/reference/latiprimere-abstractions/printoptions/#borderless).
 - **`Hold`** (`131072`): [PrintOptions.Hold](/docs/reference/latiprimere-abstractions/printoptions/#hold).
 - **`Priority`** (`262144`): [PrintOptions.Priority](/docs/reference/latiprimere-abstractions/printoptions/#priority).
+- **`Resolution`** (`524288`): [PrintOptions.Resolution](/docs/reference/latiprimere-abstractions/printoptions/#resolution).
+- **`PagesPerSheet`** (`1048576`): [PrintOptions.PagesPerSheet](/docs/reference/latiprimere-abstractions/printoptions/#pagespersheet).

@@ -64,11 +64,75 @@ internal static class IppCapabilitiesMapper
 									.Distinct()
 									.Order()
 									.ToList(),
+			Resolutions       = IppCapabilitiesMapper.ToResolutions(attributes),
+			DefaultResolution = IppValueReader.ReadValue(attributes.PrinterResolutionDefault) is { } resolution
+									? IppCapabilitiesMapper.ToPrintResolution(resolution)
+									: null,
+			PagesPerSheet     = IppCapabilitiesMapper.ToPagesPerSheet(attributes),
 			SupportsPageRanges = IppValueReader.ReadValue(attributes.PageRangesSupported),
 			SupportsHoldingJobs = operations is null ? null : IppCapabilitiesMapper.CanHoldJobs(attributes, operations, needsHoldJob: true),
 			SupportsJobPriority = IppCapabilitiesMapper.HasJobPriorities(attributes) ? true : operations is null ? null : false,
 			SupportsRestartingJobs = operations is null ? null : IppCapabilitiesMapper.CanRestartJobs(operations)
 		};
+	}
+
+	/// <summary>
+	/// Reads <c>printer-resolution-supported</c>, in dots per inch, without repeats (ADR 0083).
+	/// </summary>
+	/// <param name="attributes">The attributes.</param>
+	/// <returns>The resolutions, coarsest first.</returns>
+	internal static List<PrintResolution> ToResolutions(PrinterDescriptionAttributes attributes)
+	{
+		return (IppValueReader.ReadReference(attributes.PrinterResolutionSupported) ?? [])
+			.Select(IppCapabilitiesMapper.ToPrintResolution)
+			.OfType<PrintResolution>()
+			.Distinct()
+			.OrderBy(resolution => Math.Max(resolution.Across, resolution.Down))
+			.ThenBy(resolution => resolution.Across)
+			.ToList();
+	}
+
+	/// <summary>
+	/// Converts a printer's resolution to dots per inch, from dots per centimetre if need be, rounded to the nearest.
+	/// </summary>
+	/// <param name="resolution">The resolution, as the printer gives it.</param>
+	/// <returns>The resolution, or <see langword="null"/> for one with no dots, or more than an <see langword="int"/>
+	/// holds once converted.</returns>
+	internal static PrintResolution? ToPrintResolution(Resolution resolution)
+	{
+		const double centimetresPerInch = 2.54;
+		double scale = resolution.Units == ResolutionUnit.DotsPerCm ? centimetresPerInch : 1;
+		double across = Math.Round(resolution.Width * scale, MidpointRounding.AwayFromZero);
+		double down = Math.Round(resolution.Height * scale, MidpointRounding.AwayFromZero);
+
+		return across is >= 1 and <= int.MaxValue && down is >= 1 and <= int.MaxValue
+			? new PrintResolution((int)across, (int)down)
+			: null;
+	}
+
+	/// <summary>
+	/// Reads <c>number-up-supported</c>, a list of counts or a range, as the counts from 1 to
+	/// <see cref="PrintOptions.MaximumPagesPerSheet"/> it holds (ADR 0083).
+	/// </summary>
+	/// <param name="attributes">The attributes.</param>
+	/// <returns>The counts, in order.</returns>
+	internal static List<int> ToPagesPerSheet(PrinterDescriptionAttributes attributes)
+	{
+		SharpIpp.Protocol.Models.Range[] ranges = IppValueReader.ReadReference(attributes.NumberUpSupported) ?? [];
+		SortedSet<int> counts = new SortedSet<int>();
+
+		foreach (SharpIpp.Protocol.Models.Range range in ranges)
+		{
+			int lower = Math.Max(1, range.Lower);
+			int upper = Math.Min(PrintOptions.MaximumPagesPerSheet, range.Upper);
+
+			for (int count = lower; count <= upper; count++)
+			{
+				counts.Add(count);
+			}
+		}
+
+		return counts.ToList();
 	}
 
 	/// <summary>

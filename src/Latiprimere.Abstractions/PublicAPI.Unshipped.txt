@@ -1,1 +1,28 @@
 #nullable enable
+Latiprimere.PrinterCapabilities.DefaultResolution.get -> Latiprimere.PrintResolution?
+Latiprimere.PrinterCapabilities.DefaultResolution.init -> void
+Latiprimere.PrinterCapabilities.MaxPagesPerSheet.get -> int?
+Latiprimere.PrinterCapabilities.MaxPagesPerSheet.init -> void
+Latiprimere.PrinterCapabilities.PagesPerSheet.get -> System.Collections.Generic.IReadOnlyList<int>!
+Latiprimere.PrinterCapabilities.PagesPerSheet.init -> void
+Latiprimere.PrinterCapabilities.Resolutions.get -> System.Collections.Generic.IReadOnlyList<Latiprimere.PrintResolution>!
+Latiprimere.PrinterCapabilities.Resolutions.init -> void
+Latiprimere.PrintOptionKinds.PagesPerSheet = 1048576 -> Latiprimere.PrintOptionKinds
+Latiprimere.PrintOptionKinds.Resolution = 524288 -> Latiprimere.PrintOptionKinds
+Latiprimere.PrintOptions.PagesPerSheet.get -> int
+Latiprimere.PrintOptions.PagesPerSheet.init -> void
+Latiprimere.PrintOptions.Resolution.get -> Latiprimere.PrintResolution?
+Latiprimere.PrintOptions.Resolution.init -> void
+Latiprimere.PrintResolution
+Latiprimere.PrintResolution.Across.get -> int
+Latiprimere.PrintResolution.Down.get -> int
+Latiprimere.PrintResolution.PrintResolution() -> void
+Latiprimere.PrintResolution.PrintResolution(int across, int down) -> void
+override Latiprimere.PrintResolution.ToString() -> string!
+static Latiprimere.PrintResolution.Symmetric(int dpi) -> Latiprimere.PrintResolution
+static readonly Latiprimere.PrintOptions.MaximumPagesPerSheet -> int
+Latiprimere.PrintResolution.Equals(Latiprimere.PrintResolution other) -> bool
+override Latiprimere.PrintResolution.GetHashCode() -> int
+static Latiprimere.PrintResolution.operator !=(Latiprimere.PrintResolution left, Latiprimere.PrintResolution right) -> bool
+static Latiprimere.PrintResolution.operator ==(Latiprimere.PrintResolution left, Latiprimere.PrintResolution right) -> bool
+~override Latiprimere.PrintResolution.Equals(object obj) -> bool

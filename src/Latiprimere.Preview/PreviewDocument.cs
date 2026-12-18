@@ -39,6 +39,7 @@ public sealed class PreviewDocument : IRasterDocument
 	private const int QuarterTurns = 4;       // Turns in a whole turn
 
 	private readonly IRasterDocument document; // The document as printed: the PDF, or the image or text laid out as one
+	private readonly IRasterDocument source;   // The document read, the same unless its pages are placed on sheets
 	private readonly PreviewPage[] pages;      // The pages, as shown
 	private readonly bool isBiLevel;           // Whether the job prints in black and white only
 	private bool canTurnOffSmoothing = true;   // Cleared once the rasteriser says it can't
@@ -52,9 +53,12 @@ public sealed class PreviewDocument : IRasterDocument
 	/// <param name="paper">The job's paper.</param>
 	/// <param name="pixelFormat">The format the job prints in.</param>
 	/// <param name="isBiLevel">Whether it prints in black and white only.</param>
-	internal PreviewDocument(IRasterDocument document, IReadOnlyList<PreviewPage> pages, MediaSize paper, RasterPixelFormat pixelFormat, bool isBiLevel)
+	/// <param name="source">The document read, which this takes ownership of, when <paramref name="document"/> places
+	/// its pages on sheets (ADR 0083); otherwise <see langword="null"/>.</param>
+	internal PreviewDocument(IRasterDocument document, IReadOnlyList<PreviewPage> pages, MediaSize paper, RasterPixelFormat pixelFormat, bool isBiLevel, IRasterDocument? source = null)
 	{
 		this.document = document;
+		this.source = source ?? document;
 		this.pages = [.. pages];
 		this.Paper = paper;
 		this.PixelFormat = pixelFormat;
@@ -265,6 +269,11 @@ public sealed class PreviewDocument : IRasterDocument
 
 		this.isDisposed = true;
 		this.document.Dispose();
+
+		if (!ReferenceEquals(this.source, this.document))
+		{
+			this.source.Dispose();
+		}
 	}
 
 	/// <summary>

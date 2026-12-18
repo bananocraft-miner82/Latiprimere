@@ -25,6 +25,10 @@ namespace Latiprimere.Preview;
 /// image too large, a PDF's wrong password, or page ranges that select no page.
 /// </para>
 /// <para>
+/// <b>Several pages on each sheet</b> (<see cref="PrintOptions.PagesPerSheet"/>) are shown as the sheets, placed as
+/// Latiprimere places them, with only the pages the page ranges choose (ADR 0083).
+/// </para>
+/// <para>
 /// Thread-safe. The rasteriser takes one call at a time in a process, so previews and PDF jobs wait for each other.
 /// </para>
 /// </remarks>
@@ -261,11 +265,11 @@ public sealed class PrintPreview
 		bool isReverse = PageTurns.IsReverse(options.Orientation);
 		PageOrientation forward = PageTurns.ToForward(options.Orientation);
 		bool isPdf = content.Format == DocumentFormat.Pdf;
-		IRasterDocument document;
+		IRasterDocument source;
 
 		if (isPdf)
 		{
-			document = this.rasterizer.Open(content.Content, new PdfOpenOptions { Password = content.Password });
+			source = this.rasterizer.Open(content.Content, new PdfOpenOptions { Password = content.Password });
 		}
 		else
 		{
@@ -276,7 +280,7 @@ public sealed class PrintPreview
 			using (pdf)
 			{
 				cancellationToken.ThrowIfCancellationRequested();
-				document = this.rasterizer.Open(pdf);
+				source = this.rasterizer.Open(pdf);
 			}
 		}
 
@@ -284,12 +288,25 @@ public sealed class PrintPreview
 		{
 			cancellationToken.ThrowIfCancellationRequested();
 
-			if (document.PageCount > PrintPreview.MaxPages)
+			if (source.PageCount > PrintPreview.MaxPages)
 			{
-				throw new PrintException(ExceptionMessages.FormatTooManyPages(document.PageCount, PrintPreview.MaxPages));
+				throw new PrintException(ExceptionMessages.FormatTooManyPages(source.PageCount, PrintPreview.MaxPages));
 			}
 
-			HashSet<int> printed = [.. PageSelection.Select(options.PageRanges, document.PageCount)];
+			// Several pages on each sheet are shown as the sheets, of the pages chosen, as they print: an image's or
+			// text's sheet takes its laid-out page's orientation (ADR 0083)
+			PageOrientation sheetOrientation = isPdf || source.PageCount == 0
+				? options.Orientation
+				: PageTurns.ToOrientation(source.GetPageSize(0).IsLandscape, isReverse);
+
+			IRasterDocument document = options.PagesPerSheet > 1
+				? SheetDocument.Create(source, options.PageRanges, options.PagesPerSheet, PrintPreview.ToPoints(paper.WidthMillimeters, paper.HeightMillimeters), sheetOrientation)
+				: source;
+
+			HashSet<int> printed = ReferenceEquals(document, source)
+				? [.. PageSelection.Select(options.PageRanges, document.PageCount)]
+				: [.. Enumerable.Range(0, document.PageCount)];
+
 			bool isLandscapePaper = paper.WidthMillimeters > paper.HeightMillimeters;
 			List<PreviewPage> pages = new List<PreviewPage>(document.PageCount);
 
@@ -327,11 +344,11 @@ public sealed class PrintPreview
 			bool isGrey = colorMode is ColorMode.Monochrome or ColorMode.BiLevel;
 			RasterPixelFormat pixelFormat = isGrey ? RasterPixelFormat.Gray8 : RasterPixelFormat.Bgra32;
 
-			return new PreviewDocument(document, pages, paper, pixelFormat, colorMode == ColorMode.BiLevel);
+			return new PreviewDocument(document, pages, paper, pixelFormat, colorMode == ColorMode.BiLevel, source);
 		}
 		catch
 		{
-			document.Dispose();
+			source.Dispose();
 			throw;
 		}
 	}

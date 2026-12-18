@@ -94,6 +94,39 @@ public sealed record PrinterCapabilities
 	public PrintQuality? DefaultPrintQuality { get; init; }
 
 	/// <summary>
+	/// Gets the resolutions the printer offers, for <see cref="PrintOptions.Resolution"/>.
+	/// </summary>
+	public IReadOnlyList<PrintResolution> Resolutions { get; init; } = Array.Empty<PrintResolution>();
+
+	/// <summary>
+	/// Gets the printer's default resolution, or <see langword="null"/> if it doesn't report one.
+	/// </summary>
+	public PrintResolution? DefaultResolution { get; init; }
+
+	/// <summary>
+	/// Gets the numbers of pages per sheet the printer places itself, for a document it is sent as it is, such as a
+	/// PDF; empty if it doesn't say.
+	/// </summary>
+	/// <remarks>
+	/// Where Latiprimere places the pages itself, any count to <see cref="MaxPagesPerSheet"/> works, listed here or
+	/// not.
+	/// </remarks>
+	public IReadOnlyList<int> PagesPerSheet { get; init; } = Array.Empty<int>();
+
+	/// <summary>
+	/// Gets the most pages per sheet that work for every document the printer takes, as Latiprimere places them
+	/// itself, any count from 1 to this; or <see langword="null"/> where it doesn't, when only
+	/// <see cref="PagesPerSheet"/> work.
+	/// </summary>
+	/// <remarks>
+	/// It is <see cref="PrintOptions.MaximumPagesPerSheet"/> for a Windows queue that takes PDFs, images or text, and
+	/// for a network printer whose PDFs Latiprimere can render, through a PDF rasteriser and a raster format the
+	/// printer takes. A CUPS queue doesn't say which formats it takes, so only its own <see cref="PagesPerSheet"/>
+	/// work.
+	/// </remarks>
+	public int? MaxPagesPerSheet { get; init; }
+
+	/// <summary>
 	/// Gets the finishings the printer offers, such as staples, of those <see cref="Finishing"/> names.
 	/// </summary>
 	public IReadOnlyList<Finishing> Finishings { get; init; } = Array.Empty<Finishing>();

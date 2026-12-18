@@ -37,30 +37,27 @@ internal static class VendorOptions
 	}
 
 	/// <summary>
-	/// Asks for two pages on each sheet, through the printer's vendor options, when it offers that.
+	/// Asks the printer to optimise its output for text, through its vendor options, when it offers that. Pages per
+	/// sheet and resolution, once set this way, are typed options now (ADR 0083).
 	/// </summary>
 	/// <param name="printer">The printer.</param>
-	/// <returns>The options; the defaults if the printer doesn't offer two pages per sheet.</returns>
-	public static async Task<PrintOptions> ChooseTwoPagesPerSheetAsync(IPrinter printer)
+	/// <returns>The options; the defaults if the printer doesn't offer it.</returns>
+	public static async Task<PrintOptions> ChooseTextOptimisedAsync(IPrinter printer)
 	{
 		PrinterCapabilities capabilities = await printer.GetCapabilitiesAsync();
 
-		// IPP printers and CUPS list ipp:number-up; Windows drivers list the Print Schema's DocumentNUp
-		VendorOption? pagesPerSheet = capabilities.VendorOptions.FirstOrDefault
-		(
-			option => option.Key is "ipp:number-up" or "windows:feature:psk:DocumentNUp"
-		);
+		// IPP printers and CUPS list it, with the kinds of content they optimise for
+		VendorOption? optimise = capabilities.VendorOptions.FirstOrDefault(option => option.Key == "ipp:print-content-optimize");
+		VendorOptionChoice? text = optimise?.Choices.FirstOrDefault(choice => choice.Value == "text");
 
-		VendorOptionChoice? two = pagesPerSheet?.Choices.FirstOrDefault(choice => choice.Value is "2" or "psk:PagesPerSheet=2");
-
-		if (pagesPerSheet is null || two is null)
+		if (optimise is null || text is null)
 		{
 			return PrintOptions.Default;
 		}
 
 		return new PrintOptions
 		{
-			VendorOptions = new Dictionary<string, string> { [pagesPerSheet.Key] = two.Value }
+			VendorOptions = new Dictionary<string, string> { [optimise.Key] = text.Value }
 		};
 	}
 

@@ -15,6 +15,10 @@ internal static class DeviceCapabilityConstants
 	/// <summary>DC_MAXEXTENT: the largest custom paper, as <see cref="MinExtent"/>.</summary>
 	internal const ushort MaxExtent = 5;
 
+	/// <summary>DC_ENUMRESOLUTIONS: the resolutions, in dots per inch, across then down, a LONG each (ADR 0083).
+	/// </summary>
+	internal const ushort EnumResolutions = 13;
+
 	/// <summary>DC_MEDIATYPENAMES: the names of the paper types, 64 characters each.</summary>
 	internal const ushort MediaTypeNames = 34;
 

@@ -121,6 +121,7 @@ public static class CliScenarios
 		context.CheckEqual("'caps' exits with 0", 0, capabilities.ExitCode);
 		context.Check("'caps' shows the manual tray", capabilities.Output.Contains("(manual)", StringComparison.Ordinal));
 		context.Check("'caps' shows the print qualities", capabilities.Output.Contains("Quality:", StringComparison.Ordinal) && capabilities.Output.Contains("High", StringComparison.Ordinal));
+		context.Check("'caps' shows the resolutions and pages per sheet", capabilities.Output.Contains("Resolutions (dpi):", StringComparison.Ordinal) && capabilities.Output.Contains("Pages per sheet:", StringComparison.Ordinal), capabilities.Output);
 
 		string[] print = ["print", printerId, document, "--paper", "iso_a4_210x297mm", "--tray", "manual", "--color", "mono", "--pages", "2-3", "--option", "ipp:print-quality=5"];
 		SampleRun printed = await Samples.RunAsync(context, Samples.Cli, print, environment);

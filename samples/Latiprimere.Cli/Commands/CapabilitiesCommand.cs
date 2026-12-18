@@ -1,3 +1,4 @@
+using System.Globalization;
 using Latiprimere.Cli.Resources;
 
 namespace Latiprimere.Cli.Commands;
@@ -116,6 +117,25 @@ internal static class CapabilitiesCommand
 				)
 			)
 		);
+
+		CapabilitiesCommand.WriteLine
+		(
+			CliMessages.CapabilityResolutions,
+			capabilities.Resolutions.Select
+			(
+				resolution => CapabilitiesCommand.Mark(resolution.ToString(), resolution == capabilities.DefaultResolution)
+			)
+		);
+
+		// The counts the printer places, and any count to a limit where Latiprimere places them (ADR 0083)
+		IEnumerable<string> pagesPerSheet = capabilities.PagesPerSheet.Select(count => count.ToString(CultureInfo.InvariantCulture));
+
+		if (capabilities.MaxPagesPerSheet is int maximum)
+		{
+			pagesPerSheet = pagesPerSheet.Append(CliMessages.FormatPagesPerSheetUpTo(maximum));
+		}
+
+		CapabilitiesCommand.WriteLine(CliMessages.CapabilityPagesPerSheet, pagesPerSheet);
 
 		CapabilitiesCommand.WriteLine
 		(

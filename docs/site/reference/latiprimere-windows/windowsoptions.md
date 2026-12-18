@@ -205,6 +205,20 @@ Such jobs bypass the Windows queue: they don't appear in its queue window, and i
 
 A borderless PDF sent this way is checked against the IPP printer, which may print sizes to the edge that the driver can't, or not print some that it can. [IPrinter.GetPrintableAreaAsync](/docs/reference/latiprimere-abstractions/iprinter/#getprintableareaasync) answers for the driver, which is right for every other job, and for PDFs when the printer can't be reached.
 
+### QualityWithResolution
+
+```csharp
+public WindowsQualityWithResolution QualityWithResolution { get; set; }
+```
+
+Gets or sets which setting a printer's driver is sent when a job sets both [PrintOptions.Quality](/docs/reference/latiprimere-abstractions/printoptions/#quality) and [PrintOptions.Resolution](/docs/reference/latiprimere-abstractions/printoptions/#resolution). Defaults to [WindowsQualityWithResolution.Resolution](/docs/reference/latiprimere-windows/windowsqualitywithresolution/#values).
+
+A driver keeps quality and resolution in one setting of its DEVMODE, `dmPrintQuality`, which holds either a quality or a resolution, so only one can be sent. The one left out is logged, at Information. A job that sets only one is sent it, whatever this says. PDFs sent straight to the printer over IPP ([WindowsOptions.PrintPdfOverIpp](/docs/reference/latiprimere-windows/windowsoptions/#printpdfoveripp)) are sent both.
+
+**Exceptions**
+
+- [ArgumentOutOfRangeException](https://learn.microsoft.com/dotnet/api/system.argumentoutofrangeexception): The value isn't one of [WindowsQualityWithResolution](/docs/reference/latiprimere-windows/windowsqualitywithresolution/)'s.
+
 ### RequireIppsForWsdPrinters
 
 ```csharp

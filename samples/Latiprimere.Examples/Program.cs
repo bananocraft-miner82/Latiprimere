@@ -135,8 +135,8 @@ internal static class Program
 			case "vendor-options" when arguments.Length == 1:
 				IPrinter printer = await catalog.GetPrinterAsync(arguments[0]);
 				await VendorOptions.ShowVendorOptionsAsync(printer);
-				PrintOptions twoUp = await VendorOptions.ChooseTwoPagesPerSheetAsync(printer);
-				Console.WriteLine($"Two pages per sheet: {string.Join(", ", twoUp.VendorOptions.Select(option => $"{option.Key}={option.Value}"))}");
+				PrintOptions textOptimised = await VendorOptions.ChooseTextOptimisedAsync(printer);
+				Console.WriteLine($"Optimised for text: {string.Join(", ", textOptimised.VendorOptions.Select(option => $"{option.Key}={option.Value}"))}");
 				return 0;
 
 			case "options" when arguments.Length == 2:
@@ -149,6 +149,10 @@ internal static class Program
 
 			case "pages" when arguments.Length == 2:
 				await PrintOptionsAndJobs.PrintPagesAsync(await catalog.GetPrinterAsync(arguments[0]), arguments[1]);
+				return 0;
+
+			case "handout" when arguments.Length == 2:
+				await PrintOptionsAndJobs.PrintHandoutAsync(await catalog.GetPrinterAsync(arguments[0]), arguments[1]);
 				return 0;
 
 			case "printer-status" when arguments.Length == 1:
@@ -250,6 +254,7 @@ internal static class Program
 		Console.WriteLine("  test-page <printer-id>             Printer details: printing a test page");
 		Console.WriteLine("  vendor-options <printer-id>        Vendor options and Windows Print Capabilities");
 		Console.WriteLine("  pages <printer-id> <pdf>           Print options: pages 2 and 3, collated, at draft quality");
+		Console.WriteLine("  handout <printer-id> <pdf>         Print options: four pages a sheet, at 600 dpi if offered");
 		Console.WriteLine("  held <printer-id> <pdf>            Print options: a job printed held, then released");
 		Console.WriteLine("  printer-status <printer-id>        Print options: following a printer for three seconds");
 		Console.WriteLine("  supplies <printer-id>              Print options: a printer's supplies and alerts");

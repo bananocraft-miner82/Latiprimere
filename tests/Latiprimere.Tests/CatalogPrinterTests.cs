@@ -166,7 +166,9 @@ public sealed class CatalogPrinterTests
 			MediaType     = new MediaType { Id = "labels", Name = "Labels" },
 			Borderless    = true,
 			Hold          = true,
-			Priority      = 80
+			Priority      = 80,
+			Resolution    = PrintResolution.Symmetric(600),
+			PagesPerSheet = 4
 		};
 
 		// Act
@@ -273,7 +275,7 @@ public sealed class CatalogPrinterTests
 	}
 
 	[Fact]
-	public void GivenPrinterOfYourOwnWhenItsAppliedOptionsAreReadThenTheDefaultIsEverySettingBeforeHoldAndPriority()
+	public void GivenPrinterOfYourOwnWhenItsAppliedOptionsAreReadThenTheDefaultIsEverySettingBeforeHoldAndPriorityAndThoseAfter()
 	{
 		// Arrange: a class of an application's own that doesn't say
 		IPrinter printer = new SequencePrinter();
@@ -281,9 +283,11 @@ public sealed class CatalogPrinterTests
 		// Act
 		PrintOptionKinds applied = printer.AppliedOptions;
 
-		// Assert: a printer written before them wouldn't hold a job or set its priority (ADR 0077)
+		// Assert: a printer written before them wouldn't hold a job, set its priority (ADR 0077), or set its
+		// resolution or pages per sheet (ADR 0083)
+		PrintOptionKinds later = PrintOptionKinds.Hold | PrintOptionKinds.Priority | PrintOptionKinds.Resolution | PrintOptionKinds.PagesPerSheet;
 		PrintOptionKinds every = Enum.GetValues<PrintOptionKinds>().Aggregate(PrintOptionKinds.None, (all, kind) => all | kind);
-		Assert.Equal(every & ~(PrintOptionKinds.Hold | PrintOptionKinds.Priority), applied);
+		Assert.Equal(every & ~later, applied);
 		Assert.Same(printer, printer.GetFeature<SequencePrinter>());
 	}
 

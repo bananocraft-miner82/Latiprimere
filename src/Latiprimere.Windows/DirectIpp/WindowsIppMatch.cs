@@ -19,6 +19,16 @@ internal sealed record WindowsIppMatch
 	/// renders.</summary>
 	public bool TakesPdf { get; init; }
 
+	/// <summary>Gets whether it takes a raster format Latiprimere can render PDFs to, with the route's rasteriser.
+	/// </summary>
+	public bool TakesRaster { get; init; }
+
+	/// <summary>Gets the resolutions it lists (ADR 0083).</summary>
+	public IReadOnlyCollection<PrintResolution> Resolutions { get; init; } = Array.Empty<PrintResolution>();
+
+	/// <summary>Gets the pages per sheet it places itself (ADR 0083).</summary>
+	public IReadOnlyCollection<int> PagesPerSheet { get; init; } = Array.Empty<int>();
+
 	/// <summary>Gets the orientations the printer lists.</summary>
 	public IReadOnlyCollection<PageOrientation> Orientations { get; init; } = Array.Empty<PageOrientation>();
 
@@ -53,6 +63,23 @@ internal sealed record WindowsIppMatch
 		if (options.Priority is not null && !this.HasPriorities)
 		{
 			return nameof(PrintOptions.Priority);
+		}
+
+		// Pages it doesn't place are placed by IppPrinter only when it renders the PDF; the queue places them otherwise
+		// (ADR 0083)
+		bool placesPages = options.PagesPerSheet == 1 || (this.TakesPdf && this.PagesPerSheet.Contains(options.PagesPerSheet));
+
+		if (!placesPages && !this.TakesRaster)
+		{
+			return nameof(PrintOptions.PagesPerSheet);
+		}
+
+		// A resolution goes only with a PDF sent as it is, and one it lists, or the queue's driver applies it; a raster
+		// format's resolutions aren't known here
+		if (options.Resolution is PrintResolution resolution
+			&& (!this.TakesPdf || !placesPages || (this.Resolutions.Count > 0 && !this.Resolutions.Contains(resolution))))
+		{
+			return nameof(PrintOptions.Resolution);
 		}
 
 		if (PageTurns.IsReverse(options.Orientation) && this.TakesPdf && !this.Orientations.Contains(options.Orientation))

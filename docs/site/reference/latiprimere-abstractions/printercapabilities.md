@@ -74,6 +74,14 @@ public PrintQuality? DefaultPrintQuality { get; init; }
 
 Gets the printer's default print quality, or `null` if it doesn't report one.
 
+### DefaultResolution
+
+```csharp
+public PrintResolution? DefaultResolution { get; init; }
+```
+
+Gets the printer's default resolution, or `null` if it doesn't report one.
+
 ### DocumentFormats
 
 ```csharp
@@ -116,6 +124,16 @@ public int? MaxCopies { get; init; }
 
 Gets the most copies one job can ask for, or `null` if not reported.
 
+### MaxPagesPerSheet
+
+```csharp
+public int? MaxPagesPerSheet { get; init; }
+```
+
+Gets the most pages per sheet that work for every document the printer takes, as Latiprimere places them itself, any count from 1 to this; or `null` where it doesn't, when only [PrinterCapabilities.PagesPerSheet](/docs/reference/latiprimere-abstractions/printercapabilities/#pagespersheet) work.
+
+It is [PrintOptions.MaximumPagesPerSheet](/docs/reference/latiprimere-abstractions/printoptions/#maximumpagespersheet) for a Windows queue that takes PDFs, images or text, and for a network printer whose PDFs Latiprimere can render, through a PDF rasteriser and a raster format the printer takes. A CUPS queue doesn't say which formats it takes, so only its own [PrinterCapabilities.PagesPerSheet](/docs/reference/latiprimere-abstractions/printercapabilities/#pagespersheet) work.
+
 ### MediaSizes
 
 ```csharp
@@ -148,6 +166,16 @@ public IReadOnlyList<OutputBin> OutputBins { get; init; }
 
 Gets where the printer can deliver the printed sheets.
 
+### PagesPerSheet
+
+```csharp
+public IReadOnlyList<int> PagesPerSheet { get; init; }
+```
+
+Gets the numbers of pages per sheet the printer places itself, for a document it is sent as it is, such as a PDF; empty if it doesn't say.
+
+Where Latiprimere places the pages itself, any count to [PrinterCapabilities.MaxPagesPerSheet](/docs/reference/latiprimere-abstractions/printercapabilities/#maxpagespersheet) works, listed here or not.
+
 ### PrintableAreas
 
 ```csharp
@@ -165,6 +193,14 @@ public IReadOnlyList<PrintQuality> PrintQualities { get; init; }
 ```
 
 Gets the print qualities the printer offers. Never contains [PrintQuality.PrinterDefault](/docs/reference/latiprimere-abstractions/printquality/#values).
+
+### Resolutions
+
+```csharp
+public IReadOnlyList<PrintResolution> Resolutions { get; init; }
+```
+
+Gets the resolutions the printer offers, for [PrintOptions.Resolution](/docs/reference/latiprimere-abstractions/printoptions/#resolution).
 
 ### SupportsHoldingJobs
 

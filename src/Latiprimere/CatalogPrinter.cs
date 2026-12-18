@@ -203,6 +203,8 @@ internal sealed class CatalogPrinter : IPrinter
 		set |= options.Borderless ? PrintOptionKinds.Borderless : PrintOptionKinds.None;
 		set |= options.Hold ? PrintOptionKinds.Hold : PrintOptionKinds.None;
 		set |= options.Priority is not null ? PrintOptionKinds.Priority : PrintOptionKinds.None;
+		set |= options.Resolution is not null ? PrintOptionKinds.Resolution : PrintOptionKinds.None;
+		set |= options.PagesPerSheet != defaults.PagesPerSheet ? PrintOptionKinds.PagesPerSheet : PrintOptionKinds.None;
 
 		return set;
 	}

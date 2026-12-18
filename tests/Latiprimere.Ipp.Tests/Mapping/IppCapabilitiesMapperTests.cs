@@ -144,6 +144,10 @@ public sealed class IppCapabilitiesMapperTests
 		Assert.Equal(99, capabilities.MaxCopies);
 		Assert.Equal(new[] { PageOrientation.Portrait }, capabilities.Orientations);
 		Assert.Equal(new[] { "main", "photo", "auto" }, capabilities.InputTrays.Select(tray => tray.Id));
+
+		// Its resolutions, once a vendor option, typed (ADR 0083)
+		Assert.Equal([PrintResolution.Symmetric(300), PrintResolution.Symmetric(600), PrintResolution.Symmetric(1200)], capabilities.Resolutions);
+		Assert.Equal(PrintResolution.Symmetric(600), capabilities.DefaultResolution);
 	}
 
 	[Fact]

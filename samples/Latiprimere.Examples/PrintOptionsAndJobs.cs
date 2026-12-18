@@ -74,6 +74,29 @@ internal static class PrintOptionsAndJobs
 	}
 
 	/// <summary>
+	/// Prints a handout: four pages on each sheet, at 600 dpi where the printer offers it (ADR 0083).
+	/// </summary>
+	/// <param name="printer">The printer.</param>
+	/// <param name="pdfPath">The PDF to print.</param>
+	/// <returns>A task that completes when the job has been sent.</returns>
+	public static async Task PrintHandoutAsync(IPrinter printer, string pdfPath)
+	{
+		PrinterCapabilities capabilities = await printer.GetCapabilitiesAsync();
+		PrintResolution dpi600 = PrintResolution.Symmetric(600);
+
+		PrintOptions options = new PrintOptions
+		{
+			PagesPerSheet = 4,
+			Resolution = capabilities.Resolutions.Contains(dpi600) ? dpi600 : null,
+		};
+
+		using FileStream document = File.OpenRead(pdfPath);
+		IPrintJob job = await printer.SubmitAsync(PrintContent.FromPdf(document), options);
+
+		Console.WriteLine($"Printing four pages to a sheet as job {job.Id}");
+	}
+
+	/// <summary>
 	/// Waits for a job to finish, checking every two seconds, and reports whether it printed.
 	/// </summary>
 	/// <param name="job">The job.</param>

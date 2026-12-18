@@ -73,4 +73,10 @@ public enum PrintOptionKinds : long
 
 	/// <summary><see cref="PrintOptions.Priority"/>.</summary>
 	Priority = 1 << 18,
+
+	/// <summary><see cref="PrintOptions.Resolution"/>.</summary>
+	Resolution = 1 << 19,
+
+	/// <summary><see cref="PrintOptions.PagesPerSheet"/>.</summary>
+	PagesPerSheet = 1 << 20,
 }

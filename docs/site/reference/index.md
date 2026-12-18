@@ -58,6 +58,7 @@ The interfaces, records, enums and exceptions every package shares, in the `Lati
 - [PrintOptionKinds](/docs/reference/latiprimere-abstractions/printoptionkinds/): The settings of [PrintOptions](/docs/reference/latiprimere-abstractions/printoptions/), as flags, for saying which of them a printer applies ([IPrinter.AppliedOptions](/docs/reference/latiprimere-abstractions/iprinter/#appliedoptions)).
 - [PrintOptions](/docs/reference/latiprimere-abstractions/printoptions/): Describes how a print job should be printed.
 - [PrintQuality](/docs/reference/latiprimere-abstractions/printquality/): How carefully to print, trading speed and ink for detail, as IPP's `print-quality` has it.
+- [PrintResolution](/docs/reference/latiprimere-abstractions/printresolution/): A print resolution in dots per inch, across the page and down it, as [PrintOptions.Resolution](/docs/reference/latiprimere-abstractions/printoptions/#resolution) takes it. Most printers use the same each way; some list resolutions such as 600 by 1200, finer down the page.
 - [PrintSystemUnavailableException](/docs/reference/latiprimere-abstractions/printsystemunavailableexception/): The exception thrown when a print system can't be used: no supported print system is available on the current platform, usually because no Latiprimere platform adapter has been registered for it, or a print system's own service isn't running, such as the Windows Print Spooler.
 - [QrErrorCorrection](/docs/reference/latiprimere-abstractions/qrerrorcorrection/): How much of a QR code can be damaged and still be read. More correction makes a larger symbol for the same data.
 - [RasterBand](/docs/reference/latiprimere-abstractions/rasterband/): Describes one horizontal band of a page rendered at a given pixel size.
@@ -106,6 +107,7 @@ Printing through the Windows spooler and its drivers.
 - [WindowsOptions](/docs/reference/latiprimere-windows/windowsoptions/): Configures printing through the Windows print spooler.
 - [WindowsPdfRendering](/docs/reference/latiprimere-windows/windowspdfrendering/): Enumerates the ways PDFs, images and text are drawn through a Windows printer's driver ([WindowsOptions.PdfRendering](/docs/reference/latiprimere-windows/windowsoptions/#pdfrendering)).
 - [WindowsPrintSystemFactory](/docs/reference/latiprimere-windows/windowsprintsystemfactory/): Creates the Windows print system, for applications that don't use dependency injection.
+- [WindowsQualityWithResolution](/docs/reference/latiprimere-windows/windowsqualitywithresolution/): Enumerates which setting a Windows printer's driver is sent when a job sets both [PrintOptions.Quality](/docs/reference/latiprimere-abstractions/printoptions/#quality) and [PrintOptions.Resolution](/docs/reference/latiprimere-abstractions/printoptions/#resolution) ([WindowsOptions.QualityWithResolution](/docs/reference/latiprimere-windows/windowsoptions/#qualitywithresolution)). A driver keeps them in one setting, so it can be sent only one.
 
 ## Latiprimere.Rendering.Pdfium
 

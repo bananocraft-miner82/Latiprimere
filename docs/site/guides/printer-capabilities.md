@@ -49,6 +49,9 @@ Most copies:   1
 | `PrintableAreas`                     | Each paper size's margins, and whether it can be printed to the edge, as `PrintableArea`: see below |
 | `MediaTypes`                         | Kinds of paper, as `MediaType` (an `Id` and a `Name`) |
 | `PrintQualities`, `DefaultPrintQuality` | `Draft`, `Normal`, `High`                         |
+| `Resolutions`, `DefaultResolution`   | Resolutions in dots per inch, as `PrintResolution`   |
+| `PagesPerSheet`                      | The counts of pages on each sheet the printer or its queue places itself |
+| `MaxPagesPerSheet`                   | The most pages on each sheet Latiprimere places itself, any count up to it; `null` where it can't |
 | `Finishings`                         | Staples, holes and folds, as `Finishing`             |
 | `OutputBins`                         | Where printed sheets go, as `OutputBin` (an `Id` and a `Name`) |
 | `SupportsPageRanges`                 | Whether the printer itself prints only some pages    |
