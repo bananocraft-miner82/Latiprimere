@@ -7,11 +7,42 @@ Newest entries first. Each entry records what was done, what was learned, and wh
 | Item | Value |
 |---|---|
 | Phase | 4: PCLm, images and text, and events, before 1.0 ([phase-4-plan.md](phase-4-plan.md), accepted 2026-11-20). P4-1 to P4-6 and P4-8 to P4-10 done ([ADR 0045](decisions/0045-pdf-writer.md) to [ADR 0049](decisions/0049-following-printers-and-jobs.md), [ADR 0054](decisions/0054-rasteriser-options.md) to [ADR 0057](decisions/0057-api-review-phase-4.md)), with printable area and borderless printing brought into 1.0 ([ADR 0061](decisions/0061-printable-area-and-borderless-printing.md), [ADR 0062](decisions/0062-api-review-printable-area.md)). P4-7, the sign-off's additions, to come. Phase 3 ([phase-3-plan.md](phase-3-plan.md)) is done but for its checks on the HP, the Mac (P3-8) and the stable switch, which wait for the sign-off |
-| Released | `11.0.14-preview`, tagged 2026-12-11, with everything merged since `11.0.13-preview`: a printer's queue of jobs, vector PDF printing on Windows, the ZPL and ESC/POS builders, AppSocket, preview without a UI framework, holding and releasing jobs, the Documents companion's stage 2 with templates, and the licences as reviewed by ICT Recht. The next release is a preview, or the first stable one, 1.0, after the sign-off ([releasing.md](releasing.md#the-first-stable-release-10)) |
-| State | Everything built is merged into `main` and released in `11.0.14-preview`. Since the last entry: Documents stage 2, the page model, PDF output and `.lpdt` templates ([ADR 0078](decisions/0078-documents-page-model-and-pdf.md), [ADR 0079](decisions/0079-document-templates.md), #71); the licences updated with ICT Recht's reviewed commercial terms (#73) and reformatted, with the CLA's draft notice removed (#74); a PDFium update (#72); and a guide and sample for scheduled printing. The lawyer's questions on the stage 0 guide, Adobe's font metrics and ZXing.Net's PDF417 table are answered. The builders and AppSocket are not yet tried on paper. Unmerged: `feature/build-time-licence-reminder`, one commit. |
-| Next step | The owner's review of the visual designer, VD-1 to VD-6 ([ADR 0081](decisions/0081-visual-document-designer.md)), built and not committed on `feature/visual-designer`, with the canvas's drags, the outline's drag and drop, the model panel's drags and printing from the app tried by hand, and the designer workflow's first run in CI. Then the designer's conditions and the template's checks. Then the Documents companion's stage 3 (ZPL and ESC/POS from documents) and stage 2b (embedded fonts), and the "Later" items in [plan.md](plan.md), each with its ADR first. The website to serve `docs/schemas/document-template-1.json`. The build-time licence reminder finished or merged. One held sheet on the HP's queue when the owner says. The builders and AppSocket tried on paper when a Zebra and a receipt printer are on hand. The sign-off, as [releasing.md](releasing.md#1-the-sign-off) lists it, extended by P4-7: the HP over IPP, IPPS and its Windows queue (each sheet only when you say), and the Mac. Then the stable switch, once the licence is complete. |
+| Released | `11.0.15-preview`, tagged 2026-12-17, with everything merged since `11.0.14-preview`: the visual designer, VD-1 to VD-6 and VD-7a's right-click menu (#78, #81, #82), the designer's Add Image fix (#80) and the pen test review's high and medium points (#79). The next release is a preview, or the first stable one, 1.0, after the sign-off ([releasing.md](releasing.md#the-first-stable-release-10)) |
+| State | Everything else built is merged into `main` and released in `11.0.15-preview`. Unmerged: `feature/resolution-pages-per-sheet`, tier 2's item 6 ([ADR 0083](decisions/0083-resolution-and-pages-per-sheet.md)), committed; and `feature/designer-toolbox-drag-drop`, cut from it, where VD-7b is planned. The builders and AppSocket are not yet tried on paper. |
+| Next step | VD-7b, as [ADR 0081](decisions/0081-visual-document-designer.md)'s amendment of 2026-12-18 decides, in three steps, each shown before the next, on `feature/designer-toolbox-drag-drop`; then VD-7c, the clipboard. The resolution and pages per sheet PR merged. Then the Documents companion's stage 3 (ZPL and ESC/POS from documents) and stage 2b (embedded fonts), and the "Later" items in [plan.md](plan.md), each with its ADR first. The website to serve `docs/schemas/document-template-1.json`. One held sheet on the HP's queue when the owner says. The builders and AppSocket tried on paper when a Zebra and a receipt printer are on hand. The sign-off, as [releasing.md](releasing.md#1-the-sign-off) lists it, extended by P4-7: the HP over IPP, IPPS and its Windows queue (each sheet only when you say), and the Mac. Then the stable switch, once the licence is complete. |
 | Blockers | The sign-off waits on the HP being on and on access to a Mac; 1.0 also waits on the completed licence, whose Cover Page needs the KvK number once the business is registered. Owner: delete the leftover branches `post-release/v11.0.4-preview` and `post-release/v11.0.6-preview`, and reserve the `Latiprimere.` ID prefix on nuget.org ([releasing.md](releasing.md#one-time-setup-owner)). |
 ---
+
+## 2026-12-18: VD-7b step 1 built, flowing elements dragged on the canvas
+
+**Built**, not committed, on `feature/designer-toolbox-drag-drop`: step 1 of VD-7b ([ADR 0081](decisions/0081-visual-document-designer.md), amendment of 2026-12-18):
+- **`DropFinder`,** with no UI: from a point on a page, the column or row and the index a drop goes to, and the line to draw. It goes along a column or a row, and outwards near an element's edge. It never goes into placed items, layers, a table or the element dragged, and a move to the element's own place is no drop.
+- **The canvas:** a press on the chosen element, when it flows, starts a drag. The drag draws the line, with marks across its ends, and outlines the column or row. It shows the no-drop pointer where it can't go, scrolls near the space's edge, and stops with Esc. A click with no drag still chooses what's innermost.
+- **Copying:** `EditCommands.CopyTo`, by Ctrl, or Cmd on macOS, on the pages and in the outline.
+- **`CanvasHandles.Reorder`** on every element but a part's top one and a placed item; `ICanvasEditor.Reorder`.
+- **The guide and the changelog,** under a new `## Unreleased`.
+
+**Checked:** the solution builds in Release with no warnings. The designer's 162 tests pass on .NET 10 and 11, 15 of them new: 8 for the drop finder, 1 for the copy command, 2 for the canvas's view model, and 4 in a headless window for a move, a copy, Esc and a click on a chosen row. The app's 45 tests and the demo's 359 pass.
+
+**Not checked:** dragging by hand in the running app, and auto-scrolling, which the headless tests don't reach.
+
+**Found:** ADR 0081's "What building found: step 1" lists where the build differs from the amendment. A table's cell, and a header or footer that is text alone, take no drop into them, and the message for a refused drop waits for step 3. The resolution branch's changelog entries were under `11.0.15-preview`, though that release came before them; moved to `## Unreleased` (owner).
+
+**Next:** the owner's review of step 1, then step 2, the toolbox.
+
+## 2026-12-18: VD-7b planned, the toolbox and placing by drag
+
+**Planned** (owner: "Pick the next item … VD-7b"; then "a decent toolbox with graphical options, fully accessible and with drag-drop placement onto the canvas"). Recorded as [ADR 0081](decisions/0081-visual-document-designer.md)'s amendment of 2026-12-18, proposed:
+- **VD-7b and the palette as one part,** as both need where a drop on the canvas lands in the tree; the clipboard becomes VD-7c.
+- **Three steps,** each shown before the next: a drop finder, and flowing elements dragged on the canvas; a toolbox of tiles with vector icons, in four groups, replacing the toolbar's Insert menu; and tiles dragged, clicked then clicked, or placed by keyboard onto the canvas or the outline.
+- **Accessible:** the toolbox one tab stop with arrow keys and letters, placing and moving by keyboard through every valid place, announced through a live region after a spike on Avalonia 12, and a drop line that isn't colour alone.
+- **Added,** as suggested: new elements placed where dropped in absolute and layers elements, Ctrl to copy while dragging, refused drops that say why, and focus on a new element's main property. Ready-made blocks left for later.
+
+**Found** while choosing: plan.md still had VD-1 to VD-4 and VD-7a unticked, though merged and released in `11.0.15-preview`; ticked now, and this log's status brought up to date. No code was in the designer for the palette, dragging flowing elements on the canvas or the clipboard.
+
+Amendment accepted (owner: "Accept and start").
+
+**Next:** step 1 on `feature/designer-toolbox-drag-drop`: the drop finder, and flowing elements dragged on the canvas.
 
 ## 2026-12-17: Resolution and pages per sheet built
 

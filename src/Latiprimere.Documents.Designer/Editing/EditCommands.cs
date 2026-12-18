@@ -228,6 +228,38 @@ internal static class EditCommands
 	}
 
 	/// <summary>
+	/// Puts a copy of an element into a list, at an index, as dragging it with Ctrl does (ADR 0081, D7 as amended on
+	/// 2026-12-18).
+	/// </summary>
+	/// <param name="document">The document.</param>
+	/// <param name="from">The element.</param>
+	/// <param name="into">The container of the list to put the copy into.</param>
+	/// <param name="index">Where in the list.</param>
+	/// <returns>The document with the copy, chosen.</returns>
+	/// <exception cref="InvalidOperationException">The container holds no list.</exception>
+	public static EditResult CopyTo(DesignDocument document, ElementPath from, ElementPath into, int index)
+	{
+		ArgumentNullException.ThrowIfNull(document);
+		ArgumentNullException.ThrowIfNull(from);
+		ArgumentNullException.ThrowIfNull(into);
+
+		DocumentElement container = document.Get(into);
+
+		if (!EditCommands.IsList(container))
+		{
+			throw new InvalidOperationException(DesignerStrings.EditNotAList);
+		}
+
+		ArgumentOutOfRangeException.ThrowIfNegative(index);
+		ArgumentOutOfRangeException.ThrowIfGreaterThan(index, ElementTree.Children(container).Count);
+
+		// A new object, so the copy is found by itself, not as the element it was copied from
+		DocumentElement copy = document.Get(from) with { };
+
+		return EditCommands.Placed(document.With(into, EditCommands.InsertChild(container, index, copy)), copy);
+	}
+
+	/// <summary>
 	/// Moves an element one place up or down its list, as Alt with the arrow keys does.
 	/// </summary>
 	/// <param name="document">The document.</param>

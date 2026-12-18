@@ -177,13 +177,15 @@ internal sealed partial class DocumentDesignerViewModel : ObservableObject, ICan
 	}
 
 	/// <summary>
-	/// Moves an element dragged in the outline onto another: before or after it in its list, or into it, last.
+	/// Moves an element dragged in the outline onto another, or copies it there: before or after it in its list, or into
+	/// it, last.
 	/// </summary>
 	/// <param name="dragged">The item dragged.</param>
 	/// <param name="target">The item it's dropped on.</param>
 	/// <param name="position">Where, against that item.</param>
-	/// <returns>Whether it was moved.</returns>
-	public bool Drop(OutlineNodeViewModel dragged, OutlineNodeViewModel target, DropPosition position)
+	/// <param name="copy">Whether to put a copy there, as dragging with Ctrl does, leaving the element where it is.</param>
+	/// <returns>Whether it was moved or copied.</returns>
+	public bool Drop(OutlineNodeViewModel dragged, OutlineNodeViewModel target, DropPosition position, bool copy = false)
 	{
 		ArgumentNullException.ThrowIfNull(dragged);
 		ArgumentNullException.ThrowIfNull(target);
@@ -193,7 +195,7 @@ internal sealed partial class DocumentDesignerViewModel : ObservableObject, ICan
 			return false;
 		}
 
-		return this.Edit(document => EditCommands.Move(document, from, into, index)) is null;
+		return this.Edit(document => copy ? EditCommands.CopyTo(document, from, into, index) : EditCommands.Move(document, from, into, index)) is null;
 	}
 
 	/// <summary>
@@ -258,12 +260,24 @@ internal sealed partial class DocumentDesignerViewModel : ObservableObject, ICan
 			return CanvasHandles.Move | CanvasHandles.Width | CanvasHandles.Height;
 		}
 
+		// A part's top element has nowhere else to go
+		CanvasHandles flows = path.IsRoot ? CanvasHandles.None : CanvasHandles.Reorder;
+
 		return element switch
 		{
-			SizeElement  => CanvasHandles.Width | CanvasHandles.Height,
-			TableElement => CanvasHandles.Columns,
-			_            => CanvasHandles.None,
+			SizeElement  => CanvasHandles.Width | CanvasHandles.Height | flows,
+			TableElement => CanvasHandles.Columns | flows,
+			_            => flows,
 		};
+	}
+
+	/// <inheritdoc/>
+	public void Reorder(ElementPath path, ElementPath into, int index, bool copy)
+	{
+		ArgumentNullException.ThrowIfNull(path);
+		ArgumentNullException.ThrowIfNull(into);
+
+		this.Edit(document => copy ? EditCommands.CopyTo(document, path, into, index) : EditCommands.Move(document, path, into, index));
 	}
 
 	/// <inheritdoc/>

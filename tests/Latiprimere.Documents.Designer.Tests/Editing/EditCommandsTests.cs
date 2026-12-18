@@ -225,6 +225,33 @@ public sealed class EditCommandsTests
 	}
 
 	[Fact]
+	public void GivenAnElementWhenCopiedIntoAListThenTheCopyIsPutThereChosenAndTheElementStays()
+	{
+		// Arrange
+		DesignDocument document = SampleDocuments.Containers();
+		DocumentElement text = document.Get(EditCommandsTests.Content.Child(0));
+
+		// Act
+		EditResult beside = EditCommands.CopyTo(document, EditCommandsTests.Content.Child(0), EditCommandsTests.Content, 1);
+		EditResult intoRow = EditCommands.CopyTo(document, EditCommandsTests.Content.Child(0), EditCommandsTests.Content.Child(1), 2);
+
+		void intoText()
+		{
+			_ = EditCommands.CopyTo(document, EditCommandsTests.Content.Child(1), EditCommandsTests.Content.Child(0), 0);
+		}
+
+		// Assert
+		Assert.Equal(OutlineTarget.Element(EditCommandsTests.Content.Child(1)), beside.Selection);
+		Assert.Same(text, beside.Document.Get(EditCommandsTests.Content.Child(0)));
+		Assert.Equal(text, beside.Document.Get(EditCommandsTests.Content.Child(1)));
+		Assert.NotSame(text, beside.Document.Get(EditCommandsTests.Content.Child(1)));
+		Assert.Equal(5, ((ColumnElement)beside.Document.Content).Children.Count);
+		Assert.Equal(OutlineTarget.Element(EditCommandsTests.Content.Child(1).Child(2)), intoRow.Selection);
+		Assert.Equal(3, ((RowElement)intoRow.Document.Get(EditCommandsTests.Content.Child(1))).Items.Count);
+		Assert.Throws<InvalidOperationException>(intoText);
+	}
+
+	[Fact]
 	public void GivenAnElementWhenMovedIntoItselfOrUpAndDownThenItIsRefusedOrStepsAlong()
 	{
 		// Arrange

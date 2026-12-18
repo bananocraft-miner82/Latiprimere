@@ -278,18 +278,17 @@ Stages, each useful alone (sizes rough, from ADR 0053):
 - [ ] Stage 2b: embedded TrueType and OpenType fonts, subset, for Latin, Greek, Cyrillic and CJK (2–3 weeks)
 - [ ] Stage 3: documents to label and receipt printers as ZPL or ESC/POS, `Latiprimere.Documents.Rendering` (1–2 weeks)
 - [ ] A visual designer for documents and templates (owner, 2026-12-10: "absolutely what I'd like … It should be both standalone as an app and also showcased in the demo app"): laying out a document by hand, placing placeholders from a model, previewing it filled with sample data, and saving `.lpdt` files ([ADR 0079](decisions/0079-document-templates.md)). A standalone app, and a page of the demo app. Accepted 2026-12-12 in [ADR 0081](decisions/0081-visual-document-designer.md), as recommended (owner: "Accept all five"): an Avalonia control, `Latiprimere.Documents.Designer`, hosted by the standalone app "Latiprimere Designer" in `apps/`, both under the split licence, and by a Designer page in the demo; `.lpdt` files saved with nothing added to the format; a canvas drawn by PDFium as printed; models from a `.lpdm` description the source generator writes, or sample JSON; the app as CI artifacts, as the demo is; text edited in the properties panel, not yet on the canvas. Built on `feature/visual-designer` in work packages, each shown before the next:
-  - [ ] VD-1: the control library and the app's skeleton; opening and saving `.lpdt`; the outline and the properties panel
-  - [ ] VD-2: the canvas: layout, PDFium drawing, zoom and selection by click
-  - [ ] VD-3: editing: the toolbox, commands, undo and redo, drag and drop in the outline, dragging and resizing on the canvas
-  - [ ] VD-4: models and placeholders: the generator's `.lpdm` output, sample data, the model panel, design and filled views, `DocumentTemplate.WithModelName`, and their API review
+  - [x] VD-1: the control library and the app's skeleton; opening and saving `.lpdt`; the outline and the properties panel
+  - [x] VD-2: the canvas: layout, PDFium drawing, zoom and selection by click
+  - [x] VD-3: editing: the toolbox, commands, undo and redo, drag and drop in the outline, dragging and resizing on the canvas
+  - [x] VD-4: models and placeholders: the generator's `.lpdm` output, sample data, the model panel, design and filled views, `DocumentTemplate.WithModelName`, and their API review
   - [x] VD-5: the demo's Designer page, printing and PDF from the app, and the app published as CI artifacts for six targets
   - [x] VD-6: docs: the "Designing documents" guide, the `.lpdm` format and its schema, the app's README and the changelog
-  - [ ] VD-7: editing on the canvas ([ADR 0081](decisions/0081-visual-document-designer.md)'s amendment of 2026-12-16), on `feature/designer-wysiwyg-editor`, each part shown before the next:
-    - [ ] VD-7a: a right-click menu on the canvas and in the outline, also opened with Shift+F10 and the Menu key
-    - [ ] VD-7b: flowing elements dragged on the canvas to a place in the tree
-    - [ ] VD-7c: a palette of element kinds, clicked or dragged to insert
-    - [ ] VD-7d: cut, copy and paste of elements, within the designer
-  - [ ] Later, for the designer (owner, 2026-12-16: "make a note of these for later"): typing text on the canvas; choosing several elements at once; choosing by dragging a rectangle; aligning elements to each other; dragging an element into or out of absolute placement
+  - [ ] VD-7: editing on the canvas ([ADR 0081](decisions/0081-visual-document-designer.md)'s amendments of 2026-12-16 and 2026-12-18), each part shown before the next:
+    - [x] VD-7a: a right-click menu on the canvas and in the outline, also opened with Shift+F10 and the Menu key. Built on `feature/designer-wysiwyg-editor` and merged with #81 and #82
+    - [ ] VD-7b: the toolbox and placing by drag, on `feature/designer-toolbox-drag-drop` (amendment of 2026-12-18, accepted), in three steps, each shown before the next: where a drop on the canvas lands in the tree, and flowing elements dragged there; a toolbox of tiles with vector icons replacing the Insert menu; and tiles dragged, clicked then clicked, or placed by keyboard onto the canvas or the outline. Also new elements placed where dropped in absolute and layers elements, Ctrl to copy while dragging, refused drops that say why, and focus on a new element's main property
+    - [ ] VD-7c: cut, copy and paste of elements, within the designer
+  - [ ] Later, for the designer (owner, 2026-12-16: "make a note of these for later"): typing text on the canvas; choosing several elements at once; choosing by dragging a rectangle; aligning elements to each other; dragging an element into or out of absolute placement. Ready-made blocks in the toolbox, such as a heading, a "Label: value" row, an address and a totals row (2026-12-18)
 
 ## Risks
 

@@ -406,8 +406,9 @@ public sealed class DocumentDesignerViewModelTests : IDisposable
 		Assert.Equal(snapped.X.Millimeters + 0.3, free.X.Millimeters, 6);
 		Assert.Equal(Math.Round(free.X.Millimeters + 42.3) - free.X.Millimeters, sized.Width!.Value.Millimeters, 6);
 		Assert.Equal(CanvasHandles.Move | CanvasHandles.Width | CanvasHandles.Height, designer.HandlesOf(box));
-		Assert.Equal(CanvasHandles.Columns, designer.HandlesOf(new ElementPath(DesignPart.Content, [3])));
-		Assert.Equal(CanvasHandles.None, designer.HandlesOf(new ElementPath(DesignPart.Content, [0])));
+		Assert.Equal(CanvasHandles.Columns | CanvasHandles.Reorder, designer.HandlesOf(new ElementPath(DesignPart.Content, [3])));
+		Assert.Equal(CanvasHandles.Reorder, designer.HandlesOf(new ElementPath(DesignPart.Content, [0])));
+		Assert.Equal(CanvasHandles.None, designer.HandlesOf(ElementPath.Root(DesignPart.Content)));
 	}
 
 	[Fact]

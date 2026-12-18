@@ -426,6 +426,43 @@ internal sealed partial class CanvasViewModel : ObservableObject
 	}
 
 	/// <summary>
+	/// Finds where the chosen element would go in the tree if dropped at a point, as dragging a flowing element on the
+	/// canvas does (ADR 0081, D7 as amended on 2026-12-18).
+	/// </summary>
+	/// <param name="pageIndex">The page, from 0.</param>
+	/// <param name="x">The point's distance from the page's left, in points.</param>
+	/// <param name="y">Its distance from the top.</param>
+	/// <param name="copying">Whether a copy would go there, so the element's own place counts.</param>
+	/// <param name="edge">How near an element's edge counts as beside it, in points.</param>
+	/// <returns>Where it would go, or <see langword="null"/> where it can't, when the chosen element doesn't flow,
+	/// or while the pages shown are of the design before an edit.</returns>
+	public CanvasDropTarget? DropAt(int pageIndex, double x, double y, bool copying, double edge)
+	{
+		if (this.Selected is not ElementPath path || !this.SelectedHandles().HasFlag(CanvasHandles.Reorder)
+			|| this.laidOut is not { } laid || !laid.View.IsSameAs(this.view))
+		{
+			return null;
+		}
+
+		return DropFinder.Find(this.view.Design, this.Pages, pageIndex, x, y, path, copying, edge);
+	}
+
+	/// <summary>
+	/// Moves the chosen element, or puts a copy of it, where a drop goes.
+	/// </summary>
+	/// <param name="target">Where.</param>
+	/// <param name="copy">Whether to copy it.</param>
+	public void ReorderSelected(CanvasDropTarget target, bool copy)
+	{
+		ArgumentNullException.ThrowIfNull(target);
+
+		if (this.Selected is ElementPath path)
+		{
+			this.editor.Reorder(path, target.Into, target.Index, copy);
+		}
+	}
+
+	/// <summary>
 	/// Moves the edge between two of the chosen table's columns as dragged.
 	/// </summary>
 	/// <param name="widths">Each column's width as laid out, in points.</param>

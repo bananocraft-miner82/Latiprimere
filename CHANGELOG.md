@@ -4,6 +4,19 @@ What changed in each release of Latiprimere, newest first. All the packages shar
 
 Each release is a heading in the form `## <version> - <yyyy-mm-dd>`, with `###` sections such as Added, Changed, Fixed, Removed and Known limitations. Work not yet released goes under `## Unreleased`, which the website doesn't show.
 
+## Unreleased
+
+### Added
+
+- **`PrintOptions.PagesPerSheet`:** any count of pages on each sheet, from 1 to 100. Latiprimere places them itself on Windows, through any driver, and wherever it renders the pages as raster, in the grid that gives them the most room; a network printer that places the count itself is sent `number-up` with the PDF. Page ranges apply before the pages are placed, and copies and two-sided printing count the sheets. The preview shows the sheets, and the CLI takes `--pages-per-sheet` ([ADR 0083](docs/decisions/0083-resolution-and-pages-per-sheet.md)).
+- **`PrintOptions.Resolution`,** a new `PrintResolution` in dots per inch, the same across and down or not, with the printer's in `PrinterCapabilities.Resolutions` and `DefaultResolution`. One the printer doesn't list, or above the render limit where Latiprimere renders the pages, is refused. On Windows a driver keeps quality and resolution in one setting, so a job that sets both is sent the resolution, unless the new `WindowsOptions.QualityWithResolution` says the quality. The CLI takes `--resolution`.
+- **`PrinterCapabilities.PagesPerSheet` and `MaxPagesPerSheet`:** the counts a printer places itself, and the most Latiprimere places for it, any count up to it; and `PrintOptionKinds.Resolution` and `PagesPerSheet`, which `AppliedOptions` lists for IPP, CUPS and Windows printers.
+- **Dragging on the designer's pages:** in `Latiprimere.Documents.Designer`, any element that flows can be dragged to another place in a column or a row, with a line showing where it will go and the column or row outlined. Near the edge of a row, or of an element in a column, it goes beside it in the column that holds it. Ctrl, or Cmd on macOS, puts a copy there instead, on the pages and in the outline; Esc leaves it where it was; and the pages scroll when the pointer nears their edge ([ADR 0081](docs/decisions/0081-visual-document-designer.md), amended 2026-12-18).
+
+### Changed
+
+- **`ipp:printer-resolution` and `ipp:number-up` are no longer listed in `VendorOptions`,** as the new typed options set them. The keys still work alone; with the typed option for the same setting, a job is refused with `ArgumentException`, as is `windows:feature:psk:DocumentNUp` with `PagesPerSheet`.
+
 ## 11.0.15-preview - 2026-12-17
 
 ### Added
@@ -20,13 +33,9 @@ Each release is a heading in the form `## <version> - <yyyy-mm-dd>`, with `###` 
 - **The demo's Designer page** opens the demo's samples or a template file in the designer, and hands what's designed to a printer's Print tab to preview and print.
 - **`WindowsOptions.RequireIppsForWsdPrinters`:** a WSD queue's printer found by UUID is sent PDF jobs only over IPPS, once its certificate is trusted or pinned, so a device that only claims the printer's UUID gets nothing.
 - **`DocumentTemplateLimits.MaxBuildElements`,** 1,000,000 by default: the most elements, runs, rows and cells a template may make when built, as repeats nested in each other multiply.
-- **`PrintOptions.PagesPerSheet`:** any count of pages on each sheet, from 1 to 100. Latiprimere places them itself on Windows, through any driver, and wherever it renders the pages as raster, in the grid that gives them the most room; a network printer that places the count itself is sent `number-up` with the PDF. Page ranges apply before the pages are placed, and copies and two-sided printing count the sheets. The preview shows the sheets, and the CLI takes `--pages-per-sheet` ([ADR 0083](docs/decisions/0083-resolution-and-pages-per-sheet.md)).
-- **`PrintOptions.Resolution`,** a new `PrintResolution` in dots per inch, the same across and down or not, with the printer's in `PrinterCapabilities.Resolutions` and `DefaultResolution`. One the printer doesn't list, or above the render limit where Latiprimere renders the pages, is refused. On Windows a driver keeps quality and resolution in one setting, so a job that sets both is sent the resolution, unless the new `WindowsOptions.QualityWithResolution` says the quality. The CLI takes `--resolution`.
-- **`PrinterCapabilities.PagesPerSheet` and `MaxPagesPerSheet`:** the counts a printer places itself, and the most Latiprimere places for it, any count up to it; and `PrintOptionKinds.Resolution` and `PagesPerSheet`, which `AppliedOptions` lists for IPP, CUPS and Windows printers.
 
 ### Changed
 
-- **`ipp:printer-resolution` and `ipp:number-up` are no longer listed in `VendorOptions`,** as the new typed options set them. The keys still work alone; with the typed option for the same setting, a job is refused with `ArgumentException`, as is `windows:feature:psk:DocumentNUp` with `PagesPerSheet`.
 - **Finding a WSD queue's printer by its UUID is its own option, `WindowsOptions.FindWsdPrintersByUuid`, off by default.** It trusts the local network, as any device on it can announce a printer's UUID, so `PrintPdfOverIpp` alone now sends PDFs only to URIs in `IppPrinterUris` or named by a queue's port. Set the new option as well to keep matching WSD queues. A UUID announced by more than one host is now refused, with a warning.
 - **A job password is sent only over an encrypted connection.** A job with the `ipp:job-password` vendor option, the PIN that releases it at the printer, is refused with `PrintException` over plain IPP, before anything is sent, unless the new `AllowJobPasswordOverPlainIpp` on `IppNetworkOptions` or `CupsOptions`, or `WindowsOptions.IppAllowJobPasswordOverPlainIpp`, allows it. On Windows, a job with one that would go through the queue, which ignores `ipp:` keys and would print it at once, is refused too. `job-password` and `job-password-encryption` now go as operation attributes, as PWG 5100.11 defines them.
 - **A WSD queue's printer reached over IPPS isn't sent jobs over plain IPP again,** while a certificate is pinned or the callback is set: if its IPPS address stops working, its jobs go through the queue. The new `WindowsOptions.IppAllowPlainIppAfterIpps` falls back as before, as `IppNetworkOptions.AllowPlainIppAfterIpps` does for printers printed to directly.

@@ -19,4 +19,7 @@ internal enum CanvasDragKind
 
 	/// <summary>Moves the edge between two of a table's columns.</summary>
 	Column = 4,
+
+	/// <summary>Moves a flowing element, or a copy of it, to another place in a column or a row.</summary>
+	Reorder = 5,
 }

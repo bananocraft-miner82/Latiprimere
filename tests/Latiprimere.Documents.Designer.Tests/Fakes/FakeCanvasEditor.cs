@@ -46,4 +46,10 @@ internal sealed class FakeCanvasEditor : ICanvasEditor
 	{
 		this.Calls.Add(FormattableString.Invariant($"Edge {table} {edge} {by:0.##}"));
 	}
+
+	/// <inheritdoc/>
+	public void Reorder(ElementPath path, ElementPath into, int index, bool copy)
+	{
+		this.Calls.Add(FormattableString.Invariant($"Reorder {path} {into} {index} {copy}"));
+	}
 }

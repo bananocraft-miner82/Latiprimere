@@ -486,9 +486,19 @@ public sealed partial class DocumentDesigner : UserControl
 
 		if (dragged is not null && drop is (OutlineNodeViewModel target, DropPosition position))
 		{
-			this.ViewModel.Drop(dragged, target, position);
+			this.ViewModel.Drop(dragged, target, position, DocumentDesigner.IsCopying(e.KeyModifiers));
 			e.Handled = true;
 		}
+	}
+
+	/// <summary>
+	/// Gets a value indicating whether a drag copies rather than moves: with Ctrl, or Cmd on macOS.
+	/// </summary>
+	/// <param name="modifiers">The keys held.</param>
+	/// <returns>Whether it copies.</returns>
+	internal static bool IsCopying(KeyModifiers modifiers)
+	{
+		return modifiers.HasFlag(KeyModifiers.Control) || modifiers.HasFlag(KeyModifiers.Meta);
 	}
 
 	/// <summary>

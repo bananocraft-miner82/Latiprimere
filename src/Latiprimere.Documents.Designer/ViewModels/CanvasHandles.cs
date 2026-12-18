@@ -21,4 +21,10 @@ internal enum CanvasHandles
 
 	/// <summary>Its columns' edges can be dragged: a table.</summary>
 	Columns = 8,
+
+	/// <summary>
+	/// It flows, and can be dragged to another place in a column or a row (ADR 0081, D7 as amended on 2026-12-18):
+	/// any element but a part's top one and a placed item.
+	/// </summary>
+	Reorder = 16,
 }

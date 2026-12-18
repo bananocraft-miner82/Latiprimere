@@ -8,6 +8,7 @@ using Avalonia.Input;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform;
+using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Latiprimere.Documents.Designer.Canvas;
 using Latiprimere.Documents.Designer.Editing;
@@ -57,11 +58,30 @@ internal sealed class PageCanvas : Control
 	/// <summary>Where a dragged element would go.</summary>
 	private static readonly IPen GhostPen = new Pen(new SolidColorBrush(Avalonia.Media.Color.FromRgb(0x1E, 0x88, 0xE5)), 1, new DashStyle([4, 2], 0));
 
+	/// <summary>The line where a dragged flowing element would go: thick, with marks at its ends, so it isn't shown by
+	/// colour alone.</summary>
+	private static readonly IPen DropPen = new Pen(new SolidColorBrush(Avalonia.Media.Color.FromRgb(0x0D, 0x47, 0xA1)), 3, lineCap: PenLineCap.Round);
+
+	/// <summary>The outline of the column or row it would go into.</summary>
+	private static readonly IPen DropContainerPen = new Pen(new SolidColorBrush(Avalonia.Media.Color.FromRgb(0x0D, 0x47, 0xA1)), 1.5, new DashStyle([2, 2], 0));
+
 	/// <summary>Half a handle's size, and how near the pointer must be to an edge to drag it, in pixels.</summary>
 	private const double Grip = 4;
 
 	/// <summary>How far, in pixels, the pointer moves before a press is a drag.</summary>
 	private const double DragDistance = 3;
+
+	/// <summary>How near an element's edge, in pixels, a dragged flowing element goes beside it rather than into it.</summary>
+	private const double DropEdge = 8;
+
+	/// <summary>Half the length of the marks at the ends of the drop line, in pixels.</summary>
+	private const double DropMark = 6;
+
+	/// <summary>How near the edge of the space, in pixels, a drag scrolls the pages.</summary>
+	private const double ScrollEdge = 32;
+
+	/// <summary>The most a drag scrolls at a time, in pixels, when the pointer is at or past the space's edge.</summary>
+	private const double ScrollStep = 18;
 
 	/// <summary>The pages' bitmaps, made once for each set of pages.</summary>
 	private readonly List<Bitmap?> bitmaps = new List<Bitmap?>();
@@ -74,6 +94,15 @@ internal sealed class PageCanvas : Control
 
 	/// <summary>The drag under way, or <see langword="null"/>.</summary>
 	private CanvasDrag? drag;
+
+	/// <summary>The pointer the drag has captured, to let it go when Esc cancels the drag.</summary>
+	private IPointer? dragPointer;
+
+	/// <summary>Scrolls the pages while a drag is near the edge of the space they're shown in.</summary>
+	private DispatcherTimer? scrollTimer;
+
+	/// <summary>Where the pointer is in the scroll viewer during a drag, and the keys held.</summary>
+	private (Point At, KeyModifiers Keys) dragPointerAt;
 
 	/// <summary>
 	/// Initialises static members of the <see cref="PageCanvas"/> class.
@@ -182,6 +211,11 @@ internal sealed class PageCanvas : Control
 		{
 			context.DrawRectangle(null, PageCanvas.GhostPen, ghost);
 		}
+
+		if (this.drag is { Kind: CanvasDragKind.Reorder, Target: CanvasDropTarget target } && target.Page < places.Count)
+		{
+			PageCanvas.DrawDrop(context, target, places[target.Page], scale);
+		}
 	}
 
 	/// <inheritdoc/>
@@ -284,19 +318,25 @@ internal sealed class PageCanvas : Control
 		this.Focus();
 		Point point = e.GetPosition(this);
 
-		// A handle of what's chosen first; otherwise the element under the pointer is chosen, and a placed item can be
-		// dragged straight away
+		// A handle of what's chosen first, then the chosen element itself when it flows, which a click still chooses
+		// the innermost element in; otherwise the element under the pointer is chosen, and can be dragged straight away
 		CanvasDrag? started = this.HandleAt(canvas, point);
 
 		if (started is null && this.Locate(point) is (int page, double x, double y))
 		{
-			canvas.ChooseAt(page, x, y);
-			started = this.HandleAt(canvas, point, moveOnly: true);
+			started = this.ReorderAt(canvas, point, (page, x, y));
+
+			if (started is null)
+			{
+				canvas.ChooseAt(page, x, y);
+				started = this.HandleAt(canvas, point, moveOnly: true) ?? this.ReorderAt(canvas, point, null);
+			}
 		}
 
 		if (started is not null)
 		{
 			this.drag = started;
+			this.dragPointer = e.Pointer;
 			e.Pointer.Capture(this);
 		}
 
@@ -320,6 +360,14 @@ internal sealed class PageCanvas : Control
 		if (this.drag is CanvasDrag dragging)
 		{
 			dragging.Now = point;
+
+			if (dragging.Kind == CanvasDragKind.Reorder)
+			{
+				this.FindDrop(canvas, dragging, e.KeyModifiers);
+				this.ScrollNearEdge(e);
+				this.Cursor = dragging.HasMoved(PageCanvas.DragDistance) ? dragging.Cursor : Cursor.Default;
+			}
+
 			this.InvalidateVisual();
 
 			return;
@@ -341,17 +389,25 @@ internal sealed class PageCanvas : Control
 			return;
 		}
 
-		this.drag = null;
-		e.Pointer.Capture(null);
+		this.EndDrag();
 		dragging.Now = e.GetPosition(this);
-		this.InvalidateVisual();
 
-		// Alt drops it where it is, off the grid; a click that didn't move isn't a drag
+		// Alt drops it where it is, off the grid; a click that didn't move isn't a drag, and on the chosen element
+		// chooses what's innermost under it, as any click does
 		bool snap = !e.KeyModifiers.HasFlag(KeyModifiers.Alt);
 
 		if (dragging.HasMoved(PageCanvas.DragDistance))
 		{
+			if (dragging.Kind == CanvasDragKind.Reorder)
+			{
+				this.FindDrop(canvas, dragging, e.KeyModifiers);
+			}
+
 			dragging.Finish(canvas, snap);
+		}
+		else if (dragging.ChooseOnClick is (int page, double x, double y))
+		{
+			canvas.ChooseAt(page, x, y);
 		}
 
 		e.Handled = true;
@@ -363,6 +419,9 @@ internal sealed class PageCanvas : Control
 		base.OnPointerCaptureLost(e);
 
 		this.drag = null;
+		this.dragPointer = null;
+		this.scrollTimer?.Stop();
+		this.Cursor = Cursor.Default;
 		this.InvalidateVisual();
 	}
 
@@ -372,6 +431,15 @@ internal sealed class PageCanvas : Control
 		ArgumentNullException.ThrowIfNull(e);
 
 		base.OnKeyDown(e);
+
+		// Esc stops a drag, leaving everything as it was
+		if (e.Key == Key.Escape && this.drag is not null)
+		{
+			this.EndDrag();
+			e.Handled = true;
+
+			return;
+		}
 
 		if (e.Handled || this.ViewModel is not CanvasViewModel canvas || e.KeyModifiers.HasFlag(KeyModifiers.Alt) || e.KeyModifiers.HasFlag(KeyModifiers.Control))
 		{
@@ -564,6 +632,171 @@ internal sealed class PageCanvas : Control
 		}
 
 		return null;
+	}
+
+	/// <summary>
+	/// Starts dragging the chosen element to another place in the tree, when it flows and the point is on it (ADR 0081,
+	/// D7 as amended on 2026-12-18).
+	/// </summary>
+	/// <param name="canvas">The canvas.</param>
+	/// <param name="point">The point, on the canvas.</param>
+	/// <param name="chooseOnClick">Where on its page the point is, for a click with no drag to choose the innermost
+	/// element there; <see langword="null"/> when the element under it was just chosen.</param>
+	/// <returns>The drag, or <see langword="null"/>.</returns>
+	private CanvasDrag? ReorderAt(CanvasViewModel canvas, Point point, (int Page, double X, double Y)? chooseOnClick)
+	{
+		if (!canvas.SelectedHandles().HasFlag(CanvasHandles.Reorder))
+		{
+			return null;
+		}
+
+		IReadOnlyList<Rect> pages = PageCanvas.PlacePages(canvas.Pages, canvas.Zoom, this.Bounds.Width);
+		double scale = canvas.Zoom * CanvasViewModel.PixelsPerPoint;
+
+		for (int index = 0; index < pages.Count; index++)
+		{
+			foreach (ElementBox box in canvas.Pages[index].Boxes.Where(box => box.Path.Equals(canvas.Selected)))
+			{
+				Rect place = PageCanvas.Place(box, pages[index], scale);
+
+				if (place.Contains(point))
+				{
+					return new CanvasDrag(CanvasDragKind.Reorder, point, place, scale) { ChooseOnClick = chooseOnClick };
+				}
+			}
+		}
+
+		return null;
+	}
+
+	/// <summary>
+	/// Finds where a dragged flowing element would go if let go now, once the pointer has moved far enough.
+	/// </summary>
+	/// <param name="canvas">The canvas.</param>
+	/// <param name="dragging">The drag.</param>
+	/// <param name="keys">The keys held: Ctrl, or Cmd on macOS, copies.</param>
+	private void FindDrop(CanvasViewModel canvas, CanvasDrag dragging, KeyModifiers keys)
+	{
+		dragging.Copying = DocumentDesigner.IsCopying(keys);
+		double scale = canvas.Zoom * CanvasViewModel.PixelsPerPoint;
+
+		dragging.Target = dragging.HasMoved(PageCanvas.DragDistance) && this.Locate(dragging.Now) is (int page, double x, double y)
+			? canvas.DropAt(page, x, y, dragging.Copying, PageCanvas.DropEdge / scale)
+			: null;
+	}
+
+	/// <summary>
+	/// Notes where the pointer is in the space the pages are shown in, and scrolls them while it's near its edge.
+	/// </summary>
+	/// <param name="e">The pointer's move.</param>
+	private void ScrollNearEdge(PointerEventArgs e)
+	{
+		if (this.scroller is not ScrollViewer scroller)
+		{
+			return;
+		}
+
+		this.dragPointerAt = (e.GetPosition(scroller), e.KeyModifiers);
+		this.scrollTimer ??= new DispatcherTimer(TimeSpan.FromMilliseconds(30), DispatcherPriority.Input, this.OnScrollTick);
+
+		if (!this.scrollTimer.IsEnabled)
+		{
+			this.scrollTimer.Start();
+		}
+	}
+
+	/// <summary>
+	/// Scrolls the pages a little while a drag is near the edge of their space, faster nearer it, and finds where the
+	/// element would go under the pointer then.
+	/// </summary>
+	/// <param name="sender">The timer.</param>
+	/// <param name="e">Nothing.</param>
+	private void OnScrollTick(object? sender, EventArgs e)
+	{
+		if (this.drag is not CanvasDrag dragging || this.scroller is not ScrollViewer scroller || this.ViewModel is not CanvasViewModel canvas)
+		{
+			this.scrollTimer?.Stop();
+
+			return;
+		}
+
+		(Point at, KeyModifiers keys) = this.dragPointerAt;
+		Vector before = scroller.Offset;
+
+		scroller.Offset = new Vector
+		(
+			before.X + PageCanvas.ScrollSpeed(at.X, scroller.Viewport.Width),
+			before.Y + PageCanvas.ScrollSpeed(at.Y, scroller.Viewport.Height)
+		);
+
+		Vector moved = scroller.Offset - before;
+
+		if (moved == default)
+		{
+			return;
+		}
+
+		// The pointer stays where it is in the space, so it's over another part of the pages
+		dragging.Now += moved;
+		this.FindDrop(canvas, dragging, keys);
+		this.InvalidateVisual();
+	}
+
+	/// <summary>
+	/// Gets how far to scroll along one direction for where the pointer is.
+	/// </summary>
+	/// <param name="at">The pointer's place, along it, in the space.</param>
+	/// <param name="size">The space's size, along it.</param>
+	/// <returns>How far, in pixels, back when negative.</returns>
+	private static double ScrollSpeed(double at, double size)
+	{
+		if (at < PageCanvas.ScrollEdge)
+		{
+			return -PageCanvas.ScrollStep * Math.Min(1, (PageCanvas.ScrollEdge - at) / PageCanvas.ScrollEdge);
+		}
+
+		if (at > size - PageCanvas.ScrollEdge)
+		{
+			return PageCanvas.ScrollStep * Math.Min(1, (at - (size - PageCanvas.ScrollEdge)) / PageCanvas.ScrollEdge);
+		}
+
+		return 0;
+	}
+
+	/// <summary>
+	/// Stops the drag under way without changing anything, and lets the pointer go.
+	/// </summary>
+	private void EndDrag()
+	{
+		IPointer? pointer = this.dragPointer;
+		this.drag = null;
+		this.dragPointer = null;
+		this.scrollTimer?.Stop();
+		this.Cursor = Cursor.Default;
+		pointer?.Capture(null);
+		this.InvalidateVisual();
+	}
+
+	/// <summary>
+	/// Draws where a dragged flowing element would go: the column or row outlined, and a line between its elements,
+	/// with a mark across each end.
+	/// </summary>
+	/// <param name="context">The drawing context.</param>
+	/// <param name="target">Where it would go.</param>
+	/// <param name="page">Where the page is drawn.</param>
+	/// <param name="scale">Device-independent pixels in a point.</param>
+	private static void DrawDrop(DrawingContext context, CanvasDropTarget target, Rect page, double scale)
+	{
+		context.DrawRectangle(null, PageCanvas.DropContainerPen, PageCanvas.Place(target.Container, page, scale));
+		Point from = new Point(page.X + (target.X1 * scale), page.Y + (target.Y1 * scale));
+		Point to = new Point(page.X + (target.X2 * scale), page.Y + (target.Y2 * scale));
+		context.DrawLine(PageCanvas.DropPen, from, to);
+		Vector across = target.IsUpright ? new Vector(PageCanvas.DropMark, 0) : new Vector(0, PageCanvas.DropMark);
+
+		foreach (Point end in new[] { from, to })
+		{
+			context.DrawLine(PageCanvas.DropPen, end - across, end + across);
+		}
 	}
 
 	/// <summary>

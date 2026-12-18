@@ -45,7 +45,7 @@ The toolbar works on the chosen element:
 
 - **Insert** adds an element after the chosen one, or into it when it holds a list: text, an image, a barcode, a table, a line, a box or an ellipse, a space, a page break, or a column, row, layers or placed items to hold others.
 - **Wrap in** puts the element inside a decoration: padding, a border, a background, a size, alignment, kept together on one page, shown once, or a text style for everything inside. **Unwrap** takes it out again.
-- **Duplicate** (Ctrl+D), **Move up** (Alt+Up), **Move down** (Alt+Down) and **Delete** (Del) do what they say. Elements can also be dragged in the outline.
+- **Duplicate** (Ctrl+D), **Move up** (Alt+Up), **Move down** (Alt+Down) and **Delete** (Del) do what they say. Elements can also be dragged in the outline, or copied there by dragging with Ctrl (Cmd on macOS).
 - **Header** and **Footer** add or remove the parts that go on every page.
 - For a table: **Add a row**, **Add a column** and **Remove the last column**.
 
@@ -56,6 +56,7 @@ Right-click an element on the pages or in the outline, or press Shift+F10 or the
 On the pages:
 
 - **Drag** placed items, the edges of a size element and the edges of a table's columns. They snap to a millimetre grid and to other items; hold Alt to place freely.
+- **Drag any other element** to another place in a column or a row. A line shows where it will go, with a mark across each end, and the column or row it goes into is outlined. In the middle of a row it goes between the row's items; near the row's top or bottom edge, it goes above or below the row instead. Where it can't go, the pointer says so. Hold Ctrl (Cmd on macOS) to put a copy there, and press Esc to leave it where it was. The pages scroll when you drag near their edge. A click on the chosen element, with no drag, still chooses what's innermost under the pointer.
 - **Nudge** a placed item with the arrow keys, half a millimetre at a time, or a tenth with Shift.
 - **Zoom** from 25% to 800% with Ctrl and the mouse wheel, or fit the pages to the width or the page.
 

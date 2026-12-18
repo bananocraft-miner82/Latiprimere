@@ -47,4 +47,14 @@ internal interface ICanvasEditor
 	/// <param name="edge">The edge, after the column of this index.</param>
 	/// <param name="by">How far, in points, to the right when positive.</param>
 	void MoveColumnEdge(ElementPath table, IReadOnlyList<double> widths, int edge, double by);
+
+	/// <summary>
+	/// Moves an element, or puts a copy of it, into a column's or a row's list, as dragging it there on the canvas
+	/// does (ADR 0081, D7 as amended on 2026-12-18).
+	/// </summary>
+	/// <param name="path">The element.</param>
+	/// <param name="into">The column or row.</param>
+	/// <param name="index">Where in its list, counted before a moved element is taken from where it was.</param>
+	/// <param name="copy">Whether to put a copy there, leaving the element where it is.</param>
+	void Reorder(ElementPath path, ElementPath into, int index, bool copy);
 }

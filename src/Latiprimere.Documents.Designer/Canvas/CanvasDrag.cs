@@ -33,6 +33,18 @@ internal sealed class CanvasDrag(CanvasDragKind kind, Point start, Rect box, dou
 	/// <summary>Gets the table's columns' widths as laid out, in points.</summary>
 	public IReadOnlyList<double> Widths { get; init; } = [];
 
+	/// <summary>Gets or sets where a flowing element would go if let go now, or <see langword="null"/> where it can't.</summary>
+	public CanvasDropTarget? Target { get; set; }
+
+	/// <summary>Gets or sets a value indicating whether a flowing element is copied rather than moved.</summary>
+	public bool Copying { get; set; }
+
+	/// <summary>
+	/// Gets where on a page the press was, when it was on the chosen element and a click there, with no drag, chooses
+	/// the innermost element under it, as a click does; otherwise <see langword="null"/>.
+	/// </summary>
+	public (int Page, double X, double Y)? ChooseOnClick { get; init; }
+
 	/// <summary>Gets the pointer's shape for the drag.</summary>
 	public Cursor Cursor
 	{
@@ -40,10 +52,13 @@ internal sealed class CanvasDrag(CanvasDragKind kind, Point start, Rect box, dou
 		{
 			return new Cursor(this.Kind switch
 			{
-				CanvasDragKind.Move   => StandardCursorType.SizeAll,
-				CanvasDragKind.Corner => StandardCursorType.BottomRightCorner,
-				CanvasDragKind.Bottom => StandardCursorType.SizeNorthSouth,
-				_                     => StandardCursorType.SizeWestEast,
+				CanvasDragKind.Reorder when this.Target is null => StandardCursorType.No,
+				CanvasDragKind.Reorder when this.Copying        => StandardCursorType.DragCopy,
+				CanvasDragKind.Reorder                          => StandardCursorType.DragMove,
+				CanvasDragKind.Move                             => StandardCursorType.SizeAll,
+				CanvasDragKind.Corner                           => StandardCursorType.BottomRightCorner,
+				CanvasDragKind.Bottom                           => StandardCursorType.SizeNorthSouth,
+				_                                               => StandardCursorType.SizeWestEast,
 			});
 		}
 	}
@@ -85,7 +100,7 @@ internal sealed class CanvasDrag(CanvasDragKind kind, Point start, Rect box, dou
 	{
 		return this.Kind switch
 		{
-			CanvasDragKind.Move   => box.Translate(new Vector(this.Across, this.Down)),
+			CanvasDragKind.Move or CanvasDragKind.Reorder => box.Translate(new Vector(this.Across, this.Down)),
 			CanvasDragKind.Corner => new Rect(box.X, box.Y, Math.Max(1, box.Width + this.Across), Math.Max(1, box.Height + this.Down)),
 			CanvasDragKind.Right  => new Rect(box.X, box.Y, Math.Max(1, box.Width + this.Across), box.Height),
 			CanvasDragKind.Bottom => new Rect(box.X, box.Y, box.Width, Math.Max(1, box.Height + this.Down)),
@@ -127,6 +142,10 @@ internal sealed class CanvasDrag(CanvasDragKind kind, Point start, Rect box, dou
 
 			case CanvasDragKind.Column:
 				canvas.MoveSelectedColumnEdge(this.Widths, this.Edge, across);
+				break;
+
+			case CanvasDragKind.Reorder when this.Target is CanvasDropTarget target:
+				canvas.ReorderSelected(target, this.Copying);
 				break;
 		}
 	}

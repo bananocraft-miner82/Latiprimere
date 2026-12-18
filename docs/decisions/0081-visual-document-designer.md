@@ -142,3 +142,50 @@ Decided (owner: "Amend 0081 D7"; the clipboard "In-app"), after manual testing f
 - **Cut, copy and paste** of elements, Ctrl+X, Ctrl+C and Ctrl+V, within the designer only: nothing is put on or read from the system clipboard, so nothing from outside has to be parsed.
 - **Later:** typing text on the canvas (Q4), choosing several elements at once, choosing by dragging a rectangle, and tools to align elements to each other.
 - **Built** on `feature/designer-wysiwyg-editor` as VD-7, in four parts, each shown before the next: the menu, dragging on the canvas, the palette, and the clipboard.
+
+## Amendment, 2026-12-18: the toolbox and placing by drag
+
+Accepted (owner: "Accept and start"), as proposed the same day (owner: "I'd like to see a decent toolbox with graphical options, fully accessible and with drag-drop placement onto the canvas"), after VD-7a, the menu, was built and merged. It replaces the previous amendment's palette and plans dragging on the canvas and the palette as one part, as both need the same thing: where a drop on the canvas lands in the tree.
+
+**The parts, renamed.** VD-7b becomes dragging on the canvas and the toolbox together, and VD-7c the clipboard, as the previous amendment decided it. VD-7b is built on `feature/designer-toolbox-drag-drop` in three steps, each shown before the next:
+
+1. **Where a drop lands, and moving elements there.**
+   - **One drop finder,** with no UI in it, tested on its own: from a point on a page, the deepest box under it, and the place in the tree, before, after or into, that `DropPlace` allows, with the line to draw. Nothing is offered that the outline's drag and drop would refuse.
+   - **Before and after follow the container:** above and below in a column, left and right in a row, where the line is drawn upright. Into is offered on an empty container, a table's cell, and the header, content and footer.
+   - **A flowing element dragged on the canvas** goes there, as the previous amendment decided: a line where it would go and its container outlined; one edit and one step to undo; the element still chosen after; Esc cancels; the canvas scrolls when the pointer nears its edge, and a drag may cross pages.
+   - Items of an absolute or layers element keep being moved and sized freely, as now.
+2. **The toolbox,** replacing the toolbar's Insert menu:
+   - **A strip of tiles docked beside the canvas,** each an icon and a name, in four groups: content (text, image, barcode, table), shapes (line, box, ellipse), layout (column, row, layers, absolute) and flow (spacer, page break).
+   - **Icons drawn as vector paths** in a resource dictionary, in the theme's text colour, so they are sharp at any scale, follow light, dark and high contrast, and bring no image files or icon licences.
+   - **A compact mode,** icons only, remembered; and a box that filters the tiles as you type.
+   - **Header and footer** move to a small menu of their own on the toolbar. The right-click menu keeps its insert commands.
+3. **Placing from the toolbox:**
+   - **Dragged** onto the canvas or the outline, to a place shown as in step 1.
+   - **Clicked, then clicked on the canvas** where it should go, so no drag is needed (WCAG 2.5.7). Esc puts the tile down.
+   - **Enter** on a tile inserts it as the toolbar does: after the chosen element, or into it when it holds a list.
+
+**Accessible (D12):**
+- **The toolbox is one tab stop:** the arrow keys move between tiles, Home and End go to the first and last, and typing a letter goes to the next tile it starts. Each tile has a screen-reader name, and help text saying what Enter and Ctrl+Enter do. Its tooltip shows on keyboard focus as well as on hover.
+- **Placing by keyboard:** Ctrl+Enter on a tile, or a "Move to…" command on the chosen element, in the right-click menu and on a key, starts placing. The arrow keys step through every place it can go, in the document's order, with the line drawn; each is announced, such as "After 'Total', in Column 2"; Enter puts it there and Esc cancels. This also moves an element into another container from the keyboard, which moving up and down can't.
+- **Announcements** through a live region. A short spike first checks that Avalonia 12 passes them to Narrator, Orca and VoiceOver; where it doesn't, a status line shows the same words.
+- **The drop line isn't colour alone:** it has marks at its ends and a contrast of at least 3:1. Focus is always visible.
+
+**Added to what was decided:**
+- **A new element dropped on an absolute or layers element** is placed where it's dropped, snapped to the grid unless Alt is held. Moving an existing element into or out of absolute placement stays for later.
+- **Ctrl while dragging copies** rather than moves, on the canvas and in the outline.
+- **A drop that can't be made says why:** the no-drop pointer, and a status message such as "A page break can't go in a table's cell".
+- **After an insert,** the new element is chosen and its main property, its text or a barcode's data, has the focus, so it can be typed at once.
+
+**Later:** ready-made blocks, such as a heading, a "Label: value" row, an address and a totals row.
+
+**Testing (D13):** the drop finder in rows and columns, empty containers, cells, refused places, a page's edges and an element split over pages; and, through `Avalonia.Headless`, a flowing element dragged and cancelled, a tile dragged and placed by two clicks, placing by keyboard, the toolbox's arrow keys and letters, and a screen-reader name on every tile.
+
+**Docs:** the "Designing documents" guide, the changelog and plan.md.
+
+### What building found: step 1, 2026-12-18
+
+- **Where into is offered:** a drop goes into a column or a row, empty or not, including the content's. A table's cell, and a header or footer whose top element is text, hold one element rather than a list, so on the pages an element is dropped beside the table, or beside what holds the part, not into them. Inserting there, as the toolbar does, puts the two in a column; whether a drop should do the same is a question for step 3, where new elements are dropped.
+- **The edge:** 8 pixels at any zoom, and never more than a quarter of the element, so a small element still takes drops beside its neighbours. Where edges meet, the outermost column wins; the outline reaches the others.
+- **Copying** is Ctrl, or Cmd on macOS, on the pages and in the outline.
+- **A refused drop** shows the no-drop pointer. The message saying why comes with step 3's status line, which the keyboard's placing also uses.
+- **A press on the chosen element** starts its drag, and a click with no drag chooses what's innermost when the button is let go rather than when it's pressed, so a column or row chosen in the outline can be dragged on the pages.
