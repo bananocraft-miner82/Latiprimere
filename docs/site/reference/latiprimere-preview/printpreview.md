@@ -20,6 +20,8 @@ Shows what a job will print, without a UI framework: each page of a PDF, image o
 
 **What opens, prints:** a preview fails as printing would, for text with a character Courier can't show, an image too large, a PDF's wrong password, or page ranges that select no page.
 
+**Several pages on each sheet** ([PrintOptions.PagesPerSheet](/docs/reference/latiprimere-abstractions/printoptions/#pagespersheet)) are shown as the sheets, placed as Latiprimere places them, with only the pages the page ranges choose.
+
 Thread-safe. The rasteriser takes one call at a time in a process, so previews and PDF jobs wait for each other.
 
 ## Constructors

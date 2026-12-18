@@ -137,7 +137,11 @@ jobs:
       - name: Restore
         run: dotnet restore
 
+      # The checks after the tests are independent of each other, so each runs whenever the build succeeded, even if
+      # the tests or an earlier check failed: one run then reports every failure, rather than one hiding the next
+      # until it's fixed and pushed. They read this step's outcome as steps.build.outcome.
       - name: Build
+        id: build
         run: dotnet build --no-restore --configuration Release
 
       # A limit on the whole test run, so a hung test fails the step rather than the job's time limit. Each test
@@ -166,7 +170,7 @@ jobs:
       # comments by tools/api-reference. It's committed, so each release tag carries the reference for its own API,
       # which the website reads; this fails when the committed pages no longer match the code.
       - name: Check the API reference
-        if: runner.os == 'Linux'
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && runner.os == 'Linux' }}
         run: |
           dotnet run --project tools/api-reference --no-build --configuration Release
           if [ -n "$(git status --porcelain -- docs/site/reference)" ]; then
@@ -181,7 +185,7 @@ jobs:
       # check run on scratch copies with LF and CRLF line endings (tools/releasing/test-release-scripts.sh). The demo
       # app's publishing script, which runs in full only from main, is checked with them.
       - name: Check the release scripts
-        if: runner.os == 'Linux'
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && runner.os == 'Linux' }}
         run: |
           shellcheck tools/releasing/*.sh tools/demo-publishing/*.sh
           sh tools/releasing/test-release-scripts.sh
@@ -190,13 +194,14 @@ jobs:
       # packages are built from. When Dependabot updates PDFium, this fails until they're copied again from the new
       # release, with tools/releasing/update-pdfium-notices.sh.
       - name: Check the third-party notices
-        if: runner.os == 'Linux'
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && runner.os == 'Linux' }}
         run: sh tools/releasing/update-pdfium-notices.sh --check
 
       # Native AOT needs the platform's linker: the runners have Visual Studio's C++ tools and Xcode, and Linux needs
       # clang and zlib. In a pull request, the demo app's start-up check below needs a display too, which xvfb gives.
       - name: Install Native AOT prerequisites
-        if: runner.os == 'Linux'
+        id: aot-prerequisites
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && runner.os == 'Linux' }}
         run: sudo apt-get install -y --no-install-recommends clang zlib1g-dev xvfb xauth
 
       # Publishes the CLI sample and the end-to-end harness with Native AOT for each target, fails on any trimming or
@@ -204,18 +209,35 @@ jobs:
       # options through CUPS and straight to ippeveprinter, Microsoft Print to PDF, and the scripted printer for raster,
       # vendor options, remembered addresses, a stalled upload, job reasons, a Windows queue over IPPS, spooler
       # notifications, the typed options and password-protected PDFs (tools/aot-check/check-aot.sh lists them; ADR
-      # 0029). A scenario whose printers the runner doesn't have is skipped.
+      # 0029). A scenario whose printers the runner doesn't have is skipped. Both targets run even if the first fails,
+      # so the log shows whether a failure is in one or both. Its reports in out/harness are kept below if it fails.
       - name: Check Native AOT
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && steps.aot-prerequisites.outcome != 'failure' }}
         shell: bash
         run: |
-          bash tools/aot-check/check-aot.sh net10.0
-          bash tools/aot-check/check-aot.sh net11.0
+          failed=
+          for framework in net10.0 net11.0; do
+            bash tools/aot-check/check-aot.sh "$framework" || failed="$failed $framework"
+          done
+          if [ -n "$failed" ]; then
+            echo "::error::The Native AOT check failed for:$failed. The harness reports are kept as the harness-reports-${{ matrix.os }} artifact."
+            exit 1
+          fi
+
+      - name: Keep the harness reports
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: harness-reports-${{ matrix.os }}
+          path: out/harness
+          retention-days: 7
+          if-no-files-found: ignore
 
       # In a pull request, the demo app is published for this runner with Native AOT, packed, and started with its
       # start-up check, which opens each page, so a change that breaks it natively is seen before it is merged.
       # demo.yml builds all six targets from main (ADR 0068, "DA-7 in detail").
       - name: Check the demo app's Native AOT build
-        if: github.event_name == 'pull_request'
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && steps.aot-prerequisites.outcome != 'failure' && github.event_name == 'pull_request' }}
         shell: bash
         run: bash tools/demo-publishing/publish-demo.sh ${{ runner.os == 'Windows' && 'win-x64' || runner.os == 'Linux' && 'linux-x64' || 'osx-arm64' }} --startup-check
 

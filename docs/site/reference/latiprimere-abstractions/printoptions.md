@@ -181,6 +181,22 @@ Raw data's pages can't be seen, so a raw job with page ranges is refused with [N
 - [ArgumentNullException](https://learn.microsoft.com/dotnet/api/system.argumentnullexception): The value is `null`.
 - [ArgumentException](https://learn.microsoft.com/dotnet/api/system.argumentexception): The ranges are out of order or overlap, such as 3-5 then 4.
 
+### PagesPerSheet
+
+```csharp
+public int PagesPerSheet { get; init; }
+```
+
+Gets how many pages to print on each side of a sheet, from 1, the default, to [PrintOptions.MaximumPagesPerSheet](/docs/reference/latiprimere-abstractions/printoptions/#maximumpagespersheet).
+
+The pages are placed left to right, then top to bottom, in the grid that gives them the most room, turned a quarter where that fits them better: two side by side on a portrait sheet, four in two rows of two, and so on for any count. Where Latiprimere renders the pages, as on the Windows spooler and for raster, it places them itself. A printer or CUPS queue sent a PDF as it is is asked to place them, with IPP's `number-up`, when it lists the count in [PrinterCapabilities.PagesPerSheet](/docs/reference/latiprimere-abstractions/printercapabilities/#pagespersheet); otherwise Latiprimere renders the PDF and places them, where it can, or refuses the job with [NotSupportedException](https://learn.microsoft.com/dotnet/api/system.notsupportedexception).
+
+[PrintOptions.PageRanges](/docs/reference/latiprimere-abstractions/printoptions/#pageranges) choose the pages before they are placed, and [PrintOptions.Duplex](/docs/reference/latiprimere-abstractions/printoptions/#duplex) and [PrintOptions.Copies](/docs/reference/latiprimere-abstractions/printoptions/#copies) count sheets. Raw data's pages can't be seen, so a raw job with more than one page per sheet is refused with [NotSupportedException](https://learn.microsoft.com/dotnet/api/system.notsupportedexception).
+
+**Exceptions**
+
+- [ArgumentOutOfRangeException](https://learn.microsoft.com/dotnet/api/system.argumentoutofrangeexception): The value is outside 1 to [PrintOptions.MaximumPagesPerSheet](/docs/reference/latiprimere-abstractions/printoptions/#maximumpagespersheet).
+
 ### Priority
 
 ```csharp
@@ -204,6 +220,22 @@ public PrintQuality Quality { get; init; }
 ```
 
 Gets the print quality: draft, normal or high.
+
+### Resolution
+
+```csharp
+public PrintResolution? Resolution { get; init; }
+```
+
+Gets the resolution to print at, or `null`, the default, for the printer's default.
+
+Use one of the printer's [PrinterCapabilities.Resolutions](/docs/reference/latiprimere-abstractions/printercapabilities/#resolutions). A printer that lists resolutions refuses one it doesn't list with [NotSupportedException](https://learn.microsoft.com/dotnet/api/system.notsupportedexception), before anything is sent. Where Latiprimere renders the pages, a resolution above the print system's render limit, such as `MaxRenderDpi`, is refused the same way rather than printed lower.
+
+The Windows spooler keeps quality and resolution in one setting of the driver, so a job that sets both sends the resolution and not [PrintOptions.Quality](/docs/reference/latiprimere-abstractions/printoptions/#quality), unless the Windows print system's options say otherwise.
+
+**Exceptions**
+
+- [ArgumentOutOfRangeException](https://learn.microsoft.com/dotnet/api/system.argumentoutofrangeexception): The value is `default`, which has no dots.
 
 ### Scaling
 
@@ -246,6 +278,14 @@ public static readonly PrintOptions Default
 ```
 
 The options used when a caller specifies none: one copy, and the printer's defaults for everything else.
+
+### MaximumPagesPerSheet
+
+```csharp
+public static readonly int MaximumPagesPerSheet
+```
+
+The most pages a job can print on each sheet ([PrintOptions.PagesPerSheet](/docs/reference/latiprimere-abstractions/printoptions/#pagespersheet)).
 
 ### MaximumPriority
 
