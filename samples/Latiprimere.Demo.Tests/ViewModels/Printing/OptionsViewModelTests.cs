@@ -6,7 +6,7 @@ namespace Latiprimere.Demo.Tests.ViewModels.Printing;
 
 public sealed class OptionsViewModelTests
 {
-	private const PrintOptionKinds Everything = (PrintOptionKinds)0x7FFFF;
+	private const PrintOptionKinds Everything = (PrintOptionKinds)0x1FFFFF;
 
 	private static readonly InputTray Manual = new InputTray { Id = "manual", Name = "Manual" };
 
@@ -30,6 +30,8 @@ public sealed class OptionsViewModelTests
 		Assert.Equal(PageOrientation.PrinterDefault, built.Orientation);
 		Assert.Equal(ColorMode.PrinterDefault, built.ColorMode);
 		Assert.Equal(PrintQuality.PrinterDefault, built.Quality);
+		Assert.Null(built.Resolution);
+		Assert.Equal(1, built.PagesPerSheet);
 		Assert.Equal(ScalingMode.PrinterDefault, built.Scaling);
 		Assert.Empty(built.Finishings);
 		Assert.False(built.Borderless);
@@ -54,6 +56,8 @@ public sealed class OptionsViewModelTests
 		OptionsViewModelTests.Choose(options.Duplex, DuplexMode.LongEdge);
 		OptionsViewModelTests.Choose(options.ColorMode, ColorMode.Monochrome);
 		OptionsViewModelTests.Choose(options.Quality, PrintQuality.High);
+		OptionsViewModelTests.Choose(options.Resolution, PrintResolution.Symmetric(600));
+		OptionsViewModelTests.Choose(options.PagesPerSheet, 4);
 		options.Finishings.Single(finishing => (Finishing)finishing.Value == Finishing.Staple).IsChecked = true;
 
 		// Act
@@ -69,7 +73,24 @@ public sealed class OptionsViewModelTests
 		Assert.Equal(DuplexMode.LongEdge, built.Duplex);
 		Assert.Equal(ColorMode.Monochrome, built.ColorMode);
 		Assert.Equal(PrintQuality.High, built.Quality);
+		Assert.Equal(PrintResolution.Symmetric(600), built.Resolution);
+		Assert.Equal(4, built.PagesPerSheet);
 		Assert.Equal([Finishing.Staple], built.Finishings);
+	}
+
+	[Theory]
+	[InlineData(4, new[] { 2, 3, 4 })]
+	[InlineData(null, new[] { 2, 3 })]
+	public void GivenWhatThePrinterAndLatiprimerePlaceWhenPagesPerSheetOfferedThenTheirCountsAboveOneAreListed(int? maximum, int[] expected)
+	{
+		// Arrange — the printer places 2 and 3; Latiprimere places any count to the maximum (provided by InlineData above)
+		PrinterCapabilities capabilities = new PrinterCapabilities { PagesPerSheet = [1, 3, 2], MaxPagesPerSheet = maximum };
+
+		// Act
+		IEnumerable<int> counts = OptionsViewModel.PagesPerSheetCounts(capabilities);
+
+		// Assert
+		Assert.Equal(expected, counts);
 	}
 
 	[Fact]
@@ -366,6 +387,9 @@ public sealed class OptionsViewModelTests
 			DuplexModes = [DuplexMode.OneSided, DuplexMode.LongEdge, DuplexMode.ShortEdge],
 			ColorModes = [ColorMode.Monochrome, ColorMode.Color],
 			PrintQualities = [PrintQuality.Draft, PrintQuality.Normal, PrintQuality.High],
+			Resolutions = [PrintResolution.Symmetric(300), PrintResolution.Symmetric(600)],
+			PagesPerSheet = [2, 3],
+			MaxPagesPerSheet = 4,
 			Finishings = [Finishing.Staple, Finishing.Punch],
 			MaxCopies = 99,
 			VendorOptions =

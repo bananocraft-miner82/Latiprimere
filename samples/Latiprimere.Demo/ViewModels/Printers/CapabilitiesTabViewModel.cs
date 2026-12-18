@@ -187,6 +187,19 @@ internal sealed partial class CapabilitiesTabViewModel : PrinterTabViewModel
 			CapabilitiesTabViewModel.NamedList(DemoStrings.CapabilityColorModes, read.ColorModes, DisplayNames.For, read.DefaultColorMode),
 			CapabilitiesTabViewModel.NamedList(DemoStrings.CapabilityDuplexModes, read.DuplexModes, DisplayNames.For, read.DefaultDuplexMode),
 			CapabilitiesTabViewModel.NamedList(DemoStrings.CapabilityQualities, read.PrintQualities, DisplayNames.For, read.DefaultPrintQuality),
+			new CapabilityListViewModel(
+				DemoStrings.CapabilityResolutions,
+				[
+					.. read.Resolutions.Select(resolution => resolution == read.DefaultResolution
+						? DemoStrings.FormatDefaultMarked(DemoStrings.FormatResolutionChoice(resolution))
+						: DemoStrings.FormatResolutionChoice(resolution)),
+				]),
+			new CapabilityListViewModel(
+				DemoStrings.CapabilityPagesPerSheet,
+				[
+					.. read.PagesPerSheet.Select(count => count.ToString(CultureInfo.CurrentCulture)),
+					.. read.MaxPagesPerSheet is int maximum ? [DemoStrings.FormatPagesPerSheetUpTo(maximum)] : Array.Empty<string>(),
+				]),
 			CapabilitiesTabViewModel.NamedList(DemoStrings.CapabilityOrientations, read.Orientations, DisplayNames.For, null),
 			CapabilitiesTabViewModel.NamedList(DemoStrings.CapabilityFinishings, read.Finishings, DisplayNames.For, null),
 			new CapabilityListViewModel(DemoStrings.CapabilityMediaTypes, [.. read.MediaTypes.Select(type => DemoStrings.FormatNamedId(type.Name, type.Id))]),

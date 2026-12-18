@@ -298,4 +298,24 @@
 		<value>The printer at {0} can't print {1} ({2}) to the edge: it reports margins for that size and no borderless printing. Print without PrintOptions.Borderless, or choose a size whose printable area can be borderless.</value>
 		<comment>{0} is the printer's URI, {1} the size's display name, such as A4, {2} its PWG name, such as iso_a4_210x297mm.</comment>
 	</data>
+	<data name="PagesPerSheetNotForRawData" xml:space="preserve">
+		<value>Pages per sheet can't be applied to raw printer data, whose pages Latiprimere can't see. Leave PrintOptions.PagesPerSheet at 1 for raw jobs.</value>
+		<comment>Thrown when a raw job sets PrintOptions.PagesPerSheet above 1 (ADR 0083).</comment>
+	</data>
+	<data name="PagesPerSheetNotSupported" xml:space="preserve">
+		<value>The printer at {0} doesn't place {1} pages on a sheet itself, and Latiprimere can't render the document to place them, which needs a PDF rasteriser and a raster format the printer takes, so the job isn't sent. The printer places: {2}.</value>
+		<comment>{0} is the printer's URI, {1} PrintOptions.PagesPerSheet, {2} the counts in its number-up-supported, or "none listed" (ADR 0083).</comment>
+	</data>
+	<data name="ResolutionNotSupported" xml:space="preserve">
+		<value>The printer at {0} doesn't list a resolution of {1} dpi, so the job isn't sent. It lists: {2}.</value>
+		<comment>{0} is the printer's URI, {1} PrintOptions.Resolution, {2} its printer-resolution-supported (ADR 0083).</comment>
+	</data>
+	<data name="RasterResolutionNotListed" xml:space="preserve">
+		<value>The printer doesn't list a resolution of {0} dpi for {1}, the format Latiprimere renders the job in, so the job isn't sent. It lists: {2}.</value>
+		<comment>{0} is PrintOptions.Resolution, {1} the raster MIME type, {2} the resolutions the printer lists for it (ADR 0083).</comment>
+	</data>
+	<data name="ResolutionAboveRenderLimit" xml:space="preserve">
+		<value>A resolution of {0} dpi is above the {1} dpi Latiprimere renders at most, so the job isn't sent rather than printed at a lower resolution. Choose a lower resolution, or raise MaxRenderDpi.</value>
+		<comment>{0} is PrintOptions.Resolution, {1} the render limit: MaxRenderDpi, or the highest Latiprimere ever renders at (ADR 0083).</comment>
+	</data>
 </root>

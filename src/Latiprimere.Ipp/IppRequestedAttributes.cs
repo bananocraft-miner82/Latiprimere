@@ -143,6 +143,12 @@ internal static class IppRequestedAttributes
 	/// <summary>How many priority levels the printer has; given only by printers that order jobs by priority.</summary>
 	internal const string JobPrioritySupported = "job-priority-supported";
 
+	/// <summary>The resolutions the printer prints at, for <see cref="PrintOptions.Resolution"/> (ADR 0083).</summary>
+	internal const string PrinterResolutionSupported = "printer-resolution-supported";
+
+	/// <summary>The numbers of pages the printer places on a sheet itself (ADR 0083).</summary>
+	internal const string NumberUpSupported = "number-up-supported";
+
 	/// <summary>
 	/// The printer description attributes Latiprimere reads to build a <c>PrinterInfo</c>.
 	/// </summary>
@@ -199,9 +205,22 @@ internal static class IppRequestedAttributes
 		"print-quality-default",
 		"finishings-supported",
 		"page-ranges-supported",
+		IppRequestedAttributes.PrinterResolutionSupported,
+		"printer-resolution-default",
+		IppRequestedAttributes.NumberUpSupported,
 		IppRequestedAttributes.OperationsSupported,
 		IppRequestedAttributes.JobHoldUntilSupported,
 		IppRequestedAttributes.JobPrioritySupported,
+	};
+
+	/// <summary>
+	/// The attributes read before a job that sets a resolution, or more than one page per sheet, is sent, to refuse a
+	/// resolution the printer doesn't list and to know whether it places the pages itself (ADR 0083).
+	/// </summary>
+	internal static readonly string[] SheetAttributes = new string[]
+	{
+		IppRequestedAttributes.PrinterResolutionSupported,
+		IppRequestedAttributes.NumberUpSupported,
 	};
 
 	/// <summary>

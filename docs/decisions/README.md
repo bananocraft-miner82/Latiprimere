@@ -88,6 +88,7 @@ Statuses: **Proposed** → **Accepted** / **Rejected**, or later **Superseded by
 | [0080](0080-build-time-licence-reminder.md) | A licence reminder at build time, with NuSeal | Accepted |
 | [0081](0081-visual-document-designer.md) | A visual designer for documents and templates | Accepted |
 | [0082](0082-api-review-designer-models.md) | Public API review of the designer's models | Accepted |
+| [0083](0083-resolution-and-pages-per-sheet.md) | Resolution and pages per sheet as typed options | Accepted |
 
 ## Template
 

@@ -1,1 +1,6 @@
 #nullable enable
+Latiprimere.Windows.WindowsOptions.QualityWithResolution.get -> Latiprimere.Windows.WindowsQualityWithResolution
+Latiprimere.Windows.WindowsOptions.QualityWithResolution.set -> void
+Latiprimere.Windows.WindowsQualityWithResolution
+Latiprimere.Windows.WindowsQualityWithResolution.Quality = 1 -> Latiprimere.Windows.WindowsQualityWithResolution
+Latiprimere.Windows.WindowsQualityWithResolution.Resolution = 0 -> Latiprimere.Windows.WindowsQualityWithResolution

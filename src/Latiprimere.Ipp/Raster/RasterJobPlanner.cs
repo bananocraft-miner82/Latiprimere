@@ -169,7 +169,10 @@ internal static class RasterJobPlanner
 			.Cast<RasterResolution?>()
 			.FirstOrDefault();
 
-		RasterResolution resolution = RasterJobPlanner.ChooseResolution(resolutions, defaultResolution, maxRenderDpi);
+		// The job's own, when it gives one, checked against what the format lists and the render limit (ADR 0083)
+		RasterResolution resolution = options.Resolution is PrintResolution asked
+			? RasterJobPlanner.CheckResolution(new RasterResolution(asked.Across, asked.Down), resolutions, maxRenderDpi, mimeType)
+			: RasterJobPlanner.ChooseResolution(resolutions, defaultResolution, maxRenderDpi);
 
 		DuplexMode duplex = options.Duplex != DuplexMode.PrinterDefault
 			? options.Duplex
@@ -204,6 +207,7 @@ internal static class RasterJobPlanner
 				_                   => 0,
 			},
 			PageRanges      = options.PageRanges,
+			PagesPerSheet   = options.PagesPerSheet,
 			PclmStripHeight = RasterJobPlanner.ChooseStripHeight(byName),
 			PclmCompression = RasterJobPlanner.ChooseStripCompression(byName)
 		};
@@ -216,6 +220,35 @@ internal static class RasterJobPlanner
 			Settings = settings,
 			Gzip     = RasterJobPlanner.Keywords(byName, "compression-supported").Contains("gzip", StringComparer.Ordinal)
 		};
+	}
+
+	/// <summary>
+	/// Checks the resolution a job asks for: one the printer lists for the format, and not above the render limit,
+	/// which would otherwise be printed lower than asked (ADR 0083).
+	/// </summary>
+	/// <param name="asked">The resolution asked for.</param>
+	/// <param name="resolutions">The resolutions the printer lists for the format.</param>
+	/// <param name="maxRenderDpi">The limit, or <see langword="null"/> for none but <see cref="MaxDpi"/>.</param>
+	/// <param name="mimeType">The format's MIME type, for the message.</param>
+	/// <returns>The resolution.</returns>
+	/// <exception cref="NotSupportedException">The printer doesn't list it, or it is above the limit.</exception>
+	internal static RasterResolution CheckResolution(RasterResolution asked, IReadOnlyList<RasterResolution> resolutions, int? maxRenderDpi, string mimeType)
+	{
+		int limit = Math.Min(maxRenderDpi ?? RasterJobPlanner.MaxDpi, RasterJobPlanner.MaxDpi);
+
+		if (asked.Finest > limit)
+		{
+			throw new NotSupportedException(ExceptionMessages.FormatResolutionAboveRenderLimit(asked, limit));
+		}
+
+		if (!resolutions.Contains(asked))
+		{
+			string listed = string.Join(", ", resolutions.Distinct().OrderBy(resolution => resolution.Finest).ThenBy(resolution => resolution.Across));
+
+			throw new NotSupportedException(ExceptionMessages.FormatRasterResolutionNotListed(asked, mimeType, listed));
+		}
+
+		return asked;
 	}
 
 	/// <summary>

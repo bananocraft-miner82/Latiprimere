@@ -119,6 +119,18 @@ internal static class IppJobTemplateMapper
 			attributes.JobPriority = new IppValue<int>(priority);
 		}
 
+		// Resolution and pages per sheet (ADR 0083); IppPrinter leaves both out of a raster job, whose pages it renders
+		// at the resolution and places itself
+		if (options.Resolution is PrintResolution resolution)
+		{
+			attributes.PrinterResolution = new IppValue<Resolution>(new Resolution(resolution.Across, resolution.Down, ResolutionUnit.DotsPerInch));
+		}
+
+		if (options.PagesPerSheet > 1)
+		{
+			attributes.NumberUp = new IppValue<int>(options.PagesPerSheet);
+		}
+
 		return attributes;
 	}
 

@@ -32,6 +32,7 @@ public static class AllScenarios
 		OutputScenarios.WindowsPaperAndOrientation,
 		OutputScenarios.WindowsCopies,
 		OutputScenarios.WindowsPageRanges,
+		OutputScenarios.WindowsPagesPerSheet,
 		TypedOptionScenarios.WindowsPdfPassword,
 		TypedOptionScenarios.WindowsFinishingsRefused,
 		PrintableAreaScenarios.WindowsBorderless,

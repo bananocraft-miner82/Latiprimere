@@ -53,6 +53,12 @@ internal sealed record PrintArguments
 	/// <summary>Option: print quality.</summary>
 	private const string QualityOption = "--quality";
 
+	/// <summary>Option: the resolution, as 600 or 600x1200 dots per inch (ADR 0083).</summary>
+	private const string ResolutionOption = "--resolution";
+
+	/// <summary>Option: the pages on each sheet (ADR 0083).</summary>
+	private const string PagesPerSheetOption = "--pages-per-sheet";
+
 	/// <summary>The '--hold' option: holds the job until it's released (ADR 0077).</summary>
 	private const string HoldOption = "--hold";
 
@@ -152,6 +158,8 @@ internal sealed record PrintArguments
 			PrintArguments.TicketOption    => PrintArguments.ApplyTicket(parsed, value, index),
 			PrintArguments.PagesOption     => PrintArguments.ApplyPages(parsed, value, index),
 			PrintArguments.QualityOption   => PrintArguments.ApplyQuality(parsed, value, index),
+			PrintArguments.ResolutionOption => PrintArguments.ApplyResolution(parsed, value, index),
+			PrintArguments.PagesPerSheetOption => PrintArguments.ApplyPagesPerSheet(parsed, value, index),
 			PrintArguments.PaperOption when !string.IsNullOrWhiteSpace(value) => (parsed with { PaperName = value }, index + 2, null),
 			PrintArguments.TrayOption when !string.IsNullOrWhiteSpace(value)  => (parsed with { TrayId = value }, index + 2, null),
 			PrintArguments.PaperOption or PrintArguments.TrayOption =>
@@ -220,6 +228,52 @@ internal sealed record PrintArguments
 		}
 
 		return (parsed with { Options = parsed.Options with { Priority = priority } }, index + 2, null);
+	}
+
+	/// <summary>
+	/// Applies the <c>--resolution</c> option.
+	/// </summary>
+	/// <param name="parsed">The arguments parsed so far.</param>
+	/// <param name="value">The resolution: dots per inch, as 600, or across and down, as 600x1200.</param>
+	/// <param name="index">The position of the option.</param>
+	/// <returns>The updated arguments (or <see langword="null"/> on error), the next position, and any error.</returns>
+	private static (PrintArguments? Parsed, int NextIndex, string? Error) ApplyResolution(PrintArguments parsed, string? value, int index)
+	{
+		string[] parts = (value ?? string.Empty).Split('x', 'X');
+
+		int[] dots = parts.Length is 1 or 2
+			? parts.Select(part => int.TryParse(part, NumberStyles.None, CultureInfo.InvariantCulture, out int dpi) && dpi >= 1 ? dpi : 0).ToArray()
+			: [];
+
+		if (dots.Length == 0 || dots.Contains(0))
+		{
+			return (null, index, PrintArguments.Format(CliMessages.InvalidOptionValue, value, PrintArguments.ResolutionOption));
+		}
+
+		PrintResolution resolution = new PrintResolution(dots[0], dots[^1]);
+
+		return (parsed with { Options = parsed.Options with { Resolution = resolution } }, index + 2, null);
+	}
+
+	/// <summary>
+	/// Applies the <c>--pages-per-sheet</c> option.
+	/// </summary>
+	/// <param name="parsed">The arguments parsed so far.</param>
+	/// <param name="value">The pages on each sheet, from 1 to 100.</param>
+	/// <param name="index">The position of the option.</param>
+	/// <returns>The updated arguments (or <see langword="null"/> on error), the next position, and any error.</returns>
+	private static (PrintArguments? Parsed, int NextIndex, string? Error) ApplyPagesPerSheet(PrintArguments parsed, string? value, int index)
+	{
+		bool isValid = int.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out int pagesPerSheet)
+					   && pagesPerSheet >= 1
+					   && pagesPerSheet <= PrintOptions.MaximumPagesPerSheet;
+
+		if (!isValid)
+		{
+			return (null, index, PrintArguments.Format(CliMessages.InvalidOptionValue, value, PrintArguments.PagesPerSheetOption));
+		}
+
+		return (parsed with { Options = parsed.Options with { PagesPerSheet = pagesPerSheet } }, index + 2, null);
 	}
 
 	/// <summary>

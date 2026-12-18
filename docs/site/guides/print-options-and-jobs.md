@@ -93,7 +93,7 @@ Setting `Copies` below 1 throws `ArgumentOutOfRangeException`. A printer that do
 
 ### Vendor options
 
-`VendorOptions` sets what the typed options don't cover, such as resolution, pages per sheet or a driver's own settings, by keys such as `ipp:printer-resolution` = `1200dpi` or `windows:parameter:ns0000:JobDarkness` = `2`. Each key starts with the print system that reads it, and each print system ignores the others' keys. A key that sets something a typed option sets for the same job, such as `ipp:copies` with `Copies`, is refused with `ArgumentException`.
+`VendorOptions` sets what the typed options don't cover, such as a printer's or driver's own settings, by keys such as `ipp:print-content-optimize` = `text` or `windows:parameter:ns0000:JobDarkness` = `2`. Each key starts with the print system that reads it, and each print system ignores the others' keys. A key that sets something a typed option sets for the same job, such as `ipp:copies` with `Copies`, is refused with `ArgumentException`.
 
 The keys, how to list the ones a printer takes, and Windows Print Tickets are in [Vendor options and Windows Print Capabilities](/docs/guides/vendor-options/).
 
@@ -164,6 +164,42 @@ static async Task PrintPagesAsync(IPrinter printer, string pdfPath)
 ```
 
 Collated copies come out as whole copies in turn: 2, 3, 2, 3. With `Collate = false`, each page's copies come out together: 2, 2, 3, 3.
+
+## Several pages on a sheet, and the resolution
+
+This prints a handout, four pages on each sheet, at 600 dpi where the printer offers it:
+
+```csharp
+static async Task PrintHandoutAsync(IPrinter printer, string pdfPath)
+{
+	PrinterCapabilities capabilities = await printer.GetCapabilitiesAsync();
+	PrintResolution dpi600 = PrintResolution.Symmetric(600);
+
+	PrintOptions options = new PrintOptions
+	{
+		PagesPerSheet = 4,
+		Resolution = capabilities.Resolutions.Contains(dpi600) ? dpi600 : null,
+	};
+
+	using FileStream document = File.OpenRead(pdfPath);
+	IPrintJob job = await printer.SubmitAsync(PrintContent.FromPdf(document), options);
+
+	Console.WriteLine($"Printing four pages to a sheet as job {job.Id}");
+}
+```
+
+**`PagesPerSheet`** takes any count from 1 to 100. Latiprimere lays the pages out in a grid that gives them the most room, turning them a quarter when that fits better, left to right and top to bottom as the sheet is read. Each page is shrunk to fit its place, never enlarged. Page ranges choose the pages before they're placed, and copies and two-sided printing count the sheets.
+
+Who places the pages depends on the printer:
+
+- **Windows:** Latiprimere places them, through any driver, so `MaxPagesPerSheet` is 100. Don't also set the driver's own `windows:feature:psk:DocumentNUp`: a job with both is refused.
+- **Network printers:** a PDF the printer takes is sent as it is, with `number-up`, when the printer lists the count in `PagesPerSheet`. Otherwise Latiprimere renders it and places the pages itself, which needs a PDF rasteriser and a raster format the printer takes; `MaxPagesPerSheet` says whether it can. A job neither can do is refused before anything is sent.
+- **CUPS:** the queue places the pages, so only the counts in `PagesPerSheet` work.
+- **Raw data:** its pages can't be seen, so more than one a sheet is refused.
+
+**`Resolution`** is in dots per inch, the same across and down, or different, as in `new PrintResolution(600, 1200)`. A printer that lists its resolutions in `Resolutions` is refused one it doesn't list, and one above the render limit (`MaxRenderDpi`) is refused where Latiprimere renders the pages, as they'd print at less than asked. On Windows, a driver keeps quality and resolution in one setting, so a job that sets both is sent the resolution; `WindowsOptions.QualityWithResolution` can choose the quality instead.
+
+The preview shows the sheets as they'll print.
 
 ## Job states
 

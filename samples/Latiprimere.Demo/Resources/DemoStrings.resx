@@ -894,6 +894,26 @@
 	<data name="OptionQuality" xml:space="preserve">
 		<value>Quality</value>
 	</data>
+	<data name="OptionResolution" xml:space="preserve">
+		<value>Resolution</value>
+	</data>
+	<data name="ResolutionChoice" xml:space="preserve">
+		<value>{0} dpi</value>
+		<comment>{0} is the resolution, as 600 or 600x1200.</comment>
+	</data>
+	<data name="OptionPagesPerSheet" xml:space="preserve">
+		<value>Pages per sheet</value>
+	</data>
+	<data name="CapabilityResolutions" xml:space="preserve">
+		<value>Resolutions</value>
+	</data>
+	<data name="CapabilityPagesPerSheet" xml:space="preserve">
+		<value>Pages per sheet</value>
+	</data>
+	<data name="PagesPerSheetUpTo" xml:space="preserve">
+		<value>Any to {0}, placed by Latiprimere</value>
+		<comment>{0} is the most pages on a sheet Latiprimere places.</comment>
+	</data>
 	<data name="OptionScaling" xml:space="preserve">
 		<value>Image size</value>
 	</data>
