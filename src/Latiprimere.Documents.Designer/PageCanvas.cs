@@ -8,10 +8,12 @@ using Avalonia.Input;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform;
+using Avalonia.Platform.Storage;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Latiprimere.Documents.Designer.Canvas;
 using Latiprimere.Documents.Designer.Editing;
+using Latiprimere.Documents.Designer.Resources;
 using Latiprimere.Documents.Designer.ViewModels;
 
 namespace Latiprimere.Documents.Designer;
@@ -120,6 +122,122 @@ internal sealed class PageCanvas : Control
 	{
 		this.ClipToBounds = true;
 		this.Focusable = true;
+
+		// A PNG or a JPEG dropped from the system's file manager becomes an image there (ADR 0081, D7 as amended on
+		// 2026-12-20)
+		DragDrop.SetAllowDrop(this, true);
+
+		this.AddHandler(DragDrop.DragOverEvent, this.OnFileDragOver);
+		this.AddHandler(DragDrop.DragLeaveEvent, this.OnFileDragLeave);
+		this.AddHandler(DragDrop.DropEvent, this.OnFileDrop);
+	}
+
+	/// <summary>
+	/// Gets the first PNG or JPEG among files being dragged.
+	/// </summary>
+	/// <param name="e">The drag.</param>
+	/// <returns>The file, or <see langword="null"/>.</returns>
+	private static IStorageFile? ImageIn(DragEventArgs e)
+	{
+		return e.DataTransfer.TryGetFiles()?.OfType<IStorageFile>().FirstOrDefault(file => ImageFiles.IsImage(file.Name));
+	}
+
+	/// <summary>
+	/// Shows where a picture dragged over the pages would go, or why it can't go there.
+	/// </summary>
+	/// <param name="sender">The canvas.</param>
+	/// <param name="e">The drag.</param>
+	private void OnFileDragOver(object? sender, DragEventArgs e)
+	{
+		if (this.ViewModel is not CanvasViewModel canvas || PageCanvas.ImageIn(e) is null)
+		{
+			e.DragEffects = DragDropEffects.None;
+
+			return;
+		}
+
+		CanvasDropTarget? target = this.NewDropAt(canvas, NewElementKind.Image, e.GetPosition(this));
+
+		canvas.PendingFromKeyboard = false;
+		canvas.Pending = target;
+
+		e.DragEffects = target is null ? DragDropEffects.None : DragDropEffects.Copy;
+		e.Handled = true;
+	}
+
+	/// <summary>
+	/// Clears where a picture dragged off the pages would have gone.
+	/// </summary>
+	/// <param name="sender">The canvas.</param>
+	/// <param name="e">The drag.</param>
+	private void OnFileDragLeave(object? sender, DragEventArgs e)
+	{
+		if (this.ViewModel is CanvasViewModel canvas && !canvas.PendingFromKeyboard)
+		{
+			canvas.Pending = null;
+			canvas.Status = null;
+		}
+	}
+
+	/// <summary>
+	/// Puts a picture dropped on the pages there, as a new image with the picture embedded.
+	/// </summary>
+	/// <param name="sender">The canvas.</param>
+	/// <param name="e">The drop.</param>
+	private void OnFileDrop(object? sender, DragEventArgs e)
+	{
+		if (this.ViewModel is not CanvasViewModel canvas || PageCanvas.ImageIn(e) is not IStorageFile file)
+		{
+			return;
+		}
+
+		e.Handled = true;
+		CanvasDropTarget? target = this.NewDropAt(canvas, NewElementKind.Image, e.GetPosition(this));
+		canvas.Pending = null;
+
+		if (target is not null)
+		{
+			_ = PageCanvas.PlaceDroppedAsync(canvas, () => ImageFiles.ReadAsync(file), target, snap: !e.KeyModifiers.HasFlag(KeyModifiers.Alt));
+		}
+	}
+
+	/// <summary>
+	/// Reads a picture dropped on the pages and puts it where it was dropped, or says why it can't be used.
+	/// </summary>
+	/// <param name="canvas">The canvas.</param>
+	/// <param name="read">Reads the file's bytes, or <see langword="null"/> when it holds too many.</param>
+	/// <param name="target">Where it goes.</param>
+	/// <param name="snap">Whether a placed item snaps.</param>
+	/// <returns>A task for it.</returns>
+	internal static async Task PlaceDroppedAsync(CanvasViewModel canvas, Func<Task<byte[]?>> read, CanvasDropTarget target, bool snap)
+	{
+		ArgumentNullException.ThrowIfNull(canvas);
+		ArgumentNullException.ThrowIfNull(read);
+		ArgumentNullException.ThrowIfNull(target);
+
+		try
+		{
+			byte[]? bytes = await read().ConfigureAwait(true);
+			string? why = null;
+			DocumentImage? picture = bytes is null ? null : DocumentDesignerViewModel.Picture(bytes, out why);
+
+			if (picture is null)
+			{
+				canvas.Status = why ?? DesignerStrings.ImageTooLarge;
+
+				return;
+			}
+
+			canvas.PlaceNew(NewElementKind.Image, target, snap, picture);
+		}
+		catch (IOException exception)
+		{
+			canvas.Status = DesignerStrings.FormatImageUnreadable(exception.Message);
+		}
+		catch (UnauthorizedAccessException exception)
+		{
+			canvas.Status = DesignerStrings.FormatImageUnreadable(exception.Message);
+		}
 	}
 
 	/// <summary>Gets or sets the canvas's view model.</summary>
@@ -210,11 +328,25 @@ internal sealed class PageCanvas : Control
 		if (this.drag is { } dragging && dragging.Ghost(this.Bounds) is Rect ghost)
 		{
 			context.DrawRectangle(null, PageCanvas.GhostPen, ghost);
+
+			// A size being dragged says what it is beside the pointer, as the status line does
+			if (dragging.Size() is not null && canvas.Status is string size)
+			{
+				FormattedText text = new FormattedText(size, CultureInfo.CurrentUICulture, FlowDirection.LeftToRight, Typeface.Default, 11, PageCanvas.MarkText);
+				Rect badge = new Rect(dragging.Now.X + 14, dragging.Now.Y + 14, text.Width + 8, text.Height + 4);
+
+				context.DrawRectangle(PageCanvas.MarkBrush, null, badge, 3, 3);
+				context.DrawText(text, new Point(badge.X + 4, badge.Y + 2));
+			}
 		}
 
 		if (this.drag is { Kind: CanvasDragKind.Reorder, Target: CanvasDropTarget target } && target.Page < places.Count)
 		{
 			PageCanvas.DrawDrop(context, target, places[target.Page], scale);
+		}
+		else if (this.drag is null && canvas.Pending is CanvasDropTarget pending && pending.Page < places.Count)
+		{
+			PageCanvas.DrawDrop(context, pending, places[pending.Page], scale);
 		}
 	}
 
@@ -301,6 +433,7 @@ internal sealed class PageCanvas : Control
 		if (e.GetCurrentPoint(this).Properties.IsRightButtonPressed)
 		{
 			this.Focus();
+			canvas.PutDown();
 
 			if (this.Locate(e.GetPosition(this)) is (int at, double atX, double atY))
 			{
@@ -318,9 +451,31 @@ internal sealed class PageCanvas : Control
 		this.Focus();
 		Point point = e.GetPosition(this);
 
+		// A tile picked up in the toolbox is put down where the click is, if it can go there (WCAG 2.5.7)
+		if (canvas.Held is NewElementKind held)
+		{
+			if (this.HeldDrop(canvas, held, point) is CanvasDropTarget place)
+			{
+				canvas.PlaceNew(held, place, snap: !e.KeyModifiers.HasFlag(KeyModifiers.Alt));
+			}
+
+			e.Handled = true;
+
+			return;
+		}
+
 		// A handle of what's chosen first, then the chosen element itself when it flows, which a click still chooses
 		// the innermost element in; otherwise the element under the pointer is chosen, and can be dragged straight away
 		CanvasDrag? started = this.HandleAt(canvas, point);
+
+		// A double-click on a size handle takes that size away again
+		if (e.ClickCount >= 2 && started is { Kind: CanvasDragKind.Corner or CanvasDragKind.Right or CanvasDragKind.Bottom })
+		{
+			canvas.UnsizeSelected(width: started.Kind != CanvasDragKind.Bottom, height: started.Kind != CanvasDragKind.Right);
+			e.Handled = true;
+
+			return;
+		}
 
 		if (started is null && this.Locate(point) is (int page, double x, double y))
 		{
@@ -367,8 +522,20 @@ internal sealed class PageCanvas : Control
 				this.ScrollNearEdge(e);
 				this.Cursor = dragging.HasMoved(PageCanvas.DragDistance) ? dragging.Cursor : Cursor.Default;
 			}
+			else if (dragging.Size() is { } size && dragging.HasMoved(PageCanvas.DragDistance))
+			{
+				// The size it would have, on the status line and beside the pointer
+				canvas.Status = canvas.DescribeSize(size.Width, size.Height, snap: !e.KeyModifiers.HasFlag(KeyModifiers.Alt));
+			}
 
 			this.InvalidateVisual();
+
+			return;
+		}
+
+		if (canvas.Held is NewElementKind held)
+		{
+			this.Cursor = new Cursor(this.HeldDrop(canvas, held, point) is null ? StandardCursorType.No : StandardCursorType.DragCopy);
 
 			return;
 		}
@@ -403,6 +570,8 @@ internal sealed class PageCanvas : Control
 				this.FindDrop(canvas, dragging, e.KeyModifiers);
 			}
 
+			canvas.Status = null;
+
 			dragging.Finish(canvas, snap);
 		}
 		else if (dragging.ChooseOnClick is (int page, double x, double y))
@@ -436,12 +605,48 @@ internal sealed class PageCanvas : Control
 		if (e.Key == Key.Escape && this.drag is not null)
 		{
 			this.EndDrag();
+
+			if (this.ViewModel is CanvasViewModel stopped)
+			{
+				stopped.Status = null;
+			}
+
 			e.Handled = true;
 
 			return;
 		}
 
-		if (e.Handled || this.ViewModel is not CanvasViewModel canvas || e.KeyModifiers.HasFlag(KeyModifiers.Alt) || e.KeyModifiers.HasFlag(KeyModifiers.Control))
+		if (e.Handled || this.ViewModel is not CanvasViewModel canvas)
+		{
+			return;
+		}
+
+		bool control = e.KeyModifiers.HasFlag(KeyModifiers.Control) || e.KeyModifiers.HasFlag(KeyModifiers.Meta);
+
+		// Ctrl+Shift with the arrow keys sizes the chosen element by a millimetre, or a tenth with Alt as well; Right
+		// and Down make it larger (ADR 0081, D12)
+		if (control && e.KeyModifiers.HasFlag(KeyModifiers.Shift))
+		{
+			double by = e.KeyModifiers.HasFlag(KeyModifiers.Alt) ? 0.1 : 1;
+
+			(double wider, double taller) = e.Key switch
+			{
+				Key.Left  => (-by, 0.0),
+				Key.Right => (by, 0.0),
+				Key.Up    => (0.0, -by),
+				Key.Down  => (0.0, by),
+				_         => (0.0, 0.0),
+			};
+
+			if ((wider != 0 || taller != 0) && canvas.StepSizeSelected(wider, taller))
+			{
+				e.Handled = true;
+			}
+
+			return;
+		}
+
+		if (e.KeyModifiers.HasFlag(KeyModifiers.Alt) || control)
 		{
 			return;
 		}
@@ -468,6 +673,11 @@ internal sealed class PageCanvas : Control
 	protected override void OnPointerExited(PointerEventArgs e)
 	{
 		base.OnPointerExited(e);
+
+		if (this.ViewModel is { Held: not null, PendingFromKeyboard: false } held)
+		{
+			held.Pending = null;
+		}
 
 		this.ViewModel?.Hovered = null;
 	}
@@ -591,19 +801,13 @@ internal sealed class PageCanvas : Control
 			{
 				Rect place = PageCanvas.Place(box, pages[index], scale);
 
-				if (!moveOnly && PageCanvas.Near(point, place.BottomRight) && handles.HasFlag(CanvasHandles.Width | CanvasHandles.Height))
-				{
-					return new CanvasDrag(CanvasDragKind.Corner, point, place, scale);
-				}
+				// Over something inside the chosen element, a handle reaches only outwards, so a click there still
+				// chooses what's inside, as text at the top of a row taller than it
+				bool overInside = canvas.Pages[index].Boxes.Any(inner => PageCanvas.IsInside(inner.Path, box.Path) && PageCanvas.Place(inner, pages[index], scale).Contains(point));
 
-				if (!moveOnly && handles.HasFlag(CanvasHandles.Width) && Math.Abs(point.X - place.Right) <= PageCanvas.Grip && point.Y >= place.Top && point.Y <= place.Bottom)
+				if (!moveOnly && PageCanvas.SizeHandleAt(canvas, handles, place, point, scale, overInside) is CanvasDrag sizing)
 				{
-					return new CanvasDrag(CanvasDragKind.Right, point, place, scale);
-				}
-
-				if (!moveOnly && handles.HasFlag(CanvasHandles.Height) && Math.Abs(point.Y - place.Bottom) <= PageCanvas.Grip && point.X >= place.Left && point.X <= place.Right)
-				{
-					return new CanvasDrag(CanvasDragKind.Bottom, point, place, scale);
+					return sizing;
 				}
 
 				if (!moveOnly && handles.HasFlag(CanvasHandles.Columns) && canvas.SelectedColumns(index) is { } columns && point.Y >= place.Top && point.Y <= place.Bottom)
@@ -614,11 +818,15 @@ internal sealed class PageCanvas : Control
 
 						if (Math.Abs(point.X - x) <= PageCanvas.Grip)
 						{
+							List<double> widths = columns.Select(column => column.Width).ToList();
+							(double Left, double Right) range = canvas.SelectedEdgeRange(widths, edge) ?? (double.NegativeInfinity, double.PositiveInfinity);
+
 							return new CanvasDrag(CanvasDragKind.Column, point, place, scale)
 							{
-								Edge   = edge,
-								EdgeX  = x,
-								Widths = columns.Select(column => column.Width).ToList(),
+								Edge      = edge,
+								EdgeX     = x,
+								Widths    = widths,
+								EdgeRange = PageCanvas.Scaled(range, scale),
 							};
 						}
 					}
@@ -680,9 +888,73 @@ internal sealed class PageCanvas : Control
 		dragging.Copying = DocumentDesigner.IsCopying(keys);
 		double scale = canvas.Zoom * CanvasViewModel.PixelsPerPoint;
 
-		dragging.Target = dragging.HasMoved(PageCanvas.DragDistance) && this.Locate(dragging.Now) is (int page, double x, double y)
-			? canvas.DropAt(page, x, y, dragging.Copying, PageCanvas.DropEdge / scale)
-			: null;
+		(int Page, double X, double Y)? at = dragging.HasMoved(PageCanvas.DragDistance) ? this.Locate(dragging.Now) : null;
+
+		dragging.Target = at is (int page, double x, double y) ? canvas.DropAt(page, x, y, dragging.Copying, PageCanvas.DropEdge / scale) : null;
+
+		canvas.Status = dragging.Target is CanvasDropTarget target ? canvas.Describe(target)
+			: at is (int refusedPage, double refusedX, double refusedY) ? canvas.WhyNotAt(refusedPage, refusedX, refusedY)
+			: canvas.Status;
+	}
+
+	/// <summary>
+	/// Finds where a tile picked up in the toolbox would go if put down at a point, drawing it there and saying where,
+	/// or why it can't go there.
+	/// </summary>
+	/// <param name="canvas">The canvas.</param>
+	/// <param name="kind">The kind of element.</param>
+	/// <param name="point">The point, on the canvas.</param>
+	/// <returns>Where it would go, or <see langword="null"/>.</returns>
+	private CanvasDropTarget? HeldDrop(CanvasViewModel canvas, NewElementKind kind, Point point)
+	{
+		CanvasDropTarget? target = this.NewDropAt(canvas, kind, point);
+		canvas.PendingFromKeyboard = false;
+		canvas.Pending = target;
+
+		return target;
+	}
+
+	/// <summary>
+	/// Finds where a new element would go if dropped at a point, saying where on the status line, or why it can't go
+	/// there. A tile dragged from the toolbox, or picked up, uses it.
+	/// </summary>
+	/// <param name="canvas">The canvas.</param>
+	/// <param name="kind">The kind of element.</param>
+	/// <param name="point">The point, on the canvas.</param>
+	/// <returns>Where it would go, or <see langword="null"/>.</returns>
+	internal CanvasDropTarget? NewDropAt(CanvasViewModel canvas, NewElementKind kind, Point point)
+	{
+		ArgumentNullException.ThrowIfNull(canvas);
+
+		if (this.Locate(point) is not (int page, double x, double y))
+		{
+			return null;
+		}
+
+		double scale = canvas.Zoom * CanvasViewModel.PixelsPerPoint;
+		(CanvasDropTarget? target, string? why) = canvas.NewDropAt(kind, page, x, y, PageCanvas.DropEdge / scale);
+		canvas.Status = target is not null ? canvas.Describe(target) : why ?? canvas.Status;
+
+		return target;
+	}
+
+	/// <summary>
+	/// Scrolls the pages a step when a point on them is near the edge of the space they're shown in, as a tile dragged
+	/// from the toolbox nears it.
+	/// </summary>
+	/// <param name="point">The point, on the canvas.</param>
+	internal void ScrollNear(Point point)
+	{
+		if (this.scroller is not ScrollViewer scroller || this.TranslatePoint(point, scroller) is not Point at)
+		{
+			return;
+		}
+
+		scroller.Offset = new Vector
+		(
+			scroller.Offset.X + PageCanvas.ScrollSpeed(at.X, scroller.Viewport.Width),
+			scroller.Offset.Y + PageCanvas.ScrollSpeed(at.Y, scroller.Viewport.Height)
+		);
 	}
 
 	/// <summary>
@@ -787,7 +1059,29 @@ internal sealed class PageCanvas : Control
 	/// <param name="scale">Device-independent pixels in a point.</param>
 	private static void DrawDrop(DrawingContext context, CanvasDropTarget target, Rect page, double scale)
 	{
-		context.DrawRectangle(null, PageCanvas.DropContainerPen, PageCanvas.Place(target.Container, page, scale));
+		Rect container = PageCanvas.Place(target.Container, page, scale);
+		context.DrawRectangle(null, PageCanvas.DropContainerPen, container);
+
+		switch (target.Kind)
+		{
+			case CanvasDropKind.At:
+				// A cross where the new item's top left goes, its arms marked at their ends
+				Point corner = new Point(page.X + (target.X1 * scale), page.Y + (target.Y1 * scale));
+				Vector arm = new Vector(PageCanvas.DropMark * 2, 0);
+				Vector leg = new Vector(0, PageCanvas.DropMark * 2);
+				context.DrawLine(PageCanvas.DropPen, corner - arm, corner + arm);
+				context.DrawLine(PageCanvas.DropPen, corner - leg, corner + leg);
+				context.DrawEllipse(null, PageCanvas.DropPen, corner, PageCanvas.DropMark / 2, PageCanvas.DropMark / 2);
+
+				return;
+
+			case CanvasDropKind.OnTop:
+				// On top of layers: the whole of them, in the line's pen, with a mark in each corner
+				context.DrawRectangle(null, PageCanvas.DropPen, container.Deflate(1.5));
+
+				return;
+		}
+
 		Point from = new Point(page.X + (target.X1 * scale), page.Y + (target.Y1 * scale));
 		Point to = new Point(page.X + (target.X2 * scale), page.Y + (target.Y2 * scale));
 		context.DrawLine(PageCanvas.DropPen, from, to);
@@ -807,31 +1101,100 @@ internal sealed class PageCanvas : Control
 	/// <returns>The handles' centres.</returns>
 	private static IEnumerable<Point> Grips(Rect place, CanvasHandles handles)
 	{
-		if (handles.HasFlag(CanvasHandles.Width))
+		// A fit-inside image is sized only from its corners, in proportion
+		bool edges = !handles.HasFlag(CanvasHandles.Proportional);
+
+		if (edges && handles.HasFlag(CanvasHandles.Width))
 		{
+			yield return new Point(place.Left, place.Center.Y);
 			yield return new Point(place.Right, place.Center.Y);
 		}
 
-		if (handles.HasFlag(CanvasHandles.Height))
+		if (edges && handles.HasFlag(CanvasHandles.Height))
 		{
+			yield return new Point(place.Center.X, place.Top);
 			yield return new Point(place.Center.X, place.Bottom);
 		}
 
 		if (handles.HasFlag(CanvasHandles.Width | CanvasHandles.Height))
 		{
+			yield return place.TopLeft;
+			yield return place.TopRight;
+			yield return place.BottomLeft;
 			yield return place.BottomRight;
 		}
 	}
 
 	/// <summary>
-	/// Gets a value indicating whether a point is on a handle.
+	/// Gets whether one element is inside another, at any depth.
 	/// </summary>
-	/// <param name="point">The point.</param>
-	/// <param name="handle">The handle's centre.</param>
-	/// <returns>Whether it's within the handle.</returns>
-	private static bool Near(Point point, Point handle)
+	/// <param name="inner">The one maybe inside.</param>
+	/// <param name="outer">The other.</param>
+	/// <returns>Whether it is.</returns>
+	private static bool IsInside(ElementPath inner, ElementPath outer)
 	{
-		return Math.Abs(point.X - handle.X) <= PageCanvas.Grip + 1 && Math.Abs(point.Y - handle.Y) <= PageCanvas.Grip + 1;
+		return inner.Part == outer.Part
+			&& inner.Indexes.Length > outer.Indexes.Length
+			&& inner.Indexes.Take(outer.Indexes.Length).SequenceEqual(outer.Indexes);
+	}
+
+	/// <summary>
+	/// Finds the size handle under the pointer, on any of the chosen element's corners or edges (ADR 0081, D7 as
+	/// amended on 2026-12-20). A handle reaches its whole grip outside the box, but only a quarter of the way into a
+	/// small one, so the middle of a line of text still drags it rather than sizes it.
+	/// </summary>
+	/// <param name="canvas">The canvas.</param>
+	/// <param name="handles">The chosen element's handles.</param>
+	/// <param name="place">Where its box is drawn.</param>
+	/// <param name="point">The pointer.</param>
+	/// <param name="scale">Device-independent pixels in a point.</param>
+	/// <param name="outwardsOnly">Whether a handle reaches only outwards from its edge, the pointer being over
+	/// something inside the element.</param>
+	/// <returns>The drag it starts, or <see langword="null"/> when there's no size handle there.</returns>
+	private static CanvasDrag? SizeHandleAt(CanvasViewModel canvas, CanvasHandles handles, Rect place, Point point, double scale, bool outwardsOnly)
+	{
+		double inX = outwardsOnly ? 0 : Math.Min(PageCanvas.Grip, place.Width / 4);
+		double inY = outwardsOnly ? 0 : Math.Min(PageCanvas.Grip, place.Height / 4);
+		bool nearLeft = point.X >= place.Left - PageCanvas.Grip && point.X <= place.Left + inX;
+		bool nearRight = point.X <= place.Right + PageCanvas.Grip && point.X >= place.Right - inX;
+		bool nearTop = point.Y >= place.Top - PageCanvas.Grip && point.Y <= place.Top + inY;
+		bool nearBottom = point.Y <= place.Bottom + PageCanvas.Grip && point.Y >= place.Bottom - inY;
+		bool across = point.X >= place.Left && point.X <= place.Right;
+		bool down = point.Y >= place.Top && point.Y <= place.Bottom;
+		bool edges = !handles.HasFlag(CanvasHandles.Proportional);
+		(double Least, double Most) widths = PageCanvas.Scaled(canvas.SelectedWidthRange(), scale);
+
+		CanvasDrag drag(CanvasDragKind kind, bool fromLeft, bool fromTop)
+		{
+			(double anchorX, double anchorY) = canvas.SelectedAnchor(fromLeft, fromTop);
+
+			return new CanvasDrag(kind, point, place, scale)
+			{
+				FromLeft    = fromLeft,
+				FromTop     = fromTop,
+				AnchorX     = anchorX,
+				AnchorY     = anchorY,
+				WidthRange  = widths,
+				Proportions = kind == CanvasDragKind.Corner ? canvas.SelectedProportions() : null,
+			};
+		}
+
+		if (handles.HasFlag(CanvasHandles.Width | CanvasHandles.Height) && (nearLeft || nearRight) && (nearTop || nearBottom))
+		{
+			return drag(CanvasDragKind.Corner, fromLeft: nearLeft && !nearRight, fromTop: nearTop && !nearBottom);
+		}
+
+		if (edges && handles.HasFlag(CanvasHandles.Width) && (nearLeft || nearRight) && down)
+		{
+			return drag(CanvasDragKind.Right, fromLeft: nearLeft && !nearRight, fromTop: false);
+		}
+
+		if (edges && handles.HasFlag(CanvasHandles.Height) && (nearTop || nearBottom) && across)
+		{
+			return drag(CanvasDragKind.Bottom, fromLeft: false, fromTop: nearTop && !nearBottom);
+		}
+
+		return null;
 	}
 
 	/// <summary>
@@ -907,6 +1270,20 @@ internal sealed class PageCanvas : Control
 		if (e.PropertyName is nameof(CanvasViewModel.Pages) or nameof(CanvasViewModel.Zoom))
 		{
 			this.InvalidateMeasure();
+		}
+
+		// The keyboard's place is scrolled into sight, with some of what's around it
+		if (e.PropertyName == nameof(CanvasViewModel.Pending) && this.ViewModel is { PendingFromKeyboard: true, Pending: CanvasDropTarget pending } canvas)
+		{
+			IReadOnlyList<Rect> places = PageCanvas.PlacePages(canvas.Pages, canvas.Zoom, this.Bounds.Width);
+
+			if (pending.Page < places.Count)
+			{
+				double scale = canvas.Zoom * CanvasViewModel.PixelsPerPoint;
+				Rect page = places[pending.Page];
+				Rect line = new Rect(new Point(page.X + (pending.X1 * scale), page.Y + (pending.Y1 * scale)), new Point(page.X + (pending.X2 * scale), page.Y + (pending.Y2 * scale)));
+				this.BringIntoView(line.Inflate(48));
+			}
 		}
 
 		this.InvalidateVisual();
@@ -991,5 +1368,16 @@ internal sealed class PageCanvas : Control
 
 		this.bitmaps.Clear();
 		this.drawnFor = null;
+	}
+
+	/// <summary>
+	/// Scales a range of lengths in points to the canvas.
+	/// </summary>
+	/// <param name="range">The range, in points.</param>
+	/// <param name="scale">Device-independent pixels in a point.</param>
+	/// <returns>The range, on the canvas.</returns>
+	private static (double, double) Scaled((double From, double To) range, double scale)
+	{
+		return (range.From * scale, range.To * scale);
 	}
 }

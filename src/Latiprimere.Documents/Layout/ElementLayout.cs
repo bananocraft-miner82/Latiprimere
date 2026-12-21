@@ -30,10 +30,7 @@ internal static class ElementLayout
 
 		LayoutResult result = element switch
 		{
-			ColumnElement column              => ElementLayout.LayoutColumn(column, region, resume, context),
-			RowElement row                    => ElementLayout.LayoutRow(row, region, context),
-			LayersElement layers              => ElementLayout.LayoutLayers(layers, region, context),
-			AbsoluteElement absolute          => ElementLayout.LayoutAbsolute(absolute, region, context),
+			PanelElement panel                => ElementLayout.LayoutPanel(panel, region, resume, context),
 			TableElement table                => TableLayout.Layout(table, region, resume, context),
 			TextElement text                  => ElementLayout.LayoutText(text, region, resume, context),
 			ImageElement image                => ShapeLayout.LayoutImage(image, region, context),
@@ -93,27 +90,40 @@ internal static class ElementLayout
 	}
 
 	/// <summary>
-	/// Lays a column out: its elements one under another, until one doesn't fit, where it splits.
+	/// Lays a panel out as its mode says (ADR 0078, D1 as amended on 2026-12-20, one Panel, with modes).
 	/// </summary>
-	private static LayoutResult LayoutColumn(ColumnElement column, LayoutRegion region, object? resume, LayoutContext context)
+	private static LayoutResult LayoutPanel(PanelElement panel, LayoutRegion region, object? resume, LayoutContext context)
 	{
-		ColumnResume? from = resume as ColumnResume;
+		return panel.Mode switch
+		{
+			PanelMode.StackHorizontally => ElementLayout.LayoutAcross(panel, region, context),
+			PanelMode.Absolute          => ElementLayout.LayoutAbsolute(panel, region, context),
+			_                           => ElementLayout.LayoutDown(panel, region, resume, context),
+		};
+	}
+
+	/// <summary>
+	/// Lays a panel stacked vertically out: its items one under another, until one doesn't fit, where it splits.
+	/// </summary>
+	private static LayoutResult LayoutDown(PanelElement panel, LayoutRegion region, object? resume, LayoutContext context)
+	{
+		StackResume? from = resume as StackResume;
 		int index = from?.Index ?? 0;
 		object? childResume = from?.Child;
-		double spacing = column.Spacing.Points;
+		double spacing = panel.Spacing.Points;
 		double used = 0;
 		double width = 0;
 		bool placed = false;
 
-		for (; index < column.Children.Count; index++, childResume = null)
+		for (; index < panel.Items.Count; index++, childResume = null)
 		{
-			DocumentElement child = column.Children[index];
+			DocumentElement child = panel.Items[index].Content;
 
 			if (child is PageBreakElement)
 			{
 				if (region.CanSplit)
 				{
-					return LayoutResult.Partial(used, width, new ColumnResume(index + 1, null));
+					return LayoutResult.Partial(used, width, new StackResume(index + 1, null));
 				}
 
 				continue;
@@ -138,18 +148,18 @@ internal static class ElementLayout
 					used += gap + result.Height;
 					width = Math.Max(width, result.Width);
 
-					return LayoutResult.Partial(used, width, new ColumnResume(index, result.Resume));
+					return LayoutResult.Partial(used, width, new StackResume(index, result.Resume));
 
 				default:
 					context.Rollback(mark);
 
-					// In a space that can't continue on another page, the column is cut at its last whole element
+					// In a space that can't continue on another page, the panel is cut at its last whole item
 					if (!region.CanSplit)
 					{
 						return LayoutResult.Complete(used, width);
 					}
 
-					return placed ? LayoutResult.Partial(used, width, new ColumnResume(index, childResume)) : LayoutResult.NothingFits;
+					return placed ? LayoutResult.Partial(used, width, new StackResume(index, childResume)) : LayoutResult.NothingFits;
 			}
 		}
 
@@ -157,25 +167,28 @@ internal static class ElementLayout
 	}
 
 	/// <summary>
-	/// Lays a row out: widths for its items, then each item in its space, all as tall as the tallest.
+	/// Lays a panel stacked horizontally out: widths for its items, then each item in its space, all as tall as the
+	/// tallest.
 	/// </summary>
-	private static LayoutResult LayoutRow(RowElement row, LayoutRegion region, LayoutContext context)
+	private static LayoutResult LayoutAcross(PanelElement panel, LayoutRegion region, LayoutContext context)
 	{
-		IReadOnlyList<RowItem> items = row.Items;
+		IReadOnlyList<PanelItem> items = panel.Items;
 
 		if (items.Count == 0)
 		{
 			return LayoutResult.Complete(0, 0);
 		}
 
-		double spacing = row.Spacing.Points * (items.Count - 1);
+		// An item with no width of its own has a share of 1
+		ItemWidth[] sizes = items.Select(item => item.Width ?? ItemWidth.Relative(1)).ToArray();
+		double spacing = panel.Spacing.Points * (items.Count - 1);
 		double childMax = region.CanSplit ? double.PositiveInfinity : region.MaxHeight;
 		double[] widths = new double[items.Count];
-		double fixedWidth = items.Where(item => item.Width.Sizing == ItemSizing.Fixed).Sum(item => item.Width.FixedWidth.Points);
+		double fixedWidth = sizes.Where(size => size.Sizing == ItemSizing.Fixed).Sum(size => size.FixedWidth.Points);
 
 		if (fixedWidth + spacing > region.Width + ElementLayout.Tolerance)
 		{
-			throw new DocumentLayoutException(ExceptionMessages.FormatLayoutTooWide(ElementDescriber.Describe(row), Length.FromPoints(fixedWidth + spacing), Length.FromPoints(region.Width)));
+			throw new DocumentLayoutException(ExceptionMessages.FormatLayoutTooWide(ElementDescriber.Describe(panel), Length.FromPoints(fixedWidth + spacing), Length.FromPoints(region.Width)));
 		}
 
 		// Fixed items take their widths, automatic ones what their content needs of what's left, relative ones shares
@@ -184,13 +197,11 @@ internal static class ElementLayout
 
 		for (int index = 0; index < items.Count; index++)
 		{
-			ItemWidth width = items[index].Width;
-
-			if (width.Sizing == ItemSizing.Fixed)
+			if (sizes[index].Sizing == ItemSizing.Fixed)
 			{
-				widths[index] = width.FixedWidth.Points;
+				widths[index] = sizes[index].FixedWidth.Points;
 			}
-			else if (width.Sizing == ItemSizing.Auto)
+			else if (sizes[index].Sizing == ItemSizing.Auto)
 			{
 				LayoutRegion measuring = new LayoutRegion(region.X, region.Y, Math.Max(0, left), childMax, 0, false, false);
 				widths[index] = Math.Min(Math.Max(0, left), ElementLayout.Measure(items[index].Content, measuring, null, context).Width + ElementLayout.Tolerance);
@@ -198,13 +209,13 @@ internal static class ElementLayout
 			}
 		}
 
-		double shares = items.Where(item => item.Width.Sizing == ItemSizing.Relative).Sum(item => item.Width.Share);
+		double shares = sizes.Where(size => size.Sizing == ItemSizing.Relative).Sum(size => size.Share);
 
 		for (int index = 0; index < items.Count; index++)
 		{
-			if (items[index].Width.Sizing == ItemSizing.Relative)
+			if (sizes[index].Sizing == ItemSizing.Relative)
 			{
-				widths[index] = Math.Max(0, left) * items[index].Width.Share / shares;
+				widths[index] = Math.Max(0, left) * sizes[index].Share / shares;
 			}
 		}
 
@@ -218,7 +229,7 @@ internal static class ElementLayout
 			lefts[index] = x;
 			LayoutRegion measuring = new LayoutRegion(x, region.Y, widths[index], childMax, 0, false, false);
 			height = Math.Max(height, ElementLayout.Measure(items[index].Content, measuring, null, context).Height);
-			x += widths[index] + row.Spacing.Points;
+			x += widths[index] + panel.Spacing.Points;
 		}
 
 		if (height > region.MaxHeight + ElementLayout.Tolerance)
@@ -233,76 +244,73 @@ internal static class ElementLayout
 		{
 			LayoutRegion drawing = new LayoutRegion(lefts[index], region.Y, widths[index], Math.Min(childMax, height), height, false, false);
 			LayoutResult result = ElementLayout.Layout(items[index].Content, drawing, null, context);
-			natural += items[index].Width.Sizing == ItemSizing.Fixed ? widths[index] : result.Width;
+			natural += sizes[index].Sizing == ItemSizing.Fixed ? widths[index] : result.Width;
 		}
 
 		return LayoutResult.Complete(height, Math.Min(natural, region.Width));
 	}
 
 	/// <summary>
-	/// Lays layers out: each in the same space, as tall as the tallest.
+	/// Lays a panel of items placed absolutely out: each measured at its position, the panel's height found from them,
+	/// then each drawn in order, the last on top, those that fill the panel covering all of it.
 	/// </summary>
-	private static LayoutResult LayoutLayers(LayersElement layers, LayoutRegion region, LayoutContext context)
+	private static LayoutResult LayoutAbsolute(PanelElement panel, LayoutRegion region, LayoutContext context)
 	{
-		double childMax = region.CanSplit ? double.PositiveInfinity : region.MaxHeight;
-		LayoutRegion measuring = new LayoutRegion(region.X, region.Y, region.Width, childMax, 0, false, false);
-		double height = layers.Layers.Count == 0 ? 0 : layers.Layers.Max(layer => ElementLayout.Measure(layer, measuring, null, context).Height);
+		double width = region.Width;
+		double open = region.CanSplit ? double.PositiveInfinity : region.MaxHeight;
+		double bottom = 0;
 
-		if (height > region.MaxHeight + ElementLayout.Tolerance)
+		// Where each item goes, and how far down it reaches
+		(double X, double Y, double Width, double MaxHeight, double MinHeight)[] places = new (double, double, double, double, double)[panel.Items.Count];
+
+		for (int index = 0; index < panel.Items.Count; index++)
+		{
+			PanelItem item = panel.Items[index];
+
+			if (item.Fill)
+			{
+				LayoutRegion covering = new LayoutRegion(region.X, region.Y, width, open, 0, false, false);
+				bottom = Math.Max(bottom, ElementLayout.Measure(item.Content, covering, null, context).Height);
+
+				continue;
+			}
+
+			double x = item.X?.Points ?? 0;
+			double y = item.Y?.Points ?? 0;
+			double room = Math.Max(0, width - x);
+			double maxHeight = item.Height?.Points ?? Math.Max(0, open - y);
+			double itemWidth = item.Width switch
+			{
+				{ Sizing: ItemSizing.Fixed } fixedWidth => fixedWidth.FixedWidth.Points,
+				{ Sizing: ItemSizing.Auto } => Math.Min(room, ElementLayout.Measure(item.Content, new LayoutRegion(region.X + x, region.Y + y, room, maxHeight, 0, false, false), null, context).Width + ElementLayout.Tolerance),
+				_ => room,
+			};
+
+			places[index] = (x, y, itemWidth, maxHeight, item.Height?.Points ?? 0);
+			LayoutResult measured = ElementLayout.Measure(item.Content, new LayoutRegion(region.X + x, region.Y + y, itemWidth, maxHeight, item.Height?.Points ?? 0, false, false), null, context);
+			bottom = Math.Max(bottom, y + (item.Height?.Points ?? measured.Height));
+		}
+
+		double height = Math.Max(bottom, Math.Min(region.MinHeight, region.MaxHeight));
+
+		if (bottom > region.MaxHeight + ElementLayout.Tolerance)
 		{
 			return LayoutResult.NothingFits;
 		}
 
-		height = Math.Max(height, Math.Min(region.MinHeight, region.MaxHeight));
-		double width = 0;
-
-		foreach (DocumentElement layer in layers.Layers)
+		for (int index = 0; index < panel.Items.Count; index++)
 		{
-			width = Math.Max(width, ElementLayout.Layout(layer, measuring with { MaxHeight = Math.Min(childMax, height), MinHeight = height }, null, context).Width);
+			PanelItem item = panel.Items[index];
+			(double x, double y, double itemWidth, double maxHeight, double minHeight) = places[index];
+
+			LayoutRegion placing = item.Fill
+				? new LayoutRegion(region.X, region.Y, width, height, height, false, false)
+				: new LayoutRegion(region.X + x, region.Y + y, itemWidth, maxHeight, minHeight, false, false);
+
+			ElementLayout.Layout(item.Content, placing, null, context);
 		}
 
 		return LayoutResult.Complete(height, width);
-	}
-
-	/// <summary>
-	/// Lays an area of placed elements out, each at its position.
-	/// </summary>
-	private static LayoutResult LayoutAbsolute(AbsoluteElement absolute, LayoutRegion region, LayoutContext context)
-	{
-		double width = absolute.Width?.Points ?? region.Width;
-
-		if (width > region.Width + ElementLayout.Tolerance)
-		{
-			throw new DocumentLayoutException(ExceptionMessages.FormatLayoutTooWide(ElementDescriber.Describe(absolute), Length.FromPoints(width), Length.FromPoints(region.Width)));
-		}
-
-		int mark = context.Mark;
-		double bottom = 0;
-
-		foreach (AbsoluteItem item in absolute.Items)
-		{
-			double x = item.X.Points;
-			double y = item.Y.Points;
-			double itemWidth = item.Width?.Points ?? Math.Max(0, width - x);
-			double maxHeight = item.Height?.Points
-				?? (absolute.Height is Length height ? Math.Max(0, height.Points - y)
-				: region.CanSplit ? double.PositiveInfinity
-				: Math.Max(0, region.MaxHeight - y));
-			LayoutRegion placing = new LayoutRegion(region.X + x, region.Y + y, itemWidth, maxHeight, item.Height?.Points ?? 0, false, false);
-			LayoutResult result = ElementLayout.Layout(item.Content, placing, null, context);
-			bottom = Math.Max(bottom, y + (item.Height?.Points ?? result.Height));
-		}
-
-		double areaHeight = absolute.Height?.Points ?? bottom;
-
-		if (areaHeight > region.MaxHeight + ElementLayout.Tolerance)
-		{
-			context.Rollback(mark);
-
-			return LayoutResult.NothingFits;
-		}
-
-		return LayoutResult.Complete(Math.Max(areaHeight, Math.Min(region.MinHeight, region.MaxHeight)), width);
 	}
 
 	/// <summary>
@@ -640,7 +648,7 @@ internal static class ElementLayout
 	/// </summary>
 	/// <param name="Index">The element's index.</param>
 	/// <param name="Child">Where it carries on, or <see langword="null"/> to start it.</param>
-	private sealed record ColumnResume(int Index, object? Child);
+	private sealed record StackResume(int Index, object? Child);
 
 	/// <summary>
 	/// Where a paragraph carries on.

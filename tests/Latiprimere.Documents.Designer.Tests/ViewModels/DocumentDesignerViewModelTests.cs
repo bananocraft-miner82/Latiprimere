@@ -244,31 +244,8 @@ public sealed class DocumentDesignerViewModelTests : IDisposable
 		Assert.False(designer.AddHeaderCommand.CanExecute(null));
 		Assert.True(designer.AddFooterCommand.CanExecute(null));
 		Assert.False(designer.DeleteCommand.CanExecute(null));
-		Assert.False(designer.WrapCommand.CanExecute(WrapKind.Border));
 		Assert.False(designer.MoveUpCommand.CanExecute(null));
 		Assert.False(designer.AddRowCommand.CanExecute(null));
-	}
-
-	[Fact]
-	public void GivenAnElementWhenItIsWrappedMovedAndUnwrappedThenEachIsOneStep()
-	{
-		// Arrange
-		DocumentDesignerViewModel designer = new DocumentDesignerViewModel(SampleDocuments.Containers(), TimeSpan.FromHours(1));
-		DocumentDesignerViewModelTests.Select(designer, new ElementPath(DesignPart.Content, [0]));
-		DocumentElement text = designer.Document.Get(new ElementPath(DesignPart.Content, [0]));
-
-		// Act
-		designer.WrapCommand.Execute(WrapKind.Padding);
-		bool canUnwrap = designer.UnwrapCommand.CanExecute(null);
-		designer.MoveDownCommand.Execute(null);
-		designer.UnwrapCommand.Execute(null);
-
-		// Assert
-		Assert.True(canUnwrap);
-		Assert.Same(text, designer.Document.Get(new ElementPath(DesignPart.Content, [1])));
-		Assert.Equal(OutlineTarget.Element(new ElementPath(DesignPart.Content, [1])), designer.SelectedNode?.Target);
-		designer.UndoCommand.Execute(null);
-		Assert.IsType<PaddingElement>(designer.Document.Get(new ElementPath(DesignPart.Content, [1])));
 	}
 
 	[Fact]
@@ -320,7 +297,7 @@ public sealed class DocumentDesignerViewModelTests : IDisposable
 		designer.UndoCommand.Execute(null);
 		designer.UndoCommand.Execute(null);
 		Assert.IsType<TextElement>(designer.Document.Get(text));
-		Assert.Equal(4, ((ColumnElement)designer.Document.Get(content)).Children.Count);
+		Assert.Equal(4, ((PanelElement)designer.Document.Get(content)).Children().Count);
 	}
 
 	[Fact]
@@ -380,7 +357,7 @@ public sealed class DocumentDesignerViewModelTests : IDisposable
 		Assert.False(intoTable);
 		Assert.False(ontoItself);
 		Assert.True(intoRow);
-		RowElement moved = (RowElement)designer.Document.Get(new ElementPath(DesignPart.Content, [0]));
+		PanelElement moved = (PanelElement)designer.Document.Get(new ElementPath(DesignPart.Content, [0]));
 		Assert.Equal(3, moved.Items.Count);
 		Assert.Equal(OutlineTarget.Element(new ElementPath(DesignPart.Content, [0, 2])), designer.SelectedNode?.Target);
 	}
@@ -391,23 +368,23 @@ public sealed class DocumentDesignerViewModelTests : IDisposable
 		// Arrange
 		DocumentDesignerViewModel designer = new DocumentDesignerViewModel(SampleDocuments.Containers(), TimeSpan.FromHours(1));
 		ElementPath box = new ElementPath(DesignPart.Content, [2, 0]);
-		AbsoluteItem before = ((AbsoluteElement)designer.Document.Get(box.Parent())).Items[0];
+		PanelItem before = ((PanelElement)designer.Document.Get(box.Parent())).Items[0];
 
 		// Act
 		designer.Move(box, Length.FromMillimeters(5.3).Points, 0, snap: true);
-		AbsoluteItem snapped = ((AbsoluteElement)designer.Document.Get(box.Parent())).Items[0];
+		PanelItem snapped = ((PanelElement)designer.Document.Get(box.Parent())).Items[0];
 		designer.Move(box, Length.FromMillimeters(0.26).Points, 0, snap: false);
-		AbsoluteItem free = ((AbsoluteElement)designer.Document.Get(box.Parent())).Items[0];
+		PanelItem free = ((PanelElement)designer.Document.Get(box.Parent())).Items[0];
 		designer.Size(box, Length.FromMillimeters(42.3).Points, null, snap: true);
-		AbsoluteItem sized = ((AbsoluteElement)designer.Document.Get(box.Parent())).Items[0];
+		PanelItem sized = ((PanelElement)designer.Document.Get(box.Parent())).Items[0];
 
 		// Assert
-		Assert.Equal(Math.Round(before.X.Millimeters + 5.3), snapped.X.Millimeters, 6);
-		Assert.Equal(snapped.X.Millimeters + 0.3, free.X.Millimeters, 6);
-		Assert.Equal(Math.Round(free.X.Millimeters + 42.3) - free.X.Millimeters, sized.Width!.Value.Millimeters, 6);
+		Assert.Equal(Math.Round(before.X!.Value.Millimeters + 5.3), snapped.X!.Value.Millimeters, 6);
+		Assert.Equal(snapped.X!.Value.Millimeters + 0.3, free.X!.Value.Millimeters, 6);
+		Assert.Equal(Math.Round(free.X!.Value.Millimeters + 42.3) - free.X!.Value.Millimeters, sized.Width!.Value.FixedWidth.Millimeters, 6);
 		Assert.Equal(CanvasHandles.Move | CanvasHandles.Width | CanvasHandles.Height, designer.HandlesOf(box));
-		Assert.Equal(CanvasHandles.Columns | CanvasHandles.Reorder, designer.HandlesOf(new ElementPath(DesignPart.Content, [3])));
-		Assert.Equal(CanvasHandles.Reorder, designer.HandlesOf(new ElementPath(DesignPart.Content, [0])));
+		Assert.Equal(CanvasHandles.Columns | CanvasHandles.Width | CanvasHandles.Height | CanvasHandles.Reorder, designer.HandlesOf(new ElementPath(DesignPart.Content, [3])));
+		Assert.Equal(CanvasHandles.Width | CanvasHandles.Height | CanvasHandles.Reorder, designer.HandlesOf(new ElementPath(DesignPart.Content, [0])));
 		Assert.Equal(CanvasHandles.None, designer.HandlesOf(ElementPath.Root(DesignPart.Content)));
 	}
 
@@ -419,15 +396,15 @@ public sealed class DocumentDesignerViewModelTests : IDisposable
 		await designer.Canvas.RedrawAsync(TimeSpan.Zero);
 		ElementPath box = new ElementPath(DesignPart.Content, [2, 0]);
 		designer.Choose(box);
-		AbsoluteItem before = ((AbsoluteElement)designer.Document.Get(box.Parent())).Items[0];
+		PanelItem before = ((PanelElement)designer.Document.Get(box.Parent())).Items[0];
 
 		// Act
 		bool moved = designer.Canvas.NudgeSelected(0, 0.5);
 
 		// Assert
-		AbsoluteItem after = ((AbsoluteElement)designer.Document.Get(box.Parent())).Items[0];
+		PanelItem after = ((PanelElement)designer.Document.Get(box.Parent())).Items[0];
 		Assert.True(moved);
-		Assert.Equal(before.Y.Millimeters + 0.5, after.Y.Millimeters, 6);
+		Assert.Equal(before.Y!.Value.Millimeters + 0.5, after.Y!.Value.Millimeters, 6);
 		Assert.Equal(OutlineTarget.Element(box), designer.SelectedNode?.Target);
 	}
 

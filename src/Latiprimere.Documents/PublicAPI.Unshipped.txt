@@ -1,1 +1,161 @@
 #nullable enable
+*REMOVED*Latiprimere.Documents.ColumnBuilder
+*REMOVED*Latiprimere.Documents.ColumnBuilder.PageBreak() -> void
+*REMOVED*Latiprimere.Documents.ColumnBuilder.Spacing(Latiprimere.Documents.Length height) -> void
+*REMOVED*Latiprimere.Documents.ContainerBuilder.Column(System.Action<Latiprimere.Documents.ColumnBuilder!>! build, Latiprimere.Documents.Length spacing = default(Latiprimere.Documents.Length)) -> void
+*REMOVED*Latiprimere.Documents.ContainerBuilder.Layers(System.Action<Latiprimere.Documents.LayersBuilder!>! build) -> void
+*REMOVED*Latiprimere.Documents.ContainerBuilder.Row(System.Action<Latiprimere.Documents.RowBuilder!>! build, Latiprimere.Documents.Length spacing = default(Latiprimere.Documents.Length)) -> void
+*REMOVED*Latiprimere.Documents.DocumentBuilder.Content(System.Action<Latiprimere.Documents.ColumnBuilder!>! build) -> void
+*REMOVED*Latiprimere.Documents.DocumentBuilder.Footer(System.Action<Latiprimere.Documents.ColumnBuilder!>! build) -> void
+*REMOVED*Latiprimere.Documents.DocumentBuilder.Header(System.Action<Latiprimere.Documents.ColumnBuilder!>! build) -> void
+*REMOVED*Latiprimere.Documents.RowBuilder
+*REMOVED*Latiprimere.Documents.RowBuilder.AutoItem() -> Latiprimere.Documents.ElementSlot!
+*REMOVED*Latiprimere.Documents.RowBuilder.Item() -> Latiprimere.Documents.ElementSlot!
+*REMOVED*Latiprimere.Documents.RowBuilder.Item(Latiprimere.Documents.Length width) -> Latiprimere.Documents.ElementSlot!
+*REMOVED*Latiprimere.Documents.RowBuilder.RelativeItem(double share) -> Latiprimere.Documents.ElementSlot!
+Latiprimere.Documents.AbsoluteBuilder.Fill() -> Latiprimere.Documents.ElementSlot!
+Latiprimere.Documents.ContainerBuilder.StackHorizontally(System.Action<Latiprimere.Documents.HorizontalStackBuilder!>! build, Latiprimere.Documents.Length spacing = default(Latiprimere.Documents.Length)) -> void
+Latiprimere.Documents.ContainerBuilder.StackVertically(System.Action<Latiprimere.Documents.VerticalStackBuilder!>! build, Latiprimere.Documents.Length spacing = default(Latiprimere.Documents.Length)) -> void
+Latiprimere.Documents.DocumentBuilder.Content(System.Action<Latiprimere.Documents.VerticalStackBuilder!>! build) -> void
+Latiprimere.Documents.DocumentBuilder.Footer(System.Action<Latiprimere.Documents.VerticalStackBuilder!>! build) -> void
+Latiprimere.Documents.DocumentBuilder.Header(System.Action<Latiprimere.Documents.VerticalStackBuilder!>! build) -> void
+Latiprimere.Documents.Elements.PanelElement
+Latiprimere.Documents.Elements.PanelElement.Equals(Latiprimere.Documents.Elements.PanelElement? other) -> bool
+Latiprimere.Documents.Elements.PanelElement.Items.get -> System.Collections.Generic.IReadOnlyList<Latiprimere.Documents.Elements.PanelItem!>!
+Latiprimere.Documents.Elements.PanelElement.Items.init -> void
+Latiprimere.Documents.Elements.PanelElement.Mode.get -> Latiprimere.Documents.Elements.PanelMode
+Latiprimere.Documents.Elements.PanelElement.Mode.init -> void
+Latiprimere.Documents.Elements.PanelElement.PanelElement() -> void
+Latiprimere.Documents.Elements.PanelElement.Spacing.get -> Latiprimere.Documents.Length
+Latiprimere.Documents.Elements.PanelElement.Spacing.init -> void
+Latiprimere.Documents.Elements.PanelItem
+Latiprimere.Documents.Elements.PanelItem.<Clone>$() -> Latiprimere.Documents.Elements.PanelItem!
+Latiprimere.Documents.Elements.PanelItem.Content.get -> Latiprimere.Documents.Elements.DocumentElement!
+Latiprimere.Documents.Elements.PanelItem.Content.init -> void
+Latiprimere.Documents.Elements.PanelItem.Equals(Latiprimere.Documents.Elements.PanelItem? other) -> bool
+Latiprimere.Documents.Elements.PanelItem.Fill.get -> bool
+Latiprimere.Documents.Elements.PanelItem.Fill.init -> void
+Latiprimere.Documents.Elements.PanelItem.Height.get -> Latiprimere.Documents.Length?
+Latiprimere.Documents.Elements.PanelItem.Height.init -> void
+Latiprimere.Documents.Elements.PanelItem.PanelItem() -> void
+Latiprimere.Documents.Elements.PanelItem.Width.get -> Latiprimere.Documents.Elements.ItemWidth?
+Latiprimere.Documents.Elements.PanelItem.Width.init -> void
+Latiprimere.Documents.Elements.PanelItem.X.get -> Latiprimere.Documents.Length?
+Latiprimere.Documents.Elements.PanelItem.X.init -> void
+Latiprimere.Documents.Elements.PanelItem.Y.get -> Latiprimere.Documents.Length?
+Latiprimere.Documents.Elements.PanelItem.Y.init -> void
+Latiprimere.Documents.Elements.PanelMode
+Latiprimere.Documents.Elements.PanelMode.Absolute = 2 -> Latiprimere.Documents.Elements.PanelMode
+Latiprimere.Documents.Elements.PanelMode.StackHorizontally = 1 -> Latiprimere.Documents.Elements.PanelMode
+Latiprimere.Documents.Elements.PanelMode.StackVertically = 0 -> Latiprimere.Documents.Elements.PanelMode
+Latiprimere.Documents.HorizontalStackBuilder
+Latiprimere.Documents.HorizontalStackBuilder.AutoItem() -> Latiprimere.Documents.ElementSlot!
+Latiprimere.Documents.HorizontalStackBuilder.Item() -> Latiprimere.Documents.ElementSlot!
+Latiprimere.Documents.HorizontalStackBuilder.Item(Latiprimere.Documents.Length width) -> Latiprimere.Documents.ElementSlot!
+Latiprimere.Documents.HorizontalStackBuilder.RelativeItem(double share) -> Latiprimere.Documents.ElementSlot!
+Latiprimere.Documents.VerticalStackBuilder
+Latiprimere.Documents.VerticalStackBuilder.PageBreak() -> void
+Latiprimere.Documents.VerticalStackBuilder.Spacing(Latiprimere.Documents.Length height) -> void
+override Latiprimere.Documents.Elements.PanelElement.<Clone>$() -> Latiprimere.Documents.Elements.PanelElement!
+override Latiprimere.Documents.Elements.PanelElement.Equals(object? obj) -> bool
+override Latiprimere.Documents.Elements.PanelElement.GetHashCode() -> int
+override Latiprimere.Documents.Elements.PanelElement.ToString() -> string!
+override Latiprimere.Documents.Elements.PanelItem.Equals(object? obj) -> bool
+override Latiprimere.Documents.Elements.PanelItem.GetHashCode() -> int
+override Latiprimere.Documents.Elements.PanelItem.ToString() -> string!
+override sealed Latiprimere.Documents.Elements.PanelElement.Equals(Latiprimere.Documents.Elements.DocumentElement? other) -> bool
+static Latiprimere.Documents.Elements.PanelElement.Stacked(System.Collections.Generic.IEnumerable<Latiprimere.Documents.Elements.DocumentElement!>! elements, Latiprimere.Documents.Length spacing = default(Latiprimere.Documents.Length)) -> Latiprimere.Documents.Elements.PanelElement!
+static Latiprimere.Documents.Elements.PanelElement.operator !=(Latiprimere.Documents.Elements.PanelElement? left, Latiprimere.Documents.Elements.PanelElement? right) -> bool
+static Latiprimere.Documents.Elements.PanelElement.operator ==(Latiprimere.Documents.Elements.PanelElement? left, Latiprimere.Documents.Elements.PanelElement? right) -> bool
+static Latiprimere.Documents.Elements.PanelItem.operator !=(Latiprimere.Documents.Elements.PanelItem? left, Latiprimere.Documents.Elements.PanelItem? right) -> bool
+static Latiprimere.Documents.Elements.PanelItem.operator ==(Latiprimere.Documents.Elements.PanelItem? left, Latiprimere.Documents.Elements.PanelItem? right) -> bool
+*REMOVED*Latiprimere.Documents.Elements.AbsoluteElement
+*REMOVED*Latiprimere.Documents.Elements.AbsoluteElement.AbsoluteElement() -> void
+*REMOVED*Latiprimere.Documents.Elements.AbsoluteElement.Equals(Latiprimere.Documents.Elements.AbsoluteElement? other) -> bool
+*REMOVED*Latiprimere.Documents.Elements.AbsoluteElement.Height.get -> Latiprimere.Documents.Length?
+*REMOVED*Latiprimere.Documents.Elements.AbsoluteElement.Height.init -> void
+*REMOVED*Latiprimere.Documents.Elements.AbsoluteElement.Items.get -> System.Collections.Generic.IReadOnlyList<Latiprimere.Documents.Elements.AbsoluteItem!>!
+*REMOVED*Latiprimere.Documents.Elements.AbsoluteElement.Items.init -> void
+*REMOVED*Latiprimere.Documents.Elements.AbsoluteElement.Width.get -> Latiprimere.Documents.Length?
+*REMOVED*Latiprimere.Documents.Elements.AbsoluteElement.Width.init -> void
+*REMOVED*Latiprimere.Documents.Elements.AbsoluteItem
+*REMOVED*Latiprimere.Documents.Elements.AbsoluteItem.<Clone>$() -> Latiprimere.Documents.Elements.AbsoluteItem!
+*REMOVED*Latiprimere.Documents.Elements.AbsoluteItem.AbsoluteItem() -> void
+*REMOVED*Latiprimere.Documents.Elements.AbsoluteItem.Content.get -> Latiprimere.Documents.Elements.DocumentElement!
+*REMOVED*Latiprimere.Documents.Elements.AbsoluteItem.Content.init -> void
+*REMOVED*Latiprimere.Documents.Elements.AbsoluteItem.Equals(Latiprimere.Documents.Elements.AbsoluteItem? other) -> bool
+*REMOVED*Latiprimere.Documents.Elements.AbsoluteItem.Height.get -> Latiprimere.Documents.Length?
+*REMOVED*Latiprimere.Documents.Elements.AbsoluteItem.Height.init -> void
+*REMOVED*Latiprimere.Documents.Elements.AbsoluteItem.Width.get -> Latiprimere.Documents.Length?
+*REMOVED*Latiprimere.Documents.Elements.AbsoluteItem.Width.init -> void
+*REMOVED*Latiprimere.Documents.Elements.AbsoluteItem.X.get -> Latiprimere.Documents.Length
+*REMOVED*Latiprimere.Documents.Elements.AbsoluteItem.X.init -> void
+*REMOVED*Latiprimere.Documents.Elements.AbsoluteItem.Y.get -> Latiprimere.Documents.Length
+*REMOVED*Latiprimere.Documents.Elements.AbsoluteItem.Y.init -> void
+*REMOVED*Latiprimere.Documents.Elements.ColumnElement
+*REMOVED*Latiprimere.Documents.Elements.ColumnElement.Children.get -> System.Collections.Generic.IReadOnlyList<Latiprimere.Documents.Elements.DocumentElement!>!
+*REMOVED*Latiprimere.Documents.Elements.ColumnElement.Children.init -> void
+*REMOVED*Latiprimere.Documents.Elements.ColumnElement.ColumnElement() -> void
+*REMOVED*Latiprimere.Documents.Elements.ColumnElement.Equals(Latiprimere.Documents.Elements.ColumnElement? other) -> bool
+*REMOVED*Latiprimere.Documents.Elements.ColumnElement.Spacing.get -> Latiprimere.Documents.Length
+*REMOVED*Latiprimere.Documents.Elements.ColumnElement.Spacing.init -> void
+*REMOVED*Latiprimere.Documents.Elements.LayersElement
+*REMOVED*Latiprimere.Documents.Elements.LayersElement.Equals(Latiprimere.Documents.Elements.LayersElement? other) -> bool
+*REMOVED*Latiprimere.Documents.Elements.LayersElement.Layers.get -> System.Collections.Generic.IReadOnlyList<Latiprimere.Documents.Elements.DocumentElement!>!
+*REMOVED*Latiprimere.Documents.Elements.LayersElement.Layers.init -> void
+*REMOVED*Latiprimere.Documents.Elements.LayersElement.LayersElement() -> void
+*REMOVED*Latiprimere.Documents.Elements.RowElement
+*REMOVED*Latiprimere.Documents.Elements.RowElement.Equals(Latiprimere.Documents.Elements.RowElement? other) -> bool
+*REMOVED*Latiprimere.Documents.Elements.RowElement.Items.get -> System.Collections.Generic.IReadOnlyList<Latiprimere.Documents.Elements.RowItem!>!
+*REMOVED*Latiprimere.Documents.Elements.RowElement.Items.init -> void
+*REMOVED*Latiprimere.Documents.Elements.RowElement.RowElement() -> void
+*REMOVED*Latiprimere.Documents.Elements.RowElement.Spacing.get -> Latiprimere.Documents.Length
+*REMOVED*Latiprimere.Documents.Elements.RowElement.Spacing.init -> void
+*REMOVED*Latiprimere.Documents.Elements.RowItem
+*REMOVED*Latiprimere.Documents.Elements.RowItem.<Clone>$() -> Latiprimere.Documents.Elements.RowItem!
+*REMOVED*Latiprimere.Documents.Elements.RowItem.Content.get -> Latiprimere.Documents.Elements.DocumentElement!
+*REMOVED*Latiprimere.Documents.Elements.RowItem.Content.init -> void
+*REMOVED*Latiprimere.Documents.Elements.RowItem.Equals(Latiprimere.Documents.Elements.RowItem? other) -> bool
+*REMOVED*Latiprimere.Documents.Elements.RowItem.RowItem() -> void
+*REMOVED*Latiprimere.Documents.Elements.RowItem.Width.get -> Latiprimere.Documents.Elements.ItemWidth
+*REMOVED*Latiprimere.Documents.Elements.RowItem.Width.init -> void
+*REMOVED*Latiprimere.Documents.LayersBuilder
+*REMOVED*Latiprimere.Documents.LayersBuilder.Layer() -> Latiprimere.Documents.ElementSlot!
+*REMOVED*override Latiprimere.Documents.Elements.AbsoluteElement.<Clone>$() -> Latiprimere.Documents.Elements.AbsoluteElement!
+*REMOVED*override Latiprimere.Documents.Elements.AbsoluteElement.Equals(object? obj) -> bool
+*REMOVED*override Latiprimere.Documents.Elements.AbsoluteElement.GetHashCode() -> int
+*REMOVED*override Latiprimere.Documents.Elements.AbsoluteElement.ToString() -> string!
+*REMOVED*override Latiprimere.Documents.Elements.AbsoluteItem.Equals(object? obj) -> bool
+*REMOVED*override Latiprimere.Documents.Elements.AbsoluteItem.GetHashCode() -> int
+*REMOVED*override Latiprimere.Documents.Elements.AbsoluteItem.ToString() -> string!
+*REMOVED*override Latiprimere.Documents.Elements.ColumnElement.<Clone>$() -> Latiprimere.Documents.Elements.ColumnElement!
+*REMOVED*override Latiprimere.Documents.Elements.ColumnElement.Equals(object? obj) -> bool
+*REMOVED*override Latiprimere.Documents.Elements.ColumnElement.GetHashCode() -> int
+*REMOVED*override Latiprimere.Documents.Elements.ColumnElement.ToString() -> string!
+*REMOVED*override Latiprimere.Documents.Elements.LayersElement.<Clone>$() -> Latiprimere.Documents.Elements.LayersElement!
+*REMOVED*override Latiprimere.Documents.Elements.LayersElement.Equals(object? obj) -> bool
+*REMOVED*override Latiprimere.Documents.Elements.LayersElement.GetHashCode() -> int
+*REMOVED*override Latiprimere.Documents.Elements.LayersElement.ToString() -> string!
+*REMOVED*override Latiprimere.Documents.Elements.RowElement.<Clone>$() -> Latiprimere.Documents.Elements.RowElement!
+*REMOVED*override Latiprimere.Documents.Elements.RowElement.Equals(object? obj) -> bool
+*REMOVED*override Latiprimere.Documents.Elements.RowElement.GetHashCode() -> int
+*REMOVED*override Latiprimere.Documents.Elements.RowElement.ToString() -> string!
+*REMOVED*override Latiprimere.Documents.Elements.RowItem.Equals(object? obj) -> bool
+*REMOVED*override Latiprimere.Documents.Elements.RowItem.GetHashCode() -> int
+*REMOVED*override Latiprimere.Documents.Elements.RowItem.ToString() -> string!
+*REMOVED*override sealed Latiprimere.Documents.Elements.AbsoluteElement.Equals(Latiprimere.Documents.Elements.DocumentElement? other) -> bool
+*REMOVED*override sealed Latiprimere.Documents.Elements.ColumnElement.Equals(Latiprimere.Documents.Elements.DocumentElement? other) -> bool
+*REMOVED*override sealed Latiprimere.Documents.Elements.LayersElement.Equals(Latiprimere.Documents.Elements.DocumentElement? other) -> bool
+*REMOVED*override sealed Latiprimere.Documents.Elements.RowElement.Equals(Latiprimere.Documents.Elements.DocumentElement? other) -> bool
+*REMOVED*static Latiprimere.Documents.Elements.AbsoluteElement.operator !=(Latiprimere.Documents.Elements.AbsoluteElement? left, Latiprimere.Documents.Elements.AbsoluteElement? right) -> bool
+*REMOVED*static Latiprimere.Documents.Elements.AbsoluteElement.operator ==(Latiprimere.Documents.Elements.AbsoluteElement? left, Latiprimere.Documents.Elements.AbsoluteElement? right) -> bool
+*REMOVED*static Latiprimere.Documents.Elements.AbsoluteItem.operator !=(Latiprimere.Documents.Elements.AbsoluteItem? left, Latiprimere.Documents.Elements.AbsoluteItem? right) -> bool
+*REMOVED*static Latiprimere.Documents.Elements.AbsoluteItem.operator ==(Latiprimere.Documents.Elements.AbsoluteItem? left, Latiprimere.Documents.Elements.AbsoluteItem? right) -> bool
+*REMOVED*static Latiprimere.Documents.Elements.ColumnElement.operator !=(Latiprimere.Documents.Elements.ColumnElement? left, Latiprimere.Documents.Elements.ColumnElement? right) -> bool
+*REMOVED*static Latiprimere.Documents.Elements.ColumnElement.operator ==(Latiprimere.Documents.Elements.ColumnElement? left, Latiprimere.Documents.Elements.ColumnElement? right) -> bool
+*REMOVED*static Latiprimere.Documents.Elements.LayersElement.operator !=(Latiprimere.Documents.Elements.LayersElement? left, Latiprimere.Documents.Elements.LayersElement? right) -> bool
+*REMOVED*static Latiprimere.Documents.Elements.LayersElement.operator ==(Latiprimere.Documents.Elements.LayersElement? left, Latiprimere.Documents.Elements.LayersElement? right) -> bool
+*REMOVED*static Latiprimere.Documents.Elements.RowElement.operator !=(Latiprimere.Documents.Elements.RowElement? left, Latiprimere.Documents.Elements.RowElement? right) -> bool
+*REMOVED*static Latiprimere.Documents.Elements.RowElement.operator ==(Latiprimere.Documents.Elements.RowElement? left, Latiprimere.Documents.Elements.RowElement? right) -> bool
+*REMOVED*static Latiprimere.Documents.Elements.RowItem.operator !=(Latiprimere.Documents.Elements.RowItem? left, Latiprimere.Documents.Elements.RowItem? right) -> bool
+*REMOVED*static Latiprimere.Documents.Elements.RowItem.operator ==(Latiprimere.Documents.Elements.RowItem? left, Latiprimere.Documents.Elements.RowItem? right) -> bool

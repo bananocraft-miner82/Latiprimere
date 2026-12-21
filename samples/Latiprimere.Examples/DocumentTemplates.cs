@@ -40,7 +40,7 @@ internal static class DocumentTemplates
 
 		document.Header(header =>
 		{
-			header.Row(row =>
+			header.StackHorizontally(row =>
 			{
 				row.RelativeItem(1).AlignMiddle().Text("Corner Shop", TextStyle.Default.WithSize(18).Bold());
 				row.Item(Length.FromMillimeters(60)).Barcode(BarcodeKind.Code128, Placeholder.For("Number"), Length.FromMillimeters(12));
@@ -72,7 +72,7 @@ internal static class DocumentTemplates
 				table.RowsFor("Lines", row => row.Cells(Placeholder.For("Sku"), Placeholder.For("Product"), Placeholder.For("Quantity")));
 			});
 
-			content.When("Note").Column(note =>
+			content.When("Note").StackVertically(note =>
 			{
 				note.Spacing(Length.FromMillimeters(6));
 				note.Border(Length.FromPoints(0.5)).Padding(Length.FromMillimeters(3)).Text(Placeholder.For("Note"), TextStyle.Default.Italic());

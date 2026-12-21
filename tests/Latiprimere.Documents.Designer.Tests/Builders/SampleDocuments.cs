@@ -7,7 +7,7 @@ namespace Latiprimere.Documents.Designer.Tests.Builders;
 
 /// <summary>
 /// Documents for the designer's tests: one with each kind of container, and the packing slip the documents' tests
-/// keep as a file of the format's first version.
+/// keep as a file of the format's version 1.
 /// </summary>
 internal static class SampleDocuments
 {
@@ -62,27 +62,25 @@ internal static class SampleDocuments
 		{
 			Page = PageSettings.For(MediaSize.A4),
 			Header = SampleDocuments.Text("Header"),
-			Content = new ColumnElement
-			{
-				Children =
-				[
-					new TextElement { Runs = [new PlainTextRun { Text = "Hello " }, new PlaceholderRun { Placeholder = Documents.Placeholder.For("Name", null, "friend") }] },
-					new RowElement
-					{
-						Items =
-						[
-							new RowItem { Content = SampleDocuments.Text("Left") },
-							new RowItem { Width = ItemWidth.Fixed(Length.FromMillimeters(40)), Content = new PaddingElement { Content = new BarcodeElement { Kind = BarcodeKind.Code128, Data = "123" } } },
-						],
-					},
-					new AbsoluteElement
-					{
-						Height = Length.FromMillimeters(30),
-						Items = [new AbsoluteItem { X = Length.FromMillimeters(5), Y = Length.FromMillimeters(10), Width = Length.FromMillimeters(20), Height = Length.FromMillimeters(10), Content = new BoxElement { Stroke = Color.Black } }],
-					},
-					table,
-				],
-			},
+			Content = PanelElement.Stacked(
+			[
+				new TextElement { Runs = [new PlainTextRun { Text = "Hello " }, new PlaceholderRun { Placeholder = Documents.Placeholder.For("Name", null, "friend") }] },
+				new PanelElement
+				{
+					Mode = PanelMode.StackHorizontally,
+					Items =
+					[
+						new PanelItem { Content = SampleDocuments.Text("Left") },
+						new PanelItem { Width = ItemWidth.Fixed(Length.FromMillimeters(40)), Content = new PaddingElement { Content = new BarcodeElement { Kind = BarcodeKind.Code128, Data = "123" } } },
+					],
+				},
+				new PanelElement
+				{
+					Mode = PanelMode.Absolute,
+					Items = [new PanelItem { X = Length.FromMillimeters(5), Y = Length.FromMillimeters(10), Width = ItemWidth.Fixed(Length.FromMillimeters(20)), Height = Length.FromMillimeters(10), Content = new BoxElement { Stroke = Color.Black } }],
+				},
+				table,
+			]),
 			ModelName = "Order",
 			Culture = CultureInfo.GetCultureInfo("nl-NL"),
 		};

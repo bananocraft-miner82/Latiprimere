@@ -71,23 +71,7 @@ internal static partial class TemplateProblems
 
 		switch (element)
 		{
-			case ColumnElement column:
-				for (int index = 0; index < column.Children.Count; index++)
-				{
-					TemplateProblems.Map(column.Children[index], path.Child(index), $"{location}.children[{index}]", places);
-				}
-
-				break;
-
-			case LayersElement layers:
-				for (int index = 0; index < layers.Layers.Count; index++)
-				{
-					TemplateProblems.Map(layers.Layers[index], path.Child(index), $"{location}.layers[{index}]", places);
-				}
-
-				break;
-
-			case RowElement or AbsoluteElement:
+			case PanelElement:
 				IReadOnlyList<DocumentElement> items = ElementTree.Children(element);
 
 				for (int index = 0; index < items.Count; index++)

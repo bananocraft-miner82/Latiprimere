@@ -24,6 +24,10 @@ internal static class TemplateNames
 	public static readonly (ImageFit Value, string Name)[] ImageFits =
 		[(ImageFit.Contain, "contain"), (ImageFit.Cover, "cover"), (ImageFit.Stretch, "stretch")];
 
+	/// <summary>How panels place their items.</summary>
+	public static readonly (PanelMode Value, string Name)[] PanelModes =
+		[(PanelMode.StackVertically, "stackVertically"), (PanelMode.StackHorizontally, "stackHorizontally"), (PanelMode.Absolute, "absolute")];
+
 	/// <summary>Line directions.</summary>
 	public static readonly (LineDirection Value, string Name)[] LineDirections =
 		[(LineDirection.Horizontal, "horizontal"), (LineDirection.Vertical, "vertical")];

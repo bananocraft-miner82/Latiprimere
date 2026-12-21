@@ -86,51 +86,24 @@ internal sealed class TemplateJsonReader(Func<string, DocumentImage?> asset, int
 	{
 		switch (type)
 		{
-			case "column":
-				TemplateJsonReader.Only(json, location, "spacing", "children");
+			case "panel":
+				TemplateJsonReader.Only(json, location, "mode", "spacing", "items");
 
-				return new ColumnElement { Spacing = Values.Length(File, json, "spacing", location) ?? Length.Zero, Children = this.Elements(json, "children", location) };
-
-			case "row":
-				TemplateJsonReader.Only(json, location, "spacing", "items");
-
-				return new RowElement
+				return new PanelElement
 				{
+					Mode = TemplateJsonReader.Name(json, "mode", TemplateNames.PanelModes, location, PanelMode.StackVertically),
 					Spacing = Values.Length(File, json, "spacing", location) ?? Length.Zero,
 					Items = this.Array(json, "items", location, (item, itemLocation) =>
 					{
-						Values.Allowed(File, item, itemLocation, "width", "content");
+						Values.Allowed(File, item, itemLocation, "width", "x", "y", "height", "fill", "content");
 
-						return new RowItem
+						return new PanelItem
 						{
-							Width = item.TryGetProperty("width", out JsonElement width) ? TemplateJsonReader.Width(width, itemLocation + ".width") : ItemWidth.Relative(1),
-							Content = this.Content(item, itemLocation),
-						};
-					}),
-				};
-
-			case "layers":
-				TemplateJsonReader.Only(json, location, "layers");
-
-				return new LayersElement { Layers = this.Elements(json, "layers", location) };
-
-			case "absolute":
-				TemplateJsonReader.Only(json, location, "width", "height", "items");
-
-				return new AbsoluteElement
-				{
-					Width = Values.Length(File, json, "width", location),
-					Height = Values.Length(File, json, "height", location),
-					Items = this.Array(json, "items", location, (item, itemLocation) =>
-					{
-						Values.Allowed(File, item, itemLocation, "x", "y", "width", "height", "content");
-
-						return new AbsoluteItem
-						{
-							X = Values.Length(File, item, "x", itemLocation) ?? Length.Zero,
-							Y = Values.Length(File, item, "y", itemLocation) ?? Length.Zero,
-							Width = Values.Length(File, item, "width", itemLocation),
+							Width = item.TryGetProperty("width", out JsonElement width) ? TemplateJsonReader.Width(width, itemLocation + ".width") : null,
+							X = Values.Length(File, item, "x", itemLocation),
+							Y = Values.Length(File, item, "y", itemLocation),
 							Height = Values.Length(File, item, "height", itemLocation),
+							Fill = Values.Flag(File, item, "fill", itemLocation) ?? false,
 							Content = this.Content(item, itemLocation),
 						};
 					}),

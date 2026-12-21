@@ -76,7 +76,7 @@ internal static class DocumentSamples
 			document.DefaultTextStyle(TextStyle.Default.WithSize(10));
 			document.Header(header =>
 			{
-				header.Row(row =>
+				header.StackHorizontally(row =>
 				{
 					row.RelativeItem(1).AlignMiddle().Text("Latiprimere Demo", TextStyle.Default.WithSize(18).Bold());
 					row.Item(Length.FromMillimeters(60)).Barcode(BarcodeKind.Code128, Placeholder.For("Number"), Length.FromMillimeters(12));
@@ -104,7 +104,7 @@ internal static class DocumentSamples
 					table.Header("Item", "Description", "Quantity");
 					table.RowsFor("Lines", row => row.Cells(Placeholder.For("Sku"), Placeholder.For("Product"), Placeholder.For("Quantity")));
 				});
-				content.When("Note").Column(note =>
+				content.When("Note").StackVertically(note =>
 				{
 					note.Spacing(Length.FromMillimeters(6));
 					note.Border(Length.FromPoints(0.5)).Padding(Length.FromMillimeters(3)).Text(Placeholder.For("Note"), TextStyle.Default.Italic());
@@ -144,7 +144,7 @@ internal static class DocumentSamples
 			document.DefaultTextStyle(TextStyle.Default.WithSize(10));
 			document.Content(content =>
 			{
-				content.Row(row =>
+				content.StackHorizontally(row =>
 				{
 					row.RelativeItem(1).Text("Latiprimere Demo", TextStyle.Default.WithSize(16).Bold());
 					row.RelativeItem(1).Text("Invoice INV-1042", TextStyle.Default.WithSize(16).Bold(), TextAlignment.Right);
@@ -178,7 +178,7 @@ internal static class DocumentSamples
 					});
 				});
 				content.Spacing(Length.FromMillimeters(10));
-				content.Row(row =>
+				content.StackHorizontally(row =>
 				{
 					row.RelativeItem(1).AlignMiddle().Text("Scan the code to pay online.");
 					row.Item(Length.FromMillimeters(25)).QrCode("https://example.com/pay/INV-1042");
@@ -209,7 +209,7 @@ internal static class DocumentSamples
 			content.Spacing(Length.FromMillimeters(5));
 			content.AlignCenter().Barcode(BarcodeKind.Code128, "1Z999AA10123456784", Length.FromMillimeters(22));
 			content.Spacing(Length.FromMillimeters(5));
-			content.Row(row =>
+			content.StackHorizontally(row =>
 			{
 				row.Item(Length.FromMillimeters(18)).DataMatrix("DEMO-1042");
 				row.RelativeItem(1).AlignMiddle().Text("Order DEMO-1042, 6 items");

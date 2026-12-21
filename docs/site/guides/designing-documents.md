@@ -34,29 +34,61 @@ The app asks before closing, or opening another template, with changes not saved
 
 The designer has four parts:
 
-- **The outline,** on the left, is the template as a tree: its header, content and footer, and every element in them.
+- **The outline,** on the left, is the template as a tree: its header, content and footer, and every element in them. Its size, alignment, padding, border and the like are the element's properties, not items of their own; what an element is repeated over or shown when is said beside it, wherever it was set.
 - **The model panel,** under the outline, lists the model's properties.
+- **The toolbox,** beside the pages, has a tile for each kind of element.
 - **The pages,** in the middle, are laid out by `Latiprimere.Documents` and drawn as they print.
 - **The properties panel,** on the right, shows the chosen element's properties.
 
-Choose an element by clicking it in the outline or on the pages. Its properties are on the right, and a change that couldn't print, such as a negative size, is refused as it's typed, saying why.
+Choose an element by clicking it in the outline or on the pages. A click on its padding or border chooses the element, and Esc chooses what holds it, past them. Its properties are on the right, and a change that couldn't print, such as a negative size, is refused as it's typed, saying why.
+
+The toolbox adds elements. Its tiles are in four groups: **Content** (text, an image, a barcode, a table), **Shapes** (a line, a box, an ellipse), **Layout** (a column, a row, layers or placed items, to hold others) and **Flow** (a space, a page break). Double-click a tile, or press Enter on it, to add its element after the chosen one, or into it when it holds a list. The new element is chosen, and its text, or a barcode's data, is ready to type.
+
+- **From the keyboard,** the toolbox is one stop for Tab. The arrow keys, Home and End move between its tiles, and a letter goes to the next tile whose name starts with it. A tile's tooltip shows when the keyboard reaches it, and a screen reader reads its name and what it does.
+- **Find an element** filters the tiles as you type, by their names, what they are or their groups.
+- **Icons only,** the button at the toolbox's top, leaves more room for the pages. Latiprimere Designer remembers it for next time.
+
+To put an element exactly where you want it:
+
+- **Drag a tile** onto the pages or the outline. On the pages, a line shows where it will go, as when you drag an element there. Dropped on placed items, it goes where you let go, snapped to the grid unless you hold Alt; on layers, it goes on top. In the outline it goes before, into or after the item, as a dragged item does. Beside an element that isn't in a list, such as a table cell's text, the two are put in a column.
+- **Click a tile, then click the pages** where it should go, with no drag needed. The tile stays outlined until you do; Esc puts it down.
+- **Press Ctrl+Enter on a tile** to choose its place from the keyboard. The arrow keys step through every place it can go, in the document's order, each drawn on the pages; Home and End go to the first and the last. Enter puts it there, and Esc stops.
+
+A page's blank space belongs to the content, so on a new, empty document you can drop or click anywhere on the page. Below the last element, a new one goes last.
+
+The status line under the pages says where an element would go, or why it can't go there, and screen readers read it as it changes.
 
 The toolbar works on the chosen element:
 
-- **Insert** adds an element after the chosen one, or into it when it holds a list: text, an image, a barcode, a table, a line, a box or an ellipse, a space, a page break, or a column, row, layers or placed items to hold others.
-- **Wrap in** puts the element inside a decoration: padding, a border, a background, a size, alignment, kept together on one page, shown once, or a text style for everything inside. **Unwrap** takes it out again.
+- **What's around an element** is set in its properties, under three headings. Give one a value to add it, and clear it to take it away; the designer keeps them in one order, so a border is drawn around the background and inside the margin.
+  - **Layout:** its **Width**, **Height** and **Least height**; its **Alignment** and **Vertical alignment**; its **Padding**, and once it has a border or a background, its **Margin** outside them.
+  - **Appearance:** its **Border**, in millimetres, and once it has one, the **Border colour**; its **Background**; and, for anything but text, which has a style of its own, a **Text style for what's inside**.
+  - **Behaviour:** **Keep together**, so it isn't split across pages, and **Show once**, so it's only on the first page it would be on.
+  - **Repeat**, **When** and **Unless**, under **Data**, apply to the element with everything around it, so a hidden element's border is hidden too. A template made another way may have them further in, or things around an element in another order; the panel then says so and changes the nearest of each kind.
 - **Duplicate** (Ctrl+D), **Move up** (Alt+Up), **Move down** (Alt+Down) and **Delete** (Del) do what they say. Elements can also be dragged in the outline, or copied there by dragging with Ctrl (Cmd on macOS).
-- **Header** and **Footer** add or remove the parts that go on every page.
+- **Cut** (Ctrl+X), **Copy** (Ctrl+C) and **Paste** (Ctrl+V) work on elements, with everything set around them, such as their size and border. Paste puts a copy where **Insert** would put a new element: into the chosen column, row, layers or placed items, last, or after any other chosen element. Each paste is a copy of its own, as the element was when it was cut or copied, and each is one step to undo. The designer keeps what's cut or copied itself, so it can't be pasted into another program or from one, and in a text box the keys work on its text as usual.
+- **Move to…** (Ctrl+M), in the right-click menu, moves the chosen element from the keyboard, into another column or row too: the arrow keys choose where, as Ctrl+Enter on a tile does.
+- **Header and footer** adds the parts that go on every page.
 - For a table: **Add a row**, **Add a column** and **Remove the last column**.
 
 Undo (Ctrl+Z) and redo (Ctrl+Y or Ctrl+Shift+Z) keep 200 steps.
 
-Right-click an element on the pages or in the outline, or press Shift+F10 or the Menu key, for a menu of the same commands for that element: **Insert before**, **Insert after** and **Insert into**, **Wrap in** and **Unwrap**, **Duplicate**, **Delete**, **Move up** and **Move down**, **Choose what holds it**, and, for a table's row, **Add a row above** or **below** and its columns.
+Right-click an element on the pages or in the outline, or press Shift+F10 or the Menu key, for a menu of the same commands for that element: **Insert before**, **Insert after** and **Insert into**, **Alignment**, **Cut**, **Copy**, **Paste**, **Duplicate**, **Delete**, **Move up**, **Move down** and **Move to…**, **Choose what holds it**, and, for a table's row, **Add a row above** or **below** and its columns.
 
 On the pages:
 
-- **Drag** placed items, the edges of a size element and the edges of a table's columns. They snap to a millimetre grid and to other items; hold Alt to place freely.
-- **Drag any other element** to another place in a column or a row. A line shows where it will go, with a mark across each end, and the column or row it goes into is outlined. In the middle of a row it goes between the row's items; near the row's top or bottom edge, it goes above or below the row instead. Where it can't go, the pointer says so. Hold Ctrl (Cmd on macOS) to put a copy there, and press Esc to leave it where it was. The pages scroll when you drag near their edge. A click on the chosen element, with no drag, still chooses what's innermost under the pointer.
+- **Drag** placed items, the edges of a table's columns, and any edge or corner of a chosen element to size it. Sizing an element changes the size element around it, or puts it in a new one. A placed item's left and top handles move it as well, its other edges staying put; an element that flows stays where its alignment puts it, so one aligned right grows to the left, one centred grows both ways, and one aligned left, or filling its space, grows to the right. They snap to a millimetre grid and to other items; hold Alt to place freely.
+- **Alignment:** under **Layout** in the properties, or **Alignment** on the right-click menu, choose **Left**, **Centre** or **Right** to place an element in its cell, row item or column at the width it has, or **Fill** to take its width away so it stretches with what holds it; an image set to fit inside then scales with it. **Vertical alignment** places it at the top, middle or bottom of a row's item or a table's cell taller than it. The designer adds and takes away the align and size elements this needs.
+- **Pictures:** choose an image and press **Choose image…** in its properties to pick a PNG or a JPEG, or drag one from your file manager onto the pages, where it becomes a new image. The picture is embedded in the template's file, so it travels with it. **Remove image** takes it away, putting back the "Image" placeholder that a template fills in from its data.
+- **An image set to fit inside is sized from its corners only,** and keeps its picture's proportions, so its box is always the picture, with no white space beside it. Images set to cover or stretch, and placeholders, size from their edges too.
+- **Double-click a handle** to take that size away again, so the element goes back to its natural size.
+- **While you drag a handle,** the size it gives shows beside the pointer and on the status line, with what it changes, such as "Size around Image: 40 × 25 mm".
+- **Ctrl+Shift with the arrow keys** sizes the chosen element by a millimetre, or a tenth with Alt as well; Right and Down make it larger. The status line says the size each time.
+- **The properties panel** shows the chosen element's size under **Layout**, and its width in a row under **Placement**, so you can type an exact size.
+- **Press Esc** to choose what holds the chosen element, such as the row an item is in.
+- **Edges and handles stop where there's no more room:** an item or column can't be dragged narrower than what's in it, and an element can't be sized wider than the space it's in. If a change on the pages still wouldn't fit, it isn't made, and the status line says why.
+- **Drag the edge between a row's items** to change their widths. A share of the row stays a share and a fixed width stays fixed. A row's bottom edge sets the least height it has, so what's in it is never cut off. Choose the row by pressing Esc on something in it, in the outline, or by clicking between its items.
+- **Drag any other element** to another place in a column or a row. It takes its size, padding, border and any other decoration around it, and an item moved between rows keeps its width. A line shows where it will go, with a mark across each end, and the column or row it goes into is outlined. In the middle of a row it goes between the row's items; near the row's top or bottom edge, it goes above or below the row instead. Where it can't go, the pointer says so. Hold Ctrl (Cmd on macOS) to put a copy there, and press Esc to leave it where it was. The pages scroll when you drag near their edge. A click on the chosen element, with no drag, still chooses what's innermost under the pointer.
 - **Nudge** a placed item with the arrow keys, half a millimetre at a time, or a tenth with Shift.
 - **Zoom** from 25% to 800% with Ctrl and the mouse wheel, or fit the pages to the width or the page.
 
@@ -151,6 +183,7 @@ if (this.Designer.IsModified)
 | `OpenModelDescription(stream)` | Offers the properties of a model in a `.lpdm` description. |
 | `OpenSampleData(stream)` | Fills the pages with a JSON object, and shows them filled. |
 | `IsFilled` | Whether the pages show the sample data, or the placeholders. |
+| `IsToolboxCompact` | Whether the toolbox shows icons only. Your app can remember it between sessions. |
 | `ToDocument(filled)` | The document as it would print, filled or with its placeholders, to save as PDF, preview or print. |
 
 To print what the user designed, pass `ToDocument(true)` to [`Document.WritePdf`](/docs/guides/making-documents/), then print the PDF as in [your first print job](/docs/getting-started/first-print-job/). Or fill `ToTemplate()` with real data, as in [Document templates](/docs/guides/document-templates/#fill-it-from-your-model). `ToDocument` throws `DocumentTemplateException` when the sample data doesn't fit the template.

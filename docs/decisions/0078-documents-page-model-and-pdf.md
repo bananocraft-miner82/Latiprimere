@@ -211,3 +211,57 @@ Decided (owner: "Accept all four"), from the [API review of Latiprimere.Document
 - **One `QrErrorCorrection`,** in `Latiprimere.Abstractions` as `Latiprimere.QrErrorCorrection`, used by this package's barcodes and by `Latiprimere.Documents.Commands`, rather than an enum of that name in each, which an app using both namespaces couldn't name without qualifying it. Neither package had shipped it.
 - **D9, output:** `Document.WritePdfAsync(stream, cancellationToken)` beside `WritePdf`, for a stream that refuses synchronous writes, such as an ASP.NET Core response's body. It lays the document out and writes it in memory, then copies it to the stream without blocking; `WritePdf` is for files and attachments.
 - **The plain names UI frameworks also use,** such as `Color`, `FontFamily` and `TextAlignment`, are kept.
+
+## Amendment, 2026-12-20: one Panel, with modes
+
+Accepted (owner: "Accept and start"), after the owner, trying the designer, asked for the column and row elements to be renamed, "confusing with the table, which should be a holder of columns and rows", and then: "The distinct panel types should really be different modes of a single 'Panel' type - allowing the user to choose between 'Stack vertically', 'Stack horizontally', 'Absolute Positioning'. The overlay is simply a Z-index for the elements within the panel. We could also include a 'Flow Horizontally' and 'Flow Vertically' modes", and, on keeping the library as it is: "Make it a panel in the library and let's do this properly." The package has only been published as a preview, which no one uses yet, so nothing is kept for compatibility.
+
+**Why:** D1's four containers, `Column`, `Row`, `Layers` and `Absolute`, are one idea, a holder of elements, with four ways of placing them. Each has its own type, builder, template name and item type, so turning a column into a row means rebuilding it, and in the designer "Column" and "Row" read as a table's. A table stays the one element with rows and columns.
+
+**The decision:**
+
+1. **`PanelElement` replaces `ColumnElement`, `RowElement`, `LayersElement` and `AbsoluteElement`,** with `RowItem` and `AbsoluteItem` replaced by one `PanelItem`. A panel has:
+   - `Mode`, a `PanelMode`: `StackVertically`, `StackHorizontally`, `Absolute`, `FlowHorizontally` or `FlowVertically`;
+   - `Items`, its `PanelItem`s, in order: the reading order when stacking or flowing, and the drawing order, later on top, when they overlap;
+   - `Spacing`, between items along the way they go, and `LineSpacing`, between the lines or columns of a flow.
+
+   A panel has no size of its own: like any element, it's sized by the size decoration around it, so `AbsoluteElement`'s `Width` and `Height` go.
+2. **A `PanelItem` holds an element and its placement,** only what the panel's mode uses:
+   - `Width`, an `ItemWidth`: automatic, fixed, or, when stacking horizontally, a share of what's left, as `RowItem`'s was;
+   - `X`, `Y` and `Height`, for `Absolute`, with `Width` automatic meaning to the panel's right edge, as `AbsoluteItem`'s was;
+   - `Fill`, for `Absolute`: the item covers the whole panel, whatever its `X`, `Y`, `Width` and `Height`, and the panel is at least as tall as the tallest filling item, which is what `Layers` did. A box behind text that always fits it is two filling items.
+
+   The validator refuses a placement the mode doesn't use, naming it, such as a share in a flow or an `X` in a stack, rather than ignoring it; changing a panel's mode is the designer's job, which converts its items.
+3. **Overlap is drawing order,** not a mode: in `Absolute`, items that overlap are drawn in order, the last on top, so bringing one to the front is moving it last.
+4. **The three modes from today lay out as their elements did:** `StackVertically` as `Column`, splitting across pages between its items and within one that can split; `StackHorizontally` as `Row`; `Absolute` as `Absolute`, with `Layers` folded in through `Fill`.
+5. **Two new modes, for repeated blocks such as cards, badges and labels from a collection:**
+   - **`FlowHorizontally`:** each item at its width, automatic being its natural width up to the panel's, along a line, `Spacing` apart, starting a new line when the next doesn't fit; lines `LineSpacing` apart, each as tall as its tallest item, its items at its top unless their alignment says otherwise. At a page break, a whole line goes to the next page; a line is never split, and an item taller than a page throws `DocumentLayoutException`, as a row's does.
+   - **`FlowVertically`:** items down a column, starting a new column to the right when the next doesn't fit the height; each column as wide as its widest item, `LineSpacing` apart. The height is the panel's, when a size gives it one, and otherwise what's left on the page, the flow going on to the next page when the width runs out. An item is never split across columns.
+
+   Neither splits an item: what's flowed is meant to be kept whole.
+6. **Repeated items:** in a stack or a flow, an item whose element repeats (ADR 0079) becomes one item for each repetition, each with the item's placement, so a card repeated over a collection flows as cards. In `Absolute`, where the repetitions would all be at one place, the repetitions are stacked vertically in the one item, as they are now.
+7. **The builders:** `ContainerBuilder`'s `Column`, `Row`, `Layers` and `Absolute`, and their builders, are replaced by one method for each mode, each making a panel: `StackVertically(...)`, whose builder adds elements directly, as `Column`'s did; and `StackHorizontally(...)`, `Absolute(...)`, `FlowHorizontally(...)` and `FlowVertically(...)`, whose `PanelBuilder` adds items: `Item()`, `Item(width)` and `Item(share)` for a stack or flow, `At(x, y, width, height)` and `Fill()` for `Absolute`, each going on to the item's element as `RowBuilder.Item` does now. A document's header, content and footer are vertical stacks, as they were columns. D1's example becomes `header.StackHorizontally(row => ...)`.
+8. **The template format** ([ADR 0079](0079-document-templates.md)) has one element type, `panel`, with `mode`, `items`, `spacing` and `lineSpacing`, each item with `width`, `x`, `y`, `height`, `fill` and `content`; `column`, `row`, `layers` and `absolute` go from it and from `docs/schemas/document-template-1.json`. The format keeps version 1: nothing has been saved in it that has to be read.
+9. **Breaking, and recorded so:** the changelog's Unreleased section says what's removed and what replaces it, and `PublicAPI.Shipped.txt` keeps the old types as removed.
+
+**Testing (D12):** each mode laid out, at a page break and not; the three modes from today giving the pages the old elements gave, in the tests that drew them; filling items; drawing order; a horizontal flow wrapping, splitting between lines and refusing an item too tall; a vertical flow filling a fixed height and a page; repeated items flowing; placements refused in modes that don't use them; templates written and read back with every mode; and the builders.
+
+**Docs (D13):** the guides on making documents and on the template format, the API reference, and the samples, in their new names.
+
+**The parts,** each shown to the owner before the next, on `feature/designer-toolbox-drag-drop` unless the owner makes a branch for it:
+
+- **P1, the panel:** `PanelElement`, `PanelItem` and `PanelMode` with the three modes from today and `Fill`, in place of the four containers, through the layout, the validator, the builders, the templates, the schema, the samples and the docs; the designer moved onto it as it stands, its names changed in VD-7g.
+- **P2, the flows:** `FlowHorizontally`, then `FlowVertically`, in the layout, the builders and the templates.
+
+### What building found: P1, the panel
+
+Built, for the owner to review, with these choices made while building:
+
+- **Panels place their items as before.** The three modes lay out with the code the column, row and absolute elements had, and every test that drew pages with those elements draws the same pages with panels. Layers are a panel placing its items absolutely, each with `Fill`: the panel is as tall as the tallest filling item, or as far down as a placed one reaches, whichever is more.
+- **An item's placement is nullable,** so "the mode's own" is told apart from a value given: no width is a share of 1 when stacking horizontally and the rest of the panel's width when placed; no `X` or `Y` is the panel's left or top. A placed item's width is an `ItemWidth`, fixed or automatic, so the same type serves both modes; an automatic one is as wide as its content.
+- **The validator names the placement a mode doesn't use,** as "An item of a panel stacked vertically can't have a width: the panel's mode doesn't use it."
+- **`PanelElement.Stacked(elements, spacing)`** makes a vertical stack of elements, which the builders, the template filler and the designer all needed where they made a column before.
+- **The builders** keep their item methods: `HorizontalStackBuilder` has `Item()`, `Item(width)`, `RelativeItem(share)` and `AutoItem()`, as `RowBuilder` had, rather than the `Item(share)` this amendment sketched, so only the names of the containers change in code that uses them. `Absolute(build, width, height)` keeps its width and height, putting a size around the panel.
+- **The schema and the template format** have one `panelElement`, and `packing-slip-v1.lpdt`, the file ADR 0079's T9 keeps from format version 1, was rewritten once with panels: no one used the preview, and the format keeps its number. From 1.0, it is never saved again.
+- **The designer,** moved onto panels as it stands, shows a panel stacked vertically as a column, one stacked horizontally as a row, one whose items all fill it as layers, and any other placing its items absolutely as placed items, with the names and tiles it had, until VD-7g. A new placed item is at the panel's top left, 30 mm wide, as before; one put into layers fills them.
+- **Not yet removed:** the old types' files, `ColumnElement.cs`, `RowElement.cs`, `RowItem.cs`, `LayersElement.cs`, `AbsoluteElement.cs`, `AbsoluteItem.cs` and `LayersBuilder.cs`, which nothing uses, wait for the owner's go-ahead to delete, with their entries in the public API files and their pages in the API reference.

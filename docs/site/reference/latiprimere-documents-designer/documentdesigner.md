@@ -42,6 +42,14 @@ public bool IsModified { get; }
 
 Gets a value indicating whether the user has changed the document since it was opened, or since [DocumentDesigner.MarkSaved](/docs/reference/latiprimere-documents-designer/documentdesigner/#marksaved).
 
+### IsToolboxCompact
+
+```csharp
+public bool IsToolboxCompact { get; set; }
+```
+
+Gets or sets a value indicating whether the toolbox shows its tiles as icons only, with no names, to leave more room for the pages. An app may remember it between sessions, as Latiprimere Designer does.
+
 ## Methods
 
 ### MarkSaved

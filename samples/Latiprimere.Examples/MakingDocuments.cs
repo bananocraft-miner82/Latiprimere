@@ -62,7 +62,7 @@ internal static class MakingDocuments
 
 			document.Header(header =>
 			{
-				header.Row(row =>
+				header.StackHorizontally(row =>
 				{
 					row.RelativeItem(1).AlignMiddle().Text("Corner Shop", TextStyle.Default.WithSize(18).Bold());
 					row.Item(Length.FromMillimeters(60)).Barcode(BarcodeKind.Code128, order.Number, Length.FromMillimeters(12));
@@ -100,7 +100,7 @@ internal static class MakingDocuments
 
 				if (order.Note is not null)
 				{
-					content.Column(note =>
+					content.StackVertically(note =>
 					{
 						note.Spacing(Length.FromMillimeters(6));
 						note.Border(Length.FromPoints(0.5)).Padding(Length.FromMillimeters(3)).Text(order.Note, TextStyle.Default.Italic());
@@ -146,15 +146,15 @@ internal static class MakingDocuments
 
 			document.Content(content =>
 			{
-				content.Row(row =>
+				content.StackHorizontally(row =>
 				{
-					row.RelativeItem(1).Column(from =>
+					row.RelativeItem(1).StackVertically(from =>
 					{
 						from.Text("Corner Shop", TextStyle.Default.WithSize(16).Bold());
 						from.Text("12 Market Place");
 						from.Text("York YO1 8AA");
 					});
-					row.RelativeItem(1).Column(heading =>
+					row.RelativeItem(1).StackVertically(heading =>
 					{
 						heading.Text("Invoice", TextStyle.Default.WithSize(20).Bold(), TextAlignment.Right);
 						heading.Text(invoiceNumber, alignment: TextAlignment.Right);
@@ -200,7 +200,7 @@ internal static class MakingDocuments
 				});
 				content.Spacing(Length.FromMillimeters(10));
 
-				content.Row(row =>
+				content.StackHorizontally(row =>
 				{
 					row.RelativeItem(1).AlignMiddle().Text("Please pay within 30 days, quoting " + invoiceNumber + ", or scan the code to pay online.");
 					row.Item(Length.FromMillimeters(25)).QrCode("https://example.com/pay/" + invoiceNumber);
@@ -240,9 +240,9 @@ internal static class MakingDocuments
 
 		return Document.Create(page, document => document.Content(content =>
 		{
-			content.Row(row =>
+			content.StackHorizontally(row =>
 			{
-				row.RelativeItem(1).Column(from =>
+				row.RelativeItem(1).StackVertically(from =>
 				{
 					from.Text("From", TextStyle.Default.WithSize(7));
 					from.Text("Corner Shop, 12 Market Place, York YO1 8AA", TextStyle.Default.WithSize(8));
@@ -265,7 +265,7 @@ internal static class MakingDocuments
 			content.AlignCenter().Barcode(BarcodeKind.Code128, trackingNumber, Length.FromMillimeters(22));
 			content.Spacing(Length.FromMillimeters(5));
 
-			content.Row(row =>
+			content.StackHorizontally(row =>
 			{
 				row.Item(Length.FromMillimeters(18)).DataMatrix(order.Number);
 				row.RelativeItem(1).AlignMiddle().Text($"Order {order.Number}, {order.Lines.Sum(line => line.Quantity)} items");

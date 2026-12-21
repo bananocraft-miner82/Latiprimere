@@ -87,7 +87,7 @@ public sealed class DocumentDesignerTests(HeadlessSessionFixture headless)
 	{
 		return element switch
 		{
-			ColumnElement column => string.Concat(column.Children.Select(DocumentDesignerTests.Text)),
+			PanelElement column => string.Concat(column.Children().Select(DocumentDesignerTests.Text)),
 			TextElement text => string.Concat(text.Runs.OfType<PlainTextRun>().Select(run => run.Text)),
 			_ => string.Empty,
 		};

@@ -139,7 +139,7 @@ public sealed class ModelUseTests
 		EditResult row = ModelUse.Use(document, OutlineTarget.TableRow(ModelUseTests.Table, TableSection.Header, 0), model, lines, null);
 
 		// Assert
-		Assert.Equal("Lines", Assert.IsType<ColumnElement>(column.Document.Get(ModelUseTests.Content)).Repeat);
+		Assert.Equal("Lines", Assert.IsType<PanelElement>(column.Document.Get(ModelUseTests.Content)).Repeat);
 		Assert.Equal("Lines", Assert.IsType<TableElement>(row.Document.Get(ModelUseTests.Table)).Header[0].Repeat);
 		Assert.Throws<InvalidOperationException>(() => ModelUse.Use(document, OutlineTarget.Element(ModelUseTests.Content.Child(0)), model, lines, null));
 	}
@@ -170,10 +170,10 @@ public sealed class ModelUseTests
 		(Document filled, IReadOnlyDictionary<DocumentElement, ElementPath> paths) = FilledView.Build(design, model);
 
 		// Assert — three lines, each cell's text from the line it's filled from, mapped back to the one cell
-		TableElement table = Assert.IsType<TableElement>(Assert.IsType<ColumnElement>(filled.Content).Children[3]);
+		TableElement table = Assert.IsType<TableElement>(Assert.IsType<PanelElement>(filled.Content).Children()[3]);
 		Assert.Equal(3, table.Rows.Count);
 		Assert.Equal(3, paths.Values.Count(path => path.Equals(ModelUseTests.Table.Child(3))));
-		Assert.Equal(ModelUseTests.Content.Child(0), paths[Assert.IsType<ColumnElement>(filled.Content).Children[0]]);
+		Assert.Equal(ModelUseTests.Content.Child(0), paths[Assert.IsType<PanelElement>(filled.Content).Children()[0]]);
 	}
 
 	[Fact]
@@ -181,10 +181,10 @@ public sealed class ModelUseTests
 	{
 		// Arrange — an image inserted into a template whose sample data has no picture for it
 		DesignDocument containers = SampleDocuments.Containers();
-		ColumnElement content = Assert.IsType<ColumnElement>(containers.Content);
+		PanelElement content = Assert.IsType<PanelElement>(containers.Content);
 		DesignDocument design = containers with
 		{
-			Content = content with { Children = [.. content.Children, new ImageElement { ImagePlaceholder = Placeholder.For("Image") }] },
+			Content = content with { Items = [.. content.Items, new PanelItem { Content = new ImageElement { ImagePlaceholder = Placeholder.For("Image") } }] },
 		};
 		using JsonDocument json = JsonDocument.Parse("""{"Name":"Ann","Lines":[{"Description":"Tea","Quantity":2}]}""");
 		DesignModel model = ModelInference.FromSample(json.RootElement.Clone(), "order.json", design);
@@ -195,7 +195,7 @@ public sealed class ModelUseTests
 		// Assert — the sample's values kept, and the image filled
 		Assert.Equal("Ann", model.Data.GetProperty("Name").GetString());
 		Assert.False(model.Data.GetProperty("Image").GetString() is null or "");
-		ImageElement image = Assert.IsType<ImageElement>(Assert.IsType<ColumnElement>(filled.Content).Children[^1]);
+		ImageElement image = Assert.IsType<ImageElement>(Assert.IsType<PanelElement>(filled.Content).Children()[^1]);
 		Assert.NotNull(image.Image);
 	}
 
@@ -204,10 +204,10 @@ public sealed class ModelUseTests
 	{
 		// Arrange — a picture in each line, which the sample's lines don't have
 		DesignDocument containers = SampleDocuments.Containers();
-		ColumnElement content = Assert.IsType<ColumnElement>(containers.Content);
-		TableElement table = Assert.IsType<TableElement>(content.Children[3]);
+		PanelElement content = Assert.IsType<PanelElement>(containers.Content);
+		TableElement table = Assert.IsType<TableElement>(content.Children()[3]);
 		TableRow row = table.Rows[0] with { Cells = [.. table.Rows[0].Cells.Take(1), new TableCell { Content = new ImageElement { ImagePlaceholder = Placeholder.For("Photo") } }] };
-		DesignDocument design = containers with { Content = content with { Children = [.. content.Children.Take(3), table with { Rows = [row] }] } };
+		DesignDocument design = containers with { Content = content with { Items = [.. content.Items.Take(3), new PanelItem { Content = table with { Rows = [row] } }] } };
 		using JsonDocument json = JsonDocument.Parse("""{"Name":"Ann","Lines":[{"Description":"Tea"},{"Description":"Cake"}]}""");
 		DesignModel model = ModelInference.FromSample(json.RootElement.Clone(), "order.json", design);
 
@@ -218,7 +218,7 @@ public sealed class ModelUseTests
 		JsonElement[] lines = model.Data.GetProperty("Lines").EnumerateArray().ToArray();
 		Assert.Equal(["Tea", "Cake"], lines.Select(line => line.GetProperty("Description").GetString()));
 		Assert.All(lines, line => Assert.Equal(JsonValueKind.String, line.GetProperty("Photo").ValueKind));
-		TableElement filledTable = Assert.IsType<TableElement>(Assert.IsType<ColumnElement>(filled.Content).Children[3]);
+		TableElement filledTable = Assert.IsType<TableElement>(Assert.IsType<PanelElement>(filled.Content).Children()[3]);
 		Assert.Equal(2, filledTable.Rows.Count);
 		Assert.All(filledTable.Rows, filledRow => Assert.NotNull(Assert.IsType<ImageElement>(filledRow.Cells[1].Content).Image));
 	}

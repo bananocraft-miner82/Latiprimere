@@ -9,6 +9,7 @@ using Latiprimere.Documents.Designer.Resources;
 using Latiprimere.Documents.Designer.Tests.Builders;
 using Latiprimere.Documents.Designer.Tests.Fixtures;
 using Latiprimere.Documents.Designer.ViewModels;
+using Latiprimere.Documents.Elements;
 using Xunit;
 
 namespace Latiprimere.Documents.Designer.Tests;
@@ -115,6 +116,49 @@ public sealed class ElementMenuTests(HeadlessSessionFixture headless)
 		Assert.False(insertIntoEnabled);
 		Assert.Contains(DesignerStrings.MenuInsertBefore, names);
 		Assert.Contains(DesignerStrings.MenuChooseParent, names);
+		Assert.Contains(DesignerStrings.MenuCut, names);
+		Assert.Contains(DesignerStrings.MenuCopy, names);
+		Assert.Contains(DesignerStrings.MenuPaste, names);
+	}
+
+	[Fact]
+	public async Task GivenTextChosenOnTheCanvasWhenCtrlCAndCtrlVArePressedThenACopyIsPastedButNotFromATextBox()
+	{
+		// Act: Ctrl+C and Ctrl+V on the canvas, then Ctrl+V in the panel's text box
+		(int before, int pasted, int typed) = await headless.Session.Dispatch(
+			async () =>
+			{
+				(Window window, DocumentDesigner designer, PageCanvas canvas) = await ElementMenuTests.Show();
+				designer.ViewModel.Choose(ElementMenuTests.Text);
+				canvas.Focus();
+				Dispatcher.UIThread.RunJobs();
+				int count = ((PanelElement)designer.ViewModel.Document.Get(ElementPath.Root(DesignPart.Content))).Children().Count;
+
+				foreach ((Key key, PhysicalKey physical) in new[] { (Key.C, PhysicalKey.C), (Key.V, PhysicalKey.V) })
+				{
+					window.KeyPress(key, RawInputModifiers.Control, physical, null);
+					window.KeyRelease(key, RawInputModifiers.Control, physical, null);
+					Dispatcher.UIThread.RunJobs();
+				}
+
+				int afterPaste = ((PanelElement)designer.ViewModel.Document.Get(ElementPath.Root(DesignPart.Content))).Children().Count;
+				TextBox box = designer.GetVisualDescendants().OfType<TextBox>()
+					.First(found => found.DataContext is PropertyEditorViewModel { Name: string name } && name == DesignerStrings.PropertyText);
+				box.Focus();
+				Dispatcher.UIThread.RunJobs();
+				window.KeyPress(Key.V, RawInputModifiers.Control, PhysicalKey.V, null);
+				window.KeyRelease(Key.V, RawInputModifiers.Control, PhysicalKey.V, null);
+				Dispatcher.UIThread.RunJobs();
+				int afterTyping = ((PanelElement)designer.ViewModel.Document.Get(ElementPath.Root(DesignPart.Content))).Children().Count;
+				window.Close();
+
+				return (count, afterPaste, afterTyping);
+			},
+			TestContext.Current.CancellationToken);
+
+		// Assert: a text box keeps Ctrl+V for its own text
+		Assert.Equal(before + 1, pasted);
+		Assert.Equal(pasted, typed);
 	}
 
 	/// <summary>

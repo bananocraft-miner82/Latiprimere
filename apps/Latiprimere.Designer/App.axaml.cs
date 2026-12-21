@@ -5,6 +5,7 @@ using Avalonia.Threading;
 using Latiprimere.Designer.Dialogs;
 using Latiprimere.Designer.Hosting;
 using Latiprimere.Designer.Printing;
+using Latiprimere.Designer.Settings;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Latiprimere.Designer;
@@ -51,8 +52,15 @@ public sealed partial class App : Application
 
 			window.DataContext = viewModel;
 			desktop.MainWindow = window;
+			bool checking = StartupCheck.IsRequested(desktop.Args ?? []);
 
-			if (StartupCheck.IsRequested(desktop.Args ?? []))
+			// The start-up check neither reads nor writes the user's settings
+			if (!checking)
+			{
+				window.RememberSettingsIn(AppSettings.PathForCurrentUser());
+			}
+
+			if (checking)
 			{
 				// Once the window is shown and the dispatcher runs, the check drives the designer, then ends the app
 				StartupCheck check = new StartupCheck(Console.Out, Console.Error);

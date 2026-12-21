@@ -8,10 +8,279 @@ Newest entries first. Each entry records what was done, what was learned, and wh
 |---|---|
 | Phase | 4: PCLm, images and text, and events, before 1.0 ([phase-4-plan.md](phase-4-plan.md), accepted 2026-11-20). P4-1 to P4-6 and P4-8 to P4-10 done ([ADR 0045](decisions/0045-pdf-writer.md) to [ADR 0049](decisions/0049-following-printers-and-jobs.md), [ADR 0054](decisions/0054-rasteriser-options.md) to [ADR 0057](decisions/0057-api-review-phase-4.md)), with printable area and borderless printing brought into 1.0 ([ADR 0061](decisions/0061-printable-area-and-borderless-printing.md), [ADR 0062](decisions/0062-api-review-printable-area.md)). P4-7, the sign-off's additions, to come. Phase 3 ([phase-3-plan.md](phase-3-plan.md)) is done but for its checks on the HP, the Mac (P3-8) and the stable switch, which wait for the sign-off |
 | Released | `11.0.15-preview`, tagged 2026-12-17, with everything merged since `11.0.14-preview`: the visual designer, VD-1 to VD-6 and VD-7a's right-click menu (#78, #81, #82), the designer's Add Image fix (#80) and the pen test review's high and medium points (#79). The next release is a preview, or the first stable one, 1.0, after the sign-off ([releasing.md](releasing.md#the-first-stable-release-10)) |
-| State | Everything else built is merged into `main` and released in `11.0.15-preview`. Unmerged: `feature/resolution-pages-per-sheet`, tier 2's item 6 ([ADR 0083](decisions/0083-resolution-and-pages-per-sheet.md)), committed; and `feature/designer-toolbox-drag-drop`, cut from it, where VD-7b is planned. The builders and AppSocket are not yet tried on paper. |
-| Next step | VD-7b, as [ADR 0081](decisions/0081-visual-document-designer.md)'s amendment of 2026-12-18 decides, in three steps, each shown before the next, on `feature/designer-toolbox-drag-drop`; then VD-7c, the clipboard. The resolution and pages per sheet PR merged. Then the Documents companion's stage 3 (ZPL and ESC/POS from documents) and stage 2b (embedded fonts), and the "Later" items in [plan.md](plan.md), each with its ADR first. The website to serve `docs/schemas/document-template-1.json`. One held sheet on the HP's queue when the owner says. The builders and AppSocket tried on paper when a Zebra and a receipt printer are on hand. The sign-off, as [releasing.md](releasing.md#1-the-sign-off) lists it, extended by P4-7: the HP over IPP, IPPS and its Windows queue (each sheet only when you say), and the Mac. Then the stable switch, once the licence is complete. |
+| State | Everything else built is merged into `main` and released in `11.0.15-preview`. Unmerged: `feature/resolution-pages-per-sheet`, tier 2's item 6 ([ADR 0083](decisions/0083-resolution-and-pages-per-sheet.md)), committed; and `feature/designer-toolbox-drag-drop`, cut from it, where VD-7b's three steps are built, not committed. The builders and AppSocket are not yet tried on paper. |
+| Next step | P1, the panel in the library ([ADR 0078](decisions/0078-documents-page-model-and-pdf.md)'s amendment of 2026-12-20), built, to be reviewed, its old types' files to be deleted; then VD-7g ([ADR 0081](decisions/0081-visual-document-designer.md)'s amendment of 2026-12-20); VD-7c, the clipboard, built, to be reviewed; VD-7f, decorations as properties ([ADR 0081](decisions/0081-visual-document-designer.md)'s amendment of 2026-12-20, accepted), all three steps built, to be reviewed; VD-7e, handles on every edge, alignment and images ([ADR 0081](decisions/0081-visual-document-designer.md)'s amendment of 2026-12-20), all four steps built, to be reviewed; the owner's review of VD-7d, sizing, all four steps built ([ADR 0081](decisions/0081-visual-document-designer.md)'s amendment of 2026-12-19), which fix VD-7b's drag losing an element's size, give every element size handles, size a row's items, and show, type and step sizes; the owner's review of VD-7b, on `feature/designer-toolbox-drag-drop`. The resolution and pages per sheet PR merged. Then the Documents companion's stage 3 (ZPL and ESC/POS from documents) and stage 2b (embedded fonts), and the "Later" items in [plan.md](plan.md), each with its ADR first. The website to serve `docs/schemas/document-template-1.json`. One held sheet on the HP's queue when the owner says. The builders and AppSocket tried on paper when a Zebra and a receipt printer are on hand. The sign-off, as [releasing.md](releasing.md#1-the-sign-off) lists it, extended by P4-7: the HP over IPP, IPPS and its Windows queue (each sheet only when you say), and the Mac. Then the stable switch, once the licence is complete. |
 | Blockers | The sign-off waits on the HP being on and on access to a Mac; 1.0 also waits on the completed licence, whose Cover Page needs the KvK number once the business is registered. Owner: delete the leftover branches `post-release/v11.0.4-preview` and `post-release/v11.0.6-preview`, and reserve the `Latiprimere.` ID prefix on nuget.org ([releasing.md](releasing.md#one-time-setup-owner)). |
 ---
+
+## 2026-12-20: P1 built, one panel in the library
+
+**Built,** on `feature/designer-toolbox-drag-drop`, from [ADR 0078](decisions/0078-documents-page-model-and-pdf.md)'s amendment of 2026-12-20, accepted (owner: "Accept and start"):
+- **`PanelElement`, `PanelItem` and `PanelMode`,** stacked vertically, stacked horizontally and absolute, in place of the column, row, layers and absolute elements and their items, through the layout, the validator, the builders (`StackVertically`, `StackHorizontally`, `Absolute` with `Fill()`), the template reader, writer, checker, filler and source generator, the schema, the samples and the guides.
+- **The designer moved onto panels as it stands,** its names and tiles unchanged until VD-7g.
+- **Breaking,** recorded in the changelog: the package is a preview no one uses (owner).
+
+**Tests:** the library's 383 on .NET 10 and 11, with new ones for drawing order, filling items, automatic widths when placed, placements refused, and repeated items stacked and placed; the generator's 92; the designer's 564; the app's 52 and the demo's 359, in Release; the API reference's 17. The Release build has no warnings.
+
+**Found:** see the ADR's "What building found: P1". The sample file kept from format version 1 was rewritten once with panels.
+
+**Next:** the owner's go-ahead to delete the old types' files, then the API reference regenerated; then VD-7g.
+
+## 2026-12-20: the Panel proposed, and tables that hold columns and rows
+
+**Proposed**, not yet accepted, after the owner found "column" and "row" confusing beside the table, and a table's columns hard to add:
+- **[ADR 0078](decisions/0078-documents-page-model-and-pdf.md)'s amendment, one Panel, with modes:** `PanelElement` in the library in place of the column, row, layers and absolute elements, with five modes, stacked vertically and horizontally, absolute positioning, and flowing horizontally and vertically, items that fill it in place of layers, and drawing order for overlap; a breaking change, as the package is a preview no one uses yet (owner).
+- **[ADR 0081](decisions/0081-visual-document-designer.md)'s amendment, the Panel and tables:** VD-7g, one Panel in the designer with its Mode converting its items, and VD-7h, a table's columns and cells chosen and given properties, with its commands from anywhere inside it.
+
+**Found:** a new table was right; a click in a cell chose its text, so **Add a column** couldn't run, and the toolbox's Column, dropped on the text, put the two in a column, which the outline showed as the first cell's element.
+
+**The order:** P1, the panel in the library; VD-7g; P2, the flows; VD-7h. Each shown before the next.
+
+**Next:** the owner's acceptance of the two amendments.
+
+## 2026-12-20: VD-7c built, cut, copy and paste
+
+**Built**, not committed, on `feature/designer-toolbox-drag-drop`: VD-7c ([ADR 0081](decisions/0081-visual-document-designer.md), D7 as amended, the clipboard "In-app"):
+- **Cut, Copy and Paste,** Ctrl+X, Ctrl+C and Ctrl+V and on the element's menu, of elements with their decorations, kept in the designer only; the status line says what was cut or copied.
+- **A paste goes where Insert would put a new element,** as a copy of its own, one step to undo.
+- **Copies share nothing with the original** now, for Duplicate and copying by dragging with Ctrl too.
+
+**Checked:** the solution builds in Release with no warnings. The designer's 282 tests pass on .NET 10 and 11, 6 of them new: what can run before anything's copied; two pastes after the chosen text, each its own; an element pasted with its decorations, sharing nothing; cut, paste and undo as single steps; a paste as the element was when copied; and, in a window, Ctrl+C and Ctrl+V on the canvas, but not from a text box, with the menu's three commands. The app's 52, in Release, and the demo's 359 pass.
+
+**Not checked:** by hand.
+
+**Next:** the owner's review of VD-7b to VD-7f and VD-7c, then committing them.
+
+## 2026-12-20: VD-7f step 3 built, decorations under Layout, Appearance and Behaviour
+
+**Built**, not committed, on `feature/designer-toolbox-drag-drop`: step 3, the last, of VD-7f ([ADR 0081](decisions/0081-visual-document-designer.md), amendment of 2026-12-20, decorations as properties):
+- **The panel's headings:** Layout (width, height, least height, alignment, margin, padding), Appearance (border, its colour, background, text style for what's inside) and Behaviour (keep together, show once), each added in its place when given a value and taken away when cleared, with the panel shown afresh and focus kept.
+- **Repeat, When and Unless** on the outermost decoration, or where they already are, with a note when they're in more than one place; a note for a run out of order.
+- **Wrap in and Unwrap** taken away from the toolbar, the menu, the view model and the edits; **Size around it** is part of Layout.
+
+**Checked:** the solution builds in Release with no warnings. The designer's 276 tests pass on .NET 10 and 11, 10 of them new: each heading's properties; padding, border and margin in their places; decorations cleared away; behaviour and background in order; a row's text style; conditions on the outermost and further in, with the note; the note for a run out of order; focus kept after padding; and, in a window, an image in a size in a border with one outline item and padding given in the panel. Tests that used Wrap and Unwrap decorate by hand, and two that did nothing else were taken away. The app's 52, in Release, and the demo's 359 pass.
+
+**Not checked:** by hand, or with a screen reader.
+
+**Next:** the owner's review of VD-7f; then VD-7c, the clipboard. `WrapKind.cs`, left unused, was deleted with the owner's agreement.
+
+## 2026-12-20: VD-7f step 2 built, only elements chosen
+
+**Built**, not committed, on `feature/designer-toolbox-drag-drop`: step 2 of VD-7f ([ADR 0081](decisions/0081-visual-document-designer.md), amendment of 2026-12-20, decorations as properties):
+- **The outline shows only elements;** conditions on an element's decorations are in its summary.
+- **A decoration is never chosen:** a click on one on the pages, an edit or a model problem chooses the element in it, and Esc goes past them.
+- **Delete, Duplicate, Move up and down, inserting beside and outline drops** act on the element with its decorations; **Move to…** starts after them and names places by element.
+- **Unwrap**, until step 3, takes away the decoration directly around the chosen element.
+
+**Checked:** the solution builds in Release with no warnings. The designer's 267 tests pass on .NET 10 and 11, 8 of them new: the outline's one item and its summary; a decoration chosen; Esc past decorations; Wrap keeping the element chosen; delete, duplicate and move with the run; inserting beside it; an outline drop beside it; and Move to…'s start and words. Two tests changed: Unwrap after a move, and Esc after sizing. The app's 52, in Release, and the demo's 359 pass.
+
+**Not checked:** by hand.
+
+**Next:** the owner's review of step 2; then step 3, the panel's Layout, Appearance and Behaviour headings, with Wrap and Unwrap taken away.
+
+## 2026-12-20: VD-7f step 1 built, decorations read and written as properties
+
+**Built**, not committed, on `feature/designer-toolbox-drag-drop`: step 1 of VD-7f ([ADR 0081](decisions/0081-visual-document-designer.md), amendment of 2026-12-20, decorations as properties), with no change to the UI:
+- **`Editing/Decorations`** reads an element's run of decorations into nine slots, in the order shown once, kept together, align, size, margin, border, background, padding, text style, and writes one back in its place, taking it away when it's left doing nothing.
+- **Runs out of order** are kept as they are; each slot has the nearest decoration of its kind.
+- **Repeat, When and Unless** stay on the outermost decoration; taking one away from around something with conditions of its own is refused.
+- **The size and alignment edits** use it, so a new size goes outside a border or padding, in its slot.
+
+**Checked:** the solution builds in Release with no warnings. The designer's 259 tests pass on .NET 10 and 11, 10 of them new: a run of every kind in order; padding as a margin or a padding; a run out of order; decorations added in their slots, changed and taken away; conditions kept outermost, and refused in two places; adding to a run out of order; a part's top that's a decoration; and a size made outside a border. One test now expects a new size outside a barcode's padding. The app's 52, in Release, and the demo's 359 pass.
+
+**Not checked:** by hand.
+
+**Next:** the owner's review of step 1; then step 2, only elements chosen.
+
+## 2026-12-20: VD-7f accepted, decorations as properties
+
+**Accepted** (owner: "Accept and start"): [ADR 0081](decisions/0081-visual-document-designer.md)'s amendment of 2026-12-20, decorations as properties of the elements they decorate. The owner asked why alignment and size elements can be chosen in the outline, when they should be properties of the elements.
+
+**Found:** the outline shows the element tree as it is, as D7 decided, and ADR 0078 builds layout from decorations, each an element of its own. The designer has since hidden them everywhere but the outline, Wrap and Unwrap, and Esc. Wrap's kinds are all decorations, so taking it away leaves no structural wrapping behind. Repeat, When and Unless can be on any element, decorations too.
+
+**The plan:** VD-7f, before VD-7c, in three steps: decorations read and written as properties, in one order, keeping runs in another; only elements chosen; and the panel's Layout, Appearance and Behaviour headings, with conditions on the outermost decoration, and Wrap and Unwrap gone. The tree, the template file and the library don't change.
+
+**Next:** step 1.
+
+## 2026-12-20: VD-7e step 4 built, choosing an image to embed
+
+**Built**, not committed, on `feature/designer-toolbox-drag-drop`: step 4 of VD-7e ([ADR 0081](decisions/0081-visual-document-designer.md), amendment of 2026-12-20), which finishes it:
+- **Choose image…** and **Remove image** in an image's properties, a new kind of property, a button. The picture is picked with the system's file picker through Avalonia's storage provider and embedded; choosing takes the placeholder away, removing puts the "Image" placeholder back.
+- **A new element is chosen inside its decorations,** so a new image shows its own properties, with focus on **Choose image…**.
+- **A PNG or JPEG dropped on the pages** from the file manager becomes a new image there, the drop line showing where while it's over them.
+
+**Checked:** the solution builds in Release with no warnings. The designer's 249 tests pass on .NET 10 and 11, 7 of them new: the image's buttons; a picture chosen, embedded and saved in the template's file; the picker cancelled and a bad file; a picture removed; a new image made with a picture; and, in headless windows, Enter on the image tile putting focus on **Choose image…**, and a PNG dropped on the pages. The app's 52, in Release, and the demo's 359 pass.
+
+**Not checked:** by hand, the system's file picker, or a drop from a real file manager.
+
+**Next:** the owner's review of VD-7e; then VD-7c, the clipboard.
+
+## 2026-12-20: VD-7e step 3 built, handles on every edge
+
+**Built**, not committed, on `feature/designer-toolbox-drag-drop`: step 3 of VD-7e ([ADR 0081](decisions/0081-visual-document-designer.md), amendment of 2026-12-20):
+- **Eight handles** on every chosen element that sizes, its four corners and four edges, and four corners on a fit-inside image.
+- **A placed item** moves from its left and top handles, in the same edit, its far edges staying put.
+- **An element that flows** keeps to its alignment: its left edge stays put aligned left or filling, its right aligned right, its middle centred, with the width changing twice as fast there.
+- **A handle over something inside** the chosen element reaches only outwards, so clicks inside still choose it.
+
+**Checked:** the solution builds in Release with no warnings. The designer's 242 tests pass on .NET 10 and 11, 5 of them new: what stays put for each side and anchor; a placed item sized from its left and top with snapping; what stays put for each kind of element; and, in headless windows, a placed item's left edge dragged and a right-aligned image's bottom left corner dragged out. The app's 52, in Release, and the demo's 359 pass.
+
+**Not checked:** by hand.
+
+**Next:** the owner's review of step 3; then step 4, choosing an image to embed.
+
+## 2026-12-20: VD-7e step 2 built, alignment and Fill
+
+**Built**, not committed, on `feature/designer-toolbox-drag-drop`: step 2 of VD-7e ([ADR 0081](decisions/0081-visual-document-designer.md), amendment of 2026-12-20):
+- **Alignment** (Left, Centre, Right, Fill) and **Vertical alignment** (Top, Middle, Bottom) under "Placement" in the chosen element's properties, and an **Alignment** submenu on the right-click menu (`Editing/Alignments.cs`, `ElementAlignment`).
+- The align element goes around the element and its decorations, one only, taken away when it aligns nothing; Fill takes the size's width away.
+- The element stays chosen, the panel is shown afresh and focus goes back on the choice.
+
+**Checked:** the solution builds in Release with no warnings. The designer's 237 tests pass on .NET 10 and 11, 8 of them new: aligning across and filling, reading with no align, aligning down and back, what can't be aligned, the panel's choice and the menu's commands, and, in a headless window, Right chosen in the panel's combo box with focus coming back. The app's 52, in Release, and the demo's 359 pass.
+
+**Not checked:** by hand.
+
+**Next:** the owner's review of step 2; then step 3, handles on every edge.
+
+## 2026-12-20: VD-7e step 1 built, images in proportion
+
+**Built**, not committed, on `feature/designer-toolbox-drag-drop`: step 1 of VD-7e ([ADR 0081](decisions/0081-visual-document-designer.md), amendment of 2026-12-20):
+- **A fit-inside image with a picture** has only its corner handle (`CanvasHandles.Proportional`), which keeps its proportions, and its size, or its placed item, keeps only a width, so its box is the picture drawn.
+- **Ctrl+Shift with Up and Down** size it by its height, its width following; Left and Right by its width.
+- **Shift no longer frees a corner,** as no image whose proportions are kept may be stretched.
+
+**Checked:** the solution builds in Release with no warnings. The designer's 229 tests pass on .NET 10 and 11, 3 of them new: which images are sized in proportion; an image with a width and a height, and a placed one, keeping only a width when sized; and, in a headless window, Ctrl+Shift with Down sizing an image in proportion. The corner test that stretched an image with Shift now checks a corner with no proportions. The app's 52, in Release as Latiprimere Designer held its Debug build, and the demo's 359 pass.
+
+**Not checked:** by hand.
+
+**Next:** the owner's review of step 1; then step 2, alignment and Fill.
+
+## 2026-12-20: VD-7e accepted, handles on every edge, alignment and images
+
+**Accepted** (owner: "Record and proceed"): [ADR 0081](decisions/0081-visual-document-designer.md)'s amendment of 2026-12-20, after the owner found the designer still clunky: handles only on the right and bottom, no alignment in a cell, images leaving white space when sized, and no way to choose an image. The owner decided a fit-inside image is sized only from its corners, in proportion.
+
+**Found:** a fit-inside image is drawn as wide as its box unless the box's height runs out first; an image given a height, then widened by its right edge, keeps to its height and leaves white space on the right. Templates already embed their images, in `assets/` in the template's file; what's missing is choosing one.
+
+**The plan:** four steps on `feature/designer-toolbox-drag-drop`: images in proportion first, as that's what's wrong now; then alignment and Fill; eight handles; and choosing an image, with files dropped on the pages.
+
+## 2026-12-19: edges and handles stop where there's no more room
+
+**Fixed**, not committed, on `feature/designer-toolbox-drag-drop`, after the owner found a row's edge dragged past a 40 mm image showed an error on the pages instead of stopping:
+- **Least widths** (`WidthLimits`), from what's fixed in the document, stop a row's and a table's edges, and the line drawn while dragging, before either side is too narrow for what's in it.
+- **Size handles and Ctrl+Shift with the arrow keys** stop at the space the element is in, and at what's in its size needs; the keys say so on the status line.
+- **An edit on the pages that wouldn't lay out is refused** (`EditOnPages`), with the reason on the status line, unless the pages didn't lay out before it either.
+
+**Checked:** the solution builds in Release with no warnings. The designer's 226 tests pass on .NET 10 and 11, 6 of them new: least widths; the owner's steps, as an edit and dragged in a headless window; the edge's line and a handle stopping; the keyboard stopping and saying so; and an edit on the pages refused, or made when the pages already didn't lay out. Step 3's test of an edge kept to a millimetre now expects it half a point inside. The app's 52, run in Release as Latiprimere Designer was open and held its Debug build, and the demo's 359 pass.
+
+**Not checked:** by hand.
+
+**Next:** the owner trying it again; then committing VD-7b and VD-7d.
+
+## 2026-12-19: VD-7d step 4 built, sizes shown, typed and stepped
+
+**Built**, not committed, on `feature/designer-toolbox-drag-drop`, finishing VD-7d ([ADR 0081](decisions/0081-visual-document-designer.md), amendment of 2026-12-19):
+- **While a handle is dragged,** the size it gives, and what it changes, show beside the pointer and on the status line (`CanvasViewModel.DescribeSize`).
+- **Ctrl+Shift with the arrow keys** size the chosen element by a millimetre, or a tenth with Alt, and say the size on the status line. Sizes not snapped are now kept to a tenth of a millimetre.
+- **The panel** shows the size around the chosen element, in a "Size around it" group, and its width in a row through decorations.
+- **Esc chooses what holds the chosen element,** as the menu's **Choose what holds it** does, which now shows the key.
+
+**Checked:** the solution builds in Release with no warnings. The designer's 220 tests pass on .NET 10 and 11, 2 of them new and one extended: the panel's size around and row width; and, in a headless window, Ctrl+Shift with the arrow keys stepping a text's size three times and a tenth before the pages were drawn again, then Esc choosing the new size; and the size said on the status line while a handle is dragged. The app's 52 and the demo's 359 pass.
+
+**Found and fixed:** steps from the keyboard after the first were lost, as making the size element moved the chosen element a level down and the size kept was under its old path. The rest is in ADR 0081's "What building found: step 4, 2026-12-19".
+
+**Not checked:** by hand, and with a screen reader.
+
+**Next:** the owner's review of VD-7b and VD-7d, then committing them; then VD-7c, the clipboard.
+
+## 2026-12-19: VD-7d step 3 built, a row's widths and height
+
+**Built**, not committed, on `feature/designer-toolbox-drag-drop`: step 3 of VD-7d ([ADR 0081](decisions/0081-visual-document-designer.md), amendment of 2026-12-19):
+- **The edges between a row's items** are drawn and dragged as a table's column edges are (`RowItems`, `EditCommands.MoveItemEdge`). Each item keeps its kind of width: two shares split what they had, a fixed width changes in millimetres and an automatic one becomes fixed.
+- **A row's bottom edge** sets `MinHeight` on the size element around it, or a new one, so what's in it is never cut off. A double-click on a bottom handle takes a least height away too.
+
+**Checked:** the solution builds in Release with no warnings. The designer's 218 tests pass on .NET 10 and 11, 4 of them new: the edges moved for each kind of width and kept to a millimetre; the items found on a page; a row's least height set and taken away; and, in a headless window, a row's edge dragged. The app's 52 and the demo's 359 pass.
+
+**Found:** a row is hard to choose on the pages, as a click chooses what's innermost; a click between its items, or the outline, does it. The rest is in ADR 0081's "What building found: step 3, 2026-12-19".
+
+**Not checked:** by hand.
+
+**Next:** the owner's review of step 3; then step 4, sizes shown while dragging, typed in the panel and changed from the keyboard.
+
+## 2026-12-19: VD-7d step 2 built, size handles on any element
+
+**Built**, not committed, on `feature/designer-toolbox-drag-drop`, as the owner asked: step 2 of VD-7d ([ADR 0081](decisions/0081-visual-document-designer.md), amendment of 2026-12-19):
+- **Handles on any chosen element** but a part's top and a page break. They size the size element around it (`EditCommands.SizedBy`, `SizeAround`), or wrap it in a new one, by as much as the element's own box is dragged.
+- **An image's corner** keeps its picture's proportions; Shift stretches it.
+- **A double-click on a handle** takes that size away (`EditCommands.Unsize`), and a size element left with nothing goes.
+
+**Checked:** the solution builds in Release with no warnings. The designer's 214 tests pass on .NET 10 and 11, 6 of them new: making, changing and taking away sizes, through decorations too; which elements have handles; the designer's sizing; an image's corner keeping its proportions; and, in a headless window, text inside padding inside a size sized by its right edge and then double-clicked. Two earlier tests now expect a table and a text to have size handles too. The app's 52 and the demo's 359 pass.
+
+**Found and fixed:** with handles on every element, a press in the middle of a single line of text started sizing it, as its bottom handle reached that far; a handle now reaches only a quarter of the way into a small box. The rest is in ADR 0081's "What building found: step 2, 2026-12-19".
+
+**Not checked:** by hand.
+
+**Next:** the owner's review of step 2; then step 3, a row's item widths and least height.
+
+## 2026-12-19: VD-7d step 1 built, an element moves with its decorations
+
+**Built**, not committed, on `feature/designer-toolbox-drag-drop`: step 1 of VD-7d ([ADR 0081](decisions/0081-visual-document-designer.md), amendment of 2026-12-19), fixing what VD-7b's drag brought:
+- **`EditCommands.Move` and `CopyTo`** take the element with its unbroken run of decorations (`EditCommands.Wrapped`), and leave the element itself chosen inside them. A row item keeps its width moved to another row; a fixed width moved out of a row is kept in a size element.
+- **What can be dragged, the drop places on the pages and in the outline, and the keyboard's places** are worked out from the wrapped element. An element whose decorations reach a part's top, or a placed item, can't be dragged.
+
+**Checked:** the solution builds in Release with no warnings. The designer's 208 tests pass on .NET 10 and 11, 5 of them new: an image moved with its size, by the edit, from the keyboard and dragged on the pages in a headless window; a row item's width kept across rows; and what can't be dragged. One earlier test, which expected a barcode to come out of its padding when moved, now expects it to go with its padding, and with the row's 40 mm in a size element. The app's 52 and the demo's 359 pass.
+
+**Found and fixed:** the keyboard's Move to… chose the size element after the move, not the image; it now keeps the element chosen. The rest is in ADR 0081's "What building found: step 1, 2026-12-19".
+
+**Not checked:** by hand.
+
+**Next:** the owner's review of step 1; then step 2, size handles on any chosen element, which is new work and may go on its own branch.
+
+## 2026-12-19: VD-7d accepted, sizing elements on the canvas
+
+**Accepted** (owner: "Accept and start"): [ADR 0081](decisions/0081-visual-document-designer.md)'s amendment of 2026-12-19, after the owner tried VD-7b and found sizes changing as elements were moved, with no way to put them right on the pages.
+
+**Found:** VD-7b's drag moves only the element chosen, the innermost, so an image, box or ellipse leaves its size element behind, which is then deleted, and the image fills its column. Any decoration around a dragged element is lost the same way, in the outline and from the keyboard too. A row gives an item moved into it an equal share, and one moved out loses its width. Size handles show only on a chosen size element, which a click on the pages never chooses.
+
+**The plan:** VD-7d before VD-7c, in four steps: the move fixed first, so an element goes with its decorations and keeps its row width; size handles on any chosen element, wrapping it in a size element when it has none; a row's item widths and least height; and sizes shown, typed in the panel and changed from the keyboard.
+
+**Next:** the owner's acceptance; then step 1, the fix, which also belongs on `feature/designer-toolbox-drag-drop`, as VD-7b's drag brought the fault.
+
+## 2026-12-19: VD-7b step 3 built, placing from the toolbox
+
+**Built**, not committed, on `feature/designer-toolbox-drag-drop`: step 3 of VD-7b ([ADR 0081](decisions/0081-visual-document-designer.md), amendment of 2026-12-18):
+- **Tiles dragged** onto the pages, with the drop line, or onto the outline, before, into or after an item. On placed items a new element goes where it's dropped, snapped unless Alt is held, and on layers on top (`DropFinder.FindNew`, `EditCommands.InsertInto` and `InsertPlaced`).
+- **Two clicks:** a click picks a tile up, outlined, and a click on the pages puts its element there; Esc or a right-click puts it down.
+- **The keyboard:** Ctrl+Enter on a tile, or **Move to…** (Ctrl+M, also in the right-click menu) on the chosen element, steps through every place with the arrow keys, Home and End, drawn and scrolled to; Enter puts it there, Esc or Tab stops (`DropPlaces`).
+- **The status line** under the pages, a polite live region, says where an element would go or why it can't: a moved element already there, a part's only element, or why the edit would be refused.
+- **Focus** goes to a new element's main property however it was placed.
+
+**Checked:** the solution builds in Release with no warnings. The designer's 199 tests pass on .NET 10 and 11, 23 of them new: 5 for new drops, 4 for the places, 10 for the view model's placing and 4 in a headless window (Ctrl+Enter and the arrows; a tile clicked then the pages clicked; a tile dragged onto the pages; Esc and the live region). The app's 52 and the demo's 359 pass. The API reference is unchanged by this step.
+
+**Found and fixed:** asking where to draw a place in an element that holds no list gave a line; it now gives none. The rest is in ADR 0081's "What building found: step 3".
+
+**Not checked:** any of it by hand, with a screen reader, or in dark and high-contrast themes.
+
+**Next:** the owner's review of VD-7b, then the PR, after the resolution branch.
+
+**Then, the same day: a blank page refused every drop.** The owner found that a tile dragged onto a new document's page only showed the no-drop pointer. The content's column was laid out zero high on an empty document, and only as tall as its elements otherwise, so the page's blank space belonged to no element. At the owner's suggestion, an invisible element for the document, the canvas now gives the content's box all the space the content has on each page (`CanvasLayout.FillContent`); the pages print as before. 4 new tests: an empty document's content filling the page and taking a drop; a drop below the last element, new and moved; the content stopping at a header and a footer; and, in a headless window, a tile dragged and a tile clicked onto an empty document's page, which fails without the change. A step-1 test that pointed exactly at the line between the header and the content now points just inside the content. The designer's 203 tests pass on .NET 10 and 11, the app's 52 and the demo's 359, and the solution builds in Release with no warnings.
+
+## 2026-12-18: VD-7b step 2 built, the toolbox
+
+**Built**, not committed, on `feature/designer-toolbox-drag-drop`: step 2 of VD-7b ([ADR 0081](decisions/0081-visual-document-designer.md), amendment of 2026-12-18):
+- **The toolbox,** a strip docked to the left of the pages: a tile for each of the 13 kinds of element, with a vector icon and its name, in four groups (content, shapes, layout and flow). A box above it filters the tiles by name, by what they are or by group. A button shows icons only, at 52 pixels wide.
+- **Icons** as path data, `ToolboxIcons`, drawn as `PathIcon`s in the theme's text colour.
+- **Keys and screen readers:** one Tab stop, with the arrow keys, Home, End and letters; Enter or a double-click inserts. Each tile has a screen-reader name, help saying what it is and what the keys do, and a tooltip that also opens when the keyboard reaches it. After an insert, the focus is on the new element's first property that can be typed in.
+- **The toolbar:** the Insert menu is gone, and Header and Footer are in their own menu, **Header and footer**. The two strings only the Insert menu used are removed.
+- **`DocumentDesigner.IsToolboxCompact`,** public, in `PublicAPI.Unshipped.txt` and the API reference. Latiprimere Designer remembers it in `settings.txt` in its application data folder (`AppSettings`), except during the start-up check.
+- **The guide, the app's README and the changelog.**
+
+**Checked:** the solution builds in Release with no warnings. The designer's 176 tests pass on .NET 10 and 11, 14 of them new: 10 for the toolbox's view model and 4 in a headless window (names and help on every tile; the keys, Enter and the focus on a barcode's data; a double-click; icons only). The app's 52 tests pass, 7 of them new for its settings, and so do the demo's 359. The API reference was regenerated, and only `DocumentDesigner`'s page changed.
+
+**Not checked:** the toolbox by hand, with a screen reader, and in dark and high-contrast themes.
+
+**Found:** ADR 0081's "What building found: step 2": a double-click inserts until step 3 gives the single click its meaning, and icons only needs a public property for the host to remember it.
+
+**Next:** the owner's review of step 2, then step 3: placing from the toolbox by dragging, by two clicks and by keyboard, with the status line.
 
 ## 2026-12-18: VD-7b step 1 built, flowing elements dragged on the canvas
 

@@ -89,7 +89,11 @@
 		<comment>{0} is the paper size's name.</comment>
 	</data>
 	<data name="ElementSlotUsed" xml:space="preserve">
-		<value>This place holds one element, and already has one. Use Column to put several elements in one place.</value>
+		<value>This place holds one element, and already has one. Use StackVertically to put several elements in one place.</value>
+	</data>
+	<data name="ElementPlacementUnused" xml:space="preserve">
+		<value>An item of a panel {0} can't have a {1}: the panel's mode doesn't use it.</value>
+		<comment>{0} says how the panel places its items, such as "stacked vertically"; {1} names the placement, such as "share".</comment>
 	</data>
 	<data name="ImageFormatUnknown" xml:space="preserve">
 		<value>The image isn't a JPEG or a PNG: it doesn't start as either.</value>

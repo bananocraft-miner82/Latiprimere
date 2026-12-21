@@ -24,10 +24,7 @@ internal static class ElementTree
 
 		return element switch
 		{
-			ColumnElement column     => column.Children,
-			LayersElement layers     => layers.Layers,
-			RowElement row           => row.Items.Select(item => item.Content).ToList(),
-			AbsoluteElement absolute => absolute.Items.Select(item => item.Content).ToList(),
+			PanelElement panel       => panel.Items.Select(item => item.Content).ToList(),
 			DecorationElement decor  => [decor.Content],
 			TableElement table       => ElementTree.Cells(table).Select(cell => cell.Content).ToList(),
 			_                        => [],
@@ -41,7 +38,7 @@ internal static class ElementTree
 	/// <returns><see langword="true"/> for a container or a decoration.</returns>
 	public static bool IsContainer(DocumentElement element)
 	{
-		return element is ColumnElement or LayersElement or RowElement or AbsoluteElement or DecorationElement or TableElement;
+		return element is PanelElement or DecorationElement or TableElement;
 	}
 
 	/// <summary>
@@ -102,14 +99,33 @@ internal static class ElementTree
 
 		return parent switch
 		{
-			ColumnElement column     => column with { Children = ElementTree.WithItem(column.Children, index, child) },
-			LayersElement layers     => layers with { Layers = ElementTree.WithItem(layers.Layers, index, child) },
-			RowElement row           => row with { Items = ElementTree.WithItem(row.Items, index, row.Items[index] with { Content = child }) },
-			AbsoluteElement absolute => absolute with { Items = ElementTree.WithItem(absolute.Items, index, absolute.Items[index] with { Content = child }) },
+			PanelElement panel       => panel with { Items = ElementTree.WithItem(panel.Items, index, panel.Items[index] with { Content = child }) },
 			DecorationElement decor  => decor with { Content = child },
 			TableElement table       => ElementTree.WithCell(table, ElementTree.Locate(table, index), cell => cell with { Content = child }),
 			_                        => throw new ArgumentOutOfRangeException(nameof(index)),
 		};
+	}
+
+	/// <summary>
+	/// Copies an element and everything in it, each a new object, as a pasted or duplicated element is: the designer
+	/// finds an element again by its object, so a copy sharing elements with what it was copied from could be taken for
+	/// it.
+	/// </summary>
+	/// <param name="element">The element.</param>
+	/// <returns>The copy, equal to the element and sharing no element with it.</returns>
+	public static DocumentElement Copy(DocumentElement element)
+	{
+		ArgumentNullException.ThrowIfNull(element);
+
+		DocumentElement copy = element with { };
+		IReadOnlyList<DocumentElement> children = ElementTree.Children(element);
+
+		for (int index = 0; index < children.Count; index++)
+		{
+			copy = ElementTree.WithChild(copy, index, ElementTree.Copy(children[index]));
+		}
+
+		return copy;
 	}
 
 	/// <summary>

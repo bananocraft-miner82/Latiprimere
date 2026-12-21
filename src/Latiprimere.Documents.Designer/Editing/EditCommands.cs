@@ -40,17 +40,20 @@ internal static class EditCommands
 			return EditCommands.Placed(document.With(path, EditCommands.InsertChild(chosen, count, element)), element);
 		}
 
-		if (!path.IsRoot && EditCommands.IsList(document.Get(path.Parent())))
+		// After the element is after its decorations
+		ElementPath beside = EditCommands.Wrapped(document, path);
+
+		if (!beside.IsRoot && EditCommands.IsList(document.Get(beside.Parent())))
 		{
-			ElementPath parent = path.Parent();
+			ElementPath parent = beside.Parent();
 			DocumentElement list = document.Get(parent);
 
-			return EditCommands.Placed(document.With(parent, EditCommands.InsertChild(list, path.Indexes[^1] + 1, element)), element);
+			return EditCommands.Placed(document.With(parent, EditCommands.InsertChild(list, beside.Indexes[^1] + 1, element)), element);
 		}
 
-		ColumnElement column = new ColumnElement { Children = [chosen, element] };
+		PanelElement column = PanelElement.Stacked([document.Get(beside), element]);
 
-		return EditCommands.Placed(document.With(path, column), element);
+		return EditCommands.Placed(document.With(beside, column), element);
 	}
 
 	/// <summary>
@@ -70,7 +73,14 @@ internal static class EditCommands
 		ArgumentNullException.ThrowIfNull(at);
 		ArgumentNullException.ThrowIfNull(element);
 
+		// Before or after an element is before or after its decorations
 		DocumentElement target = document.Get(at);
+
+		if (position != DropPosition.Into)
+		{
+			at = EditCommands.Wrapped(document, at);
+			target = document.Get(at);
+		}
 
 		if (position == DropPosition.Into)
 		{
@@ -88,9 +98,70 @@ internal static class EditCommands
 			return EditCommands.Placed(document.With(parent, EditCommands.InsertChild(document.Get(parent), at.Indexes[^1] + after, element)), element);
 		}
 
-		ColumnElement column = new ColumnElement { Children = after == 1 ? [target, element] : [element, target] };
+		PanelElement column = PanelElement.Stacked(after == 1 ? [target, element] : [element, target]);
 
 		return EditCommands.Placed(document.With(at, column), element);
+	}
+
+	/// <summary>
+	/// Inserts an element into a list at an index, as a drop on the canvas or placing from the keyboard does.
+	/// </summary>
+	/// <param name="document">The document.</param>
+	/// <param name="into">The column, layers, row or placed items.</param>
+	/// <param name="index">Where in its list, from 0 to its count.</param>
+	/// <param name="element">The element to insert.</param>
+	/// <returns>The document with the element, chosen.</returns>
+	/// <exception cref="InvalidOperationException">Into an element that doesn't hold a list.</exception>
+	/// <exception cref="ArgumentOutOfRangeException">The index is outside the list.</exception>
+	public static EditResult InsertInto(DesignDocument document, ElementPath into, int index, DocumentElement element)
+	{
+		ArgumentNullException.ThrowIfNull(document);
+		ArgumentNullException.ThrowIfNull(into);
+		ArgumentNullException.ThrowIfNull(element);
+
+		DocumentElement list = document.Get(into);
+
+		if (!EditCommands.IsList(list))
+		{
+			throw new InvalidOperationException(DesignerStrings.EditNotAList);
+		}
+
+		ArgumentOutOfRangeException.ThrowIfNegative(index);
+		ArgumentOutOfRangeException.ThrowIfGreaterThan(index, ElementTree.Children(list).Count);
+
+		return EditCommands.Placed(document.With(into, EditCommands.InsertChild(list, index, element)), element);
+	}
+
+	/// <summary>
+	/// Puts an element into placed items, last, at a position, as dropping a new one there does.
+	/// </summary>
+	/// <param name="document">The document.</param>
+	/// <param name="into">The placed items.</param>
+	/// <param name="element">The element to put there.</param>
+	/// <param name="x">Its distance from the placed items' left, not less than 0.</param>
+	/// <param name="y">Its distance from the top.</param>
+	/// <returns>The document with the element, chosen.</returns>
+	/// <exception cref="InvalidOperationException">The element at <paramref name="into"/> isn't placed items.</exception>
+	public static EditResult InsertPlaced(DesignDocument document, ElementPath into, DocumentElement element, Length x, Length y)
+	{
+		ArgumentNullException.ThrowIfNull(document);
+		ArgumentNullException.ThrowIfNull(into);
+		ArgumentNullException.ThrowIfNull(element);
+
+		if (document.Get(into) is not PanelElement { Mode: PanelMode.Absolute } absolute)
+		{
+			throw new InvalidOperationException(DesignerStrings.EditNotAList);
+		}
+
+		PanelItem item = new PanelItem
+		{
+			X       = EditCommands.NotNegative(x),
+			Y       = EditCommands.NotNegative(y),
+			Width   = ItemWidth.Fixed(Panels.PlacedWidth),
+			Content = element,
+		};
+
+		return EditCommands.Placed(document.With(into, absolute with { Items = [.. absolute.Items, item] }), element);
 	}
 
 	/// <summary>
@@ -110,7 +181,7 @@ internal static class EditCommands
 		}
 
 		string text = part == DesignPart.Header ? DesignerStrings.PartHeader : DesignerStrings.PartFooter;
-		ColumnElement root = new ColumnElement { Children = [NewElements.Text(text)] };
+		PanelElement root = PanelElement.Stacked([NewElements.Text(text)]);
 
 		return new EditResult(document.WithRoot(part, root), OutlineTarget.Element(ElementPath.Root(part)));
 	}
@@ -127,11 +198,13 @@ internal static class EditCommands
 		ArgumentNullException.ThrowIfNull(document);
 		ArgumentNullException.ThrowIfNull(path);
 
+		// The element goes with its decorations
 		_ = document.Get(path);
+		path = EditCommands.Wrapped(document, path);
 
 		if (path.IsRoot)
 		{
-			DocumentElement? emptied = path.Part == DesignPart.Content ? new ColumnElement() : null;
+			DocumentElement? emptied = path.Part == DesignPart.Content ? new PanelElement() : null;
 			OutlineTarget chosen = emptied is null ? OutlineTarget.Document : OutlineTarget.Element(path);
 
 			return new EditResult(document.WithRoot(path.Part, emptied), chosen);
@@ -172,8 +245,9 @@ internal static class EditCommands
 		ArgumentNullException.ThrowIfNull(document);
 		ArgumentNullException.ThrowIfNull(path);
 
-		// After the element, even when it holds a list, so the copy isn't put inside it
-		DocumentElement copy = document.Get(path) with { };
+		// After the element, with its decorations, even when it holds a list, so the copy isn't put inside it
+		path = EditCommands.Wrapped(document, path);
+		DocumentElement copy = ElementTree.Copy(document.Get(path));
 
 		if (!path.IsRoot && EditCommands.IsList(document.Get(path.Parent())))
 		{
@@ -182,7 +256,7 @@ internal static class EditCommands
 			return EditCommands.Placed(document.With(parent, EditCommands.InsertChild(document.Get(parent), path.Indexes[^1] + 1, copy)), copy);
 		}
 
-		return EditCommands.Placed(document.With(path, new ColumnElement { Children = [document.Get(path), copy] }), copy);
+		return EditCommands.Placed(document.With(path, PanelElement.Stacked([document.Get(path), copy])), copy);
 	}
 
 	/// <summary>
@@ -197,34 +271,7 @@ internal static class EditCommands
 	/// list.</exception>
 	public static EditResult Move(DesignDocument document, ElementPath from, ElementPath into, int index)
 	{
-		ArgumentNullException.ThrowIfNull(document);
-		ArgumentNullException.ThrowIfNull(from);
-		ArgumentNullException.ThrowIfNull(into);
-
-		if (EditCommands.IsWithin(into, from))
-		{
-			throw new InvalidOperationException(DesignerStrings.EditMoveIntoItself);
-		}
-
-		DocumentElement container = document.Get(into);
-
-		if (!EditCommands.IsList(container))
-		{
-			throw new InvalidOperationException(DesignerStrings.EditNotAList);
-		}
-
-		ArgumentOutOfRangeException.ThrowIfNegative(index);
-		ArgumentOutOfRangeException.ThrowIfGreaterThan(index, ElementTree.Children(container).Count);
-
-		// A stand-in keeps the element's place while the element is put in its new one, so neither path moves; then
-		// the stand-in is deleted as the element would be
-		DocumentElement moved = document.Get(from) with { };
-		SpacerElement standIn = new SpacerElement();
-		DesignDocument held = document.With(from, standIn);
-		held = held.With(into, EditCommands.InsertChild(held.Get(into), index, moved));
-		DesignDocument done = EditCommands.Delete(held, held.Find(standIn)!).Document;
-
-		return EditCommands.Placed(done, moved);
+		return EditCommands.Carry(document, from, into, index, copy: false);
 	}
 
 	/// <summary>
@@ -239,24 +286,28 @@ internal static class EditCommands
 	/// <exception cref="InvalidOperationException">The container holds no list.</exception>
 	public static EditResult CopyTo(DesignDocument document, ElementPath from, ElementPath into, int index)
 	{
+		return EditCommands.Carry(document, from, into, index, copy: true);
+	}
+
+	/// <summary>
+	/// Gets what moves when an element does: the element with the unbroken run of decorations around it, such as its
+	/// size, padding or border (ADR 0081, D7 as amended on 2026-12-19), so moving it never leaves them behind.
+	/// </summary>
+	/// <param name="document">The document.</param>
+	/// <param name="path">The element.</param>
+	/// <returns>The outermost of its decorations, or the element itself when it has none; a part's top element when
+	/// the run reaches it.</returns>
+	public static ElementPath Wrapped(DesignDocument document, ElementPath path)
+	{
 		ArgumentNullException.ThrowIfNull(document);
-		ArgumentNullException.ThrowIfNull(from);
-		ArgumentNullException.ThrowIfNull(into);
+		ArgumentNullException.ThrowIfNull(path);
 
-		DocumentElement container = document.Get(into);
-
-		if (!EditCommands.IsList(container))
+		while (!path.IsRoot && document.Get(path.Parent()) is DecorationElement)
 		{
-			throw new InvalidOperationException(DesignerStrings.EditNotAList);
+			path = path.Parent();
 		}
 
-		ArgumentOutOfRangeException.ThrowIfNegative(index);
-		ArgumentOutOfRangeException.ThrowIfGreaterThan(index, ElementTree.Children(container).Count);
-
-		// A new object, so the copy is found by itself, not as the element it was copied from
-		DocumentElement copy = document.Get(from) with { };
-
-		return EditCommands.Placed(document.With(into, EditCommands.InsertChild(container, index, copy)), copy);
+		return path;
 	}
 
 	/// <summary>
@@ -272,13 +323,16 @@ internal static class EditCommands
 		ArgumentNullException.ThrowIfNull(document);
 		ArgumentNullException.ThrowIfNull(path);
 
-		if (path.IsRoot || !EditCommands.IsList(document.Get(path.Parent())))
+		// A step in the list that holds the element's decorations
+		ElementPath wrapped = EditCommands.Wrapped(document, path);
+
+		if (wrapped.IsRoot || !EditCommands.IsList(document.Get(wrapped.Parent())))
 		{
 			throw new InvalidOperationException(DesignerStrings.EditNotInAList);
 		}
 
-		ElementPath parent = path.Parent();
-		int index = path.Indexes[^1];
+		ElementPath parent = wrapped.Parent();
+		int index = wrapped.Indexes[^1];
 		int count = ElementTree.Children(document.Get(parent)).Count;
 		int target = index + step;
 
@@ -289,43 +343,6 @@ internal static class EditCommands
 
 		// Counted before the element is taken out: down one is past the next element
 		return EditCommands.Move(document, path, parent, step > 0 ? target + 1 : target);
-	}
-
-	/// <summary>
-	/// Wraps an element in a decoration, such as padding or a border.
-	/// </summary>
-	/// <param name="document">The document.</param>
-	/// <param name="path">The element.</param>
-	/// <param name="kind">The decoration.</param>
-	/// <returns>The document with the decoration in the element's place, chosen.</returns>
-	public static EditResult Wrap(DesignDocument document, ElementPath path, WrapKind kind)
-	{
-		ArgumentNullException.ThrowIfNull(document);
-		ArgumentNullException.ThrowIfNull(path);
-
-		DecorationElement wrapper = NewElements.Wrap(kind, document.Get(path), document.DefaultTextStyle);
-
-		return new EditResult(document.With(path, wrapper), OutlineTarget.Element(path));
-	}
-
-	/// <summary>
-	/// Takes a decoration away, leaving what it wrapped in its place.
-	/// </summary>
-	/// <param name="document">The document.</param>
-	/// <param name="path">The decoration.</param>
-	/// <returns>The document with the content in the decoration's place, chosen.</returns>
-	/// <exception cref="InvalidOperationException">The element isn't a decoration.</exception>
-	public static EditResult Unwrap(DesignDocument document, ElementPath path)
-	{
-		ArgumentNullException.ThrowIfNull(document);
-		ArgumentNullException.ThrowIfNull(path);
-
-		if (document.Get(path) is not DecorationElement decoration)
-		{
-			throw new InvalidOperationException(DesignerStrings.EditNotADecoration);
-		}
-
-		return new EditResult(document.With(path, decoration.Content), OutlineTarget.Element(path));
 	}
 
 	/// <summary>
@@ -479,11 +496,20 @@ internal static class EditCommands
 	/// <param name="document">The document.</param>
 	/// <param name="path">The item's content.</param>
 	/// <param name="width">Its width.</param>
-	/// <param name="height">Its height.</param>
+	/// <param name="height">Its height, or <see langword="null"/> for none, its content's own, as a fit-inside image's.</param>
+	/// <param name="x">Where its left edge goes, or <see langword="null"/> to keep it.</param>
+	/// <param name="y">Where its top edge goes, or <see langword="null"/> to keep it.</param>
 	/// <returns>The document with the item sized, still chosen.</returns>
-	public static EditResult SizeItem(DesignDocument document, ElementPath path, Length width, Length height)
+	public static EditResult SizeItem(DesignDocument document, ElementPath path, Length width, Length? height, Length? x = null, Length? y = null)
 	{
-		return EditCommands.WithItem(document, path, item => item with { Width = EditCommands.AtLeastOne(width), Height = EditCommands.AtLeastOne(height) });
+		return EditCommands.WithItem(document, path, item => item with
+		{
+			X      = x ?? item.X,
+			Y      = y ?? item.Y,
+			Width  = ItemWidth.Fixed(EditCommands.AtLeastOne(width)),
+			Height = height is Length given ? EditCommands.AtLeastOne(given) : null,
+			Fill   = false,
+		});
 	}
 
 	/// <summary>
@@ -515,6 +541,111 @@ internal static class EditCommands
 	}
 
 	/// <summary>
+	/// Gets the size element that sizes an element: the element itself when it's one, or the nearest in the unbroken
+	/// run of decorations around it (ADR 0081, D7 as amended on 2026-12-19).
+	/// </summary>
+	/// <param name="document">The document.</param>
+	/// <param name="path">The element.</param>
+	/// <returns>The size element's path, or <see langword="null"/> when nothing sizes the element.</returns>
+	public static ElementPath? SizedBy(DesignDocument document, ElementPath path)
+	{
+		ArgumentNullException.ThrowIfNull(document);
+		ArgumentNullException.ThrowIfNull(path);
+
+		// A size chosen itself sizes itself, until only elements are chosen (VD-7f, step 2)
+		return document.Get(path) is SizeElement ? path : Decorations.Read(document, path)[DecorationSlot.Size];
+	}
+
+	/// <summary>
+	/// Sizes an element through the size element that sizes it, or wraps it in a new one when nothing does, as
+	/// dragging its handles on the canvas does. The element stays chosen.
+	/// </summary>
+	/// <param name="document">The document.</param>
+	/// <param name="path">The element.</param>
+	/// <param name="width">The size element's new width, or <see langword="null"/> to keep it.</param>
+	/// <param name="height">Its new height, or <see langword="null"/> to keep it.</param>
+	/// <param name="least">Whether the height is the least it has, as a row's is, rather than all it has.</param>
+	/// <param name="widthOnly">Whether the size keeps only a width, any height it had taken away, as a fit-inside
+	/// image's does, its height following the picture.</param>
+	/// <returns>The document with the element sized.</returns>
+	public static EditResult SizeAround(DesignDocument document, ElementPath path, Length? width, Length? height, bool least = false, bool widthOnly = false)
+	{
+		ArgumentNullException.ThrowIfNull(document);
+		ArgumentNullException.ThrowIfNull(path);
+
+		Length? newHeight = height is Length given ? EditCommands.AtLeastOne(given) : null;
+
+		// The size in its slot of the run, made there when there's none
+		return EditCommands.InSize(document, path, size =>
+		{
+			SizeElement sized = (size ?? new SizeElement { Content = Decorations.Nothing }) with
+			{
+				Width = width is Length newWidth ? EditCommands.AtLeastOne(newWidth) : size?.Width,
+			};
+
+			sized = least
+				? sized with { Height = null, MinHeight = newHeight ?? sized.MinHeight }
+				: sized with { Height = newHeight ?? sized.Height };
+
+			return widthOnly ? sized with { Height = null, MinHeight = null, MaxHeight = null } : sized;
+		});
+	}
+
+	/// <summary>
+	/// Changes the size an element has: the size chosen, while a decoration can be, or the one in its run's slot.
+	/// </summary>
+	/// <param name="document">The document.</param>
+	/// <param name="path">The element, or a size chosen itself.</param>
+	/// <param name="change">Gives the size it's to have, from the one it has or <see langword="null"/>, or
+	/// <see langword="null"/> for none.</param>
+	/// <returns>The document, with the element chosen, or the size when it was chosen and kept.</returns>
+	private static EditResult InSize(DesignDocument document, ElementPath path, Func<SizeElement?, SizeElement?> change)
+	{
+		if (document.Get(path) is SizeElement chosen)
+		{
+			return change(chosen) is SizeElement kept
+				? new EditResult(document.With(path, kept with { Content = chosen.Content }), OutlineTarget.Element(path))
+				: new EditResult(document.With(path, chosen.Content), OutlineTarget.Element(path));
+		}
+
+		return Decorations.Set(document, path, DecorationSlot.Size, decoration => change(decoration as SizeElement));
+	}
+
+	/// <summary>
+	/// Takes an element's width or height away, as a double-click on a handle does: the size element that sizes it
+	/// keeps none, nor a least height when the height goes, and goes itself when it keeps no size at all. The element stays chosen, or what's in the size element
+	/// when it was chosen itself.
+	/// </summary>
+	/// <param name="document">The document.</param>
+	/// <param name="path">The element.</param>
+	/// <param name="width">Whether to take its width away.</param>
+	/// <param name="height">Whether to take its height away.</param>
+	/// <returns>The document with the size taken away, or as it was when nothing sizes the element.</returns>
+	public static EditResult Unsize(DesignDocument document, ElementPath path, bool width, bool height)
+	{
+		ArgumentNullException.ThrowIfNull(document);
+		ArgumentNullException.ThrowIfNull(path);
+
+		if (EditCommands.SizedBy(document, path) is null)
+		{
+			return new EditResult(document, OutlineTarget.Element(path));
+		}
+
+		// Nothing left to size: the size is taken away, what's in it in its place
+		return EditCommands.InSize(document, path, size =>
+		{
+			SizeElement kept = size! with
+			{
+				Width     = width ? null : size.Width,
+				Height    = height ? null : size.Height,
+				MinHeight = height ? null : size.MinHeight,
+			};
+
+			return kept is { Width: null, MinWidth: null, MaxWidth: null, Height: null, MinHeight: null, MaxHeight: null } ? null : kept;
+		});
+	}
+
+	/// <summary>
 	/// Moves the edge between two of a table's columns, as dragging it on the canvas does: the column before it
 	/// grows and the one after shrinks by as much, each kept as the kind of width it was.
 	/// </summary>
@@ -535,9 +666,9 @@ internal static class EditCommands
 		ArgumentOutOfRangeException.ThrowIfNegative(edge);
 		ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(edge, widths.Count - 1);
 
-		// Neither column narrower than a millimetre
-		double least = Length.FromMillimeters(1).Points;
-		by = Math.Clamp(by, least - widths[edge], widths[edge + 1] - least);
+		// Neither column narrower than its cells need, nor a millimetre
+		(double left, double right) = WidthLimits.EdgeRange(widths, WidthLimits.OfColumns(element), edge);
+		by = Math.Clamp(by, left, right);
 		ItemWidth[] columns = element.Columns.ToArray();
 		columns[edge] = EditCommands.Scaled(columns[edge], widths[edge], widths[edge] + by);
 		columns[edge + 1] = EditCommands.Scaled(columns[edge + 1], widths[edge + 1], widths[edge + 1] - by);
@@ -546,13 +677,63 @@ internal static class EditCommands
 	}
 
 	/// <summary>
+	/// Moves the edge between two of a row's items, as dragging it on the canvas does: the item before it grows and
+	/// the one after shrinks by as much, each kept as the kind of width it was, a share against its neighbour's, and
+	/// an automatic width made fixed (ADR 0081, D7 as amended on 2026-12-19).
+	/// </summary>
+	/// <param name="document">The document.</param>
+	/// <param name="row">The row.</param>
+	/// <param name="widths">Each item's width as laid out, in points.</param>
+	/// <param name="edge">The edge, after the item of this index.</param>
+	/// <param name="by">How far it moves, in points, to the right when positive.</param>
+	/// <returns>The document with the items' widths set, the row still chosen.</returns>
+	public static EditResult MoveItemEdge(DesignDocument document, ElementPath row, IReadOnlyList<double> widths, int edge, double by)
+	{
+		ArgumentNullException.ThrowIfNull(document);
+		ArgumentNullException.ThrowIfNull(row);
+		ArgumentNullException.ThrowIfNull(widths);
+
+		if (document.Get(row) is not PanelElement { Mode: PanelMode.StackHorizontally } element)
+		{
+			throw new InvalidOperationException(DesignerStrings.EditNotARow);
+		}
+
+		ArgumentOutOfRangeException.ThrowIfNotEqual(widths.Count, element.Items.Count, nameof(widths));
+		ArgumentOutOfRangeException.ThrowIfNegative(edge);
+		ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(edge, widths.Count - 1);
+
+		// Neither item narrower than its element needs, nor a millimetre
+		(double left, double right) = WidthLimits.EdgeRange(widths, WidthLimits.OfItems(element), edge);
+		by = Math.Clamp(by, left, right);
+		PanelItem[] items = element.Items.ToArray();
+		ItemWidth before = Panels.RowWidth(items[edge]);
+		ItemWidth after = Panels.RowWidth(items[edge + 1]);
+
+		if (before.Sizing == ItemSizing.Relative && after.Sizing == ItemSizing.Relative && widths[edge] + widths[edge + 1] > 0)
+		{
+			// Two shares split what they had between them, so the row's other shares keep their widths
+			double shares = before.Share + after.Share;
+			double share = Math.Round(shares * (widths[edge] + by) / (widths[edge] + widths[edge + 1]), 3);
+			items[edge] = items[edge] with { Width = ItemWidth.Relative(share) };
+			items[edge + 1] = items[edge + 1] with { Width = ItemWidth.Relative(Math.Round(shares - share, 3)) };
+		}
+		else
+		{
+			items[edge] = items[edge] with { Width = EditCommands.Scaled(before, widths[edge], widths[edge] + by) };
+			items[edge + 1] = items[edge + 1] with { Width = EditCommands.Scaled(after, widths[edge + 1], widths[edge + 1] - by) };
+		}
+
+		return new EditResult(document.With(row, element with { Items = items }), OutlineTarget.Element(row));
+	}
+
+	/// <summary>
 	/// Gets a value indicating whether an element holds a list of elements that can grow and shrink.
 	/// </summary>
 	/// <param name="element">The element.</param>
-	/// <returns>Whether it's a column, layers, a row or placed items.</returns>
+	/// <returns>Whether it's a panel.</returns>
 	public static bool IsList(DocumentElement element)
 	{
-		return element is ColumnElement or LayersElement or RowElement or AbsoluteElement;
+		return element is PanelElement;
 	}
 
 	/// <summary>
@@ -572,7 +753,7 @@ internal static class EditCommands
 	}
 
 	/// <summary>
-	/// Puts an element into a list at an index: a row's as a share of the width, placed items' at the top left.
+	/// Puts an element into a list at an index, in the item its panel's mode gives it.
 	/// </summary>
 	/// <param name="list">The list's container.</param>
 	/// <param name="index">Where.</param>
@@ -580,17 +761,9 @@ internal static class EditCommands
 	/// <returns>The new container.</returns>
 	private static DocumentElement InsertChild(DocumentElement list, int index, DocumentElement element)
 	{
-		return list switch
-		{
-			ColumnElement column     => column with { Children = EditCommands.Inserted(column.Children, index, element) },
-			LayersElement layers     => layers with { Layers = EditCommands.Inserted(layers.Layers, index, element) },
-			RowElement row           => row with { Items = EditCommands.Inserted(row.Items, index, new RowItem { Content = element }) },
-			AbsoluteElement absolute => absolute with
-			{
-				Items = EditCommands.Inserted(absolute.Items, index, new AbsoluteItem { Width = Length.FromMillimeters(30), Content = element }),
-			},
-			_ => throw new InvalidOperationException(DesignerStrings.EditNotAList),
-		};
+		return list is PanelElement panel
+			? panel with { Items = EditCommands.Inserted(panel.Items, index, Panels.NewItem(panel, element)) }
+			: throw new InvalidOperationException(DesignerStrings.EditNotAList);
 	}
 
 	/// <summary>
@@ -601,14 +774,9 @@ internal static class EditCommands
 	/// <returns>The new container.</returns>
 	private static DocumentElement RemoveChild(DocumentElement list, int index)
 	{
-		return list switch
-		{
-			ColumnElement column     => column with { Children = EditCommands.Removed(column.Children, index) },
-			LayersElement layers     => layers with { Layers = EditCommands.Removed(layers.Layers, index) },
-			RowElement row           => row with { Items = EditCommands.Removed(row.Items, index) },
-			AbsoluteElement absolute => absolute with { Items = EditCommands.Removed(absolute.Items, index) },
-			_                        => throw new InvalidOperationException(DesignerStrings.EditNotAList),
-		};
+		return list is PanelElement panel
+			? panel with { Items = EditCommands.Removed(panel.Items, index) }
+			: throw new InvalidOperationException(DesignerStrings.EditNotAList);
 	}
 
 	/// <summary>
@@ -640,6 +808,100 @@ internal static class EditCommands
 		copy.RemoveAt(index);
 
 		return copy;
+	}
+
+	/// <summary>
+	/// Moves an element, or puts a copy of it, into a list at an index, with its decorations around it. An item moved
+	/// from one row to another keeps its width; one moved out of a row with a fixed width keeps that width in a size
+	/// element. The element itself stays chosen, inside its decorations.
+	/// </summary>
+	/// <param name="document">The document.</param>
+	/// <param name="from">The element.</param>
+	/// <param name="into">The container of the list.</param>
+	/// <param name="index">Where in the list, counted before a moved element is taken from where it was.</param>
+	/// <param name="copy">Whether to put a copy there, leaving the element where it is.</param>
+	/// <returns>The document with the element moved or copied.</returns>
+	/// <exception cref="InvalidOperationException">The element would go into itself, it's a part's top element, or the
+	/// container holds no list.</exception>
+	private static EditResult Carry(DesignDocument document, ElementPath from, ElementPath into, int index, bool copy)
+	{
+		ArgumentNullException.ThrowIfNull(document);
+		ArgumentNullException.ThrowIfNull(from);
+		ArgumentNullException.ThrowIfNull(into);
+
+		ElementPath unit = EditCommands.Wrapped(document, from);
+
+		if (!copy && EditCommands.IsWithin(into, unit))
+		{
+			throw new InvalidOperationException(DesignerStrings.EditMoveIntoItself);
+		}
+
+		if (!copy && unit.IsRoot)
+		{
+			throw new InvalidOperationException(DesignerStrings.EditCantMoveTop);
+		}
+
+		DocumentElement container = document.Get(into);
+
+		if (!EditCommands.IsList(container))
+		{
+			throw new InvalidOperationException(DesignerStrings.EditNotAList);
+		}
+
+		ArgumentOutOfRangeException.ThrowIfNegative(index);
+		ArgumentOutOfRangeException.ThrowIfGreaterThan(index, ElementTree.Children(container).Count);
+
+		// A new object, so it's found by itself, not as the element it came from; a copy is new all through, so what's in
+		// it is found as itself too
+		DocumentElement carried = copy ? ElementTree.Copy(document.Get(unit)) : document.Get(unit) with { };
+		int depth = from.Indexes.Length - unit.Indexes.Length;
+		PanelItem? item = !unit.IsRoot && document.Get(unit.Parent()) is PanelElement { Mode: PanelMode.StackHorizontally } row ? row.Items[unit.Indexes[^1]] : null;
+
+		if (item is { Width: { Sizing: ItemSizing.Fixed } fixedWidth } && (Panels.IsStack(container) || Panels.IsLayers(container)))
+		{
+			// Out of a row, a fixed width would be lost: a size element keeps it
+			if (carried is SizeElement size)
+			{
+				carried = size with { Width = size.Width ?? fixedWidth.FixedWidth };
+			}
+			else
+			{
+				carried = new SizeElement { Width = fixedWidth.FixedWidth, Content = carried };
+				depth++;
+			}
+		}
+
+		DocumentElement insert(DocumentElement list)
+		{
+			return list is PanelElement { Mode: PanelMode.StackHorizontally } target && item is not null
+				? target with { Items = EditCommands.Inserted(target.Items, index, item with { Content = carried }) }
+				: EditCommands.InsertChild(list, index, carried);
+		}
+
+		DesignDocument done;
+
+		if (copy)
+		{
+			done = document.With(into, insert(container));
+		}
+		else
+		{
+			// A stand-in keeps the element's place while it's put in its new one, so neither path moves; then the
+			// stand-in is deleted as the element would be
+			SpacerElement standIn = new SpacerElement();
+			DesignDocument held = document.With(unit, standIn);
+			held = held.With(into, insert(held.Get(into)));
+			done = EditCommands.Delete(held, held.Find(standIn)!).Document;
+		}
+
+		ElementPath chosen = done.Find(carried) ?? throw new InvalidOperationException("The element put in the document can't be found in it.");
+
+		for (int level = 0; level < depth; level++)
+		{
+			chosen = chosen.Child(0);
+		}
+
+		return new EditResult(done, OutlineTarget.Element(chosen));
 	}
 
 	/// <summary>
@@ -692,18 +954,18 @@ internal static class EditCommands
 	/// <param name="change">Makes the new item.</param>
 	/// <returns>The document with the item changed, still chosen.</returns>
 	/// <exception cref="InvalidOperationException">The element isn't placed.</exception>
-	private static EditResult WithItem(DesignDocument document, ElementPath path, Func<AbsoluteItem, AbsoluteItem> change)
+	private static EditResult WithItem(DesignDocument document, ElementPath path, Func<PanelItem, PanelItem> change)
 	{
 		ArgumentNullException.ThrowIfNull(document);
 		ArgumentNullException.ThrowIfNull(path);
 
-		if (path.IsRoot || document.Get(path.Parent()) is not AbsoluteElement absolute)
+		if (path.IsRoot || document.Get(path.Parent()) is not PanelElement { Mode: PanelMode.Absolute } absolute)
 		{
 			throw new InvalidOperationException(DesignerStrings.EditNotPlaced);
 		}
 
 		int index = path.Indexes[^1];
-		List<AbsoluteItem> items = absolute.Items.ToList();
+		List<PanelItem> items = absolute.Items.ToList();
 		items[index] = change(items[index]);
 
 		return new EditResult(document.With(path.Parent(), absolute with { Items = items }), OutlineTarget.Element(path));

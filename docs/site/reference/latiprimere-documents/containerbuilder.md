@@ -24,13 +24,13 @@ A decoration gives an [ElementSlot](/docs/reference/latiprimere-documents/elemen
 public void Absolute(Action<AbsoluteBuilder> build, Length? width = null, Length? height = null)
 ```
 
-Adds an area whose elements are placed at positions from its top left, as on a label.
+Adds a panel whose elements are placed at positions from its top left, as on a label, or over the whole of it, later ones drawn over earlier ones.
 
 **Parameters**
 
 - `build`: Places the elements.
-- `width`: The area's width, or `null` for the width there is.
-- `height`: The area's height, or `null` for as tall as its elements reach.
+- `width`: The panel's width, or `null` for the width there is.
+- `height`: The panel's height, or `null` for as tall as its elements reach.
 
 **Exceptions**
 
@@ -211,23 +211,6 @@ Adds a rectangle filling the space, as tall as the space is made, such as by [Co
 - `strokeThickness`: The outline's thickness: 1 point if not given.
 - `cornerRadius`: The corners' radius: square if not given.
 
-### Column
-
-```csharp
-public void Column(Action<ColumnBuilder> build, Length spacing = default)
-```
-
-Adds a column: elements one under another, flowing across pages.
-
-**Parameters**
-
-- `build`: Adds its elements.
-- `spacing`: The space between them.
-
-**Exceptions**
-
-- [ArgumentNullException](https://learn.microsoft.com/dotnet/api/system.argumentnullexception): `build` is `null`.
-
 ### DataMatrix
 
 ```csharp
@@ -368,22 +351,6 @@ Moves what comes next to the next page whole rather than splitting it, unless it
 **Returns**
 
 The place for the element.
-
-### Layers
-
-```csharp
-public void Layers(Action<LayersBuilder> build)
-```
-
-Adds layers: elements on top of each other, the first at the bottom.
-
-**Parameters**
-
-- `build`: Adds the layers.
-
-**Exceptions**
-
-- [ArgumentNullException](https://learn.microsoft.com/dotnet/api/system.argumentnullexception): `build` is `null`.
 
 ### MaxHeight
 
@@ -540,7 +507,7 @@ Adds a QR code, fitted to the space's width unless a module width is given.
 public ElementSlot Repeat(string path)
 ```
 
-Repeats what comes next for each item of a collection in the model, in a template. Inside it, paths start at the item; `$root.` starts them at the model, and `$index` is the item's number, from 1. In a column or layers, the copies take its place; elsewhere they go in a column.
+Repeats what comes next for each item of a collection in the model, in a template. Inside it, paths start at the item; `$root.` starts them at the model, and `$index` is the item's number, from 1. In a panel stacked vertically, the copies take its place; elsewhere they are stacked vertically in one.
 
 **Parameters**
 
@@ -554,23 +521,6 @@ The place for the element.
 
 - [ArgumentNullException](https://learn.microsoft.com/dotnet/api/system.argumentnullexception): `path` is `null`.
 - [ArgumentException](https://learn.microsoft.com/dotnet/api/system.argumentexception): `path` isn't a path.
-
-### Row
-
-```csharp
-public void Row(Action<RowBuilder> build, Length spacing = default)
-```
-
-Adds a row: elements side by side.
-
-**Parameters**
-
-- `build`: Adds its items.
-- `spacing`: The space between them.
-
-**Exceptions**
-
-- [ArgumentNullException](https://learn.microsoft.com/dotnet/api/system.argumentnullexception): `build` is `null`.
 
 ### ShowOnce
 
@@ -596,6 +546,40 @@ Adds empty space.
 
 - `height`: Its height.
 - `width`: Its width, which matters in a row's automatic item.
+
+### StackHorizontally
+
+```csharp
+public void StackHorizontally(Action<HorizontalStackBuilder> build, Length spacing = default)
+```
+
+Adds a panel stacked horizontally: elements side by side, each in a width of its own.
+
+**Parameters**
+
+- `build`: Adds its items.
+- `spacing`: The space between them.
+
+**Exceptions**
+
+- [ArgumentNullException](https://learn.microsoft.com/dotnet/api/system.argumentnullexception): `build` is `null`.
+
+### StackVertically
+
+```csharp
+public void StackVertically(Action<VerticalStackBuilder> build, Length spacing = default)
+```
+
+Adds a panel stacked vertically: elements one under another, flowing across pages.
+
+**Parameters**
+
+- `build`: Adds its elements.
+- `spacing`: The space between them.
+
+**Exceptions**
+
+- [ArgumentNullException](https://learn.microsoft.com/dotnet/api/system.argumentnullexception): `build` is `null`.
 
 ### Table
 

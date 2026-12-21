@@ -3,7 +3,6 @@
              xmlns:vm="using:Latiprimere.Documents.Designer.ViewModels"
              xmlns:res="using:Latiprimere.Documents.Designer.Resources"
              xmlns:local="using:Latiprimere.Documents.Designer"
-             xmlns:edit="using:Latiprimere.Documents.Designer.Editing"
              x:Class="Latiprimere.Documents.Designer.DocumentDesigner"
              x:DataType="vm:DocumentDesignerViewModel">
 
@@ -36,6 +35,18 @@
 		<DataTemplate DataType="vm:BooleanPropertyEditorViewModel">
 			<StackPanel Spacing="2" Margin="0,0,0,8">
 				<CheckBox Content="{Binding Name}" IsChecked="{Binding Value}" AutomationProperties.Name="{Binding Name}" />
+				<TextBlock Text="{Binding Error}" Classes="error" IsVisible="{Binding HasError}" />
+			</StackPanel>
+		</DataTemplate>
+
+		<!-- A button, which does something to the element, such as choosing an image's picture -->
+		<DataTemplate DataType="vm:ActionPropertyEditorViewModel">
+			<StackPanel Spacing="2" Margin="0,0,0,8">
+				<Button Content="{Binding Name}"
+				        Command="{Binding RunCommand}"
+				        HorizontalAlignment="Stretch"
+				        HorizontalContentAlignment="Center"
+				        AutomationProperties.Name="{Binding Name}" />
 				<TextBlock Text="{Binding Error}" Classes="error" IsVisible="{Binding HasError}" />
 			</StackPanel>
 		</DataTemplate>
@@ -80,6 +91,18 @@
 		<Style Selector="StackPanel.toolbar > Button">
 			<Setter Property="Padding" Value="8,4" />
 		</Style>
+		<Style Selector="Border.toolbox">
+			<Setter Property="Width" Value="168" />
+		</Style>
+		<Style Selector="Border.toolbox.compact">
+			<Setter Property="Width" Value="52" />
+		</Style>
+		<Style Selector="TextBlock.toolboxGroup">
+			<Setter Property="FontSize" Value="11" />
+			<Setter Property="FontWeight" Value="SemiBold" />
+			<Setter Property="Opacity" Value="0.75" />
+			<Setter Property="Margin" Value="0,6,0,2" />
+		</Style>
 		<Style Selector="TextBlock.panel">
 			<Setter Property="FontSize" Value="15" />
 			<Setter Property="FontWeight" Value="SemiBold" />
@@ -95,45 +118,14 @@
 				<Button Content="↶" Command="{Binding UndoCommand}" ToolTip.Tip="{x:Static res:DesignerStrings.ToolUndo}" AutomationProperties.Name="{x:Static res:DesignerStrings.ToolUndo}" />
 				<Button Content="↷" Command="{Binding RedoCommand}" ToolTip.Tip="{x:Static res:DesignerStrings.ToolRedo}" AutomationProperties.Name="{x:Static res:DesignerStrings.ToolRedo}" />
 				<Separator Width="1" Margin="4,2" Background="#30808080" />
-				<Button Content="{x:Static res:DesignerStrings.ToolInsert}" ToolTip.Tip="{x:Static res:DesignerStrings.ToolInsertHint}">
+				<Button Content="{x:Static res:DesignerStrings.ToolParts}" ToolTip.Tip="{x:Static res:DesignerStrings.ToolPartsHint}">
 					<Button.Flyout>
 						<MenuFlyout Placement="BottomEdgeAlignedLeft">
-							<MenuItem Header="{x:Static res:DesignerStrings.ElementText}" Command="{Binding InsertCommand}" CommandParameter="{x:Static edit:NewElementKind.Text}" />
-							<MenuItem Header="{x:Static res:DesignerStrings.ElementImage}" Command="{Binding InsertCommand}" CommandParameter="{x:Static edit:NewElementKind.Image}" />
-							<MenuItem Header="{x:Static res:DesignerStrings.ElementBarcode}" Command="{Binding InsertCommand}" CommandParameter="{x:Static edit:NewElementKind.Barcode}" />
-							<MenuItem Header="{x:Static res:DesignerStrings.ElementTable}" Command="{Binding InsertCommand}" CommandParameter="{x:Static edit:NewElementKind.Table}" />
-							<Separator />
-							<MenuItem Header="{x:Static res:DesignerStrings.ElementLine}" Command="{Binding InsertCommand}" CommandParameter="{x:Static edit:NewElementKind.Line}" />
-							<MenuItem Header="{x:Static res:DesignerStrings.ElementBox}" Command="{Binding InsertCommand}" CommandParameter="{x:Static edit:NewElementKind.Box}" />
-							<MenuItem Header="{x:Static res:DesignerStrings.ElementEllipse}" Command="{Binding InsertCommand}" CommandParameter="{x:Static edit:NewElementKind.Ellipse}" />
-							<MenuItem Header="{x:Static res:DesignerStrings.ElementSpacer}" Command="{Binding InsertCommand}" CommandParameter="{x:Static edit:NewElementKind.Spacer}" />
-							<MenuItem Header="{x:Static res:DesignerStrings.ElementPageBreak}" Command="{Binding InsertCommand}" CommandParameter="{x:Static edit:NewElementKind.PageBreak}" />
-							<Separator />
-							<MenuItem Header="{x:Static res:DesignerStrings.ElementColumn}" Command="{Binding InsertCommand}" CommandParameter="{x:Static edit:NewElementKind.Column}" />
-							<MenuItem Header="{x:Static res:DesignerStrings.ElementRow}" Command="{Binding InsertCommand}" CommandParameter="{x:Static edit:NewElementKind.Row}" />
-							<MenuItem Header="{x:Static res:DesignerStrings.ElementLayers}" Command="{Binding InsertCommand}" CommandParameter="{x:Static edit:NewElementKind.Layers}" />
-							<MenuItem Header="{x:Static res:DesignerStrings.ElementAbsolute}" Command="{Binding InsertCommand}" CommandParameter="{x:Static edit:NewElementKind.Absolute}" />
-							<Separator />
 							<MenuItem Header="{x:Static res:DesignerStrings.ToolHeader}" Command="{Binding AddHeaderCommand}" />
 							<MenuItem Header="{x:Static res:DesignerStrings.ToolFooter}" Command="{Binding AddFooterCommand}" />
 						</MenuFlyout>
 					</Button.Flyout>
 				</Button>
-				<Button Content="{x:Static res:DesignerStrings.ToolWrap}">
-					<Button.Flyout>
-						<MenuFlyout Placement="BottomEdgeAlignedLeft">
-							<MenuItem Header="{x:Static res:DesignerStrings.ElementPadding}" Command="{Binding WrapCommand}" CommandParameter="{x:Static edit:WrapKind.Padding}" />
-							<MenuItem Header="{x:Static res:DesignerStrings.ElementBorder}" Command="{Binding WrapCommand}" CommandParameter="{x:Static edit:WrapKind.Border}" />
-							<MenuItem Header="{x:Static res:DesignerStrings.ElementBackground}" Command="{Binding WrapCommand}" CommandParameter="{x:Static edit:WrapKind.Background}" />
-							<MenuItem Header="{x:Static res:DesignerStrings.ElementSize}" Command="{Binding WrapCommand}" CommandParameter="{x:Static edit:WrapKind.Size}" />
-							<MenuItem Header="{x:Static res:DesignerStrings.ElementAlign}" Command="{Binding WrapCommand}" CommandParameter="{x:Static edit:WrapKind.Align}" />
-							<MenuItem Header="{x:Static res:DesignerStrings.ElementKeepTogether}" Command="{Binding WrapCommand}" CommandParameter="{x:Static edit:WrapKind.KeepTogether}" />
-							<MenuItem Header="{x:Static res:DesignerStrings.ElementShowOnce}" Command="{Binding WrapCommand}" CommandParameter="{x:Static edit:WrapKind.ShowOnce}" />
-							<MenuItem Header="{x:Static res:DesignerStrings.ElementDefaultTextStyle}" Command="{Binding WrapCommand}" CommandParameter="{x:Static edit:WrapKind.TextStyle}" />
-						</MenuFlyout>
-					</Button.Flyout>
-				</Button>
-				<Button Content="{x:Static res:DesignerStrings.ToolUnwrap}" Command="{Binding UnwrapCommand}" />
 				<Separator Width="1" Margin="4,2" Background="#30808080" />
 				<Button Content="↑" Command="{Binding MoveUpCommand}" ToolTip.Tip="{x:Static res:DesignerStrings.ToolMoveUp}" AutomationProperties.Name="{x:Static res:DesignerStrings.ToolMoveUp}" />
 				<Button Content="↓" Command="{Binding MoveDownCommand}" ToolTip.Tip="{x:Static res:DesignerStrings.ToolMoveDown}" AutomationProperties.Name="{x:Static res:DesignerStrings.ToolMoveDown}" />
@@ -292,6 +284,73 @@
 				<Border DockPanel.Dock="Top" Padding="8,6" Background="#20E53935" IsVisible="{Binding Canvas.HasError}">
 					<TextBlock Classes="error" Text="{Binding Canvas.Error}" />
 				</Border>
+				<!-- The status line: where a drop or the keyboard's placing would go, or why it can't, read out as it
+				     changes (ADR 0081, D12) -->
+				<Border DockPanel.Dock="Bottom" Padding="8,3" MinHeight="24" BorderThickness="0,1,0,0" BorderBrush="#20808080">
+					<TextBlock x:Name="StatusLine"
+					           Classes="hint"
+					           VerticalAlignment="Center"
+					           TextWrapping="NoWrap"
+					           TextTrimming="CharacterEllipsis"
+					           Text="{Binding Canvas.Status}"
+					           ToolTip.Tip="{Binding Canvas.Status}"
+					           AutomationProperties.Name="{Binding Canvas.Status}"
+					           AutomationProperties.LiveSetting="Polite" />
+				</Border>
+				<!-- The toolbox (ADR 0081, D7 as amended on 2026-12-18): one tab stop, with the arrow keys, Home, End and
+				     letters to move between its tiles, and Enter or a double-click to insert -->
+				<Border DockPanel.Dock="Left" BorderThickness="0,0,1,0" BorderBrush="#20808080" Classes="toolbox" Classes.compact="{Binding Toolbox.IsCompact}">
+					<DockPanel>
+						<DockPanel DockPanel.Dock="Top" Margin="4,4,4,2">
+							<ToggleButton DockPanel.Dock="Right"
+							              IsChecked="{Binding Toolbox.IsCompact}"
+							              Padding="4"
+							              ToolTip.Tip="{x:Static res:DesignerStrings.ToolboxCompactHint}"
+							              AutomationProperties.Name="{x:Static res:DesignerStrings.ToolboxCompact}">
+								<PathIcon Width="14" Height="14" Data="M3,4 H9 V10 H3 Z M3,14 H9 V20 H3 Z M12,6 H21 V8 H12 Z M12,16 H21 V18 H12 Z" />
+							</ToggleButton>
+							<TextBlock Classes="panel" Margin="4,0" VerticalAlignment="Center" Text="{x:Static res:DesignerStrings.PanelToolbox}" IsVisible="{Binding !Toolbox.IsCompact}" />
+						</DockPanel>
+						<TextBox DockPanel.Dock="Top"
+						         Margin="4,2"
+						         Text="{Binding Toolbox.Filter}"
+						         PlaceholderText="{x:Static res:DesignerStrings.ToolboxFilter}"
+						         IsVisible="{Binding !Toolbox.IsCompact}"
+						         AutomationProperties.Name="{x:Static res:DesignerStrings.ToolboxFilter}" />
+						<TextBlock DockPanel.Dock="Top" Classes="hint" Margin="8,4" Text="{x:Static res:DesignerStrings.ToolboxNone}" IsVisible="{Binding Toolbox.HasNoMatch}" />
+						<ListBox x:Name="ToolboxList"
+						         ItemsSource="{Binding Toolbox.Tiles}"
+						         SelectedItem="{Binding Toolbox.SelectedTile}"
+						         Background="Transparent"
+						         ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+						         AutomationProperties.Name="{x:Static res:DesignerStrings.PanelToolbox}">
+							<ListBox.Styles>
+								<Style Selector="ListBoxItem" x:DataType="vm:ToolboxTileViewModel">
+									<Setter Property="Padding" Value="6,3" />
+									<Setter Property="AutomationProperties.Name" Value="{Binding Name}" />
+									<Setter Property="AutomationProperties.HelpText" Value="{Binding HelpText}" />
+									<Setter Property="ToolTip.Tip" Value="{Binding ToolTip}" />
+								</Style>
+							</ListBox.Styles>
+							<ListBox.ItemTemplate>
+								<DataTemplate DataType="vm:ToolboxTileViewModel">
+									<StackPanel Spacing="2">
+										<TextBlock Classes="toolboxGroup" Text="{Binding Group}" IsVisible="{Binding ShowsGroupName}" />
+										<Border Height="1" Margin="0,2,0,4" Background="#40808080" IsVisible="{Binding ShowsGroupRule}" />
+										<Panel>
+											<StackPanel Orientation="Horizontal" Spacing="8">
+												<PathIcon Width="20" Height="20" Data="{Binding IconData, Converter={x:Static local:IconGeometry.Converter}}" />
+												<TextBlock Text="{Binding Name}" VerticalAlignment="Center" IsVisible="{Binding ShowsName}" />
+											</StackPanel>
+											<!-- A tile picked up, to put down on the pages: dashed, so it isn't shown by colour alone -->
+											<Rectangle Margin="-4,-2" Stroke="#0D47A1" StrokeThickness="2" StrokeDashArray="2,1" IsVisible="{Binding IsHeld}" />
+										</Panel>
+									</StackPanel>
+								</DataTemplate>
+							</ListBox.ItemTemplate>
+						</ListBox>
+					</DockPanel>
+				</Border>
 				<ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
 					<local:PageCanvas ViewModel="{Binding Canvas}" Focusable="True" AutomationProperties.Name="{x:Static res:DesignerStrings.PanelPages}" />
 				</ScrollViewer>
@@ -308,7 +367,7 @@
 				           Text="{x:Static res:DesignerStrings.NoSelection}"
 				           IsVisible="{Binding !HasSelection}" />
 				<ScrollViewer>
-					<ItemsControl ItemsSource="{Binding PropertyGroups}" Margin="8,0,12,8">
+					<ItemsControl x:Name="PropertiesList" ItemsSource="{Binding PropertyGroups}" Margin="8,0,12,8">
 						<ItemsControl.ItemTemplate>
 							<DataTemplate DataType="vm:PropertyGroupViewModel">
 								<StackPanel>

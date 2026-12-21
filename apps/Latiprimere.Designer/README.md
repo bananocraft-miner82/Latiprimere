@@ -46,6 +46,10 @@ File, Print… lists every printer Latiprimere finds: on Windows those Windows k
 
 The app keeps no settings, and remembers no passwords.
 
+## Settings
+
+The app remembers whether the toolbox shows icons only, in `settings.txt` in a `Latiprimere Designer` folder: in `%APPDATA%` on Windows, `~/.config` on Linux and `~/Library/Application Support` on macOS. Delete the file to go back to the defaults. The start-up check neither reads nor writes it.
+
 ## Avalonia's telemetry
 
 Avalonia's packages include a build task, Avalonia.BuildServices, that sends telemetry about each build to Avalonia. The app's projects reference it without its build assets, in [apps/Directory.Build.props](../Directory.Build.props), so no build of the app sends it.

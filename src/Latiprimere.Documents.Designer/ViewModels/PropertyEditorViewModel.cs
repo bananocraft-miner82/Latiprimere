@@ -44,6 +44,15 @@ internal abstract partial class PropertyEditorViewModel : ObservableObject
 		}
 	}
 
+	/// <summary>Gets a value indicating whether focus goes on it first when a new element is placed.</summary>
+	public bool IsMain
+	{
+		get
+		{
+			return this.Property.IsMain;
+		}
+	}
+
 	/// <summary>Gets a value indicating whether it can't be changed here.</summary>
 	public bool IsReadOnly
 	{

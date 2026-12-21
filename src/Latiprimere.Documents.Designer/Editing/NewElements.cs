@@ -9,6 +9,21 @@ namespace Latiprimere.Documents.Designer.Editing;
 internal static class NewElements
 {
 	/// <summary>
+	/// Makes a new image with a picture of its own, as a file dropped on the pages gives (ADR 0081, D7 as amended on
+	/// 2026-12-20): sized as a new image is, with no placeholder.
+	/// </summary>
+	/// <param name="picture">The picture.</param>
+	/// <returns>The element.</returns>
+	public static DocumentElement Image(DocumentImage picture)
+	{
+		ArgumentNullException.ThrowIfNull(picture);
+
+		return NewElements.Make(NewElementKind.Image) is SizeElement { Content: ImageElement image } size
+			? size with { Content = image with { Image = picture, ImagePlaceholder = null } }
+			: new ImageElement { Image = picture };
+	}
+
+	/// <summary>
 	/// Makes a new element of a kind.
 	/// </summary>
 	/// <param name="kind">The kind.</param>
@@ -29,25 +44,30 @@ internal static class NewElements
 			NewElementKind.Ellipse   => NewElements.Sized(new EllipseElement { Stroke = Color.Black }),
 			NewElementKind.Spacer    => new SpacerElement { Height = Length.FromMillimeters(5) },
 			NewElementKind.PageBreak => new PageBreakElement(),
-			NewElementKind.Column    => new ColumnElement { Children = [NewElements.Text("Text")] },
-			NewElementKind.Row       => new RowElement
+			NewElementKind.Column    => PanelElement.Stacked([NewElements.Text("Text")]),
+			NewElementKind.Row       => new PanelElement
 			{
+				Mode    = PanelMode.StackHorizontally,
 				Spacing = Length.FromMillimeters(2),
-				Items   = [new RowItem { Content = NewElements.Text("Left") }, new RowItem { Content = NewElements.Text("Right") }],
+				Items   = [new PanelItem { Content = NewElements.Text("Left") }, new PanelItem { Content = NewElements.Text("Right") }],
 			},
-			NewElementKind.Layers    => new LayersElement { Layers = [NewElements.Text("Text")] },
-			NewElementKind.Absolute  => new AbsoluteElement
+			NewElementKind.Layers    => new PanelElement { Mode = PanelMode.Absolute, Items = [new PanelItem { Fill = true, Content = NewElements.Text("Text") }] },
+			NewElementKind.Absolute  => new SizeElement
 			{
-				Height = Length.FromMillimeters(30),
-				Items  =
-				[
-					new AbsoluteItem
-					{
-						Width   = Length.FromMillimeters(30),
-						Height  = Length.FromMillimeters(15),
-						Content = new BoxElement { Stroke = Color.Black },
-					},
-				],
+				Height  = Length.FromMillimeters(30),
+				Content = new PanelElement
+				{
+					Mode  = PanelMode.Absolute,
+					Items =
+					[
+						new PanelItem
+						{
+							Width   = ItemWidth.Fixed(Panels.PlacedWidth),
+							Height  = Length.FromMillimeters(15),
+							Content = new BoxElement { Stroke = Color.Black },
+						},
+					],
+				},
 			},
 			NewElementKind.Table     => new TableElement
 			{
@@ -57,32 +77,6 @@ internal static class NewElements
 				Rows        = [NewElements.Row("Cell", "Cell")],
 			},
 			_ => throw new ArgumentOutOfRangeException(nameof(kind), kind, null),
-		};
-	}
-
-	/// <summary>
-	/// Makes the wrapper for a decoration, with an element in it.
-	/// </summary>
-	/// <param name="kind">The decoration.</param>
-	/// <param name="content">What it wraps.</param>
-	/// <param name="defaultStyle">The text style around it, for a text style decoration to start from.</param>
-	/// <returns>The decoration.</returns>
-	public static DecorationElement Wrap(WrapKind kind, DocumentElement content, TextStyle defaultStyle)
-	{
-		ArgumentNullException.ThrowIfNull(content);
-		ArgumentNullException.ThrowIfNull(defaultStyle);
-
-		return kind switch
-		{
-			WrapKind.Padding      => new PaddingElement { Padding = Edges.All(Length.FromMillimeters(2)), Content = content },
-			WrapKind.Border       => new BorderElement { Thickness = Edges.All(Length.FromPoints(1)), Content = content },
-			WrapKind.Background   => new BackgroundElement { Color = Color.FromRgb(0xEE, 0xEE, 0xEE), Content = content },
-			WrapKind.Size         => new SizeElement { Width = Length.FromMillimeters(50), Content = content },
-			WrapKind.Align        => new AlignElement { Horizontal = HorizontalAlignment.Center, Content = content },
-			WrapKind.KeepTogether => new KeepTogetherElement { Content = content },
-			WrapKind.ShowOnce     => new ShowOnceElement { Content = content },
-			WrapKind.TextStyle    => new DefaultTextStyleElement { Style = defaultStyle, Content = content },
-			_                     => throw new ArgumentOutOfRangeException(nameof(kind), kind, null),
 		};
 	}
 

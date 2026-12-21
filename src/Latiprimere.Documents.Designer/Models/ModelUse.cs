@@ -183,7 +183,7 @@ internal static class ModelUse
 		bool fits = target switch
 		{
 			{ Kind: OutlineTargetKind.TableRow }                        => true,
-			{ Kind: OutlineTargetKind.Element, Path: ElementPath path } => document.Get(path) is ColumnElement,
+			{ Kind: OutlineTargetKind.Element, Path: ElementPath path } => Panels.IsStack(document.Get(path)),
 			_                                                           => false,
 		};
 

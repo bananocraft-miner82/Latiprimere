@@ -41,7 +41,7 @@ public sealed class EditCommandsTests
 
 		// Assert
 		Assert.Equal(OutlineTarget.Element(EditCommandsTests.Content.Child(1)), result.Selection);
-		Assert.IsType<RowElement>(result.Document.Get(EditCommandsTests.Content.Child(2)));
+		Assert.IsType<PanelElement>(result.Document.Get(EditCommandsTests.Content.Child(2)));
 	}
 
 	[Fact]
@@ -57,10 +57,10 @@ public sealed class EditCommandsTests
 		EditResult inCell = EditCommands.Insert(document, OutlineTarget.Element(cell), SampleDocuments.Text("New"));
 
 		// Assert
-		ColumnElement column = Assert.IsType<ColumnElement>(inHeader.Document.Header);
-		Assert.Same(document.Header, column.Children[0]);
+		PanelElement column = Assert.IsType<PanelElement>(inHeader.Document.Header);
+		Assert.Same(document.Header, column.Children()[0]);
 		Assert.Equal(OutlineTarget.Element(header.Child(1)), inHeader.Selection);
-		Assert.IsType<ColumnElement>(inCell.Document.Get(cell));
+		Assert.IsType<PanelElement>(inCell.Document.Get(cell));
 		Assert.Equal(OutlineTarget.Element(cell.Child(1)), inCell.Selection);
 	}
 
@@ -80,7 +80,7 @@ public sealed class EditCommandsTests
 		// Assert
 		Assert.Same(before, first.Document.Get(row));
 		Assert.Equal(OutlineTarget.Element(row), first.Selection);
-		Assert.IsType<RowElement>(first.Document.Get(EditCommandsTests.Content.Child(2)));
+		Assert.IsType<PanelElement>(first.Document.Get(EditCommandsTests.Content.Child(2)));
 		Assert.Same(after, second.Document.Get(EditCommandsTests.Content.Child(2)));
 		Assert.Equal(OutlineTarget.Element(EditCommandsTests.Content.Child(2)), second.Selection);
 	}
@@ -113,9 +113,9 @@ public sealed class EditCommandsTests
 		EditResult result = EditCommands.InsertAt(document, header, DropPosition.Before, text);
 
 		// Assert
-		ColumnElement column = Assert.IsType<ColumnElement>(result.Document.Header);
-		Assert.Same(text, column.Children[0]);
-		Assert.Same(document.Header, column.Children[1]);
+		PanelElement column = Assert.IsType<PanelElement>(result.Document.Header);
+		Assert.Same(text, column.Children()[0]);
+		Assert.Same(document.Header, column.Children()[1]);
 		Assert.Equal(OutlineTarget.Element(header.Child(0)), result.Selection);
 	}
 
@@ -131,10 +131,11 @@ public sealed class EditCommandsTests
 		EditResult afterTable = EditCommands.Insert(document, OutlineTarget.TableRow(EditCommandsTests.Content.Child(3), TableSection.Body, 0), SampleDocuments.Text("New"));
 
 		// Assert
-		Assert.Equal(ItemWidth.Relative(1), ((RowElement)row.Document.Get(EditCommandsTests.Content.Child(1))).Items[2].Width);
-		AbsoluteItem item = ((AbsoluteElement)placed.Document.Get(EditCommandsTests.Content.Child(2))).Items[1];
+		// A row's new item has no width of its own, so a share of 1
+		Assert.Null(((PanelElement)row.Document.Get(EditCommandsTests.Content.Child(1))).Items[2].Width);
+		PanelItem item = ((PanelElement)placed.Document.Get(EditCommandsTests.Content.Child(2))).Items[1];
 		Assert.Equal(Length.Zero, item.X);
-		Assert.Equal(30, item.Width!.Value.Millimeters, 6);
+		Assert.Equal(30, item.Width!.Value.FixedWidth.Millimeters, 6);
 		Assert.Equal(OutlineTarget.Element(EditCommandsTests.Content.Child(4)), afterTable.Selection);
 	}
 
@@ -149,7 +150,7 @@ public sealed class EditCommandsTests
 		EditResult last = EditCommands.Delete(document, EditCommandsTests.Content.Child(3));
 
 		// Assert
-		Assert.Equal(3, ((ColumnElement)first.Document.Content).Children.Count);
+		Assert.Equal(3, ((PanelElement)first.Document.Content).Children().Count);
 		Assert.Equal(OutlineTarget.Element(EditCommandsTests.Content.Child(0)), first.Selection);
 		Assert.Equal(OutlineTarget.Element(EditCommandsTests.Content.Child(2)), last.Selection);
 	}
@@ -164,7 +165,7 @@ public sealed class EditCommandsTests
 		EditResult result = EditCommands.Delete(document, EditCommandsTests.Content.Child(1).Child(1).Child(0));
 
 		// Assert
-		RowElement row = (RowElement)result.Document.Get(EditCommandsTests.Content.Child(1));
+		PanelElement row = (PanelElement)result.Document.Get(EditCommandsTests.Content.Child(1));
 		Assert.Single(row.Items);
 		Assert.Equal(OutlineTarget.Element(EditCommandsTests.Content.Child(1).Child(0)), result.Selection);
 	}
@@ -183,7 +184,7 @@ public sealed class EditCommandsTests
 
 		// Assert
 		Assert.Empty(Assert.IsType<TextElement>(emptiedCell.Document.Get(cell)).Runs);
-		Assert.Empty(Assert.IsType<ColumnElement>(content.Document.Content).Children);
+		Assert.Empty(Assert.IsType<PanelElement>(content.Document.Content).Children());
 		Assert.Null(header.Document.Header);
 		Assert.Equal(OutlineTarget.Document, header.Selection);
 	}
@@ -200,7 +201,7 @@ public sealed class EditCommandsTests
 		// Assert
 		Assert.Equal(OutlineTarget.Element(EditCommandsTests.Content.Child(3)), result.Selection);
 		Assert.NotSame(result.Document.Get(EditCommandsTests.Content.Child(2)), result.Document.Get(EditCommandsTests.Content.Child(3)));
-		Assert.Equal(5, ((ColumnElement)result.Document.Content).Children.Count);
+		Assert.Equal(5, ((PanelElement)result.Document.Content).Children().Count);
 	}
 
 	[Fact]
@@ -213,15 +214,174 @@ public sealed class EditCommandsTests
 		// Act
 		EditResult toEnd = EditCommands.Move(document, EditCommandsTests.Content.Child(0), EditCommandsTests.Content, 4);
 		EditResult intoRow = EditCommands.Move(document, EditCommandsTests.Content.Child(0), EditCommandsTests.Content.Child(1), 0);
-		EditResult outOfPadding = EditCommands.Move(document, EditCommandsTests.Content.Child(1).Child(1).Child(0), EditCommandsTests.Content, 0);
+		EditResult outOfRow = EditCommands.Move(document, EditCommandsTests.Content.Child(1).Child(1).Child(0), EditCommandsTests.Content, 0);
 
 		// Assert
 		Assert.Equal(OutlineTarget.Element(EditCommandsTests.Content.Child(3)), toEnd.Selection);
 		Assert.Equal(text, toEnd.Document.Get(EditCommandsTests.Content.Child(3)));
 		Assert.Equal(OutlineTarget.Element(EditCommandsTests.Content.Child(0).Child(0)), intoRow.Selection);
-		Assert.Equal(3, ((RowElement)intoRow.Document.Get(EditCommandsTests.Content.Child(0))).Items.Count);
-		Assert.IsType<BarcodeElement>(outOfPadding.Document.Get(EditCommandsTests.Content.Child(0)));
-		Assert.Single(((RowElement)outOfPadding.Document.Get(EditCommandsTests.Content.Child(2))).Items);
+		Assert.Equal(3, ((PanelElement)intoRow.Document.Get(EditCommandsTests.Content.Child(0))).Items.Count);
+
+		// The barcode goes with its padding, and the row item's fixed 40 mm with them, in a size element; the barcode
+		// stays chosen inside them
+		SizeElement size = Assert.IsType<SizeElement>(outOfRow.Document.Get(EditCommandsTests.Content.Child(0)));
+		Assert.Equal(40, size.Width!.Value.Millimeters, 6);
+		Assert.IsType<BarcodeElement>(Assert.IsType<PaddingElement>(size.Content).Content);
+		Assert.Equal(OutlineTarget.Element(EditCommandsTests.Content.Child(0).Child(0).Child(0)), outOfRow.Selection);
+		Assert.Single(((PanelElement)outOfRow.Document.Get(EditCommandsTests.Content.Child(2))).Items);
+	}
+
+	[Fact]
+	public void GivenAnElementWithNoSizeWhenSizedThenItsWrappedInOneAndATakenAwaySizeGoesWithItsLast()
+	{
+		// Arrange
+		DesignDocument document = SampleDocuments.Containers();
+		ElementPath text = EditCommandsTests.Content.Child(0);
+
+		// Act
+		EditResult wide = EditCommands.SizeAround(document, text, Length.FromMillimeters(50), null);
+		EditResult tall = EditCommands.SizeAround(wide.Document, text.Child(0), null, Length.FromMillimeters(20));
+		EditResult noWidth = EditCommands.Unsize(tall.Document, text.Child(0), width: true, height: false);
+		EditResult none = EditCommands.Unsize(noWidth.Document, text.Child(0), width: false, height: true);
+
+		// Assert
+		Assert.Equal(OutlineTarget.Element(text.Child(0)), wide.Selection);
+		SizeElement sized = Assert.IsType<SizeElement>(tall.Document.Get(text));
+		Assert.Equal(50, sized.Width!.Value.Millimeters, 6);
+		Assert.Equal(20, sized.Height!.Value.Millimeters, 6);
+		Assert.Equal(OutlineTarget.Element(text.Child(0)), tall.Selection);
+		SizeElement kept = Assert.IsType<SizeElement>(noWidth.Document.Get(text));
+		Assert.Null(kept.Width);
+		Assert.NotNull(kept.Height);
+		Assert.IsType<TextElement>(none.Document.Get(text));
+		Assert.Equal(OutlineTarget.Element(text), none.Selection);
+	}
+
+	[Fact]
+	public void GivenASizeAroundDecorationsWhenAskedThenItSizesWhatsInsideAndTakingItAwayKeepsTheRest()
+	{
+		// Arrange: a size around padding around the text
+		DesignDocument document = Decorate.In(SampleDocuments.Containers(), EditCommandsTests.Content.Child(0), Decorate.Padding);
+		document = EditCommands.SizeAround(document, EditCommandsTests.Content.Child(0), Length.FromMillimeters(60), null).Document;
+		ElementPath text = EditCommandsTests.Content.Child(0).Child(0).Child(0);
+
+		// Act
+		ElementPath? sizedBy = EditCommands.SizedBy(document, text);
+		ElementPath? row = EditCommands.SizedBy(document, EditCommandsTests.Content.Child(1));
+		EditResult resized = EditCommands.SizeAround(document, text, Length.FromMillimeters(70), null);
+		EditResult unsized = EditCommands.Unsize(document, text, width: true, height: true);
+
+		// Assert
+		Assert.Equal(EditCommandsTests.Content.Child(0), sizedBy);
+		Assert.Null(row);
+		Assert.Equal(70, ((SizeElement)resized.Document.Get(EditCommandsTests.Content.Child(0))).Width!.Value.Millimeters, 6);
+		Assert.Equal(OutlineTarget.Element(text), resized.Selection);
+		Assert.IsType<PaddingElement>(unsized.Document.Get(EditCommandsTests.Content.Child(0)));
+		Assert.Equal(OutlineTarget.Element(EditCommandsTests.Content.Child(0).Child(0)), unsized.Selection);
+		Assert.IsType<TextElement>(unsized.Document.Get(EditCommandsTests.Content.Child(0).Child(0)));
+	}
+
+	[Fact]
+	public void GivenARowsItemEdgesWhenMovedThenEachItemKeepsItsKindOfWidth()
+	{
+		// Arrange: two shares, a fixed width and an automatic one
+		PanelElement row = new PanelElement
+		{
+			Mode = PanelMode.StackHorizontally,
+			Items =
+			[
+				new PanelItem { Width = ItemWidth.Relative(1), Content = SampleDocuments.Text("A") },
+				new PanelItem { Width = ItemWidth.Relative(1), Content = SampleDocuments.Text("B") },
+				new PanelItem { Width = ItemWidth.Fixed(Length.FromPoints(85)), Content = SampleDocuments.Text("C") },
+				new PanelItem { Width = ItemWidth.Auto(), Content = SampleDocuments.Text("D") },
+			],
+		};
+		DesignDocument document = EditCommands.InsertInto(SampleDocuments.Containers(), EditCommandsTests.Content, 0, row).Document;
+		ElementPath path = EditCommandsTests.Content.Child(0);
+		double[] widths = [100, 100, 85, 50];
+
+		// Act
+		EditResult shares = EditCommands.MoveItemEdge(document, path, widths, 0, 20);
+		EditResult shareAndFixed = EditCommands.MoveItemEdge(document, path, widths, 1, 10);
+		EditResult fixedAndAuto = EditCommands.MoveItemEdge(document, path, widths, 2, -5);
+		EditResult tooFar = EditCommands.MoveItemEdge(document, path, widths, 0, 500);
+
+		// Assert
+		IReadOnlyList<PanelItem> items(EditResult result)
+		{
+			return ((PanelElement)result.Document.Get(path)).Items;
+		}
+
+		Assert.Equal(OutlineTarget.Element(path), shares.Selection);
+		Assert.Equal(ItemWidth.Relative(1.2), items(shares)[0].Width);
+		Assert.Equal(ItemWidth.Relative(0.8), items(shares)[1].Width);
+		Assert.Equal(ItemWidth.Relative(1.1), items(shareAndFixed)[1].Width);
+		Assert.Equal(Math.Round(Length.FromPoints(75).Millimeters, 1), items(shareAndFixed)[2].Width!.Value.FixedWidth.Millimeters, 6);
+		Assert.Equal(Math.Round(Length.FromPoints(80).Millimeters, 1), items(fixedAndAuto)[2].Width!.Value.FixedWidth.Millimeters, 6);
+		Assert.Equal(ItemSizing.Fixed, items(fixedAndAuto)[3].Width!.Value.Sizing);
+		Assert.Equal(Math.Round(Length.FromPoints(55).Millimeters, 1), items(fixedAndAuto)[3].Width!.Value.FixedWidth.Millimeters, 6);
+		Assert.Equal(Math.Round(2 * (Length.FromMillimeters(1).Points + 0.5) / 200, 3), items(tooFar)[1].Width!.Value.Share, 3);
+		Assert.Throws<InvalidOperationException>(() => EditCommands.MoveItemEdge(document, EditCommandsTests.Content.Child(1), [10], 0, 5));
+	}
+
+	[Fact]
+	public void GivenARowWhenItsHeightIsSetThenItsTheLeastItHasAndTakingItAwayClearsIt()
+	{
+		// Arrange
+		DesignDocument document = SampleDocuments.Containers();
+		ElementPath row = EditCommandsTests.Content.Child(1);
+
+		// Act
+		EditResult tall = EditCommands.SizeAround(document, row, null, Length.FromMillimeters(25), least: true);
+		EditResult again = EditCommands.SizeAround(tall.Document, row.Child(0), null, Length.FromMillimeters(30), least: true);
+		EditResult none = EditCommands.Unsize(again.Document, row.Child(0), width: false, height: true);
+
+		// Assert
+		SizeElement size = Assert.IsType<SizeElement>(again.Document.Get(row));
+		Assert.Null(size.Height);
+		Assert.Equal(30, size.MinHeight!.Value.Millimeters, 6);
+		Assert.IsType<PanelElement>(size.Content);
+		Assert.IsType<PanelElement>(none.Document.Get(row));
+	}
+
+	[Fact]
+	public void GivenARowItemWhenMovedToAnotherRowOrPlaceInItsOwnThenItKeepsItsWidth()
+	{
+		// Arrange: a second row after the first
+		DesignDocument document = SampleDocuments.Containers();
+		document = EditCommands.CopyTo(document, EditCommandsTests.Content.Child(1), EditCommandsTests.Content, 2).Document;
+		ElementPath barcode = EditCommandsTests.Content.Child(1).Child(1).Child(0);
+
+		// Act
+		EditResult moved = EditCommands.Move(document, barcode, EditCommandsTests.Content.Child(2), 0);
+		EditResult copied = EditCommands.CopyTo(document, barcode, EditCommandsTests.Content.Child(1), 0);
+
+		// Assert
+		PanelItem first = ((PanelElement)moved.Document.Get(EditCommandsTests.Content.Child(2))).Items[0];
+		Assert.Equal(ItemWidth.Fixed(Length.FromMillimeters(40)), first.Width);
+		Assert.IsType<PaddingElement>(first.Content);
+		Assert.Equal(OutlineTarget.Element(EditCommandsTests.Content.Child(2).Child(0).Child(0)), moved.Selection);
+		Assert.Equal(ItemWidth.Fixed(Length.FromMillimeters(40)), ((PanelElement)copied.Document.Get(EditCommandsTests.Content.Child(1))).Items[0].Width);
+		Assert.Equal(3, ((PanelElement)copied.Document.Get(EditCommandsTests.Content.Child(1))).Items.Count);
+	}
+
+	[Fact]
+	public void GivenAnImageInItsSizeWhenMovedThenTheSizeGoesWithItAndAPartsTopCantMove()
+	{
+		// Arrange: an image the toolbox made, 40 mm wide, after the text
+		DesignDocument document = EditCommands.InsertInto(SampleDocuments.Containers(), EditCommandsTests.Content, 1, NewElements.Make(NewElementKind.Image)).Document;
+		ElementPath image = EditCommandsTests.Content.Child(1).Child(0);
+		DesignDocument boxedHeader = document with { Header = new PaddingElement { Content = SampleDocuments.Text("Header") } };
+
+		// Act
+		EditResult moved = EditCommands.Move(document, image, EditCommandsTests.Content, 5);
+
+		// Assert
+		SizeElement size = Assert.IsType<SizeElement>(moved.Document.Get(EditCommandsTests.Content.Child(4)));
+		Assert.IsType<ImageElement>(size.Content);
+		Assert.Equal(OutlineTarget.Element(EditCommandsTests.Content.Child(4).Child(0)), moved.Selection);
+		Assert.Equal(ElementPath.Root(DesignPart.Header), EditCommands.Wrapped(boxedHeader, ElementPath.Root(DesignPart.Header).Child(0)));
+		Assert.Throws<InvalidOperationException>(() => EditCommands.Move(boxedHeader, ElementPath.Root(DesignPart.Header).Child(0), EditCommandsTests.Content, 0));
 	}
 
 	[Fact]
@@ -245,9 +405,9 @@ public sealed class EditCommandsTests
 		Assert.Same(text, beside.Document.Get(EditCommandsTests.Content.Child(0)));
 		Assert.Equal(text, beside.Document.Get(EditCommandsTests.Content.Child(1)));
 		Assert.NotSame(text, beside.Document.Get(EditCommandsTests.Content.Child(1)));
-		Assert.Equal(5, ((ColumnElement)beside.Document.Content).Children.Count);
+		Assert.Equal(5, ((PanelElement)beside.Document.Content).Children().Count);
 		Assert.Equal(OutlineTarget.Element(EditCommandsTests.Content.Child(1).Child(2)), intoRow.Selection);
-		Assert.Equal(3, ((RowElement)intoRow.Document.Get(EditCommandsTests.Content.Child(1))).Items.Count);
+		Assert.Equal(3, ((PanelElement)intoRow.Document.Get(EditCommandsTests.Content.Child(1))).Items.Count);
 		Assert.Throws<InvalidOperationException>(intoText);
 	}
 
@@ -271,23 +431,6 @@ public sealed class EditCommandsTests
 		Assert.Equal(OutlineTarget.Element(EditCommandsTests.Content.Child(1)), down.Selection);
 		Assert.IsType<TextElement>(down.Document.Get(EditCommandsTests.Content.Child(1)));
 		Assert.Same(document, up.Document);
-	}
-
-	[Fact]
-	public void GivenAnElementWhenWrappedAndUnwrappedThenItIsAsItWas()
-	{
-		// Arrange
-		DesignDocument document = SampleDocuments.Containers();
-		ElementPath path = EditCommandsTests.Content.Child(2);
-
-		// Act
-		EditResult wrapped = EditCommands.Wrap(document, path, WrapKind.Border);
-		EditResult unwrapped = EditCommands.Unwrap(wrapped.Document, path);
-
-		// Assert
-		Assert.Same(document.Get(path), ((BorderElement)wrapped.Document.Get(path)).Content);
-		Assert.Same(document.Get(path), unwrapped.Document.Get(path));
-		Assert.Throws<InvalidOperationException>(() => EditCommands.Unwrap(document, path));
 	}
 
 	[Fact]
@@ -322,20 +465,17 @@ public sealed class EditCommandsTests
 		ElementPath table = EditCommandsTests.Content.Child(0);
 		DesignDocument document = SampleDocuments.Containers() with
 		{
-			Content = new ColumnElement
-			{
-				Children =
-				[
-					new TableElement
-					{
-						Columns = [ItemWidth.Relative(1), ItemWidth.Relative(1), ItemWidth.Relative(1)],
-						Rows    =
-						[
-							new TableRow { Cells = [new TableCell { Content = SampleDocuments.Text("A") }, new TableCell { ColumnSpan = 2, Content = SampleDocuments.Text("B") }] },
-						],
-					},
-				],
-			},
+			Content = PanelElement.Stacked(
+			[
+				new TableElement
+				{
+					Columns = [ItemWidth.Relative(1), ItemWidth.Relative(1), ItemWidth.Relative(1)],
+					Rows    =
+					[
+						new TableRow { Cells = [new TableCell { Content = SampleDocuments.Text("A") }, new TableCell { ColumnSpan = 2, Content = SampleDocuments.Text("B") }] },
+					],
+				},
+			]),
 		};
 
 		// Act
@@ -363,10 +503,10 @@ public sealed class EditCommandsTests
 		EditResult edge = EditCommands.MoveColumnEdge(document, table, [300, 100], 0, -100);
 
 		// Assert
-		AbsoluteItem item = ((AbsoluteElement)sized.Document.Get(box.Parent())).Items[0];
-		Assert.Equal(12, item.X.Millimeters, 6);
+		PanelItem item = ((PanelElement)sized.Document.Get(box.Parent())).Items[0];
+		Assert.Equal(12, item.X!.Value.Millimeters, 6);
 		Assert.Equal(Length.Zero, item.Y);
-		Assert.Equal(40, item.Width!.Value.Millimeters, 6);
+		Assert.Equal(40, item.Width!.Value.FixedWidth.Millimeters, 6);
 		Assert.Equal(1, item.Height!.Value.Millimeters, 6);
 		Assert.Equal([ItemWidth.Relative(2), ItemWidth.Relative(2)], ((TableElement)edge.Document.Get(table)).Columns);
 		Assert.Throws<InvalidOperationException>(() => EditCommands.PlaceItem(document, EditCommandsTests.Content.Child(0), Length.Zero, Length.Zero));
@@ -379,7 +519,7 @@ public sealed class EditCommandsTests
 		ElementPath size = EditCommandsTests.Content.Child(0);
 		DesignDocument document = SampleDocuments.Containers() with
 		{
-			Content = new ColumnElement { Children = [new SizeElement { Width = Length.FromMillimeters(20), Content = SampleDocuments.Text("A") }] },
+			Content = PanelElement.Stacked([new SizeElement { Width = Length.FromMillimeters(20), Content = SampleDocuments.Text("A") }]),
 		};
 
 		// Act
@@ -390,7 +530,7 @@ public sealed class EditCommandsTests
 		SizeElement result = (SizeElement)resized.Document.Get(size);
 		Assert.Equal(20, result.Width!.Value.Millimeters, 6);
 		Assert.Equal(15, result.Height!.Value.Millimeters, 6);
-		Assert.IsType<ColumnElement>(footer.Document.Footer);
+		Assert.IsType<PanelElement>(footer.Document.Footer);
 		Assert.Throws<InvalidOperationException>(() => EditCommands.AddPart(footer.Document, DesignPart.Footer));
 	}
 
@@ -411,15 +551,26 @@ public sealed class EditCommandsTests
 	}
 
 	[Theory]
-	[MemberData(nameof(Wraps))]
-	public void GivenEachDecorationWhenAnElementIsWrappedThenTheDocumentCanPrint(string name)
+	[MemberData(nameof(Slots))]
+	public void GivenEachDecorationWhenItsGivenToAnElementThenTheDocumentCanPrint(string name)
 	{
-		WrapKind kind = Enum.Parse<WrapKind>(name);
+		DecorationSlot slot = Enum.Parse<DecorationSlot>(name);
 		// Arrange
 		DesignDocument document = SampleDocuments.Containers();
+		DecorationElement decoration = slot switch
+		{
+			DecorationSlot.ShowOnce     => new ShowOnceElement { Content = Decorations.Nothing },
+			DecorationSlot.KeepTogether => new KeepTogetherElement { Content = Decorations.Nothing },
+			DecorationSlot.Align        => new AlignElement { Horizontal = HorizontalAlignment.Center, Content = Decorations.Nothing },
+			DecorationSlot.Size         => new SizeElement { Width = Length.FromMillimeters(50), Content = Decorations.Nothing },
+			DecorationSlot.Border       => Decorate.Border(Decorations.Nothing),
+			DecorationSlot.Background   => new BackgroundElement { Color = Color.White, Content = Decorations.Nothing },
+			DecorationSlot.TextStyle    => new DefaultTextStyleElement { Style = document.DefaultTextStyle, Content = Decorations.Nothing },
+			_                           => Decorate.Padding(Decorations.Nothing),
+		};
 
 		// Act
-		EditResult result = EditCommands.Wrap(document, EditCommandsTests.Content.Child(0), kind);
+		EditResult result = Decorations.Set(document, EditCommandsTests.Content.Child(0), slot, _ => decoration);
 
 		// Assert
 		result.Document.Validate(DesignPart.Content);
@@ -432,8 +583,8 @@ public sealed class EditCommandsTests
 		return new TheoryData<string>(Enum.GetNames<NewElementKind>());
 	}
 
-	public static TheoryData<string> Wraps()
+	public static TheoryData<string> Slots()
 	{
-		return new TheoryData<string>(Enum.GetNames<WrapKind>());
+		return new TheoryData<string>(Enum.GetNames<DecorationSlot>());
 	}
 }

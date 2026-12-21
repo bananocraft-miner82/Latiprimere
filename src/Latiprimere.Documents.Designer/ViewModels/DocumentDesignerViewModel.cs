@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Latiprimere.Documents.Designer.Canvas;
 using Latiprimere.Documents.Designer.Editing;
 using Latiprimere.Documents.Designer.Resources;
 using Latiprimere.Documents.Elements;
@@ -18,6 +19,9 @@ internal sealed partial class DocumentDesignerViewModel : ObservableObject, ICan
 	/// <summary>The parts, in the order they're checked.</summary>
 	private static readonly DesignPart[] Parts = [DesignPart.Header, DesignPart.Content, DesignPart.Footer];
 
+	/// <summary>What was cut or copied last, with its decorations, to paste; kept in the designer only.</summary>
+	private DocumentElement? clipboard;
+
 	/// <summary>The outline's top item, the document, updated in place after each change.</summary>
 	private readonly OutlineNodeViewModel root;
 
@@ -26,6 +30,9 @@ internal sealed partial class DocumentDesignerViewModel : ObservableObject, ICan
 
 	/// <summary>The document as last opened or saved, to tell whether it has changed since.</summary>
 	private DesignDocument saved;
+
+	/// <summary>Whether the pages of the last document asked about lay out, so it's asked once for each.</summary>
+	private (DesignDocument Document, bool LaysOut)? laysOut;
 
 	/// <summary>
 	/// Initialises a new instance of the <see cref="DocumentDesignerViewModel"/> class, editing a document.
@@ -52,6 +59,7 @@ internal sealed partial class DocumentDesignerViewModel : ObservableObject, ICan
 		this.root = new OutlineNodeViewModel(Editing.Outline.For(document));
 		this.Outline = [this.root];
 		this.Canvas = new CanvasViewModel(document, this, redrawDelay);
+		this.Toolbox = new ToolboxViewModel(this.InsertNew);
 		this.StartModel();
 		this.SelectedNode = this.root;
 	}
@@ -67,6 +75,9 @@ internal sealed partial class DocumentDesignerViewModel : ObservableObject, ICan
 
 	/// <summary>Gets the canvas, which shows the document's pages as they print.</summary>
 	public CanvasViewModel Canvas { get; }
+
+	/// <summary>Gets the toolbox, whose tiles insert elements (ADR 0081, D7 as amended on 2026-12-18).</summary>
+	public ToolboxViewModel Toolbox { get; }
 
 	/// <summary>Gets the outline: one item, the document, with its parts and their elements below it.</summary>
 	public ObservableCollection<OutlineNodeViewModel> Outline { get; }
@@ -161,6 +172,116 @@ internal sealed partial class DocumentDesignerViewModel : ObservableObject, ICan
 	}
 
 	/// <summary>
+	/// Gets or sets what asks for a picture, as <b>Choose image…</b> does; the designer gives the system's own file
+	/// picker, and tests a stand-in.
+	/// </summary>
+	internal IImagePicker? ImagePicker { get; set; }
+
+	/// <summary>
+	/// Does what a button in the properties panel does (ADR 0081, D7 as amended on 2026-12-20).
+	/// </summary>
+	/// <param name="action">The button.</param>
+	/// <returns>A task for it.</returns>
+	internal async Task RunAsync(ActionDesignProperty action)
+	{
+		ArgumentNullException.ThrowIfNull(action);
+
+		ElementPath path = action.Path;
+
+		switch (action.Action)
+		{
+			case DesignAction.ChooseImage when this.ImagePicker is IImagePicker picker:
+				if (await picker.PickAsync().ConfigureAwait(true) is not byte[] bytes)
+				{
+					return;
+				}
+
+				if (DocumentDesignerViewModel.Picture(bytes, out string? why) is not DocumentImage picture)
+				{
+					this.EditError = why;
+
+					return;
+				}
+
+				// An image of its own has no placeholder
+				this.Edit(document => new EditResult(document.With(path, (ImageElement)document.Get(path) with { Image = picture, ImagePlaceholder = null }), OutlineTarget.Element(path)));
+				break;
+
+			case DesignAction.RemoveImage:
+				this.Edit(document => new EditResult(document.With(path, (ImageElement)document.Get(path) with { Image = null, ImagePlaceholder = Placeholder.For("Image") }), OutlineTarget.Element(path)));
+				break;
+		}
+	}
+
+	/// <summary>
+	/// Reads a picture from a PNG's or a JPEG's bytes.
+	/// </summary>
+	/// <param name="bytes">The bytes.</param>
+	/// <param name="why">Why they can't be used, or <see langword="null"/>.</param>
+	/// <returns>The picture, or <see langword="null"/> when they can't be.</returns>
+	internal static DocumentImage? Picture(byte[] bytes, out string? why)
+	{
+		try
+		{
+			why = null;
+
+			return DocumentImage.FromBytes(bytes);
+		}
+		catch (ArgumentException exception)
+		{
+			why = DesignerStrings.FormatImageUnreadable(exception.Message);
+
+			return null;
+		}
+	}
+
+	/// <summary>
+	/// Raised when the panel is shown afresh after a property that changes what's around the element, so the view
+	/// can put focus back on it; the argument is the property, whose heading and name its new editor has.
+	/// </summary>
+	public event EventHandler<DesignProperty>? PropertyRestructured;
+
+	/// <summary>
+	/// Changes a property that changes what's around the chosen element, such as its alignment: the element is found
+	/// again where it is now, chosen, and the panel shown afresh for it (ADR 0081, D7 as amended on 2026-12-20).
+	/// </summary>
+	/// <param name="edit">Makes the new document from the current one.</param>
+	/// <param name="property">The property, to put focus back on it.</param>
+	/// <returns>Why the change was refused, or <see langword="null"/> if it was made.</returns>
+	internal string? Restructure(Func<DesignDocument, DesignDocument> edit, DesignProperty property)
+	{
+		ArgumentNullException.ThrowIfNull(edit);
+		ArgumentNullException.ThrowIfNull(property);
+
+		OutlineTarget target = this.ChosenTarget;
+		ElementPath? path = target is { Kind: OutlineTargetKind.Element } ? target.Path : null;
+		DocumentElement? chosen = path is null ? null : this.Document.Get(path);
+		ElementPath? outermost = path is null ? null : EditCommands.Wrapped(this.Document, path);
+
+		// The element itself isn't changed, only what's around it, so it's found by the object; when its conditions
+		// moved onto it, it's the element in the run, whose outermost place doesn't change
+		string? error = this.Apply(
+			document =>
+			{
+				DesignDocument changed = edit(document);
+				OutlineTarget found = chosen is not null && changed.Find(chosen) is ElementPath at ? OutlineTarget.Element(at)
+					: outermost is not null && OutlineTarget.Element(outermost).Exists(changed) ? OutlineTarget.Element(Decorations.ElementOf(changed, outermost))
+					: target;
+
+				return new EditResult(changed, found);
+			},
+			rebuild: true);
+		this.EditError = error;
+
+		if (error is null)
+		{
+			this.PropertyRestructured?.Invoke(this, property);
+		}
+
+		return error;
+	}
+
+	/// <summary>
 	/// Makes an edit, if it can be made and the result can print, and chooses what it says.
 	/// </summary>
 	/// <param name="edit">Makes the new document, and what's chosen in it, from the current one.</param>
@@ -172,6 +293,50 @@ internal sealed partial class DocumentDesignerViewModel : ObservableObject, ICan
 
 		string? error = this.Apply(edit, rebuild: true);
 		this.EditError = error;
+
+		return error;
+	}
+
+	/// <summary>
+	/// Makes an edit from the pages, such as a drag or a key there, as <see cref="Edit"/> does, but refuses one that
+	/// would leave pages that laid out unable to (ADR 0081, D7 as amended on 2026-12-19), such as an item made
+	/// narrower than what's in it. The status line says why, as the drag or key just stops, rather than the pages
+	/// showing an error. A document whose pages didn't lay out before can still be edited, to put it right.
+	/// </summary>
+	/// <param name="edit">Makes the new document, and what's chosen in it, from the current one.</param>
+	/// <returns>Why the edit was refused, or <see langword="null"/> if it was made.</returns>
+	public string? EditOnPages(Func<DesignDocument, EditResult> edit)
+	{
+		ArgumentNullException.ThrowIfNull(edit);
+
+		string? noRoom = null;
+		string? error = this.Edit(document =>
+		{
+			EditResult result = edit(document);
+
+			if (!ReferenceEquals(result.Document, document) && this.LaysOut(document))
+			{
+				foreach (DesignPart part in DocumentDesignerViewModel.Parts)
+				{
+					result.Document.Validate(part);
+				}
+
+				noRoom = CanvasLayout.WhyNot(result.Document);
+
+				if (noRoom is not null)
+				{
+					throw new InvalidOperationException(noRoom);
+				}
+			}
+
+			return result;
+		});
+
+		if (noRoom is not null)
+		{
+			this.EditError = null;
+			this.Canvas.Status = error;
+		}
 
 		return error;
 	}
@@ -211,8 +376,16 @@ internal sealed partial class DocumentDesignerViewModel : ObservableObject, ICan
 		ArgumentNullException.ThrowIfNull(dragged);
 		ArgumentNullException.ThrowIfNull(target);
 
-		if (dragged.Target is not { Kind: OutlineTargetKind.Element, Path: ElementPath from } || from.IsRoot
-			|| target.Target is not { Kind: OutlineTargetKind.Element, Path: ElementPath onto } || EditCommands.IsWithin(onto, from))
+		if (dragged.Target is not { Kind: OutlineTargetKind.Element, Path: ElementPath from }
+			|| target.Target is not { Kind: OutlineTargetKind.Element, Path: ElementPath onto })
+		{
+			return null;
+		}
+
+		// The element moves with its decorations, so it can't go into them either
+		ElementPath wrapped = EditCommands.Wrapped(this.Document, from);
+
+		if (wrapped.IsRoot || EditCommands.IsWithin(onto, wrapped))
 		{
 			return null;
 		}
@@ -224,14 +397,17 @@ internal sealed partial class DocumentDesignerViewModel : ObservableObject, ICan
 			return EditCommands.IsList(container) ? (from, onto, ElementTree.Children(container).Count) : null;
 		}
 
-		if (onto.IsRoot || !EditCommands.IsList(this.Document.Get(onto.Parent())))
+		// Beside an element is beside its decorations, in the list that holds them
+		ElementPath beside = EditCommands.Wrapped(this.Document, onto);
+
+		if (beside.IsRoot || !EditCommands.IsList(this.Document.Get(beside.Parent())))
 		{
 			return null;
 		}
 
-		int index = onto.Indexes[^1] + (position == DropPosition.After ? 1 : 0);
+		int index = beside.Indexes[^1] + (position == DropPosition.After ? 1 : 0);
 
-		return (from, onto.Parent(), index);
+		return (from, beside.Parent(), index);
 	}
 
 	/// <inheritdoc/>
@@ -239,7 +415,7 @@ internal sealed partial class DocumentDesignerViewModel : ObservableObject, ICan
 	{
 		ArgumentNullException.ThrowIfNull(path);
 
-		OutlineTarget target = OutlineTarget.Element(path);
+		OutlineTarget target = this.ElementTarget(OutlineTarget.Element(path));
 		this.root.Reveal(target);
 
 		if (this.root.Find(target) is OutlineNodeViewModel node)
@@ -255,20 +431,47 @@ internal sealed partial class DocumentDesignerViewModel : ObservableObject, ICan
 
 		DocumentElement element = this.Document.Get(path);
 
-		if (!path.IsRoot && this.Document.Get(path.Parent()) is AbsoluteElement)
+		// A fit-inside image with a picture keeps its proportions, so it's sized only from its corners
+		CanvasHandles proportional = DocumentDesignerViewModel.KeepsProportions(element) ? CanvasHandles.Proportional : CanvasHandles.None;
+
+		if (this.PlacedItem(path) is not null)
 		{
-			return CanvasHandles.Move | CanvasHandles.Width | CanvasHandles.Height;
+			return CanvasHandles.Move | CanvasHandles.Width | CanvasHandles.Height | proportional;
 		}
 
-		// A part's top element has nowhere else to go
-		CanvasHandles flows = path.IsRoot ? CanvasHandles.None : CanvasHandles.Reorder;
+		// An element moves with its decorations; a part's top element, and a placed item, have nowhere else to go
+		ElementPath wrapped = EditCommands.Wrapped(this.Document, path);
+		bool stays = wrapped.IsRoot || Panels.IsPlaced(this.Document.Get(wrapped.Parent()));
+		CanvasHandles flows = stays ? CanvasHandles.None : CanvasHandles.Reorder;
 
-		return element switch
+		// Any element but a part's top sizes through the size element around it, or a new one (ADR 0081, D7 as
+		// amended on 2026-12-19); a page break has no size
+		CanvasHandles sizes = element is SizeElement || (!path.IsRoot && element is not PageBreakElement)
+			? CanvasHandles.Width | CanvasHandles.Height | proportional
+			: CanvasHandles.None;
+
+		// A table's columns and a row's items have edges between them to drag
+		return element is TableElement || Panels.IsRow(element) ? CanvasHandles.Columns | sizes | flows : sizes | flows;
+	}
+
+	/// <inheritdoc/>
+	public ElementPath SizedBy(ElementPath path)
+	{
+		ArgumentNullException.ThrowIfNull(path);
+
+		// With no size yet, what a new one would go around, which is drawn as big as it would be
+		return this.PlacedItem(path) is not null ? path : EditCommands.SizedBy(this.Document, path) ?? Decorations.WhereNew(this.Document, path, DecorationSlot.Size);
+	}
+
+	/// <inheritdoc/>
+	public void Unsize(ElementPath path, bool width, bool height)
+	{
+		ArgumentNullException.ThrowIfNull(path);
+
+		if (this.PlacedItem(path) is null && EditCommands.SizedBy(this.Document, path) is not null)
 		{
-			SizeElement  => CanvasHandles.Width | CanvasHandles.Height | flows,
-			TableElement => CanvasHandles.Columns | flows,
-			_            => flows,
-		};
+			this.EditOnPages(document => EditCommands.Unsize(document, path, width, height));
+		}
 	}
 
 	/// <inheritdoc/>
@@ -277,7 +480,7 @@ internal sealed partial class DocumentDesignerViewModel : ObservableObject, ICan
 		ArgumentNullException.ThrowIfNull(path);
 		ArgumentNullException.ThrowIfNull(into);
 
-		this.Edit(document => copy ? EditCommands.CopyTo(document, path, into, index) : EditCommands.Move(document, path, into, index));
+		this.EditOnPages(document => copy ? EditCommands.CopyTo(document, path, into, index) : EditCommands.Move(document, path, into, index));
 	}
 
 	/// <inheritdoc/>
@@ -285,18 +488,18 @@ internal sealed partial class DocumentDesignerViewModel : ObservableObject, ICan
 	{
 		ArgumentNullException.ThrowIfNull(path);
 
-		if (this.PlacedItem(path) is not (AbsoluteElement absolute, int index))
+		if (this.PlacedItem(path) is not (PanelElement absolute, int index))
 		{
 			return;
 		}
 
-		AbsoluteItem item = absolute.Items[index];
-		double x = item.X.Millimeters + Length.FromPoints(across).Millimeters;
-		double y = item.Y.Millimeters + Length.FromPoints(down).Millimeters;
+		PanelItem item = absolute.Items[index];
+		double x = (item.X ?? Length.Zero).Millimeters + Length.FromPoints(across).Millimeters;
+		double y = (item.Y ?? Length.Zero).Millimeters + Length.FromPoints(down).Millimeters;
 
 		if (snap)
 		{
-			x = Snapping.Start(x, item.Width?.Millimeters ?? 0, DocumentDesignerViewModel.Edges(absolute, index, horizontal: true));
+			x = Snapping.Start(x, Panels.PlacedWidthOf(item)?.Millimeters ?? 0, DocumentDesignerViewModel.Edges(absolute, index, horizontal: true));
 			y = Snapping.Start(y, item.Height?.Millimeters ?? 0, DocumentDesignerViewModel.Edges(absolute, index, horizontal: false));
 		}
 		else
@@ -305,47 +508,62 @@ internal sealed partial class DocumentDesignerViewModel : ObservableObject, ICan
 			y = Math.Round(y, 1);
 		}
 
-		this.Edit(document => EditCommands.PlaceItem(document, path, Length.FromMillimeters(x), Length.FromMillimeters(y)));
+		this.EditOnPages(document => EditCommands.PlaceItem(document, path, Length.FromMillimeters(x), Length.FromMillimeters(y)));
 	}
 
 	/// <inheritdoc/>
-	public void Size(ElementPath path, double? width, double? height, bool snap)
+	public void Size(ElementPath path, double? width, double? height, bool snap, double left = 0, double top = 0)
 	{
 		ArgumentNullException.ThrowIfNull(path);
 
-		if (this.PlacedItem(path) is (AbsoluteElement absolute, int index))
+		if (this.PlacedItem(path) is (PanelElement absolute, int index))
 		{
-			AbsoluteItem item = absolute.Items[index];
-			double right = item.X.Millimeters + Length.FromPoints(width ?? (item.Width ?? Length.Zero).Points).Millimeters;
-			double bottom = item.Y.Millimeters + Length.FromPoints(height ?? (item.Height ?? Length.Zero).Points).Millimeters;
+			// From a left or top handle the far edge stays put and the near one snaps; otherwise the far one snaps
+			PanelItem item = absolute.Items[index];
+			double x = (item.X ?? Length.Zero).Millimeters + Length.FromPoints(left).Millimeters;
+			double y = (item.Y ?? Length.Zero).Millimeters + Length.FromPoints(top).Millimeters;
+			double right = x + Length.FromPoints(width ?? (Panels.PlacedWidthOf(item) ?? Length.Zero).Points).Millimeters;
+			double bottom = y + Length.FromPoints(height ?? (item.Height ?? Length.Zero).Points).Millimeters;
 
 			if (snap)
 			{
-				right = Snapping.Start(right, 0, DocumentDesignerViewModel.Edges(absolute, index, horizontal: true));
-				bottom = Snapping.Start(bottom, 0, DocumentDesignerViewModel.Edges(absolute, index, horizontal: false));
+				List<double> across = DocumentDesignerViewModel.Edges(absolute, index, horizontal: true).ToList();
+				List<double> down = DocumentDesignerViewModel.Edges(absolute, index, horizontal: false).ToList();
+				x = left != 0 ? Math.Min(Snapping.Start(x, 0, across), right - 1) : x;
+				y = top != 0 ? Math.Min(Snapping.Start(y, 0, down), bottom - 1) : y;
+				right = left == 0 ? Snapping.Start(right, 0, across) : right;
+				bottom = top == 0 ? Snapping.Start(bottom, 0, down) : bottom;
 			}
 
-			Length newWidth = Length.FromMillimeters(Math.Round(right - item.X.Millimeters, 1));
-			Length newHeight = Length.FromMillimeters(Math.Round(bottom - item.Y.Millimeters, 1));
-			this.Edit(document => EditCommands.SizeItem(document, path, newWidth, newHeight));
+			// A fit-inside image keeps only its width, its height following the picture
+			x = Math.Round(x, 1);
+			y = Math.Round(y, 1);
+			Length newWidth = Length.FromMillimeters(Math.Round(right - x, 1));
+			Length? newHeight = DocumentDesignerViewModel.KeepsProportions(this.Document.Get(path)) ? null : Length.FromMillimeters(Math.Round(bottom - y, 1));
+			this.EditOnPages(document => EditCommands.SizeItem(document, path, newWidth, newHeight, Length.FromMillimeters(x), Length.FromMillimeters(y)));
 
 			return;
 		}
 
-		// A size element's, to the half millimetre, or the grid when snapping
-		double step = snap ? Snapping.Grid : 0.5;
+		// A size element's, to the tenth of a millimetre, as a placed item's, or the grid when snapping
+		double step = snap ? Snapping.Grid : 0.1;
 		Length? rounded(double? points)
 		{
 			return points is double value ? Length.FromMillimeters(Math.Round(Length.FromPoints(value).Millimeters / step) * step) : null;
 		}
 
-		this.Edit(document => EditCommands.Resize(document, path, rounded(width), rounded(height)));
+		// A row's height is the least it has, so what's in it is never cut off; a fit-inside image keeps only its width,
+		// its height following the picture, so its box is the picture drawn
+		bool proportions = DocumentDesignerViewModel.KeepsProportions(this.Document.Get(path));
+		this.EditOnPages(document => EditCommands.SizeAround(document, path, rounded(width), proportions ? null : rounded(height), least: Panels.IsRow(document.Get(path)), widthOnly: proportions));
 	}
 
 	/// <inheritdoc/>
 	public void MoveColumnEdge(ElementPath table, IReadOnlyList<double> widths, int edge, double by)
 	{
-		this.Edit(document => EditCommands.MoveColumnEdge(document, table, widths, edge, by));
+		this.EditOnPages(document => Panels.IsRow(document.Get(table))
+			? EditCommands.MoveItemEdge(document, table, widths, edge, by)
+			: EditCommands.MoveColumnEdge(document, table, widths, edge, by));
 	}
 
 	/// <summary>
@@ -359,13 +577,25 @@ internal sealed partial class DocumentDesignerViewModel : ObservableObject, ICan
 	}
 
 	/// <summary>
+	/// Inserts a new element after what's chosen, or into it when it holds a list, as the toolbox does.
+	/// </summary>
+	/// <param name="kind">The kind of element.</param>
+	/// <returns>Whether it was inserted; if not, <see cref="EditError"/> says why.</returns>
+	public bool InsertNew(NewElementKind kind)
+	{
+		OutlineTarget at = this.ChosenTarget;
+
+		return this.PlaceNew(kind, document => EditCommands.Insert(document, at, NewElements.Make(kind)));
+	}
+
+	/// <summary>
 	/// Inserts a new element after what's chosen, or into it when it holds a list.
 	/// </summary>
 	/// <param name="kind">The kind of element.</param>
 	[RelayCommand]
 	private void Insert(NewElementKind kind)
 	{
-		this.Edit(document => EditCommands.Insert(document, this.ChosenTarget, NewElements.Make(kind)));
+		this.InsertNew(kind);
 	}
 
 	/// <summary>
@@ -410,10 +640,26 @@ internal sealed partial class DocumentDesignerViewModel : ObservableObject, ICan
 		{
 			this.Choose(table);
 		}
-		else if (target.Path is { IsRoot: false } path)
+		else if (target.Path is ElementPath path && EditCommands.Wrapped(this.Document, path) is { IsRoot: false } wrapped)
 		{
-			this.Choose(path.Parent());
+			// What holds the element's decorations, never one of them
+			this.Choose(wrapped.Parent());
 		}
+	}
+
+	/// <summary>
+	/// Turns what's to be chosen into the element it's in or at, as a decoration is never chosen (ADR 0081, D7 as
+	/// amended on 2026-12-20, decorations as properties).
+	/// </summary>
+	/// <param name="target">What's to be chosen.</param>
+	/// <returns>The element's target, or the target as it was when it isn't an element's.</returns>
+	internal OutlineTarget ElementTarget(OutlineTarget target)
+	{
+		ArgumentNullException.ThrowIfNull(target);
+
+		return target is { Kind: OutlineTargetKind.Element, Path: ElementPath path } && target.Exists(this.Document)
+			? OutlineTarget.Element(Decorations.ElementOf(this.Document, path))
+			: target;
 	}
 
 	/// <summary>
@@ -460,31 +706,6 @@ internal sealed partial class DocumentDesignerViewModel : ObservableObject, ICan
 	}
 
 	/// <summary>
-	/// Wraps the chosen element in a decoration.
-	/// </summary>
-	/// <param name="kind">The decoration.</param>
-	[RelayCommand(CanExecute = nameof(IsElementChosen))]
-	private void Wrap(WrapKind kind)
-	{
-		if (this.ChosenElement is ElementPath path)
-		{
-			this.Edit(document => EditCommands.Wrap(document, path, kind));
-		}
-	}
-
-	/// <summary>
-	/// Takes the chosen decoration away, leaving what it wrapped.
-	/// </summary>
-	[RelayCommand(CanExecute = nameof(CanUnwrap))]
-	private void Unwrap()
-	{
-		if (this.ChosenElement is ElementPath path)
-		{
-			this.Edit(document => EditCommands.Unwrap(document, path));
-		}
-	}
-
-	/// <summary>
 	/// Deletes the chosen element, or table row.
 	/// </summary>
 	[RelayCommand(CanExecute = nameof(CanDelete))]
@@ -500,6 +721,66 @@ internal sealed partial class DocumentDesignerViewModel : ObservableObject, ICan
 		{
 			this.Edit(document => EditCommands.Delete(document, path));
 		}
+	}
+
+	/// <summary>
+	/// Keeps a copy of the chosen element, with its decorations, to paste (ADR 0081, D7 as amended): in the designer only,
+	/// never on the system clipboard.
+	/// </summary>
+	[RelayCommand(CanExecute = nameof(IsElementChosen))]
+	private void Copy()
+	{
+		if (this.ChosenElement is ElementPath path)
+		{
+			this.Keep(path, DesignerStrings.FormatClipboardCopied);
+		}
+	}
+
+	/// <summary>
+	/// Keeps a copy of the chosen element, with its decorations, to paste, and deletes it, as one step to undo.
+	/// </summary>
+	[RelayCommand(CanExecute = nameof(IsElementChosen))]
+	private void Cut()
+	{
+		if (this.ChosenElement is ElementPath path)
+		{
+			this.Keep(path, DesignerStrings.FormatClipboardCut);
+			this.Edit(document => EditCommands.Delete(document, path));
+		}
+	}
+
+	/// <summary>
+	/// Puts a copy of what was cut or copied where a new element would go: into the chosen list, last, or after the
+	/// chosen element.
+	/// </summary>
+	[RelayCommand(CanExecute = nameof(CanPaste))]
+	private void Paste()
+	{
+		// A new copy each time, so each paste, and everything in it, is found and chosen as itself
+		if (this.clipboard is DocumentElement kept)
+		{
+			OutlineTarget at = this.ChosenTarget;
+			this.Edit(document => EditCommands.Insert(document, at, ElementTree.Copy(kept)));
+		}
+	}
+
+	/// <summary>
+	/// Keeps the element at a place, with its decorations, and says so.
+	/// </summary>
+	/// <param name="path">The element.</param>
+	/// <param name="say">Makes the words, from the element's name.</param>
+	private void Keep(ElementPath path, Func<string, string> say)
+	{
+		this.clipboard = this.Document.Get(EditCommands.Wrapped(this.Document, path));
+		this.Canvas.Status = say(DropPlaces.Label(this.clipboard));
+		this.PasteCommand.NotifyCanExecuteChanged();
+	}
+
+	/// <summary>Gets a value indicating whether something was cut or copied to paste.</summary>
+	/// <returns>Whether it was.</returns>
+	private bool CanPaste()
+	{
+		return this.clipboard is not null;
 	}
 
 	/// <summary>
@@ -645,13 +926,6 @@ internal sealed partial class DocumentDesignerViewModel : ObservableObject, ICan
 		return this.ChosenElement is not null;
 	}
 
-	/// <summary>Gets a value indicating whether the chosen element is a decoration.</summary>
-	/// <returns>Whether it is.</returns>
-	private bool CanUnwrap()
-	{
-		return this.ChosenElement is ElementPath path && this.Document.Get(path) is DecorationElement;
-	}
-
 	/// <summary>Gets a value indicating whether an element or a table row is chosen.</summary>
 	/// <returns>Whether one is.</returns>
 	private bool CanDelete()
@@ -673,11 +947,46 @@ internal sealed partial class DocumentDesignerViewModel : ObservableObject, ICan
 		return this.ChosenElement is ElementPath path && EditCommands.IsList(this.Document.Get(path));
 	}
 
+	/// <summary>Gets a value indicating whether the chosen element can be aligned in its space.</summary>
+	/// <returns>Whether it can.</returns>
+	private bool CanAlign()
+	{
+		return this.ChosenElement is ElementPath path && Alignments.CanAlign(this.Document, path);
+	}
+
+	/// <summary>
+	/// Places the chosen element across its space: left, centre, right, or filling it (ADR 0081, D7 as amended on
+	/// 2026-12-20).
+	/// </summary>
+	/// <param name="alignment">Where.</param>
+	[RelayCommand(CanExecute = nameof(CanAlign))]
+	private void AlignAcross(ElementAlignment alignment)
+	{
+		if (this.ChosenElement is ElementPath path)
+		{
+			this.Edit(document => Alignments.SetAcross(document, path, alignment));
+		}
+	}
+
+	/// <summary>
+	/// Places the chosen element down its space: top, middle or bottom.
+	/// </summary>
+	/// <param name="alignment">Where.</param>
+	[RelayCommand(CanExecute = nameof(CanAlign))]
+	private void AlignDown(VerticalAlignment alignment)
+	{
+		if (this.ChosenElement is ElementPath path)
+		{
+			this.Edit(document => Alignments.SetDown(document, path, alignment));
+		}
+	}
+
 	/// <summary>Gets a value indicating whether the chosen element is held by another, or a table's row is chosen.</summary>
 	/// <returns>Whether it is.</returns>
 	private bool HasParent()
 	{
-		return this.ChosenTarget.Kind == OutlineTargetKind.TableRow || this.ChosenElement is { IsRoot: false };
+		return this.ChosenTarget.Kind == OutlineTargetKind.TableRow
+			|| (this.ChosenElement is ElementPath path && !EditCommands.Wrapped(this.Document, path).IsRoot);
 	}
 
 	/// <summary>Gets a value indicating whether a table's row is chosen.</summary>
@@ -753,7 +1062,7 @@ internal sealed partial class DocumentDesignerViewModel : ObservableObject, ICan
 		this.root.Update(Editing.Outline.For(state.Document));
 		this.RefreshModel();
 
-		OutlineTarget target = state.Selection.Exists(state.Document) ? state.Selection : OutlineTarget.Document;
+		OutlineTarget target = state.Selection.Exists(state.Document) ? this.ElementTarget(state.Selection) : OutlineTarget.Document;
 		this.root.Reveal(target);
 		OutlineNodeViewModel node = this.root.Find(target) ?? this.root;
 
@@ -817,10 +1126,11 @@ internal sealed partial class DocumentDesignerViewModel : ObservableObject, ICan
 	{
 		IRelayCommand[] commands =
 		[
-			this.UndoCommand, this.RedoCommand, this.AddHeaderCommand, this.AddFooterCommand, this.WrapCommand, this.UnwrapCommand,
+			this.UndoCommand, this.RedoCommand, this.AddHeaderCommand, this.AddFooterCommand, this.CopyCommand, this.CutCommand, this.PasteCommand,
 			this.DeleteCommand, this.DuplicateCommand, this.MoveUpCommand, this.MoveDownCommand, this.AddRowCommand,
 			this.AddColumnCommand, this.RemoveColumnCommand, this.UseFieldCommand, this.InsertBeforeCommand, this.InsertAfterCommand,
-			this.InsertIntoCommand, this.ChooseParentCommand, this.AddRowAboveCommand,
+			this.InsertIntoCommand, this.ChooseParentCommand, this.AddRowAboveCommand, this.MoveToCommand, this.AlignAcrossCommand,
+			this.AlignDownCommand,
 		];
 
 		foreach (IRelayCommand command in commands)
@@ -830,30 +1140,55 @@ internal sealed partial class DocumentDesignerViewModel : ObservableObject, ICan
 	}
 
 	/// <summary>
-	/// Finds a placed item's container, and the item's index in it.
+	/// Gets whether an element keeps its proportions when it's sized: a fit-inside image with a picture (ADR 0081, D7
+	/// as amended on 2026-12-20).
 	/// </summary>
-	/// <param name="path">The item's content.</param>
-	/// <returns>The container and the index, or <see langword="null"/> if the element isn't placed.</returns>
-	private (AbsoluteElement Absolute, int Index)? PlacedItem(ElementPath path)
+	/// <param name="element">The element.</param>
+	/// <returns>Whether it does.</returns>
+	internal static bool KeepsProportions(DocumentElement element)
 	{
-		return !path.IsRoot && this.Document.Get(path.Parent()) is AbsoluteElement absolute ? (absolute, path.Indexes[^1]) : null;
+		return element is ImageElement { Fit: ImageFit.Contain, Image: { PixelWidth: > 0, PixelHeight: > 0 } };
 	}
 
 	/// <summary>
-	/// Gets the edges a placed item snaps to: its container's, and the other items'.
+	/// Gets whether a document's pages lay out, remembering the answer for the last one asked about.
+	/// </summary>
+	/// <param name="document">The document.</param>
+	/// <returns>Whether they do.</returns>
+	private bool LaysOut(DesignDocument document)
+	{
+		if (this.laysOut is not { } known || !ReferenceEquals(known.Document, document))
+		{
+			known = (document, CanvasLayout.WhyNot(document) is null);
+			this.laysOut = known;
+		}
+
+		return known.LaysOut;
+	}
+
+	/// <summary>
+	/// Finds a placed item's container, and the item's index in it: an item of a panel placing its items absolutely
+	/// that doesn't fill it.
+	/// </summary>
+	/// <param name="path">The item's content.</param>
+	/// <returns>The container and the index, or <see langword="null"/> if the element isn't placed.</returns>
+	private (PanelElement Absolute, int Index)? PlacedItem(ElementPath path)
+	{
+		return !path.IsRoot && this.Document.Get(path.Parent()) is PanelElement { Mode: PanelMode.Absolute } absolute && !absolute.Items[path.Indexes[^1]].Fill
+			? (absolute, path.Indexes[^1])
+			: null;
+	}
+
+	/// <summary>
+	/// Gets the edges a placed item snaps to: its container's left and top, and the other placed items'.
 	/// </summary>
 	/// <param name="absolute">The container.</param>
 	/// <param name="index">The item, which isn't its own edge.</param>
 	/// <param name="horizontal">Whether the left and right edges, or the top and bottom.</param>
 	/// <returns>The edges, in millimetres.</returns>
-	private static IEnumerable<double> Edges(AbsoluteElement absolute, int index, bool horizontal)
+	private static IEnumerable<double> Edges(PanelElement absolute, int index, bool horizontal)
 	{
 		yield return 0;
-
-		if ((horizontal ? absolute.Width : absolute.Height) is Length size)
-		{
-			yield return size.Millimeters;
-		}
 
 		for (int other = 0; other < absolute.Items.Count; other++)
 		{
@@ -862,11 +1197,17 @@ internal sealed partial class DocumentDesignerViewModel : ObservableObject, ICan
 				continue;
 			}
 
-			AbsoluteItem item = absolute.Items[other];
-			Length start = horizontal ? item.X : item.Y;
+			PanelItem item = absolute.Items[other];
+
+			if (item.Fill)
+			{
+				continue;
+			}
+
+			Length start = (horizontal ? item.X : item.Y) ?? Length.Zero;
 			yield return start.Millimeters;
 
-			if ((horizontal ? item.Width : item.Height) is Length extent)
+			if ((horizontal ? Panels.PlacedWidthOf(item) : item.Height) is Length extent)
 			{
 				yield return start.Millimeters + extent.Millimeters;
 			}
@@ -882,10 +1223,22 @@ internal sealed partial class DocumentDesignerViewModel : ObservableObject, ICan
 	{
 		return property switch
 		{
-			BooleanDesignProperty boolean => new BooleanPropertyEditorViewModel(boolean, this.Change),
-			ChoiceDesignProperty choice   => new ChoicePropertyEditorViewModel(choice, this.Change),
-			TextDesignProperty text       => new TextPropertyEditorViewModel(text, this.Change),
+			BooleanDesignProperty boolean => new BooleanPropertyEditorViewModel(boolean, this.ChangeFor(boolean)),
+			ChoiceDesignProperty choice   => new ChoicePropertyEditorViewModel(choice, this.ChangeFor(choice)),
+			ActionDesignProperty action   => new ActionPropertyEditorViewModel(action, this.Change, this.RunAsync),
+			TextDesignProperty text       => new TextPropertyEditorViewModel(text, this.ChangeFor(text)),
 			_                             => throw new ArgumentException("A property of an unknown kind: " + property.GetType().Name, nameof(property)),
 		};
+	}
+
+	/// <summary>
+	/// Gets how a property's editor changes the document: shown afresh, for a property that changes what's around the
+	/// element, or else in place.
+	/// </summary>
+	/// <param name="property">The property.</param>
+	/// <returns>The change.</returns>
+	private Func<Func<DesignDocument, DesignDocument>, string?> ChangeFor(DesignProperty property)
+	{
+		return property.Restructures ? edit => this.Restructure(edit, property) : this.Change;
 	}
 }

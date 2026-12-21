@@ -45,10 +45,10 @@ public sealed class CanvasReorderTests(HeadlessSessionFixture headless)
 			TestContext.Current.CancellationToken);
 
 		// Assert
-		ColumnElement content = (ColumnElement)document.Content;
-		Assert.Equal(4, content.Children.Count);
-		Assert.IsType<TableElement>(content.Children[2]);
-		Assert.Equal("Hello ", ((PlainTextRun)((TextElement)content.Children[3]).Runs[0]).Text);
+		PanelElement content = (PanelElement)document.Content;
+		Assert.Equal(4, content.Children().Count);
+		Assert.IsType<TableElement>(content.Children()[2]);
+		Assert.Equal("Hello ", ((PlainTextRun)((TextElement)content.Children()[3]).Runs[0]).Text);
 		Assert.Equal(OutlineTarget.Element(CanvasReorderTests.Content.Child(3)), chosen);
 	}
 
@@ -72,9 +72,46 @@ public sealed class CanvasReorderTests(HeadlessSessionFixture headless)
 			TestContext.Current.CancellationToken);
 
 		// Assert
-		ColumnElement content = (ColumnElement)document.Content;
-		Assert.Equal(5, content.Children.Count);
-		Assert.Equal(content.Children[0], content.Children[4]);
+		PanelElement content = (PanelElement)document.Content;
+		Assert.Equal(5, content.Children().Count);
+		Assert.Equal(content.Children()[0], content.Children()[4]);
+	}
+
+	[Fact]
+	public async Task GivenAnImageWhenDraggedBelowTheTableThenItKeepsItsSize()
+	{
+		// Act
+		DocumentElement last = await headless.Session.Dispatch(
+			async () =>
+			{
+				(Window window, DocumentDesigner designer, PageCanvas canvas) = await CanvasReorderTests.Show();
+
+				// An image the toolbox made, 40 mm wide, after the text; then the pages are drawn again
+				IReadOnlyList<Latiprimere.Documents.Designer.Canvas.CanvasPage> before = designer.ViewModel.Canvas.Pages;
+				designer.ViewModel.Choose(CanvasReorderTests.Content.Child(0));
+				designer.ViewModel.InsertNew(NewElementKind.Image);
+
+				for (int tries = 0; tries < 250 && ReferenceEquals(before, designer.ViewModel.Canvas.Pages); tries++)
+				{
+					Dispatcher.UIThread.RunJobs();
+					await Task.Delay(20).ConfigureAwait(true);
+				}
+
+				Dispatcher.UIThread.RunJobs();
+				Point below = CanvasReorderTests.PointIn(designer, canvas, CanvasReorderTests.Content.Child(4), 0.9);
+				Point image = CanvasReorderTests.PointIn(designer, canvas, CanvasReorderTests.Content.Child(1).Child(0), 0.5);
+				CanvasReorderTests.Drag(window, image, below, RawInputModifiers.None);
+				DocumentElement result = ((PanelElement)designer.ViewModel.Document.Content).Children()[^1];
+				window.Close();
+
+				return result;
+			},
+			TestContext.Current.CancellationToken);
+
+		// Assert
+		SizeElement size = Assert.IsType<SizeElement>(last);
+		Assert.IsType<ImageElement>(size.Content);
+		Assert.Equal(40, size.Width!.Value.Millimeters, 6);
 	}
 
 	[Fact]

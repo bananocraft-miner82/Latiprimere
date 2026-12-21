@@ -61,6 +61,7 @@ public sealed partial class DocumentDesigner : UserControl
 	{
 		this.ViewModel = new DocumentDesignerViewModel(DocumentDesigner.EmptyDocument());
 		this.ViewModel.DocumentChanged += this.OnDocumentChanged;
+		this.ViewModel.ImagePicker = ImageFiles.PickerFor(this);
 		this.DataContext = this.ViewModel;
 		AvaloniaXamlLoader.Load(this);
 
@@ -83,6 +84,9 @@ public sealed partial class DocumentDesigner : UserControl
 		this.elementMenu = ElementMenu.Make(this.ViewModel);
 		outline.AddHandler(InputElement.PointerPressedEvent, this.OnOutlineRightPressed, RoutingStrategies.Tunnel, handledEventsToo: true);
 		this.AddHandler(Control.ContextRequestedEvent, this.OnContextRequested);
+
+		// The toolbox (ADR 0081, D7 as amended on 2026-12-18)
+		this.WireToolbox(this.FindControl<ListBox>("ToolboxList")!);
 	}
 
 	/// <summary>
@@ -225,7 +229,7 @@ public sealed partial class DocumentDesigner : UserControl
 		return new DesignDocument
 		{
 			Page = PageSettings.For(MediaSize.A4),
-			Content = new Elements.ColumnElement(),
+			Content = new Elements.PanelElement(),
 		};
 	}
 
@@ -261,20 +265,28 @@ public sealed partial class DocumentDesigner : UserControl
 			Key.Z when control          => designer.UndoCommand,
 			Key.Y when control          => designer.RedoCommand,
 			Key.D when control          => designer.DuplicateCommand,
+			Key.C when control          => designer.CopyCommand,
+			Key.X when control          => designer.CutCommand,
+			Key.V when control          => designer.PasteCommand,
 			Key.Delete                  => designer.DeleteCommand,
+			Key.M when control          => designer.MoveToCommand,
 			Key.Up when alt             => designer.MoveUpCommand,
 			Key.Down when alt           => designer.MoveDownCommand,
+			Key.Escape when !control && !shift && !alt => designer.ChooseParentCommand,
 			_                           => null,
 		};
 
 		if (command is not null)
 		{
-			if (command.CanExecute(null))
+			bool can = command.CanExecute(null);
+
+			if (can)
 			{
 				command.Execute(null);
 			}
 
-			e.Handled = true;
+			// Esc with nothing around what's chosen is left to whatever else uses it, such as the window
+			e.Handled = can || e.Key != Key.Escape;
 		}
 	}
 

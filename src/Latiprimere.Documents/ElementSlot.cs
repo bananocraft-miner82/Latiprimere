@@ -4,8 +4,8 @@ using Latiprimere.Documents.Resources;
 namespace Latiprimere.Documents;
 
 /// <summary>
-/// A place for one element: a row's item, a layer, or what a decoration wraps. Add one element, or decorate it
-/// further first; for several, add a <see cref="ContainerBuilder.Column"/>.
+/// A place for one element: a panel's item, a table's cell, or what a decoration wraps. Add one element, or decorate it
+/// further first; for several, add a <see cref="ContainerBuilder.StackVertically"/>.
 /// </summary>
 public sealed class ElementSlot : ContainerBuilder
 {

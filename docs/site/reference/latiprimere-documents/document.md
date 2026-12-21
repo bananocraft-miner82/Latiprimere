@@ -29,7 +29,7 @@ Initialises a new instance of the [Document](/docs/reference/latiprimere-documen
 **Parameters**
 
 - `page`: The page size and margins.
-- `content`: The content, which flows from page to page: usually a [ColumnElement](/docs/reference/latiprimere-documents/columnelement/).
+- `content`: The content, which flows from page to page: usually a [PanelElement](/docs/reference/latiprimere-documents/panelelement/) stacked vertically.
 
 **Exceptions**
 

@@ -120,7 +120,7 @@ internal sealed partial class DocumentDesignerViewModel
 		{
 			for (ElementPath at = path; ; at = at.Parent())
 			{
-				if (this.Document.Get(at) is ColumnElement)
+				if (Panels.IsStack(this.Document.Get(at)))
 				{
 					target = OutlineTarget.Element(at);
 					break;
@@ -313,9 +313,10 @@ internal sealed partial class DocumentDesignerViewModel
 				break;
 
 			case nameof(ModelPanelViewModel.SelectedProblem) when this.ModelPanel.SelectedProblem is ModelProblemViewModel problem:
-				this.root.Reveal(problem.Target);
+				OutlineTarget found = this.ElementTarget(problem.Target);
+				this.root.Reveal(found);
 
-				if (this.root.Find(problem.Target) is OutlineNodeViewModel node)
+				if (this.root.Find(found) is OutlineNodeViewModel node)
 				{
 					this.SelectedNode = node;
 				}

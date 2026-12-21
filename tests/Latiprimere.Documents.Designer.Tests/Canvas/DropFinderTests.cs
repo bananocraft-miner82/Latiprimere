@@ -137,12 +137,12 @@ public sealed class DropFinderTests
 	public void GivenAnEmptyColumnWhenAPointIsOnItThenItGoesIntoIt()
 	{
 		// Arrange
-		DesignDocument design = SampleDocuments.Containers() with { Content = new ColumnElement() };
+		DesignDocument design = SampleDocuments.Containers() with { Content = new PanelElement() };
 		IReadOnlyList<CanvasPage> pages = CanvasLayout.LayOut(design).Pages;
 		ElementBox column = DropFinderTests.Box(pages, DropFinderTests.Content);
 
 		// Act
-		CanvasDropTarget? target = DropFinder.Find(design, pages, 0, column.X + 10, column.Y, null, copying: false, edge: 1);
+		CanvasDropTarget? target = DropFinder.Find(design, pages, 0, column.X + 10, column.Y + 5, null, copying: false, edge: 1);
 
 		// Assert
 		Assert.Equal((DropFinderTests.Content, 0), (target!.Into, target.Index));
@@ -155,7 +155,7 @@ public sealed class DropFinderTests
 		// Arrange
 		DesignDocument design = SampleDocuments.Containers() with
 		{
-			Content = new ColumnElement { Children = Enumerable.Range(1, 120).Select(number => (DocumentElement)SampleDocuments.Text("Line " + number)).ToList() },
+			Content = PanelElement.Stacked(Enumerable.Range(1, 120).Select(number => (DocumentElement)SampleDocuments.Text("Line " + number)).ToList()),
 		};
 		IReadOnlyList<CanvasPage> pages = CanvasLayout.LayOut(design).Pages;
 		ElementBox first = pages[1].Boxes

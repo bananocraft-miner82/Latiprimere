@@ -27,4 +27,10 @@ internal enum CanvasHandles
 	/// any element but a part's top one and a placed item.
 	/// </summary>
 	Reorder = 16,
+
+	/// <summary>
+	/// Sized only from its corners, keeping its proportions, as a fit-inside image with a picture is (ADR 0081, D7 as
+	/// amended on 2026-12-20).
+	/// </summary>
+	Proportional = 32,
 }

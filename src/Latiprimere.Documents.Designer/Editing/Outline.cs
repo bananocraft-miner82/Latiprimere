@@ -41,11 +41,27 @@ internal static class Outline
 	/// <returns>Its item.</returns>
 	private static OutlineItem Element(DocumentElement element, ElementPath path)
 	{
+		// Decorations are the element's properties, never items of their own (ADR 0081, D7 as amended on 2026-12-20,
+		// decorations as properties); what's repeated or shown on them is said with the element
+		List<string> data = new List<string>();
+
+		while (element is DecorationElement decoration)
+		{
+			if (ElementDisplay.Data(decoration.Repeat, decoration.When, decoration.Unless) is string said)
+			{
+				data.Add(said);
+			}
+
+			element = decoration.Content;
+			path = path.Child(0);
+		}
+
 		IReadOnlyList<OutlineItem> children = element is TableElement table
 			? Outline.Rows(table, path)
 			: ElementTree.Children(element).Select((child, index) => Outline.Element(child, path.Child(index))).ToList();
+		string summary = string.Join(" · ", new[] { ElementDisplay.Summary(element) }.Concat(data).Where(part => part.Length > 0));
 
-		return new OutlineItem(ElementDisplay.Name(element), ElementDisplay.Summary(element), OutlineTarget.Element(path), children);
+		return new OutlineItem(ElementDisplay.Name(element), summary, OutlineTarget.Element(path), children);
 	}
 
 	/// <summary>

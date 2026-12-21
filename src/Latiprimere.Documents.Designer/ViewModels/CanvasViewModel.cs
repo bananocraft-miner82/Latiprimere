@@ -48,6 +48,12 @@ internal sealed partial class CanvasViewModel : ObservableObject
 	/// <summary>The space the pages are shown in, in device-independent pixels.</summary>
 	private (double Width, double Height) viewport;
 
+	/// <summary>
+	/// The size the keyboard last asked for, of the chosen element's own box in points, so steps taken before the
+	/// pages are drawn again add up rather than start from the old size.
+	/// </summary>
+	private (ElementPath Path, double Width, double Height)? stepped;
+
 	/// <summary>Device pixels in a device-independent pixel, on the screen the canvas is on.</summary>
 	private double renderScaling = 1;
 
@@ -93,6 +99,32 @@ internal sealed partial class CanvasViewModel : ObservableObject
 	/// <summary>Gets or sets the element under the pointer, outlined faintly, or <see langword="null"/>.</summary>
 	[ObservableProperty]
 	public partial ElementPath? Hovered { get; set; }
+
+	/// <summary>
+	/// Gets or sets where an element dragged from the toolbox, a tile picked up, or the keyboard's placing would go,
+	/// drawn while the canvas has no drag of its own, or <see langword="null"/>.
+	/// </summary>
+	[ObservableProperty]
+	public partial CanvasDropTarget? Pending { get; set; }
+
+	/// <summary>Gets or sets a value indicating whether <see cref="Pending"/> is the keyboard's, so the pages scroll to show it.</summary>
+	public bool PendingFromKeyboard { get; set; }
+
+	/// <summary>
+	/// Gets or sets the status line's words: where a drop or the keyboard's placing would go, or why it can't, read
+	/// out by screen readers as they change (ADR 0081, D12), or <see langword="null"/>.
+	/// </summary>
+	[ObservableProperty]
+	public partial string? Status { get; set; }
+
+	/// <summary>Gets the kind of element the toolbox's tile picked up would place, or <see langword="null"/>.</summary>
+	public NewElementKind? Held
+	{
+		get
+		{
+			return this.editor.Held;
+		}
+	}
 
 	/// <summary>Gets a value indicating whether the design can't be laid out.</summary>
 	public bool HasError
@@ -355,7 +387,7 @@ internal sealed partial class CanvasViewModel : ObservableObject
 	}
 
 	/// <summary>
-	/// Gets where the chosen table's columns are on a page.
+	/// Gets where the chosen table's columns, or row's items, are on a page.
 	/// </summary>
 	/// <param name="pageIndex">The page, from 0.</param>
 	/// <returns>Each column's left and width, in points, or <see langword="null"/> when a table isn't chosen, isn't
@@ -370,7 +402,12 @@ internal sealed partial class CanvasViewModel : ObservableObject
 
 		try
 		{
-			return this.view.Design.Get(path) is TableElement table ? TableColumns.On(table, path, this.Pages[pageIndex].Boxes) : null;
+			return this.view.Design.Get(path) switch
+			{
+				TableElement table => TableColumns.On(table, path, this.Pages[pageIndex].Boxes),
+				PanelElement { Mode: PanelMode.StackHorizontally } row => RowItems.On(row, path, this.Pages[pageIndex].Boxes),
+				_                  => null,
+			};
 		}
 		catch (ArgumentException)
 		{
@@ -417,12 +454,309 @@ internal sealed partial class CanvasViewModel : ObservableObject
 	/// <param name="width">Its new width, in points, or <see langword="null"/> to keep it.</param>
 	/// <param name="height">Its new height, in points, or <see langword="null"/> to keep it.</param>
 	/// <param name="snap">Whether to snap.</param>
-	public void SizeSelected(double? width, double? height, bool snap)
+	/// <param name="left">How far its left edge moved, in points, as a placed item's does from a left handle.</param>
+	/// <param name="top">How far its top edge moved, in points.</param>
+	public void SizeSelected(double? width, double? height, bool snap, double left = 0, double top = 0)
+	{
+		if (this.Selected is not ElementPath path)
+		{
+			return;
+		}
+
+		// The handles are on the chosen element's box; the size element around it may hold decorations as well, such
+		// as padding, so it changes by as much
+		ElementPath sized = this.editor.SizedBy(path);
+
+		if (!sized.Equals(path) && this.BoxesOf(path, sized) is (ElementBox chosen, ElementBox around))
+		{
+			width += around.Width - chosen.Width;
+			height += around.Height - chosen.Height;
+		}
+
+		this.editor.Size(path, width, height, snap, left, top);
+	}
+
+	/// <summary>
+	/// Describes the size the chosen element would have, for the status line and beside the pointer while a handle is
+	/// dragged (ADR 0081, D7 as amended on 2026-12-19): what's sized, and its width, height or both.
+	/// </summary>
+	/// <param name="width">The chosen element's own new width, in points, or <see langword="null"/> if it keeps it.</param>
+	/// <param name="height">Its new height, in points, or <see langword="null"/>.</param>
+	/// <param name="snap">Whether it snaps, so the size is shown to the millimetre.</param>
+	/// <returns>The description, such as "Size around Image: 40 × 25 mm", or <see langword="null"/> when nothing's
+	/// chosen.</returns>
+	public string? DescribeSize(double? width, double? height, bool snap)
+	{
+		if (this.Selected is not ElementPath path || (width is null && height is null))
+		{
+			return null;
+		}
+
+		DesignDocument design = this.view.Design;
+		ElementPath sized = this.editor.SizedBy(path);
+
+		if (!sized.Equals(path) && this.BoxesOf(path, sized) is (ElementBox chosen, ElementBox around))
+		{
+			width += around.Width - chosen.Width;
+			height += around.Height - chosen.Height;
+		}
+
+		string label = DropPlaces.Label(design.Get(path));
+		bool own = design.Get(sized) is SizeElement || (!path.IsRoot && Panels.IsPlaced(design.Get(path.Parent())));
+
+		string what = !sized.Equals(path)
+			? DesignerStrings.FormatSizingAround(label)
+			: own ? label : DesignerStrings.FormatSizingNew(label);
+
+		string millimetres(double points)
+		{
+			double value = Length.FromPoints(points).Millimeters;
+
+			return (snap ? Math.Round(value) : Math.Round(value, 1)).ToString("0.#", CultureInfo.CurrentCulture);
+		}
+
+		// A row's height is the least it has
+		bool least = Panels.IsRow(design.Get(path));
+
+		return (width, height) switch
+		{
+			(double across, double down) => least ? DesignerStrings.FormatSizingBothLeast(what, millimetres(across), millimetres(down)) : DesignerStrings.FormatSizingBoth(what, millimetres(across), millimetres(down)),
+			(double across, null)        => DesignerStrings.FormatSizingWidth(what, millimetres(across)),
+			(null, double down)          => least ? DesignerStrings.FormatSizingLeast(what, millimetres(down)) : DesignerStrings.FormatSizingHeight(what, millimetres(down)),
+			_                            => null,
+		};
+	}
+
+	/// <summary>
+	/// Sizes the chosen element by a little, as Ctrl+Shift with the arrow keys does (ADR 0081, D12): its own box
+	/// grows or shrinks, and the status line says the size it now has.
+	/// </summary>
+	/// <param name="wider">How much wider, in millimetres; negative for narrower.</param>
+	/// <param name="taller">How much taller, in millimetres.</param>
+	/// <returns>Whether the chosen element can be sized so, and was.</returns>
+	public bool StepSizeSelected(double wider, double taller)
+	{
+		CanvasHandles handles = this.SelectedHandles();
+
+		if (this.Selected is not ElementPath path
+			|| (wider != 0 && !handles.HasFlag(CanvasHandles.Width))
+			|| (taller != 0 && !handles.HasFlag(CanvasHandles.Height)))
+		{
+			return false;
+		}
+
+		// A fit-inside image is sized in proportion: Up and Down by its height, which its width follows
+		double? proportions = this.SelectedProportions();
+
+		if (proportions is double tall && taller != 0)
+		{
+			wider = taller / tall;
+			taller = 0;
+		}
+
+		// Until the pages are drawn again, the size last asked for is the one to step from
+		bool drawn = this.laidOut is { } laid && laid.View.IsSameAs(this.view);
+
+		(double Width, double Height)? from = this.stepped is { } last && last.Path.Equals(path) && !drawn
+			? (last.Width, last.Height)
+			: this.Pages.SelectMany(page => page.Boxes).FirstOrDefault(box => box.Path.Equals(path)) is ElementBox box ? (box.Width, box.Height) : null;
+
+		if (from is not (double width, double height))
+		{
+			return false;
+		}
+
+		// The width stops where there's no more room, and says so
+		(double leastWidth, double mostWidth) = this.SelectedWidthRange();
+		double? newWidth = wider != 0 ? Math.Clamp(width + Length.FromMillimeters(wider).Points, leastWidth, Math.Max(leastWidth, mostWidth)) : null;
+		double? newHeight = taller != 0 ? Math.Max(Length.FromMillimeters(1).Points, height + Length.FromMillimeters(taller).Points) : null;
+
+		if (newWidth is double stopped && Math.Abs(stopped - width) < 0.01)
+		{
+			this.Status = wider > 0 ? DesignerStrings.SizingNoWider : DesignerStrings.SizingNoNarrower;
+
+			return true;
+		}
+
+		string? said = this.DescribeSize(newWidth, proportions is double ratio && newWidth is double across ? across * ratio : newHeight, snap: false);
+		this.SizeSelected(newWidth, newHeight, snap: false);
+
+		// A new size element around it moves the element one level down, where it's chosen still
+		this.stepped = (this.Selected ?? path, newWidth ?? width, newHeight ?? height);
+		this.Status = said;
+
+		return true;
+	}
+
+	/// <summary>
+	/// Gets how far an edge between the chosen table's columns, or row's items, can go before either side is narrower
+	/// than what's in it needs.
+	/// </summary>
+	/// <param name="widths">Each column's or item's width as laid out, in points.</param>
+	/// <param name="edge">The edge, after the one of this index.</param>
+	/// <returns>How far left, as a negative distance, and right, in points, or <see langword="null"/> when a table
+	/// or row isn't chosen.</returns>
+	public (double Left, double Right)? SelectedEdgeRange(IReadOnlyList<double> widths, int edge)
+	{
+		ArgumentNullException.ThrowIfNull(widths);
+
+		double[]? least = this.Selected is ElementPath path ? this.view.Design.Get(path) switch
+		{
+			PanelElement { Mode: PanelMode.StackHorizontally } row => WidthLimits.OfItems(row),
+			TableElement table => WidthLimits.OfColumns(table),
+			_                  => null,
+		} : null;
+
+		return least is not null && least.Length == widths.Count && edge >= 0 && edge < widths.Count - 1
+			? WidthLimits.EdgeRange(widths, least, edge)
+			: null;
+	}
+
+	/// <summary>
+	/// Gets the least and most width the chosen element's own box can be sized to: what's in the size around it
+	/// needs, and the space that size is in, as far as the canvas knows it (ADR 0081, D7 as amended on 2026-12-19).
+	/// </summary>
+	/// <returns>The widths, in points; the most is infinite where the space isn't known, as in a table's cell or for a
+	/// placed item.</returns>
+	public (double Least, double Most) SelectedWidthRange()
+	{
+		double least = Length.FromMillimeters(1).Points;
+
+		if (this.Selected is not ElementPath path || (!path.IsRoot && Panels.IsPlaced(this.view.Design.Get(path.Parent()))))
+		{
+			return (least, double.PositiveInfinity);
+		}
+
+		DesignDocument design = this.view.Design;
+		ElementPath sized = this.editor.SizedBy(path);
+		double around = !sized.Equals(path) && this.BoxesOf(path, sized) is (ElementBox chosen, ElementBox box) ? box.Width - chosen.Width : 0;
+
+		// The size's least is what's in it needs; when there's no size yet, one is made around the element
+		DocumentElement content = design.Get(sized) is SizeElement size ? size.Content : design.Get(path);
+		double leastSized = Math.Max(least, WidthLimits.Of(content));
+		double mostSized = this.SpaceOf(sized) ?? double.PositiveInfinity;
+
+		return (Math.Max(least, leastSized - around), Math.Max(least, mostSized - around));
+	}
+
+	/// <summary>
+	/// Takes the chosen element's width or height away, as a double-click on its handle does.
+	/// </summary>
+	/// <param name="width">Whether to take its width away.</param>
+	/// <param name="height">Whether to take its height away.</param>
+	public void UnsizeSelected(bool width, bool height)
 	{
 		if (this.Selected is ElementPath path)
 		{
-			this.editor.Size(path, width, height, snap);
+			this.editor.Unsize(path, width, height);
 		}
+	}
+
+	/// <summary>
+	/// Gets what stays put as the chosen element is sized, across and down: 0 its left or top edge, 1 its right or
+	/// bottom, ½ its middle. An element that flows keeps to its alignment, filling its space counting as the left; a
+	/// placed item has a place of its own, so the edge opposite the handle stays put (ADR 0081, D7 as amended on
+	/// 2026-12-20).
+	/// </summary>
+	/// <param name="fromLeft">Whether the handle is on the left.</param>
+	/// <param name="fromTop">Whether the handle is on the top.</param>
+	/// <returns>What stays put.</returns>
+	public (double X, double Y) SelectedAnchor(bool fromLeft, bool fromTop)
+	{
+		if (this.Selected is not ElementPath path || this.SelectedHandles().HasFlag(CanvasHandles.Move))
+		{
+			return (fromLeft ? 1 : 0, fromTop ? 1 : 0);
+		}
+
+		DesignDocument design = this.view.Design;
+
+		double across = Alignments.Across(design, path) switch
+		{
+			ElementAlignment.Centre => 0.5,
+			ElementAlignment.Right  => 1,
+			_                       => 0,
+		};
+
+		double down = Alignments.Down(design, path) switch
+		{
+			VerticalAlignment.Middle => 0.5,
+			VerticalAlignment.Bottom => 1,
+			_                        => 0,
+		};
+
+		return (across, down);
+	}
+
+	/// <summary>
+	/// Gets the chosen element's proportions, height over width, when it's a fit-inside image with a picture, which
+	/// its corners keep (ADR 0081, D7 as amended on 2026-12-20).
+	/// </summary>
+	/// <returns>The proportions, or <see langword="null"/>.</returns>
+	public double? SelectedProportions()
+	{
+		return this.Selected is ElementPath path
+			&& this.view.Design.Get(path) is ImageElement { Image: DocumentImage picture } image
+			&& DocumentDesignerViewModel.KeepsProportions(image)
+			? (double)picture.PixelHeight / picture.PixelWidth
+			: null;
+	}
+
+	/// <summary>
+	/// Gets the width of the space an element is laid out in: its row item's, or what holds it, less any padding or
+	/// border.
+	/// </summary>
+	/// <param name="path">The element.</param>
+	/// <returns>The width, in points, or <see langword="null"/> where the canvas doesn't know it, as for a part's top
+	/// element, one in a table's cell or a placed item.</returns>
+	private double? SpaceOf(ElementPath path)
+	{
+		if (path.IsRoot)
+		{
+			return null;
+		}
+
+		ElementPath parentPath = path.Parent();
+		DocumentElement parent = this.view.Design.Get(parentPath);
+
+		foreach (CanvasPage page in this.Pages)
+		{
+			if (page.Boxes.FirstOrDefault(box => box.Path.Equals(parentPath)) is not ElementBox box)
+			{
+				continue;
+			}
+
+			return parent switch
+			{
+				PanelElement { Mode: PanelMode.StackHorizontally } row when RowItems.On(row, parentPath, page.Boxes) is { } items => items[path.Indexes[^1]].Width,
+				PanelElement { Mode: PanelMode.StackHorizontally }                        => null,
+				TableElement or PanelElement { Mode: PanelMode.Absolute }                 => null,
+				PaddingElement padding                                                    => box.Width - padding.Padding.Horizontal.Points,
+				BorderElement border                                                      => box.Width - border.Thickness.Horizontal.Points,
+				_                                                                         => box.Width,
+			};
+		}
+
+		return null;
+	}
+
+	/// <summary>
+	/// Gets two elements' boxes on the first page that shows both.
+	/// </summary>
+	/// <param name="path">The one element.</param>
+	/// <param name="other">The other.</param>
+	/// <returns>Their boxes, or <see langword="null"/> when no page shows both.</returns>
+	private (ElementBox Box, ElementBox Other)? BoxesOf(ElementPath path, ElementPath other)
+	{
+		foreach (CanvasPage page in this.Pages)
+		{
+			if (page.Boxes.FirstOrDefault(box => box.Path.Equals(path)) is ElementBox box
+				&& page.Boxes.FirstOrDefault(found => found.Path.Equals(other)) is ElementBox found)
+			{
+				return (box, found);
+			}
+		}
+
+		return null;
 	}
 
 	/// <summary>
@@ -444,7 +778,92 @@ internal sealed partial class CanvasViewModel : ObservableObject
 			return null;
 		}
 
-		return DropFinder.Find(this.view.Design, this.Pages, pageIndex, x, y, path, copying, edge);
+		return DropFinder.Find(this.view.Design, this.Pages, pageIndex, x, y, EditCommands.Wrapped(this.view.Design, path), copying, edge);
+	}
+
+	/// <summary>
+	/// Says why the chosen element can't be dropped at a point where <see cref="DropAt"/> found nowhere.
+	/// </summary>
+	/// <param name="pageIndex">The page the point is on, from 0.</param>
+	/// <param name="x">The point's distance from the page's left, in points.</param>
+	/// <param name="y">Its distance from the top.</param>
+	/// <returns>Why, or <see langword="null"/> when there's nothing to say.</returns>
+	public string? WhyNotAt(int pageIndex, double x, double y)
+	{
+		return this.laidOut is { } laid && laid.View.IsSameAs(this.view) && this.Selected is ElementPath path
+			? DropFinder.Refusal(this.view.Design, this.Pages, pageIndex, x, y, EditCommands.Wrapped(this.view.Design, path))
+			: null;
+	}
+
+	/// <summary>
+	/// Finds where a new element dropped at a point would go, or why it can't go there.
+	/// </summary>
+	/// <param name="kind">The kind of element.</param>
+	/// <param name="pageIndex">The page the point is on, from 0.</param>
+	/// <param name="x">The point's distance from the page's left, in points.</param>
+	/// <param name="y">Its distance from the top.</param>
+	/// <param name="edge">How near an element's edge counts as beside it, in points.</param>
+	/// <returns>Where, or <see langword="null"/> with why; both <see langword="null"/> off every element, and while the
+	/// pages shown are of the design before an edit.</returns>
+	public (CanvasDropTarget? Target, string? Why) NewDropAt(NewElementKind kind, int pageIndex, double x, double y, double edge)
+	{
+		if (this.laidOut is not { } laid || !laid.View.IsSameAs(this.view))
+		{
+			return (null, null);
+		}
+
+		if (DropFinder.FindNew(this.view.Design, this.Pages, pageIndex, x, y, edge) is not CanvasDropTarget target)
+		{
+			return (null, DropFinder.Refusal(this.view.Design, this.Pages, pageIndex, x, y, null));
+		}
+
+		return this.editor.WhyNotNew(kind, target) is string why ? (null, why) : (target, null);
+	}
+
+	/// <summary>
+	/// Says where a drop goes, for the status line.
+	/// </summary>
+	/// <param name="target">Where.</param>
+	/// <returns>The words.</returns>
+	public string Describe(CanvasDropTarget target)
+	{
+		ArgumentNullException.ThrowIfNull(target);
+
+		return DropPlaces.Describe(this.view.Design, target.Into, target.Index, atPoint: target.Kind == CanvasDropKind.At);
+	}
+
+	/// <summary>
+	/// Finds where to draw a place in the tree, for the keyboard's placing.
+	/// </summary>
+	/// <param name="into">The container.</param>
+	/// <param name="index">Where in its list.</param>
+	/// <returns>The target, or <see langword="null"/> when it isn't drawn, or the pages are of an earlier design.</returns>
+	public CanvasDropTarget? Show(ElementPath into, int index)
+	{
+		return this.laidOut is { } laid && laid.View.IsSameAs(this.view) ? DropFinder.Show(this.view.Design, this.Pages, into, index) : null;
+	}
+
+	/// <summary>
+	/// Puts a new element where a drop goes, as a tile dragged from the toolbox, or picked up and clicked here, does.
+	/// </summary>
+	/// <param name="kind">The kind of element.</param>
+	/// <param name="target">Where.</param>
+	/// <param name="snap">Whether a placed item snaps.</param>
+	/// <param name="picture">A new image's picture, as a file dropped on the pages gives, or <see langword="null"/>.</param>
+	/// <returns>Whether it was put there.</returns>
+	public bool PlaceNew(NewElementKind kind, CanvasDropTarget target, bool snap, DocumentImage? picture = null)
+	{
+		ArgumentNullException.ThrowIfNull(target);
+
+		return this.editor.PlaceNew(kind, target, snap, picture);
+	}
+
+	/// <summary>
+	/// Puts down the toolbox's tile picked up, placing nothing.
+	/// </summary>
+	public void PutDown()
+	{
+		this.editor.PutDown();
 	}
 
 	/// <summary>
@@ -463,7 +882,7 @@ internal sealed partial class CanvasViewModel : ObservableObject
 	}
 
 	/// <summary>
-	/// Moves the edge between two of the chosen table's columns as dragged.
+	/// Moves the edge between two of the chosen table's columns, or row's items, as dragged.
 	/// </summary>
 	/// <param name="widths">Each column's width as laid out, in points.</param>
 	/// <param name="edge">The edge, after the column of this index.</param>

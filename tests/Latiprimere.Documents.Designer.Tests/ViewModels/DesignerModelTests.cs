@@ -210,9 +210,9 @@ public sealed class DesignerModelTests : IDisposable
 		(Document document, _) = DesignView.Build(design, TemplateProblems.Of(design, model));
 
 		// Assert
-		ColumnElement content = (ColumnElement)document.Content;
-		PlainTextRun unknown = (PlainTextRun)((TextElement)content.Children[0]).Runs[1];
-		PlainTextRun known = (PlainTextRun)((TextElement)((TableElement)content.Children[3]).Rows[0].Cells[0].Content).Runs[0];
+		PanelElement content = (PanelElement)document.Content;
+		PlainTextRun unknown = (PlainTextRun)((TextElement)content.Children()[0]).Runs[1];
+		PlainTextRun known = (PlainTextRun)((TextElement)((TableElement)content.Children()[3]).Rows[0].Cells[0].Content).Runs[0];
 		Assert.True(unknown.Style!.IsUnderlined);
 		Assert.NotEqual(known.Style!.Color, unknown.Style.Color);
 		Assert.False(known.Style.IsUnderlined);
@@ -223,7 +223,7 @@ public sealed class DesignerModelTests : IDisposable
 	{
 		// Arrange
 		DocumentDesignerViewModel designer = new DocumentDesignerViewModel(
-			SampleDocuments.Containers() with { Content = new ColumnElement { Children = [SampleDocuments.Text("A") with { When = "IsPaid" }, SampleDocuments.Text("B") with { Repeat = "Lines", Unless = "IsPaid" }, SampleDocuments.Text("C")] } },
+			SampleDocuments.Containers() with { Content = PanelElement.Stacked([SampleDocuments.Text("A") with { When = "IsPaid" }, SampleDocuments.Text("B") with { Repeat = "Lines", Unless = "IsPaid" }, SampleDocuments.Text("C")]) },
 			TimeSpan.Zero);
 		ElementPath content = ElementPath.Root(DesignPart.Content);
 

@@ -25,6 +25,27 @@ internal sealed record CanvasLayout(IReadOnlyList<CanvasPage> Pages, byte[] Pdf)
 	}
 
 	/// <summary>
+	/// Gets why a design can't be laid out, as its pages are drawn, without drawing them.
+	/// </summary>
+	/// <param name="design">The design, valid.</param>
+	/// <returns>Why, or <see langword="null"/> when it can be.</returns>
+	public static string? WhyNot(DesignDocument design)
+	{
+		ArgumentNullException.ThrowIfNull(design);
+
+		try
+		{
+			DocumentPaginator.Paginate(DesignView.Build(design).Document, marksElements: false);
+
+			return null;
+		}
+		catch (DocumentLayoutException exception)
+		{
+			return exception.Message;
+		}
+	}
+
+	/// <summary>
 	/// Lays out a view of a design: with its placeholders, those not in the model marked, or filled with the model's
 	/// data (ADR 0081, D10).
 	/// </summary>
@@ -64,12 +85,39 @@ internal sealed record CanvasLayout(IReadOnlyList<CanvasPage> Pages, byte[] Pdf)
 				}
 			}
 
-			pages.Add(new CanvasPage(width, height, boxes));
+			pages.Add(new CanvasPage(width, height, CanvasLayout.FillContent(boxes, document.Page)));
 		}
 
 		using MemoryStream pdf = new MemoryStream();
 		DocumentRenderer.Write(document, laidOut, pdf);
 
 		return new CanvasLayout(pages, pdf.ToArray());
+	}
+
+	/// <summary>
+	/// Makes the content's box fill the space it has on the page, from below the header, or the top margin, to the
+	/// footer, or the bottom margin, however little of it its elements take. The content is the document's own
+	/// invisible column, so a click or a drop on a page's blank space goes into it, as on an empty document. Only the
+	/// canvas sees this; the pages print as laid out.
+	/// </summary>
+	/// <param name="boxes">The page's boxes, as laid out.</param>
+	/// <param name="page">The page's settings.</param>
+	/// <returns>The boxes, with the content's filling its space, first so its elements stay innermost.</returns>
+	private static List<ElementBox> FillContent(List<ElementBox> boxes, PageSettings page)
+	{
+		ElementPath content = ElementPath.Root(DesignPart.Content);
+		ElementBox? header = boxes.FirstOrDefault(box => box.Path.Equals(ElementPath.Root(DesignPart.Header)));
+		ElementBox? footer = boxes.FirstOrDefault(box => box.Path.Equals(ElementPath.Root(DesignPart.Footer)));
+		double top = header is null ? page.Margins.Top.Points : header.Y + header.Height;
+		double bottom = footer?.Y ?? page.Margins.Top.Points + page.ContentHeight.Points;
+
+		List<ElementBox> filled = new List<ElementBox>(boxes.Count + 1)
+		{
+			new ElementBox(content, page.Margins.Left.Points, top, page.ContentWidth.Points, Math.Max(0, bottom - top)),
+		};
+
+		filled.AddRange(boxes.Where(box => !box.Path.Equals(content)));
+
+		return filled;
 	}
 }

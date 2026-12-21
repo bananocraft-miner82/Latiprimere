@@ -17,14 +17,14 @@ public sealed class ElementTreeTests
 	{
 		// Arrange
 		DesignDocument document = SampleDocuments.Containers();
-		ColumnElement column = (ColumnElement)document.Content;
+		PanelElement column = (PanelElement)document.Content;
 
 		// Act
 		IReadOnlyList<DocumentElement> columnChildren = ElementTree.Children(column);
-		IReadOnlyList<DocumentElement> rowChildren = ElementTree.Children(column.Children[1]);
+		IReadOnlyList<DocumentElement> rowChildren = ElementTree.Children(column.Children()[1]);
 		IReadOnlyList<DocumentElement> paddingChildren = ElementTree.Children(rowChildren[1]);
-		IReadOnlyList<DocumentElement> absoluteChildren = ElementTree.Children(column.Children[2]);
-		IReadOnlyList<DocumentElement> tableChildren = ElementTree.Children(column.Children[3]);
+		IReadOnlyList<DocumentElement> absoluteChildren = ElementTree.Children(column.Children()[2]);
+		IReadOnlyList<DocumentElement> tableChildren = ElementTree.Children(column.Children()[3]);
 
 		// Assert
 		Assert.Equal(4, columnChildren.Count);
@@ -47,13 +47,13 @@ public sealed class ElementTreeTests
 		DesignDocument changed = document.With(barcode, replacement);
 
 		// Assert
-		ColumnElement before = (ColumnElement)document.Content;
-		ColumnElement after = (ColumnElement)changed.Content;
+		PanelElement before = (PanelElement)document.Content;
+		PanelElement after = (PanelElement)changed.Content;
 		Assert.Same(replacement, changed.Get(barcode));
-		Assert.Same(before.Children[0], after.Children[0]);
-		Assert.Same(before.Children[2], after.Children[2]);
-		Assert.NotSame(before.Children[1], after.Children[1]);
-		Assert.Equal(ItemWidth.Fixed(Length.FromMillimeters(40)), ((RowElement)after.Children[1]).Items[1].Width);
+		Assert.Same(before.Children()[0], after.Children()[0]);
+		Assert.Same(before.Children()[2], after.Children()[2]);
+		Assert.NotSame(before.Children()[1], after.Children()[1]);
+		Assert.Equal(ItemWidth.Fixed(Length.FromMillimeters(40)), ((PanelElement)after.Children()[1]).Items[1].Width);
 		Assert.IsType<BarcodeElement>(document.Get(barcode));
 		Assert.Same(document.Header, changed.Header);
 	}

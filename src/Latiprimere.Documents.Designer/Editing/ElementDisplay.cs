@@ -23,10 +23,10 @@ internal static class ElementDisplay
 
 		return element switch
 		{
-			ColumnElement           => DesignerStrings.ElementColumn,
-			RowElement              => DesignerStrings.ElementRow,
-			LayersElement           => DesignerStrings.ElementLayers,
-			AbsoluteElement         => DesignerStrings.ElementAbsolute,
+			PanelElement panel when Panels.IsLayers(panel) => DesignerStrings.ElementLayers,
+			PanelElement { Mode: PanelMode.StackHorizontally } => DesignerStrings.ElementRow,
+			PanelElement { Mode: PanelMode.Absolute } => DesignerStrings.ElementAbsolute,
+			PanelElement            => DesignerStrings.ElementColumn,
 			TableElement            => DesignerStrings.ElementTable,
 			TextElement             => DesignerStrings.ElementText,
 			ImageElement            => DesignerStrings.ElementImage,
@@ -64,10 +64,7 @@ internal static class ElementDisplay
 			ImageElement image     => image.ImagePlaceholder is Placeholder placeholder
 				? placeholder.ToString()
 				: image.Image is DocumentImage picture ? DesignerStrings.FormatImageSummary(picture.PixelWidth, picture.PixelHeight) : string.Empty,
-			ColumnElement column   => ElementDisplay.Count(column.Children.Count),
-			RowElement row         => ElementDisplay.Count(row.Items.Count),
-			LayersElement layers   => ElementDisplay.Count(layers.Layers.Count),
-			AbsoluteElement items  => ElementDisplay.Count(items.Items.Count),
+			PanelElement panel     => ElementDisplay.Count(panel.Items.Count),
 			TableElement table     => DesignerStrings.FormatTableSummary(table.Columns.Count, table.Header.Count + table.Rows.Count + table.Footer.Count),
 			_                      => string.Empty,
 		};

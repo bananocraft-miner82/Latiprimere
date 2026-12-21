@@ -20,6 +20,8 @@ internal static class ElementProperties
 		ArgumentNullException.ThrowIfNull(document);
 		ArgumentNullException.ThrowIfNull(path);
 
+		// A decoration's properties are its element's
+		path = Decorations.ElementOf(document, path);
 		DocumentElement element = document.Get(path);
 		List<DesignProperty> properties = new List<DesignProperty>();
 
@@ -30,14 +32,241 @@ internal static class ElementProperties
 			ElementProperties.AddPlacement(properties, document.Get(path.Parent()), path);
 		}
 
+		ElementProperties.AddDecorations(properties, document, path);
+
+		// What the element is repeated over and shown when goes on the outermost of its decorations, so its border is
+		// hidden with it; where they're already set further in, they're edited there
 		string data = DesignerStrings.GroupData;
 		string paths = DesignerStrings.HintPath;
 
-		properties.Add(PropertyFactory.Text<DocumentElement>(path, data, DesignerStrings.PropertyRepeat, paths, e => PropertyValues.FormatOptionalText(e.Repeat), (e, v) => e with { Repeat = PropertyValues.ParseOptionalText(v) }));
-		properties.Add(PropertyFactory.Text<DocumentElement>(path, data, DesignerStrings.PropertyWhen, paths, e => PropertyValues.FormatOptionalText(e.When), (e, v) => e with { When = PropertyValues.ParseOptionalText(v) }));
-		properties.Add(PropertyFactory.Text<DocumentElement>(path, data, DesignerStrings.PropertyUnless, paths, e => PropertyValues.FormatOptionalText(e.Unless), (e, v) => e with { Unless = PropertyValues.ParseOptionalText(v) }));
+		ElementPath[] set = Decorations.Read(document, path).Paths.Append(Decorations.ElementOf(document, path))
+			.Where(at => document.Get(at) is { Repeat: not null } or { When: not null } or { Unless: not null })
+			.ToArray();
+
+		ElementPath conditions = set.Length > 0 ? set[0] : EditCommands.Wrapped(document, path);
+
+		properties.Add(PropertyFactory.Text<DocumentElement>(conditions, data, DesignerStrings.PropertyRepeat, paths, e => PropertyValues.FormatOptionalText(e.Repeat), (e, v) => e with { Repeat = PropertyValues.ParseOptionalText(v) }));
+		properties.Add(PropertyFactory.Text<DocumentElement>(conditions, data, DesignerStrings.PropertyWhen, paths, e => PropertyValues.FormatOptionalText(e.When), (e, v) => e with { When = PropertyValues.ParseOptionalText(v) }));
+		properties.Add(PropertyFactory.Text<DocumentElement>(conditions, data, DesignerStrings.PropertyUnless, paths, e => PropertyValues.FormatOptionalText(e.Unless), (e, v) => e with { Unless = PropertyValues.ParseOptionalText(v) }));
+
+		if (set.Length > 1)
+		{
+			properties.Add(new TextDesignProperty(data, DesignerStrings.PropertyNote, null, _ => DesignerStrings.NoteConditionsInPlaces, null) { IsMultiline = true });
+		}
 
 		return properties;
+	}
+
+	/// <summary>
+	/// Adds the element's decorations as its properties (ADR 0081, D7 as amended on 2026-12-20, decorations as
+	/// properties), under Layout, Appearance and Behaviour: each written in its place in the run around it, added when
+	/// it's given a value and taken away when it's cleared, and the panel shown afresh after each, as what's around the
+	/// element changes. A row's width for the run stays under Placement.
+	/// </summary>
+	/// <param name="properties">The list to add to.</param>
+	/// <param name="document">The document.</param>
+	/// <param name="path">The element.</param>
+	private static void AddDecorations(List<DesignProperty> properties, DesignDocument document, ElementPath path)
+	{
+		if (document.Get(path) is PageBreakElement)
+		{
+			return;
+		}
+
+		DecorationRun run = Decorations.Read(document, path);
+		ElementPath wrapped = run.Outermost;
+
+		if (!wrapped.Equals(path) && !wrapped.IsRoot && document.Get(wrapped.Parent()) is PanelElement { Mode: PanelMode.StackHorizontally } row)
+		{
+			ElementProperties.AddPlacement(properties, row, wrapped);
+		}
+
+		// Layout: the size, the alignment, and the margin and padding
+		string layout = DesignerStrings.GroupLayout;
+		properties.Add(ElementProperties.SizeProperty(path, DesignerStrings.PropertyWidth, size => size.Width, (size, value) => size with { Width = value }));
+		properties.Add(ElementProperties.SizeProperty(path, DesignerStrings.PropertyHeight, size => size.Height, (size, value) => size with { Height = value }));
+		properties.Add(ElementProperties.SizeProperty(path, DesignerStrings.PropertyMinHeight, size => size.MinHeight, (size, value) => size with { MinHeight = value }));
+
+		if (Alignments.CanAlign(document, path))
+		{
+			properties.Add(new ChoiceDesignProperty(
+				layout,
+				DesignerStrings.PropertyAlignment,
+				EnumChoices.Names<ElementAlignment>(),
+				changed => (int)Alignments.Across(changed, path),
+				(changed, index) => Alignments.SetAcross(changed, path, (ElementAlignment)index).Document) { Restructures = true });
+
+			properties.Add(new ChoiceDesignProperty(
+				layout,
+				DesignerStrings.PropertyVerticalAlignment,
+				EnumChoices.Names<VerticalAlignment>(),
+				changed => (int)Alignments.Down(changed, path),
+				(changed, index) => Alignments.SetDown(changed, path, (VerticalAlignment)index).Document) { Restructures = true });
+		}
+
+		// Without a border or a background, a margin and a padding are the same space, so it's just padding
+		bool framed = run[DecorationSlot.Border] is not null || run[DecorationSlot.Background] is not null;
+
+		if (framed)
+		{
+			properties.Add(ElementProperties.SpaceProperty(path, DecorationSlot.Margin, DesignerStrings.PropertyMargin));
+		}
+
+		properties.Add(ElementProperties.SpaceProperty(path, DecorationSlot.Padding, DesignerStrings.PropertyPadding));
+
+		// Appearance: the border, the background and the text style for what's inside
+		string appearance = DesignerStrings.GroupAppearance;
+		properties.Add(ElementProperties.DecorationText(
+			path,
+			appearance,
+			DecorationSlot.Border,
+			DesignerStrings.PropertyBorder,
+			DesignerStrings.HintOptionalEdges,
+			decoration => decoration is BorderElement border ? PropertyValues.FormatEdges(border.Thickness) : string.Empty,
+			(decoration, value) => value.Trim().Length == 0 ? null : ((decoration as BorderElement) ?? new BorderElement { Content = Decorations.Nothing }) with { Thickness = PropertyValues.ParseEdges(value) }));
+
+		if (run[DecorationSlot.Border] is not null)
+		{
+			properties.Add(ElementProperties.DecorationText(
+				path,
+				appearance,
+				DecorationSlot.Border,
+				DesignerStrings.PropertyBorderColor,
+				DesignerStrings.HintColor,
+				decoration => decoration is BorderElement border ? PropertyValues.FormatColor(border.Color) : string.Empty,
+				(decoration, value) => ((BorderElement)decoration!) with { Color = PropertyValues.ParseColor(value) }));
+		}
+
+		properties.Add(ElementProperties.DecorationText(
+			path,
+			appearance,
+			DecorationSlot.Background,
+			DesignerStrings.PropertyBackground,
+			DesignerStrings.HintOptionalColor,
+			decoration => decoration is BackgroundElement background ? PropertyValues.FormatColor(background.Color) : string.Empty,
+			(decoration, value) => PropertyValues.ParseOptionalColor(value) is Color color
+				? ((decoration as BackgroundElement) ?? new BackgroundElement { Content = Decorations.Nothing }) with { Color = color }
+				: null));
+
+		// Text has a style of its own; what holds text can give it one, and text already given one can lose it
+		ElementPath? styled = run[DecorationSlot.TextStyle];
+
+		if (document.Get(path) is not TextElement || styled is not null)
+		{
+			properties.Add(ElementProperties.DecorationFlag(
+				path,
+				appearance,
+				DecorationSlot.TextStyle,
+				DesignerStrings.PropertyOwnTextStyle,
+				changed => new DefaultTextStyleElement { Style = changed.DefaultTextStyle, Content = Decorations.Nothing }));
+		}
+
+		if (styled is not null && document.Get(path) is not TextElement)
+		{
+			properties.AddRange(TextStyleProperties.For(
+				DesignerStrings.GroupTextStyle,
+				changed => ((DefaultTextStyleElement)changed.Get(Decorations.Read(changed, path)[DecorationSlot.TextStyle]!)).Style,
+				(changed, change) =>
+				{
+					ElementPath at = Decorations.Read(changed, path)[DecorationSlot.TextStyle]!;
+					DefaultTextStyleElement decoration = (DefaultTextStyleElement)changed.Get(at);
+
+					return changed.With(at, decoration with { Style = change(decoration.Style) });
+				}));
+		}
+
+		// Behaviour: kept together, and shown once
+		string behaviour = DesignerStrings.GroupBehaviour;
+		properties.Add(ElementProperties.DecorationFlag(path, behaviour, DecorationSlot.KeepTogether, DesignerStrings.PropertyKeepTogether, _ => new KeepTogetherElement { Content = Decorations.Nothing }));
+		properties.Add(ElementProperties.DecorationFlag(path, behaviour, DecorationSlot.ShowOnce, DesignerStrings.PropertyShowOnce, _ => new ShowOnceElement { Content = Decorations.Nothing }));
+
+		if (!run.InOrder)
+		{
+			properties.Add(new TextDesignProperty(behaviour, DesignerStrings.PropertyNote, null, _ => DesignerStrings.NoteDecorationsOutOfOrder, null) { IsMultiline = true });
+		}
+	}
+
+	/// <summary>
+	/// Makes a property for one of the size around an element, taking the size away when it's left with none.
+	/// </summary>
+	/// <param name="path">The element.</param>
+	/// <param name="name">The property's name.</param>
+	/// <param name="read">Reads the value from the size.</param>
+	/// <param name="write">Makes the size with the value changed.</param>
+	/// <returns>The property.</returns>
+	private static TextDesignProperty SizeProperty(ElementPath path, string name, Func<SizeElement, Length?> read, Func<SizeElement, Length?, SizeElement> write)
+	{
+		return ElementProperties.DecorationText(
+			path,
+			DesignerStrings.GroupLayout,
+			DecorationSlot.Size,
+			name,
+			DesignerStrings.HintOptionalLength,
+			decoration => decoration is SizeElement size ? PropertyValues.FormatOptionalLength(read(size)) : string.Empty,
+			(decoration, value) =>
+			{
+				SizeElement size = write((decoration as SizeElement) ?? new SizeElement { Content = Decorations.Nothing }, PropertyValues.ParseOptionalLength(value));
+
+				return size is { Width: null, MinWidth: null, MaxWidth: null, Height: null, MinHeight: null, MaxHeight: null } ? null : size;
+			});
+	}
+
+	/// <summary>
+	/// Makes a property for the margin or the padding around an element, taken away when it's cleared.
+	/// </summary>
+	/// <param name="path">The element.</param>
+	/// <param name="slot">The margin's slot or the padding's.</param>
+	/// <param name="name">The property's name.</param>
+	/// <returns>The property.</returns>
+	private static TextDesignProperty SpaceProperty(ElementPath path, DecorationSlot slot, string name)
+	{
+		return ElementProperties.DecorationText(
+			path,
+			DesignerStrings.GroupLayout,
+			slot,
+			name,
+			DesignerStrings.HintOptionalEdges,
+			decoration => decoration is PaddingElement padding ? PropertyValues.FormatEdges(padding.Padding) : string.Empty,
+			(decoration, value) => value.Trim().Length == 0 ? null : ((decoration as PaddingElement) ?? new PaddingElement { Content = Decorations.Nothing }) with { Padding = PropertyValues.ParseEdges(value) });
+	}
+
+	/// <summary>
+	/// Makes a typed property for a decoration around an element, written in its place in the run.
+	/// </summary>
+	/// <param name="path">The element.</param>
+	/// <param name="group">The heading it's shown under.</param>
+	/// <param name="slot">The decoration's slot.</param>
+	/// <param name="name">The property's name.</param>
+	/// <param name="hint">What can be typed.</param>
+	/// <param name="read">Reads the value from the decoration, or from none.</param>
+	/// <param name="write">Makes the decoration with the value, from the one there or none, or none to take it away.</param>
+	/// <returns>The property.</returns>
+	private static TextDesignProperty DecorationText(ElementPath path, string group, DecorationSlot slot, string name, string hint, Func<DecorationElement?, string> read, Func<DecorationElement?, string, DecorationElement?> write)
+	{
+		return new TextDesignProperty(
+			group,
+			name,
+			hint,
+			document => read(Decorations.Read(document, path)[slot] is ElementPath at ? (DecorationElement)document.Get(at) : null),
+			(document, value) => Decorations.Set(document, path, slot, decoration => write(decoration, value)).Document) { Restructures = true };
+	}
+
+	/// <summary>
+	/// Makes an on-or-off property for a decoration around an element, added when it's turned on.
+	/// </summary>
+	/// <param name="path">The element.</param>
+	/// <param name="group">The heading it's shown under.</param>
+	/// <param name="slot">The decoration's slot.</param>
+	/// <param name="name">The property's name.</param>
+	/// <param name="make">Makes the decoration, for the document.</param>
+	/// <returns>The property.</returns>
+	private static BooleanDesignProperty DecorationFlag(ElementPath path, string group, DecorationSlot slot, string name, Func<DesignDocument, DecorationElement> make)
+	{
+		return new BooleanDesignProperty(
+			group,
+			name,
+			document => Decorations.Read(document, path)[slot] is not null,
+			(document, on) => Decorations.Set(document, path, slot, decoration => on ? decoration ?? make(document) : null).Document) { Restructures = true };
 	}
 
 	/// <summary>
@@ -50,17 +279,8 @@ internal static class ElementProperties
 	{
 		switch (element)
 		{
-			case ColumnElement:
-				properties.Add(ElementProperties.Length<ColumnElement>(path, DesignerStrings.PropertySpacing, e => e.Spacing, (e, v) => e with { Spacing = v }));
-				break;
-
-			case RowElement:
-				properties.Add(ElementProperties.Length<RowElement>(path, DesignerStrings.PropertySpacing, e => e.Spacing, (e, v) => e with { Spacing = v }));
-				break;
-
-			case AbsoluteElement:
-				properties.Add(ElementProperties.OptionalLength<AbsoluteElement>(path, DesignerStrings.PropertyWidth, e => e.Width, (e, v) => e with { Width = v }));
-				properties.Add(ElementProperties.OptionalLength<AbsoluteElement>(path, DesignerStrings.PropertyHeight, e => e.Height, (e, v) => e with { Height = v }));
+			case PanelElement { Mode: PanelMode.StackVertically or PanelMode.StackHorizontally }:
+				properties.Add(ElementProperties.Length<PanelElement>(path, DesignerStrings.PropertySpacing, e => e.Spacing, (e, v) => e with { Spacing = v }));
 				break;
 
 			case TableElement:
@@ -92,42 +312,8 @@ internal static class ElementProperties
 				properties.Add(ElementProperties.Length<SpacerElement>(path, DesignerStrings.PropertyHeight, e => e.Height, (e, v) => e with { Height = v }));
 				break;
 
-			case PaddingElement:
-				properties.Add(ElementProperties.EdgesProperty<PaddingElement>(path, DesignerStrings.PropertyPadding, e => e.Padding, (e, v) => e with { Padding = v }));
-				break;
-
-			case BorderElement:
-				properties.Add(ElementProperties.EdgesProperty<BorderElement>(path, DesignerStrings.PropertyThickness, e => e.Thickness, (e, v) => e with { Thickness = v }));
-				properties.Add(ElementProperties.ColorProperty<BorderElement>(path, DesignerStrings.PropertyColor, e => e.Color, (e, v) => e with { Color = v }));
-				break;
-
-			case BackgroundElement:
-				properties.Add(ElementProperties.ColorProperty<BackgroundElement>(path, DesignerStrings.PropertyColor, e => e.Color, (e, v) => e with { Color = v }));
-				break;
-
-			case SizeElement:
-				ElementProperties.AddSize(properties, path);
-				break;
-
-			case AlignElement:
-				properties.Add(PropertyFactory.OptionalChoice<AlignElement, HorizontalAlignment>(path, DesignerStrings.GroupElement, DesignerStrings.PropertyHorizontal, e => e.Horizontal, (e, v) => e with { Horizontal = v }));
-				properties.Add(PropertyFactory.OptionalChoice<AlignElement, VerticalAlignment>(path, DesignerStrings.GroupElement, DesignerStrings.PropertyVertical, e => e.Vertical, (e, v) => e with { Vertical = v }));
-				break;
-
-			case DefaultTextStyleElement:
-				properties.AddRange(TextStyleProperties.For(
-					DesignerStrings.GroupTextStyle,
-					document => ((DefaultTextStyleElement)document.Get(path)).Style,
-					(document, change) =>
-					{
-						DefaultTextStyleElement decoration = (DefaultTextStyleElement)document.Get(path);
-
-						return document.With(path, decoration with { Style = change(decoration.Style) });
-					}));
-				break;
-
 			default:
-				// Layers, page breaks, keeping together and showing once have no properties of their own
+				// Layers and page breaks have no properties of their own; decorations are their element's
 				break;
 		}
 	}
@@ -211,6 +397,10 @@ internal static class ElementProperties
 			null,
 			e => e.Image is DocumentImage image ? DesignerStrings.FormatImageSummary(image.PixelWidth, image.PixelHeight) : DesignerStrings.ImageNone,
 			null));
+
+		// The picture is embedded, kept in the template's file, so nothing depends on where it came from
+		properties.Add(new ActionDesignProperty(group, DesignerStrings.ActionChooseImage, path, DesignAction.ChooseImage, document => true) { IsMain = true });
+		properties.Add(new ActionDesignProperty(group, DesignerStrings.ActionRemoveImage, path, DesignAction.RemoveImage, document => document.Get(path) is ImageElement { Image: not null }));
 
 		properties.Add(PropertyFactory.Text<ImageElement>(
 			path,
@@ -304,21 +494,6 @@ internal static class ElementProperties
 	}
 
 	/// <summary>
-	/// Adds a size element's properties.
-	/// </summary>
-	/// <param name="properties">The list to add to.</param>
-	/// <param name="path">Where it is.</param>
-	private static void AddSize(List<DesignProperty> properties, ElementPath path)
-	{
-		properties.Add(ElementProperties.OptionalLength<SizeElement>(path, DesignerStrings.PropertyWidth, e => e.Width, (e, v) => e with { Width = v }));
-		properties.Add(ElementProperties.OptionalLength<SizeElement>(path, DesignerStrings.PropertyMinWidth, e => e.MinWidth, (e, v) => e with { MinWidth = v }));
-		properties.Add(ElementProperties.OptionalLength<SizeElement>(path, DesignerStrings.PropertyMaxWidth, e => e.MaxWidth, (e, v) => e with { MaxWidth = v }));
-		properties.Add(ElementProperties.OptionalLength<SizeElement>(path, DesignerStrings.PropertyHeight, e => e.Height, (e, v) => e with { Height = v }));
-		properties.Add(ElementProperties.OptionalLength<SizeElement>(path, DesignerStrings.PropertyMinHeight, e => e.MinHeight, (e, v) => e with { MinHeight = v }));
-		properties.Add(ElementProperties.OptionalLength<SizeElement>(path, DesignerStrings.PropertyMaxHeight, e => e.MaxHeight, (e, v) => e with { MaxHeight = v }));
-	}
-
-	/// <summary>
 	/// Adds the properties of an element's place in its parent: a row item's width, an absolute item's position and
 	/// size, or a table cell's spans.
 	/// </summary>
@@ -333,21 +508,21 @@ internal static class ElementProperties
 
 		switch (parent)
 		{
-			case RowElement:
-				properties.Add(PropertyFactory.Placement<RowElement>(
+			case PanelElement { Mode: PanelMode.StackHorizontally }:
+				properties.Add(PropertyFactory.Placement<PanelElement>(
 					path,
 					group,
 					DesignerStrings.PropertyWidth,
 					DesignerStrings.HintItemWidth,
-					(row, i) => PropertyValues.FormatItemWidth(row.Items[i].Width),
-					(row, i, v) => ElementProperties.WithRowItem(row, i, row.Items[i] with { Width = PropertyValues.ParseItemWidth(v) })));
+					(row, i) => PropertyValues.FormatItemWidth(Panels.RowWidth(row.Items[i])),
+					(row, i, v) => ElementProperties.WithItem(row, i, row.Items[i] with { Width = PropertyValues.ParseItemWidth(v) })));
 				break;
 
-			case AbsoluteElement:
-				properties.Add(PropertyFactory.Placement<AbsoluteElement>(path, group, DesignerStrings.PropertyX, millimetres, (a, i) => PropertyValues.FormatLength(a.Items[i].X), (a, i, v) => ElementProperties.WithAbsoluteItem(a, i, a.Items[i] with { X = PropertyValues.ParseLength(v) })));
-				properties.Add(PropertyFactory.Placement<AbsoluteElement>(path, group, DesignerStrings.PropertyY, millimetres, (a, i) => PropertyValues.FormatLength(a.Items[i].Y), (a, i, v) => ElementProperties.WithAbsoluteItem(a, i, a.Items[i] with { Y = PropertyValues.ParseLength(v) })));
-				properties.Add(PropertyFactory.Placement<AbsoluteElement>(path, group, DesignerStrings.PropertyWidth, optional, (a, i) => PropertyValues.FormatOptionalLength(a.Items[i].Width), (a, i, v) => ElementProperties.WithAbsoluteItem(a, i, a.Items[i] with { Width = PropertyValues.ParseOptionalLength(v) })));
-				properties.Add(PropertyFactory.Placement<AbsoluteElement>(path, group, DesignerStrings.PropertyHeight, optional, (a, i) => PropertyValues.FormatOptionalLength(a.Items[i].Height), (a, i, v) => ElementProperties.WithAbsoluteItem(a, i, a.Items[i] with { Height = PropertyValues.ParseOptionalLength(v) })));
+			case PanelElement { Mode: PanelMode.Absolute } absolute when !absolute.Items[path.Indexes[^1]].Fill:
+				properties.Add(PropertyFactory.Placement<PanelElement>(path, group, DesignerStrings.PropertyX, millimetres, (a, i) => PropertyValues.FormatLength(a.Items[i].X ?? Documents.Length.Zero), (a, i, v) => ElementProperties.WithItem(a, i, a.Items[i] with { X = PropertyValues.ParseLength(v) })));
+				properties.Add(PropertyFactory.Placement<PanelElement>(path, group, DesignerStrings.PropertyY, millimetres, (a, i) => PropertyValues.FormatLength(a.Items[i].Y ?? Documents.Length.Zero), (a, i, v) => ElementProperties.WithItem(a, i, a.Items[i] with { Y = PropertyValues.ParseLength(v) })));
+				properties.Add(PropertyFactory.Placement<PanelElement>(path, group, DesignerStrings.PropertyWidth, optional, (a, i) => PropertyValues.FormatOptionalLength(Panels.PlacedWidthOf(a.Items[i])), (a, i, v) => ElementProperties.WithItem(a, i, a.Items[i] with { Width = PropertyValues.ParseOptionalLength(v) is Documents.Length width ? ItemWidth.Fixed(width) : null })));
+				properties.Add(PropertyFactory.Placement<PanelElement>(path, group, DesignerStrings.PropertyHeight, optional, (a, i) => PropertyValues.FormatOptionalLength(a.Items[i].Height), (a, i, v) => ElementProperties.WithItem(a, i, a.Items[i] with { Height = PropertyValues.ParseOptionalLength(v) })));
 				break;
 
 			case TableElement:
@@ -422,33 +597,18 @@ internal static class ElementProperties
 	}
 
 	/// <summary>
-	/// Makes a copy of a row with one item changed.
+	/// Makes a copy of a panel with one item changed.
 	/// </summary>
-	/// <param name="row">The row.</param>
+	/// <param name="panel">The panel.</param>
 	/// <param name="index">The item's index.</param>
 	/// <param name="item">The new item.</param>
-	/// <returns>The new row.</returns>
-	private static RowElement WithRowItem(RowElement row, int index, RowItem item)
+	/// <returns>The new panel.</returns>
+	private static PanelElement WithItem(PanelElement panel, int index, PanelItem item)
 	{
-		RowItem[] items = row.Items.ToArray();
+		PanelItem[] items = panel.Items.ToArray();
 		items[index] = item;
 
-		return row with { Items = items };
-	}
-
-	/// <summary>
-	/// Makes a copy of an absolute element with one item changed.
-	/// </summary>
-	/// <param name="absolute">The element.</param>
-	/// <param name="index">The item's index.</param>
-	/// <param name="item">The new item.</param>
-	/// <returns>The new element.</returns>
-	private static AbsoluteElement WithAbsoluteItem(AbsoluteElement absolute, int index, AbsoluteItem item)
-	{
-		AbsoluteItem[] items = absolute.Items.ToArray();
-		items[index] = item;
-
-		return absolute with { Items = items };
+		return panel with { Items = items };
 	}
 
 	/// <summary>

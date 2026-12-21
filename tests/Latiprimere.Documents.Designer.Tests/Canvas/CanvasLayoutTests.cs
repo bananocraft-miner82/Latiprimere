@@ -45,7 +45,7 @@ public sealed class CanvasLayoutTests
 		// Arrange
 		DesignDocument design = SampleDocuments.Containers() with
 		{
-			Content = new ColumnElement { Children = Enumerable.Range(1, 120).Select(number => (DocumentElement)SampleDocuments.Text("Line " + number)).ToList() },
+			Content = PanelElement.Stacked(Enumerable.Range(1, 120).Select(number => (DocumentElement)SampleDocuments.Text("Line " + number)).ToList()),
 			Footer = SampleDocuments.Text("Footer"),
 		};
 

@@ -1,4 +1,5 @@
 using Latiprimere.Documents.Designer.Editing;
+using Latiprimere.Documents.Designer.Resources;
 using Latiprimere.Documents.Elements;
 
 namespace Latiprimere.Documents.Designer.Canvas;
@@ -18,6 +19,189 @@ internal static class DropFinder
 {
 	/// <summary>The most of an element's size, along its list, that counts as its edge.</summary>
 	private const double EdgeShare = 0.25;
+
+	/// <summary>
+	/// Finds where a new element dropped at a point on a page would go: as <see cref="Find"/> does, except that over
+	/// placed items, or one of their items, it goes into them where it's dropped, and over layers on top of them,
+	/// unless the point is near their edge, where it goes beside them.
+	/// </summary>
+	/// <param name="design">The design the pages were laid out from.</param>
+	/// <param name="pages">The pages.</param>
+	/// <param name="pageIndex">The page the point is on, from 0.</param>
+	/// <param name="x">The point's distance from the page's left, in points.</param>
+	/// <param name="y">Its distance from the top.</param>
+	/// <param name="edge">How near an element's edge counts as beside it, in points.</param>
+	/// <returns>Where it would go, or <see langword="null"/> where it can't go.</returns>
+	public static CanvasDropTarget? FindNew(DesignDocument design, IReadOnlyList<CanvasPage> pages, int pageIndex, double x, double y, double edge)
+	{
+		ArgumentNullException.ThrowIfNull(design);
+		ArgumentNullException.ThrowIfNull(pages);
+
+		if (pageIndex < 0 || pageIndex >= pages.Count || DropFinder.DeepestAt(pages[pageIndex], x, y) is not ElementPath deepest)
+		{
+			return null;
+		}
+
+		CanvasPage page = pages[pageIndex];
+		ElementPath? holder = Panels.IsPlaced(DropFinder.Get(design, deepest)) ? deepest
+			: !deepest.IsRoot && Panels.IsPlaced(DropFinder.Get(design, deepest.Parent())) ? deepest.Parent()
+			: null;
+
+		// Near the edge of placed items or layers in a column or row, the element goes beside them
+		bool beside = holder is { IsRoot: false } && DropFinder.IsFlow(design, holder.Parent())
+			&& DropFinder.NearEdge(design, page, (holder.Parent(), holder), x, y, edge);
+
+		if (holder is not null && !beside && DropFinder.BoxOf(page, holder, x, y) is ElementBox box && box.Contains(x, y))
+		{
+			int count = ElementTree.Children(design.Get(holder)).Count;
+
+			return !Panels.IsLayers(DropFinder.Get(design, holder))
+				? new CanvasDropTarget(pageIndex, holder, count, box, x, y, x, y, CanvasDropKind.At)
+				: new CanvasDropTarget(pageIndex, holder, count, box, box.X, box.Y, box.X + box.Width, box.Y, CanvasDropKind.OnTop);
+		}
+
+		return DropFinder.Find(design, pages, pageIndex, x, y, null, copying: false, edge);
+	}
+
+	/// <summary>
+	/// Finds where to draw a place in the tree, as placing from the keyboard steps through them: on the first page
+	/// that shows an element either side of it, or else its container.
+	/// </summary>
+	/// <param name="design">The design the pages were laid out from.</param>
+	/// <param name="pages">The pages.</param>
+	/// <param name="into">The container.</param>
+	/// <param name="index">Where in its list.</param>
+	/// <returns>The target, or <see langword="null"/> when no page shows the container, as a header on no page, or it
+	/// holds no list.</returns>
+	public static CanvasDropTarget? Show(DesignDocument design, IReadOnlyList<CanvasPage> pages, ElementPath into, int index)
+	{
+		ArgumentNullException.ThrowIfNull(design);
+		ArgumentNullException.ThrowIfNull(pages);
+		ArgumentNullException.ThrowIfNull(into);
+
+		DocumentElement? element = DropFinder.Get(design, into);
+
+		if (element is null || !EditCommands.IsList(element))
+		{
+			return null;
+		}
+
+		int fallback = -1;
+
+		for (int pageIndex = 0; pageIndex < pages.Count; pageIndex++)
+		{
+			CanvasPage page = pages[pageIndex];
+
+			if (DropFinder.BoxOf(page, into, double.NaN, double.NaN) is not ElementBox container)
+			{
+				continue;
+			}
+
+			bool neighbour = DropFinder.BoxOf(page, into.Child(index), double.NaN, double.NaN) is not null
+				|| (index > 0 && DropFinder.BoxOf(page, into.Child(index - 1), double.NaN, double.NaN) is not null);
+
+			if (neighbour || ElementTree.Children(element).Count == 0)
+			{
+				return DropFinder.Shown(design, page, pageIndex, into, index, container);
+			}
+
+			if (fallback < 0)
+			{
+				fallback = pageIndex;
+			}
+		}
+
+		return fallback < 0 ? null : DropFinder.Shown(design, pages[fallback], fallback, into, index, DropFinder.BoxOf(pages[fallback], into, double.NaN, double.NaN)!);
+	}
+
+	/// <summary>
+	/// Says why nothing can be dropped at a point where <see cref="Find"/> or <see cref="FindNew"/> found nowhere.
+	/// </summary>
+	/// <param name="design">The design the pages were laid out from.</param>
+	/// <param name="pages">The pages.</param>
+	/// <param name="pageIndex">The page the point is on, from 0.</param>
+	/// <param name="x">The point's distance from the page's left, in points.</param>
+	/// <param name="y">Its distance from the top.</param>
+	/// <param name="dragged">The element dragged, or <see langword="null"/> for a new one.</param>
+	/// <returns>Why, or <see langword="null"/> off every element, where there's nothing to say.</returns>
+	public static string? Refusal(DesignDocument design, IReadOnlyList<CanvasPage> pages, int pageIndex, double x, double y, ElementPath? dragged)
+	{
+		ArgumentNullException.ThrowIfNull(design);
+		ArgumentNullException.ThrowIfNull(pages);
+
+		if (pageIndex < 0 || pageIndex >= pages.Count || DropFinder.DeepestAt(pages[pageIndex], x, y) is not ElementPath deepest)
+		{
+			return null;
+		}
+
+		if (dragged is not null && EditCommands.IsWithin(deepest, dragged))
+		{
+			deepest = dragged;
+		}
+
+		if (DropFinder.Levels(design, deepest, dragged).Count > 0)
+		{
+			return dragged is null ? DesignerStrings.DropNotHere : DesignerStrings.DropAlreadyThere;
+		}
+
+		return DesignerStrings.FormatDropOneElement(DropPlaces.PartName(deepest.Part));
+	}
+
+	/// <summary>
+	/// Makes the target for a place, drawn on a page.
+	/// </summary>
+	/// <param name="design">The design.</param>
+	/// <param name="page">The page.</param>
+	/// <param name="pageIndex">Its index.</param>
+	/// <param name="into">The container.</param>
+	/// <param name="index">Where in its list.</param>
+	/// <param name="container">The container's box on the page.</param>
+	/// <returns>The target.</returns>
+	private static CanvasDropTarget Shown(DesignDocument design, CanvasPage page, int pageIndex, ElementPath into, int index, ElementBox container)
+	{
+		DocumentElement? shown = DropFinder.Get(design, into);
+
+		if (Panels.IsLayers(shown))
+		{
+			return new CanvasDropTarget(pageIndex, into, index, container, container.X, container.Y, container.X + container.Width, container.Y, CanvasDropKind.OnTop);
+		}
+
+		if (Panels.IsPlaced(shown))
+		{
+			// The keyboard puts a new element at the top left, as inserting does
+			return new CanvasDropTarget(pageIndex, into, index, container, container.X, container.Y, container.X, container.Y, CanvasDropKind.At);
+		}
+
+		int count = ElementTree.Children(design.Get(into)).Count;
+		List<(int Index, ElementBox Box)> children = new List<(int Index, ElementBox Box)>();
+
+		for (int child = 0; child < count; child++)
+		{
+			if (DropFinder.BoxOf(page, into.Child(child), double.NaN, double.NaN) is ElementBox box)
+			{
+				children.Add((child, box));
+			}
+		}
+
+		return DropFinder.Between(pageIndex, into, index, container, children, DropFinder.IsColumn(design, into));
+	}
+
+	/// <summary>
+	/// Finds the deepest element under a point, the smallest where two are as deep.
+	/// </summary>
+	/// <param name="page">The page.</param>
+	/// <param name="x">The point's distance from the page's left, in points.</param>
+	/// <param name="y">Its distance from the top.</param>
+	/// <returns>Its path, or <see langword="null"/> off every element.</returns>
+	private static ElementPath? DeepestAt(CanvasPage page, double x, double y)
+	{
+		return page.Boxes
+			.Where(box => box.Contains(x, y))
+			.OrderByDescending(box => box.Path.Indexes.Length)
+			.ThenBy(box => box.Width * box.Height)
+			.Select(box => box.Path)
+			.FirstOrDefault();
+	}
 
 	/// <summary>
 	/// Finds where a drop at a point on a page would go.
@@ -44,12 +228,7 @@ internal static class DropFinder
 		}
 
 		CanvasPage page = pages[pageIndex];
-		ElementPath? deepest = page.Boxes
-			.Where(box => box.Contains(x, y))
-			.OrderByDescending(box => box.Path.Indexes.Length)
-			.ThenBy(box => box.Width * box.Height)
-			.Select(box => box.Path)
-			.FirstOrDefault();
+		ElementPath? deepest = DropFinder.DeepestAt(page, x, y);
 
 		if (deepest is null)
 		{
@@ -196,6 +375,21 @@ internal static class DropFinder
 			return null;
 		}
 
+		return DropFinder.Between(pageIndex, level.List, place, container, children, down);
+	}
+
+	/// <summary>
+	/// Makes the target for a place in a column's or a row's list, with its line drawn between the elements either side.
+	/// </summary>
+	/// <param name="pageIndex">The page.</param>
+	/// <param name="list">The column or row.</param>
+	/// <param name="place">Where in its list.</param>
+	/// <param name="container">Its box on the page.</param>
+	/// <param name="children">The boxes of its elements on the page, with their indexes.</param>
+	/// <param name="down">Whether it's a column, rather than a row.</param>
+	/// <returns>The target.</returns>
+	private static CanvasDropTarget Between(int pageIndex, ElementPath list, int place, ElementBox container, List<(int Index, ElementBox Box)> children, bool down)
+	{
 		ElementBox? before = children.Where(item => item.Index == place - 1).Select(item => item.Box).FirstOrDefault();
 		ElementBox? after = children.Where(item => item.Index == place).Select(item => item.Box).FirstOrDefault();
 
@@ -211,7 +405,7 @@ internal static class DropFinder
 
 			line = Math.Clamp(line, container.Y, container.Y + container.Height);
 
-			return new CanvasDropTarget(pageIndex, level.List, place, container, container.X, line, container.X + container.Width, line);
+			return new CanvasDropTarget(pageIndex, list, place, container, container.X, line, container.X + container.Width, line);
 		}
 
 		double across = (before, after) switch
@@ -224,7 +418,7 @@ internal static class DropFinder
 
 		across = Math.Clamp(across, container.X, container.X + container.Width);
 
-		return new CanvasDropTarget(pageIndex, level.List, place, container, across, container.Y, across, container.Y + container.Height);
+		return new CanvasDropTarget(pageIndex, list, place, container, across, container.Y, across, container.Y + container.Height);
 	}
 
 	/// <summary>
@@ -276,7 +470,9 @@ internal static class DropFinder
 	/// <returns>Whether it is; <see langword="false"/> when the path is no longer in the design.</returns>
 	private static bool IsFlow(DesignDocument design, ElementPath path)
 	{
-		return DropFinder.Get(design, path) is ColumnElement or RowElement;
+		DocumentElement? element = DropFinder.Get(design, path);
+
+		return Panels.IsStack(element) || Panels.IsRow(element);
 	}
 
 	/// <summary>
@@ -287,7 +483,7 @@ internal static class DropFinder
 	/// <returns>Whether it is.</returns>
 	private static bool IsColumn(DesignDocument design, ElementPath path)
 	{
-		return DropFinder.Get(design, path) is ColumnElement;
+		return Panels.IsStack(DropFinder.Get(design, path));
 	}
 
 	/// <summary>
