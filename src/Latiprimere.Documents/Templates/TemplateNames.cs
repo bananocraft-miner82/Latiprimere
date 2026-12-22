@@ -26,7 +26,7 @@ internal static class TemplateNames
 
 	/// <summary>How panels place their items.</summary>
 	public static readonly (PanelMode Value, string Name)[] PanelModes =
-		[(PanelMode.StackVertically, "stackVertically"), (PanelMode.StackHorizontally, "stackHorizontally"), (PanelMode.Absolute, "absolute")];
+		[(PanelMode.StackVertically, "stackVertically"), (PanelMode.StackHorizontally, "stackHorizontally"), (PanelMode.Absolute, "absolute"), (PanelMode.FlowHorizontally, "flowHorizontally"), (PanelMode.FlowVertically, "flowVertically")];
 
 	/// <summary>Line directions.</summary>
 	public static readonly (LineDirection Value, string Name)[] LineDirections =

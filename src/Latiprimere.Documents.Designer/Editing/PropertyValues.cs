@@ -5,7 +5,7 @@ namespace Latiprimere.Documents.Designer.Editing;
 
 /// <summary>
 /// Writes property values as the properties panel shows them, and reads them back from what's typed, in the user's
-/// culture. Lengths are in millimetres unless a unit follows: <c>mm</c>, <c>cm</c>, <c>in</c> or <c>pt</c>.
+/// culture. A decimal point and a decimal comma are both read, whichever the culture writes. Lengths are in millimetres unless a unit follows: <c>mm</c>, <c>cm</c>, <c>in</c> or <c>pt</c>.
 /// </summary>
 internal static class PropertyValues
 {
@@ -42,7 +42,7 @@ internal static class PropertyValues
 			}
 		}
 
-		if (!double.TryParse(trimmed, NumberStyles.Float, CultureInfo.CurrentCulture, out double value) || !double.IsFinite(value))
+		if (!PropertyValues.TryParseDecimal(trimmed, out double value))
 		{
 			throw new FormatException(DesignerStrings.FormatLengthInvalid(text));
 		}
@@ -176,12 +176,27 @@ internal static class PropertyValues
 	{
 		ArgumentNullException.ThrowIfNull(text);
 
-		if (!double.TryParse(text.Trim(), NumberStyles.Float, CultureInfo.CurrentCulture, out double value) || !double.IsFinite(value))
+		if (!PropertyValues.TryParseDecimal(text.Trim(), out double value))
 		{
 			throw new FormatException(DesignerStrings.FormatNumberInvalid(text));
 		}
 
 		return value;
+	}
+
+	/// <summary>
+	/// Reads a number with a decimal point or a decimal comma. Thousands aren't grouped, so one of either is the decimal
+	/// separator, and a number with more than one is refused.
+	/// </summary>
+	/// <param name="text">The number.</param>
+	/// <param name="value">The number read.</param>
+	/// <returns>Whether it's a finite number.</returns>
+	private static bool TryParseDecimal(string text, out double value)
+	{
+		string separator = CultureInfo.CurrentCulture.NumberFormat.NumberDecimalSeparator;
+		string own = text.Replace(".", ",", StringComparison.Ordinal).Replace(",", separator, StringComparison.Ordinal);
+
+		return double.TryParse(own, NumberStyles.Float, CultureInfo.CurrentCulture, out value) && double.IsFinite(value);
 	}
 
 	/// <summary>

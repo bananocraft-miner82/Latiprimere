@@ -6,8 +6,8 @@ namespace Latiprimere.Documents.Designer.Canvas;
 
 /// <summary>
 /// Finds where a drop on the canvas would put an element in the tree (ADR 0081, D7 as amended on 2026-12-18): before
-/// or after an element of a column or a row, or into an empty one, with the line to draw. Only places the layout keeps
-/// are offered, so nothing is dropped where the flow would put it back; placed items and layers aren't offered, as
+/// or after an element of a stacked or a flowing panel, or into an empty one, with the line to draw. Only places the
+/// layout keeps are offered, so nothing is dropped where the flow would put it back; placed items aren't offered, as
 /// moving an element into or out of them is left for later.
 /// </summary>
 /// <remarks>
@@ -219,7 +219,9 @@ internal static class DropFinder
 			}
 		}
 
-		return DropFinder.Between(pageIndex, into, index, container, children, DropFinder.IsColumn(design, into));
+		return Panels.IsFlowing(shown)
+			? DropFinder.BetweenFlowing(pageIndex, into, index, container, children, Panels.IsAcross(shown), double.NaN)
+			: DropFinder.Between(pageIndex, into, index, container, children, DropFinder.IsColumn(design, into));
 	}
 
 	/// <summary>
@@ -351,7 +353,7 @@ internal static class DropFinder
 		}
 
 		// Out of a table nested in a cell is over its top or bottom edge, as in a column
-		bool down = !Panels.IsRow(DropFinder.Get(design, level.List));
+		bool down = !Panels.IsAcross(DropFinder.Get(design, level.List));
 		double start = down ? box.Y : box.X;
 		double size = down ? box.Height : box.Width;
 		double at = down ? y : x;
@@ -402,7 +404,14 @@ internal static class DropFinder
 		double at = down ? y : x;
 		int place;
 
-		if (level.Child is ElementPath child && children.FindIndex(found => found.Index == child.Indexes[^1]) is int found and >= 0)
+		DocumentElement? list = DropFinder.Get(design, level.List);
+		bool flows = Panels.IsFlowing(list) && children.Count > 0;
+
+		if (flows)
+		{
+			place = DropFinder.InFlow(children, Panels.IsAcross(list), x, y);
+		}
+		else if (level.Child is ElementPath child && children.FindIndex(found => found.Index == child.Indexes[^1]) is int found and >= 0)
 		{
 			place = children[found].Index + (at < DropFinder.Middle(children[found].Box, down) ? 0 : 1);
 		}
@@ -428,7 +437,89 @@ internal static class DropFinder
 			return null;
 		}
 
-		return DropFinder.Between(pageIndex, level.List, place, container, children, down);
+		return flows
+			? DropFinder.BetweenFlowing(pageIndex, level.List, place, container, children, Panels.IsAcross(list), Panels.IsAcross(list) ? y : x)
+			: DropFinder.Between(pageIndex, level.List, place, container, children, down);
+	}
+
+	/// <summary>
+	/// Finds the place in a flowing panel's list nearest a point: before the first item, in the order they flow, that
+	/// comes after it, on its line or a later one.
+	/// </summary>
+	/// <param name="children">The boxes of its elements on the page, with their indexes.</param>
+	/// <param name="across">Whether they go along lines, rather than down columns.</param>
+	/// <param name="x">The point's distance from the page's left, in points.</param>
+	/// <param name="y">Its distance from the top.</param>
+	/// <returns>Where in the list.</returns>
+	private static int InFlow(List<(int Index, ElementBox Box)> children, bool across, double x, double y)
+	{
+		double along = across ? x : y;
+		double beside = across ? y : x;
+
+		foreach ((int index, ElementBox box) in children)
+		{
+			(double start, double end) = DropFinder.LineOf(children, box, across);
+
+			if (beside < start || (beside <= end && along < DropFinder.Middle(box, down: !across)))
+			{
+				return index;
+			}
+		}
+
+		return children[^1].Index + 1;
+	}
+
+	/// <summary>
+	/// Gets how far the line, or column, an element flows in reaches: from its top to the bottom of its tallest, or from
+	/// its left to the right of its widest.
+	/// </summary>
+	/// <param name="children">The boxes of the panel's elements on the page, with their indexes.</param>
+	/// <param name="box">The element's.</param>
+	/// <param name="across">Whether they go along lines, rather than down columns.</param>
+	/// <returns>Where it starts and ends, in points.</returns>
+	private static (double Start, double End) LineOf(List<(int Index, ElementBox Box)> children, ElementBox box, bool across)
+	{
+		double start = across ? box.Y : box.X;
+		IEnumerable<ElementBox> line = children.Select(child => child.Box).Where(other => Math.Abs((across ? other.Y : other.X) - start) < 0.5);
+
+		return (start, line.Max(other => across ? other.Y + other.Height : other.X + other.Width));
+	}
+
+	/// <summary>
+	/// Makes the target for a place in a flowing panel's list, with its line drawn between the elements either side, as
+	/// long as the line of the flow it's on. Between two lines, it's at the end of the one the point is on, or else at
+	/// the start of the next.
+	/// </summary>
+	/// <param name="pageIndex">The page.</param>
+	/// <param name="list">The panel.</param>
+	/// <param name="place">Where in its list.</param>
+	/// <param name="container">Its box on the page.</param>
+	/// <param name="children">The boxes of its elements on the page, with their indexes.</param>
+	/// <param name="across">Whether they go along lines, rather than down columns.</param>
+	/// <param name="beside">The point's distance down the page, or across it for columns; not a number for none.</param>
+	/// <returns>The target.</returns>
+	private static CanvasDropTarget BetweenFlowing(int pageIndex, ElementPath list, int place, ElementBox container, List<(int Index, ElementBox Box)> children, bool across, double beside)
+	{
+		ElementBox? before = children.Where(item => item.Index == place - 1).Select(item => item.Box).FirstOrDefault();
+		ElementBox? after = children.Where(item => item.Index == place).Select(item => item.Box).FirstOrDefault();
+
+		if (before is null && after is null)
+		{
+			return DropFinder.Between(pageIndex, list, place, container, children, down: !across);
+		}
+
+		(double Start, double End)? first = before is null ? null : DropFinder.LineOf(children, before, across);
+		(double Start, double End)? second = after is null ? null : DropFinder.LineOf(children, after, across);
+		bool together = first is not null && second is not null && Math.Abs(first.Value.Start - second.Value.Start) < 0.5;
+		bool ends = second is null || (first is not null && !together && beside >= first.Value.Start && beside <= first.Value.End);
+		double startOfAfter = after is null ? 0 : across ? after.X : after.Y;
+		double endOfBefore = before is null ? 0 : across ? before.X + before.Width : before.Y + before.Height;
+		double at = together ? (endOfBefore + startOfAfter) / 2 : ends ? endOfBefore : startOfAfter;
+		(double start, double end) = ends ? first!.Value : second!.Value;
+
+		return across
+			? new CanvasDropTarget(pageIndex, list, place, container, at, start, at, end)
+			: new CanvasDropTarget(pageIndex, list, place, container, start, at, end, at);
 	}
 
 	/// <summary>
@@ -516,7 +607,7 @@ internal static class DropFinder
 	}
 
 	/// <summary>
-	/// Gets a value indicating whether an element is a column or a row, whose elements flow.
+	/// Gets a value indicating whether an element is a panel that puts its elements in order, stacked or flowing.
 	/// </summary>
 	/// <param name="design">The design.</param>
 	/// <param name="path">The element.</param>
@@ -525,7 +616,7 @@ internal static class DropFinder
 	{
 		DocumentElement? element = DropFinder.Get(design, path);
 
-		return Panels.IsStack(element) || Panels.IsRow(element);
+		return Panels.IsStack(element) || Panels.IsRow(element) || Panels.IsFlowing(element);
 	}
 
 	/// <summary>

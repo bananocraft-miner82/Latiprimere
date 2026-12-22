@@ -60,7 +60,7 @@ Choose an element by clicking it in the outline or on the pages. A click on its 
 
 Each property has an editor for the kind of value it takes:
 
-- **Numbers and lengths** have up and down buttons, and the Up and Down keys. A length is in millimetres, stepped by 0.5, or by 0.1 with Shift; you can type another unit, such as `1 in`. Point at the box to see what's allowed. Holding a key or a button down is one step to undo.
+- **Numbers and lengths** have up and down buttons, and the Up and Down keys. A length is in millimetres, stepped by 0.5, or by 0.1 with Shift; you can type another unit, such as `1 in`. A decimal point and a decimal comma both work. Point at the box to see what's allowed. Holding a key or a button down is one step to undo.
 - **Margins, paddings and borders** have one box while **Same on all sides** is ticked, or one for each side.
 - **Colours** have a swatch, which opens a picker with the colours used before, and a box for the hexadecimal value. The colour picked is used when the picker closes, and Esc in the picker puts back the one before.
 - **Paths,** such as what an element is repeated for, when it's shown, and an image's or a barcode's data, list the model's properties that fit there. You can type any other; one that isn't in the model is kept, and says so.
@@ -134,16 +134,31 @@ A **Panel** holds other elements. The page's content, header and footer are pane
 | **Stack vertically** | One under another, as wide as the panel. A new panel does this. |
 | **Stack horizontally** | Side by side. Each item has a **Slot width**: a share of what's left, the width of its content, or a fixed one. |
 | **Absolute positioning** | Each where you put it, **From the left** and **From the top**, at a **Width** and, if you like, a **Height**. Items can overlap. **Fill the panel** makes one as large as the panel, such as a background. |
+| **Flow horizontally** | Along a line, each as wide as its content or its own **Width**, with a new line when the next doesn't fit. Each line is as tall as its tallest item. |
+| **Flow vertically** | Down a column, with a new one to its right when the next doesn't fit the height: the panel's, if it has one, or what's left of the page. |
 
-**Spacing** is the space between a stacked panel's items.
+**Spacing** is the space between the items of a stacked or flowing panel, and **Line spacing** the space between a flow's lines, or its columns.
 
 Changing the mode moves as little as it can, and is one step to undo:
 
 - **To absolute positioning,** each item stays where it is on the page, at the size it has.
 - **From absolute positioning,** the items are stacked in the order you'd read them, from the top and then from the left, and keep their sizes.
 - **Between the two stacks,** fixed widths are kept, and the other items share the width or take all of it.
+- **To a flow,** fixed widths are kept as each item's **Width**, and the other items fit their content.
 
-A change that can't be made isn't, and the property says why: items on more than one page can't be placed absolutely, and items too wide to be side by side can't be stacked horizontally. A panel with absolute positioning isn't split over pages, so use a stacked one for anything that can grow past a page.
+A change that can't be made isn't, and the property says why: items on more than one page can't be placed absolutely, and items too wide to be side by side can't be stacked horizontally. A panel with absolute positioning isn't split over pages, so use a stacked or flowing one for anything that can grow past a page. A flow goes on on the next page with a whole line or column; an item is never split, so one taller than a page can't be laid out.
+
+### Cards from a list
+
+To make a card for each item of a list, such as shelf cards or badges:
+
+1. Drag a **Panel** onto the page and set its **Mode** to **Flow horizontally**.
+2. Drag another **Panel** onto the text in it. This is the card: give it a **Width**, a **Minimum height** with room for what goes in it, and a **Border**, and set **Repeat for each**, under **Data**, to the list.
+3. Delete the text beside the card, and drag the list's values from the model panel into the card: the first onto its text, the others below it.
+
+Choose **Filled** to see a card for each item of the sample data.
+
+### Drawing order
 
 In absolute positioning, later items are drawn over earlier ones, and the outline lists them in that order, the last on top. **Drawing order,** on the right-click menu, changes it:
 

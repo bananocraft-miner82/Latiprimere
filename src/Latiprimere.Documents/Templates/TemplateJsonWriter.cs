@@ -124,6 +124,7 @@ internal sealed class TemplateJsonWriter(Utf8JsonWriter writer, Func<DocumentIma
 			case PanelElement panel:
 				this.Name("mode", TemplateNames.PanelModes, panel.Mode, PanelMode.StackVertically);
 				this.Length("spacing", panel.Spacing, Documents.Length.Zero);
+				this.Length("lineSpacing", panel.LineSpacing, Documents.Length.Zero);
 				writer.WriteStartArray("items");
 
 				foreach (PanelItem item in panel.Items)

@@ -52,6 +52,12 @@
 	<data name="PanelAbsolute" xml:space="preserve">
 		<value>absolute positioning</value>
 	</data>
+	<data name="PanelFlowingHorizontally" xml:space="preserve">
+		<value>flowing horizontally</value>
+	</data>
+	<data name="PanelFlowingVertically" xml:space="preserve">
+		<value>flowing vertically</value>
+	</data>
 	<data name="ElementTable" xml:space="preserve">
 		<value>Table</value>
 	</data>
@@ -179,6 +185,9 @@
 	</data>
 	<data name="PropertyUnless" xml:space="preserve">
 		<value>Hide when</value>
+	</data>
+	<data name="PropertyLineSpacing" xml:space="preserve">
+		<value>Line spacing</value>
 	</data>
 	<data name="PropertySpacing" xml:space="preserve">
 		<value>Spacing</value>
@@ -508,6 +517,12 @@
 	</data>
 	<data name="Enum_PanelMode_StackHorizontally" xml:space="preserve">
 		<value>Stack horizontally</value>
+	</data>
+	<data name="Enum_PanelMode_FlowHorizontally" xml:space="preserve">
+		<value>Flow horizontally</value>
+	</data>
+	<data name="Enum_PanelMode_FlowVertically" xml:space="preserve">
+		<value>Flow vertically</value>
 	</data>
 	<data name="Enum_PanelMode_Absolute" xml:space="preserve">
 		<value>Absolute positioning</value>
@@ -949,7 +964,7 @@
 		<value>An ellipse or a circle</value>
 	</data>
 	<data name="ToolboxAboutPanel" xml:space="preserve">
-		<value>Holds other elements: one under another, side by side, or where you put them</value>
+		<value>Holds other elements: one under another, side by side, flowing on to new lines, or where you put them</value>
 	</data>
 	<data name="ToolboxAboutSpacer" xml:space="preserve">
 		<value>Empty space between elements</value>
@@ -988,6 +1003,12 @@
 	</data>
 	<data name="DropPanelHorizontal" xml:space="preserve">
 		<value>a panel stacked horizontally</value>
+	</data>
+	<data name="DropPanelFlowHorizontal" xml:space="preserve">
+		<value>a panel flowing horizontally</value>
+	</data>
+	<data name="DropPanelFlowVertical" xml:space="preserve">
+		<value>a panel flowing vertically</value>
 	</data>
 	<data name="DropPanelAbsolute" xml:space="preserve">
 		<value>a panel with absolute positioning</value>

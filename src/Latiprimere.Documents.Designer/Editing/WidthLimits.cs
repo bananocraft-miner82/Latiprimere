@@ -38,6 +38,7 @@ internal static class WidthLimits
 			DecorationElement decoration        => WidthLimits.Of(decoration.Content),
 			PanelElement { Mode: PanelMode.StackHorizontally } row => row.Items.Sum(WidthLimits.OfItem) + (row.Spacing.Points * Math.Max(0, row.Items.Count - 1)),
 			PanelElement { Mode: PanelMode.StackVertically } column => column.Items.Select(item => WidthLimits.Of(item.Content)).DefaultIfEmpty(0).Max(),
+			PanelElement { Mode: PanelMode.FlowHorizontally or PanelMode.FlowVertically } flow => flow.Items.Select(WidthLimits.OfItem).DefaultIfEmpty(0).Max(),
 			PanelElement panel                  => panel.Items.Where(item => item.Fill).Select(item => WidthLimits.Of(item.Content)).DefaultIfEmpty(0).Max(),
 			TableElement table                  => WidthLimits.OfColumns(table).Sum(),
 			_                                   => 0,

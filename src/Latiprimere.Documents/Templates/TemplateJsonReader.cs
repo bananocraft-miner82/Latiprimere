@@ -87,12 +87,13 @@ internal sealed class TemplateJsonReader(Func<string, DocumentImage?> asset, int
 		switch (type)
 		{
 			case "panel":
-				TemplateJsonReader.Only(json, location, "mode", "spacing", "items");
+				TemplateJsonReader.Only(json, location, "mode", "spacing", "lineSpacing", "items");
 
 				return new PanelElement
 				{
 					Mode = TemplateJsonReader.Name(json, "mode", TemplateNames.PanelModes, location, PanelMode.StackVertically),
 					Spacing = Values.Length(File, json, "spacing", location) ?? Length.Zero,
+					LineSpacing = Values.Length(File, json, "lineSpacing", location) ?? Length.Zero,
 					Items = this.Array(json, "items", location, (item, itemLocation) =>
 					{
 						Values.Allowed(File, item, itemLocation, "width", "x", "y", "height", "fill", "content");

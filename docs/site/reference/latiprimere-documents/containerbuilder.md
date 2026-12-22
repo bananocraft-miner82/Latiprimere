@@ -278,6 +278,42 @@ Adds an ellipse filling the space, as tall as the space is made; a circle in a s
 - `stroke`: The outline's colour, or `null` for none.
 - `strokeThickness`: The outline's thickness: 1 point if not given.
 
+### FlowHorizontally
+
+```csharp
+public void FlowHorizontally(Action<FlowBuilder> build, Length spacing = default, Length lineSpacing = default)
+```
+
+Adds a panel that flows its elements along lines, left to right, each as wide as its content or at a fixed width, starting a new line when the next doesn't fit, as for cards from a collection. It splits across pages between its lines, never inside an element.
+
+**Parameters**
+
+- `build`: Adds its items.
+- `spacing`: The space between the items of a line.
+- `lineSpacing`: The space between lines.
+
+**Exceptions**
+
+- [ArgumentNullException](https://learn.microsoft.com/dotnet/api/system.argumentnullexception): `build` is `null`.
+
+### FlowVertically
+
+```csharp
+public void FlowVertically(Action<FlowBuilder> build, Length spacing = default, Length columnSpacing = default)
+```
+
+Adds a panel that flows its elements down columns, starting a new one to the right when the next doesn't fit the height: what a [ContainerBuilder.Height](/docs/reference/latiprimere-documents/containerbuilder/#height) around it gives, or what's left of the page. It goes on on the next page when the width runs out, never splitting an element.
+
+**Parameters**
+
+- `build`: Adds its items.
+- `spacing`: The space between the items of a column.
+- `columnSpacing`: The space between columns.
+
+**Exceptions**
+
+- [ArgumentNullException](https://learn.microsoft.com/dotnet/api/system.argumentnullexception): `build` is `null`.
+
 ### Height
 
 ```csharp

@@ -40,6 +40,29 @@ public sealed class PropertyInputTests : IDisposable
 		Assert.Equal(allowed, NumberInput.Length().Check(text) is null);
 	}
 
+	[Theory]
+	[InlineData("nl-NL", "0,5")]
+	[InlineData("en-GB", "0.5")]
+	public void GivenACultureWhenAPointOrACommaIsTypedThenBothAreTheDecimalAndTheCulturesIsShown(string name, string shown)
+	{
+		// Arrange
+		CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo(name);
+
+		// Act and assert
+		foreach (string typed in new[] { "0.5", "0,5", " 0.5 mm", "0,05 cm" })
+		{
+			Assert.Null(NumberInput.Length().Check(typed));
+			Assert.Equal(shown, PropertyValues.FormatLength(PropertyValues.ParseLength(typed)));
+		}
+
+		Assert.Equal((1.5, 1.5), (PropertyValues.ParseNumber("1.5"), PropertyValues.ParseNumber("1,5")));
+		Assert.Equal(new Edges(Length.FromMillimeters(0.5), Length.FromMillimeters(1.5), Length.Zero, Length.FromMillimeters(2)), PropertyValues.ParseEdges("0.5 1,5 0 2"));
+		Assert.Equal(shown, NumberInput.Length().Stepped(name == "nl-NL" ? "0.4" : "0,4", up: true, fine: true));
+		Assert.NotNull(NumberInput.Length().Check("1,000.5"));
+		Assert.NotNull(NumberInput.Length().Check("1.2.3"));
+		Assert.NotNull(NumberInput.Whole(0).Check("2,5"));
+	}
+
 	[Fact]
 	public void GivenLimitsWhenANumberIsOutsideThemThenTheReasonSaysThem()
 	{

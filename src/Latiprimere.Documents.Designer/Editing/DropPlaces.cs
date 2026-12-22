@@ -201,7 +201,7 @@ internal static class DropPlaces
 		}
 
 		IReadOnlyList<DocumentElement> children = ElementTree.Children(element);
-		bool takes = moving is null ? EditCommands.IsList(element) : Panels.IsStack(element) || Panels.IsRow(element);
+		bool takes = moving is null ? EditCommands.IsList(element) : Panels.IsStack(element) || Panels.IsRow(element) || Panels.IsFlowing(element);
 
 		for (int index = 0; index <= children.Count; index++)
 		{
@@ -247,6 +247,8 @@ internal static class DropPlaces
 				{
 					PanelMode.StackHorizontally => DesignerStrings.DropPanelHorizontal,
 					PanelMode.Absolute          => DesignerStrings.DropPanelAbsolute,
+					PanelMode.FlowHorizontally  => DesignerStrings.DropPanelFlowHorizontal,
+					PanelMode.FlowVertically    => DesignerStrings.DropPanelFlowVertical,
 					_                           => DesignerStrings.DropPanelVertical,
 				},
 				part);

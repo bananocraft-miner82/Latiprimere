@@ -14,6 +14,8 @@
 *REMOVED*Latiprimere.Documents.RowBuilder.Item(Latiprimere.Documents.Length width) -> Latiprimere.Documents.ElementSlot!
 *REMOVED*Latiprimere.Documents.RowBuilder.RelativeItem(double share) -> Latiprimere.Documents.ElementSlot!
 Latiprimere.Documents.AbsoluteBuilder.Fill() -> Latiprimere.Documents.ElementSlot!
+Latiprimere.Documents.ContainerBuilder.FlowHorizontally(System.Action<Latiprimere.Documents.FlowBuilder!>! build, Latiprimere.Documents.Length spacing = default(Latiprimere.Documents.Length), Latiprimere.Documents.Length lineSpacing = default(Latiprimere.Documents.Length)) -> void
+Latiprimere.Documents.ContainerBuilder.FlowVertically(System.Action<Latiprimere.Documents.FlowBuilder!>! build, Latiprimere.Documents.Length spacing = default(Latiprimere.Documents.Length), Latiprimere.Documents.Length columnSpacing = default(Latiprimere.Documents.Length)) -> void
 Latiprimere.Documents.ContainerBuilder.StackHorizontally(System.Action<Latiprimere.Documents.HorizontalStackBuilder!>! build, Latiprimere.Documents.Length spacing = default(Latiprimere.Documents.Length)) -> void
 Latiprimere.Documents.ContainerBuilder.StackVertically(System.Action<Latiprimere.Documents.VerticalStackBuilder!>! build, Latiprimere.Documents.Length spacing = default(Latiprimere.Documents.Length)) -> void
 Latiprimere.Documents.DocumentBuilder.Content(System.Action<Latiprimere.Documents.VerticalStackBuilder!>! build) -> void
@@ -164,6 +166,10 @@ static Latiprimere.Documents.Elements.PanelItem.operator ==(Latiprimere.Document
 *REMOVED*Latiprimere.Documents.TableColumnsBuilder.Fixed(Latiprimere.Documents.Length width) -> Latiprimere.Documents.TableColumnsBuilder!
 *REMOVED*Latiprimere.Documents.TableColumnsBuilder.Relative(double share = 1) -> Latiprimere.Documents.TableColumnsBuilder!
 Latiprimere.Documents.DocumentPrinting
+Latiprimere.Documents.Elements.PanelElement.LineSpacing.get -> Latiprimere.Documents.Length
+Latiprimere.Documents.Elements.PanelElement.LineSpacing.init -> void
+Latiprimere.Documents.Elements.PanelMode.FlowHorizontally = 3 -> Latiprimere.Documents.Elements.PanelMode
+Latiprimere.Documents.Elements.PanelMode.FlowVertically = 4 -> Latiprimere.Documents.Elements.PanelMode
 Latiprimere.Documents.Elements.TableColumn
 Latiprimere.Documents.Elements.TableColumn.<Clone>$() -> Latiprimere.Documents.Elements.TableColumn!
 Latiprimere.Documents.Elements.TableColumn.Alignment.get -> Latiprimere.Documents.HorizontalAlignment?
@@ -195,6 +201,9 @@ Latiprimere.Documents.Elements.TableLines.Thickness.get -> Latiprimere.Documents
 Latiprimere.Documents.Elements.TableLines.Thickness.init -> void
 Latiprimere.Documents.Elements.TableLines.UnderHeader.get -> bool
 Latiprimere.Documents.Elements.TableLines.UnderHeader.init -> void
+Latiprimere.Documents.FlowBuilder
+Latiprimere.Documents.FlowBuilder.Item() -> Latiprimere.Documents.ElementSlot!
+Latiprimere.Documents.FlowBuilder.Item(Latiprimere.Documents.Length width) -> Latiprimere.Documents.ElementSlot!
 Latiprimere.Documents.TableBuilder.HeaderBackground(Latiprimere.Documents.Color color) -> void
 Latiprimere.Documents.TableBuilder.Lines(Latiprimere.Documents.Elements.TableLines! lines) -> void
 Latiprimere.Documents.TableColumnsBuilder.Auto(Latiprimere.Documents.HorizontalAlignment? alignment = null) -> Latiprimere.Documents.TableColumnsBuilder!

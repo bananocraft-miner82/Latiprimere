@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
@@ -271,6 +272,29 @@ internal static class MakingDocuments
 				row.RelativeItem(1).AlignMiddle().Text($"Order {order.Number}, {order.Lines.Sum(line => line.Quantity)} items");
 			}, spacing: Length.FromMillimeters(4));
 		}));
+	}
+
+	/// <summary>
+	/// Lays out cards for a shop's shelves, as many across the page as fit, each with a product's name, price and barcode.
+	/// A card is never split between two pages.
+	/// </summary>
+	/// <param name="page">The paper and margins.</param>
+	/// <param name="products">The products.</param>
+	/// <returns>The cards.</returns>
+	public static Document ShelfCards(PageSettings page, IReadOnlyList<OrderLine> products)
+	{
+		return Document.Create(page, document => document.Content(content => content.FlowHorizontally(flow =>
+		{
+			foreach (OrderLine product in products)
+			{
+				flow.Item(Length.FromMillimeters(55)).Border(Length.FromPoints(0.5)).Padding(Length.FromMillimeters(3)).StackVertically(card =>
+				{
+					card.Text(product.Product, TextStyle.Default.WithSize(12).Bold());
+					card.Text(MakingDocuments.Money(product.UnitPrice), TextStyle.Default.WithSize(18));
+					card.Barcode(BarcodeKind.Code128, product.Sku, Length.FromMillimeters(10));
+				}, spacing: Length.FromMillimeters(2));
+			}
+		}, spacing: Length.FromMillimeters(5), lineSpacing: Length.FromMillimeters(5))));
 	}
 
 	/// <summary>

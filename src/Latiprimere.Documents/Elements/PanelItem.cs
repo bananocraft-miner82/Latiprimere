@@ -9,7 +9,8 @@ public sealed record PanelItem
 {
 	/// <summary>
 	/// Gets how wide the item's space is, or <see langword="null"/> for the mode's own: a share of 1 when stacking
-	/// horizontally, and the rest of the panel's width from <see cref="X"/> when placed absolutely. A share is only for
+	/// horizontally, as wide as its content when flowing, and the rest of the panel's width from <see cref="X"/> when
+	/// placed absolutely. A share is only for
 	/// stacking horizontally, and nothing is given when stacking vertically, where an item
 	/// is as wide as the panel.
 	/// </summary>

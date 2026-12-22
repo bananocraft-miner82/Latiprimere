@@ -113,7 +113,7 @@ internal sealed class TemplateFiller(CultureInfo culture, int maxElements)
 	}
 
 	/// <summary>
-	/// Fills a panel's items: in a stack, an item whose element repeats becomes an item for each repetition, with the
+	/// Fills a panel's items: in a stack or a flow, an item whose element repeats becomes an item for each repetition, with the
 	/// item's placement; placed absolutely, where they'd all be in one place, the repetitions are stacked vertically in
 	/// the one item (ADR 0078, D1 as amended on 2026-12-20, one Panel, with modes).
 	/// </summary>

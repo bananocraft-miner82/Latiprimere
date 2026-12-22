@@ -451,13 +451,16 @@ internal static class DocumentValidator
 	/// </summary>
 	private static void ValidatePanel(PanelElement panel, TextStyle style)
 	{
-		DocumentValidator.Defined(panel.Mode, "mode", "panel", "stacked vertically, stacked horizontally or absolute");
+		DocumentValidator.Defined(panel.Mode, "mode", "panel", "stacked vertically, stacked horizontally, absolute, flowing horizontally or flowing vertically");
 		DocumentValidator.NotNegative(panel.Spacing, "spacing", "panel");
+		DocumentValidator.NotNegative(panel.LineSpacing, "line spacing", "panel");
 		DocumentValidator.NotMissing(panel.Items, "panel");
 		string mode = panel.Mode switch
 		{
 			PanelMode.StackHorizontally => "stacked horizontally",
 			PanelMode.Absolute          => "placing its items absolutely",
+			PanelMode.FlowHorizontally  => "flowing horizontally",
+			PanelMode.FlowVertically    => "flowing vertically",
 			_                           => "stacked vertically",
 		};
 

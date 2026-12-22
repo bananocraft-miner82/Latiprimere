@@ -58,6 +58,8 @@ internal static class ElementDisplay
 		{
 			PanelMode.StackHorizontally => DesignerStrings.PanelStackedHorizontally,
 			PanelMode.Absolute          => DesignerStrings.PanelAbsolute,
+			PanelMode.FlowHorizontally  => DesignerStrings.PanelFlowingHorizontally,
+			PanelMode.FlowVertically    => DesignerStrings.PanelFlowingVertically,
 			_                           => DesignerStrings.PanelStackedVertically,
 		};
 	}

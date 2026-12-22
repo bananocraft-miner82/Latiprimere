@@ -462,6 +462,16 @@ public sealed class TemplateFileTests
 					absolute.At(Length.FromMillimeters(5), Length.FromMillimeters(2)).Text("Placed");
 					absolute.At(Length.FromMillimeters(40), Length.Zero, Length.FromMillimeters(10), Length.FromMillimeters(10)).Ellipse(null, Color.FromRgb(0, 120, 0));
 				}, Length.FromMillimeters(80), Length.FromMillimeters(15));
+				content.FlowHorizontally(flow =>
+				{
+					flow.Item(Length.FromMillimeters(40)).Border(Length.FromPoints(1)).Text("A card");
+					flow.Item().Text("As wide as its text");
+				}, Length.FromMillimeters(3), Length.FromMillimeters(2));
+				content.Height(Length.FromMillimeters(15)).FlowVertically(flow =>
+				{
+					flow.Item().Text("Down");
+					flow.Item(Length.FromMillimeters(30)).Text("A column");
+				}, Length.FromPoints(2), Length.FromPoints(8));
 				content.MinHeight(Length.FromMillimeters(5)).MaxHeight(Length.FromMillimeters(30)).MinWidth(Length.FromMillimeters(10)).MaxWidth(Length.FromMillimeters(60)).Image(image, ImageFit.Cover);
 				content.Width(Length.FromMillimeters(20)).Height(Length.FromMillimeters(10)).Image(image, ImageFit.Stretch);
 				content.VerticalLine(Length.FromPoints(2), Color.FromGray(100), LineStyle.Dashed);
