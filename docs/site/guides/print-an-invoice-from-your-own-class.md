@@ -11,7 +11,7 @@ This guide goes from a class of yours to a printed page. You describe the class 
 await printer.PrintAsync(template, invoice);
 ```
 
-The code on this page is in the [Examples sample](https://github.com/bananocraft-miner82/Latiprimere/tree/main/samples/Latiprimere.Examples), in `Invoice.cs`, `InvoiceModels.cs` and `PrintingInvoices.cs`, and is built with every change. It needs `Latiprimere.Documents`, with the packages from [Your first print job](/docs/getting-started/first-print-job/):
+The code on this page is in the [Examples sample](https://github.com/bananocraft-miner82/Latiprimere/tree/main/samples/Latiprimere.Examples), in `Invoice.cs`, `InvoiceModels.cs`, `SampleDataJson.cs` and `PrintingInvoices.cs`, and is built with every change. It needs `Latiprimere.Documents`, with the packages from [Your first print job](/docs/getting-started/first-print-job/):
 
 ```sh
 dotnet add package Latiprimere.Documents --prerelease
@@ -82,12 +82,17 @@ Build, and there's a `.lpdm` file in the output folder, named after the context,
 
 ## 3. Save an invoice as sample data
 
-The designer fills the pages with real data as you work, from a JSON file. Write one from an invoice of yours:
+The designer fills the pages with real data as you work, from a JSON file. Write one from an invoice of yours, through a `System.Text.Json` context, so it needs no reflection and works trimmed or with Native AOT too:
+
+```csharp
+[JsonSerializable(typeof(Invoice))]
+internal sealed partial class SampleDataJson : JsonSerializerContext;
+```
 
 ```csharp
 public static void SaveSampleData(Invoice invoice, string path)
 {
-	File.WriteAllText(path, JsonSerializer.Serialize(invoice));
+	File.WriteAllText(path, JsonSerializer.Serialize(invoice, SampleDataJson.Default.Invoice));
 }
 ```
 

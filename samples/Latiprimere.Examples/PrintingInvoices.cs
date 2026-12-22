@@ -21,7 +21,7 @@ internal static class PrintingInvoices
 	/// <param name="path">The <c>.json</c> file to write.</param>
 	public static void SaveSampleData(Invoice invoice, string path)
 	{
-		File.WriteAllText(path, JsonSerializer.Serialize(invoice));
+		File.WriteAllText(path, JsonSerializer.Serialize(invoice, SampleDataJson.Default.Invoice));
 	}
 
 	/// <summary>

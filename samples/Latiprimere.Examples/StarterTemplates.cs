@@ -3,6 +3,7 @@ using System.Globalization;
 using System.IO;
 using System.Text.Encodings.Web;
 using System.Text.Json;
+using System.Text.Json.Serialization.Metadata;
 using System.Threading;
 using System.Threading.Tasks;
 using Latiprimere;
@@ -28,7 +29,7 @@ internal static class StarterTemplates
 	private static readonly Color Accent = Color.FromRgb(0x1F, 0x4E, 0x79);
 
 	/// <summary>How the sample data is written: indented, with a property for each of the model's.</summary>
-	private static readonly JsonSerializerOptions SampleJson = new JsonSerializerOptions { WriteIndented = true, Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
+	private static readonly SampleDataJson SampleJson = new SampleDataJson(new JsonSerializerOptions { WriteIndented = true, Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping });
 
 	/// <summary>Gets the invoice the sample data is.</summary>
 	public static Invoice SampleInvoice { get; } = new Invoice(
@@ -110,7 +111,10 @@ internal static class StarterTemplates
 	/// <returns>The JSON.</returns>
 	public static string ToJson<TModel>(TModel sample)
 	{
-		return JsonSerializer.Serialize(sample, StarterTemplates.SampleJson) + Environment.NewLine;
+		JsonTypeInfo<TModel> type = StarterTemplates.SampleJson.GetTypeInfo(typeof(TModel)) as JsonTypeInfo<TModel>
+			?? throw new NotSupportedException($"{typeof(TModel).Name} isn't in {nameof(SampleDataJson)}.");
+
+		return JsonSerializer.Serialize(sample, type) + Environment.NewLine;
 	}
 
 	/// <summary>
