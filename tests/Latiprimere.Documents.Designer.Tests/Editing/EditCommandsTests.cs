@@ -131,8 +131,8 @@ public sealed class EditCommandsTests
 		EditResult afterTable = EditCommands.Insert(document, OutlineTarget.TableRow(EditCommandsTests.Content.Child(3), TableSection.Body, 0), SampleDocuments.Text("New"));
 
 		// Assert
-		// A row's new item has no width of its own, so a share of 1
-		Assert.Null(((PanelElement)row.Document.Get(EditCommandsTests.Content.Child(1))).Items[2].Width);
+		// A row's new item, put after the barcode's fixed width with no share beside it, fits its content
+		Assert.Equal(ItemWidth.Auto(), ((PanelElement)row.Document.Get(EditCommandsTests.Content.Child(1))).Items[2].Width);
 		PanelItem item = ((PanelElement)placed.Document.Get(EditCommandsTests.Content.Child(2))).Items[1];
 		Assert.Equal(Length.Zero, item.X);
 		Assert.Equal(30, item.Width!.Value.FixedWidth.Millimeters, 6);
@@ -441,10 +441,10 @@ public sealed class EditCommandsTests
 		ElementPath table = EditCommandsTests.Content.Child(3);
 
 		// Act
-		EditResult row = EditCommands.InsertRow(document, table, TableSection.Body, 0);
-		EditResult column = EditCommands.AddColumn(row.Document, table);
-		EditResult narrower = EditCommands.RemoveColumn(column.Document, table);
-		EditResult deleted = EditCommands.DeleteRow(document, table, TableSection.Body, 0);
+		EditResult row = TableEdits.InsertRow(document, table, TableSection.Body, 1);
+		EditResult column = TableEdits.InsertColumn(row.Document, table, 2, 1);
+		EditResult narrower = TableEdits.DeleteColumn(column.Document, table, 2);
+		EditResult deleted = TableEdits.DeleteRow(document, table, TableSection.Body, 0);
 
 		// Assert
 		Assert.Equal(OutlineTarget.TableRow(table, TableSection.Body, 1), row.Selection);
@@ -469,7 +469,7 @@ public sealed class EditCommandsTests
 			[
 				new TableElement
 				{
-					Columns = [ItemWidth.Relative(1), ItemWidth.Relative(1), ItemWidth.Relative(1)],
+					Columns = [TableColumn.Relative(1), TableColumn.Relative(1), TableColumn.Relative(1)],
 					Rows    =
 					[
 						new TableRow { Cells = [new TableCell { Content = SampleDocuments.Text("A") }, new TableCell { ColumnSpan = 2, Content = SampleDocuments.Text("B") }] },
@@ -479,14 +479,14 @@ public sealed class EditCommandsTests
 		};
 
 		// Act
-		EditResult result = EditCommands.RemoveColumn(document, table);
-		EditResult again = EditCommands.RemoveColumn(result.Document, table);
+		EditResult result = TableEdits.DeleteColumn(document, table, 2);
+		EditResult again = TableEdits.DeleteColumn(result.Document, table, 1);
 
 		// Assert
 		TableRow row = ((TableElement)result.Document.Get(table)).Rows[0];
 		Assert.Equal(1, row.Cells[1].ColumnSpan);
 		Assert.Single(((TableElement)again.Document.Get(table)).Rows[0].Cells);
-		Assert.Throws<InvalidOperationException>(() => EditCommands.RemoveColumn(again.Document, table));
+		Assert.Throws<InvalidOperationException>(() => TableEdits.DeleteColumn(again.Document, table, 0));
 	}
 
 	[Fact]
@@ -508,7 +508,7 @@ public sealed class EditCommandsTests
 		Assert.Equal(Length.Zero, item.Y);
 		Assert.Equal(40, item.Width!.Value.FixedWidth.Millimeters, 6);
 		Assert.Equal(1, item.Height!.Value.Millimeters, 6);
-		Assert.Equal([ItemWidth.Relative(2), ItemWidth.Relative(2)], ((TableElement)edge.Document.Get(table)).Columns);
+		Assert.Equal([ItemWidth.Relative(2), ItemWidth.Relative(2)], ((TableElement)edge.Document.Get(table)).Columns.Select(column => column.Width));
 		Assert.Throws<InvalidOperationException>(() => EditCommands.PlaceItem(document, EditCommandsTests.Content.Child(0), Length.Zero, Length.Zero));
 	}
 
@@ -530,7 +530,8 @@ public sealed class EditCommandsTests
 		SizeElement result = (SizeElement)resized.Document.Get(size);
 		Assert.Equal(20, result.Width!.Value.Millimeters, 6);
 		Assert.Equal(15, result.Height!.Value.Millimeters, 6);
-		Assert.IsType<PanelElement>(footer.Document.Footer);
+		TextElement numbers = Assert.IsType<TextElement>(Assert.Single(Assert.IsType<PanelElement>(footer.Document.Footer).Children()));
+		Assert.Equal("Page {{$page}} of {{$pages}}", TextRuns.Format(numbers.Runs));
 		Assert.Throws<InvalidOperationException>(() => EditCommands.AddPart(footer.Document, DesignPart.Footer));
 	}
 

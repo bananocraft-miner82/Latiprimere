@@ -48,7 +48,7 @@ public sealed class WidthLimitsTests
 	[Fact]
 	public void GivenARowWithAnImageLeftWhenItsEdgeIsDraggedTooFarThenItStopsAtTheImageAndStillLaysOut()
 	{
-		// Arrange: a row of three, an image in the third, the second deleted
+		// Arrange: a row of a text and an image, sharing its width
 		DesignDocument document = WidthLimitsTests.RowWithImage();
 		ElementPath row = WidthLimitsTests.Content.Child(0);
 		double[] widths = [250, 250];
@@ -91,22 +91,24 @@ public sealed class WidthLimitsTests
 	}
 
 	/// <summary>
-	/// Makes a document whose content starts with a row of a text and an image the toolbox made, 40 mm wide, as a row
-	/// of three is after an image is put in the third and the second is deleted.
+	/// Makes a document whose content starts with a row of a text and an image the toolbox made, 40 mm wide, sharing
+	/// the row's width equally.
 	/// </summary>
 	/// <returns>The document.</returns>
 	internal static DesignDocument RowWithImage()
 	{
-		PanelElement three = new PanelElement
+		// Built as it was before VD-8 step 1, when the image took a share of 1 and the items deleted took theirs
+		// away; now an image 40 mm wide arrives fitting its content, and a deleted item's share goes to its neighbour
+		PanelElement two = new PanelElement
 		{
 			Mode = PanelMode.StackHorizontally,
-			Items = [.. new[] { "A", "B", "C" }.Select(text => new PanelItem { Content = SampleDocuments.Text(text) })],
+			Items =
+			[
+				new PanelItem { Content = SampleDocuments.Text("A") },
+				new PanelItem { Content = NewElements.Make(NewElementKind.Image) },
+			],
 		};
-		DesignDocument document = EditCommands.InsertInto(SampleDocuments.Containers(), WidthLimitsTests.Content, 0, three).Document;
-		ElementPath row = WidthLimitsTests.Content.Child(0);
-		document = EditCommands.InsertInto(document, row, 3, NewElements.Make(NewElementKind.Image)).Document;
-		document = EditCommands.Delete(document, row.Child(2)).Document;
 
-		return EditCommands.Delete(document, row.Child(1)).Document;
+		return EditCommands.InsertInto(SampleDocuments.Containers(), WidthLimitsTests.Content, 0, two).Document;
 	}
 }

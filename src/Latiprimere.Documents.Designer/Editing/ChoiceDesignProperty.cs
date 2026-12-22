@@ -11,6 +11,9 @@ internal sealed class ChoiceDesignProperty : DesignProperty
 	/// <summary>Makes a document with the choice at an index made.</summary>
 	private readonly Func<DesignDocument, int, DesignDocument> write;
 
+	/// <summary>Gets a value indicating whether its choices are fonts, each shown in its own face.</summary>
+	public bool ShowsFonts { get; init; }
+
 	/// <summary>
 	/// Initialises a new instance of the <see cref="ChoiceDesignProperty"/> class.
 	/// </summary>

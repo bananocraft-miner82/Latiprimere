@@ -6,6 +6,12 @@ namespace Latiprimere.Designer.Dialogs;
 internal interface IDialogs
 {
 	/// <summary>
+	/// Asks what a new document starts from.
+	/// </summary>
+	/// <returns>What was chosen, or <see langword="null"/> if the user cancelled.</returns>
+	Task<Starters.Starter?> PickStarterAsync();
+
+	/// <summary>
 	/// Asks for a template to open.
 	/// </summary>
 	/// <returns>Its path, or <see langword="null"/> if none was chosen.</returns>

@@ -159,3 +159,62 @@ static Latiprimere.Documents.Elements.PanelItem.operator ==(Latiprimere.Document
 *REMOVED*static Latiprimere.Documents.Elements.RowElement.operator ==(Latiprimere.Documents.Elements.RowElement? left, Latiprimere.Documents.Elements.RowElement? right) -> bool
 *REMOVED*static Latiprimere.Documents.Elements.RowItem.operator !=(Latiprimere.Documents.Elements.RowItem? left, Latiprimere.Documents.Elements.RowItem? right) -> bool
 *REMOVED*static Latiprimere.Documents.Elements.RowItem.operator ==(Latiprimere.Documents.Elements.RowItem? left, Latiprimere.Documents.Elements.RowItem? right) -> bool
+*REMOVED*Latiprimere.Documents.Elements.TableElement.Columns.get -> System.Collections.Generic.IReadOnlyList<Latiprimere.Documents.Elements.ItemWidth>!
+*REMOVED*Latiprimere.Documents.TableColumnsBuilder.Auto() -> Latiprimere.Documents.TableColumnsBuilder!
+*REMOVED*Latiprimere.Documents.TableColumnsBuilder.Fixed(Latiprimere.Documents.Length width) -> Latiprimere.Documents.TableColumnsBuilder!
+*REMOVED*Latiprimere.Documents.TableColumnsBuilder.Relative(double share = 1) -> Latiprimere.Documents.TableColumnsBuilder!
+Latiprimere.Documents.DocumentPrinting
+Latiprimere.Documents.Elements.TableColumn
+Latiprimere.Documents.Elements.TableColumn.<Clone>$() -> Latiprimere.Documents.Elements.TableColumn!
+Latiprimere.Documents.Elements.TableColumn.Alignment.get -> Latiprimere.Documents.HorizontalAlignment?
+Latiprimere.Documents.Elements.TableColumn.Alignment.init -> void
+Latiprimere.Documents.Elements.TableColumn.Equals(Latiprimere.Documents.Elements.TableColumn? other) -> bool
+Latiprimere.Documents.Elements.TableColumn.TableColumn() -> void
+Latiprimere.Documents.Elements.TableColumn.Width.get -> Latiprimere.Documents.Elements.ItemWidth
+Latiprimere.Documents.Elements.TableColumn.Width.init -> void
+Latiprimere.Documents.Elements.TableElement.Columns.get -> System.Collections.Generic.IReadOnlyList<Latiprimere.Documents.Elements.TableColumn!>!
+Latiprimere.Documents.Elements.TableElement.HeaderBackground.get -> Latiprimere.Documents.Color?
+Latiprimere.Documents.Elements.TableElement.HeaderBackground.init -> void
+Latiprimere.Documents.Elements.TableElement.Lines.get -> Latiprimere.Documents.Elements.TableLines?
+Latiprimere.Documents.Elements.TableElement.Lines.init -> void
+Latiprimere.Documents.Elements.TableLines
+Latiprimere.Documents.Elements.TableLines.<Clone>$() -> Latiprimere.Documents.Elements.TableLines!
+Latiprimere.Documents.Elements.TableLines.BetweenColumns.get -> bool
+Latiprimere.Documents.Elements.TableLines.BetweenColumns.init -> void
+Latiprimere.Documents.Elements.TableLines.BetweenRows.get -> bool
+Latiprimere.Documents.Elements.TableLines.BetweenRows.init -> void
+Latiprimere.Documents.Elements.TableLines.Color.get -> Latiprimere.Documents.Color
+Latiprimere.Documents.Elements.TableLines.Color.init -> void
+Latiprimere.Documents.Elements.TableLines.Equals(Latiprimere.Documents.Elements.TableLines? other) -> bool
+Latiprimere.Documents.Elements.TableLines.Outer.get -> bool
+Latiprimere.Documents.Elements.TableLines.Outer.init -> void
+Latiprimere.Documents.Elements.TableLines.Style.get -> Latiprimere.Documents.Elements.LineStyle
+Latiprimere.Documents.Elements.TableLines.Style.init -> void
+Latiprimere.Documents.Elements.TableLines.TableLines() -> void
+Latiprimere.Documents.Elements.TableLines.Thickness.get -> Latiprimere.Documents.Length
+Latiprimere.Documents.Elements.TableLines.Thickness.init -> void
+Latiprimere.Documents.Elements.TableLines.UnderHeader.get -> bool
+Latiprimere.Documents.Elements.TableLines.UnderHeader.init -> void
+Latiprimere.Documents.TableBuilder.HeaderBackground(Latiprimere.Documents.Color color) -> void
+Latiprimere.Documents.TableBuilder.Lines(Latiprimere.Documents.Elements.TableLines! lines) -> void
+Latiprimere.Documents.TableColumnsBuilder.Auto(Latiprimere.Documents.HorizontalAlignment? alignment = null) -> Latiprimere.Documents.TableColumnsBuilder!
+Latiprimere.Documents.TableColumnsBuilder.Fixed(Latiprimere.Documents.Length width, Latiprimere.Documents.HorizontalAlignment? alignment = null) -> Latiprimere.Documents.TableColumnsBuilder!
+Latiprimere.Documents.TableColumnsBuilder.Relative(double share = 1, Latiprimere.Documents.HorizontalAlignment? alignment = null) -> Latiprimere.Documents.TableColumnsBuilder!
+override Latiprimere.Documents.Elements.TableColumn.Equals(object? obj) -> bool
+override Latiprimere.Documents.Elements.TableColumn.GetHashCode() -> int
+override Latiprimere.Documents.Elements.TableColumn.ToString() -> string!
+override Latiprimere.Documents.Elements.TableLines.Equals(object? obj) -> bool
+override Latiprimere.Documents.Elements.TableLines.GetHashCode() -> int
+override Latiprimere.Documents.Elements.TableLines.ToString() -> string!
+static Latiprimere.Documents.DocumentPrinting.PrintAsync(this Latiprimere.IPrinter! printer, Latiprimere.Documents.Document! document) -> System.Threading.Tasks.Task<Latiprimere.IPrintJob!>!
+static Latiprimere.Documents.DocumentPrinting.PrintAsync(this Latiprimere.IPrinter! printer, Latiprimere.Documents.Document! document, Latiprimere.PrintOptions! options, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Latiprimere.IPrintJob!>!
+static Latiprimere.Documents.DocumentPrinting.PrintAsync<TModel>(this Latiprimere.IPrinter! printer, Latiprimere.Documents.Templates.DocumentTemplate<TModel>! template, TModel model) -> System.Threading.Tasks.Task<Latiprimere.IPrintJob!>!
+static Latiprimere.Documents.DocumentPrinting.PrintAsync<TModel>(this Latiprimere.IPrinter! printer, Latiprimere.Documents.Templates.DocumentTemplate<TModel>! template, TModel model, Latiprimere.PrintOptions! options, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Latiprimere.IPrintJob!>!
+static Latiprimere.Documents.Elements.TableColumn.Auto(Latiprimere.Documents.HorizontalAlignment? alignment = null) -> Latiprimere.Documents.Elements.TableColumn!
+static Latiprimere.Documents.Elements.TableColumn.Fixed(Latiprimere.Documents.Length width, Latiprimere.Documents.HorizontalAlignment? alignment = null) -> Latiprimere.Documents.Elements.TableColumn!
+static Latiprimere.Documents.Elements.TableColumn.Relative(double share = 1, Latiprimere.Documents.HorizontalAlignment? alignment = null) -> Latiprimere.Documents.Elements.TableColumn!
+static Latiprimere.Documents.Elements.TableColumn.operator !=(Latiprimere.Documents.Elements.TableColumn? left, Latiprimere.Documents.Elements.TableColumn? right) -> bool
+static Latiprimere.Documents.Elements.TableColumn.operator ==(Latiprimere.Documents.Elements.TableColumn? left, Latiprimere.Documents.Elements.TableColumn? right) -> bool
+static Latiprimere.Documents.Elements.TableLines.Grid.get -> Latiprimere.Documents.Elements.TableLines!
+static Latiprimere.Documents.Elements.TableLines.operator !=(Latiprimere.Documents.Elements.TableLines? left, Latiprimere.Documents.Elements.TableLines? right) -> bool
+static Latiprimere.Documents.Elements.TableLines.operator ==(Latiprimere.Documents.Elements.TableLines? left, Latiprimere.Documents.Elements.TableLines? right) -> bool

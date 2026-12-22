@@ -34,7 +34,17 @@ bash tools/designer-publishing/publish-designer.sh linux-x64 --startup-check
 
 It publishes with Native AOT for the target given, fails on any trimming or AOT warning, checks that every native library in the build is named in the third-party notices, and packs the archive into `out/designer`, as CI does. Native AOT builds for the operating system it runs on, so each operating system publishes its own targets, and needs its native toolchain: Visual Studio's C++ tools on Windows, clang and zlib on Linux, Xcode on macOS.
 
-`--startup-check` then starts the build with `--startup-check`. The app opens a template with placeholders and a repeated table, shows it filled, writes it as PDF filled and designed, draws a page with PDFium, and sets up Latiprimere's printer catalog. It exits with 0, or with 1 and the reason. It checks what only a published build can get wrong, such as a native library that doesn't load.
+`--startup-check` then starts the build with `--startup-check`. The app opens a template with placeholders and a repeated table, shows it filled, opens each example that New offers, writes the first as PDF filled and designed, draws a page with PDFium, and sets up Latiprimere's printer catalog. It exits with 0, or with 1 and the reason. It checks what only a published build can get wrong, such as a native library that doesn't load.
+
+## The examples New offers
+
+New offers a blank page, an invoice, a packing slip and a shipping label. The examples are made in C#, in [StarterTemplates.cs](../../samples/Latiprimere.Examples/StarterTemplates.cs), and the app carries what that writes to [Templates](../../samples/Latiprimere.Examples/Templates): each one's template, its model's description, sample data and a picture. After changing one, write them again:
+
+```bash
+dotnet run --project samples/Latiprimere.Examples -- save-starters samples/Latiprimere.Examples/Templates
+```
+
+The samples' tests fail when the files kept aren't what the code makes.
 
 ## Models and sample data
 

@@ -54,6 +54,12 @@ internal sealed class AvaloniaDialogs(Window owner) : IDialogs
 	}
 
 	/// <inheritdoc/>
+	public Task<Starters.Starter?> PickStarterAsync()
+	{
+		return new NewDocumentWindow().ShowDialog<Starters.Starter?>(owner);
+	}
+
+	/// <inheritdoc/>
 	public Task<bool> ShowPrintAsync(Printing.PrintDialogViewModel viewModel)
 	{
 		return new Printing.PrintWindow(viewModel).ShowDialog<bool>(owner);

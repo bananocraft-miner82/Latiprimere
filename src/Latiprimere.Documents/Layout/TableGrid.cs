@@ -77,5 +77,10 @@ internal static class TableGrid
 	/// <param name="Cell">The cell.</param>
 	/// <param name="Row">Its first row, in its part.</param>
 	/// <param name="Column">Its first column.</param>
-	internal sealed record PlacedCell(TableCell Cell, int Row, int Column);
+	internal sealed record PlacedCell(TableCell Cell, int Row, int Column)
+	{
+		/// <summary>Gets the cell as the table holds it, where <see cref="Cell"/> is laid out another way, such as in its
+		/// column's alignment.</summary>
+		public TableCell Own { get; init; } = Cell;
+	}
 }

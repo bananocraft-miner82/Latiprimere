@@ -22,6 +22,11 @@ internal static class ToolboxIcons
 	/// <summary>A table: a heading row and four cells.</summary>
 	public const string Table = "F0 M3,4 H21 V20 H3 Z M5,9 V12.5 H11 V9 Z M13,9 V12.5 H19 V9 Z M5,14.5 V18 H11 V14.5 Z M13,14.5 V18 H19 V14.5 Z";
 
+	/// <summary>A page number: a page with a number sign at its foot.</summary>
+	public const string PageNumber = "F0 M5,2 H19 V22 H5 Z M7,4 V20 H17 V4 Z "
+		+ "M9.75,10 H11 V11.75 H13 V10 H14.25 V11.75 H15.5 V13 H14.25 V15 H15.5 V16.25 H14.25 V18 H13 V16.25 H11 V18 H9.75 V16.25 H8.5 V15 H9.75 V13 H8.5 V11.75 H9.75 Z "
+		+ "M11,13 V15 H13 V13 Z";
+
 	/// <summary>A line across.</summary>
 	public const string Line = "M3,11 H21 V13 H3 Z";
 
@@ -31,17 +36,8 @@ internal static class ToolboxIcons
 	/// <summary>An ellipse's outline.</summary>
 	public const string Ellipse = "F0 M3,12 A9,7 0 1 1 21,12 A9,7 0 1 1 3,12 Z M5,12 A7,5 0 1 0 19,12 A7,5 0 1 0 5,12 Z";
 
-	/// <summary>A column: three bars one under another.</summary>
-	public const string Column = "M4,4 H20 V8 H4 Z M4,10 H20 V14 H4 Z M4,16 H20 V20 H4 Z";
-
-	/// <summary>A row: three bars side by side.</summary>
-	public const string Row = "M3,5 H8 V19 H3 Z M9.5,5 H14.5 V19 H9.5 Z M16,5 H21 V19 H16 Z";
-
-	/// <summary>Layers: one square on top of another.</summary>
-	public const string Layers = "F0 M8,3 H21 V16 H8 Z M10,5 V14 H19 V5 Z M3,8 H6.5 V10 H5 V19 H14 V17.5 H16 V21 H3 Z";
-
-	/// <summary>Placed items: a frame with two items at their places.</summary>
-	public const string Absolute = "F0 M3,3 H21 V21 H3 Z M5,5 V19 H19 V5 Z M7,7 H12 V11 H7 Z M13,13 H17 V17 H13 Z";
+	/// <summary>A panel: a frame with items of different shapes in it.</summary>
+	public const string Panel = "F0 M3,3 H21 V21 H3 Z M5,5 V19 H19 V5 Z M7,7 H17 V10.5 H7 Z M7,12.5 H11 V17 H7 Z M13,12.5 H17 V17 H13 Z";
 
 	/// <summary>A spacer: an arrow up and down between two edges.</summary>
 	public const string Spacer = "M4,3 H20 V5 H4 Z M4,19 H20 V21 H4 Z M12,6.5 L15.5,10 H13 V14 H15.5 L12,17.5 L8.5,14 H11 V10 H8.5 Z";

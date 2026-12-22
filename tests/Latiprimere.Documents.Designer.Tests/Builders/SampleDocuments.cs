@@ -46,7 +46,7 @@ internal static class SampleDocuments
 	{
 		TableElement table = new TableElement
 		{
-			Columns = [ItemWidth.Relative(3), ItemWidth.Relative(1)],
+			Columns = [TableColumn.Relative(3), TableColumn.Relative(1)],
 			Header = [new TableRow { Cells = [SampleDocuments.Cell(SampleDocuments.Text("Item")), SampleDocuments.Cell(SampleDocuments.Text("Qty"))] }],
 			Rows =
 			[

@@ -89,6 +89,15 @@ internal sealed partial class DocumentDesignerViewModel
 	}
 
 	/// <summary>
+	/// Goes back to the model the template's placeholders suggest, without sample data, and shows the placeholders.
+	/// </summary>
+	public void ClearModel()
+	{
+		this.SetModel(ModelInference.FromTemplate(this.Document), nameIt: false);
+		this.IsFilled = false;
+	}
+
+	/// <summary>
 	/// Puts a property of the model into an element or a table's row, as dropping it there does.
 	/// </summary>
 	/// <param name="field">The property.</param>
@@ -99,7 +108,78 @@ internal sealed partial class DocumentDesignerViewModel
 		ArgumentNullException.ThrowIfNull(field);
 		ArgumentNullException.ThrowIfNull(target);
 
+		// In a table's cell, a value goes in what's there, and a list repeats the row
+		if (target.CellContent is ElementPath content && target.Exists(this.Document))
+		{
+			TableCellLocation cell = ElementTree.Locate((TableElement)this.Document.Get(target.Path!), content.Indexes[^1]);
+			target = field.Property.Kind == DocumentModelPropertyKind.Collection
+				? OutlineTarget.TableRow(target.Path!, cell.Section, cell.Row)
+				: this.ElementTarget(OutlineTarget.Element(content));
+		}
+
+		// With nothing there that takes it, it's an element of its own, where a new one would go
+		if (ModelUse.Makes(field) is NewElementKind kind && target is { Kind: OutlineTargetKind.Element, Path: ElementPath path }
+			&& target.Exists(this.Document) && !ModelUse.GoesInto(this.Document.Get(path), field))
+		{
+			return this.EditOnPages(document => this.WithField(EditCommands.Insert(document, target, NewElements.Make(kind, document)), field));
+		}
+
 		return this.Edit(document => ModelUse.Use(document, target, this.model, field, this.ModelPanel.Format));
+	}
+
+	/// <summary>
+	/// Says why something asked for can't be done, above the pages.
+	/// </summary>
+	/// <param name="why">Why.</param>
+	internal void Refuse(string why)
+	{
+		this.EditError = why;
+	}
+
+	/// <summary>
+	/// Puts a value or an image of the model on the pages as an element of its own, where it's dropped, as a tile
+	/// dragged from the toolbox puts one (ADR 0081, VD-8 step 6).
+	/// </summary>
+	/// <param name="field">The property.</param>
+	/// <param name="target">Where.</param>
+	/// <param name="snap">Whether a placed item snaps.</param>
+	/// <returns>Why it was refused, or <see langword="null"/> if it was put there.</returns>
+	public string? PlaceField(ModelField field, CanvasDropTarget target, bool snap)
+	{
+		ArgumentNullException.ThrowIfNull(field);
+		ArgumentNullException.ThrowIfNull(target);
+
+		if (ModelUse.Makes(field) is not NewElementKind kind)
+		{
+			return DesignerStrings.UseObject;
+		}
+
+		string? error = this.EditOnPages(document => this.WithField(DocumentDesignerViewModel.NewEdit(document, kind, target, snap), field));
+
+		if (error is null)
+		{
+			this.Canvas.Status = DesignerStrings.FormatPlaced(field.FullPath);
+		}
+
+		return error;
+	}
+
+	/// <summary>
+	/// Puts a property into an element just made for it, inside the decorations it comes in.
+	/// </summary>
+	/// <param name="made">What made the element, which is chosen.</param>
+	/// <param name="field">The property.</param>
+	/// <returns>The document with it, the element chosen.</returns>
+	private EditResult WithField(EditResult made, ModelField field)
+	{
+		ElementPath path = made.Selection.Path!;
+
+		while (made.Document.Get(path) is DecorationElement)
+		{
+			path = path.Child(0);
+		}
+
+		return ModelUse.Use(made.Document, OutlineTarget.Element(path), this.model, field, this.ModelPanel.Format);
 	}
 
 	/// <summary>
@@ -115,6 +195,7 @@ internal sealed partial class DocumentDesignerViewModel
 		ArgumentNullException.ThrowIfNull(path);
 
 		OutlineTarget target = OutlineTarget.Element(path);
+		bool inTable = TablePlace.Of(this.Document, target) is not null;
 
 		if (field.Property.Kind == DocumentModelPropertyKind.Collection)
 		{
@@ -138,6 +219,14 @@ internal sealed partial class DocumentDesignerViewModel
 					break;
 				}
 			}
+		}
+
+		// Outside a table, a list is most often to be one
+		if (field.Property.Kind == DocumentModelPropertyKind.Collection && !inTable)
+		{
+			this.AskForTable(field, path, Panels.IsStack(this.Document.Get(target.Path!)) ? target : null);
+
+			return null;
 		}
 
 		return this.UseField(field, target);
@@ -207,6 +296,9 @@ internal sealed partial class DocumentDesignerViewModel
 		}
 
 		this.RefreshModel();
+
+		// The paths and the formats offered come from the model
+		this.ShowProperties(this.SelectedNode, keep: true);
 	}
 
 	/// <summary>
@@ -263,6 +355,8 @@ internal sealed partial class DocumentDesignerViewModel
 			panel.Problems.Add(new ModelProblemViewModel(problem.Message, problem.Target));
 		}
 
+		panel.CanOpenDescription = !this.model.NamesModel;
+		panel.CanOpenSample = this.model.Sample is null;
 		panel.ListsChanged();
 		this.Canvas.Show(new CanvasView(this.Document, this.model, this.IsFilled));
 		this.UseFieldCommand.NotifyCanExecuteChanged();
@@ -325,6 +419,8 @@ internal sealed partial class DocumentDesignerViewModel
 
 			case nameof(ModelPanelViewModel.SelectedField):
 				this.UseFieldCommand.NotifyCanExecuteChanged();
+				this.MakeTableOfFieldCommand.NotifyCanExecuteChanged();
+
 				break;
 		}
 	}

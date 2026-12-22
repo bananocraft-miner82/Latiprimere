@@ -70,8 +70,8 @@ public sealed class CanvasLayoutTests
 		IReadOnlyList<PageLayout> designed = DocumentPaginator.Paginate(document, marksElements: true);
 
 		// Assert
-		Assert.DoesNotContain(printed.SelectMany(page => page.Commands), command => command is ElementMark);
-		Assert.Equal(printed[0].Commands.Select(command => command.GetType()), designed[0].Commands.Where(command => command is not ElementMark).Select(command => command.GetType()));
+		Assert.DoesNotContain(printed.SelectMany(page => page.Commands), command => command is ElementMark or CellMark);
+		Assert.Equal(printed[0].Commands.Select(command => command.GetType()), designed[0].Commands.Where(command => command is not (ElementMark or CellMark)).Select(command => command.GetType()));
 	}
 
 	[Fact]

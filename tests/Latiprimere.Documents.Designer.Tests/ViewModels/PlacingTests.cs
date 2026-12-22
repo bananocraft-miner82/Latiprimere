@@ -40,8 +40,8 @@ public sealed class PlacingTests
 		// Assert: it starts after the text, and one step on is the row's first place
 		Assert.True(started);
 		Assert.StartsWith(DesignerStrings.FormatPlacingNew(DesignerStrings.ElementBarcode, string.Empty)[..10], first, StringComparison.Ordinal);
-		Assert.Contains("2 of 9", first, StringComparison.Ordinal);
-		Assert.Contains("3 of 9", second, StringComparison.Ordinal);
+		Assert.Contains("2 of 13", first, StringComparison.Ordinal);
+		Assert.Contains("3 of 13", second, StringComparison.Ordinal);
 		Assert.True(finished);
 		Assert.False(designer.IsPlacing);
 		Assert.IsType<BarcodeElement>(designer.Document.Get(PlacingTests.Content.Child(1).Child(0)));
@@ -321,7 +321,11 @@ public sealed class PlacingTests
 		Assert.True(placed);
 		Assert.Equal(x, item.X!.Value.Millimeters, 6);
 		Assert.Equal(y, item.Y!.Value.Millimeters, 6);
-		Assert.IsType<SizeElement>(item.Content);
+
+		// The size it comes in is the item's
+		Assert.IsType<EllipseElement>(item.Content);
+		Assert.Equal(30, item.Width!.Value.FixedWidth.Millimeters, 6);
+		Assert.Equal(15, item.Height!.Value.Millimeters, 6);
 		Assert.Equal(DesignerStrings.FormatPlaced(DesignerStrings.ElementEllipse), designer.Canvas.Status);
 	}
 

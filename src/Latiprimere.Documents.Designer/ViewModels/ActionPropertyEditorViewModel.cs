@@ -24,7 +24,6 @@ internal sealed partial class ActionPropertyEditorViewModel : PropertyEditorView
 	{
 		ArgumentNullException.ThrowIfNull(run);
 
-		this.ActionProperty = property;
 		this.run = run;
 	}
 
@@ -34,7 +33,13 @@ internal sealed partial class ActionPropertyEditorViewModel : PropertyEditorView
 	public partial bool CanRun { get; set; }
 
 	/// <summary>Gets the button.</summary>
-	private ActionDesignProperty ActionProperty { get; }
+	private ActionDesignProperty ActionProperty
+	{
+		get
+		{
+			return (ActionDesignProperty)this.Property;
+		}
+	}
 
 	/// <inheritdoc/>
 	private protected override void Show(DesignDocument document)

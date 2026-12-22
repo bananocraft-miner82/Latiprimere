@@ -41,7 +41,7 @@ internal static class MakingDocuments
 		PageSettings page = PageSettings.ForPrinter(capabilities, MediaSize.A4);
 		Document slip = MakingDocuments.PackingSlip(page, order);
 
-		IPrintJob job = await printer.SubmitAsync(slip.ToPrintContent(), new PrintOptions { MediaSize = MediaSize.A4 });
+		IPrintJob job = await printer.PrintAsync(slip);
 
 		Console.WriteLine($"Sent the packing slip for {order.Number}, {slip.CountPages()} page(s), as job {job.Id}");
 	}
@@ -222,7 +222,7 @@ internal static class MakingDocuments
 	{
 		Document label = MakingDocuments.ShippingLabel(order, trackingNumber);
 
-		IPrintJob job = await printer.SubmitAsync(label.ToPrintContent(), new PrintOptions { MediaSize = label.Page.Size });
+		IPrintJob job = await printer.PrintAsync(label);
 
 		Console.WriteLine($"Sent the shipping label for {order.Number} as job {job.Id}");
 	}

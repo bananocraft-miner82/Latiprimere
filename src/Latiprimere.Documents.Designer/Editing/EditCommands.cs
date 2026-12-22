@@ -1,6 +1,5 @@
 using Latiprimere.Documents.Designer.Resources;
 using Latiprimere.Documents.Elements;
-using Latiprimere.Documents.Layout;
 
 namespace Latiprimere.Documents.Designer.Editing;
 
@@ -29,11 +28,16 @@ internal static class EditCommands
 		ArgumentNullException.ThrowIfNull(at);
 		ArgumentNullException.ThrowIfNull(element);
 
-		// The document, or a table's row, insert into the content, or after the table
+		if (at.CellContent is ElementPath cell)
+		{
+			return EditCommands.InsertInto(document, at.Path!, cell.Indexes[^1], element);
+		}
+
+		// The document, or a table's row or column, insert into the content, or after the table
 		ElementPath path = at.Path ?? ElementPath.Root(DesignPart.Content);
 		DocumentElement chosen = document.Get(path);
 
-		if (at.Kind != OutlineTargetKind.TableRow && EditCommands.IsList(chosen))
+		if (EditCommands.IsList(chosen))
 		{
 			int count = ElementTree.Children(chosen).Count;
 
@@ -51,9 +55,7 @@ internal static class EditCommands
 			return EditCommands.Placed(document.With(parent, EditCommands.InsertChild(list, beside.Indexes[^1] + 1, element)), element);
 		}
 
-		PanelElement column = PanelElement.Stacked([document.Get(beside), element]);
-
-		return EditCommands.Placed(document.With(beside, column), element);
+		return EditCommands.Placed(document.With(beside, EditCommands.Beside(document, beside, element, after: true)), element);
 	}
 
 	/// <summary>
@@ -98,17 +100,16 @@ internal static class EditCommands
 			return EditCommands.Placed(document.With(parent, EditCommands.InsertChild(document.Get(parent), at.Indexes[^1] + after, element)), element);
 		}
 
-		PanelElement column = PanelElement.Stacked(after == 1 ? [target, element] : [element, target]);
-
-		return EditCommands.Placed(document.With(at, column), element);
+		return EditCommands.Placed(document.With(at, EditCommands.Beside(document, at, element, after == 1)), element);
 	}
 
 	/// <summary>
-	/// Inserts an element into a list at an index, as a drop on the canvas or placing from the keyboard does.
+	/// Inserts an element into a list at an index, or into a table's cell, as a drop on the canvas or placing from the
+	/// keyboard does. In a cell it takes the place of empty text, or goes below what's there (ADR 0081, VD-7h).
 	/// </summary>
 	/// <param name="document">The document.</param>
-	/// <param name="into">The column, layers, row or placed items.</param>
-	/// <param name="index">Where in its list, from 0 to its count.</param>
+	/// <param name="into">The column, layers, row or placed items, or the table.</param>
+	/// <param name="index">Where in its list, from 0 to its count, or the cell's number among the table's children.</param>
 	/// <param name="element">The element to insert.</param>
 	/// <returns>The document with the element, chosen.</returns>
 	/// <exception cref="InvalidOperationException">Into an element that doesn't hold a list.</exception>
@@ -120,6 +121,11 @@ internal static class EditCommands
 		ArgumentNullException.ThrowIfNull(element);
 
 		DocumentElement list = document.Get(into);
+
+		if (list is TableElement table)
+		{
+			return EditCommands.Placed(document.With(into, EditCommands.InCell(table, index, element)), element);
+		}
 
 		if (!EditCommands.IsList(list))
 		{
@@ -157,7 +163,7 @@ internal static class EditCommands
 		{
 			X       = EditCommands.NotNegative(x),
 			Y       = EditCommands.NotNegative(y),
-			Width   = ItemWidth.Fixed(Panels.PlacedWidth),
+			Width   = ItemWidth.Fixed(Panels.WidthPlaced(element)),
 			Content = element,
 		};
 
@@ -180,8 +186,8 @@ internal static class EditCommands
 			throw new InvalidOperationException(DesignerStrings.EditPartExists);
 		}
 
-		string text = part == DesignPart.Header ? DesignerStrings.PartHeader : DesignerStrings.PartFooter;
-		PanelElement root = PanelElement.Stacked([NewElements.Text(text)]);
+		// A footer most often numbers the pages
+		PanelElement root = PanelElement.Stacked([part == DesignPart.Header ? NewElements.Text(DesignerStrings.PartHeader) : NewElements.PageNumber()]);
 
 		return new EditResult(document.WithRoot(part, root), OutlineTarget.Element(ElementPath.Root(part)));
 	}
@@ -227,7 +233,7 @@ internal static class EditCommands
 
 		if (parent is TableElement)
 		{
-			return new EditResult(document.With(path, NewElements.Text(string.Empty)), OutlineTarget.Element(path));
+			return new EditResult(document.With(path, NewElements.Text(string.Empty)), OutlineTarget.TableCell(path));
 		}
 
 		// A decoration with nothing in it is nothing
@@ -253,7 +259,12 @@ internal static class EditCommands
 		{
 			ElementPath parent = path.Parent();
 
-			return EditCommands.Placed(document.With(parent, EditCommands.InsertChild(document.Get(parent), path.Indexes[^1] + 1, copy)), copy);
+			DocumentElement list = document.Get(parent);
+			DocumentElement longer = list is PanelElement { Mode: PanelMode.StackHorizontally } row
+				? Panels.Arrive(row, path.Indexes[^1] + 1, copy, row.Items[path.Indexes[^1]])
+				: EditCommands.InsertChild(list, path.Indexes[^1] + 1, copy);
+
+			return EditCommands.Placed(document.With(parent, longer), copy);
 		}
 
 		return EditCommands.Placed(document.With(path, PanelElement.Stacked([document.Get(path), copy])), copy);
@@ -336,7 +347,7 @@ internal static class EditCommands
 		int count = ElementTree.Children(document.Get(parent)).Count;
 		int target = index + step;
 
-		if (target < 0 || target >= count)
+		if (step == 0 || target < 0 || target >= count)
 		{
 			return new EditResult(document, OutlineTarget.Element(path));
 		}
@@ -346,135 +357,36 @@ internal static class EditCommands
 	}
 
 	/// <summary>
-	/// Inserts an empty row in a table, after a row, or first in a section with none.
+	/// Moves a placed item in the order the panel's items are drawn, over or under the others.
 	/// </summary>
 	/// <param name="document">The document.</param>
-	/// <param name="table">The table.</param>
-	/// <param name="section">The section.</param>
-	/// <param name="after">The row it goes after, or -1 for first.</param>
-	/// <returns>The document with the row, chosen.</returns>
-	public static EditResult InsertRow(DesignDocument document, ElementPath table, TableSection section, int after)
+	/// <param name="path">The element.</param>
+	/// <param name="order">Where it goes.</param>
+	/// <returns>The document with the item moved, chosen; unchanged when it's there already.</returns>
+	/// <exception cref="InvalidOperationException">The element isn't in a panel placing its items absolutely.</exception>
+	public static EditResult Order(DesignDocument document, ElementPath path, DrawingOrder order)
 	{
 		ArgumentNullException.ThrowIfNull(document);
-		ArgumentNullException.ThrowIfNull(table);
+		ArgumentNullException.ThrowIfNull(path);
 
-		TableElement element = EditCommands.Table(document, table);
-		List<TableRow> rows = ElementTree.Rows(element, section).ToList();
-		ArgumentOutOfRangeException.ThrowIfLessThan(after, -1);
-		ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(after, rows.Count);
-		rows.Insert(after + 1, NewElements.EmptyRow(element.Columns.Count));
-
-		return new EditResult(document.With(table, EditCommands.WithRows(element, section, rows)), OutlineTarget.TableRow(table, section, after + 1));
-	}
-
-	/// <summary>
-	/// Deletes a table's row.
-	/// </summary>
-	/// <param name="document">The document.</param>
-	/// <param name="table">The table.</param>
-	/// <param name="section">The row's section.</param>
-	/// <param name="row">The row.</param>
-	/// <returns>The document without the row, with the next row chosen, or the one before, or the table.</returns>
-	public static EditResult DeleteRow(DesignDocument document, ElementPath table, TableSection section, int row)
-	{
-		ArgumentNullException.ThrowIfNull(document);
-		ArgumentNullException.ThrowIfNull(table);
-
-		TableElement element = EditCommands.Table(document, table);
-		List<TableRow> rows = ElementTree.Rows(element, section).ToList();
-		ArgumentOutOfRangeException.ThrowIfNegative(row);
-		ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(row, rows.Count);
-		rows.RemoveAt(row);
-		OutlineTarget chosen = rows.Count == 0 ? OutlineTarget.Element(table) : OutlineTarget.TableRow(table, section, Math.Min(row, rows.Count - 1));
-
-		return new EditResult(document.With(table, EditCommands.WithRows(element, section, rows)), chosen);
-	}
-
-	/// <summary>
-	/// Adds a column to a table, last, a share of the width as the others are, with empty text in each row.
-	/// </summary>
-	/// <param name="document">The document.</param>
-	/// <param name="table">The table.</param>
-	/// <returns>The document with the column, the table chosen.</returns>
-	public static EditResult AddColumn(DesignDocument document, ElementPath table)
-	{
-		ArgumentNullException.ThrowIfNull(document);
-		ArgumentNullException.ThrowIfNull(table);
-
-		TableElement element = EditCommands.Table(document, table);
-
-		// Every row ends where the last column did, so one more cell fills the new column whatever spans above it
-		static IReadOnlyList<TableRow> widen(IReadOnlyList<TableRow> rows)
+		if (!Panels.HoldsPlaced(document, path))
 		{
-			return rows.Select(row => row with { Cells = row.Cells.Append(NewElements.EmptyCell()).ToList() }).ToList();
+			throw new InvalidOperationException(DesignerStrings.EditNotPlaced);
 		}
 
-		TableElement wider = element with
+		ElementPath wrapped = EditCommands.Wrapped(document, path);
+		int index = wrapped.Indexes[^1];
+		int last = ((PanelElement)document.Get(wrapped.Parent())).Items.Count - 1;
+
+		int step = order switch
 		{
-			Columns = element.Columns.Append(ItemWidth.Relative(1)).ToList(),
-			Header  = widen(element.Header),
-			Rows    = widen(element.Rows),
-			Footer  = widen(element.Footer),
+			DrawingOrder.ToFront => last - index,
+			DrawingOrder.Forward => 1,
+			DrawingOrder.ToBack  => -index,
+			_                    => -1,
 		};
 
-		return new EditResult(document.With(table, wider), OutlineTarget.Element(table));
-	}
-
-	/// <summary>
-	/// Takes a table's last column away, with the cells in it; a cell that spans into it spans one column less.
-	/// </summary>
-	/// <param name="document">The document.</param>
-	/// <param name="table">The table.</param>
-	/// <returns>The document without the column, the table chosen.</returns>
-	/// <exception cref="InvalidOperationException">The table has one column.</exception>
-	public static EditResult RemoveColumn(DesignDocument document, ElementPath table)
-	{
-		ArgumentNullException.ThrowIfNull(document);
-		ArgumentNullException.ThrowIfNull(table);
-
-		TableElement element = EditCommands.Table(document, table);
-		int last = element.Columns.Count - 1;
-
-		if (last < 1)
-		{
-			throw new InvalidOperationException(DesignerStrings.EditLastColumn);
-		}
-
-		IReadOnlyList<TableRow> narrow(IReadOnlyList<TableRow> rows)
-		{
-			List<TableCell>[] cells = rows.Select(row => row.Cells.ToList()).ToArray();
-
-			foreach (TableGrid.PlacedCell placed in TableGrid.Place(rows, element.Columns.Count).SelectMany(row => row))
-			{
-				if (placed.Column + placed.Cell.ColumnSpan - 1 < last)
-				{
-					continue;
-				}
-
-				int index = cells[placed.Row].IndexOf(placed.Cell);
-
-				if (placed.Cell.ColumnSpan > 1)
-				{
-					cells[placed.Row][index] = placed.Cell with { ColumnSpan = placed.Cell.ColumnSpan - 1 };
-				}
-				else
-				{
-					cells[placed.Row].RemoveAt(index);
-				}
-			}
-
-			return rows.Select((row, index) => row with { Cells = cells[index] }).ToList();
-		}
-
-		TableElement narrower = element with
-		{
-			Columns = element.Columns.Take(last).ToList(),
-			Header  = narrow(element.Header),
-			Rows    = narrow(element.Rows),
-			Footer  = narrow(element.Footer),
-		};
-
-		return new EditResult(document.With(table, narrower), OutlineTarget.Element(table));
+		return EditCommands.MoveBy(document, path, step);
 	}
 
 	/// <summary>
@@ -502,7 +414,8 @@ internal static class EditCommands
 	/// <returns>The document with the item sized, still chosen.</returns>
 	public static EditResult SizeItem(DesignDocument document, ElementPath path, Length width, Length? height, Length? x = null, Length? y = null)
 	{
-		return EditCommands.WithItem(document, path, item => item with
+		// The item's size is the one it has: any it came in, inside the item, goes
+		EditResult placed = EditCommands.WithItem(document, path, item => item with
 		{
 			X      = x ?? item.X,
 			Y      = y ?? item.Y,
@@ -510,6 +423,8 @@ internal static class EditCommands
 			Height = height is Length given ? EditCommands.AtLeastOne(given) : null,
 			Fill   = false,
 		});
+
+		return document.Get(path) is SizeElement ? placed : EditCommands.Unsize(placed.Document, path, width: true, height: true);
 	}
 
 	/// <summary>
@@ -669,9 +584,9 @@ internal static class EditCommands
 		// Neither column narrower than its cells need, nor a millimetre
 		(double left, double right) = WidthLimits.EdgeRange(widths, WidthLimits.OfColumns(element), edge);
 		by = Math.Clamp(by, left, right);
-		ItemWidth[] columns = element.Columns.ToArray();
-		columns[edge] = EditCommands.Scaled(columns[edge], widths[edge], widths[edge] + by);
-		columns[edge + 1] = EditCommands.Scaled(columns[edge + 1], widths[edge + 1], widths[edge + 1] - by);
+		TableColumn[] columns = element.Columns.ToArray();
+		columns[edge] = columns[edge] with { Width = EditCommands.Scaled(columns[edge].Width, widths[edge], widths[edge] + by) };
+		columns[edge + 1] = columns[edge + 1] with { Width = EditCommands.Scaled(columns[edge + 1].Width, widths[edge + 1], widths[edge + 1] - by) };
 
 		return new EditResult(document.With(table, element with { Columns = columns }), OutlineTarget.Element(table));
 	}
@@ -753,15 +668,68 @@ internal static class EditCommands
 	}
 
 	/// <summary>
+	/// Gets a value indicating whether an element is empty text with nothing set around it, as a new table cell holds, so
+	/// an element put there takes its place.
+	/// </summary>
+	/// <param name="element">What's in the cell.</param>
+	/// <returns>Whether it is.</returns>
+	public static bool IsEmptyText(DocumentElement element)
+	{
+		return element is TextElement { Repeat: null, When: null, Unless: null } text
+			&& text.Runs.All(run => run is PlainTextRun { Text.Length: 0 });
+	}
+
+	/// <summary>
+	/// Puts an element with another that isn't in a list: the two in a column, or in place of a cell's empty text.
+	/// </summary>
+	/// <param name="document">The document.</param>
+	/// <param name="path">The other element.</param>
+	/// <param name="element">The element.</param>
+	/// <param name="after">Whether it goes after the other.</param>
+	/// <returns>What goes in the other's place.</returns>
+	private static DocumentElement Beside(DesignDocument document, ElementPath path, DocumentElement element, bool after)
+	{
+		DocumentElement other = document.Get(path);
+
+		if (!path.IsRoot && document.Get(path.Parent()) is TableElement && EditCommands.IsEmptyText(other))
+		{
+			return element;
+		}
+
+		return PanelElement.Stacked(after ? [other, element] : [element, other]);
+	}
+
+	/// <summary>
+	/// Puts an element in a table's cell: in place of empty text, last in a column that's there, or in a new column below
+	/// anything else.
+	/// </summary>
+	/// <param name="table">The table.</param>
+	/// <param name="index">The cell's number among the table's children.</param>
+	/// <param name="element">The element.</param>
+	/// <returns>The new table.</returns>
+	private static DocumentElement InCell(TableElement table, int index, DocumentElement element)
+	{
+		IReadOnlyList<DocumentElement> cells = ElementTree.Children(table);
+		ArgumentOutOfRangeException.ThrowIfNegative(index);
+		ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(index, cells.Count);
+		DocumentElement there = cells[index];
+
+		return ElementTree.WithChild(table, index, EditCommands.IsEmptyText(there) ? element
+			: Panels.IsStack(there) ? EditCommands.InsertChild(there, ElementTree.Children(there).Count, element)
+			: PanelElement.Stacked([there, element]));
+	}
+
+	/// <summary>
 	/// Puts an element into a list at an index, in the item its panel's mode gives it.
 	/// </summary>
 	/// <param name="list">The list's container.</param>
 	/// <param name="index">Where.</param>
 	/// <param name="element">The element.</param>
 	/// <returns>The new container.</returns>
-	private static DocumentElement InsertChild(DocumentElement list, int index, DocumentElement element)
+	private static PanelElement InsertChild(DocumentElement list, int index, DocumentElement element)
 	{
-		return list is PanelElement panel
+		return list is PanelElement { Mode: PanelMode.StackHorizontally } row ? Panels.Arrive(row, index, element, from: null)
+			: list is PanelElement panel
 			? panel with { Items = EditCommands.Inserted(panel.Items, index, Panels.NewItem(panel, element)) }
 			: throw new InvalidOperationException(DesignerStrings.EditNotAList);
 	}
@@ -772,9 +740,10 @@ internal static class EditCommands
 	/// <param name="list">The list's container.</param>
 	/// <param name="index">The element's index.</param>
 	/// <returns>The new container.</returns>
-	private static DocumentElement RemoveChild(DocumentElement list, int index)
+	private static PanelElement RemoveChild(DocumentElement list, int index)
 	{
-		return list is PanelElement panel
+		return list is PanelElement { Mode: PanelMode.StackHorizontally } row ? Panels.Leave(row, index)
+			: list is PanelElement panel
 			? panel with { Items = EditCommands.Removed(panel.Items, index) }
 			: throw new InvalidOperationException(DesignerStrings.EditNotAList);
 	}
@@ -843,7 +812,15 @@ internal static class EditCommands
 
 		DocumentElement container = document.Get(into);
 
-		if (!EditCommands.IsList(container))
+		if (container is TableElement)
+		{
+			// Into the cell it's alone in already
+			if (!copy && unit.Equals(into.Child(index)))
+			{
+				return new EditResult(document, OutlineTarget.Element(from));
+			}
+		}
+		else if (!EditCommands.IsList(container))
 		{
 			throw new InvalidOperationException(DesignerStrings.EditNotAList);
 		}
@@ -857,7 +834,7 @@ internal static class EditCommands
 		int depth = from.Indexes.Length - unit.Indexes.Length;
 		PanelItem? item = !unit.IsRoot && document.Get(unit.Parent()) is PanelElement { Mode: PanelMode.StackHorizontally } row ? row.Items[unit.Indexes[^1]] : null;
 
-		if (item is { Width: { Sizing: ItemSizing.Fixed } fixedWidth } && (Panels.IsStack(container) || Panels.IsLayers(container)))
+		if (item is { Width: { Sizing: ItemSizing.Fixed } fixedWidth } && (Panels.IsStack(container) || container is TableElement))
 		{
 			// Out of a row, a fixed width would be lost: a size element keeps it
 			if (carried is SizeElement size)
@@ -873,14 +850,27 @@ internal static class EditCommands
 
 		DocumentElement insert(DocumentElement list)
 		{
-			return list is PanelElement { Mode: PanelMode.StackHorizontally } target && item is not null
-				? target with { Items = EditCommands.Inserted(target.Items, index, item with { Content = carried }) }
+			return list is TableElement table ? EditCommands.InCell(table, index, carried)
+				: list is PanelElement { Mode: PanelMode.StackHorizontally } target
+				? Panels.Arrive(target, index, carried, item)
+				: list is PanelElement { Mode: PanelMode.Absolute } placing && item is { Width: { Sizing: ItemSizing.Fixed } width }
+				? placing with { Items = EditCommands.Inserted(placing.Items, index, Panels.NewItem(placing, carried) with { Width = width }) }
 				: EditCommands.InsertChild(list, index, carried);
 		}
 
 		DesignDocument done;
 
-		if (copy)
+		if (!copy && unit.Parent().Equals(into) && container is PanelElement same)
+		{
+			// Within its own panel, the element takes its item, with its width or its place, and nothing else changes
+			int at = unit.Indexes[^1];
+			List<PanelItem> items = same.Items.ToList();
+			PanelItem moving = items[at];
+			items.RemoveAt(at);
+			items.Insert(index > at ? index - 1 : index, moving with { Content = carried });
+			done = document.With(into, same with { Items = items });
+		}
+		else if (copy)
 		{
 			done = document.With(into, insert(container));
 		}
@@ -895,6 +885,13 @@ internal static class EditCommands
 		}
 
 		ElementPath chosen = done.Find(carried) ?? throw new InvalidOperationException("The element put in the document can't be found in it.");
+
+		DesignDocument sized = Panels.WithOneSize(done, chosen);
+
+		if (!ReferenceEquals(sized, done))
+		{
+			return new EditResult(sized, OutlineTarget.Element(Decorations.ElementOf(sized, chosen)));
+		}
 
 		for (int level = 0; level < depth; level++)
 		{
@@ -914,7 +911,7 @@ internal static class EditCommands
 	{
 		ElementPath path = document.Find(element) ?? throw new InvalidOperationException("The element put in the document can't be found in it.");
 
-		return new EditResult(document, OutlineTarget.Element(path));
+		return new EditResult(Panels.WithOneSize(document, path), OutlineTarget.Element(path));
 	}
 
 	/// <summary>
@@ -930,23 +927,6 @@ internal static class EditCommands
 	}
 
 	/// <summary>
-	/// Makes a copy of a table with a section's rows replaced.
-	/// </summary>
-	/// <param name="table">The table.</param>
-	/// <param name="section">The section.</param>
-	/// <param name="rows">Its new rows.</param>
-	/// <returns>The new table.</returns>
-	private static TableElement WithRows(TableElement table, TableSection section, IReadOnlyList<TableRow> rows)
-	{
-		return section switch
-		{
-			TableSection.Header => table with { Header = rows },
-			TableSection.Footer => table with { Footer = rows },
-			_                   => table with { Rows = rows },
-		};
-	}
-
-	/// <summary>
 	/// Changes an item of placed items.
 	/// </summary>
 	/// <param name="document">The document.</param>
@@ -959,16 +939,19 @@ internal static class EditCommands
 		ArgumentNullException.ThrowIfNull(document);
 		ArgumentNullException.ThrowIfNull(path);
 
-		if (path.IsRoot || document.Get(path.Parent()) is not PanelElement { Mode: PanelMode.Absolute } absolute)
+		// The item holds the element with its decorations
+		ElementPath wrapped = EditCommands.Wrapped(document, path);
+
+		if (wrapped.IsRoot || document.Get(wrapped.Parent()) is not PanelElement { Mode: PanelMode.Absolute } absolute)
 		{
 			throw new InvalidOperationException(DesignerStrings.EditNotPlaced);
 		}
 
-		int index = path.Indexes[^1];
+		int index = wrapped.Indexes[^1];
 		List<PanelItem> items = absolute.Items.ToList();
 		items[index] = change(items[index]);
 
-		return new EditResult(document.With(path.Parent(), absolute with { Items = items }), OutlineTarget.Element(path));
+		return new EditResult(document.With(wrapped.Parent(), absolute with { Items = items }), OutlineTarget.Element(path));
 	}
 
 	/// <summary>

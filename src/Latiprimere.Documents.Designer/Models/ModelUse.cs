@@ -55,7 +55,15 @@ internal static class ModelUse
 		{
 			(DocumentModelPropertyKind.Value, TextElement text) => text with
 			{
-				Runs = [.. text.Runs, new PlaceholderRun { Placeholder = Placeholder.For(placeholderPath, format), Style = text.Runs.Count > 0 ? text.Runs[^1].Style : null }],
+				Runs =
+				[
+					.. NewElements.IsUntouched(text) ? [] : text.Runs,
+					new PlaceholderRun
+					{
+						Placeholder = Placeholder.For(placeholderPath, format ?? TableFromList.Format(model, field)),
+						Style       = text.Runs.Count > 0 ? text.Runs[^1].Style : null,
+					},
+				],
 			},
 			(DocumentModelPropertyKind.Value, BarcodeElement barcode) => barcode with { DataPlaceholder = Placeholder.For(placeholderPath, format) },
 			(DocumentModelPropertyKind.Image, ImageElement image)     => image with { ImagePlaceholder = Placeholder.For(placeholderPath) },
@@ -64,6 +72,37 @@ internal static class ModelUse
 		};
 
 		return new EditResult(document.With(path, changed), target);
+	}
+
+	/// <summary>
+	/// Gets the kind of element a property makes where there's none for it: text for a value, and an image for an image
+	/// (ADR 0081, VD-8 step 6).
+	/// </summary>
+	/// <param name="field">The property.</param>
+	/// <returns>The kind, or <see langword="null"/> for a property that makes none, an object or a list.</returns>
+	public static NewElementKind? Makes(ModelField field)
+	{
+		ArgumentNullException.ThrowIfNull(field);
+
+		return field.Property.Kind switch
+		{
+			DocumentModelPropertyKind.Value => NewElementKind.Text,
+			DocumentModelPropertyKind.Image => NewElementKind.Image,
+			_                               => null,
+		};
+	}
+
+	/// <summary>
+	/// Gets whether a value or an image goes into an element, rather than being made an element of its own.
+	/// </summary>
+	/// <param name="element">The element.</param>
+	/// <param name="field">The property.</param>
+	/// <returns>Whether it does.</returns>
+	public static bool GoesInto(DocumentElement element, ModelField field)
+	{
+		ArgumentNullException.ThrowIfNull(field);
+
+		return (field.Property.Kind, element) is (DocumentModelPropertyKind.Value, TextElement or BarcodeElement) or (DocumentModelPropertyKind.Image, ImageElement);
 	}
 
 	/// <summary>
@@ -118,7 +157,7 @@ internal static class ModelUse
 		}
 
 		if (target is { Kind: OutlineTargetKind.TableRow } && element is TableElement rowTable
-			&& ElementTree.Rows(rowTable, target.Section)[target.Row].Repeat is string own && includeOwn)
+			&& ElementTree.Rows(rowTable, target.Section)[target.Index].Repeat is string own && includeOwn)
 		{
 			repeats.Add(own);
 		}
@@ -141,18 +180,30 @@ internal static class ModelUse
 		ArgumentNullException.ThrowIfNull(field);
 
 		List<DocumentModelProperty>? scope = ModelUse.Scope(model, ModelUse.RepeatsAround(document, target, includeOwnRepeat));
-		IReadOnlyList<DocumentModelProperty> steps = field.Steps;
 
-		// The collection the property is inside, if any: the last collection on the way to it
-		int inside = -1;
-
-		for (int step = 0; step < steps.Count - 1; step++)
+		if (ModelUse.PathIn(scope, field) is string path)
 		{
-			if (steps[step].Kind == DocumentModelPropertyKind.Collection)
-			{
-				inside = step;
-			}
+			return path;
 		}
+
+		string collection = string.Join('.', field.Steps.Take(ModelUse.Inside(field) + 1).Select(step => step.Name));
+
+		throw new InvalidOperationException(string.Format(CultureInfo.CurrentCulture, DesignerStrings.UseOutsideRepeat, field.FullPath, collection));
+	}
+
+	/// <summary>
+	/// Gets the path a template reads a property by where a collection's items are in scope.
+	/// </summary>
+	/// <param name="scope">The steps to the collection, as <see cref="Scope"/> gives them, or <see langword="null"/>
+	/// outside any.</param>
+	/// <param name="field">The property.</param>
+	/// <returns>The path, or <see langword="null"/> if the template can't reach it there.</returns>
+	public static string? PathIn(IReadOnlyList<DocumentModelProperty>? scope, ModelField field)
+	{
+		ArgumentNullException.ThrowIfNull(field);
+
+		IReadOnlyList<DocumentModelProperty> steps = field.Steps;
+		int inside = ModelUse.Inside(field);
 
 		if (inside < 0)
 		{
@@ -160,14 +211,29 @@ internal static class ModelUse
 			return scope is null ? field.FullPath : PlaceholderPath.Root + field.FullPath;
 		}
 
-		string collection = string.Join('.', steps.Take(inside + 1).Select(step => step.Name));
+		return scope is not null && scope.Count == inside + 1 && scope.Zip(steps).All(pair => ReferenceEquals(pair.First, pair.Second))
+			? string.Join('.', steps.Skip(inside + 1).Select(step => step.Name))
+			: null;
+	}
 
-		if (scope is not null && scope.Count == inside + 1 && scope.Zip(steps).All(pair => ReferenceEquals(pair.First, pair.Second)))
+	/// <summary>
+	/// Finds the collection a property is inside: the last one on the way to it.
+	/// </summary>
+	/// <param name="field">The property.</param>
+	/// <returns>Its step, from 0, or -1 if it's inside none.</returns>
+	private static int Inside(ModelField field)
+	{
+		int inside = -1;
+
+		for (int step = 0; step < field.Steps.Count - 1; step++)
 		{
-			return string.Join('.', steps.Skip(inside + 1).Select(step => step.Name));
+			if (field.Steps[step].Kind == DocumentModelPropertyKind.Collection)
+			{
+				inside = step;
+			}
 		}
 
-		throw new InvalidOperationException(string.Format(CultureInfo.CurrentCulture, DesignerStrings.UseOutsideRepeat, field.FullPath, collection));
+		return inside;
 	}
 
 	/// <summary>
@@ -196,7 +262,7 @@ internal static class ModelUse
 		ElementPath at = target.Path!;
 
 		DesignDocument changed = target.Kind == OutlineTargetKind.TableRow
-			? document.With(at, ElementTree.WithRow((TableElement)document.Get(at), target.Section, target.Row, row => row with { Repeat = repeat }))
+			? document.With(at, ElementTree.WithRow((TableElement)document.Get(at), target.Section, target.Index, row => row with { Repeat = repeat }))
 			: document.With(at, document.Get(at) with { Repeat = repeat });
 
 		return new EditResult(changed, target);
@@ -210,7 +276,7 @@ internal static class ModelUse
 	/// <returns>The steps to the innermost repeat's collection, or <see langword="null"/> outside any.</returns>
 	/// <exception cref="InvalidOperationException">A repeat's path isn't in the model, so what's in scope isn't
 	/// known.</exception>
-	private static List<DocumentModelProperty>? Scope(DesignModel model, IReadOnlyList<string> repeats)
+	public static List<DocumentModelProperty>? Scope(DesignModel model, IReadOnlyList<string> repeats)
 	{
 		List<DocumentModelProperty>? scope = null;
 

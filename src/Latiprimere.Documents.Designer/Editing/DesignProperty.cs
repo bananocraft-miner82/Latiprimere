@@ -43,6 +43,9 @@ internal abstract class DesignProperty
 	/// </summary>
 	public bool Restructures { get; init; }
 
+	/// <summary>Gets a value indicating whether a change that leaves too little room on the pages is refused.</summary>
+	public bool NeedsRoom { get; init; }
+
 	/// <summary>
 	/// Gets a value indicating whether focus goes on it first when a new element is placed, as on an image's
 	/// <b>Choose image…</b>.

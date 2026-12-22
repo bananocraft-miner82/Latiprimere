@@ -249,9 +249,25 @@ internal static class DocumentValidator
 		DocumentValidator.NotMissing(table.Columns, "table");
 		DocumentValidator.NotNegative(table.CellPadding, "cell padding", "table");
 
-		foreach (ItemWidth width in table.Columns)
+		foreach (TableColumn? column in table.Columns)
 		{
-			DocumentValidator.ValidateWidth(width, "table column");
+			if (column is null)
+			{
+				throw new ArgumentException(ExceptionMessages.FormatElementMissing("table"), nameof(table));
+			}
+
+			DocumentValidator.ValidateWidth(column.Width, "table column");
+
+			if (column.Alignment is HorizontalAlignment alignment)
+			{
+				DocumentValidator.Defined(alignment, "alignment", "table column", "left, centre or right");
+			}
+		}
+
+		if (table.Lines is { } lines)
+		{
+			DocumentValidator.NotNegative(lines.Thickness, "line thickness", "table");
+			DocumentValidator.Defined(lines.Style, "line style", "table", "solid, dashed or dotted");
 		}
 
 		foreach ((IReadOnlyList<TableRow> rows, TextStyle partStyle) in new[] { (table.Header, table.HeaderStyle ?? style), (table.Rows, style), (table.Footer, style) })

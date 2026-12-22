@@ -94,8 +94,7 @@ internal static class DocumentTemplates
 		using FileStream file = File.OpenRead(path);
 		DocumentTemplate<Order> template = DocumentTemplate.Load(file, OrderModels.Default.Order);
 
-		Document slip = template.Build(order);
-		IPrintJob job = await printer.SubmitAsync(slip.ToPrintContent(), new PrintOptions { MediaSize = slip.Page.Size });
+		IPrintJob job = await printer.PrintAsync(template, order);
 
 		Console.WriteLine($"Sent the packing slip for {order.Number} as job {job.Id}");
 	}

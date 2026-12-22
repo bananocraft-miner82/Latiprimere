@@ -13,7 +13,7 @@ Templates are part of `Latiprimere.Documents`:
 dotnet add package Latiprimere.Documents --prerelease
 ```
 
-The code on this page is in the [Examples sample](https://github.com/bananocraft-miner82/Latiprimere/tree/main/samples/Latiprimere.Examples), in `DocumentTemplates.cs`, and is built with every change. It saves the packing slip from [Making documents](/docs/guides/making-documents/) as a template for an `Order`.
+The code on this page is in the [Examples sample](https://github.com/bananocraft-miner82/Latiprimere/tree/main/samples/Latiprimere.Examples), in `DocumentTemplates.cs`, and is built with every change. It saves the packing slip from [Making documents](/docs/guides/making-documents/) as a template for an `Order`. To design the layout by eye instead, start with [Print an invoice from your own class](/docs/guides/print-an-invoice-from-your-own-class/).
 
 ## Describe your model
 
@@ -115,14 +115,13 @@ public static async Task PrintFromTemplateAsync(IPrinter printer, string path, O
 	using FileStream file = File.OpenRead(path);
 	DocumentTemplate<Order> template = DocumentTemplate.Load(file, OrderModels.Default.Order);
 
-	Document slip = template.Build(order);
-	IPrintJob job = await printer.SubmitAsync(slip.ToPrintContent(), new PrintOptions { MediaSize = slip.Page.Size });
+	IPrintJob job = await printer.PrintAsync(template, order);
 
 	Console.WriteLine($"Sent the packing slip for {order.Number} as job {job.Id}");
 }
 ```
 
-`Load` checks the file against the model before it gives you the template: that each path exists, that a repetition names a collection and an image names bytes or a stream. Every problem is listed together, in a `DocumentTemplateException`, each with where it is in the file. A template that loads never fails to fill for a reason it could have found. A template is immutable, so load it once and build documents from it on as many threads as you like.
+`PrintAsync` fills the template from the order and prints it on the template's paper; give it `PrintOptions` for anything else, such as copies. `Load` checks the file against the model before it gives you the template: that each path exists, that a repetition names a collection and an image names bytes or a stream. Every problem is listed together, in a `DocumentTemplateException`, each with where it is in the file. A template that loads never fails to fill for a reason it could have found. A template is immutable, so load it once and build documents from it on as many threads as you like.
 
 The same template saves a PDF as easily as it prints:
 

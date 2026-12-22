@@ -29,17 +29,67 @@ public sealed class TextRunsTests
 	}
 
 	[Fact]
-	public void GivenRunsStyledDifferentlyOrWithAPageNumberWhenCheckedThenTheyCantBeEditedAsOneString()
+	public void GivenRunsStyledDifferentlyOrAPageNumberWithAFormatWhenCheckedThenTheyCantBeEditedAsOneString()
 	{
 		// Arrange
 		TextRun[] styled = [new PlainTextRun { Text = "a" }, new PlainTextRun { Text = "b", Style = TextStyle.Default.Bold() }];
-		TextRun[] numbered = [new PlainTextRun { Text = "Page " }, new PageNumberRun()];
+		TextRun[] numbered = [new PlainTextRun { Text = "Page " }, new PageNumberRun { Format = "{0:000}" }];
 		TextRun[] plain = [new PlainTextRun { Text = "a" }, new PlaceholderRun { Placeholder = Placeholder.For("B") }];
 
 		// Act and assert
 		Assert.False(TextRuns.CanEdit(styled));
 		Assert.False(TextRuns.CanEdit(numbered));
 		Assert.True(TextRuns.CanEdit(plain));
+	}
+
+	[Fact]
+	public void GivenPageNumbersInTextWhenReadThenTheyAreRunsOfTheirOwnAndAreWrittenBackTheSame()
+	{
+		// Arrange
+		TextStyle style = TextStyle.Default.Bold();
+
+		// Act
+		TextRun[] runs = TextRuns.Parse("{{Number}}: page {{$page}} of {{$pages}}", [new PlainTextRun { Text = "x", Style = style }]);
+
+		// Assert
+		Assert.Equal(["{0}", "{1}"], runs.OfType<PageNumberRun>().Select(run => run.Format));
+		Assert.All(runs, run => Assert.Same(style, run.Style));
+		Assert.Equal("{{Number}}: page {{$page}} of {{$pages}}", TextRuns.Format(runs));
+	}
+
+	[Fact]
+	public void GivenAPageNumbersWholeFormatWhenWrittenThenItCanBeEdited()
+	{
+		// Arrange
+		TextRun[] runs = [new PageNumberRun { Format = "Page {0} of {1} {{draft}}" }];
+
+		// Act
+		string text = TextRuns.Format(runs);
+
+		// Assert
+		Assert.True(TextRuns.CanEdit(runs));
+		Assert.Equal("Page {{$page}} of {{$pages}} {draft}", text);
+	}
+
+	[Fact]
+	public void GivenFourBracesBeforeAPageNumbersNameWhenReadThenItIsLiteralText()
+	{
+		// Act
+		TextRun[] runs = TextRuns.Parse("{{{{$page}}", []);
+
+		// Assert
+		Assert.Equal("{{$page}}", Assert.IsType<PlainTextRun>(Assert.Single(runs)).Text);
+		Assert.Equal("{{{{$page}}", TextRuns.Format(runs));
+	}
+
+	[Fact]
+	public void GivenWindowsLineEndingsWhenReadThenEachIsOneLineBreak()
+	{
+		// Act
+		TextRun[] runs = TextRuns.Parse("{{Name}}\r\nLeeds", []);
+
+		// Assert
+		Assert.Equal("\nLeeds", Assert.IsType<PlainTextRun>(runs[1]).Text);
 	}
 
 	[Fact]

@@ -127,6 +127,22 @@ public sealed class ModelUseTests
 	}
 
 	[Fact]
+	public void GivenANewTextWhenAValueIsPutInItThenItTakesTheTextsPlaceInTheFormatForItsKind()
+	{
+		// Arrange
+		DesignModel model = ModelSamples.Read(ModelSamples.Order);
+		DesignDocument document = SampleDocuments.Containers() with { Content = PanelElement.Stacked([NewElements.Make(NewElementKind.Text), SampleDocuments.Text("Dated ")]) };
+
+		// Act
+		EditResult made = ModelUse.Use(document, OutlineTarget.Element(ModelUseTests.Content.Child(0)), model, ModelSamples.Field(model, "Date"), null);
+		EditResult typed = ModelUse.Use(document, OutlineTarget.Element(ModelUseTests.Content.Child(1)), model, ModelSamples.Field(model, "Date"), null);
+
+		// Assert
+		Assert.Equal("{{Date:d}}", TextRuns.Format(((TextElement)made.Document.Get(ModelUseTests.Content.Child(0))).Runs));
+		Assert.Equal("Dated {{Date:d}}", TextRuns.Format(((TextElement)typed.Document.Get(ModelUseTests.Content.Child(1))).Runs));
+	}
+
+	[Fact]
 	public void GivenACollectionUsedOnAColumnOrARowWhenPutThereThenItRepeatsThem()
 	{
 		// Arrange

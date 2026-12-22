@@ -1,4 +1,5 @@
 using Avalonia;
+using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Input;
@@ -385,7 +386,7 @@ public sealed class CanvasSizingTests(HeadlessSessionFixture headless)
 	}
 
 	[Fact]
-	public async Task GivenTheChosenImageWhenItsAlignmentIsChosenInThePanelThenItsPlacedAndFocusComesBack()
+	public async Task GivenTheChosenImageWhenItsAlignmentIsChosenInThePanelThenItsPlacedAndFocusStays()
 	{
 		// Arrange: an image in a size 40 mm wide
 		ImageElement image = new ImageElement { Image = SampleImages.Wide() };
@@ -401,6 +402,7 @@ public sealed class CanvasSizingTests(HeadlessSessionFixture headless)
 				ComboBox alignment = designer.GetVisualDescendants()
 					.OfType<ComboBox>()
 					.Single(box => box.DataContext is PropertyEditorViewModel { Name: string name } && name == DesignerStrings.PropertyAlignment);
+				alignment.Focus();
 				alignment.SelectedIndex = (int)ElementAlignment.Right;
 				Dispatcher.UIThread.RunJobs();
 
@@ -438,13 +440,13 @@ public sealed class CanvasSizingTests(HeadlessSessionFixture headless)
 				string[] titles = designer.ViewModel.Outline[0].Children.Single(part => CanvasSizingTests.Content.Equals(part.Target.Path)).Children.Select(item => item.Title).ToArray();
 				string[] headings = designer.ViewModel.PropertyGroups.Select(group => group.Name).ToArray();
 				string thickness = designer.ViewModel.PropertyGroups.SelectMany(group => group.Editors).OfType<TextPropertyEditorViewModel>().Single(editor => editor.Name == DesignerStrings.PropertyBorder).Text;
-				TextPropertyEditorViewModel padding = designer.ViewModel.PropertyGroups.SelectMany(group => group.Editors).OfType<TextPropertyEditorViewModel>().Single(editor => editor.Name == DesignerStrings.PropertyPadding);
-				padding.Text = "2";
-				padding.CommitCommand.Execute(null);
-				Dispatcher.UIThread.RunJobs();
 				TextBox box = designer.GetVisualDescendants()
 					.OfType<TextBox>()
-					.Single(found => found.DataContext is PropertyEditorViewModel { Property: DesignProperty property } && property.Group == DesignerStrings.GroupLayout && property.Name == DesignerStrings.PropertyPadding);
+					.Single(found => AutomationProperties.GetName(found) == DesignerStrings.FormatSideOf(DesignerStrings.PropertyPadding, DesignerStrings.SideAll));
+				box.Focus();
+				box.Text = "2";
+				window.KeyPress(Key.Enter, RawInputModifiers.None, PhysicalKey.Enter, null);
+				Dispatcher.UIThread.RunJobs();
 				(string[], string[], string, DocumentElement, bool) result = (titles, headings, thickness, designer.ViewModel.Document.Get(CanvasSizingTests.Content.Child(0)), box.IsFocused);
 				window.Close();
 

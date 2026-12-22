@@ -14,3 +14,4 @@ docs/site/reference/** text eol=lf
 *.jpg binary
 *.ico binary
 *.escpos binary
+*.lpdt binary

@@ -313,12 +313,19 @@ internal sealed class PageCanvas : Control
 			{
 				if (canvas.Selected is ElementPath selected && box.Path.Equals(selected))
 				{
-					context.DrawRectangle(PageCanvas.SelectedBrush, PageCanvas.SelectedPen, PageCanvas.Place(box, place, scale));
+					// A row, column or cell chosen in a table is outlined itself, the table only lightly
+					bool whole = canvas.SelectedPart is null;
+					context.DrawRectangle(whole ? PageCanvas.SelectedBrush : null, whole ? PageCanvas.SelectedPen : PageCanvas.HoveredPen, PageCanvas.Place(box, place, scale));
 				}
 				else if (canvas.Hovered is ElementPath hovered && box.Path.Equals(hovered))
 				{
 					context.DrawRectangle(null, PageCanvas.HoveredPen, PageCanvas.Place(box, place, scale));
 				}
+			}
+
+			foreach (ElementBox part in canvas.SelectedPartOn(index))
+			{
+				context.DrawRectangle(PageCanvas.SelectedBrush, PageCanvas.SelectedPen, PageCanvas.Place(part, place, scale));
 			}
 
 			PageCanvas.DrawMarks(context, canvas, index, place, scale);
@@ -1075,8 +1082,8 @@ internal sealed class PageCanvas : Control
 
 				return;
 
-			case CanvasDropKind.OnTop:
-				// On top of layers: the whole of them, in the line's pen, with a mark in each corner
+			case CanvasDropKind.InCell:
+				// In a cell: the whole of it, in the line's pen, with a mark in each corner
 				context.DrawRectangle(null, PageCanvas.DropPen, container.Deflate(1.5));
 
 				return;

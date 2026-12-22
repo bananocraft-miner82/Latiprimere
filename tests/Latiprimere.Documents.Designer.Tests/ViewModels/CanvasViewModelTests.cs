@@ -137,11 +137,11 @@ public sealed class CanvasViewModelTests
 		ElementBox table = canvas.Pages[0].Boxes.First(box => box.Path.Equals(new ElementPath(DesignPart.Content, [3])));
 
 		// Act
-		CanvasDropTarget? below = canvas.DropAt(0, table.X + 5, table.Y + (table.Height * 0.9), copying: false, edge: 2);
+		CanvasDropTarget? below = canvas.DropAt(0, table.X + 5, table.Y + table.Height - 0.5, copying: false, edge: 2);
 		canvas.ReorderSelected(below!, copy: false);
 		canvas.ReorderSelected(below!, copy: true);
 		editor.Handles = CanvasHandles.None;
-		CanvasDropTarget? placed = canvas.DropAt(0, table.X + 5, table.Y + (table.Height * 0.9), copying: false, edge: 2);
+		CanvasDropTarget? placed = canvas.DropAt(0, table.X + 5, table.Y + table.Height - 0.5, copying: false, edge: 2);
 
 		// Assert
 		Assert.NotNull(below);

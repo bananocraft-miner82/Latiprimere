@@ -96,6 +96,11 @@ internal sealed partial class CanvasViewModel : ObservableObject
 	[ObservableProperty]
 	public partial ElementPath? Selected { get; set; }
 
+	/// <summary>Gets or sets the row, column or cell chosen in the selected table, or <see langword="null"/> when the
+	/// element itself is chosen.</summary>
+	[ObservableProperty]
+	public partial OutlineTarget? SelectedPart { get; set; }
+
 	/// <summary>Gets or sets the element under the pointer, outlined faintly, or <see langword="null"/>.</summary>
 	[ObservableProperty]
 	public partial ElementPath? Hovered { get; set; }
@@ -328,7 +333,17 @@ internal sealed partial class CanvasViewModel : ObservableObject
 	/// <param name="y">Its distance from the top.</param>
 	public void ChooseAt(int pageIndex, double x, double y)
 	{
-		if (this.ElementAt(pageIndex, x, y) is ElementPath path)
+		if (this.ElementAt(pageIndex, x, y) is not ElementPath path)
+		{
+			return;
+		}
+
+		// In a cell's padding, the innermost element is the table, and the cell is meant
+		if (this.Pages[pageIndex].CellAt(x, y) is ElementBox cell && cell.Path.Parent().Equals(path))
+		{
+			this.editor.ChooseCell(cell.Path);
+		}
+		else
 		{
 			this.editor.Choose(path);
 		}
@@ -383,7 +398,10 @@ internal sealed partial class CanvasViewModel : ObservableObject
 	public CanvasHandles SelectedHandles()
 	{
 		// Filled, an element may be shown many times, or not at all, so it's dragged in the design view
-		return this.Selected is ElementPath path && !this.HasError && !this.view.Filled ? this.editor.HandlesOf(path) : CanvasHandles.None;
+		CanvasHandles handles = this.Selected is ElementPath path && !this.HasError && !this.view.Filled ? this.editor.HandlesOf(path) : CanvasHandles.None;
+
+		// With a table's row, column or cell chosen, the columns' edges can be dragged, but not the table
+		return this.SelectedPart is null ? handles : handles & CanvasHandles.Columns;
 	}
 
 	/// <summary>
@@ -404,7 +422,7 @@ internal sealed partial class CanvasViewModel : ObservableObject
 		{
 			return this.view.Design.Get(path) switch
 			{
-				TableElement table => TableColumns.On(table, path, this.Pages[pageIndex].Boxes),
+				TableElement table => TableColumns.On(table, path, this.Pages[pageIndex].Cells),
 				PanelElement { Mode: PanelMode.StackHorizontally } row => RowItems.On(row, path, this.Pages[pageIndex].Boxes),
 				_                  => null,
 			};
@@ -502,7 +520,7 @@ internal sealed partial class CanvasViewModel : ObservableObject
 		}
 
 		string label = DropPlaces.Label(design.Get(path));
-		bool own = design.Get(sized) is SizeElement || (!path.IsRoot && Panels.IsPlaced(design.Get(path.Parent())));
+		bool own = design.Get(sized) is SizeElement || Panels.HoldsPlaced(design, path);
 
 		string what = !sized.Equals(path)
 			? DesignerStrings.FormatSizingAround(label)
@@ -622,7 +640,7 @@ internal sealed partial class CanvasViewModel : ObservableObject
 	{
 		double least = Length.FromMillimeters(1).Points;
 
-		if (this.Selected is not ElementPath path || (!path.IsRoot && Panels.IsPlaced(this.view.Design.Get(path.Parent()))))
+		if (this.Selected is not ElementPath path || Panels.HoldsPlaced(this.view.Design, path))
 		{
 			return (least, double.PositiveInfinity);
 		}
@@ -699,6 +717,102 @@ internal sealed partial class CanvasViewModel : ObservableObject
 			&& DocumentDesignerViewModel.KeepsProportions(image)
 			? (double)picture.PixelHeight / picture.PixelWidth
 			: null;
+	}
+
+	/// <summary>
+	/// Gets an element's size on the first page it's on.
+	/// </summary>
+	/// <param name="path">The element.</param>
+	/// <returns>Its width and height, in points, or <see langword="null"/> where it isn't laid out.</returns>
+	public (double Width, double Height)? SizeOf(ElementPath path)
+	{
+		ArgumentNullException.ThrowIfNull(path);
+
+		return this.Pages.SelectMany(page => page.Boxes).FirstOrDefault(box => box.Path.Equals(path)) is ElementBox box ? (box.Width, box.Height) : null;
+	}
+
+	/// <summary>
+	/// Gets where each of a panel's items is, on the first page the panel is on (ADR 0081, D7 as amended on 2026-12-20,
+	/// the Panel). An item repeated is all its repetitions there.
+	/// </summary>
+	/// <param name="path">The panel.</param>
+	/// <returns>Each item's left and top from the panel's, and its width and height, in points, <see langword="null"/>
+	/// for one shown on no page; or <see langword="null"/> where the panel isn't laid out, or an item is only on another
+	/// page.</returns>
+	public IReadOnlyList<(double X, double Y, double Width, double Height)?>? PlacesIn(ElementPath path)
+	{
+		ArgumentNullException.ThrowIfNull(path);
+
+		if (this.view.Design.Get(path) is not PanelElement panel
+			|| this.Pages.FirstOrDefault(page => page.Boxes.Any(box => box.Path.Equals(path))) is not CanvasPage page)
+		{
+			return null;
+		}
+
+		ElementBox whole = page.Boxes.First(box => box.Path.Equals(path));
+		(double X, double Y, double Width, double Height)?[] places = new (double, double, double, double)?[panel.Items.Count];
+
+		for (int index = 0; index < places.Length; index++)
+		{
+			ElementPath item = path.Child(index);
+
+			// Only in this one, where the panel itself is repeated
+			ElementBox[] boxes = page.Boxes
+				.Where(box => box.Path.Equals(item) && box.X >= whole.X - 0.01 && box.Y >= whole.Y - 0.01 && box.Y <= whole.Y + whole.Height + 0.01 && box.X <= whole.X + whole.Width + 0.01)
+				.ToArray();
+
+			if (boxes.Length > 0)
+			{
+				double left = boxes.Min(box => box.X);
+				double top = boxes.Min(box => box.Y);
+				places[index] = (left - whole.X, top - whole.Y, boxes.Max(box => box.X + box.Width) - left, boxes.Max(box => box.Y + box.Height) - top);
+			}
+			else if (this.Pages.Any(other => other.Boxes.Any(box => box.Path.Equals(item))))
+			{
+				return null;
+			}
+		}
+
+		return places;
+	}
+
+	/// <summary>
+	/// Gets how wide an element's item is on the page, where it's in a row (ADR 0081, VD-8 step 1).
+	/// </summary>
+	/// <param name="path">The element, with its decorations.</param>
+	/// <returns>The width, in points, or <see langword="null"/> where it isn't in a row or isn't laid out.</returns>
+	public double? WidthInRow(ElementPath path)
+	{
+		ArgumentNullException.ThrowIfNull(path);
+
+		return !path.IsRoot && Panels.IsRow(this.view.Design.Get(path.Parent())) ? this.SpaceOf(path) : null;
+	}
+
+	/// <summary>
+	/// Gets how wide a table's column is on the page.
+	/// </summary>
+	/// <param name="path">The table.</param>
+	/// <param name="column">The column's index.</param>
+	/// <returns>The width, in points, or <see langword="null"/> where it isn't laid out.</returns>
+	public double? WidthOfColumn(ElementPath path, int column)
+	{
+		ArgumentNullException.ThrowIfNull(path);
+
+		return this.view.Design.Get(path) is TableElement table && column < table.Columns.Count
+			? this.Pages.Select(page => TableColumns.On(table, path, page.Cells)).FirstOrDefault(columns => columns is not null)?[column].Width
+			: null;
+	}
+
+	/// <summary>
+	/// Finds where the chosen row, column or cell of a table is on a page.
+	/// </summary>
+	/// <param name="pageIndex">The page.</param>
+	/// <returns>Its places.</returns>
+	public IReadOnlyList<ElementBox> SelectedPartOn(int pageIndex)
+	{
+		return this.SelectedPart is OutlineTarget part && part.Exists(this.view.Design)
+			? TableParts.On((TableElement)this.view.Design.Get(part.Path!), part, this.Pages[pageIndex])
+			: [];
 	}
 
 	/// <summary>

@@ -93,7 +93,7 @@ public sealed class DropFinderTests
 	}
 
 	[Fact]
-	public void GivenPlacedItemsOrATableWhenAPointIsInThemThenItGoesBesideThemNotIntoThem()
+	public void GivenPlacedItemsOrATableWhenAPointIsInThemThenItGoesBesideTheItemsAndIntoTheCell()
 	{
 		// Arrange
 		DesignDocument design = SampleDocuments.Containers();
@@ -104,11 +104,12 @@ public sealed class DropFinderTests
 		// Act
 		CanvasDropTarget? onPlaced = DropFinder.Find(design, pages, 0, placed.X + 2, placed.Y + 2, null, copying: false, edge: 1);
 		CanvasDropTarget? onCell = DropFinder.Find(design, pages, 0, table.X + 5, table.Y + (table.Height * 0.8), null, copying: false, edge: 1);
+		CanvasDropTarget? belowTable = DropFinder.Find(design, pages, 0, table.X + 5, table.Y + table.Height - 0.5, null, copying: false, edge: 1);
 
 		// Assert
 		Assert.Equal(DropFinderTests.Content, onPlaced!.Into);
-		Assert.Equal(DropFinderTests.Content, onCell!.Into);
-		Assert.Equal(4, onCell.Index);
+		Assert.Equal((DropFinderTests.Content.Child(3), 2, CanvasDropKind.InCell), (onCell!.Into, onCell.Index, onCell.Kind));
+		Assert.Equal((DropFinderTests.Content, 4), (belowTable!.Into, belowTable.Index));
 	}
 
 	[Fact]

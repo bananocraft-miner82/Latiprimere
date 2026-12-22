@@ -179,14 +179,12 @@ public sealed class DecorationPropertiesTests
 	}
 
 	[Fact]
-	public void GivenTheChosenElementWhenItsGivenPaddingInThePanelThenItStaysChosenAndFocusGoesBackToIt()
+	public void GivenTheChosenElementWhenItsGivenPaddingInThePanelThenItStaysChosenAndItsEditorIsKept()
 	{
 		// Arrange
 		DocumentDesignerViewModel designer = new DocumentDesignerViewModel(SampleDocuments.Containers(), TimeSpan.FromHours(1));
 		designer.Choose(DecorationPropertiesTests.First);
 		TextElement text = (TextElement)designer.Document.Get(DecorationPropertiesTests.First);
-		DesignProperty? focused = null;
-		designer.PropertyRestructured += (sender, property) => focused = property;
 		TextPropertyEditorViewModel padding = designer.PropertyGroups.SelectMany(group => group.Editors).OfType<TextPropertyEditorViewModel>()
 			.Single(editor => editor.Name == DesignerStrings.PropertyPadding);
 
@@ -197,8 +195,8 @@ public sealed class DecorationPropertiesTests
 		// Assert
 		Assert.Null(padding.Error);
 		Assert.Equal(OutlineTarget.Element(designer.Document.Find(text)!), designer.SelectedNode?.Target);
-		Assert.Equal((DesignerStrings.GroupLayout, DesignerStrings.PropertyPadding), (focused?.Group, focused?.Name));
-		Assert.Equal("2", designer.PropertyGroups.SelectMany(group => group.Editors).OfType<TextPropertyEditorViewModel>().Single(editor => editor.Name == DesignerStrings.PropertyPadding).Text);
+		Assert.Same(padding, designer.PropertyGroups.SelectMany(group => group.Editors).OfType<TextPropertyEditorViewModel>().Single(editor => editor.Name == DesignerStrings.PropertyPadding));
+		Assert.Equal("2", padding.Text);
 	}
 
 	/// <summary>

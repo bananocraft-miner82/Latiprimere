@@ -16,6 +16,12 @@ internal interface ICanvasEditor
 	void Choose(ElementPath path);
 
 	/// <summary>
+	/// Chooses a table's cell.
+	/// </summary>
+	/// <param name="content">Where what's in the cell is.</param>
+	void ChooseCell(ElementPath content);
+
+	/// <summary>
 	/// Gets what dragging can do to an element.
 	/// </summary>
 	/// <param name="path">The element.</param>

@@ -23,7 +23,8 @@ FileProviders, Primitives) and System.Diagnostics.EventLog
   Notices:   ".NET, Microsoft.Extensions and System.Diagnostics.EventLog" below
 
 Avalonia (Avalonia, Avalonia.Desktop, Avalonia.Win32, Avalonia.X11, Avalonia.FreeDesktop, Avalonia.Native,
-Avalonia.Skia, Avalonia.HarfBuzz, Avalonia.Themes.Fluent, Avalonia.Fonts.Inter, Avalonia.Remote.Protocol)
+Avalonia.Skia, Avalonia.HarfBuzz, Avalonia.Themes.Fluent, Avalonia.Fonts.Inter, Avalonia.Controls.ColorPicker,
+Avalonia.Remote.Protocol)
   Licence:   MIT
   Copyright: Copyright 2013-2026 (c) The AvaloniaUI Project
   In:        the executable; on macOS also libAvaloniaNative.dylib

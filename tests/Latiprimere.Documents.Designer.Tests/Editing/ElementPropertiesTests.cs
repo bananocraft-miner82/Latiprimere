@@ -66,7 +66,7 @@ public sealed class ElementPropertiesTests : IDisposable
 		// Arrange
 		DesignDocument document = SampleDocuments.Containers() with
 		{
-			Header = new TextElement { Runs = [new PlainTextRun { Text = "Page " }, new PageNumberRun()] },
+			Header = new TextElement { Runs = [new PlainTextRun { Text = "Page " }, new PageNumberRun { Format = "{0:000}" }] },
 		};
 
 		// Act
@@ -103,13 +103,18 @@ public sealed class ElementPropertiesTests : IDisposable
 		DesignDocument document = SampleDocuments.Containers();
 		ElementPath rowItem = new ElementPath(DesignPart.Content, [1, 1]);
 		ElementPath placed = new ElementPath(DesignPart.Content, [2, 0]);
-		TextDesignProperty width = ElementProperties.For(document, rowItem).OfType<TextDesignProperty>().Single(property => property.Group == DesignerStrings.GroupPlacement && property.Name == DesignerStrings.PropertyWidth);
+		IReadOnlyList<DesignProperty> properties = ElementProperties.For(document, rowItem);
+		ChoiceDesignProperty slot = properties.OfType<ChoiceDesignProperty>().Single(property => property.Name == DesignerStrings.PropertySlotWidth);
+		TextDesignProperty width = properties.OfType<TextDesignProperty>().Single(property => property.Group == DesignerStrings.GroupPlacement && property.Name == DesignerStrings.PropertyWidth);
 		TextDesignProperty x = ElementPropertiesTests.Find<TextDesignProperty>(document, placed, DesignerStrings.PropertyX);
 
-		// Act
-		DesignDocument changed = x.Write(width.Write(document, "2*"), "7.5");
+		// Act: a share, then 2 of them
+		DesignDocument shared = slot.Write(document, 0);
+		TextDesignProperty share = ElementProperties.For(shared, rowItem).OfType<TextDesignProperty>().Single(property => property.Name == DesignerStrings.PropertyShare);
+		DesignDocument changed = x.Write(share.Write(shared, "2"), "7.5");
 
-		// Assert
+		// Assert: fixed at 40 mm, then a share of 2
+		Assert.Equal(2, slot.Read(document));
 		Assert.Equal("40", width.Read(document));
 		Assert.Equal(ItemWidth.Relative(2), ((PanelElement)changed.Get(rowItem.Parent())).Items[1].Width);
 		Assert.Equal(7.5, ((PanelElement)changed.Get(placed.Parent())).Items[0].X!.Value.Millimeters, 6);

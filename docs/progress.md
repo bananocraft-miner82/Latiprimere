@@ -9,9 +9,132 @@ Newest entries first. Each entry records what was done, what was learned, and wh
 | Phase | 4: PCLm, images and text, and events, before 1.0 ([phase-4-plan.md](phase-4-plan.md), accepted 2026-11-20). P4-1 to P4-6 and P4-8 to P4-10 done ([ADR 0045](decisions/0045-pdf-writer.md) to [ADR 0049](decisions/0049-following-printers-and-jobs.md), [ADR 0054](decisions/0054-rasteriser-options.md) to [ADR 0057](decisions/0057-api-review-phase-4.md)), with printable area and borderless printing brought into 1.0 ([ADR 0061](decisions/0061-printable-area-and-borderless-printing.md), [ADR 0062](decisions/0062-api-review-printable-area.md)). P4-7, the sign-off's additions, to come. Phase 3 ([phase-3-plan.md](phase-3-plan.md)) is done but for its checks on the HP, the Mac (P3-8) and the stable switch, which wait for the sign-off |
 | Released | `11.0.15-preview`, tagged 2026-12-17, with everything merged since `11.0.14-preview`: the visual designer, VD-1 to VD-6 and VD-7a's right-click menu (#78, #81, #82), the designer's Add Image fix (#80) and the pen test review's high and medium points (#79). The next release is a preview, or the first stable one, 1.0, after the sign-off ([releasing.md](releasing.md#the-first-stable-release-10)) |
 | State | Everything else built is merged into `main` and released in `11.0.15-preview`. Unmerged: `feature/resolution-pages-per-sheet`, tier 2's item 6 ([ADR 0083](decisions/0083-resolution-and-pages-per-sheet.md)), committed; and `feature/designer-toolbox-drag-drop`, cut from it, where VD-7b's three steps are built, not committed. The builders and AppSocket are not yet tried on paper. |
-| Next step | P1, the panel in the library ([ADR 0078](decisions/0078-documents-page-model-and-pdf.md)'s amendment of 2026-12-20), built, to be reviewed, its old types' files to be deleted; then VD-7g ([ADR 0081](decisions/0081-visual-document-designer.md)'s amendment of 2026-12-20); VD-7c, the clipboard, built, to be reviewed; VD-7f, decorations as properties ([ADR 0081](decisions/0081-visual-document-designer.md)'s amendment of 2026-12-20, accepted), all three steps built, to be reviewed; VD-7e, handles on every edge, alignment and images ([ADR 0081](decisions/0081-visual-document-designer.md)'s amendment of 2026-12-20), all four steps built, to be reviewed; the owner's review of VD-7d, sizing, all four steps built ([ADR 0081](decisions/0081-visual-document-designer.md)'s amendment of 2026-12-19), which fix VD-7b's drag losing an element's size, give every element size handles, size a row's items, and show, type and step sizes; the owner's review of VD-7b, on `feature/designer-toolbox-drag-drop`. The resolution and pages per sheet PR merged. Then the Documents companion's stage 3 (ZPL and ESC/POS from documents) and stage 2b (embedded fonts), and the "Later" items in [plan.md](plan.md), each with its ADR first. The website to serve `docs/schemas/document-template-1.json`. One held sheet on the HP's queue when the owner says. The builders and AppSocket tried on paper when a Zebra and a receipt printer are on hand. The sign-off, as [releasing.md](releasing.md#1-the-sign-off) lists it, extended by P4-7: the HP over IPP, IPPS and its Windows queue (each sheet only when you say), and the Mac. Then the stable switch, once the licence is complete. |
+| Next step | The owner's review of `feature/designer-toolbox-drag-drop`, then P2, a panel's flow modes ([ADR 0078](decisions/0078-documents-page-model-and-pdf.md)'s amendment of 2026-12-20). Built, to be reviewed, on `feature/designer-toolbox-drag-drop`: VD-7b to VD-7g ([ADR 0081](decisions/0081-visual-document-designer.md)), P1, VD-8, and table lines, column alignment and `PrintAsync` ([ADR 0078](decisions/0078-documents-page-model-and-pdf.md)'s amendment of 2026-12-21) |
 | Blockers | The sign-off waits on the HP being on and on access to a Mac; 1.0 also waits on the completed licence, whose Cover Page needs the KvK number once the business is registered. Owner: delete the leftover branches `post-release/v11.0.4-preview` and `post-release/v11.0.6-preview`, and reserve the `Latiprimere.` ID prefix on nuget.org ([releasing.md](releasing.md#one-time-setup-owner)). |
 ---
+
+## 2026-12-22: VD-7g built, the Panel in the designer
+
+**Built,** on `feature/designer-toolbox-drag-drop`, from [ADR 0081](decisions/0081-visual-document-designer.md)'s amendment of 2026-12-20 (owner: "Start VD-7g"):
+- **One Panel** in the toolbox, the outline and the messages, in place of the column, the row, layers and placed items; "column" and "row" are said only of tables.
+- **Its Mode,** first in its properties, converting its items in one step to undo, or refused with the reason.
+- **Placement by mode,** with **Fill the panel**, and one size for a placed item.
+- **Drawing order:** Bring to front, Bring forward, Send backward and Send to back, on the right-click menu and with Ctrl and the square brackets.
+- **Placed items with decorations** dragged and sized as any other, and kept in place when moved up or down.
+
+**Tests:** the designer's 375 on each of .NET 10 and 11, 13 of them new, with 3 fewer for the kinds of element that are gone: 12 in `PanelModeTests`, and the mode chosen from its list in a window, with the keys, in `PropertiesPanelTests`. The library's 794, the generator's 92, the API reference's 17, the app's 60, the examples' 24 and the demo's 359, in Release; the Release build has no warnings. The app's window was driven with a simulated mouse, a panel put on the page, filled and its mode changed, and drawn to pictures, in light and dark. The app publishes with Native AOT for Windows x64 and passes its start-up check. Not tried by hand in the running app.
+
+**Found:** see the ADR's "What building found: VD-7g".
+
+**Next:** the owner's review, then P2, the flow modes.
+
+## 2026-12-22: VD-8 step 6 built, printing an object
+
+**Built,** on `feature/designer-toolbox-drag-drop`, from [ADR 0081](decisions/0081-visual-document-designer.md)'s amendment of 2026-12-21 (owner: "Start step 6"):
+- **The guide,** [Print an invoice from your own class](site/guides/print-an-invoice-from-your-own-class.md): the class and its totals, its model, sample data, the page made by eye, and one call that prints it.
+- **Its code,** `PrintingInvoices` in `samples/Latiprimere.Examples`, with the commands `invoice-sample`, `invoice-pdf` and `print-invoice`.
+- **What the first try by hand found in the way, fixed in the designer:** arrows that didn't open, values dropped where there was no text, stock text kept beside a value, page numbers, no button to open a model, and texts of several lines in the outline.
+
+**Tried:** the invoice, from a blank page, in the app published with Native AOT for Windows x64, twice, the second time by the guide. The saved template was then filled by the guide's code to a PDF of one page, which matches the design. Not sent to a printer.
+
+**Tests:** the designer's 365 on each of .NET 10 and 11; the examples' 24, over both, 4 of them new, in `PrintingInvoicesTests`: one PDF sent on the template's paper, and the PDF and sample data saved. The library's 794, the generator's 92, the API reference's 17, the app's 60 and the demo's 359, in Release; the Release build has no warnings. The published app passes its start-up check.
+
+**Found:** see the ADR's "What building found: VD-8 step 6", with what's left for later.
+
+**Next:** the owner's review, then VD-7g, the panel in the designer.
+
+## 2026-12-22: VD-8 step 5 built, examples to start from
+
+**Built,** on `feature/designer-toolbox-drag-drop`, from [ADR 0081](decisions/0081-visual-document-designer.md)'s amendment of 2026-12-21 (owner: "Start step 5"):
+- **New…** in the app asks what to start from, with a picture of each: Blank, Invoice, Packing slip and Label.
+- **The examples** in `samples/Latiprimere.Examples`: `Invoice`, which works out its totals, and `Shipment`, with their model contexts, beside `Order`; `StarterTemplates` makes the templates and writes them, with their descriptions, sample data and pictures, to `Templates`, which the app embeds.
+- **`DocumentDesigner.ClearModel()`,** so an example's model goes when another document is opened.
+
+**Tests:** the app's 60, 6 of them new, in `StarterTests`: each example opened filled, on one page, unchanged and with no path its model hasn't; an example's model gone and the user's own kept; New cancelled; and the window from the keyboard. The examples' 20, over .NET 10 and 11, 8 of them new, in `StarterTemplatesTests`: the files kept are what the code makes, and the invoice's totals. The designer's 352 on each of .NET 10 and 11, 1 of them new. The library's 794, the generator's 92, the API reference's 17 and the demo's 359, in Release; the Release build has no warnings, which also checks each example's placeholders against its model. The window and the examples were drawn to pictures, the window in light and dark. The app publishes with Native AOT for Windows x64 with no warnings, and passes its start-up check, which now opens and fills each example too.
+
+**Found:** see the ADR's "What building found: VD-8 step 5".
+
+**Next:** VD-8 step 6, printing an object, with a guide tried by hand.
+
+## 2026-12-22: VD-8 step 4 built, tables an invoice is made of
+
+**Built,** on `feature/designer-toolbox-drag-drop`, from [ADR 0081](decisions/0081-visual-document-designer.md)'s amendment of 2026-12-21, with VD-7h's of 2026-12-20 folded in (owner: "Start step 4"):
+- **A new table's look:** a bold header, and lines around it and under the header, set in the table's properties with its column and row counts.
+- **Columns and cells** in the outline, chosen and outlined on the pages, with their properties.
+- **The table's commands from anywhere in it,** on the toolbar, the right-click menu and the keyboard, minding cells that span.
+- **Drops in a cell,** in place of empty text or below what's there.
+- **A table from a model's list,** its values ticked in a flyout.
+
+**Tests:** the designer's 351 on each of .NET 10 and 11, 26 of them new: `TableEditsTests`, each command against spans and widths, a new table's look and elements put in cells; `TableFromListTests`; `TableCommandsTests`, the commands from a cell and from the table, Esc's way out and a list dropped; and `TableDesignerTests`, in a headless window, a column inserted from a cell's menu and by key, and a table made from a list. Older tests changed for the new outline, places, drops and commands, and one went with the text form of columns' widths, which nothing used any more. The library's 794, the generator's 92, the examples' 12, the API reference's 17, the app's 54 and the demo's 359, in Release; the Release build has no warnings. The designer was drawn to pictures, in light and dark. The app publishes with Native AOT for Windows x64 with no warnings, and passes its start-up check, which doesn't open a window.
+
+**Found:** see the ADR's "What building found: VD-8 step 4".
+
+**Next:** VD-8 step 5, examples to start from.
+
+## 2026-12-22: VD-8 step 3 built, toolbars with icons
+
+**Built,** on `feature/designer-toolbox-drag-drop`, from [ADR 0081](decisions/0081-visual-document-designer.md)'s amendment of 2026-12-21 (owner: "Start step 3"):
+- **The designer's toolbar** in vector icons, in place of Unicode signs, with Cut, Copy and Paste, Design and Filled, and the table's commands while a table or one of its rows is chosen.
+- **The app's toolbar,** under its menu: New, Open, Save, Save as, Export as PDF, now on Ctrl+E, and Print.
+- **From the keyboard:** F6 to the toolbars and back, the arrow keys, Home and End across them, and one Tab stop each.
+
+**Tests:** the designer's 326 on each of .NET 10 and 11, 4 of them new, in `DesignerToolbarTests`: every button named, with a tooltip; F6, the arrows and Esc; the focus kept when Undo can't be used any more; and Design, Filled and the table's commands. The app's 54, 2 of them new, in `MainWindowToolbarTests`, its first in a headless window: the menu's commands with their keys, and F6 round both toolbars. The library's 794, the generator's 92, the examples' 12, the API reference's 17 and the demo's 359, in Release; the Release build has no warnings. The window was drawn to pictures, in light, dark and at its narrowest. The app publishes with Native AOT for Windows x64 with no warnings, and passes its start-up check, which doesn't open a window.
+
+**Found:** see the ADR's "What building found: VD-8 step 3".
+
+**Next:** VD-8 step 4, tables an invoice is made of.
+
+## 2026-12-22: VD-8 step 2 built, an editor for each kind of value
+
+**Built,** on `feature/designer-toolbox-drag-drop`, from [ADR 0081](decisions/0081-visual-document-designer.md)'s amendment of 2026-12-21 (owner: "Start step 2"):
+- **Editors by kind** in the properties panel, each made for its property's `PropertyInput`: numbers and lengths with up and down, their unit and limits; edges, one box or four; colours, with a picker and the colours used before; paths, listing the model's properties that fit; a placeholder's format, by example; and fonts in their own faces.
+- **Checked as it's typed,** outlined with the reason, and put back with Esc; a size with no room refused; a held key or button one step to undo; and the panel's editors kept through a change, so the focus stays.
+- **Sample dates and times** read as such when the pages are filled, so their formats show.
+- **A new dependency,** `Avalonia.Controls.ColorPicker` 12.2.2, MIT, added to the app's and the demo's third-party notices.
+
+**Tests:** the designer's 322 on each of .NET 10 and 11, 34 of them new: `PropertyInputTests`, what each kind takes and how it steps; `PropertyEditorsTests`, the editors; and `PropertiesPanelTests`, in a headless window, a number stepped by keys and by its button, a value refused and put back, a colour picked, and a path chosen. Four older tests changed: two expected the panel to be made afresh and the focus put back, and two found a box or a measure by its old shape. The library's 794, the generator's 92, the examples' 12, the API reference's 17, the app's 52 and the demo's 359, in Release; the Release build has no warnings. The panel was also drawn to pictures, in light and dark, which showed the sides' boxes too narrow for their numbers; they're slimmer now. The app publishes with Native AOT for Windows x64 with no warnings, and passes its start-up check, which doesn't open a window.
+
+**Found:** see the ADR's "What building found: VD-8 step 2".
+
+**Next:** VD-8 step 3, toolbars with icons.
+
+## 2026-12-21: VD-8 step 1 built, widths in a row kept as they're seen
+
+**Built,** on `feature/designer-toolbox-drag-drop`, from [ADR 0081](decisions/0081-visual-document-designer.md)'s amendment of 2026-12-21 (owner: "Start step 1"):
+- **A test of the owner's report first,** which failed as reported: every shared item narrowed when an element came into the row.
+- **`Panels.Arrive` and `Panels.Leave`,** which every insert, drop, paste, duplicate, copy, move and delete in a row goes through, so the other items keep their widths; a move across its own row keeps the item's width.
+- **Slot width** in the properties panel: Share, Fit content or Fixed, with the share or width, and **On the page**, the item's width in millimetres from the canvas.
+
+**Tests:** the designer's 576 on .NET 10 and 11, 6 of them new, in `RowWidthsTests`: the owner's report, a split beside shares dragged apart, a delete and a duplicate, an element with a size arriving, one beside no share, and the slot width with its width on the page. Three older tests changed: two now build their row directly, or expect a new item beside a fixed one to fit its content, and the placement test uses the slot width. The library's 794, the generator's 92, the examples' 12, the app's 52 and the demo's 359 in Release; the Release build has no warnings.
+
+**Found:** see the ADR's "What building found: VD-8 step 1".
+
+**Next:** VD-8 step 2, an editor for each kind of value.
+
+## 2026-12-21: table lines, column alignment and PrintAsync built
+
+**Built,** on `feature/designer-toolbox-drag-drop`, from [ADR 0078](decisions/0078-documents-page-model-and-pdf.md)'s amendment of 2026-12-21, accepted (owner: "Accept and start"):
+- **`TableColumn`,** a width and an alignment, in place of a table's `ItemWidth`s; **`TableLines`,** around the table, between rows and columns and under the header; and **`HeaderBackground`**: through the layout, the validator, the builders, the template reader and writer, the schema and the guides. The designer keeps each column's alignment when its widths are typed or dragged, until VD-8 step 4 shows them.
+- **`printer.PrintAsync(document)` and `printer.PrintAsync(template, model)`,** with overloads taking options and a cancellation token; the guides and samples print with them.
+- **Breaking,** recorded in the changelog, and `packing-slip-v1.lpdt` rewritten with the new columns.
+
+**Tests:** the library's 794 on .NET 10 and 11, new ones for a column aligned right with text keeping its own centring, every line drawn once, the line under the header alone, no line across a spanning cell, lines closed on each page of a table across two, the header background, lines and columns out of range, the template of every element with alignments, lines and a header background saved, reloaded and checked against the schema, and `PrintAsync` for a document, with options, and for a template; the designer's 564; the generator's 92; the API reference's 17; the examples' 12; the app's 52 and the demo's 359, in Release. The Release build has no warnings; the API reference is regenerated.
+
+**Found:** see the ADR's "What building found: table lines, column alignment and printing".
+
+**Next:** VD-8 step 1, widths in a row kept as they're seen.
+
+## 2026-12-21: VD-8 proposed, a designer an invoice can be made in
+
+**Proposed,** for the owner to accept, after the owner found making an invoice template "was not straightforward to use", and listed bold table headers, row widths changing as elements move, a toolbar with icons, the system's fonts, and number and colour editors:
+- **[ADR 0081](decisions/0081-visual-document-designer.md)'s amendment of 2026-12-21, VD-8:** widths in a row kept as they're seen; an editor for each kind of value; toolbars with icons; tables an invoice is made of, with VD-7h folded in; examples to start from, an invoice among them; and printing an object, with a guide tried by hand. Totals stay in the model. Typing on the pages, the system's fonts (stage 2b) and choosing several elements come later.
+- **[ADR 0078](decisions/0078-documents-page-model-and-pdf.md)'s amendment of 2026-12-21:** `TableColumn` with an alignment, `TableLines`, `HeaderBackground`, and `PrintAsync` for a document and a template.
+
+**Found:** the row widths change because an arriving element brings a share of 1, or another row's share, and a leaving one spreads its room over the rest; the system's fonts need stage 2b, which isn't built.
+
+**Accepted** (owner: "Accept and start").
+
+**Next:** ADR 0078's amendment, then VD-8's steps, each shown before the next.
 
 ## 2026-12-20: P1 built, one panel in the library
 
@@ -24,7 +147,9 @@ Newest entries first. Each entry records what was done, what was learned, and wh
 
 **Found:** see the ADR's "What building found: P1". The sample file kept from format version 1 was rewritten once with panels.
 
-**Next:** the owner's go-ahead to delete the old types' files, then the API reference regenerated; then VD-7g.
+**Then:** the old types' files deleted with the owner's go-ahead ("Delete them"), their 90 members listed as removed in `PublicAPI.Unshipped.txt`, and the API reference regenerated (21 pages changed); the library's 766 and the API reference's 17 tests pass after it.
+
+**Next:** VD-8, proposed on 2026-12-21.
 
 ## 2026-12-20: the Panel proposed, and tables that hold columns and rows
 

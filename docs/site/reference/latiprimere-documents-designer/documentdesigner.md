@@ -52,6 +52,14 @@ Gets or sets a value indicating whether the toolbox shows its tiles as icons onl
 
 ## Methods
 
+### ClearModel
+
+```csharp
+public void ClearModel()
+```
+
+Goes back to the model the template's placeholders suggest, taking away the model description, the model and the sample data, and shows the pages with their placeholders. A model otherwise stays when another template is opened.
+
 ### MarkSaved
 
 ```csharp

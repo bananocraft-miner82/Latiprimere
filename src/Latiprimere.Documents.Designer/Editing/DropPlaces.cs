@@ -83,7 +83,9 @@ internal static class DropPlaces
 		DocumentElement element = design.Get(chosen);
 		int at = EditCommands.IsList(element)
 			? DropPlaces.IndexOf(places, chosen, ElementTree.Children(element).Count)
-			: run.IsRoot ? -1 : DropPlaces.IndexOf(places, run.Parent(), run.Indexes[^1] + 1);
+			: run.IsRoot ? -1
+			: design.Get(run.Parent()) is TableElement ? DropPlaces.IndexOf(places, run.Parent(), run.Indexes[^1])
+			: DropPlaces.IndexOf(places, run.Parent(), run.Indexes[^1] + 1);
 
 		return Math.Max(0, at);
 	}
@@ -104,16 +106,30 @@ internal static class DropPlaces
 
 		DocumentElement container = design.Get(into);
 		IReadOnlyList<DocumentElement> children = ElementTree.Children(container);
-		string where = DropPlaces.Where(into, container);
+		string where = DropPlaces.Where(design, into, container);
 
 		return container switch
 		{
-			_ when Panels.IsLayers(container)  => DesignerStrings.FormatDropOnTop(where),
+			TableElement when EditCommands.IsEmptyText(children[index]) => DesignerStrings.FormatDropInCell(DropPlaces.CellName((TableElement)container, index), where),
+			TableElement                       => DesignerStrings.FormatDropInCellBelow(DropPlaces.Label(children[index]), DropPlaces.CellName((TableElement)container, index), where),
 			_ when Panels.IsPlaced(container)  => string.Format(CultureInfo.CurrentCulture, atPoint ? DesignerStrings.DropAtPoint : DesignerStrings.DropAtTopLeft, where),
 			_ when children.Count == 0         => DesignerStrings.FormatDropIntoEmpty(where),
 			_ when index < children.Count      => DesignerStrings.FormatDropBefore(DropPlaces.Label(children[index]), where),
 			_                                  => DesignerStrings.FormatDropAfter(DropPlaces.Label(children[^1]), where),
 		};
+	}
+
+	/// <summary>
+	/// Names a table's cell by its row and its number in it, as the outline does.
+	/// </summary>
+	/// <param name="table">The table.</param>
+	/// <param name="index">The cell's number among the table's children.</param>
+	/// <returns>The words, such as "cell 2 of Row 1".</returns>
+	public static string CellName(TableElement table, int index)
+	{
+		TableCellLocation location = ElementTree.Locate(table, index);
+
+		return DesignerStrings.FormatDropCell(location.Cell + 1, ElementDisplay.RowName(location.Section, location.Row));
 	}
 
 	/// <summary>
@@ -191,10 +207,16 @@ internal static class DropPlaces
 		{
 			bool own = moving is { IsRoot: false } && moving.Parent().Equals(path) && (index == moving.Indexes[^1] || index == moving.Indexes[^1] + 1);
 
-			// Placed items and layers take a new element in one place: at the top left, or on top
+			// A panel placing its items takes a new element in one place: at its top left
 			bool once = Panels.IsPlaced(element) && index < children.Count;
 
 			if (takes && !own && !once)
+			{
+				places.Add((path, index));
+			}
+
+			// A table's cell takes one, unless what's in it is a panel, which has places of its own
+			if (element is TableElement && index < children.Count && children[index] is not PanelElement && moving?.Equals(path.Child(index)) != true)
 			{
 				places.Add((path, index));
 			}
@@ -207,14 +229,27 @@ internal static class DropPlaces
 	}
 
 	/// <summary>
-	/// Says which container a place is in, such as "Column in the content".
+	/// Says which container a place is in, such as "a panel stacked horizontally in the content", or the part alone for
+	/// the panel at its top.
 	/// </summary>
+	/// <param name="design">The design.</param>
 	/// <param name="into">The container's path.</param>
 	/// <param name="container">The container.</param>
 	/// <returns>The words.</returns>
-	private static string Where(ElementPath into, DocumentElement container)
+	private static string Where(DesignDocument design, ElementPath into, DocumentElement container)
 	{
-		return DesignerStrings.FormatDropIn(ElementDisplay.Name(container), DropPlaces.PartName(into.Part));
+		string part = DropPlaces.PartName(into.Part);
+
+		return container is not PanelElement panel ? DesignerStrings.FormatDropIn(ElementDisplay.Name(container), part)
+			: EditCommands.Wrapped(design, into).IsRoot ? part
+			: DesignerStrings.FormatDropIn(
+				panel.Mode switch
+				{
+					PanelMode.StackHorizontally => DesignerStrings.DropPanelHorizontal,
+					PanelMode.Absolute          => DesignerStrings.DropPanelAbsolute,
+					_                           => DesignerStrings.DropPanelVertical,
+				},
+				part);
 	}
 
 	/// <summary>

@@ -16,17 +16,14 @@ internal static class ElementDisplay
 	/// Gets the name of an element's kind.
 	/// </summary>
 	/// <param name="element">The element.</param>
-	/// <returns>Its kind's name, such as "Text" or "Column".</returns>
+	/// <returns>Its kind's name, such as "Text", with a panel's mode, such as "Panel, stacked vertically".</returns>
 	public static string Name(DocumentElement element)
 	{
 		ArgumentNullException.ThrowIfNull(element);
 
 		return element switch
 		{
-			PanelElement panel when Panels.IsLayers(panel) => DesignerStrings.ElementLayers,
-			PanelElement { Mode: PanelMode.StackHorizontally } => DesignerStrings.ElementRow,
-			PanelElement { Mode: PanelMode.Absolute } => DesignerStrings.ElementAbsolute,
-			PanelElement            => DesignerStrings.ElementColumn,
+			PanelElement panel      => DesignerStrings.FormatPanelName(ElementDisplay.Mode(panel)),
 			TableElement            => DesignerStrings.ElementTable,
 			TextElement             => DesignerStrings.ElementText,
 			ImageElement            => DesignerStrings.ElementImage,
@@ -49,6 +46,23 @@ internal static class ElementDisplay
 	}
 
 	/// <summary>
+	/// Gets how a panel places its items, as it reads after its name.
+	/// </summary>
+	/// <param name="panel">The panel.</param>
+	/// <returns>The words, such as "stacked vertically".</returns>
+	public static string Mode(PanelElement panel)
+	{
+		ArgumentNullException.ThrowIfNull(panel);
+
+		return panel.Mode switch
+		{
+			PanelMode.StackHorizontally => DesignerStrings.PanelStackedHorizontally,
+			PanelMode.Absolute          => DesignerStrings.PanelAbsolute,
+			_                           => DesignerStrings.PanelStackedVertically,
+		};
+	}
+
+	/// <summary>
 	/// Gets a short summary of what an element holds, such as the start of its text.
 	/// </summary>
 	/// <param name="element">The element.</param>
@@ -59,7 +73,7 @@ internal static class ElementDisplay
 
 		string summary = element switch
 		{
-			TextElement text       => ElementDisplay.Shorten(TextRuns.Format(text.Runs).Replace('\n', ' ')),
+			TextElement text       => ElementDisplay.Shorten(TextRuns.Format(text.Runs).ReplaceLineEndings(" ")),
 			BarcodeElement barcode => DesignerStrings.FormatBarcodeSummary(EnumChoices.Name(barcode.Kind), ElementDisplay.Shorten(TextRuns.FormatSingle(barcode.Data, barcode.DataPlaceholder))),
 			ImageElement image     => image.ImagePlaceholder is Placeholder placeholder
 				? placeholder.ToString()
@@ -101,6 +115,41 @@ internal static class ElementDisplay
 		}
 
 		return parts.Count == 0 ? null : string.Join(" · ", parts);
+	}
+
+	/// <summary>
+	/// Names a table's row by its section and its number in it.
+	/// </summary>
+	/// <param name="section">The section.</param>
+	/// <param name="row">Its index in the section.</param>
+	/// <returns>The name, such as "Header row 1".</returns>
+	public static string RowName(TableSection section, int row)
+	{
+		return section switch
+		{
+			TableSection.Header => DesignerStrings.FormatTableHeaderRow(row + 1),
+			TableSection.Footer => DesignerStrings.FormatTableFooterRow(row + 1),
+			_                   => DesignerStrings.FormatTableRow(row + 1),
+		};
+	}
+
+	/// <summary>
+	/// Says how wide a table's column is, and its alignment.
+	/// </summary>
+	/// <param name="column">The column.</param>
+	/// <returns>The words.</returns>
+	public static string Column(TableColumn column)
+	{
+		ArgumentNullException.ThrowIfNull(column);
+
+		string width = column.Width.Sizing switch
+		{
+			ItemSizing.Fixed => DesignerStrings.FormatOnThePageWidth(PropertyValues.FormatLength(column.Width.FixedWidth)),
+			ItemSizing.Auto  => DesignerStrings.SlotFitContent,
+			_                => DesignerStrings.FormatColumnShare(PropertyValues.FormatNumber(column.Width.Share)),
+		};
+
+		return column.Alignment is HorizontalAlignment alignment ? width + " · " + EnumChoices.Name(alignment) : width;
 	}
 
 	/// <summary>

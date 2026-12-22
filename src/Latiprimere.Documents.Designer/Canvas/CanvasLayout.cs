@@ -75,6 +75,7 @@ internal sealed record CanvasLayout(IReadOnlyList<CanvasPage> Pages, byte[] Pdf)
 		foreach (PageLayout page in laidOut)
 		{
 			List<ElementBox> boxes = new List<ElementBox>();
+			List<ElementBox> cells = new List<ElementBox>();
 
 			foreach (DrawCommand command in page.Commands)
 			{
@@ -83,9 +84,13 @@ internal sealed record CanvasLayout(IReadOnlyList<CanvasPage> Pages, byte[] Pdf)
 				{
 					boxes.Add(new ElementBox(path, mark.X, mark.Y, mark.Width, mark.Height));
 				}
+				else if (command is CellMark cell && paths.TryGetValue(cell.Content, out ElementPath? content))
+				{
+					cells.Add(new ElementBox(content, cell.X, cell.Y, cell.Width, cell.Height));
+				}
 			}
 
-			pages.Add(new CanvasPage(width, height, CanvasLayout.FillContent(boxes, document.Page)));
+			pages.Add(new CanvasPage(width, height, CanvasLayout.FillContent(boxes, document.Page)) { Cells = cells });
 		}
 
 		using MemoryStream pdf = new MemoryStream();

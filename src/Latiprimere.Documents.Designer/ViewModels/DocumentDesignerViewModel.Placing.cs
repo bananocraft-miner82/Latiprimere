@@ -210,7 +210,7 @@ internal sealed partial class DocumentDesignerViewModel
 
 		if (placing.Kind is NewElementKind kind)
 		{
-			return this.PlaceNew(kind, document => EditCommands.InsertInto(document, into, index, NewElements.Make(kind)));
+			return this.PlaceNew(kind, document => EditCommands.InsertInto(document, into, index, NewElements.Make(kind, document)));
 		}
 
 		if (this.EditOnPages(document => EditCommands.Move(document, placing.Moving!, into, index)) is string error)
@@ -248,13 +248,11 @@ internal sealed partial class DocumentDesignerViewModel
 	/// <returns>The document with the element, chosen.</returns>
 	private static EditResult NewEdit(DesignDocument document, NewElementKind kind, CanvasDropTarget target, bool snap, DocumentImage? picture = null)
 	{
-		DocumentElement element = picture is not null ? NewElements.Image(picture) : NewElements.Make(kind);
+		DocumentElement element = picture is not null ? NewElements.Image(picture) : NewElements.Make(kind, document);
 
 		if (target.Kind != CanvasDropKind.At || document.Get(target.Into) is not PanelElement { Mode: PanelMode.Absolute } absolute)
 		{
-			int index = target.Kind == CanvasDropKind.OnTop ? ElementTree.Children(document.Get(target.Into)).Count : target.Index;
-
-			return EditCommands.InsertInto(document, target.Into, index, element);
+			return EditCommands.InsertInto(document, target.Into, target.Index, element);
 		}
 
 		(double across, double down) = target.InContainer;
@@ -263,8 +261,8 @@ internal sealed partial class DocumentDesignerViewModel
 
 		if (snap)
 		{
-			// A new item is 30 mm wide, as inserting makes it, and as tall as its content
-			x = Snapping.Start(x, 30, DocumentDesignerViewModel.Edges(absolute, -1, horizontal: true));
+			// A new item is as wide as inserting makes it, and as tall as its content
+			x = Snapping.Start(x, Panels.WidthPlaced(element).Millimeters, DocumentDesignerViewModel.Edges(absolute, -1, horizontal: true));
 			y = Snapping.Start(y, 0, DocumentDesignerViewModel.Edges(absolute, -1, horizontal: false));
 		}
 		else
@@ -310,6 +308,19 @@ internal sealed partial class DocumentDesignerViewModel
 	/// <returns>The edit and the words, or <see langword="null"/> for an item that takes no element.</returns>
 	private (Func<DesignDocument, EditResult> Edit, string Words)? OutlineNewEdit(NewElementKind kind, OutlineNodeViewModel target, DropPosition position)
 	{
+		if (target.Target.CellContent is ElementPath cell && target.Target.Exists(this.Document))
+		{
+			if (position != DropPosition.Into)
+			{
+				return null;
+			}
+
+			ElementPath table = cell.Parent();
+			int at = cell.Indexes[^1];
+
+			return (document => EditCommands.InsertInto(document, table, at, NewElements.Make(kind, document)), DropPlaces.Describe(this.Document, table, at));
+		}
+
 		if (target.Target is not { Kind: OutlineTargetKind.Element, Path: ElementPath onto } || !target.Target.Exists(this.Document))
 		{
 			return null;
@@ -326,7 +337,7 @@ internal sealed partial class DocumentDesignerViewModel
 
 			int count = ElementTree.Children(element).Count;
 
-			return (document => EditCommands.InsertInto(document, onto, count, NewElements.Make(kind)), DropPlaces.Describe(this.Document, onto, count));
+			return (document => EditCommands.InsertInto(document, onto, count, NewElements.Make(kind, document)), DropPlaces.Describe(this.Document, onto, count));
 		}
 
 		// Beside an element is beside its decorations
@@ -338,10 +349,15 @@ internal sealed partial class DocumentDesignerViewModel
 			ElementPath parent = beside.Parent();
 			int index = beside.Indexes[^1] + (after ? 1 : 0);
 
-			return (document => EditCommands.InsertInto(document, parent, index, NewElements.Make(kind)), DropPlaces.Describe(this.Document, parent, index));
+			return (document => EditCommands.InsertInto(document, parent, index, NewElements.Make(kind, document)), DropPlaces.Describe(this.Document, parent, index));
 		}
 
-		return (document => EditCommands.InsertAt(document, onto, position, NewElements.Make(kind)), DropPlaces.DescribeWrap(this.Document, onto, after));
+		// A cell's empty text gives way to it
+		string words = !beside.IsRoot && this.Document.Get(beside.Parent()) is TableElement && EditCommands.IsEmptyText(this.Document.Get(beside))
+			? DropPlaces.Describe(this.Document, beside.Parent(), beside.Indexes[^1])
+			: DropPlaces.DescribeWrap(this.Document, onto, after);
+
+		return (document => EditCommands.InsertAt(document, onto, position, NewElements.Make(kind, document)), words);
 	}
 
 	/// <summary>

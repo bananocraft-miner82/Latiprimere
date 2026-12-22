@@ -47,7 +47,7 @@ public sealed class ToolboxTests(HeadlessSessionFixture headless)
 
 		// Assert
 		Assert.Equal(DesignerStrings.PanelToolbox, listName);
-		Assert.Equal(13, tiles.Count);
+		Assert.Equal(11, tiles.Count);
 		Assert.All(tiles, tile =>
 		{
 			Assert.False(string.IsNullOrWhiteSpace(tile.Name));

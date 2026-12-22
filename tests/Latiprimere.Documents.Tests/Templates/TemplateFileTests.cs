@@ -469,10 +469,12 @@ public sealed class TemplateFileTests
 				content.Spacer(Length.FromMillimeters(3), Length.FromMillimeters(1));
 				content.Table(table =>
 				{
-					table.Columns(columns => columns.Fixed(Length.FromMillimeters(25)).Relative(2).Auto());
+					table.Columns(columns => columns.Fixed(Length.FromMillimeters(25)).Relative(2, HorizontalAlignment.Center).Auto(HorizontalAlignment.Right));
 					table.CellPadding(new Edges(Length.FromPoints(2), Length.FromPoints(1), Length.FromPoints(2), Length.FromPoints(1)));
 					table.AlternateRowBackground(Color.FromGray(245));
 					table.HeaderStyle(TextStyle.Default.Bold());
+					table.HeaderBackground(Color.FromGray(220));
+					table.Lines(new TableLines { Outer = true, UnderHeader = true, BetweenColumns = true, Thickness = Length.FromPoints(0.75), Color = Color.FromGray(128), Style = LineStyle.Dotted });
 					table.Header("A", "B", "C");
 					table.Row(row =>
 					{

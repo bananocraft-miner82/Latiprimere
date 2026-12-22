@@ -25,6 +25,12 @@ internal sealed class FakeCanvasEditor : ICanvasEditor
 	}
 
 	/// <inheritdoc/>
+	public void ChooseCell(ElementPath content)
+	{
+		this.Calls.Add("ChooseCell " + content);
+	}
+
+	/// <inheritdoc/>
 	public CanvasHandles HandlesOf(ElementPath path)
 	{
 		return this.Handles;

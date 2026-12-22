@@ -27,10 +27,12 @@ public sealed class DropPlacesTests
 		// Assert: the row's places come between the column's on either side of it, and the placed items' last
 		ElementPath row = DropPlacesTests.Content.Child(1);
 		ElementPath items = DropPlacesTests.Content.Child(2);
+		ElementPath table = DropPlacesTests.Content.Child(3);
 		Assert.Equal(
 			[
 				(DropPlacesTests.Content, 0), (DropPlacesTests.Content, 1), (row, 0), (row, 1), (row, 2),
-				(DropPlacesTests.Content, 2), (items, 1), (DropPlacesTests.Content, 3), (DropPlacesTests.Content, 4),
+				(DropPlacesTests.Content, 2), (items, 1), (DropPlacesTests.Content, 3),
+				(table, 0), (table, 1), (table, 2), (table, 3), (DropPlacesTests.Content, 4),
 			],
 			places);
 	}
@@ -47,7 +49,8 @@ public sealed class DropPlacesTests
 		int start = DropPlaces.Start(design, places, row, moving: true);
 
 		// Assert: placed items take no moved element
-		Assert.Equal([(DropPlacesTests.Content, 0), (DropPlacesTests.Content, 3), (DropPlacesTests.Content, 4)], places);
+		ElementPath table = DropPlacesTests.Content.Child(3);
+		Assert.Equal([(DropPlacesTests.Content, 0), (DropPlacesTests.Content, 3), (table, 0), (table, 1), (table, 2), (table, 3), (DropPlacesTests.Content, 4)], places);
 		Assert.Equal(1, start);
 	}
 
@@ -74,9 +77,9 @@ public sealed class DropPlacesTests
 	{
 		// Arrange
 		DesignDocument design = SampleDocuments.Containers();
-		string column = DesignerStrings.FormatDropIn(DesignerStrings.ElementColumn, DesignerStrings.DropPartContent);
-		string row = DesignerStrings.FormatDropIn(DesignerStrings.ElementRow, DesignerStrings.DropPartContent);
-		string items = DesignerStrings.FormatDropIn(DesignerStrings.ElementAbsolute, DesignerStrings.DropPartContent);
+		string column = DesignerStrings.DropPartContent;
+		string row = DesignerStrings.FormatDropIn(DesignerStrings.DropPanelHorizontal, DesignerStrings.DropPartContent);
+		string items = DesignerStrings.FormatDropIn(DesignerStrings.DropPanelAbsolute, DesignerStrings.DropPartContent);
 
 		// Act and assert
 		Assert.Equal(DesignerStrings.FormatDropBefore(DesignerStrings.FormatDropLabel(DesignerStrings.ElementText, "Left"), row), DropPlaces.Describe(design, DropPlacesTests.Content.Child(1), 0));

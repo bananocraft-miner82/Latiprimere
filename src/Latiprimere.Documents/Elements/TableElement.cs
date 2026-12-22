@@ -11,9 +11,9 @@ namespace Latiprimere.Documents.Elements;
 public sealed record TableElement : DocumentElement
 {
 	/// <summary>
-	/// Gets the columns' widths.
+	/// Gets the columns: their widths, and how their cells' content is placed across them.
 	/// </summary>
-	public IReadOnlyList<ItemWidth> Columns { get; init; } = [];
+	public IReadOnlyList<TableColumn> Columns { get; init; } = [];
 
 	/// <summary>
 	/// Gets the header rows, at the top of the table and of each page it continues on.
@@ -45,4 +45,14 @@ public sealed record TableElement : DocumentElement
 	/// Gets the text style of the header rows' text that gives none, or <see langword="null"/> to inherit it.
 	/// </summary>
 	public TextStyle? HeaderStyle { get; init; }
+
+	/// <summary>
+	/// Gets the colour behind the header rows, or <see langword="null"/> for none.
+	/// </summary>
+	public Color? HeaderBackground { get; init; }
+
+	/// <summary>
+	/// Gets the lines drawn on the cells' edges, or <see langword="null"/> for none.
+	/// </summary>
+	public TableLines? Lines { get; init; }
 }

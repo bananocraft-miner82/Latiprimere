@@ -178,6 +178,34 @@ internal sealed record DesignDocument
 	}
 
 	/// <summary>
+	/// Gets the text style around an element, which its text is in where it has none of its own: the document's, or that
+	/// of a decoration, or of a table's header, around it.
+	/// </summary>
+	/// <param name="path">Where the element is.</param>
+	/// <returns>The style.</returns>
+	public TextStyle StyleAround(ElementPath path)
+	{
+		ArgumentNullException.ThrowIfNull(path);
+
+		TextStyle style = this.DefaultTextStyle;
+		DocumentElement element = this.Root(path.Part) ?? throw new ArgumentException("The document has no " + path.Part + ".", nameof(path));
+
+		foreach (int index in path.Indexes)
+		{
+			style = element switch
+			{
+				DefaultTextStyleElement styled => styled.Style,
+				TableElement { HeaderStyle: TextStyle header } table when ElementTree.Locate(table, index).Section == TableSection.Header => header,
+				_                              => style,
+			};
+
+			element = ElementTree.Children(element)[index];
+		}
+
+		return style;
+	}
+
+	/// <summary>
 	/// Checks a part's elements as a template's are checked, so a change that can't print is refused when it's made
 	/// rather than when the document is saved. Placeholders, repetitions and conditions are allowed.
 	/// </summary>

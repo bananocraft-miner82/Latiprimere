@@ -298,9 +298,17 @@ internal sealed class TemplateJsonWriter(Utf8JsonWriter writer, Func<DocumentIma
 	{
 		writer.WriteStartArray("columns");
 
-		foreach (ItemWidth width in table.Columns)
+		foreach (TableColumn column in table.Columns)
 		{
-			this.Width(null, width);
+			writer.WriteStartObject();
+			this.Width("width", column.Width);
+
+			if (column.Alignment is HorizontalAlignment alignment)
+			{
+				writer.WriteString("alignment", TemplateNames.Of(TemplateNames.HorizontalAlignments, alignment));
+			}
+
+			writer.WriteEndObject();
 		}
 
 		writer.WriteEndArray();
@@ -318,6 +326,21 @@ internal sealed class TemplateJsonWriter(Utf8JsonWriter writer, Func<DocumentIma
 		if (table.HeaderStyle is not null)
 		{
 			this.Style("headerStyle", table.HeaderStyle);
+		}
+
+		this.Color("headerBackground", table.HeaderBackground);
+
+		if (table.Lines is { } lines)
+		{
+			writer.WriteStartObject("lines");
+			this.Flag("outer", lines.Outer, false);
+			this.Flag("betweenRows", lines.BetweenRows, false);
+			this.Flag("betweenColumns", lines.BetweenColumns, false);
+			this.Flag("underHeader", lines.UnderHeader, false);
+			this.Length("thickness", lines.Thickness, Documents.Length.FromPoints(0.5));
+			this.Color("color", lines.Color, Documents.Color.Black);
+			this.Name("style", TemplateNames.LineStyles, lines.Style, LineStyle.Solid);
+			writer.WriteEndObject();
 		}
 	}
 

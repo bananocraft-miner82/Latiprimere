@@ -431,3 +431,155 @@ Accepted (owner: "Accept and start"), with [ADR 0078](0078-documents-page-model-
 **Testing (D13):** each mode change converting and undone, with positions kept to Absolute positioning; placement shown by mode; drawing order; the outline's names; a table's columns and cells chosen and their properties; each table command against a cell, a column and a row; the drop on an empty cell; and, through `Avalonia.Headless`, a panel's mode changed in the panel and a column inserted from a cell's menu.
 
 **The order:** ADR 0078's P1, then VD-7g with the three modes from today, ADR 0078's P2 with the flows added to VD-7g, then VD-7h, each shown to the owner before the next.
+
+## Amendment, 2026-12-21: a designer an invoice can be made in
+
+Accepted (owner: "Accept and start"), after the owner, trying to make an invoice template, found it "was not straightforward to use", and listed: "Table -> header text fields should be bold by default, but customisable by the user once added"; "Row element -> Moving an element around keeps changing column sizes randomly"; "Menu -> This should have the standard buttons as graphical options, such as New, Open, Save etc - as well as the text menu"; "Text Element -> property Font: can we load in available fonts from the system?"; and "Numeric fields should be numeric controls, with up/down and validatable limitations applied. The colour picker should offer a colour picker etc." The goal, in the owner's words: "for the end user to be able to print a class instance/object to the printer and be able to get a formatted printout from the template."
+
+**What a review of the designer found:**
+
+- **Widths in a row move as elements do.** A row item's width is a share of what's left, and dragged edges leave shares such as 0.8 and 1.1. An element moved into a row arrives with a share of 1, or with the share it had in another row, where it means something else; the row it left spreads its room over the rest. So each move resizes its neighbours: not at random, but it looks so.
+- **Every value but yes or no and a choice is typed as text,** with a hint such as "mm, or with cm, in or pt" or "such as #1F4E79"; a value that won't parse shows only in the bar above the pages. Conditions, repetitions and an image's or a barcode's data are typed as model paths, and a placeholder's format as a .NET format string.
+- **Fonts are the five standard PDF families,** which the library writes without embedding (ADR 0078, D3). The system's fonts need stage 2b, embedded TrueType and OpenType fonts, which isn't built.
+- **A table's header style exists in the library,** `TableElement.HeaderStyle`, but a new table doesn't set it and the panel doesn't show it.
+- **The app's commands are in a text menu only,** and the designer's toolbar shows Unicode signs (↶ ↑ ✕), not icons.
+- **An invoice's table needs what tables don't have:** lines between rows and columns, and a column's alignment, so money is right-aligned. Both are done today cell by cell, with a border and an alignment around each cell's text. That's ADR 0078's amendment of 2026-12-21.
+- **Everything starts from an empty page,** and nothing shows what a finished template is like.
+- **Printing a filled template takes three calls,** `Build`, `ToPrintContent` and `SubmitAsync`, with the paper size repeated in the options.
+
+**VD-8, in six steps, each shown to the owner before the next:**
+
+1. **Widths in a row stay as they're seen.** A test reproduces the owner's report first. Then:
+   - **moving within a row** keeps every item's width;
+   - **an element arriving in a row** takes a fixed width if it had one, as an item's fixed width or its size's width; otherwise it takes half the share of the shared item it's dropped beside, so no other item changes; with no shared item there, it fits its content;
+   - **an element leaving a row** gives its share to the shared item before it, or after it when it was first, so no other item changes;
+   - **an edge dragged between two shared items** changes only those two, their shares rounded to hundredths;
+   - **the panel shows an item's Slot width** as a choice, Share, Fit content or Fixed, with its value, and the width it makes on the page, in millimetres, beside it.
+2. **An editor for each kind of value,** in place of text:
+   - **whole numbers,** such as Max lines and a cell's spans, and **lengths,** such as spacing and thickness: a number box with up and down, the unit shown, the property's least and most enforced, and steps of 1 (lengths in 0.5 mm, with Shift for 0.1 mm);
+   - **edges,** margins, padding and borders: four number boxes, Left, Top, Right and Bottom, with **Same on all sides**;
+   - **colours:** a swatch that opens a picker with the recent colours, the hexadecimal value to type, and **None** where a colour is optional. The picker is Avalonia's `ColorPicker`, from `Avalonia.Controls.ColorPicker`, MIT-licensed as Avalonia is, a new dependency of the designer;
+   - **model paths,** for Repeat, When, Unless, an image and a barcode's data: a list of the model's properties that fit, collections for Repeat, values for When and Unless, images for an image, with what's been typed kept if it isn't in the model, marked as such;
+   - **a placeholder's format,** in the text's properties: the formats that suit its value's sort, each with an example from the sample data or a made-up value, such as "€ 1.234,50" or "21 December 2026", and **Your own** to type one;
+   - **the font:** the five families, each named in the face the pages draw it in.
+
+   A value is checked as it's typed. One that isn't allowed is outlined, with why under the field, read by a screen reader, and isn't applied; Esc puts back what was there. Up and down apply at once, as one step to undo while the key's held.
+3. **Toolbars with icons, as well as the menus,** from the toolbox's own vector icons:
+   - **the app:** New, Open, Save, Save as; Export PDF and Print, each with its shortcut in its tooltip;
+   - **the designer:** Undo, Redo; Cut, Copy, Paste, Duplicate, Delete; Move up, Move down; Design and Filled; and, when something in a table is chosen, the table's commands (step 4).
+
+   Each button has an accessible name and a tooltip naming its key; the toolbars are reached with F6 and crossed with the arrow keys. The menus keep every command, for those who'd rather read than recognise.
+4. **Tables an invoice is made of,** with VD-7h folded in, on ADR 0078's amendment of 2026-12-21:
+   - **a new table's header is bold,** through the table's header style, shown in the panel as **Header text**, its bold, italic, size and colour, which a cell's own style still overrides; with **Header background**;
+   - **lines,** under **Lines** in the table's properties: around the table, between rows, between columns, under the header, with a thickness, a colour and a style; a new table has them around it and under the header;
+   - **a column's properties:** its width and its alignment, Left, Centre or Right;
+   - **VD-7h as accepted:** columns and cells in the outline and chosen; insert a column left or right and a row above or below, and delete them, from anywhere in the table; a drop on an empty cell replacing its text; and the column and row counts to type;
+   - **a table from a list:** a collection from the model dropped on the pages, not on a table, offers **Make a table of Lines**: its values, ticked, in the model's order, each a column with its name as the heading, such as "Unit price" for `UnitPrice`, numbers right-aligned and dates and numbers given a format by step 2's list; the body row repeats for each item. Dropped on a container, it repeats it, as now.
+5. **Examples to start from.** **New** in the app offers **Blank**, **Invoice**, **Packing slip** and **Label**, each a template with a model description and sample data, filled at once:
+   - **the invoice:** a logo, the seller and the customer side by side, the invoice's number and dates, its lines as a table, the subtotal, tax and total right-aligned, payment terms, and the page number in the footer;
+   - **their models** are classes in `samples/Latiprimere.Examples`, with their `DocumentModelContext`, so the guide in step 6 runs against the same files.
+6. **Printing an object,** with ADR 0078's amendment's `PrintAsync`:
+   - **a guide, "Print an invoice from your own class":** the class, with its totals worked out in code; its `DocumentModelContext` and model description; the invoice designed from step 5's example; and one call that prints it;
+   - **tried by hand:** before the release, the invoice is made in the app from a blank page, following the guide, and what gets in the way is fixed or recorded here.
+
+**Totals stay in the model.** Sums, tax and a line's amount are the class's properties, worked out in code, rather than formulas in the template: the application stays the one place that calculates, where it's tested, and a template can't print a total its code wouldn't. The guide says so.
+
+**Later, not in this amendment:**
+
+- **Typing text on the pages,** with `{{` offering the model's properties: the largest gain left, and a text editor of its own.
+- **The system's fonts,** with ADR 0078's stage 2b, embedded in the template as images are, so it prints the same elsewhere. A font whose licence forbids embedding is refused; whether a template carrying a font may be passed on is a question for the lawyer, logged when that work starts.
+- **Choosing several elements,** and aligning and spacing them.
+
+**Accessible (D12):** every editor is a standard control with the property's name, its unit and its limits read; a refused value is announced; the toolbars are reached and crossed from the keyboard; the table's lines and columns are properties a screen reader reads, and **Make a table** is a dialog of check boxes.
+
+**Testing (D13):** step 1's rules, each with a test, starting from the owner's report; each editor's parsing, limits and refused values; the toolbar's commands; a new table's header style and lines; each table command; **Make a table** from a model's collection; each example loading, filling and checking against its model; and, through `Avalonia.Headless`, a length stepped with the arrow keys, a colour chosen, and a table made from a list.
+
+**The order:** VD-8's six steps, with ADR 0078's amendment of 2026-12-21 built before step 4, as the content of the next update; then VD-7g and ADR 0078's P2.
+
+### What building found: VD-8 step 1, 2026-12-21
+
+- **The cause of the owner's report was two rules, not one.** An element arriving in a row got a share of 1, or the share it had in the row it came from, which means something else among other shares; and an element leaving took its share with it. Either way every shared item's width changed. A test reproduces it first: a row of three equal shares, an element moved in beside the first, one moved out, and one moved across.
+- **The rules live in two places,** `Panels.Arrive` and `Panels.Leave`, which every way of putting an element in a row or taking it out goes through: inserting, the toolbox, dropping, pasting, duplicating, copying by dragging, moving and deleting. A move across its own row reorders the items, each keeping its width.
+- **One difference from the amendment:** an element with a size of its own, such as an image from the toolbox, arrives **fitting its content** rather than with that width fixed on its item. The item is then as wide as the size, and the width stays in one place, the size, so sizing the element from its handles still widens its item.
+- **The split share is rounded to hundredths,** and the item beside it keeps the rest unrounded, so the two sum to what that item had. **A dragged edge's shares stay at thousandths,** as before, not hundredths: at hundredths, a row's small item could not be dragged to the width an existing test asks for, and shares to a thousandth still show as two places once typed.
+- **The width on the page** comes from the canvas, which the properties panel is given when it's built, so it reads **not laid out yet** where there's no canvas, as in a test. Choosing **Fixed** for a shared item fixes it at the width it has on the page, to a tenth of a millimetre, so nothing moves; with no canvas it starts at the placed width, 40 mm.
+
+### What building found: VD-8 step 2, 2026-12-22
+
+- **A property still reads and writes text;** its `PropertyInput` says what text is allowed, and picks its editor. So a length typed as `1 cm` works as before, and the check as it's typed is the one the change is made by.
+- **The panel keeps its editors.** It was made afresh after a change to what's around an element, such as a first padding, which took the focus away and stopped a held key at its first step. It now goes on with the editors that still apply, after undo and redo too, so nothing has to put the focus back.
+- **Ctrl+Z in a number box undoes in the document,** unless something typed there isn't used yet, as the box itself knows nothing of its steps.
+- **A size with no room is refused in the panel** as it is on the pages: before, a typed margin or width too large left the pages showing an error.
+- **A colour is used when the picker closes,** not at each movement in it, so trying some out is one step to undo. Esc puts back the one before; **Use this colour** takes the one shown when the picker opened.
+- **Up and down on a size an element doesn't have** start from the size it has on the page.
+- **Steps that differ from the amendment:** a share goes by 0.1, or 0.01 with Shift, and a barcode's module width, a third of a millimetre or so, by 0.05, or 0.01.
+- **When and Unless list values only,** but a list or a picture typed there isn't marked, as a condition can use one. Where a repeat around the element isn't in the model, nothing is listed or marked, as what's in scope isn't known.
+- **A text's or a yes-or-no value's placeholder shows no format,** unless it has one, as a format does nothing for it. Where the model is only guessed from the template's own placeholders, the formats for numbers and dates are both offered.
+- **Sample dates were text when the pages were filled,** so their formats didn't show, though the application's own dates would be formatted. They're now read as dates and times by the model's sorts, with the date and time as written, whatever offset follows.
+- **A family is named in the nearest face the computer has,** as the pages' own faces are the PDF standard's. Symbol and ZapfDingbats have no letters to be named in, so they're named in the panel's face with some of their signs after.
+- **The picker's look is included by the designer,** so an application showing it adds nothing.
+
+### What building found: VD-8 step 3, 2026-12-22
+
+- **F6 needs no agreement between the designer and its application.** From anywhere in the designer it goes to the designer's toolbar. Pressed there, the designer leaves the key unused, so an application with a toolbar of its own can take the focus on to that, as Latiprimere Designer does; if nothing has taken it, the designer goes back to where the focus was. Esc in either toolbar goes back at once.
+- **A button that can't be used any more loses the focus,** as Undo does after the last edit is undone, which would leave the keyboard nowhere. The toolbar gives it to the next button that can be used.
+- **The toolbar's keyboard is one file, `ToolbarNavigation`,** which the app compiles too, rather than a public type of the designer's.
+- **Design and Filled are a pair of buttons with words,** as no icon says either, and one is always pressed. They moved from above the pages, which now has only the zoom.
+- **The table's commands are last,** so nothing moves as they come and go. They show for a table or one of its rows, as the commands work there today; step 4 makes them work from anywhere in the table.
+- **Export as PDF had no key;** it's Ctrl+E now, so every button's tooltip has one.
+- **The icons are drawn for this,** as the toolbox's are, on 24 by 24, so there's no icon set's licence to carry.
+- **The designer's commands are on the right-click menu, not on the app's menu bar,** as before: undo and redo have their keys and buttons only.
+
+### What building found: VD-8 step 4, 2026-12-22
+
+- **Header text has every property of a text style,** not only bold, italic, size and colour, as the panel makes them all from one list.
+- **A header style is a whole style,** so a new table's is the document's default text style in bold. Changing the document's default afterwards doesn't change it.
+- **A table's own area on the pages is its cells',** so a click in it chooses a cell or what's in one. The table is chosen with Esc, in the outline, or with **Choose table**; **Choose column** and **Choose row** are there for the same reason.
+- **The layout now records each cell's rectangle** when it marks elements. The designer had worked out a table's columns from what was in its cells, which a right-aligned column would have put wrong.
+- **A new column takes half its neighbour's width,** and a deleted one gives its width to its neighbour, so the others stay as they're seen, as in a row (step 1). Columns that all have the same share stay equal.
+- **A cell that spans** grows when a row or column is inserted inside it and shrinks when one is deleted; one whose first row is deleted goes on in the next.
+- **A list dropped on the pages offers both,** the table, and **Repeat the column … instead** where there's a column to repeat, rather than choosing between them by what it's dropped on: a page's blank space is the content's column, so a drop there would never have offered a table.
+- **Values of an item's own objects,** such as "Product code", are offered unticked, after the item's own. Text columns are twice as wide as the others.
+- **A number is given two decimals,** or none when its type or the sample data says it's whole.
+- **A drop near a table's top or bottom edge goes beside the table;** elsewhere in it, into the cell.
+
+### What building found: VD-8 step 5, 2026-12-22
+
+- **New asks in a window,** rather than a submenu, so the menu, the toolbar and Ctrl+N all lead to the same place, and each example has a picture. What to start from is asked before changes not saved are, so cancelling it asks nothing.
+- **The examples are made in code and kept as files.** `StarterTemplates` in the samples writes them; the app embeds them, and a test fails when they aren't what the code makes. The source generator checks each one's placeholders against its model as the samples build.
+- **A shipping label needed a model of its own,** `Shipment`, as an `Order` has no tracking number or sender.
+- **The model stays when another template is opened,** which suits a user's own model but not an example's, whose paths would all be missing from the next document. The control has `ClearModel()` for this, and the app uses it only for an example's model.
+- **A template doesn't carry its model or sample data,** so one saved from an example opens again without them. The guide says where the files are. The app could remember which description and data a template was last designed with; that's left for later.
+- **Enter in a list of Avalonia's chooses the item it's on,** so it never reached the window's default button; the window takes it first.
+- **The money is written with the format `C`,** in the document's culture, `en-GB`, so changing the culture changes the currency's sign too. It doesn't convert the amounts.
+
+### What building found: VD-8 step 6, 2026-12-22
+
+The guide is [Print an invoice from your own class](../site/guides/print-an-invoice-from-your-own-class.md), its code in the samples' `PrintingInvoices`. The invoice was made in the app from a blank page twice, by Claude with the mouse and keyboard: once before the guide was written, which found what's below, and once following it with the fixes in, to a finished page. The PDF was then made from the saved template by the guide's own code. It wasn't sent to a printer.
+
+**Fixed, each in the way of the first try:**
+- **The arrows in the outline and the model panel didn't open anything when clicked,** as the drag code took the pointer from them.
+- **A value could go only into a text or a barcode that was there.** Dropped anywhere else it's now a text of its own, and an image an image, with the line showing where.
+- **A value dropped on a new text gave `Text{{Seller.Name}}`.** The stock text is now replaced. A number or a date is given a format, as in a table made from a list.
+- **There was no way to add a page number,** though the document model has them. They're `{{$page}}` and `{{$pages}}` in a text, there's a **Page number** tile, and a new footer starts with one.
+- **The model panel said to open a model, but not how.** It has **Open model…** and **Open sample data…**, each until one is open.
+- **A text of several lines took several lines of the outline.**
+
+**Left, for later:**
+- A new image is at once listed as not in the model, until its picture is chosen.
+- Opening sample data switches to **Filled**, so designing on takes a click on **Design**.
+- A new document's content has no spacing, so its parts touch; the guide says to set it.
+- The banner that says why something was refused moves the panels down.
+- An object, such as `Seller`, can't be dropped as a text of all its values.
+
+### What building found: VD-7g, 2026-12-22
+
+- **A mode change measures the page as it was last drawn,** so to absolute positioning each item gets the place and width it has there, to a tenth of a millimetre. A height is kept only for what stretches to its row, such as a border or an item aligned to the middle or the bottom, so that text can still grow. An item that isn't drawn goes under the one before it.
+- **A change that can't keep its promise is refused,** with the reason under the property: items on more than one page can't be placed absolutely, and items with no room side by side can't be stacked horizontally.
+- **Reading order** takes two items as being on one line when their tops are within half the height of the shorter. Items that fill the panel come first. An item as wide as the panel gets no width when it's stacked, so going to absolute positioning and back leaves text as it was.
+- **Layers are gone as a behaviour, not only as a name.** A drop on a panel with absolute positioning always goes where it's dropped; **Fill the panel** is a property, and keeps the place it hides, so taking it away puts the item back.
+- **A placed item has one size.** An image or a shape comes in a size of its own, which gave a placed one two widths to set, one doing nothing. The item now takes the size over, when it's put there, moved there or the mode is changed. A size with a least or a most, or one that's aligned in its item, stays.
+- **A placed item with something around it couldn't be dragged or sized,** as only an undecorated one was taken for a placed item. An item is now found through its element's decorations.
+- **Moving a placed item up or down lost its place,** as it was taken out and put in again. An item moved within its panel is now moved whole, in every mode.
+- **A new panel is stacked vertically, with one text and 2 mm between its items,** the spacing a new row had.
+- **A part's top panel is named by its part alone,** "Content", with its mode beside it. A part that isn't a panel is still "Header: Text".

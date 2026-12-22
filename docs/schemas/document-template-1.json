@@ -569,9 +569,26 @@
         "columns": {
           "type": "array",
           "items": {
-            "$ref": "#/definitions/width"
+            "type": "object",
+            "description": "A column: its width, and how its cells' content is placed across it.",
+            "properties": {
+              "width": {
+                "$ref": "#/definitions/width",
+                "description": "The column's width; a share of 1 when left out."
+              },
+              "alignment": {
+                "type": "string",
+                "enum": [
+                  "left",
+                  "center",
+                  "right"
+                ],
+                "description": "How each cell's content is placed across the cell, at its own width; a cell aligned already, or text aligned other than left, keeps its own."
+              }
+            },
+            "additionalProperties": false
           },
-          "description": "The columns' widths."
+          "description": "The columns."
         },
         "header": {
           "type": "array",
@@ -605,6 +622,56 @@
         "headerStyle": {
           "$ref": "#/definitions/textStyle",
           "description": "The header's text style."
+        },
+        "headerBackground": {
+          "$ref": "#/definitions/color",
+          "description": "The background of the header rows."
+        },
+        "lines": {
+          "type": "object",
+          "description": "Lines on the cells' edges, all of one thickness, colour and style.",
+          "properties": {
+            "outer": {
+              "type": "boolean",
+              "default": false,
+              "description": "Around the table."
+            },
+            "betweenRows": {
+              "type": "boolean",
+              "default": false,
+              "description": "Between one row and the next, other than under the header."
+            },
+            "betweenColumns": {
+              "type": "boolean",
+              "default": false,
+              "description": "Between one column and the next."
+            },
+            "underHeader": {
+              "type": "boolean",
+              "default": false,
+              "description": "Between the header rows and the rows after them."
+            },
+            "thickness": {
+              "$ref": "#/definitions/length",
+              "default": 0.5,
+              "description": "The lines' thickness."
+            },
+            "color": {
+              "$ref": "#/definitions/color",
+              "default": "#000000",
+              "description": "The lines' colour."
+            },
+            "style": {
+              "type": "string",
+              "enum": [
+                "solid",
+                "dashed",
+                "dotted"
+              ],
+              "description": "Solid, dashed or dotted."
+            }
+          },
+          "additionalProperties": false
         }
       },
       "required": [

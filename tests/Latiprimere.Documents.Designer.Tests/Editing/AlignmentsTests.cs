@@ -105,17 +105,16 @@ public sealed class AlignmentsTests
 		(DesignDocument document, ImageElement image) = AlignmentsTests.Sized();
 		DocumentDesignerViewModel designer = new DocumentDesignerViewModel(document);
 		designer.Choose(AlignmentsTests.Content.Child(0).Child(0).Child(0));
-		string? focused = null;
-		designer.PropertyRestructured += (sender, property) => focused = property.Name;
+		ChoicePropertyEditorViewModel alignment = AlignmentsTests.Alignment(designer);
 
 		// Act
-		AlignmentsTests.Alignment(designer).SelectedIndex = (int)ElementAlignment.Centre;
+		alignment.SelectedIndex = (int)ElementAlignment.Centre;
 
-		// Assert: the image is still chosen, and the panel, shown afresh, says centred
+		// Assert: the image is still chosen, and the same editor, which keeps the focus, says centred
 		ElementPath now = designer.Document.Find(image)!;
 		Assert.Equal(now, designer.Canvas.Selected);
 		Assert.Equal((int)ElementAlignment.Centre, AlignmentsTests.Alignment(designer).SelectedIndex);
-		Assert.Equal(DesignerStrings.PropertyAlignment, focused);
+		Assert.Same(alignment, AlignmentsTests.Alignment(designer));
 	}
 
 	[Fact]

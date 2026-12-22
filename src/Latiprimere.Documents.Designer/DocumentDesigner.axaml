@@ -3,15 +3,182 @@
              xmlns:vm="using:Latiprimere.Documents.Designer.ViewModels"
              xmlns:res="using:Latiprimere.Documents.Designer.Resources"
              xmlns:local="using:Latiprimere.Documents.Designer"
+             xmlns:models="using:Latiprimere.Documents.Designer.Models"
              x:Class="Latiprimere.Documents.Designer.DocumentDesigner"
              x:DataType="vm:DocumentDesignerViewModel">
 
 	<!-- The designer (ADR 0081, D1): the outline on the left, the pages in the middle, and the chosen item's properties
 	     on the right. -->
 
+	<UserControl.Resources>
+		<!-- The toolbar's icons, on 24 by 24, drawn for it as the toolbox's are -->
+		<StreamGeometry x:Key="IconUndo">M9,4 L3,10 L9,16 V11 H14 A4,4 0 0 1 14,19 H8 V21 H14 A6,6 0 0 0 14,9 H9 Z</StreamGeometry>
+		<StreamGeometry x:Key="IconRedo">M15,4 L21,10 L15,16 V11 H10 A4,4 0 0 0 10,19 H16 V21 H10 A6,6 0 0 1 10,9 H15 Z</StreamGeometry>
+		<StreamGeometry x:Key="IconCut">F1 M10,18 A3,3 0 1 1 4,18 A3,3 0 1 1 10,18 Z M8.5,18 A1.5,1.5 0 1 0 5.5,18 A1.5,1.5 0 1 0 8.5,18 Z M20,18 A3,3 0 1 1 14,18 A3,3 0 1 1 20,18 Z M18.5,18 A1.5,1.5 0 1 0 15.5,18 A1.5,1.5 0 1 0 18.5,18 Z M5,2 H7.2 L16.8,15 L15,16.2 Z M16.8,2 H19 L9,16.2 L7.2,15 Z</StreamGeometry>
+		<StreamGeometry x:Key="IconCopy">M4,2 H16 V4 H6 V17 H4 Z M8,6 H20 V22 H8 Z M10,8 V20 H18 V8 Z</StreamGeometry>
+		<StreamGeometry x:Key="IconPaste">M9,2 H15 V4 H20 V22 H4 V4 H9 Z M6,6 V20 H18 V6 H16 V8 H8 V6 Z M8,11 H16 V13 H8 Z M8,15 H14 V17 H8 Z</StreamGeometry>
+		<StreamGeometry x:Key="IconDuplicate">M4,2 H16 V4 H6 V17 H4 Z M8,6 H20 V22 H8 Z M10,8 V20 H18 V8 Z M13,10 H15 V13 H17.5 V15 H15 V18 H13 V15 H10.5 V13 H13 Z</StreamGeometry>
+		<StreamGeometry x:Key="IconDelete">M9,2 H15 V4 H20 V6 H4 V4 H9 Z M5,8 H19 L18,22 H6 Z M7.2,10 L7.9,20 H16.1 L16.8,10 Z M9.5,11.5 H11 V18.5 H9.5 Z M13,11.5 H14.5 V18.5 H13 Z</StreamGeometry>
+		<StreamGeometry x:Key="IconMoveUp">M12,3 L19,10 H14 V21 H10 V10 H5 Z</StreamGeometry>
+		<StreamGeometry x:Key="IconMoveDown">M12,21 L5,14 H10 V3 H14 V14 H19 Z</StreamGeometry>
+		<StreamGeometry x:Key="IconParts">M4,2 H20 V22 H4 Z M6,8 V16 H18 V8 Z</StreamGeometry>
+		<StreamGeometry x:Key="IconTable">M3,4 H21 V20 H3 Z M5,9 V13 H11 V9 Z M13,9 V13 H19 V9 Z M5,15 V18 H11 V15 Z M13,15 V18 H19 V15 Z</StreamGeometry>
+		<!-- A number, with up and down: a property's, or one side's of its edges. How to give it, and its limits, are in
+		     its tooltip, and read by a screen reader -->
+		<DataTemplate x:Key="NumberBox" DataType="vm:INumberBox">
+			<ButtonSpinner Classes="number" Classes.invalid="{Binding HasError}" Spin="OnNumberSpin" ToolTip.Tip="{Binding Help}">
+				<TextBox Text="{Binding Text}"
+				         AutomationProperties.Name="{Binding AccessibleName}"
+				         AutomationProperties.HelpText="{Binding Help}">
+					<TextBox.InnerRightContent>
+						<TextBlock Text="{Binding Unit}" Classes="unit" IsVisible="{Binding Unit, Converter={x:Static ObjectConverters.IsNotNull}}" />
+					</TextBox.InnerRightContent>
+				</TextBox>
+			</ButtonSpinner>
+		</DataTemplate>
+	</UserControl.Resources>
+
+	<!-- The editors: what's typed is committed on Enter, Ctrl+Enter for text of several lines, or when the box loses focus,
+	     and put back with Esc (DocumentDesigner.Properties.cs) -->
 	<UserControl.DataTemplates>
-		<!-- A property edited as text: committed on Enter, Ctrl+Enter for text of several lines, or when the box loses
-		     focus -->
+		<!-- A number -->
+		<DataTemplate DataType="vm:NumberPropertyEditorViewModel">
+			<StackPanel Spacing="2" Margin="0,0,0,8">
+				<TextBlock Text="{Binding Name}" FontWeight="SemiBold" />
+				<ContentControl Content="{Binding}" ContentTemplate="{StaticResource NumberBox}" HorizontalContentAlignment="Stretch" />
+				<TextBlock Text="{Binding Error}" Classes="error" IsVisible="{Binding HasError}" AutomationProperties.LiveSetting="Polite" />
+			</StackPanel>
+		</DataTemplate>
+
+		<!-- A margin, a padding or a border: one number for all sides, or one for each -->
+		<DataTemplate DataType="vm:EdgesPropertyEditorViewModel">
+			<StackPanel Spacing="2" Margin="0,0,0,8">
+				<TextBlock Text="{Binding Name}" FontWeight="SemiBold" />
+				<CheckBox Content="{x:Static res:DesignerStrings.SidesSame}" IsChecked="{Binding IsSame}" />
+				<ContentControl Content="{Binding All}" ContentTemplate="{StaticResource NumberBox}" HorizontalContentAlignment="Stretch" IsVisible="{Binding IsSame}" />
+				<ItemsControl ItemsSource="{Binding Sides}" IsVisible="{Binding !IsSame}">
+					<ItemsControl.ItemsPanel>
+						<ItemsPanelTemplate>
+							<UniformGrid Columns="2" />
+						</ItemsPanelTemplate>
+					</ItemsControl.ItemsPanel>
+					<ItemsControl.ItemTemplate>
+						<DataTemplate DataType="vm:EdgeSideViewModel">
+							<StackPanel Margin="0,0,6,4" Spacing="1">
+								<TextBlock Text="{Binding Name}" FontSize="11" Opacity="0.8" />
+								<ContentControl Content="{Binding}" ContentTemplate="{StaticResource NumberBox}" HorizontalContentAlignment="Stretch" />
+							</StackPanel>
+						</DataTemplate>
+					</ItemsControl.ItemTemplate>
+				</ItemsControl>
+				<TextBlock Text="{Binding Error}" Classes="error" IsVisible="{Binding HasError}" AutomationProperties.LiveSetting="Polite" />
+			</StackPanel>
+		</DataTemplate>
+
+		<!-- A colour: a swatch that opens the picker, and its hexadecimal value -->
+		<DataTemplate DataType="vm:ColorPropertyEditorViewModel">
+			<StackPanel Spacing="2" Margin="0,0,0,8">
+				<TextBlock Text="{Binding Name}" FontWeight="SemiBold" />
+				<Grid ColumnDefinitions="Auto,*" ColumnSpacing="6">
+					<Button Grid.Column="0" Padding="4" VerticalAlignment="Stretch" ToolTip.Tip="{Binding ChooseName}" AutomationProperties.Name="{Binding ChooseName}">
+						<Button.Flyout>
+							<Flyout Placement="LeftEdgeAlignedTop" Closed="OnColorPickerClosed">
+								<StackPanel Spacing="8" KeyDown="OnColorPickerKeyDown">
+									<ColorView Color="{Binding Picked}" IsAlphaEnabled="False" IsAlphaVisible="False" />
+									<StackPanel Spacing="4" IsVisible="{Binding Recent.Count}">
+										<TextBlock Text="{x:Static res:DesignerStrings.ColorRecent}" Classes="hint" />
+										<ItemsControl ItemsSource="{Binding Recent}" AutomationProperties.Name="{x:Static res:DesignerStrings.ColorRecent}">
+											<ItemsControl.ItemsPanel>
+												<ItemsPanelTemplate>
+													<WrapPanel />
+												</ItemsPanelTemplate>
+											</ItemsControl.ItemsPanel>
+											<ItemsControl.ItemTemplate>
+												<DataTemplate DataType="vm:RecentColor">
+													<Button Padding="3" Margin="0,0,4,4" Click="OnRecentColorClick" ToolTip.Tip="{Binding Hex}" AutomationProperties.Name="{Binding Hex}">
+														<Border Classes="swatch" Background="{Binding Brush}" />
+													</Button>
+												</DataTemplate>
+											</ItemsControl.ItemTemplate>
+										</ItemsControl>
+									</StackPanel>
+									<StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Right">
+										<Button Content="{x:Static res:DesignerStrings.ColorNone}" Click="OnNoColorClick" IsVisible="{Binding IsOptional}" />
+										<Button Content="{x:Static res:DesignerStrings.ColorUse}" Click="OnUseColorClick" Classes="accent" />
+									</StackPanel>
+								</StackPanel>
+							</Flyout>
+						</Button.Flyout>
+						<Panel>
+							<Border Classes="swatch" Background="{Binding Swatch}" />
+							<!-- None: crossed through, so it isn't taken for white -->
+							<Line StartPoint="1,19" EndPoint="19,1" Stroke="#E53935" StrokeThickness="2" IsVisible="{Binding HasNoColor}" />
+						</Panel>
+					</Button>
+					<TextBox Grid.Column="1"
+					         Text="{Binding Text}"
+					         Classes.invalid="{Binding HasError}"
+					         PlaceholderText="{x:Static res:DesignerStrings.ColorNone}"
+					         ToolTip.Tip="{Binding Help}"
+					         AutomationProperties.Name="{Binding Name}"
+					         AutomationProperties.HelpText="{Binding Help}" />
+				</Grid>
+				<TextBlock Text="{Binding Error}" Classes="error" IsVisible="{Binding HasError}" AutomationProperties.LiveSetting="Polite" />
+			</StackPanel>
+		</DataTemplate>
+
+		<!-- A path in the model: chosen from the properties that fit, or typed -->
+		<DataTemplate DataType="vm:PathPropertyEditorViewModel">
+			<StackPanel Spacing="2" Margin="0,0,0,8">
+				<TextBlock Text="{Binding Name}" FontWeight="SemiBold" />
+				<ComboBox ItemsSource="{Binding Options}"
+				          Text="{Binding Text}"
+				          IsEditable="True"
+				          Classes="path"
+				          Classes.invalid="{Binding HasError}"
+				          HorizontalAlignment="Stretch"
+				          DropDownClosed="OnPathListClosed"
+				          ToolTip.Tip="{Binding Help}"
+				          AutomationProperties.Name="{Binding Name}"
+				          AutomationProperties.HelpText="{Binding Help}">
+					<ComboBox.ItemTemplate>
+						<DataTemplate DataType="models:PathOption">
+							<TextBlock Text="{Binding Description}" />
+						</DataTemplate>
+					</ComboBox.ItemTemplate>
+				</ComboBox>
+				<TextBlock Text="{Binding Warning}" Classes="warning" IsVisible="{Binding HasWarning}" AutomationProperties.LiveSetting="Polite" />
+				<TextBlock Text="{Binding Error}" Classes="error" IsVisible="{Binding HasError}" AutomationProperties.LiveSetting="Polite" />
+			</StackPanel>
+		</DataTemplate>
+
+		<!-- A placeholder's format: chosen by an example, or typed -->
+		<DataTemplate DataType="vm:FormatPropertyEditorViewModel">
+			<StackPanel Spacing="2" Margin="0,0,0,8" IsVisible="{Binding IsShown}">
+				<TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="Wrap" />
+				<ComboBox ItemsSource="{Binding Choices}"
+				          SelectedIndex="{Binding SelectedIndex}"
+				          HorizontalAlignment="Stretch"
+				          AutomationProperties.Name="{Binding Name}">
+					<ComboBox.ItemTemplate>
+						<DataTemplate DataType="models:FormatChoice">
+							<TextBlock Text="{Binding Description}" />
+						</DataTemplate>
+					</ComboBox.ItemTemplate>
+				</ComboBox>
+				<StackPanel Spacing="2" IsVisible="{Binding IsOwn}">
+					<TextBox Text="{Binding Text}"
+					         Classes.invalid="{Binding HasError}"
+					         ToolTip.Tip="{Binding Help}"
+					         AutomationProperties.Name="{Binding OwnName}"
+					         AutomationProperties.HelpText="{Binding Help}" />
+					<TextBlock Text="{Binding Example}" Classes="hint" IsVisible="{Binding Example, Converter={x:Static ObjectConverters.IsNotNull}}" />
+				</StackPanel>
+				<TextBlock Text="{Binding Error}" Classes="error" IsVisible="{Binding HasError}" AutomationProperties.LiveSetting="Polite" />
+			</StackPanel>
+		</DataTemplate>
+
+		<!-- Any other property edited as text -->
 		<DataTemplate DataType="vm:TextPropertyEditorViewModel">
 			<StackPanel Spacing="2" Margin="0,0,0,8">
 				<TextBlock Text="{Binding Name}" FontWeight="SemiBold" />
@@ -19,15 +186,11 @@
 				         IsReadOnly="{Binding IsReadOnly}"
 				         AcceptsReturn="{Binding IsMultiline}"
 				         TextWrapping="Wrap"
+				         Classes.invalid="{Binding HasError}"
 				         AutomationProperties.Name="{Binding Name}"
-				         LostFocus="OnTextBoxLostFocus"
-				         KeyDown="OnTextBoxKeyDown">
-					<TextBox.KeyBindings>
-						<KeyBinding Gesture="Ctrl+Enter" Command="{Binding CommitCommand}" />
-					</TextBox.KeyBindings>
-				</TextBox>
+				         AutomationProperties.HelpText="{Binding Help}" />
 				<TextBlock Text="{Binding Hint}" Classes="hint" IsVisible="{Binding Hint, Converter={x:Static ObjectConverters.IsNotNull}}" />
-				<TextBlock Text="{Binding Error}" Classes="error" IsVisible="{Binding HasError}" />
+				<TextBlock Text="{Binding Error}" Classes="error" IsVisible="{Binding HasError}" AutomationProperties.LiveSetting="Polite" />
 			</StackPanel>
 		</DataTemplate>
 
@@ -51,6 +214,27 @@
 			</StackPanel>
 		</DataTemplate>
 
+		<!-- A font family, each named in its own face -->
+		<DataTemplate DataType="vm:FontPropertyEditorViewModel">
+			<StackPanel Spacing="2" Margin="0,0,0,8">
+				<TextBlock Text="{Binding Name}" FontWeight="SemiBold" />
+				<ComboBox ItemsSource="{Binding Fonts}"
+				          SelectedIndex="{Binding SelectedIndex}"
+				          HorizontalAlignment="Stretch"
+				          AutomationProperties.Name="{Binding Name}">
+					<ComboBox.ItemTemplate>
+						<DataTemplate DataType="vm:FontChoice">
+							<StackPanel Orientation="Horizontal" Spacing="8">
+								<TextBlock Text="{Binding Name}" FontFamily="{Binding Face}" />
+								<TextBlock Text="{Binding Signs}" Opacity="0.7" IsVisible="{Binding Signs, Converter={x:Static ObjectConverters.IsNotNull}}" />
+							</StackPanel>
+						</DataTemplate>
+					</ComboBox.ItemTemplate>
+				</ComboBox>
+				<TextBlock Text="{Binding Error}" Classes="error" IsVisible="{Binding HasError}" AutomationProperties.LiveSetting="Polite" />
+			</StackPanel>
+		</DataTemplate>
+
 		<!-- A property with one of a list of values -->
 		<DataTemplate DataType="vm:ChoicePropertyEditorViewModel">
 			<StackPanel Spacing="2" Margin="0,0,0,8">
@@ -65,6 +249,53 @@
 	</UserControl.DataTemplates>
 
 	<UserControl.Styles>
+		<!-- The colour picker's look, included here so an application showing the designer needn't -->
+		<StyleInclude Source="avares://Avalonia.Controls.ColorPicker/Themes/Fluent/Fluent.xaml" />
+		<!-- Slim, as two of a margin's sides share the panel's width -->
+		<Style Selector="ButtonSpinner.number">
+			<Setter Property="Padding" Value="0" />
+			<Setter Property="MinWidth" Value="0" />
+		</Style>
+		<Style Selector="ButtonSpinner.number /template/ RepeatButton">
+			<Setter Property="MinWidth" Value="24" />
+			<Setter Property="Padding" Value="4,0" />
+		</Style>
+		<Style Selector="ButtonSpinner.number > TextBox">
+			<Setter Property="Padding" Value="10,5,4,5" />
+			<Setter Property="Background" Value="Transparent" />
+			<Setter Property="BorderThickness" Value="0" />
+			<Setter Property="MinWidth" Value="0" />
+			<Setter Property="MinHeight" Value="0" />
+		</Style>
+		<Style Selector="TextBlock.unit">
+			<Setter Property="Opacity" Value="0.7" />
+			<Setter Property="VerticalAlignment" Value="Center" />
+			<Setter Property="Margin" Value="0,0,8,0" />
+		</Style>
+		<Style Selector="Border.swatch">
+			<Setter Property="Width" Value="20" />
+			<Setter Property="Height" Value="20" />
+			<Setter Property="CornerRadius" Value="2" />
+			<Setter Property="BorderThickness" Value="1" />
+			<Setter Property="BorderBrush" Value="#80808080" />
+		</Style>
+		<!-- What's typed isn't allowed: outlined, with why under it -->
+		<Style Selector="ButtonSpinner.invalid, ComboBox.invalid">
+			<Setter Property="BorderBrush" Value="#E53935" />
+		</Style>
+		<Style Selector="TextBox.invalid /template/ Border#PART_BorderElement">
+			<Setter Property="BorderBrush" Value="#E53935" />
+		</Style>
+		<!-- The box inside a path's list has the focus, so a screen reader reads its name -->
+		<Style Selector="ComboBox.path /template/ TextBox#PART_EditableTextBox" x:DataType="vm:PathPropertyEditorViewModel">
+			<Setter Property="AutomationProperties.Name" Value="{Binding Name}" />
+			<Setter Property="AutomationProperties.HelpText" Value="{Binding Help}" />
+		</Style>
+		<Style Selector="TextBlock.warning">
+			<Setter Property="Foreground" Value="#B26A00" />
+			<Setter Property="FontSize" Value="11" />
+			<Setter Property="TextWrapping" Value="Wrap" />
+		</Style>
 		<Style Selector="TextBlock.hint">
 			<Setter Property="Opacity" Value="0.7" />
 			<Setter Property="FontSize" Value="11" />
@@ -88,8 +319,27 @@
 		<Style Selector="Border.outlineItem.dropInto">
 			<Setter Property="Background" Value="#401E88E5" />
 		</Style>
-		<Style Selector="StackPanel.toolbar > Button">
-			<Setter Property="Padding" Value="8,4" />
+		<!-- The toolbar's buttons: flat, so the icons stand out, with their tooltips when they can't be used too -->
+		<Style Selector="WrapPanel.toolbar :is(Button)">
+			<Setter Property="Padding" Value="7,6" />
+			<Setter Property="Margin" Value="0,0,2,0" />
+			<Setter Property="MinHeight" Value="30" />
+			<Setter Property="Background" Value="Transparent" />
+			<Setter Property="ToolTip.ShowOnDisabled" Value="True" />
+			<Setter Property="VerticalAlignment" Value="Center" />
+		</Style>
+		<Style Selector="WrapPanel.toolbar :is(Button):disabled /template/ ContentPresenter#PART_ContentPresenter">
+			<Setter Property="Background" Value="Transparent" />
+		</Style>
+		<Style Selector="WrapPanel.toolbar PathIcon">
+			<Setter Property="Width" Value="16" />
+			<Setter Property="Height" Value="16" />
+		</Style>
+		<Style Selector="WrapPanel.toolbar Border.separator">
+			<Setter Property="Width" Value="1" />
+			<Setter Property="Height" Value="20" />
+			<Setter Property="Margin" Value="4,0,6,0" />
+			<Setter Property="Background" Value="#50808080" />
 		</Style>
 		<Style Selector="Border.toolbox">
 			<Setter Property="Width" Value="168" />
@@ -112,36 +362,88 @@
 
 	<DockPanel>
 
-		<!-- The toolbar (ADR 0081, D7 and D12): its commands are on keys too -->
+		<!-- The toolbar (ADR 0081, D7, D12 and VD-8 step 3): reached with F6 and crossed with the arrow keys, its commands
+		     on keys, and the chosen element's in the right-click menu, too -->
 		<Border DockPanel.Dock="Top" Padding="6,4" BorderThickness="0,0,0,1" BorderBrush="#20808080">
-			<StackPanel Orientation="Horizontal" Spacing="4" Classes="toolbar">
-				<Button Content="↶" Command="{Binding UndoCommand}" ToolTip.Tip="{x:Static res:DesignerStrings.ToolUndo}" AutomationProperties.Name="{x:Static res:DesignerStrings.ToolUndo}" />
-				<Button Content="↷" Command="{Binding RedoCommand}" ToolTip.Tip="{x:Static res:DesignerStrings.ToolRedo}" AutomationProperties.Name="{x:Static res:DesignerStrings.ToolRedo}" />
-				<Separator Width="1" Margin="4,2" Background="#30808080" />
-				<Button Content="{x:Static res:DesignerStrings.ToolParts}" ToolTip.Tip="{x:Static res:DesignerStrings.ToolPartsHint}">
-					<Button.Flyout>
+			<WrapPanel x:Name="DesignerToolbar"
+			           Classes="toolbar"
+			           KeyDown="OnToolbarKeyDown"
+			           AutomationProperties.ControlTypeOverride="ToolBar"
+			           AutomationProperties.Name="{x:Static res:DesignerStrings.PanelToolbar}">
+				<Button Command="{Binding UndoCommand}" ToolTip.Tip="{x:Static res:DesignerStrings.ToolUndo}" AutomationProperties.Name="{x:Static res:DesignerStrings.ToolUndo}">
+					<PathIcon Data="{StaticResource IconUndo}" />
+				</Button>
+				<Button Command="{Binding RedoCommand}" ToolTip.Tip="{x:Static res:DesignerStrings.ToolRedo}" AutomationProperties.Name="{x:Static res:DesignerStrings.ToolRedo}">
+					<PathIcon Data="{StaticResource IconRedo}" />
+				</Button>
+				<Border Classes="separator" />
+				<Button Command="{Binding CutCommand}" ToolTip.Tip="{x:Static res:DesignerStrings.ToolCut}" AutomationProperties.Name="{x:Static res:DesignerStrings.ToolCut}">
+					<PathIcon Data="{StaticResource IconCut}" />
+				</Button>
+				<Button Command="{Binding CopyCommand}" ToolTip.Tip="{x:Static res:DesignerStrings.ToolCopy}" AutomationProperties.Name="{x:Static res:DesignerStrings.ToolCopy}">
+					<PathIcon Data="{StaticResource IconCopy}" />
+				</Button>
+				<Button Command="{Binding PasteCommand}" ToolTip.Tip="{x:Static res:DesignerStrings.ToolPaste}" AutomationProperties.Name="{x:Static res:DesignerStrings.ToolPaste}">
+					<PathIcon Data="{StaticResource IconPaste}" />
+				</Button>
+				<Button Command="{Binding DuplicateCommand}" ToolTip.Tip="{x:Static res:DesignerStrings.ToolDuplicate}" AutomationProperties.Name="{x:Static res:DesignerStrings.ToolDuplicate}">
+					<PathIcon Data="{StaticResource IconDuplicate}" />
+				</Button>
+				<Button Command="{Binding DeleteCommand}" ToolTip.Tip="{x:Static res:DesignerStrings.ToolDelete}" AutomationProperties.Name="{x:Static res:DesignerStrings.ToolDelete}">
+					<PathIcon Data="{StaticResource IconDelete}" />
+				</Button>
+				<Border Classes="separator" />
+				<Button Command="{Binding MoveUpCommand}" ToolTip.Tip="{x:Static res:DesignerStrings.ToolMoveUp}" AutomationProperties.Name="{x:Static res:DesignerStrings.ToolMoveUp}">
+					<PathIcon Data="{StaticResource IconMoveUp}" />
+				</Button>
+				<Button Command="{Binding MoveDownCommand}" ToolTip.Tip="{x:Static res:DesignerStrings.ToolMoveDown}" AutomationProperties.Name="{x:Static res:DesignerStrings.ToolMoveDown}">
+					<PathIcon Data="{StaticResource IconMoveDown}" />
+				</Button>
+				<Border Classes="separator" />
+				<DropDownButton ToolTip.Tip="{x:Static res:DesignerStrings.ToolPartsHint}" AutomationProperties.Name="{x:Static res:DesignerStrings.ToolParts}">
+					<DropDownButton.Flyout>
 						<MenuFlyout Placement="BottomEdgeAlignedLeft">
 							<MenuItem Header="{x:Static res:DesignerStrings.ToolHeader}" Command="{Binding AddHeaderCommand}" />
 							<MenuItem Header="{x:Static res:DesignerStrings.ToolFooter}" Command="{Binding AddFooterCommand}" />
 						</MenuFlyout>
-					</Button.Flyout>
-				</Button>
-				<Separator Width="1" Margin="4,2" Background="#30808080" />
-				<Button Content="↑" Command="{Binding MoveUpCommand}" ToolTip.Tip="{x:Static res:DesignerStrings.ToolMoveUp}" AutomationProperties.Name="{x:Static res:DesignerStrings.ToolMoveUp}" />
-				<Button Content="↓" Command="{Binding MoveDownCommand}" ToolTip.Tip="{x:Static res:DesignerStrings.ToolMoveDown}" AutomationProperties.Name="{x:Static res:DesignerStrings.ToolMoveDown}" />
-				<Button Content="⧉" Command="{Binding DuplicateCommand}" ToolTip.Tip="{x:Static res:DesignerStrings.ToolDuplicate}" AutomationProperties.Name="{x:Static res:DesignerStrings.ToolDuplicate}" />
-				<Button Content="✕" Command="{Binding DeleteCommand}" ToolTip.Tip="{x:Static res:DesignerStrings.ToolDelete}" AutomationProperties.Name="{x:Static res:DesignerStrings.ToolDelete}" />
-				<Separator Width="1" Margin="4,2" Background="#30808080" />
-				<Button Content="{x:Static res:DesignerStrings.ToolTable}">
-					<Button.Flyout>
-						<MenuFlyout Placement="BottomEdgeAlignedLeft">
-							<MenuItem Header="{x:Static res:DesignerStrings.ToolAddRow}" Command="{Binding AddRowCommand}" />
-							<MenuItem Header="{x:Static res:DesignerStrings.ToolAddColumn}" Command="{Binding AddColumnCommand}" />
-							<MenuItem Header="{x:Static res:DesignerStrings.ToolRemoveColumn}" Command="{Binding RemoveColumnCommand}" />
-						</MenuFlyout>
-					</Button.Flyout>
-				</Button>
-			</StackPanel>
+					</DropDownButton.Flyout>
+					<PathIcon Data="{StaticResource IconParts}" />
+				</DropDownButton>
+				<Border Classes="separator" />
+				<!-- How the pages are shown: one or the other -->
+				<StackPanel Orientation="Horizontal">
+					<RadioButton Theme="{StaticResource {x:Type ToggleButton}}"
+					             Content="{x:Static res:DesignerStrings.ViewDesign}"
+					             IsChecked="{Binding !IsFilled}"
+					             ToolTip.Tip="{x:Static res:DesignerStrings.ViewDesignHint}" />
+					<RadioButton Theme="{StaticResource {x:Type ToggleButton}}"
+					             Content="{x:Static res:DesignerStrings.ViewFilled}"
+					             IsChecked="{Binding IsFilled}"
+					             ToolTip.Tip="{x:Static res:DesignerStrings.ViewFilledHint}" />
+				</StackPanel>
+				<!-- Last, so nothing moves as it comes and goes -->
+				<StackPanel Orientation="Horizontal" IsVisible="{Binding IsInTable}">
+					<Border Classes="separator" />
+					<DropDownButton ToolTip.Tip="{x:Static res:DesignerStrings.ToolTableHint}" AutomationProperties.Name="{x:Static res:DesignerStrings.ToolTable}">
+						<DropDownButton.Flyout>
+							<MenuFlyout Placement="BottomEdgeAlignedLeft">
+								<MenuItem Header="{x:Static res:DesignerStrings.TableInsertColumnLeft}" Command="{Binding InsertColumnLeftCommand}" InputGesture="Alt+Shift+Left" />
+								<MenuItem Header="{x:Static res:DesignerStrings.TableInsertColumnRight}" Command="{Binding InsertColumnRightCommand}" InputGesture="Alt+Shift+Right" />
+								<MenuItem Header="{x:Static res:DesignerStrings.TableInsertRowAbove}" Command="{Binding InsertRowAboveCommand}" InputGesture="Alt+Shift+Up" />
+								<MenuItem Header="{x:Static res:DesignerStrings.TableInsertRowBelow}" Command="{Binding InsertRowBelowCommand}" InputGesture="Alt+Shift+Down" />
+								<Separator />
+								<MenuItem Header="{x:Static res:DesignerStrings.TableDeleteColumn}" Command="{Binding DeleteColumnCommand}" InputGesture="Alt+Shift+Back" />
+								<MenuItem Header="{x:Static res:DesignerStrings.TableDeleteRow}" Command="{Binding DeleteRowCommand}" InputGesture="Alt+Shift+Delete" />
+								<Separator />
+								<MenuItem Header="{x:Static res:DesignerStrings.TableChooseColumn}" Command="{Binding ChooseColumnCommand}" />
+								<MenuItem Header="{x:Static res:DesignerStrings.TableChooseRow}" Command="{Binding ChooseRowCommand}" />
+								<MenuItem Header="{x:Static res:DesignerStrings.TableChooseTable}" Command="{Binding ChooseTableCommand}" />
+							</MenuFlyout>
+						</DropDownButton.Flyout>
+						<PathIcon Data="{StaticResource IconTable}" />
+					</DropDownButton>
+				</StackPanel>
+			</WrapPanel>
 		</Border>
 
 		<!-- Why the last edit was refused -->
@@ -189,6 +491,16 @@
 				<DockPanel Grid.Row="2">
 					<TextBlock DockPanel.Dock="Top" Classes="panel" Text="{x:Static res:DesignerStrings.PanelModel}" />
 					<TextBlock DockPanel.Dock="Top" Margin="8,0,8,4" Opacity="0.7" TextWrapping="Wrap" Text="{Binding ModelPanel.Source}" />
+					<WrapPanel DockPanel.Dock="Top" Margin="8,0,8,4">
+						<Button x:Name="OpenDescriptionButton" Margin="0,0,6,4" Click="OnOpenDescription"
+						        IsVisible="{Binding ModelPanel.CanOpenDescription}"
+						        Content="{x:Static res:DesignerStrings.ModelOpenDescription}"
+						        ToolTip.Tip="{x:Static res:DesignerStrings.ModelOpenDescriptionHint}" />
+						<Button x:Name="OpenSampleButton" Margin="0,0,0,4" Click="OnOpenSample"
+						        IsVisible="{Binding ModelPanel.CanOpenSample}"
+						        Content="{x:Static res:DesignerStrings.ModelOpenSample}"
+						        ToolTip.Tip="{x:Static res:DesignerStrings.ModelOpenSampleHint}" />
+					</WrapPanel>
 					<DockPanel DockPanel.Dock="Top" Margin="8,0,8,4" IsVisible="{Binding ModelPanel.HasModelChoice}">
 						<TextBlock DockPanel.Dock="Left" VerticalAlignment="Center" Margin="0,0,6,0" Text="{x:Static res:DesignerStrings.ModelChoose}" />
 						<ComboBox HorizontalAlignment="Stretch"
@@ -224,6 +536,10 @@
 						<Button Grid.Column="2" Content="{x:Static res:DesignerStrings.ModelUse}" Command="{Binding UseFieldCommand}"
 						        ToolTip.Tip="{x:Static res:DesignerStrings.ModelUseHint}" />
 					</Grid>
+					<Button x:Name="MakeTableButton" DockPanel.Dock="Bottom" Margin="8,4,8,0" HorizontalAlignment="Right"
+					        IsVisible="{Binding ModelPanel.IsListChosen}"
+					        Content="{x:Static res:DesignerStrings.MakeTableButton}" Command="{Binding MakeTableOfFieldCommand}"
+					        ToolTip.Tip="{x:Static res:DesignerStrings.MakeTableButtonHint}" />
 
 					<TextBlock DockPanel.Dock="Top" Margin="8,4" Opacity="0.7" TextWrapping="Wrap"
 					           IsVisible="{Binding ModelPanel.IsEmpty}" Text="{x:Static res:DesignerStrings.ModelEmpty}" />
@@ -267,10 +583,6 @@
 							<Button Content="{x:Static res:DesignerStrings.ActualSize}" Command="{Binding Canvas.ActualSizeCommand}" />
 							<Button Content="{x:Static res:DesignerStrings.FitWidth}" Command="{Binding Canvas.FitWidthCommand}" />
 							<Button Content="{x:Static res:DesignerStrings.FitPage}" Command="{Binding Canvas.FitPageCommand}" />
-							<ToggleButton Content="{x:Static res:DesignerStrings.ViewFilled}" IsChecked="{Binding IsFilled}"
-							              Margin="8,0,0,0"
-							              ToolTip.Tip="{x:Static res:DesignerStrings.ViewToggleHint}"
-							              AutomationProperties.Name="{x:Static res:DesignerStrings.ViewFilled}" />
 						</StackPanel>
 						<TextBlock Classes="hint"
 						           Margin="8,0,0,0"
@@ -352,7 +664,37 @@
 					</DockPanel>
 				</Border>
 				<ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
-					<local:PageCanvas ViewModel="{Binding Canvas}" Focusable="True" AutomationProperties.Name="{x:Static res:DesignerStrings.PanelPages}" />
+					<local:PageCanvas x:Name="Pages" ViewModel="{Binding Canvas}" Focusable="True" AutomationProperties.Name="{x:Static res:DesignerStrings.PanelPages}">
+						<FlyoutBase.AttachedFlyout>
+							<!-- Asks for the columns of a table made from a list -->
+							<Flyout Opened="OnMakeTableOpened" Closed="OnMakeTableClosed">
+								<ContentControl Content="{Binding MakeTable}">
+									<ContentControl.ContentTemplate>
+										<DataTemplate DataType="vm:MakeTableViewModel">
+											<StackPanel MinWidth="240" MaxWidth="380" Spacing="8">
+												<TextBlock FontWeight="SemiBold" TextWrapping="Wrap" Text="{Binding Title}" />
+												<TextBlock Opacity="0.7" TextWrapping="Wrap" Text="{x:Static res:DesignerStrings.MakeTableHint}" />
+												<ScrollViewer MaxHeight="280">
+													<ItemsControl ItemsSource="{Binding Columns}" AutomationProperties.Name="{Binding Title}">
+														<ItemsControl.ItemTemplate>
+															<DataTemplate DataType="vm:MakeTableColumnViewModel">
+																<CheckBox IsChecked="{Binding IsChosen}" Content="{Binding Heading}" AutomationProperties.Name="{Binding Heading}" />
+															</DataTemplate>
+														</ItemsControl.ItemTemplate>
+													</ItemsControl>
+												</ScrollViewer>
+												<WrapPanel Orientation="Horizontal" ItemSpacing="6" LineSpacing="6">
+													<Button Classes="accent" Content="{x:Static res:DesignerStrings.MakeTableMake}" Command="{Binding MakeCommand}" />
+													<Button Content="{Binding RepeatText}" Command="{Binding RepeatCommand}" IsVisible="{Binding CanRepeat}" />
+													<Button Content="{x:Static res:DesignerStrings.MakeTableCancel}" Command="{Binding CancelCommand}" />
+												</WrapPanel>
+											</StackPanel>
+										</DataTemplate>
+									</ContentControl.ContentTemplate>
+								</ContentControl>
+							</Flyout>
+						</FlyoutBase.AttachedFlyout>
+					</local:PageCanvas>
 				</ScrollViewer>
 			</DockPanel>
 

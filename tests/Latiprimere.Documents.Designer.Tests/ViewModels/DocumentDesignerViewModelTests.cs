@@ -36,12 +36,15 @@ public sealed class DocumentDesignerViewModelTests : IDisposable
 		// Assert
 		OutlineNodeViewModel document = Assert.Single(designer.Outline);
 		Assert.Equal(DesignerStrings.OutlineDocument, document.Title);
-		Assert.Equal(["Header: Text", "Content: Column"], document.Children.Select(child => child.Title));
+		Assert.Equal(["Header: Text", "Content"], document.Children.Select(child => child.Title));
 		OutlineNodeViewModel table = document.Children[1].Children[3];
 		Assert.Equal(DesignerStrings.ElementTable, table.Title);
-		Assert.Equal(["Header row 1", "Row 1"], table.Children.Select(row => row.Title));
-		Assert.Equal("for each Lines", table.Children[1].Summary);
-		Assert.Equal("{{Quantity}}", table.Children[1].Children[1].Summary);
+		Assert.Equal(["Column 1", "Column 2", "Header row 1", "Row 1"], table.Children.Select(row => row.Title));
+		Assert.Equal("share 3", table.Children[0].Summary);
+		Assert.Equal("for each Lines", table.Children[3].Summary);
+		OutlineNodeViewModel cell = table.Children[3].Children[1];
+		Assert.Equal(("Cell 2: Text", "{{Quantity}}"), (cell.Title, cell.Summary));
+		Assert.Equal(DesignerStrings.ElementText, Assert.Single(cell.Children).Title);
 		Assert.Same(document, designer.SelectedNode);
 		Assert.Contains(designer.PropertyGroups, group => group.Name == DesignerStrings.GroupPage);
 	}
@@ -245,11 +248,11 @@ public sealed class DocumentDesignerViewModelTests : IDisposable
 		Assert.True(designer.AddFooterCommand.CanExecute(null));
 		Assert.False(designer.DeleteCommand.CanExecute(null));
 		Assert.False(designer.MoveUpCommand.CanExecute(null));
-		Assert.False(designer.AddRowCommand.CanExecute(null));
+		Assert.False(designer.InsertRowBelowCommand.CanExecute(null));
 	}
 
 	[Fact]
-	public void GivenATableRowChosenWhenRowsAndColumnsAreAddedThenTheRowIsKeptChosen()
+	public void GivenATableRowChosenWhenARowAndThenAColumnIsInsertedThenEachIsChosen()
 	{
 		// Arrange
 		DocumentDesignerViewModel designer = new DocumentDesignerViewModel(SampleDocuments.Containers(), TimeSpan.FromHours(1));
@@ -259,14 +262,16 @@ public sealed class DocumentDesignerViewModelTests : IDisposable
 		designer.SelectedNode = designer.Outline[0].Find(row);
 
 		// Act
-		designer.AddRowCommand.Execute(null);
-		designer.AddColumnCommand.Execute(null);
+		designer.InsertRowBelowCommand.Execute(null);
+		OutlineTarget? inserted = designer.SelectedNode?.Target;
+		designer.InsertColumnRightCommand.Execute(null);
 
 		// Assert
 		TableElement result = (TableElement)designer.Document.Get(table);
 		Assert.Equal(2, result.Rows.Count);
 		Assert.Equal(3, result.Columns.Count);
-		Assert.Equal(OutlineTarget.TableRow(table, TableSection.Body, 1), designer.SelectedNode?.Target);
+		Assert.Equal(OutlineTarget.TableRow(table, TableSection.Body, 1), inserted);
+		Assert.Equal(OutlineTarget.TableColumn(table, 2), designer.SelectedNode?.Target);
 	}
 
 	[Fact]
@@ -330,7 +335,7 @@ public sealed class DocumentDesignerViewModelTests : IDisposable
 		TableRow repeated = ((TableElement)designer.Document.Get(table)).Rows[0];
 
 		// Act
-		designer.AddRowAboveCommand.Execute(null);
+		designer.InsertRowAboveCommand.Execute(null);
 
 		// Assert
 		TableElement result = (TableElement)designer.Document.Get(table);

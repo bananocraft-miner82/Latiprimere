@@ -160,6 +160,7 @@ Laying out documents such as packing slips, invoices and labels in code, with te
 - [DocumentModelPropertyKind](/docs/reference/latiprimere-documents/documentmodelpropertykind/): What a model's property holds, which says where a template can use it.
 - [DocumentModelType](/docs/reference/latiprimere-documents/documentmodeltype/): A model's type, as a template reads it: its name and its properties.
 - [DocumentModelType`1](/docs/reference/latiprimere-documents/documentmodeltype`1/): A model's type, as a template reads it, for `T`.
+- [DocumentPrinting](/docs/reference/latiprimere-documents/documentprinting/): Prints a document, or a template filled from a model, in one call.
 - [DocumentTemplate](/docs/reference/latiprimere-documents/documenttemplate/): A document with placeholders, saved as an `.lpdt` file and filled from a model to build documents: one layout, built once, and filled with each order, label or invoice.
 - [DocumentTemplateException](/docs/reference/latiprimere-documents/documenttemplateexception/): Thrown when a template can't be loaded, made or filled: a file that isn't one, beyond a limit, or of a later version; or placeholders that don't fit the model. Every problem found is in [DocumentTemplateException.Problems](/docs/reference/latiprimere-documents/documenttemplateexception/#problems), so all of them can be fixed at once.
 - [DocumentTemplateLimits](/docs/reference/latiprimere-documents/documenttemplatelimits/): The most a template file may hold when loaded, so a file from someone else can't fill memory. The defaults suit templates with a few images; lower them for templates people upload.
@@ -197,8 +198,10 @@ Laying out documents such as packing slips, invoices and labels in code, with te
 - [SpacerElement](/docs/reference/latiprimere-documents/spacerelement/): Empty space. At the bottom of a page, a spacer taller than the room left takes only that room, and isn't carried to the next page.
 - [TableBuilder](/docs/reference/latiprimere-documents/tablebuilder/): Sets a table's columns and adds its rows.
 - [TableCell](/docs/reference/latiprimere-documents/tablecell/): A table's cell: an element, in the next column its row leaves free, across one or more columns and down one or more rows.
+- [TableColumn](/docs/reference/latiprimere-documents/tablecolumn/): A column of a table: its width, and how its cells' content is placed across it.
 - [TableColumnsBuilder](/docs/reference/latiprimere-documents/tablecolumnsbuilder/): Adds a table's columns, left to right, each method returning the builder so they chain.
 - [TableElement](/docs/reference/latiprimere-documents/tableelement/): A table: columns of fixed, relative or automatic widths; header rows, repeated at the top of each page the table continues on; its rows, each moved to the next page whole; and footer rows, at its end.
+- [TableLines](/docs/reference/latiprimere-documents/tablelines/): The lines a table draws on its cells' edges: around it, between its rows, between its columns and under its header, all of one thickness, colour and style.
 - [TableRow](/docs/reference/latiprimere-documents/tablerow/): A table's row of cells. It is as tall as its tallest cell, and never split across pages.
 - [TableRowBuilder](/docs/reference/latiprimere-documents/tablerowbuilder/): Adds a table row's cells, left to right, each a place for one element; a cell left empty holds nothing.
 - [TextAlignment](/docs/reference/latiprimere-documents/textalignment/): Where the lines of a paragraph sit across the width they're given.

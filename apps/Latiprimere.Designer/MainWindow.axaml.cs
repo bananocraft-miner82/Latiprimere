@@ -1,11 +1,14 @@
 using Avalonia.Controls;
+using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.VisualTree;
 using Latiprimere.Designer.Settings;
+using Latiprimere.Documents.Designer;
 
 namespace Latiprimere.Designer;
 
 /// <summary>
-/// The main window: a menu, and the designer. Closing it asks first about changes not saved.
+/// The main window: a menu, a toolbar, and the designer. Closing it asks first about changes not saved.
 /// </summary>
 public sealed partial class MainWindow : Window
 {
@@ -15,6 +18,9 @@ public sealed partial class MainWindow : Window
 	/// <summary>Where the app's settings are kept, or <see langword="null"/> when they aren't remembered.</summary>
 	private string? settingsPath;
 
+	/// <summary>What had the focus in the designer before a toolbar was given it, to go back to.</summary>
+	private InputElement? beforeToolbars;
+
 	/// <summary>
 	/// Initialises a new instance of the <see cref="MainWindow"/> class.
 	/// </summary>
@@ -22,6 +28,10 @@ public sealed partial class MainWindow : Window
 	{
 		this.InitializeComponent();
 		this.Designer = new DesignerSurface(this.DesignerControl);
+		ToolbarNavigation.Attach(this.FileToolbar);
+
+		// Used by the designer or not, as what it did says where the focus was
+		this.AddHandler(InputElement.KeyDownEvent, this.OnToolbarKeyDown, RoutingStrategies.Bubble, handledEventsToo: true);
 	}
 
 	/// <summary>Gets the designer, as the view model uses it.</summary>
@@ -72,6 +82,38 @@ public sealed partial class MainWindow : Window
 		{
 			this.closeConfirmed = true;
 			this.Close();
+		}
+	}
+
+	/// <summary>
+	/// Goes from what's designed to the designer's toolbar, which the designer does, then to this one, then back, with
+	/// F6; Esc goes back too.
+	/// </summary>
+	/// <param name="sender">The window.</param>
+	/// <param name="e">The key.</param>
+	private void OnToolbarKeyDown(object? sender, KeyEventArgs e)
+	{
+		if (e.KeyModifiers != KeyModifiers.None || e.Key is not (Key.F6 or Key.Escape) || e.Source is not InputElement from)
+		{
+			return;
+		}
+
+		if (this.FileToolbar.IsVisualAncestorOf(from))
+		{
+			if (this.beforeToolbars is not InputElement before || !this.IsVisualAncestorOf(before) || !before.Focus(NavigationMethod.Tab))
+			{
+				this.DesignerControl.GetVisualDescendants().OfType<TreeViewItem>().FirstOrDefault()?.Focus(NavigationMethod.Tab);
+			}
+
+			e.Handled = true;
+		}
+		else if (e.Key == Key.F6 && e.Handled)
+		{
+			this.beforeToolbars = from;
+		}
+		else if (e.Key == Key.F6)
+		{
+			e.Handled = ToolbarNavigation.Focus(this.FileToolbar);
 		}
 	}
 

@@ -43,11 +43,13 @@ internal static class DropFinder
 		}
 
 		CanvasPage page = pages[pageIndex];
-		ElementPath? holder = Panels.IsPlaced(DropFinder.Get(design, deepest)) ? deepest
-			: !deepest.IsRoot && Panels.IsPlaced(DropFinder.Get(design, deepest.Parent())) ? deepest.Parent()
-			: null;
 
-		// Near the edge of placed items or layers in a column or row, the element goes beside them
+		ElementPath? holder = DropFinder.Get(design, deepest) is not DocumentElement under ? null
+			: Panels.IsPlaced(under) ? deepest
+										: Panels.HoldsPlaced(design, deepest) ? EditCommands.Wrapped(design, deepest).Parent()
+																				: null;
+
+		// Near the edge of a panel placing its items, in a stacked one, the element goes beside it
 		bool beside = holder is { IsRoot: false } && DropFinder.IsFlow(design, holder.Parent())
 			&& DropFinder.NearEdge(design, page, (holder.Parent(), holder), x, y, edge);
 
@@ -55,9 +57,7 @@ internal static class DropFinder
 		{
 			int count = ElementTree.Children(design.Get(holder)).Count;
 
-			return !Panels.IsLayers(DropFinder.Get(design, holder))
-				? new CanvasDropTarget(pageIndex, holder, count, box, x, y, x, y, CanvasDropKind.At)
-				: new CanvasDropTarget(pageIndex, holder, count, box, box.X, box.Y, box.X + box.Width, box.Y, CanvasDropKind.OnTop);
+			return new CanvasDropTarget(pageIndex, holder, count, box, x, y, x, y, CanvasDropKind.At);
 		}
 
 		return DropFinder.Find(design, pages, pageIndex, x, y, null, copying: false, edge);
@@ -80,6 +80,19 @@ internal static class DropFinder
 		ArgumentNullException.ThrowIfNull(into);
 
 		DocumentElement? element = DropFinder.Get(design, into);
+
+		if (element is TableElement)
+		{
+			for (int pageIndex = 0; pageIndex < pages.Count; pageIndex++)
+			{
+				if (pages[pageIndex].Cells.FirstOrDefault(cell => cell.Path.Equals(into.Child(index))) is ElementBox cell)
+				{
+					return DropFinder.OfCell(pageIndex, into, index, cell);
+				}
+			}
+
+			return null;
+		}
 
 		if (element is null || !EditCommands.IsList(element))
 		{
@@ -139,12 +152,40 @@ internal static class DropFinder
 			deepest = dragged;
 		}
 
+		deepest = DropFinder.InCell(pages[pageIndex], deepest, x, y);
+
 		if (DropFinder.Levels(design, deepest, dragged).Count > 0)
 		{
 			return dragged is null ? DesignerStrings.DropNotHere : DesignerStrings.DropAlreadyThere;
 		}
 
 		return DesignerStrings.FormatDropOneElement(DropPlaces.PartName(deepest.Part));
+	}
+
+	/// <summary>
+	/// Makes the target of a drop in a table's cell.
+	/// </summary>
+	/// <param name="pageIndex">The page.</param>
+	/// <param name="table">The table.</param>
+	/// <param name="index">The cell's number among the table's children.</param>
+	/// <param name="cell">Where the cell is.</param>
+	/// <returns>The target.</returns>
+	private static CanvasDropTarget OfCell(int pageIndex, ElementPath table, int index, ElementBox cell)
+	{
+		return new CanvasDropTarget(pageIndex, table, index, cell, cell.X, cell.Y, cell.X + cell.Width, cell.Y, CanvasDropKind.InCell);
+	}
+
+	/// <summary>
+	/// Takes a point in a cell's padding, where the innermost element is the table, as being on what's in the cell.
+	/// </summary>
+	/// <param name="page">The page.</param>
+	/// <param name="deepest">The innermost element at the point.</param>
+	/// <param name="x">The point, from the page's left.</param>
+	/// <param name="y">The point, from its top.</param>
+	/// <returns>The element to start from.</returns>
+	private static ElementPath InCell(CanvasPage page, ElementPath deepest, double x, double y)
+	{
+		return page.CellAt(x, y) is ElementBox cell && cell.Path.Parent().Equals(deepest) ? cell.Path : deepest;
 	}
 
 	/// <summary>
@@ -160,11 +201,6 @@ internal static class DropFinder
 	private static CanvasDropTarget Shown(DesignDocument design, CanvasPage page, int pageIndex, ElementPath into, int index, ElementBox container)
 	{
 		DocumentElement? shown = DropFinder.Get(design, into);
-
-		if (Panels.IsLayers(shown))
-		{
-			return new CanvasDropTarget(pageIndex, into, index, container, container.X, container.Y, container.X + container.Width, container.Y, CanvasDropKind.OnTop);
-		}
 
 		if (Panels.IsPlaced(shown))
 		{
@@ -241,6 +277,7 @@ internal static class DropFinder
 			deepest = dragged;
 		}
 
+		deepest = DropFinder.InCell(page, deepest, x, y);
 		List<(ElementPath List, ElementPath? Child)> levels = DropFinder.Levels(design, deepest, dragged);
 
 		if (levels.Count == 0)
@@ -279,6 +316,14 @@ internal static class DropFinder
 		{
 			ElementPath parent = node.Parent();
 
+			// A table's cell takes it, unless something in the cell does; not the cell it's alone in, nor one of its own
+			if (DropFinder.Get(design, parent) is TableElement
+				&& (levels.Count == 0 || DropFinder.Get(design, levels[^1].List) is TableElement)
+				&& (dragged is null || (!dragged.Equals(node) && !EditCommands.IsWithin(parent, dragged))))
+			{
+				levels.Add((parent, node));
+			}
+
 			if (DropFinder.IsFlow(design, parent) && (dragged is null || !EditCommands.IsWithin(parent, dragged)))
 			{
 				levels.Add((parent, node));
@@ -305,7 +350,8 @@ internal static class DropFinder
 			return false;
 		}
 
-		bool down = DropFinder.IsColumn(design, level.List);
+		// Out of a table nested in a cell is over its top or bottom edge, as in a column
+		bool down = !Panels.IsRow(DropFinder.Get(design, level.List));
 		double start = down ? box.Y : box.X;
 		double size = down ? box.Height : box.Width;
 		double at = down ? y : x;
@@ -332,6 +378,13 @@ internal static class DropFinder
 		if (DropFinder.BoxOf(page, level.List, x, y) is not ElementBox container)
 		{
 			return null;
+		}
+
+		if (level.Child is ElementPath content && DropFinder.Get(design, level.List) is TableElement)
+		{
+			ElementBox? cell = page.Cells.FirstOrDefault(box => box.Path.Equals(content) && box.Contains(x, y));
+
+			return cell is null ? null : DropFinder.OfCell(pageIndex, level.List, content.Indexes[^1], cell);
 		}
 
 		bool down = DropFinder.IsColumn(design, level.List);

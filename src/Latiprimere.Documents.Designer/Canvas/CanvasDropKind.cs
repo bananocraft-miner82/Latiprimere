@@ -11,6 +11,6 @@ internal enum CanvasDropKind
 	/// <summary>Into placed items, where the drop is: a new element only.</summary>
 	At = 1,
 
-	/// <summary>Into layers, on top of the others: a new element only.</summary>
-	OnTop = 2,
+	/// <summary>In a table's cell, in place of empty text or below what's there.</summary>
+	InCell = 2,
 }

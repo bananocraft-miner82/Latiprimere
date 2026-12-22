@@ -9,7 +9,7 @@ namespace Latiprimere.Documents.Designer.Tests.Canvas;
 
 /// <summary>
 /// Where a new element dropped on the canvas goes (ADR 0081, D7 as amended on 2026-12-18): into placed items where
-/// it's dropped, on top of layers, and otherwise as a moved element does; where the keyboard's places are drawn; and
+/// it's dropped, over what's there, and otherwise as a moved element does; where the keyboard's places are drawn; and
 /// why a drop can't be made.
 /// </summary>
 /// <remarks>
@@ -46,13 +46,14 @@ public sealed class NewDropTests
 	}
 
 	[Fact]
-	public void GivenLayersWhenANewElementIsDroppedOnThemThenItGoesOnTop()
+	public void GivenAnItemFillingItsPanelWhenANewElementIsDroppedOnItThenItGoesOverItWhereItWasDropped()
 	{
 		// Arrange
 		DesignDocument design = SampleDocuments.Containers() with
 		{
 			Content = PanelElement.Stacked([new PanelElement { Mode = PanelMode.Absolute, Items = [new PanelItem { Fill = true, Content = SampleDocuments.Text("Under") }] }, SampleDocuments.Text("Below")]),
 		};
+
 		IReadOnlyList<CanvasPage> pages = CanvasLayout.LayOut(design).Pages;
 		ElementBox under = NewDropTests.Box(pages, NewDropTests.Content.Child(0).Child(0));
 
@@ -60,7 +61,7 @@ public sealed class NewDropTests
 		CanvasDropTarget? target = DropFinder.FindNew(design, pages, 0, under.X + (under.Width / 2), under.Y + (under.Height / 2), edge: 1);
 
 		// Assert
-		Assert.Equal((NewDropTests.Content.Child(0), 1, CanvasDropKind.OnTop), (target!.Into, target.Index, target.Kind));
+		Assert.Equal((NewDropTests.Content.Child(0), 1, CanvasDropKind.At), (target!.Into, target.Index, target.Kind));
 	}
 
 	[Fact]

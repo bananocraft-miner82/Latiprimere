@@ -263,5 +263,43 @@ Built, for the owner to review, with these choices made while building:
 - **`PanelElement.Stacked(elements, spacing)`** makes a vertical stack of elements, which the builders, the template filler and the designer all needed where they made a column before.
 - **The builders** keep their item methods: `HorizontalStackBuilder` has `Item()`, `Item(width)`, `RelativeItem(share)` and `AutoItem()`, as `RowBuilder` had, rather than the `Item(share)` this amendment sketched, so only the names of the containers change in code that uses them. `Absolute(build, width, height)` keeps its width and height, putting a size around the panel.
 - **The schema and the template format** have one `panelElement`, and `packing-slip-v1.lpdt`, the file ADR 0079's T9 keeps from format version 1, was rewritten once with panels: no one used the preview, and the format keeps its number. From 1.0, it is never saved again.
-- **The designer,** moved onto panels as it stands, shows a panel stacked vertically as a column, one stacked horizontally as a row, one whose items all fill it as layers, and any other placing its items absolutely as placed items, with the names and tiles it had, until VD-7g. A new placed item is at the panel's top left, 30 mm wide, as before; one put into layers fills them.
-- **Not yet removed:** the old types' files, `ColumnElement.cs`, `RowElement.cs`, `RowItem.cs`, `LayersElement.cs`, `AbsoluteElement.cs`, `AbsoluteItem.cs` and `LayersBuilder.cs`, which nothing uses, wait for the owner's go-ahead to delete, with their entries in the public API files and their pages in the API reference.
+- **The designer,** moved onto panels as it stands, shows a panel stacked vertically as a column, one stacked horizontally as a row, one whose items all fill it as layers, and any other placing its items absolutely as placed items, with the names and tiles it had, until VD-7g, built on 2026-12-22, which has one Panel with its mode. A new placed item is at the panel's top left, 30 mm wide, as before; one put into layers fills them.
+- **The old types' files,** `ColumnElement.cs`, `RowElement.cs`, `RowItem.cs`, `LayersElement.cs`, `AbsoluteElement.cs`, `AbsoluteItem.cs` and `LayersBuilder.cs`, were deleted with the owner's go-ahead ("Delete them"), their members listed as removed in the public API files, and the API reference regenerated.
+
+## Amendment, 2026-12-21: table lines, column alignment, and printing a template
+
+Accepted (owner: "Accept and start"), with [ADR 0081](0081-visual-document-designer.md)'s amendment of 2026-12-21, after the owner found an invoice template "was not straightforward to use", with the goal "for the end user to be able to print a class instance/object to the printer and be able to get a formatted printout from the template." The package is a preview no one uses, so the changes below break its API and template format, recorded in the changelog.
+
+**Why:** an invoice's table has lines between its rows and columns and right-aligned money. A table has neither: each cell's text needs a border and an alignment of its own, so a table of lines and a heading row is dozens of decorations, and a column added later has none. And a filled template takes three calls to print, with the paper size given twice.
+
+**The decision:**
+
+1. **A table's columns are `TableColumn`s,** in place of `ItemWidth`s: each a `Width`, the `ItemWidth` it was, and an `Alignment`, a `HorizontalAlignment?`. A column's alignment places each of its cells' content as an alignment decoration around it would, its content at its own width; a cell whose content is aligned, or text with an alignment of its own other than left, keeps its own. `null`, the default, leaves the content as it is.
+2. **`TableElement.Lines`, a `TableLines?`,** `null` for none:
+   - `Outer`, around the table; `BetweenRows`; `BetweenColumns`; and `UnderHeader`, between the header rows and the body, each a `bool`;
+   - `Thickness`, a `Length`, `Color` and `Style`, a `LineStyle`, for all of them.
+
+   Lines are drawn on the cells' edges, inside the cells' padding, and never across a cell that spans them. On a page the table continues on, the outer line closes at the page's foot and opens at the next page's head, and the line under the header is drawn under the repeated header rows.
+3. **`TableElement.HeaderBackground`, a `Color?`,** behind the header rows, with `AlternateRowBackground` for the body's.
+4. **Printing a document or a template, in one call:** extensions on `IPrinter` in `Latiprimere.Documents`:
+   - `PrintAsync(this IPrinter printer, Document document, PrintOptions? options = null, CancellationToken cancellationToken = default)`, which submits the document with its page's paper size where the options give none;
+   - `PrintAsync<T>(this IPrinter printer, DocumentTemplate<T> template, T model, PrintOptions? options = null, CancellationToken cancellationToken = default)`, which builds the document from the model and prints it.
+
+   Each returns the `IPrintJob`. `SubmitAsync` with `ToPrintContent` stays for those who want the content themselves.
+5. **In the builders:** `TableColumnsBuilder`'s `Fixed`, `Relative` and `Auto` take an optional alignment, `table.Lines(...)` sets the lines, and `table.HeaderBackground(...)` the header's background.
+6. **In the template file,** a column is `{ "width": <width>, "alignment": "right" }`, its alignment left out when it has none; a table has `"lines": { "outer": true, "betweenRows": true, "betweenColumns": false, "underHeader": true, "thickness": 0.5, "color": "#000000", "style": "solid" }`, each left out at its default, and `"headerBackground"`. The format keeps version 1, as with the panel: no one has templates to keep. The schema and the source generator's check follow.
+
+**Rejected:** lines on each cell, as a cell's border, which an invoice's table would need on every cell again, and which two neighbouring cells would draw twice; a column's style beyond its alignment, as a cell's text style already does that, and the header style does it for the header.
+
+**The order:** built before ADR 0081's VD-8 step 4, which shows these in the designer; `PrintAsync` before step 6's guide.
+
+### What building found: table lines, column alignment and printing, 2026-12-21
+
+Built, for the owner to review, with these choices made while building:
+
+- **A column's alignment is the layout's own.** Each cell's content, where its column has an alignment and the content isn't aligned across already, nor text aligned other than left, is put in an alignment decoration the layout makes once for the table and draws with. The content is still the element it was, so the designer still finds it, and the template is unchanged. Text in a right-aligned column is placed at its own width, so a cell of several lines is right-aligned as a block, its lines left-aligned within it; a value on one line, as money is, ends at the column's edge.
+- **Lines are drawn after the cells, centred on their edges,** each cell drawing its left edge after the first column and its top edge between rows or under the header, so a spanning cell has no line across it and no edge is drawn twice. The lines around the table have square caps, so the corners close. On each page, they're drawn around what's there, the header repeated included.
+- **`TableColumn.Fixed`, `Relative` and `Auto`** make columns as the builder's methods do, which take the same optional alignment.
+- **`PrintAsync` is four overloads, not two with optional parameters,** as `PrintJobExtensions` does, so more can be added without breaking compiled callers (RS0026): `PrintAsync(document)`, `PrintAsync(document, options, cancellationToken)`, `PrintAsync(template, model)` and `PrintAsync(template, model, options, cancellationToken)`, in `DocumentPrinting`. The paper is the page's only where the options name none.
+- **`packing-slip-v1.lpdt`**, the file kept from format version 1, was rewritten again, its one table's columns as objects: the preview's format changed before anyone used it.
+- **The guides and samples** print with `PrintAsync`, and the template file format guide describes the columns, the lines and the header background.

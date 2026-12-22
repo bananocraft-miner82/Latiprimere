@@ -97,13 +97,13 @@ public static async Task PrintPackingSlipAsync(IPrinter printer, Order order)
 	PageSettings page = PageSettings.ForPrinter(capabilities, MediaSize.A4);
 	Document slip = MakingDocuments.PackingSlip(page, order);
 
-	IPrintJob job = await printer.SubmitAsync(slip.ToPrintContent(), new PrintOptions { MediaSize = MediaSize.A4 });
+	IPrintJob job = await printer.PrintAsync(slip);
 
 	Console.WriteLine($"Sent the packing slip for {order.Number}, {slip.CountPages()} page(s), as job {job.Id}");
 }
 ```
 
-`PageSettings.ForPrinter` gives 10 mm margins, widened to the printer's own where it can't print that close to the edge, so nothing falls where it can't print; where the printer doesn't list its margins for the paper, 5 mm is assumed. `PageSettings.For(size)` is for a document that isn't made for one printer, with 10 mm margins. `WithMargins` changes them, never narrower than the printer's, and `Landscape()` turns the page. Lengths come from `Length.FromMillimeters`, `FromPoints`, `FromCentimeters` and `FromInches`.
+`PrintAsync` prints a document on its page's paper; give it `PrintOptions` and a cancellation token for anything else, such as copies, or call `SubmitAsync` with `ToPrintContent()` yourself. `PageSettings.ForPrinter` gives 10 mm margins, widened to the printer's own where it can't print that close to the edge, so nothing falls where it can't print; where the printer doesn't list its margins for the paper, 5 mm is assumed. `PageSettings.For(size)` is for a document that isn't made for one printer, with 10 mm margins. `WithMargins` changes them, never narrower than the printer's, and `Landscape()` turns the page. Lengths come from `Length.FromMillimeters`, `FromPoints`, `FromCentimeters` and `FromInches`.
 
 ## How a page is laid out
 
@@ -111,7 +111,7 @@ Each element is given a width, and takes the height it needs:
 
 - **A panel** holds elements, placing them as its mode says. `StackVertically` puts them one under another, with `Spacing` between them; `Content`, the header and the footer are stacked vertically. `StackHorizontally` puts them side by side: `RelativeItem(share)` takes a share of the width the other items leave, `AutoItem()` is as wide as its content, and `Item(width)` is as wide as you say. `Absolute` places each at a position of its own, with `At(x, y)`, or over the whole panel, with `Fill()`; where they overlap, the last is drawn on top.
 - **Decorations** wrap one element: `Padding`, `Border`, `Background`, `AlignCenter` and the other alignments, `Width`, `Height` and their minimums and maximums. Each returns a builder for what goes inside, so they chain: `note.Border(...).Padding(...).Text(...)`.
-- **A table** has fixed, relative or automatic columns. Its header rows repeat at the top of each page it continues on. A row is never split: it moves to the next page whole.
+- **A table** has fixed, relative or automatic columns, each with an optional alignment, such as `Relative(1, HorizontalAlignment.Right)` for money. Its header rows repeat at the top of each page it continues on, with `HeaderStyle` and `HeaderBackground`. `Lines(TableLines.Grid)` draws every line, or a `TableLines` chooses those around the table, between rows, between columns and under the header. A row is never split: it moves to the next page whole.
 - **Text** wraps at spaces and after hyphens, and breaks a word longer than the line between its characters. A paragraph split across pages leaves at least two lines at the bottom and carries at least two to the top, unless you set `MinimumLinesAtPageBreak`. `MaxLines` and `Ellipsis` cut it short.
 - **`PageNumber("Page {0} of {1}")`** writes the page and the total. The whole document is laid out before anything is written, so the total is known on page 1.
 
@@ -226,7 +226,7 @@ public static async Task PrintShippingLabelAsync(IPrinter printer, Order order, 
 {
 	Document label = MakingDocuments.ShippingLabel(order, trackingNumber);
 
-	IPrintJob job = await printer.SubmitAsync(label.ToPrintContent(), new PrintOptions { MediaSize = label.Page.Size });
+	IPrintJob job = await printer.PrintAsync(label);
 
 	Console.WriteLine($"Sent the shipping label for {order.Number} as job {job.Id}");
 }

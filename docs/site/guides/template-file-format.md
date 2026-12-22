@@ -84,7 +84,7 @@ Both JSON files are UTF-8. Their names are fixed in the format, not taken from t
 - **Lengths** are points, 1/72 inch, as a number, or text with a unit: `"15mm"`, `"1.5cm"`, `"0.5in"`, `"12pt"`.
 - **Edges,** such as margins, padding and borders, are one length for all four sides, or an object of `left`, `top`, `right` and `bottom`, each 0 when left out.
 - **Colours** are hexadecimal, `"#1F4E79"`, or three digits, `"#F80"`.
-- **Widths** of a panel's items and a table's columns are `"auto"`, as wide as the content; `{ "fixed": length }`; or `{ "relative": share }`, a share of what the others leave, only for a panel stacked horizontally, where an item's width is `{ "relative": 1 }` when left out.
+- **Widths** of a panel's items and a table's columns, as a column's `width`, are `"auto"`, as wide as the content; `{ "fixed": length }`; or `{ "relative": share }`, a share of what the others leave, only for a panel stacked horizontally, where an item's width is `{ "relative": 1 }` when left out.
 - **Text styles** list only what they change: `family` (`Helvetica`, `Times`, `Courier`, `Symbol` or `ZapfDingbats`), `size` in points, `bold`, `italic`, `color`, `underline`, `strikethrough`, `lineHeight` as a multiple of the size, `letterSpacing`, `kerning`, and `missingCharacter`, one character printed for those the font can't show.
 
 Properties left out take their defaults, given in the schema, and the library leaves out every property at its default when it saves.
@@ -102,7 +102,7 @@ Every element has a `type`, and may have `repeat`, `when` and `unless` (below).
 | `image`            | `image`: an asset, `"assets/<sha-256>.png"`, or a placeholder naming bytes or a stream in the model, `"{{Logo}}"`; and `fit`: `contain`, `cover` or `stretch`. |
 | `line`             | A line across its space: `direction` (`horizontal` or `vertical`), `thickness`, `color`, `style` (`solid`, `dashed` or `dotted`) and `cap` (`butt`, `round` or `square`). |
 | `box`, `ellipse`   | A shape filling its space: `fill`, `stroke`, `strokeThickness` and `strokeStyle`; a box also has a `cornerRadius`. |
-| `table`            | `columns`, their widths; `header`, `rows` and `footer`, each a list of rows; `cellPadding`; `alternateRowBackground`; and `headerStyle`. A row has `cells`, each with its `content` and an optional `columnSpan` and `rowSpan`, and may have `repeat`, `when` and `unless`. |
+| `table`            | `columns`, each with a `width` and an optional `alignment` (`left`, `center` or `right`); `header`, `rows` and `footer`, each a list of rows; `cellPadding`; `alternateRowBackground`; `headerStyle` and `headerBackground`; and `lines`, with `outer`, `betweenRows`, `betweenColumns` and `underHeader`, each `true` or `false`, and the lines' `thickness` (0.5 points by default), `color` and `style`. A row has `cells`, each with its `content` and an optional `columnSpan` and `rowSpan`, and may have `repeat`, `when` and `unless`. |
 | `barcode`          | `kind` (`code128`, `code39`, `ean13`, `ean8`, `upcA`, `interleaved2of5`, `qrCode`, `dataMatrix` or `pdf417`), `data`, and optionally `moduleWidth`, `height`, `showText`, `qrErrorCorrection` (`low`, `medium`, `quartile` or `high`), `pdf417ErrorCorrectionLevel` and `pdf417Columns`. |
 | `padding`          | Space, `padding`, around its `content`. |
 | `border`           | A border of a `thickness` on each side, and a `color`, around its `content`. |

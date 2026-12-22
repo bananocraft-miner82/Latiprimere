@@ -12,11 +12,41 @@
         MinWidth="800"
         MinHeight="500">
 
+	<Window.Resources>
+		<!-- The toolbar's icons, on 24 by 24, drawn for it as the designer's are -->
+		<StreamGeometry x:Key="IconNew">M5,2 H14 L20,8 V22 H5 Z M7,4 V20 H18 V9 H13 V4 Z</StreamGeometry>
+		<StreamGeometry x:Key="IconOpen">M2,4 H9 L11,6 H20 V9 H22.5 L19.5,20 H2 Z M4,6 V14.5 L5.5,9 H18 V8 H10 L8,6 Z M7,11 L5,18 H18 L20,11 Z</StreamGeometry>
+		<StreamGeometry x:Key="IconSave">M3,3 H17 L21,7 V21 H3 Z M5,5 V19 H7 V13 H17 V19 H19 V8 L17,6 V10 H7 V5 Z M9,5 V8 H15 V5 Z M9,15 V19 H15 V15 Z</StreamGeometry>
+		<StreamGeometry x:Key="IconSaveAs">M3,3 H17 L21,7 V10 H19 V8 L17,6 V10 H7 V5 H5 V19 H10 V21 H3 Z M9,5 V8 H15 V5 Z M20,12 L23,15 L15.5,22.5 H12.5 V19.5 Z</StreamGeometry>
+		<StreamGeometry x:Key="IconExportPdf">M4,2 H13 L18,7 V10 H16 V8 H12 V4 H6 V20 H16 V18 H18 V22 H4 Z M17,10.5 L22.5,14.5 L17,18.5 V15.5 H9 V13.5 H17 Z</StreamGeometry>
+		<StreamGeometry x:Key="IconPrint">M6,2 H18 V8 H22 V18 H18 V22 H6 V18 H2 V8 H6 Z M8,4 V8 H16 V4 Z M4,10 V16 H6 V14 H18 V16 H20 V10 Z M8,16 V20 H16 V16 Z M16.5,11 H18.5 V13 H16.5 Z</StreamGeometry>
+	</Window.Resources>
+
+	<Window.Styles>
+		<!-- Flat buttons, as the designer's toolbar has -->
+		<Style Selector="WrapPanel.toolbar > Button">
+			<Setter Property="Padding" Value="7,6" />
+			<Setter Property="Margin" Value="0,0,2,0" />
+			<Setter Property="MinHeight" Value="30" />
+			<Setter Property="Background" Value="Transparent" />
+			<Setter Property="ToolTip.ShowOnDisabled" Value="True" />
+			<Setter Property="VerticalAlignment" Value="Center" />
+		</Style>
+		<Style Selector="WrapPanel.toolbar > Button:disabled /template/ ContentPresenter#PART_ContentPresenter">
+			<Setter Property="Background" Value="Transparent" />
+		</Style>
+		<Style Selector="WrapPanel.toolbar PathIcon">
+			<Setter Property="Width" Value="16" />
+			<Setter Property="Height" Value="16" />
+		</Style>
+	</Window.Styles>
+
 	<Window.KeyBindings>
 		<KeyBinding Gesture="Ctrl+N" Command="{Binding NewCommand}" />
 		<KeyBinding Gesture="Ctrl+O" Command="{Binding OpenCommand}" />
 		<KeyBinding Gesture="Ctrl+S" Command="{Binding SaveCommand}" />
 		<KeyBinding Gesture="Ctrl+Shift+S" Command="{Binding SaveAsCommand}" />
+		<KeyBinding Gesture="Ctrl+E" Command="{Binding ExportPdfCommand}" />
 		<KeyBinding Gesture="Ctrl+P" Command="{Binding PrintCommand}" />
 	</Window.KeyBindings>
 
@@ -28,7 +58,7 @@
 				<MenuItem Header="{x:Static res:AppStrings.MenuSave}" Command="{Binding SaveCommand}" InputGesture="Ctrl+S" />
 				<MenuItem Header="{x:Static res:AppStrings.MenuSaveAs}" Command="{Binding SaveAsCommand}" InputGesture="Ctrl+Shift+S" />
 				<Separator />
-				<MenuItem Header="{x:Static res:AppStrings.MenuExportPdf}" Command="{Binding ExportPdfCommand}" />
+				<MenuItem Header="{x:Static res:AppStrings.MenuExportPdf}" Command="{Binding ExportPdfCommand}" InputGesture="Ctrl+E" />
 				<MenuItem Header="{x:Static res:AppStrings.MenuPrint}" Command="{Binding PrintCommand}" InputGesture="Ctrl+P" />
 				<Separator />
 				<MenuItem Header="{x:Static res:AppStrings.MenuOpenModel}" Command="{Binding OpenModelDescriptionCommand}" />
@@ -37,6 +67,34 @@
 				<MenuItem Header="{x:Static res:AppStrings.MenuExit}" Click="OnExit" />
 			</MenuItem>
 		</Menu>
+
+		<!-- The file commands as icons, for those who'd rather recognise than read (ADR 0081, VD-8 step 3) -->
+		<Border DockPanel.Dock="Top" Padding="6,2">
+			<WrapPanel x:Name="FileToolbar"
+			           Classes="toolbar"
+			           AutomationProperties.ControlTypeOverride="ToolBar"
+			           AutomationProperties.Name="{x:Static res:AppStrings.ToolbarFile}">
+				<Button Command="{Binding NewCommand}" ToolTip.Tip="{x:Static res:AppStrings.ToolNew}" AutomationProperties.Name="{x:Static res:AppStrings.ToolNew}">
+					<PathIcon Data="{StaticResource IconNew}" />
+				</Button>
+				<Button Command="{Binding OpenCommand}" ToolTip.Tip="{x:Static res:AppStrings.ToolOpen}" AutomationProperties.Name="{x:Static res:AppStrings.ToolOpen}">
+					<PathIcon Data="{StaticResource IconOpen}" />
+				</Button>
+				<Button Command="{Binding SaveCommand}" ToolTip.Tip="{x:Static res:AppStrings.ToolSave}" AutomationProperties.Name="{x:Static res:AppStrings.ToolSave}">
+					<PathIcon Data="{StaticResource IconSave}" />
+				</Button>
+				<Button Command="{Binding SaveAsCommand}" ToolTip.Tip="{x:Static res:AppStrings.ToolSaveAs}" AutomationProperties.Name="{x:Static res:AppStrings.ToolSaveAs}">
+					<PathIcon Data="{StaticResource IconSaveAs}" />
+				</Button>
+				<Border Width="1" Height="20" Margin="4,0,6,0" Background="#50808080" />
+				<Button Command="{Binding ExportPdfCommand}" ToolTip.Tip="{x:Static res:AppStrings.ToolExportPdf}" AutomationProperties.Name="{x:Static res:AppStrings.ToolExportPdf}">
+					<PathIcon Data="{StaticResource IconExportPdf}" />
+				</Button>
+				<Button Command="{Binding PrintCommand}" ToolTip.Tip="{x:Static res:AppStrings.ToolPrint}" AutomationProperties.Name="{x:Static res:AppStrings.ToolPrint}">
+					<PathIcon Data="{StaticResource IconPrint}" />
+				</Button>
+			</WrapPanel>
+		</Border>
 
 		<!-- What went wrong last, such as a file that couldn't be opened -->
 		<Border DockPanel.Dock="Top" Background="#33E53935" Padding="10,6" IsVisible="{Binding HasError}">

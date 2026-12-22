@@ -29,7 +29,7 @@ internal static class TextStyleProperties
 				DesignerStrings.PropertyFont,
 				families.Select(family => family.Name).ToArray(),
 				document => Array.IndexOf(families, read(document).Family),
-				(document, index) => write(document, style => style.WithFamily(families[index]))),
+				(document, index) => write(document, style => style.WithFamily(families[index]))) { ShowsFonts = true },
 			new TextDesignProperty(
 				group,
 				DesignerStrings.PropertySize,
@@ -40,7 +40,10 @@ internal static class TextStyleProperties
 					double size = PropertyValues.ParseNumber(text);
 
 					return write(document, style => style.WithSize(size));
-				}),
+				})
+			{
+				Input = new NumberInput { Unit = DesignerStrings.UnitPoints, Least = 0, IsLeastExcluded = true, Most = TextStyle.MaxSize, Step = 1, FineStep = 0.1 },
+			},
 			new BooleanDesignProperty(group, DesignerStrings.PropertyBold, document => read(document).IsBold, (document, value) => write(document, style => style with { IsBold = value })),
 			new BooleanDesignProperty(group, DesignerStrings.PropertyItalic, document => read(document).IsItalic, (document, value) => write(document, style => style with { IsItalic = value })),
 			new BooleanDesignProperty(group, DesignerStrings.PropertyUnderline, document => read(document).IsUnderlined, (document, value) => write(document, style => style with { IsUnderlined = value })),
@@ -55,7 +58,10 @@ internal static class TextStyleProperties
 					Color color = PropertyValues.ParseColor(text);
 
 					return write(document, style => style with { Color = color });
-				}),
+				})
+			{
+				Input = new ColorInput(),
+			},
 		];
 	}
 }

@@ -59,6 +59,74 @@ internal static class SampleData
 	}
 
 	/// <summary>
+	/// Gives a model's data with its dates and times as such. JSON has them as text, which a placeholder's format
+	/// says nothing about, but the application prints its own objects, whose dates it does format.
+	/// </summary>
+	/// <param name="model">The model.</param>
+	/// <returns>The data, by property.</returns>
+	public static IReadOnlyDictionary<string, object?> Typed(DesignModel model)
+	{
+		ArgumentNullException.ThrowIfNull(model);
+
+		return SampleData.Typed(model.Root, model.Data, 0);
+	}
+
+	/// <summary>
+	/// Reads a value of JSON as its property's sort of value.
+	/// </summary>
+	/// <param name="property">The property.</param>
+	/// <param name="json">The value.</param>
+	/// <returns>A date or a time where the property has one and the text is one, or else the JSON.</returns>
+	public static object Typed(DocumentModelProperty property, JsonElement json)
+	{
+		ArgumentNullException.ThrowIfNull(property);
+
+		if (json.ValueKind != JsonValueKind.String)
+		{
+			return json;
+		}
+
+		string text = json.GetString()!;
+
+		return ModelValueSorts.Of(property.ValueType) switch
+		{
+			// The date and time as written, whatever offset from UTC is written after them
+			ModelValueSort.Date when DateTimeOffset.TryParse(text, CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTimeOffset date) => date.DateTime,
+			ModelValueSort.Time when property.ValueType == typeof(TimeOnly) && TimeOnly.TryParse(text, CultureInfo.InvariantCulture, out TimeOnly time) => time,
+			ModelValueSort.Time when TimeSpan.TryParse(text, CultureInfo.InvariantCulture, out TimeSpan span) => span,
+			_ => json,
+		};
+	}
+
+	/// <summary>
+	/// Gives an object of the data with its dates and times as such.
+	/// </summary>
+	/// <param name="type">The object's type, or <see langword="null"/> if it isn't known.</param>
+	/// <param name="json">The object.</param>
+	/// <param name="depth">How deep it is.</param>
+	/// <returns>Its values, by property.</returns>
+	private static Dictionary<string, object?> Typed(DocumentModelType? type, JsonElement json, int depth)
+	{
+		Dictionary<string, object?> values = new Dictionary<string, object?>(StringComparer.Ordinal);
+
+		foreach (JsonProperty value in json.EnumerateObject())
+		{
+			DocumentModelProperty? property = type?.Find(value.Name);
+
+			// What the model doesn't have, or has too deep, is given as it is
+			values[value.Name] = property is null || depth >= SampleData.MaxDepth ? value.Value : value.Value.ValueKind switch
+			{
+				JsonValueKind.Object when property.Type is not null => SampleData.Typed(property.Type, value.Value, depth + 1),
+				JsonValueKind.Array when property.Type is not null  => value.Value.EnumerateArray()
+					.Select(item => item.ValueKind == JsonValueKind.Object ? (object)SampleData.Typed(property.Type, item, depth + 1) : item).ToArray(),
+				_                                                   => SampleData.Typed(property, value.Value),
+			};
+		}
+
+		return values;
+	}
+
+	/// <summary>
 	/// Completes an object of the sample data, and the objects in it.
 	/// </summary>
 	/// <param name="model">The model.</param>

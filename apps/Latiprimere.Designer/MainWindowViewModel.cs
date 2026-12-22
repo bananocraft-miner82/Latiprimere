@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.Input;
 using Latiprimere.Designer.Dialogs;
 using Latiprimere.Designer.Printing;
 using Latiprimere.Designer.Resources;
+using Latiprimere.Designer.Starters;
 using Latiprimere.Documents;
 using Latiprimere.Documents.Templates;
 
@@ -20,6 +21,9 @@ internal sealed partial class MainWindowViewModel : ObservableObject
 
 	/// <summary>What the user is asked.</summary>
 	private readonly IDialogs dialogs;
+
+	/// <summary>Whether the model and sample data are an example's, which go when another document is opened.</summary>
+	private bool hasExampleModel;
 
 	/// <summary>Printing, made the first time it's needed, or <see langword="null"/> where there's none.</summary>
 	private readonly Lazy<IPrinting>? printing;
@@ -48,6 +52,13 @@ internal sealed partial class MainWindowViewModel : ObservableObject
 	[NotifyPropertyChangedFor(nameof(DocumentName))]
 	public partial string? FilePath { get; set; }
 
+	/// <summary>Gets or sets what a document not yet saved is called: the example it was started from, or
+	/// "Untitled".</summary>
+	[ObservableProperty]
+	[NotifyPropertyChangedFor(nameof(Title))]
+	[NotifyPropertyChangedFor(nameof(DocumentName))]
+	public partial string NewName { get; set; } = AppStrings.Untitled;
+
 	/// <summary>Gets or sets what went wrong last, or <see langword="null"/>.</summary>
 	[ObservableProperty]
 	[NotifyPropertyChangedFor(nameof(HasError))]
@@ -62,12 +73,12 @@ internal sealed partial class MainWindowViewModel : ObservableObject
 		}
 	}
 
-	/// <summary>Gets the document's name: its file's name, or "Untitled".</summary>
+	/// <summary>Gets the document's name: its file's name, or what it was started from.</summary>
 	public string DocumentName
 	{
 		get
 		{
-			return this.FilePath is null ? AppStrings.Untitled : Path.GetFileName(this.FilePath);
+			return this.FilePath is null ? this.NewName : Path.GetFileName(this.FilePath);
 		}
 	}
 
@@ -100,6 +111,7 @@ internal sealed partial class MainWindowViewModel : ObservableObject
 				template = DocumentTemplate.Load(stream);
 			}
 
+			this.DropExampleModel();
 			this.designer.Open(template);
 			this.FilePath = path;
 			this.Error = null;
@@ -135,19 +147,25 @@ internal sealed partial class MainWindowViewModel : ObservableObject
 	}
 
 	/// <summary>
-	/// Starts a new document: an empty A4 page.
+	/// Starts a new document from what the user chooses: a blank page or an example, filled (ADR 0081, VD-8 step 5).
 	/// </summary>
 	/// <returns>A task that completes when it's done.</returns>
 	[RelayCommand]
 	private async Task NewAsync()
 	{
-		if (!await this.ConfirmCloseAsync())
+		// What to start from first, so cancelling it asks nothing about the document open now
+		if (await this.dialogs.PickStarterAsync() is not Starter starter || !await this.ConfirmCloseAsync())
 		{
 			return;
 		}
 
-		this.designer.Open(DocumentTemplate.Create(PageSettings.For(MediaSize.A4), document => document.Content(content => { })));
+		// A model the user opened stays for a blank page, which may well be for it
+		this.hasExampleModel |= starter.IsExample;
+		this.DropExampleModel();
+		starter.OpenIn(this.designer);
+		this.hasExampleModel = starter.IsExample;
 		this.FilePath = null;
+		this.NewName = starter.IsExample ? starter.Name : AppStrings.Untitled;
 		this.Error = null;
 		this.OnPropertyChanged(nameof(this.Title));
 	}
@@ -179,7 +197,7 @@ internal sealed partial class MainWindowViewModel : ObservableObject
 	{
 		if (await this.dialogs.PickModelDescriptionAsync() is string path)
 		{
-			this.ReadInto(path, this.designer.OpenModelDescription);
+			this.hasExampleModel &= !this.ReadInto(path, this.designer.OpenModelDescription);
 		}
 	}
 
@@ -261,6 +279,18 @@ internal sealed partial class MainWindowViewModel : ObservableObject
 	}
 
 	/// <summary>
+	/// Takes an example's model and sample data away, before another document that isn't for them is opened.
+	/// </summary>
+	private void DropExampleModel()
+	{
+		if (this.hasExampleModel)
+		{
+			this.designer.ClearModel();
+			this.hasExampleModel = false;
+		}
+	}
+
+	/// <summary>
 	/// Gives a file to the designer, reporting why if it can't be read.
 	/// </summary>
 	/// <param name="path">The file's path.</param>
@@ -324,7 +354,7 @@ internal sealed partial class MainWindowViewModel : ObservableObject
 	/// <returns><see langword="true"/> if it was saved.</returns>
 	private async Task<bool> SaveCoreAsync(string? path)
 	{
-		path ??= await this.dialogs.PickTemplateToSaveAsync(this.FilePath is null ? AppStrings.Untitled + DocumentTemplate.FileExtension : Path.GetFileName(this.FilePath));
+		path ??= await this.dialogs.PickTemplateToSaveAsync(this.FilePath is null ? this.NewName + DocumentTemplate.FileExtension : Path.GetFileName(this.FilePath));
 
 		if (path is null)
 		{

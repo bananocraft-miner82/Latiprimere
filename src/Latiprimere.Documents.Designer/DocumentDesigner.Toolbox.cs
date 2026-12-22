@@ -82,7 +82,6 @@ public sealed partial class DocumentDesigner
 
 		// The new element's main property takes the focus once its editors are made, after the binding has run
 		this.ViewModel.NewElementPlaced += (sender, e) => Dispatcher.UIThread.Post(this.FocusMainProperty, DispatcherPriority.Loaded);
-		this.ViewModel.PropertyRestructured += (sender, property) => Dispatcher.UIThread.Post(() => this.FocusProperty(property.Group, property.Name), DispatcherPriority.Loaded);
 
 		list.AddHandler(InputElement.KeyDownEvent, this.OnToolboxKeyDown, RoutingStrategies.Tunnel);
 		list.AddHandler(InputElement.TextInputEvent, this.OnToolboxTextInput, RoutingStrategies.Tunnel);
@@ -526,22 +525,6 @@ public sealed partial class DocumentDesigner
 	private static ToolboxTileViewModel? TileOf(Visual? visual)
 	{
 		return visual?.FindAncestorOfType<ListBoxItem>(includeSelf: true)?.DataContext as ToolboxTileViewModel;
-	}
-
-	/// <summary>
-	/// Puts focus on a property's editor in the panel, as after the panel was shown afresh by changing it.
-	/// </summary>
-	/// <param name="group">The property's heading.</param>
-	/// <param name="name">Its name.</param>
-	internal void FocusProperty(string group, string name)
-	{
-		ItemsControl properties = this.FindControl<ItemsControl>("PropertiesList")!;
-
-		Control? editor = properties.GetVisualDescendants()
-			.OfType<Control>()
-			.FirstOrDefault(control => control.Focusable && control.IsEffectivelyVisible && control.DataContext is PropertyEditorViewModel { Property: DesignProperty found } && found.Group == group && found.Name == name);
-
-		editor?.Focus(NavigationMethod.Tab);
 	}
 
 	/// <summary>

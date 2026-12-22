@@ -17,7 +17,6 @@ internal sealed partial class BooleanPropertyEditorViewModel : PropertyEditorVie
 	public BooleanPropertyEditorViewModel(BooleanDesignProperty property, Func<Func<DesignDocument, DesignDocument>, string?> change)
 		: base(property, change)
 	{
-		this.BooleanProperty = property;
 	}
 
 	/// <summary>Gets or sets the value.</summary>
@@ -25,7 +24,13 @@ internal sealed partial class BooleanPropertyEditorViewModel : PropertyEditorVie
 	public partial bool Value { get; set; }
 
 	/// <summary>Gets the property.</summary>
-	private BooleanDesignProperty BooleanProperty { get; }
+	private BooleanDesignProperty BooleanProperty
+	{
+		get
+		{
+			return (BooleanDesignProperty)this.Property;
+		}
+	}
 
 	/// <inheritdoc/>
 	private protected override void Show(DesignDocument document)

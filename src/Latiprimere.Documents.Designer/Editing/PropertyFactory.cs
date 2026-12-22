@@ -20,8 +20,9 @@ internal static class PropertyFactory
 	/// <param name="read">Reads the value as text.</param>
 	/// <param name="write">Makes the element with the value changed, or <see langword="null"/> if it can't be
 	/// changed here.</param>
+	/// <param name="input">What sort of value it takes, or <see langword="null"/> for any text.</param>
 	/// <returns>The property.</returns>
-	public static TextDesignProperty Text<T>(ElementPath path, string group, string name, string? hint, Func<T, string> read, Func<T, string, T>? write)
+	public static TextDesignProperty Text<T>(ElementPath path, string group, string name, string? hint, Func<T, string> read, Func<T, string, T>? write, PropertyInput? input = null)
 		where T : DocumentElement
 	{
 		return new TextDesignProperty(
@@ -29,7 +30,7 @@ internal static class PropertyFactory
 			name,
 			hint,
 			document => read((T)document.Get(path)),
-			write is null ? null : (document, text) => document.With(path, write((T)document.Get(path), text)));
+			write is null ? null : (document, text) => document.With(path, write((T)document.Get(path), text))) { Input = input };
 	}
 
 	/// <summary>
@@ -109,8 +110,9 @@ internal static class PropertyFactory
 	/// <param name="hint">How to give its value, or <see langword="null"/>.</param>
 	/// <param name="read">Reads the value as text, from the parent and the element's index in it.</param>
 	/// <param name="write">Makes the parent with the value changed.</param>
+	/// <param name="input">What sort of value it takes, or <see langword="null"/> for any text.</param>
 	/// <returns>The property.</returns>
-	public static TextDesignProperty Placement<TParent>(ElementPath path, string group, string name, string? hint, Func<TParent, int, string> read, Func<TParent, int, string, TParent> write)
+	public static TextDesignProperty Placement<TParent>(ElementPath path, string group, string name, string? hint, Func<TParent, int, string> read, Func<TParent, int, string, TParent> write, PropertyInput? input = null)
 		where TParent : DocumentElement
 	{
 		ElementPath parent = path.Parent();
@@ -121,6 +123,6 @@ internal static class PropertyFactory
 			name,
 			hint,
 			document => read((TParent)document.Get(parent), index),
-			(document, text) => document.With(parent, write((TParent)document.Get(parent), index, text)));
+			(document, text) => document.With(parent, write((TParent)document.Get(parent), index, text))) { Input = input };
 	}
 }

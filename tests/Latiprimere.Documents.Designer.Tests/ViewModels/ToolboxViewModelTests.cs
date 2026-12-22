@@ -19,7 +19,7 @@ public sealed class ToolboxViewModelTests
 		// Assert
 		Assert.Equal(Enum.GetValues<NewElementKind>().Order(), toolbox.Tiles.Select(tile => tile.Kind).Order());
 		Assert.Equal(["Content", "Shapes", "Layout", "Flow"], toolbox.Tiles.Select(tile => tile.Group).Distinct());
-		Assert.Equal(["Text", "Line", "Column", "Spacer"], toolbox.Tiles.Where(tile => tile.IsFirstInGroup).Select(tile => tile.Kind.ToString()));
+		Assert.Equal(["Text", "Line", "Panel", "Spacer"], toolbox.Tiles.Where(tile => tile.IsFirstInGroup).Select(tile => tile.Kind.ToString()));
 		Assert.True(toolbox.Tiles[0].IsFirst);
 		Assert.All(toolbox.Tiles, tile =>
 		{
@@ -34,8 +34,8 @@ public sealed class ToolboxViewModelTests
 	[Theory]
 	[InlineData("bar", new[] { "Barcode" })]
 	[InlineData("SHAPES", new[] { "Line", "Box", "Ellipse" })]
-	[InlineData("side by side", new[] { "Row" })]
-	[InlineData("  page ", new[] { "PageBreak" })]
+	[InlineData("side by side", new[] { "Panel" })]
+	[InlineData("  page ", new[] { "PageNumber", "PageBreak" })]
 	[InlineData("zzz", new string[0])]
 	public void GivenAFilterWhenTypedThenOnlyTheTilesItMatchesAreShown(string filter, string[] expected)
 	{
@@ -80,7 +80,7 @@ public sealed class ToolboxViewModelTests
 
 		// Assert
 		Assert.Equal(string.Empty, toolbox.Filter);
-		Assert.Equal(13, toolbox.Tiles.Count);
+		Assert.Equal(11, toolbox.Tiles.Count);
 		Assert.All(toolbox.Tiles, tile => Assert.False(tile.ShowsName || tile.ShowsGroupName));
 		Assert.Equal(3, toolbox.Tiles.Count(tile => tile.ShowsGroupRule));
 	}

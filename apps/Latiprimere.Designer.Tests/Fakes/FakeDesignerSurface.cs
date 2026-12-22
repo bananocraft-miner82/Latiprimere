@@ -36,6 +36,12 @@ internal sealed class FakeDesignerSurface : IDesignerSurface
 		this.Read.Add("model " + fileName);
 	}
 
+	/// <inheritdoc/>
+	public void ClearModel()
+	{
+		this.Read.Add("clear");
+	}
+
 	public void OpenSampleData(Stream stream, string fileName)
 	{
 		using StreamReader reader = new StreamReader(stream);

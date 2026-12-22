@@ -1,3 +1,4 @@
+using Latiprimere.Documents.Designer.Resources;
 using Latiprimere.Documents.Elements;
 
 namespace Latiprimere.Documents.Designer.Editing;
@@ -24,15 +25,40 @@ internal static class NewElements
 	}
 
 	/// <summary>
+	/// Makes text with the page's number and how many there are, as the toolbox's <b>Page number</b> and a new footer
+	/// have (ADR 0081, VD-8 step 6).
+	/// </summary>
+	/// <returns>The element.</returns>
+	public static TextElement PageNumber()
+	{
+		return new TextElement { Runs = TextRuns.Parse($"Page {TextRuns.Page} of {TextRuns.Pages}", []) };
+	}
+
+	/// <summary>
+	/// Gets whether text still says what it was made with, or nothing, so a value put in it takes that text's place.
+	/// </summary>
+	/// <param name="text">The text.</param>
+	/// <returns>Whether it does.</returns>
+	public static bool IsUntouched(TextElement text)
+	{
+		ArgumentNullException.ThrowIfNull(text);
+
+		return text.Runs.All(run => run is PlainTextRun { Text.Length: 0 })
+			|| (text.Runs is [PlainTextRun only] && (only.Text == "Text" || only.Text == DesignerStrings.PartHeader));
+	}
+
+	/// <summary>
 	/// Makes a new element of a kind.
 	/// </summary>
 	/// <param name="kind">The kind.</param>
+	/// <param name="document">The document it's for, whose text style a table's header is in, bold.</param>
 	/// <returns>The element.</returns>
-	public static DocumentElement Make(NewElementKind kind)
+	public static DocumentElement Make(NewElementKind kind, DesignDocument? document = null)
 	{
 		return kind switch
 		{
 			NewElementKind.Text      => NewElements.Text("Text"),
+			NewElementKind.PageNumber => NewElements.PageNumber(),
 			NewElementKind.Image     => new SizeElement
 			{
 				Width   = Length.FromMillimeters(40),
@@ -44,37 +70,15 @@ internal static class NewElements
 			NewElementKind.Ellipse   => NewElements.Sized(new EllipseElement { Stroke = Color.Black }),
 			NewElementKind.Spacer    => new SpacerElement { Height = Length.FromMillimeters(5) },
 			NewElementKind.PageBreak => new PageBreakElement(),
-			NewElementKind.Column    => PanelElement.Stacked([NewElements.Text("Text")]),
-			NewElementKind.Row       => new PanelElement
-			{
-				Mode    = PanelMode.StackHorizontally,
-				Spacing = Length.FromMillimeters(2),
-				Items   = [new PanelItem { Content = NewElements.Text("Left") }, new PanelItem { Content = NewElements.Text("Right") }],
-			},
-			NewElementKind.Layers    => new PanelElement { Mode = PanelMode.Absolute, Items = [new PanelItem { Fill = true, Content = NewElements.Text("Text") }] },
-			NewElementKind.Absolute  => new SizeElement
-			{
-				Height  = Length.FromMillimeters(30),
-				Content = new PanelElement
-				{
-					Mode  = PanelMode.Absolute,
-					Items =
-					[
-						new PanelItem
-						{
-							Width   = ItemWidth.Fixed(Panels.PlacedWidth),
-							Height  = Length.FromMillimeters(15),
-							Content = new BoxElement { Stroke = Color.Black },
-						},
-					],
-				},
-			},
+			NewElementKind.Panel     => PanelElement.Stacked([NewElements.Text("Text")], Length.FromMillimeters(2)),
 			NewElementKind.Table     => new TableElement
 			{
-				Columns     = [ItemWidth.Relative(1), ItemWidth.Relative(1)],
+				Columns     = [TableColumn.Relative(), TableColumn.Relative()],
 				CellPadding = Edges.All(Length.FromMillimeters(1)),
 				Header      = [NewElements.Row("Heading", "Heading")],
 				Rows        = [NewElements.Row("Cell", "Cell")],
+				HeaderStyle = (document?.DefaultTextStyle ?? TextStyle.Default) with { IsBold = true },
+				Lines       = new TableLines { Outer = true, UnderHeader = true },
 			},
 			_ => throw new ArgumentOutOfRangeException(nameof(kind), kind, null),
 		};
