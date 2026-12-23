@@ -5,7 +5,8 @@ namespace Latiprimere.Documents.Designer.Editing;
 
 /// <summary>
 /// Changes a panel's mode, giving its items the placement the new mode uses (ADR 0081, D7 as amended on 2026-12-20,
-/// the Panel): to absolute positioning, where they are on the page, and from it in reading order, with their sizes.
+/// the Panel): to absolute positioning, where they are on the page, and from it in reading order, with their sizes. Items
+/// that flow keep a width as a size of their own, as stacked ones do.
 /// </summary>
 internal static class PanelModes
 {
@@ -83,7 +84,7 @@ internal static class PanelModes
 				X       = PanelModes.Rounded(x),
 				Y       = PanelModes.Rounded(y),
 				Width   = PanelModes.RoundedUp(width) is Length wide ? ItemWidth.Fixed(wide) : ItemWidth.Auto(),
-				Height  = panel.Mode == PanelMode.StackHorizontally && PanelModes.Stretches(document, path.Child(index)) ? PanelModes.RoundedUp(height) : null,
+				Height  = Panels.IsAcross(panel) && PanelModes.Stretches(document, path.Child(index)) ? PanelModes.RoundedUp(height) : null,
 				Content = content,
 			});
 		}
@@ -111,10 +112,14 @@ internal static class PanelModes
 			.Select(item => item.Fill || PanelModes.Spans(item, whole) ? new PanelItem { Content = item.Content } : item)
 			.ToList();
 
+		// A panel that starts to flow has its lines as far apart as its items, until it's given another space
+		bool startsToFlow = mode is PanelMode.FlowHorizontally or PanelMode.FlowVertically && !Panels.IsFlowing(panel) && panel.LineSpacing == Length.Zero;
+
 		DesignDocument changed = document.With(path, panel with
 		{
 			Mode  = mode,
-			Items = items.Select(item => new PanelItem { Width = across ? PanelModes.WidthAcross(panel.Mode, item) : null, Content = item.Content }).ToList(),
+			LineSpacing = startsToFlow ? panel.Spacing : panel.LineSpacing,
+			Items = items.Select(item => new PanelItem { Width = across ? PanelModes.WidthAcross(item) : null, Content = item.Content }).ToList(),
 		});
 
 		for (int index = 0; index < items.Count; index++)
@@ -137,15 +142,14 @@ internal static class PanelModes
 	}
 
 	/// <summary>
-	/// Gets the width of an item that goes side by side with others: the one it was placed with; fitting its content
+	/// Gets the width of an item that goes side by side with others: the one it had; fitting its content
 	/// where that has a width of its own; or a share of what's left.
 	/// </summary>
-	/// <param name="from">The mode the panel had.</param>
 	/// <param name="item">The item.</param>
 	/// <returns>The width, or <see langword="null"/> for a share.</returns>
-	private static ItemWidth? WidthAcross(PanelMode from, PanelItem item)
+	private static ItemWidth? WidthAcross(PanelItem item)
 	{
-		if (from == PanelMode.Absolute && item.Width is ItemWidth width)
+		if (item.Width is ItemWidth width)
 		{
 			return width;
 		}

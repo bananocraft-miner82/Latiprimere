@@ -266,6 +266,18 @@ Built, for the owner to review, with these choices made while building:
 - **The designer,** moved onto panels as it stands, shows a panel stacked vertically as a column, one stacked horizontally as a row, one whose items all fill it as layers, and any other placing its items absolutely as placed items, with the names and tiles it had, until VD-7g, built on 2026-12-22, which has one Panel with its mode. A new placed item is at the panel's top left, 30 mm wide, as before; one put into layers fills them.
 - **The old types' files,** `ColumnElement.cs`, `RowElement.cs`, `RowItem.cs`, `LayersElement.cs`, `AbsoluteElement.cs`, `AbsoluteItem.cs` and `LayersBuilder.cs`, were deleted with the owner's go-ahead ("Delete them"), their members listed as removed in the public API files, and the API reference regenerated.
 
+### What building found: P2, the flows, 2026-12-22
+
+Built, for the owner to review, with these choices made while building:
+
+- **Items stretch to their line's height** in a horizontal flow, as they do side by side in a stack, so cards' borders and backgrounds line up. Their content stays at the top unless its alignment says otherwise.
+- **An item with no width takes its column's** in a vertical flow: its own natural width decides how wide the column is, and then it fills it. A fixed width stays as given.
+- **Where nothing can go on to another page,** such as a flow with a fixed height, what doesn't fit is cut at the last whole line or column, as a stack cuts what's past its height. Where there's no height limit, such as in a header, a vertical flow is one column.
+- **An item too tall or too wide is named itself** in the `DocumentLayoutException`, not the panel it's in.
+- **A page break in a flow does nothing,** as in a horizontal stack.
+- **`FlowBuilder`** has `Item()` and `Item(width)`, for both flows, apart from the stack's builder, so a share can't be asked for where the validator would refuse it. `FlowHorizontally(build, spacing, lineSpacing)` and `FlowVertically(build, spacing, columnSpacing)` make them; the panel keeps both as `Spacing` and `LineSpacing`.
+- **`PanelMode`'s numbers:** `Absolute` stays 2, and the flows are 3 and 4.
+
 ## Amendment, 2026-12-21: table lines, column alignment, and printing a template
 
 Accepted (owner: "Accept and start"), with [ADR 0081](0081-visual-document-designer.md)'s amendment of 2026-12-21, after the owner found an invoice template "was not straightforward to use", with the goal "for the end user to be able to print a class instance/object to the printer and be able to get a formatted printout from the template." The package is a preview no one uses, so the changes below break its API and template format, recorded in the changelog.

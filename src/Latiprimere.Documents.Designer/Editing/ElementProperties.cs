@@ -322,6 +322,11 @@ internal static class ElementProperties
 					properties.Add(ElementProperties.Length<PanelElement>(path, DesignerStrings.PropertySpacing, e => e.Spacing, (e, v) => e with { Spacing = v }));
 				}
 
+				if (Panels.IsFlowing(panel))
+				{
+					properties.Add(ElementProperties.Length<PanelElement>(path, DesignerStrings.PropertyLineSpacing, e => e.LineSpacing, (e, v) => e with { LineSpacing = v }));
+				}
+
 				break;
 
 			case TableElement:
@@ -749,6 +754,12 @@ internal static class ElementProperties
 				properties.Add(PropertyFactory.Placement<PanelElement>(path, group, DesignerStrings.PropertyY, millimetres, (a, i) => PropertyValues.FormatLength(a.Items[i].Y ?? Documents.Length.Zero), (a, i, v) => ElementProperties.WithItem(a, i, a.Items[i] with { Y = PropertyValues.ParseLength(v) }), position));
 				properties.Add(PropertyFactory.Placement<PanelElement>(path, group, DesignerStrings.PropertyWidth, optional, (a, i) => PropertyValues.FormatOptionalLength(Panels.PlacedWidthOf(a.Items[i])), (a, i, v) => ElementProperties.WithItem(a, i, a.Items[i] with { Width = PropertyValues.ParseOptionalLength(v) is Documents.Length width ? ItemWidth.Fixed(width) : null }), NumberInput.Length(isOptional: true, () => page?.Size(path) is (double across, _) ? ElementProperties.Shown(across) : null)));
 				properties.Add(PropertyFactory.Placement<PanelElement>(path, group, DesignerStrings.PropertyHeight, optional, (a, i) => PropertyValues.FormatOptionalLength(a.Items[i].Height), (a, i, v) => ElementProperties.WithItem(a, i, a.Items[i] with { Height = PropertyValues.ParseOptionalLength(v) }), NumberInput.Length(isOptional: true, () => page?.Size(path) is (_, double down) ? ElementProperties.Shown(down) : null)));
+				break;
+
+			// An item that flows is as wide as its element, whose size is under Layout. One from a template made another way
+			// may have a width of its own, to change or take away
+			case PanelElement { Mode: PanelMode.FlowHorizontally or PanelMode.FlowVertically } flow when Panels.PlacedWidthOf(flow.Items[path.Indexes[^1]]) is not null:
+				properties.Add(PropertyFactory.Placement<PanelElement>(path, group, DesignerStrings.PropertySlotWidth, optional, (a, i) => PropertyValues.FormatOptionalLength(Panels.PlacedWidthOf(a.Items[i])), (a, i, v) => ElementProperties.WithItem(a, i, a.Items[i] with { Width = PropertyValues.ParseOptionalLength(v) is Documents.Length width ? ItemWidth.Fixed(width) : null }), NumberInput.Length(isOptional: true, () => page?.Size(path) is (double across, _) ? ElementProperties.Shown(across) : null)));
 				break;
 
 			case TableElement:

@@ -262,6 +262,8 @@ internal static class EditCommands
 			DocumentElement list = document.Get(parent);
 			DocumentElement longer = list is PanelElement { Mode: PanelMode.StackHorizontally } row
 				? Panels.Arrive(row, path.Indexes[^1] + 1, copy, row.Items[path.Indexes[^1]])
+				: list is PanelElement flow && Panels.IsFlowing(flow)
+				? flow with { Items = EditCommands.Inserted(flow.Items, path.Indexes[^1] + 1, flow.Items[path.Indexes[^1]] with { Content = copy }) }
 				: EditCommands.InsertChild(list, path.Indexes[^1] + 1, copy);
 
 			return EditCommands.Placed(document.With(parent, longer), copy);
@@ -832,9 +834,10 @@ internal static class EditCommands
 		// it is found as itself too
 		DocumentElement carried = copy ? ElementTree.Copy(document.Get(unit)) : document.Get(unit) with { };
 		int depth = from.Indexes.Length - unit.Indexes.Length;
-		PanelItem? item = !unit.IsRoot && document.Get(unit.Parent()) is PanelElement { Mode: PanelMode.StackHorizontally } row ? row.Items[unit.Indexes[^1]] : null;
+		PanelItem? item = !unit.IsRoot && document.Get(unit.Parent()) is PanelElement holder && (Panels.IsRow(holder) || Panels.IsFlowing(holder)) ? holder.Items[unit.Indexes[^1]] : null;
 
-		if (item is { Width: { Sizing: ItemSizing.Fixed } fixedWidth } && (Panels.IsStack(container) || container is TableElement))
+		if (item is { Width: { Sizing: ItemSizing.Fixed } fixedWidth } && (Panels.IsStack(container) || Panels.IsFlowing(container) || container is TableElement)
+			&& (copy || !unit.Parent().Equals(into)))
 		{
 			// Out of a row, a fixed width would be lost: a size element keeps it
 			if (carried is SizeElement size)

@@ -189,6 +189,111 @@ public sealed class DropFinderTests
 		Assert.Null(target);
 	}
 
+	[Theory]
+	[InlineData(PanelMode.StackVertically)]
+	[InlineData(PanelMode.StackHorizontally)]
+	[InlineData(PanelMode.FlowHorizontally)]
+	public void GivenACardTallerThanItsTextWhenAPointIsOnItsBlankSpaceThenItGoesInTheCard(PanelMode around)
+	{
+		// Arrange — a card with a border and a least height of 30 mm, as an item of each kind of panel
+		PanelElement card = PanelElement.Stacked([SampleDocuments.Text("Card")]);
+		DesignDocument design = SampleDocuments.Containers() with
+		{
+			Header = null,
+			Content = PanelElement.Stacked(
+			[
+				new PanelElement
+				{
+					Mode = around,
+					Items = [new PanelItem { Content = new SizeElement { Width = Length.FromMillimeters(50), MinHeight = Length.FromMillimeters(30), Content = new BorderElement { Thickness = Edges.All(Length.FromPoints(1)), Content = card } } }],
+				},
+			]),
+		};
+		IReadOnlyList<CanvasPage> pages = CanvasLayout.LayOut(design).Pages;
+		ElementPath path = DropFinderTests.Content.Child(0).Child(0).Child(0).Child(0);
+		ElementBox box = DropFinderTests.Box(pages, path);
+
+		// Act
+		CanvasDropTarget? target = DropFinder.FindNew(design, pages, 0, box.X + (box.Width / 2), box.Y + Length.FromMillimeters(20).Points, 4);
+
+		// Assert
+		Assert.Equal(Length.FromMillimeters(30).Points - 2, box.Height, 3);
+		Assert.Equal((path, 1), (target!.Into, target.Index));
+	}
+
+	[Theory]
+	[InlineData(PanelMode.FlowHorizontally)]
+	[InlineData(PanelMode.FlowVertically)]
+	public void GivenAFlowOfTwoLinesWhenAPointIsOnOneThenItGoesThereWithALineAsLongAsThatLine(PanelMode mode)
+	{
+		// Arrange — five cards, three to a line or a column, of which the second is the largest
+		bool across = mode == PanelMode.FlowHorizontally;
+		Length most = Length.FromMillimeters(across ? 50 : 20);
+		DesignDocument design = SampleDocuments.Containers() with
+		{
+			Header = null,
+			Content = PanelElement.Stacked(
+			[
+				new SizeElement
+				{
+					Width = across ? Length.FromMillimeters(170) : null,
+					Height = Length.FromMillimeters(70),
+					Content = new PanelElement
+					{
+						Mode = mode,
+						Spacing = Length.FromMillimeters(4),
+						LineSpacing = Length.FromMillimeters(6),
+						Items = Enumerable.Range(0, 5).Select(index => new PanelItem
+						{
+							Content = new SizeElement { Width = across ? most : Length.FromMillimeters(index == 1 ? 40 : 30), Height = across ? Length.FromMillimeters(index == 1 ? 25 : 15) : most, Content = new BoxElement { Stroke = Color.Black } },
+						}).ToArray(),
+					},
+				},
+			]),
+		};
+		IReadOnlyList<CanvasPage> pages = CanvasLayout.LayOut(design).Pages;
+		ElementPath flow = DropFinderTests.Content.Child(0).Child(0);
+		ElementBox[] cards = Enumerable.Range(0, 5).Select(index => DropFinderTests.Box(pages, flow.Child(index))).ToArray();
+		double mm = Length.FromMillimeters(1).Points;
+
+		CanvasDropTarget at(double along, double beside)
+		{
+			ElementBox first = cards[0];
+
+			return DropFinder.Find(design, pages, 0, first.X + ((across ? along : beside) * mm), first.Y + ((across ? beside : along) * mm), null, copying: false, edge: 1)!;
+		}
+
+		// Act — left half of the second card; right half of the first line's last; right half of the second line's first; and
+		// past the end of the last line
+		double size = across ? 50 : 20;
+		CanvasDropTarget between = at(size + 4 + (size * 0.3), 5);
+		CanvasDropTarget end = at((size * 2.8) + 8, 5);
+		double second = across ? 31 : 46;
+		CanvasDropTarget next = at(size * 0.7, second + 5);
+		CanvasDropTarget last = at((size * 2) + 10, second + 5);
+		CanvasDropTarget stepped = DropFinder.Show(design, pages, flow, 3)!;
+
+		// Assert
+		(double Place, double Start, double End) line(CanvasDropTarget target)
+		{
+			(double x1, double y1) = ((target.X1 - cards[0].X) / mm, (target.Y1 - cards[0].Y) / mm);
+			(double x2, double y2) = ((target.X2 - cards[0].X) / mm, (target.Y2 - cards[0].Y) / mm);
+
+			return across ? (Math.Round(x1, 2), Math.Round(y1, 2), Math.Round(y2, 2)) : (Math.Round(y1, 2), Math.Round(x1, 2), Math.Round(x2, 2));
+		}
+
+		(double first, double firstEnd, double secondEnd) = across ? (0.0, 25.0, 46.0) : (0.0, 40.0, 76.0);
+		Assert.All(new[] { between, end, next, last, stepped }, target => Assert.Equal(flow, target.Into));
+		Assert.Equal([1, 3, 4, 5, 3], new[] { between, end, next, last, stepped }.Select(target => target.Index));
+		Assert.Equal((size + 2, first, firstEnd), line(between));
+
+		// The place after the first line's last is drawn at its end where the pointer is, and at the next line's start by key
+		Assert.Equal(((size * 3) + 8, first, firstEnd), line(end));
+		Assert.Equal((0.0, second, secondEnd), line(stepped));
+		Assert.Equal((size + 2, second, secondEnd), line(next));
+		Assert.Equal(((size * 2) + 4, second, secondEnd), line(last));
+	}
+
 	/// <summary>
 	/// Gets an element's first box on the first page it's on.
 	/// </summary>

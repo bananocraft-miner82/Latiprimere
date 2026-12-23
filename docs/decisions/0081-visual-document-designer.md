@@ -583,3 +583,13 @@ The guide is [Print an invoice from your own class](../site/guides/print-an-invo
 - **Moving a placed item up or down lost its place,** as it was taken out and put in again. An item moved within its panel is now moved whole, in every mode.
 - **A new panel is stacked vertically, with one text and 2 mm between its items,** the spacing a new row had.
 - **A part's top panel is named by its part alone,** "Content", with its mode beside it. A part that isn't a panel is still "Header: Text".
+
+### What building found: VD-7g's flows, 2026-12-22
+
+Flow horizontally and Flow vertically added to the Panel's Mode, once ADR 0078's P2 was built, for the owner to review:
+
+- **One width for an item in a flow:** the element's own, under Layout. A fixed slot width becomes it when a panel starts to flow, and an element moved into a flow keeps a fixed width it had the same way. **Slot width** shows in a flow only for an item that already has one, as from a template made in code.
+- **Line spacing starts as the items' spacing** when a panel starts to flow, so a flow looks even until it's changed.
+- **A drop finds its line first,** then its place along it, and the line drawn is as long as that line of the flow. The place between two lines is drawn at the end of the first when the pointer is on it, and otherwise at the start of the second.
+- **A panel's box covers the space it's stretched to,** such as by a minimum height, its row or its line. It stopped at its last element, so a drop on a card's blank space went beside the card. Only the designer uses the box; pages print the same.
+- **A decimal point and a decimal comma are both read** in every number box, whichever the computer uses, which is the one shown afterwards (owner: "Accept both"). Where it uses a comma, a length typed with a point, such as `0.5`, was refused, though the message gives `12.5` as its example. Thousands aren't grouped, so `1,000` is 1, and a number with two separators is refused.

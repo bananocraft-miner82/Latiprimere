@@ -52,7 +52,7 @@ Gets its height when placed absolutely, or `null` for as tall as its content. Te
 public ItemWidth? Width { get; init; }
 ```
 
-Gets how wide the item's space is, or `null` for the mode's own: a share of 1 when stacking horizontally, and the rest of the panel's width from [PanelItem.X](/docs/reference/latiprimere-documents/panelitem/#x) when placed absolutely. A share is only for stacking horizontally, and nothing is given when stacking vertically, where an item is as wide as the panel.
+Gets how wide the item's space is, or `null` for the mode's own: a share of 1 when stacking horizontally, as wide as its content when flowing, and the rest of the panel's width from [PanelItem.X](/docs/reference/latiprimere-documents/panelitem/#x) when placed absolutely. A share is only for stacking horizontally, and nothing is given when stacking vertically, where an item is as wide as the panel.
 
 ### X
 

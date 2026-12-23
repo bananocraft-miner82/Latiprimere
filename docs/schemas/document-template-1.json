@@ -103,7 +103,7 @@
     },
     "panelElement": {
       "type": "object",
-      "description": "A holder of elements, placing them as its mode says: stacked vertically, stacked horizontally, or at positions of their own.",
+      "description": "A holder of elements, placing them as its mode says: stacked vertically, stacked horizontally, at positions of their own, or flowing on to new lines or columns.",
       "properties": {
         "type": {
           "type": "string",
@@ -128,13 +128,19 @@
           "enum": [
             "stackVertically",
             "stackHorizontally",
-            "absolute"
+            "absolute",
+            "flowHorizontally",
+            "flowVertically"
           ],
           "description": "How the items are placed; stacked vertically when left out."
         },
         "spacing": {
           "$ref": "#/definitions/length",
           "description": "The space between one item and the next, along the way they go."
+        },
+        "lineSpacing": {
+          "$ref": "#/definitions/length",
+          "description": "The space between the lines, or columns, of a panel that flows."
         },
         "items": {
           "type": "array",
@@ -144,7 +150,7 @@
             "properties": {
               "width": {
                 "$ref": "#/definitions/width",
-                "description": "The item's width: fixed, a share or automatic when stacked horizontally, a share of 1 when left out; fixed or automatic when placed absolutely, the rest of the panel's width when left out; none when stacked vertically."
+                "description": "The item's width: fixed, a share or automatic when stacked horizontally, a share of 1 when left out; fixed or automatic when placed absolutely, the rest of the panel's width when left out; fixed or automatic when flowing, automatic when left out; none when stacked vertically."
               },
               "x": {
                 "$ref": "#/definitions/length",

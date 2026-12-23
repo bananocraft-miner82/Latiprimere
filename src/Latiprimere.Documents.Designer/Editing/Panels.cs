@@ -4,9 +4,8 @@ namespace Latiprimere.Documents.Designer.Editing;
 
 /// <summary>
 /// Tells panels apart by mode, and reads their items' placements with the mode's defaults (ADR 0078, D1 as amended on
-/// 2026-12-20, one Panel, with modes). Until VD-7g names them in the designer, a panel stacked vertically is shown as a
-/// column, one stacked horizontally as a row, one whose items all fill it as layers, and other panels placing their
-/// items absolutely as placed items.
+/// 2026-12-20, one Panel, with modes). In what follows, a stack is a panel stacked vertically and a row one stacked
+/// horizontally.
 /// </summary>
 internal static class Panels
 {
@@ -41,6 +40,26 @@ internal static class Panels
 	public static bool IsPlaced(DocumentElement? element)
 	{
 		return element is PanelElement { Mode: PanelMode.Absolute };
+	}
+
+	/// <summary>
+	/// Gets a value indicating whether an element is a panel whose items flow on to new lines or columns.
+	/// </summary>
+	/// <param name="element">The element.</param>
+	/// <returns>Whether it is.</returns>
+	public static bool IsFlowing(DocumentElement? element)
+	{
+		return element is PanelElement { Mode: PanelMode.FlowHorizontally or PanelMode.FlowVertically };
+	}
+
+	/// <summary>
+	/// Gets a value indicating whether an element is a panel whose items go from left to right.
+	/// </summary>
+	/// <param name="element">The element.</param>
+	/// <returns>Whether it is.</returns>
+	public static bool IsAcross(DocumentElement? element)
+	{
+		return element is PanelElement { Mode: PanelMode.StackHorizontally or PanelMode.FlowHorizontally };
 	}
 
 	/// <summary>

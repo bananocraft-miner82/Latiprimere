@@ -26,7 +26,9 @@ public sealed class PanelModeTests
 	[Theory]
 	[InlineData(PanelMode.StackVertically)]
 	[InlineData(PanelMode.StackHorizontally)]
-	public async Task GivenAStackWhenPlacedAbsolutelyThenNothingMovesAndUndoPutsItBack(PanelMode from)
+	[InlineData(PanelMode.FlowHorizontally)]
+	[InlineData(PanelMode.FlowVertically)]
+	public async Task GivenAStackOrAFlowWhenPlacedAbsolutelyThenNothingMovesAndUndoPutsItBack(PanelMode from)
 	{
 		// Arrange — a text, one in a border, and an image's size
 		PanelElement panel = new PanelElement
@@ -56,7 +58,7 @@ public sealed class PanelModeTests
 
 		// Text can still grow; what stretches to its row keeps the height it had there
 		Assert.Null(placed.Items[0].Height);
-		Assert.Equal(from == PanelMode.StackHorizontally, placed.Items[1].Height is not null);
+		Assert.Equal(from is PanelMode.StackHorizontally or PanelMode.FlowHorizontally, placed.Items[1].Height is not null);
 
 		// A size it came in is the item's now, not one more inside it
 		Assert.IsType<BoxElement>(placed.Items[2].Content);
@@ -111,6 +113,80 @@ public sealed class PanelModeTests
 		Assert.Equal([null, ItemWidth.Auto()], PanelModeTests.PanelOf(across).Items.Select(item => item.Width));
 		Assert.Equal(30, Assert.IsType<SizeElement>(PanelModeTests.PanelOf(down).Items[0].Content).Width!.Value.Millimeters, 3);
 		Assert.IsType<TextElement>(PanelModeTests.PanelOf(down).Items[1].Content);
+	}
+
+	[Theory]
+	[InlineData(PanelMode.FlowHorizontally)]
+	[InlineData(PanelMode.FlowVertically)]
+	public async Task GivenAPanelWhenItsItemsFlowThenWidthsAreTheirSizesAndItsLinesAreAsFarApartAsItsItems(PanelMode mode)
+	{
+		// Arrange
+		PanelElement row = new PanelElement
+		{
+			Mode    = PanelMode.StackHorizontally,
+			Spacing = Length.FromMillimeters(3),
+			Items   = [new PanelItem { Width = ItemWidth.Fixed(Length.FromMillimeters(30)), Content = SampleDocuments.Text("Fixed") }, new PanelItem { Width = ItemWidth.Relative(2), Content = SampleDocuments.Text("Shares") }],
+		};
+		DocumentDesignerViewModel fromRow = await PanelModeTests.Show(row);
+		DocumentDesignerViewModel fromPlaces = await PanelModeTests.Show(PanelModeTests.Absolute(PanelModeTests.At("Under", 0, 30, 50), PanelModeTests.At("Over", 5, 2, 30)));
+
+		// Act
+		PanelModeTests.SetMode(fromRow, mode);
+		PanelElement flow = PanelModeTests.PanelOf(fromRow);
+		PanelModeTests.SetMode(fromPlaces, mode);
+		PanelModeTests.SetMode(fromRow, PanelMode.StackHorizontally);
+
+		// Assert
+		Assert.Equal((mode, Length.FromMillimeters(3), Length.FromMillimeters(3)), (flow.Mode, flow.Spacing, flow.LineSpacing));
+		Assert.All(flow.Items, item => Assert.Null(item.Width));
+		Assert.Equal(30, Assert.IsType<SizeElement>(flow.Items[0].Content).Width!.Value.Millimeters, 3);
+		Assert.IsType<TextElement>(flow.Items[1].Content);
+		Assert.Equal(["Over", "Under"], PanelModeTests.Texts(fromPlaces));
+		Assert.Equal([ItemWidth.Auto(), null], PanelModeTests.PanelOf(fromRow).Items.Select(item => item.Width));
+	}
+
+	[Fact]
+	public async Task GivenAFlowWhenShownThenItHasTheSpaceBetweenItsLinesAndItsItemsHaveNoSecondWidth()
+	{
+		// Arrange
+		PanelElement panel = new PanelElement
+		{
+			Mode  = PanelMode.FlowHorizontally,
+			Items = [new PanelItem { Content = SampleDocuments.Text("One") }, new PanelItem { Width = ItemWidth.Fixed(Length.FromMillimeters(30)), Content = SampleDocuments.Text("Two") }],
+		};
+		DocumentDesignerViewModel designer = await PanelModeTests.Show(panel);
+
+		// Act
+		string[] own = designer.PropertyGroups[0].Editors.Select(editor => editor.Name).ToArray();
+		PanelModeTests.Choose(designer, PanelModeTests.Panel.Child(0));
+		bool placement = designer.PropertyGroups.Any(group => group.Name == DesignerStrings.GroupPlacement);
+		PanelModeTests.Choose(designer, PanelModeTests.Panel.Child(1));
+		string[] given = designer.PropertyGroups.Single(group => group.Name == DesignerStrings.GroupPlacement).Editors.Select(editor => editor.Name).ToArray();
+
+		// Assert — a width the item has of its own, as from a template made in code, can be changed or cleared
+		Assert.Equal([DesignerStrings.PropertyMode, DesignerStrings.PropertySpacing, DesignerStrings.PropertyLineSpacing], own);
+		Assert.False(placement);
+		Assert.Equal([DesignerStrings.PropertySlotWidth], given);
+		Assert.Equal("Panel, flowing horizontally", designer.Outline[0].Children[0].Children[0].Title);
+	}
+
+	[Fact]
+	public async Task GivenAnItemOfAFixedWidthWhenMovedIntoAFlowOrCopiedInItThenItKeepsItsWidth()
+	{
+		// Arrange — a flow of one item with a width of its own, and the text after it made an item of a row
+		PanelElement flow = new PanelElement { Mode = PanelMode.FlowHorizontally, Items = [new PanelItem { Width = ItemWidth.Fixed(Length.FromMillimeters(30)), Content = SampleDocuments.Text("Card") }] };
+		PanelElement row = new PanelElement { Mode = PanelMode.StackHorizontally, Items = [new PanelItem { Width = ItemWidth.Fixed(Length.FromMillimeters(40)), Content = SampleDocuments.Text("Fixed") }] };
+		DocumentDesignerViewModel designer = await PanelModeTests.Show(flow);
+		DesignDocument document = designer.Document.With(PanelModeTests.Content.Child(1), row);
+
+		// Act
+		PanelElement copied = (PanelElement)EditCommands.Duplicate(document, PanelModeTests.Panel.Child(0)).Document.Get(PanelModeTests.Panel);
+		PanelElement moved = (PanelElement)EditCommands.Move(document, PanelModeTests.Content.Child(1).Child(0), PanelModeTests.Panel, 0).Document.Get(PanelModeTests.Panel);
+
+		// Assert
+		Assert.Equal([flow.Items[0].Width, flow.Items[0].Width], copied.Items.Select(item => item.Width));
+		Assert.Null(moved.Items[0].Width);
+		Assert.Equal(40, Assert.IsType<SizeElement>(moved.Items[0].Content).Width!.Value.Millimeters, 3);
 	}
 
 	[Fact]

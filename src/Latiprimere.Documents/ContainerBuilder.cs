@@ -120,6 +120,42 @@ public abstract class ContainerBuilder
 	}
 
 	/// <summary>
+	/// Adds a panel that flows its elements along lines, left to right, each as wide as its content or at a fixed width,
+	/// starting a new line when the next doesn't fit, as for cards from a collection. It splits across pages between its
+	/// lines, never inside an element.
+	/// </summary>
+	/// <param name="build">Adds its items.</param>
+	/// <param name="spacing">The space between the items of a line.</param>
+	/// <param name="lineSpacing">The space between lines.</param>
+	/// <exception cref="ArgumentNullException"><paramref name="build"/> is <see langword="null"/>.</exception>
+	public void FlowHorizontally(Action<FlowBuilder> build, Length spacing = default, Length lineSpacing = default)
+	{
+		ArgumentNullException.ThrowIfNull(build);
+
+		FlowBuilder builder = new FlowBuilder();
+		build(builder);
+		this.Add(builder.Build(PanelMode.FlowHorizontally, spacing, lineSpacing));
+	}
+
+	/// <summary>
+	/// Adds a panel that flows its elements down columns, starting a new one to the right when the next doesn't fit the
+	/// height: what a <see cref="Height"/> around it gives, or what's left of the page. It goes on on the next page when
+	/// the width runs out, never splitting an element.
+	/// </summary>
+	/// <param name="build">Adds its items.</param>
+	/// <param name="spacing">The space between the items of a column.</param>
+	/// <param name="columnSpacing">The space between columns.</param>
+	/// <exception cref="ArgumentNullException"><paramref name="build"/> is <see langword="null"/>.</exception>
+	public void FlowVertically(Action<FlowBuilder> build, Length spacing = default, Length columnSpacing = default)
+	{
+		ArgumentNullException.ThrowIfNull(build);
+
+		FlowBuilder builder = new FlowBuilder();
+		build(builder);
+		this.Add(builder.Build(PanelMode.FlowVertically, spacing, columnSpacing));
+	}
+
+	/// <summary>
 	/// Adds a panel whose elements are placed at positions from its top left, as on a label, or over the whole of it,
 	/// later ones drawn over earlier ones.
 	/// </summary>

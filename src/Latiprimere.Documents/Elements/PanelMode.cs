@@ -23,4 +23,18 @@ public enum PanelMode
 	/// are drawn over earlier ones, and one that fills the panel covers all of it. The panel isn't split across pages.
 	/// </summary>
 	Absolute = 2,
+
+	/// <summary>
+	/// Along a line, left to right, each as wide as its content or at a fixed width, a new line starting when the next
+	/// doesn't fit, as for cards or badges from a collection. Each line is as tall as its tallest item. The panel splits
+	/// across pages between its lines, never inside an item.
+	/// </summary>
+	FlowHorizontally = 3,
+
+	/// <summary>
+	/// Down a column, a new one starting to the right when the next doesn't fit the height: the panel's where a
+	/// <see cref="SizeElement"/> gives it one, and what's left of the page otherwise. Each column is as wide as its
+	/// widest item. When the width runs out, the panel goes on on the next page, never splitting an item.
+	/// </summary>
+	FlowVertically = 4,
 }

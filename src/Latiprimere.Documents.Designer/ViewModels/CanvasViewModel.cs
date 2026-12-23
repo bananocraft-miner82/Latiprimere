@@ -844,6 +844,7 @@ internal sealed partial class CanvasViewModel : ObservableObject
 				PanelElement { Mode: PanelMode.StackHorizontally } row when RowItems.On(row, parentPath, page.Boxes) is { } items => items[path.Indexes[^1]].Width,
 				PanelElement { Mode: PanelMode.StackHorizontally }                        => null,
 				TableElement or PanelElement { Mode: PanelMode.Absolute }                 => null,
+				PanelElement flow when Panels.IsFlowing(flow)                             => Panels.PlacedWidthOf(flow.Items[path.Indexes[^1]])?.Points ?? box.Width,
 				PaddingElement padding                                                    => box.Width - padding.Padding.Horizontal.Points,
 				BorderElement border                                                      => box.Width - border.Thickness.Horizontal.Points,
 				_                                                                         => box.Width,

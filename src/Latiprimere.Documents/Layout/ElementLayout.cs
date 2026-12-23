@@ -64,7 +64,12 @@ internal static class ElementLayout
 			    ? fixedWidth.Points
 				: double.IsFinite(region.Width) ? region.Width : result.Width;
 
-			context.Commands.Add(new ElementMark(element, region.X, region.Y, width, result.Height));
+			// A panel is as tall as it's stretched to, such as by a least height or its row, so its blank space is its own
+			double height = element is PanelElement && result.Status == LayoutStatus.Complete
+				? Math.Max(result.Height, Math.Min(region.MinHeight, region.MaxHeight))
+				: result.Height;
+
+			context.Commands.Add(new ElementMark(element, region.X, region.Y, width, height));
 		}
 
 		return result;
@@ -98,6 +103,8 @@ internal static class ElementLayout
 		{
 			PanelMode.StackHorizontally => ElementLayout.LayoutAcross(panel, region, context),
 			PanelMode.Absolute          => ElementLayout.LayoutAbsolute(panel, region, context),
+			PanelMode.FlowHorizontally  => FlowLayout.LayoutHorizontally(panel, region, resume, context),
+			PanelMode.FlowVertically    => FlowLayout.LayoutVertically(panel, region, resume, context),
 			_                           => ElementLayout.LayoutDown(panel, region, resume, context),
 		};
 	}

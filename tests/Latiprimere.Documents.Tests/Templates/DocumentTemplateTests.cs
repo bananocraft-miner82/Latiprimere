@@ -388,6 +388,23 @@ public sealed class DocumentTemplateTests
 	}
 
 	[Fact]
+	public void GivenARepeatedCardInAFlowWhenBuiltThenEachCopyFlowsAsAnItemWithItsWidth()
+	{
+		// Arrange
+		DocumentTemplate<TestOrder> template = DocumentTemplate.Create(TestModels.Order, DocumentTemplateTests.Page, document => document.Content(content =>
+			content.FlowHorizontally(flow => flow.Item(Length.FromMillimeters(30)).Repeat("Lines").Text(Placeholder.For("Product")), Length.FromMillimeters(2), Length.FromMillimeters(4))));
+
+		// Act
+		Document built = template.Build(TestModels.MakeOrder());
+
+		// Assert
+		PanelElement flow = Assert.IsType<PanelElement>(Assert.Single(Assert.IsType<PanelElement>(built.Content).Items).Content);
+		Assert.Equal((PanelMode.FlowHorizontally, Length.FromMillimeters(4)), (flow.Mode, flow.LineSpacing));
+		Assert.Equal(["Widget", "Gadget"], flow.Items.Select(item => ((PlainTextRun)Assert.Single(((TextElement)item.Content).Runs)).Text));
+		Assert.All(flow.Items, item => Assert.Equal(ItemWidth.Fixed(Length.FromMillimeters(30)), item.Width));
+	}
+
+	[Fact]
 	public void GivenARepeatedItemPlacedAbsolutelyWhenBuiltThenItsCopiesAreStackedVerticallyInTheItem()
 	{
 		// Arrange

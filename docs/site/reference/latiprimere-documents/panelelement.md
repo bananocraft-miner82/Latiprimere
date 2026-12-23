@@ -1,6 +1,6 @@
 ---
 title: "PanelElement"
-description: "A holder of elements, placing them as its PanelElement.Mode says: stacked vertically or horizontally, or at positions. A panel has no size of its own: a SizeElement around it gives it one."
+description: "A holder of elements, placing them as its PanelElement.Mode says: stacked vertically or horizontally, flowing on to new lines or columns, or at positions. A panel has no size of its own: a SizeElement around it gives it one."
 editUrl: false
 ---
 
@@ -12,7 +12,7 @@ editUrl: false
 public sealed record PanelElement : DocumentElement
 ```
 
-A holder of elements, placing them as its [PanelElement.Mode](/docs/reference/latiprimere-documents/panelelement/#mode) says: stacked vertically or horizontally, or at positions. A panel has no size of its own: a [SizeElement](/docs/reference/latiprimere-documents/sizeelement/) around it gives it one.
+A holder of elements, placing them as its [PanelElement.Mode](/docs/reference/latiprimere-documents/panelelement/#mode) says: stacked vertically or horizontally, flowing on to new lines or columns, or at positions. A panel has no size of its own: a [SizeElement](/docs/reference/latiprimere-documents/sizeelement/) around it gives it one.
 
 ## Constructors
 
@@ -29,6 +29,14 @@ public IReadOnlyList<PanelItem> Items { get; init; }
 ```
 
 Gets the items, in reading order when stacked or flowing, and in drawing order, the last on top, when they overlap.
+
+### LineSpacing
+
+```csharp
+public Length LineSpacing { get; init; }
+```
+
+Gets the space between the lines of a panel that flows horizontally, or the columns of one that flows vertically. None is added at the top of a page. The other modes don't use it.
 
 ### Mode
 

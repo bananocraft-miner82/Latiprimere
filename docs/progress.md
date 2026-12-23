@@ -8,10 +8,24 @@ Newest entries first. Each entry records what was done, what was learned, and wh
 |---|---|
 | Phase | 4: PCLm, images and text, and events, before 1.0 ([phase-4-plan.md](phase-4-plan.md), accepted 2026-11-20). P4-1 to P4-6 and P4-8 to P4-10 done ([ADR 0045](decisions/0045-pdf-writer.md) to [ADR 0049](decisions/0049-following-printers-and-jobs.md), [ADR 0054](decisions/0054-rasteriser-options.md) to [ADR 0057](decisions/0057-api-review-phase-4.md)), with printable area and borderless printing brought into 1.0 ([ADR 0061](decisions/0061-printable-area-and-borderless-printing.md), [ADR 0062](decisions/0062-api-review-printable-area.md)). P4-7, the sign-off's additions, to come. Phase 3 ([phase-3-plan.md](phase-3-plan.md)) is done but for its checks on the HP, the Mac (P3-8) and the stable switch, which wait for the sign-off |
 | Released | `11.0.15-preview`, tagged 2026-12-17, with everything merged since `11.0.14-preview`: the visual designer, VD-1 to VD-6 and VD-7a's right-click menu (#78, #81, #82), the designer's Add Image fix (#80) and the pen test review's high and medium points (#79). The next release is a preview, or the first stable one, 1.0, after the sign-off ([releasing.md](releasing.md#the-first-stable-release-10)) |
-| State | Everything else built is merged into `main` and released in `11.0.15-preview`. Unmerged: `feature/resolution-pages-per-sheet`, tier 2's item 6 ([ADR 0083](decisions/0083-resolution-and-pages-per-sheet.md)), committed; and `feature/designer-toolbox-drag-drop`, cut from it, where VD-7b's three steps are built, not committed. The builders and AppSocket are not yet tried on paper. |
-| Next step | The owner's review of `feature/designer-toolbox-drag-drop`, then P2, a panel's flow modes ([ADR 0078](decisions/0078-documents-page-model-and-pdf.md)'s amendment of 2026-12-20). Built, to be reviewed, on `feature/designer-toolbox-drag-drop`: VD-7b to VD-7g ([ADR 0081](decisions/0081-visual-document-designer.md)), P1, VD-8, and table lines, column alignment and `PrintAsync` ([ADR 0078](decisions/0078-documents-page-model-and-pdf.md)'s amendment of 2026-12-21) |
+| State | Everything else built is merged into `main` and released in `11.0.15-preview`. Unmerged: `feature/resolution-pages-per-sheet`, tier 2's item 6 ([ADR 0083](decisions/0083-resolution-and-pages-per-sheet.md)), committed; `feature/designer-toolbox-drag-drop`, cut from it, with VD-7b to VD-7g, P1, VD-8 and ADR 0078's amendment of 2026-12-21, committed; and `feature/p2-flow-stack-modes`, cut from that, where P2 is built, not committed. The builders and AppSocket are not yet tried on paper. |
+| Next step | The owner's review of `feature/designer-toolbox-drag-drop` and of P2, a panel's flow modes ([ADR 0078](decisions/0078-documents-page-model-and-pdf.md)'s amendment of 2026-12-20), on `feature/p2-flow-stack-modes`. Built, to be reviewed, on `feature/designer-toolbox-drag-drop`: VD-7b to VD-7g ([ADR 0081](decisions/0081-visual-document-designer.md)), P1, VD-8, and table lines, column alignment and `PrintAsync` ([ADR 0078](decisions/0078-documents-page-model-and-pdf.md)'s amendment of 2026-12-21) |
 | Blockers | The sign-off waits on the HP being on and on access to a Mac; 1.0 also waits on the completed licence, whose Cover Page needs the KvK number once the business is registered. Owner: delete the leftover branches `post-release/v11.0.4-preview` and `post-release/v11.0.6-preview`, and reserve the `Latiprimere.` ID prefix on nuget.org ([releasing.md](releasing.md#one-time-setup-owner)). |
 ---
+
+## 2026-12-22: P2 built, panels that flow
+
+**Built,** on `feature/p2-flow-stack-modes`, from [ADR 0078](decisions/0078-documents-page-model-and-pdf.md)'s amendment of 2026-12-20 (owner: "Start P2"):
+- **Flow horizontally,** along lines that wrap, and **Flow vertically,** down columns, in the layout, the validator, the builders, the templates and their schema. An item is never split.
+- **In the designer,** both in the Panel's **Mode**, with **Line spacing**, the items' placements converted, and drops that find their place along wrapped lines.
+- **A card's blank space takes a drop,** as a panel's box now covers the space it's stretched to.
+- **Docs:** a page of cards in the guide on making documents, with `MakingDocuments.ShelfCards` in the samples; cards from a list in the designer's guide; the template format; the API reference.
+
+**Tests:** the library's 822, over both frameworks, 28 of them new; the designer's 388 on each of .NET 10 and 11, 13 of them new; the examples' 28, 4 of them new; the generator's 92, the API reference's 17, the app's 60 and the demo's 359, in Release; the Release build has no warnings. The designer was drawn to pictures with both flows, and the guide's steps for cards from a list were followed in the app's window with a simulated mouse, in light, then filled in dark. The app publishes with Native AOT for Windows x64 and passes its start-up check. Not tried by hand in the running app.
+
+**Found:** see "What building found: P2, the flows" in ADR 0078 and "VD-7g's flows" in [ADR 0081](decisions/0081-visual-document-designer.md). A length typed with a decimal point was refused where the computer uses a comma: every number box now reads both (owner: "Accept both").
+
+**Next:** the owner's review.
 
 ## 2026-12-22: VD-7g built, the Panel in the designer
 

@@ -84,7 +84,7 @@ Both JSON files are UTF-8. Their names are fixed in the format, not taken from t
 - **Lengths** are points, 1/72 inch, as a number, or text with a unit: `"15mm"`, `"1.5cm"`, `"0.5in"`, `"12pt"`.
 - **Edges,** such as margins, padding and borders, are one length for all four sides, or an object of `left`, `top`, `right` and `bottom`, each 0 when left out.
 - **Colours** are hexadecimal, `"#1F4E79"`, or three digits, `"#F80"`.
-- **Widths** of a panel's items and a table's columns, as a column's `width`, are `"auto"`, as wide as the content; `{ "fixed": length }`; or `{ "relative": share }`, a share of what the others leave, only for a panel stacked horizontally, where an item's width is `{ "relative": 1 }` when left out.
+- **Widths** of a panel's items and a table's columns, as a column's `width`, are `"auto"`, as wide as the content; `{ "fixed": length }`; or `{ "relative": share }`, a share of what the others leave, only for a panel stacked horizontally, where an item's width is `{ "relative": 1 }` when left out. In a panel that flows, it's `"auto"` when left out.
 - **Text styles** list only what they change: `family` (`Helvetica`, `Times`, `Courier`, `Symbol` or `ZapfDingbats`), `size` in points, `bold`, `italic`, `color`, `underline`, `strikethrough`, `lineHeight` as a multiple of the size, `letterSpacing`, `kerning`, and `missingCharacter`, one character printed for those the font can't show.
 
 Properties left out take their defaults, given in the schema, and the library leaves out every property at its default when it saves.
@@ -95,7 +95,7 @@ Every element has a `type`, and may have `repeat`, `when` and `unless` (below).
 
 | `type`             | Holds |
 | ------------------ | ----- |
-| `panel`            | `items`, each with its `content`, placed as `mode` says: `stackVertically`, the default, one under another; `stackHorizontally`, side by side, each with an optional `width`; or `absolute`, each at `x` and `y` with an optional `width` and `height`, or with `fill` over the whole panel, the last drawn on top. `spacing` is the space between items when stacked. A placement the mode doesn't use is refused. A size around the panel gives it a size. |
+| `panel`            | `items`, each with its `content`, placed as `mode` says: `stackVertically`, the default, one under another; `stackHorizontally`, side by side, each with an optional `width`; `flowHorizontally`, along lines that wrap, or `flowVertically`, down columns, each with an optional `width`; or `absolute`, each at `x` and `y` with an optional `width` and `height`, or with `fill` over the whole panel, the last drawn on top. `spacing` is the space between items when stacked or flowing, and `lineSpacing` the space between a flow's lines or columns. A placement the mode doesn't use is refused. A size around the panel gives it a size. |
 | `text`             | `runs`, each with `text` or `pageNumber` and an optional `style`; or one run's properties on the element itself. Also `alignment` (`left`, `center`, `right` or `justify`), `maxLines`, `ellipsis`, and `minimumLinesAtPageBreak`, 2 by default. |
 | `spacer`           | Empty space of a `width` and `height`. |
 | `pageBreak`        | Nothing: the next element starts a new page. |

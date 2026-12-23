@@ -109,7 +109,7 @@ public static async Task PrintPackingSlipAsync(IPrinter printer, Order order)
 
 Each element is given a width, and takes the height it needs:
 
-- **A panel** holds elements, placing them as its mode says. `StackVertically` puts them one under another, with `Spacing` between them; `Content`, the header and the footer are stacked vertically. `StackHorizontally` puts them side by side: `RelativeItem(share)` takes a share of the width the other items leave, `AutoItem()` is as wide as its content, and `Item(width)` is as wide as you say. `Absolute` places each at a position of its own, with `At(x, y)`, or over the whole panel, with `Fill()`; where they overlap, the last is drawn on top.
+- **A panel** holds elements, placing them as its mode says. `StackVertically` puts them one under another, with `Spacing` between them; `Content`, the header and the footer are stacked vertically. `StackHorizontally` puts them side by side: `RelativeItem(share)` takes a share of the width the other items leave, `AutoItem()` is as wide as its content, and `Item(width)` is as wide as you say. `Absolute` places each at a position of its own, with `At(x, y)`, or over the whole panel, with `Fill()`; where they overlap, the last is drawn on top. `FlowHorizontally` puts them along a line and starts a new one when the next doesn't fit, as for [a page of cards](#a-page-of-cards); `FlowVertically` puts them down a column and starts a new one to its right, at the height a `Height` around it gives or at the bottom of the page. A flow never splits an item: it goes on on the next page with the next line or column.
 - **Decorations** wrap one element: `Padding`, `Border`, `Background`, `AlignCenter` and the other alignments, `Width`, `Height` and their minimums and maximums. Each returns a builder for what goes inside, so they chain: `note.Border(...).Padding(...).Text(...)`.
 - **A table** has fixed, relative or automatic columns, each with an optional alignment, such as `Relative(1, HorizontalAlignment.Right)` for money. Its header rows repeat at the top of each page it continues on, with `HeaderStyle` and `HeaderBackground`. `Lines(TableLines.Grid)` draws every line, or a `TableLines` chooses those around the table, between rows, between columns and under the header. A row is never split: it moves to the next page whole.
 - **Text** wraps at spaces and after hyphens, and breaks a word longer than the line between its characters. A paragraph split across pages leaves at least two lines at the bottom and carries at least two to the top, unless you set `MinimumLinesAtPageBreak`. `MaxLines` and `Ellipsis` cut it short.
@@ -275,6 +275,30 @@ public static Document ShippingLabel(Order order, string trackingNumber)
 
 For a label printer you'd rather send its own language, [Labels and receipts](/docs/guides/labels-and-receipts/) builds ZPL instead.
 
+## A page of cards
+
+For the same small thing many times, such as shelf cards, badges or a sheet of labels, let the items flow. As many go across as fit, and each line is as tall as its tallest card:
+
+```csharp
+public static Document ShelfCards(PageSettings page, IReadOnlyList<OrderLine> products)
+{
+	return Document.Create(page, document => document.Content(content => content.FlowHorizontally(flow =>
+	{
+		foreach (OrderLine product in products)
+		{
+			flow.Item(Length.FromMillimeters(55)).Border(Length.FromPoints(0.5)).Padding(Length.FromMillimeters(3)).StackVertically(card =>
+			{
+				card.Text(product.Product, TextStyle.Default.WithSize(12).Bold());
+				card.Text(MakingDocuments.Money(product.UnitPrice), TextStyle.Default.WithSize(18));
+				card.Barcode(BarcodeKind.Code128, product.Sku, Length.FromMillimeters(10));
+			}, spacing: Length.FromMillimeters(2));
+		}
+	}, spacing: Length.FromMillimeters(5), lineSpacing: Length.FromMillimeters(5))));
+}
+```
+
+An item without a width is as wide as its content. `spacing` is between the items on a line, and `lineSpacing` between lines. In a [template](/docs/guides/document-templates/), repeat the card for each item of a list: `flow.Item(width).Repeat("Products")`.
+
 ## Barcodes and QR codes
 
 `Barcode(kind, data)` draws Code 128, Code 39, EAN-13, EAN-8, UPC-A, Interleaved 2 of 5, QR codes, Data Matrix and PDF417; `QrCode(data)` and `DataMatrix(data)` are shorthands. They're drawn as filled rectangles, each bar a whole number of modules, with the quiet zone each symbology needs kept clear, so they scan from any printer. Linear codes print their text underneath unless `showText: false` is given.
@@ -300,7 +324,7 @@ A document prints, previews and saves as a PDF does, as `ToPrintContent()` is a 
 ## What it doesn't do
 
 - **Text in other scripts.** Only Western European text, in the standard fonts, for now. Embedded TrueType and OpenType fonts, with other scripts, are planned for a later release, and won't change code you've written.
-- **Right-to-left text, hyphenation, hyperlinks and columns of flowing text,** none of which print-first documents usually need.
+- **Right-to-left text, hyphenation, hyperlinks and text that runs on from one column to the next,** none of which print-first documents usually need.
 - **Reports with charts, or documents laid out from HTML.** For those, make the PDF with another library and print it, as [Printing PDFs from other libraries](/docs/guides/printing-pdfs-from-other-libraries/) shows.
 - **Pages of different sizes in one document,** and cells whose content flows across a page break.
 - **CMYK and spot colours.** Colours are RGB or grey.
