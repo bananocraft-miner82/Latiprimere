@@ -89,55 +89,43 @@ public abstract class ContainerBuilder
 	}
 
 	/// <summary>
-	/// Adds a column: elements one under another, flowing across pages.
+	/// Adds a panel stacked vertically: elements one under another, flowing across pages (ADR 0078, D1 as amended on
+	/// 2026-12-20, one Panel, with modes).
 	/// </summary>
 	/// <param name="build">Adds its elements.</param>
 	/// <param name="spacing">The space between them.</param>
 	/// <exception cref="ArgumentNullException"><paramref name="build"/> is <see langword="null"/>.</exception>
-	public void Column(Action<ColumnBuilder> build, Length spacing = default)
+	public void StackVertically(Action<VerticalStackBuilder> build, Length spacing = default)
 	{
 		ArgumentNullException.ThrowIfNull(build);
 
-		ColumnBuilder builder = new ColumnBuilder(spacing);
+		VerticalStackBuilder builder = new VerticalStackBuilder(spacing);
 		build(builder);
 		this.Add(builder.Build());
 	}
 
 	/// <summary>
-	/// Adds a row: elements side by side.
+	/// Adds a panel stacked horizontally: elements side by side, each in a width of its own.
 	/// </summary>
 	/// <param name="build">Adds its items.</param>
 	/// <param name="spacing">The space between them.</param>
 	/// <exception cref="ArgumentNullException"><paramref name="build"/> is <see langword="null"/>.</exception>
-	public void Row(Action<RowBuilder> build, Length spacing = default)
+	public void StackHorizontally(Action<HorizontalStackBuilder> build, Length spacing = default)
 	{
 		ArgumentNullException.ThrowIfNull(build);
 
-		RowBuilder builder = new RowBuilder();
+		HorizontalStackBuilder builder = new HorizontalStackBuilder();
 		build(builder);
 		this.Add(builder.Build(spacing));
 	}
 
 	/// <summary>
-	/// Adds layers: elements on top of each other, the first at the bottom.
-	/// </summary>
-	/// <param name="build">Adds the layers.</param>
-	/// <exception cref="ArgumentNullException"><paramref name="build"/> is <see langword="null"/>.</exception>
-	public void Layers(Action<LayersBuilder> build)
-	{
-		ArgumentNullException.ThrowIfNull(build);
-
-		LayersBuilder builder = new LayersBuilder();
-		build(builder);
-		this.Add(builder.Build());
-	}
-
-	/// <summary>
-	/// Adds an area whose elements are placed at positions from its top left, as on a label.
+	/// Adds a panel whose elements are placed at positions from its top left, as on a label, or over the whole of it,
+	/// later ones drawn over earlier ones.
 	/// </summary>
 	/// <param name="build">Places the elements.</param>
-	/// <param name="width">The area's width, or <see langword="null"/> for the width there is.</param>
-	/// <param name="height">The area's height, or <see langword="null"/> for as tall as its elements reach.</param>
+	/// <param name="width">The panel's width, or <see langword="null"/> for the width there is.</param>
+	/// <param name="height">The panel's height, or <see langword="null"/> for as tall as its elements reach.</param>
 	/// <exception cref="ArgumentNullException"><paramref name="build"/> is <see langword="null"/>.</exception>
 	public void Absolute(Action<AbsoluteBuilder> build, Length? width = null, Length? height = null)
 	{
@@ -145,7 +133,8 @@ public abstract class ContainerBuilder
 
 		AbsoluteBuilder builder = new AbsoluteBuilder();
 		build(builder);
-		this.Add(builder.Build(width, height));
+		PanelElement panel = builder.Build();
+		this.Add(width is null && height is null ? panel : new SizeElement { Width = width, Height = height, Content = panel });
 	}
 
 	/// <summary>
@@ -559,7 +548,7 @@ public abstract class ContainerBuilder
 	/// <summary>
 	/// Repeats what comes next for each item of a collection in the model, in a template (ADR 0079, T3). Inside it,
 	/// paths start at the item; <c>$root.</c> starts them at the model, and <c>$index</c> is the item's number, from 1.
-	/// In a column or layers, the copies take its place; elsewhere they go in a column.
+	/// In a panel stacked vertically, the copies take its place; elsewhere they are stacked vertically in one.
 	/// </summary>
 	/// <param name="path">The collection's path.</param>
 	/// <returns>The place for the element.</returns>
@@ -571,7 +560,7 @@ public abstract class ContainerBuilder
 
 		return this.Wrap(content => content.Repeat is null && content.When is null && content.Unless is null
 			? content with { Repeat = path }
-			: new ColumnElement { Children = [content], Repeat = path });
+			: PanelElement.Stacked([content]) with { Repeat = path });
 	}
 
 	/// <summary>
@@ -588,7 +577,7 @@ public abstract class ContainerBuilder
 
 		return this.Wrap(content => content.When is null && content.Unless is null
 			? content with { When = path }
-			: new ColumnElement { Children = [content], When = path });
+			: PanelElement.Stacked([content]) with { When = path });
 	}
 
 	/// <summary>
@@ -605,7 +594,7 @@ public abstract class ContainerBuilder
 
 		return this.Wrap(content => content.Unless is null
 			? content with { Unless = path }
-			: new ColumnElement { Children = [content], Unless = path });
+			: PanelElement.Stacked([content]) with { Unless = path });
 	}
 
 	/// <summary>

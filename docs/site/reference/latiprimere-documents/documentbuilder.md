@@ -1,6 +1,6 @@
 ---
 title: "DocumentBuilder"
-description: "Describes a document for Document.Create: its header, content and footer, each a column of elements, its default text style and its information."
+description: "Describes a document for Document.Create: its header, content and footer, each elements stacked vertically, its default text style and its information."
 editUrl: false
 ---
 
@@ -12,14 +12,14 @@ editUrl: false
 public sealed class DocumentBuilder
 ```
 
-Describes a document for [Document.Create](/docs/reference/latiprimere-documents/document/#create): its header, content and footer, each a column of elements, its default text style and its information.
+Describes a document for [Document.Create](/docs/reference/latiprimere-documents/document/#create): its header, content and footer, each elements stacked vertically, its default text style and its information.
 
 ## Methods
 
 ### Content
 
 ```csharp
-public void Content(Action<ColumnBuilder> build)
+public void Content(Action<VerticalStackBuilder> build)
 ```
 
 Describes the content, which flows from page to page. Called again, it adds to it.
@@ -51,7 +51,7 @@ Sets the style of text that gives none of its own.
 ### Footer
 
 ```csharp
-public void Footer(Action<ColumnBuilder> build)
+public void Footer(Action<VerticalStackBuilder> build)
 ```
 
 Describes the footer, at the bottom of every page. Called again, it adds to it.
@@ -67,7 +67,7 @@ Describes the footer, at the bottom of every page. Called again, it adds to it.
 ### Header
 
 ```csharp
-public void Header(Action<ColumnBuilder> build)
+public void Header(Action<VerticalStackBuilder> build)
 ```
 
 Describes the header, at the top of every page. Called again, it adds to it.

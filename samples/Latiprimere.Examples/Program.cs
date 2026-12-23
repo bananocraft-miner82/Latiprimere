@@ -91,6 +91,18 @@ internal static class Program
 				DocumentTemplates.SavePackingSlipTemplate(arguments[0]);
 				return 0;
 
+			case "invoice-sample" when arguments.Length == 1:
+				PrintingInvoices.SaveSampleData(StarterTemplates.SampleInvoice, arguments[0]);
+				return 0;
+
+			case "invoice-pdf" when arguments.Length == 2:
+				PrintingInvoices.SavePdf(arguments[0], StarterTemplates.SampleInvoice, arguments[1]);
+				return 0;
+
+			case "save-starters" when arguments.Length == 1:
+				await StarterTemplates.SaveAllAsync(arguments[0]);
+				return 0;
+
 			case "fill-template" when arguments.Length == 2:
 				DocumentTemplates.SaveFromTemplate(arguments[0], MakingDocuments.SampleOrder, arguments[1]);
 				return 0;
@@ -187,6 +199,10 @@ internal static class Program
 				await MakingDocuments.PrintShippingLabelAsync(await catalog.GetPrinterAsync(arguments[0]), MakingDocuments.SampleOrder, arguments[1]);
 				return 0;
 
+			case "print-invoice" when arguments.Length == 2:
+				await PrintingInvoices.PrintAsync(await catalog.GetPrinterAsync(arguments[0]), arguments[1], StarterTemplates.SampleInvoice);
+				return 0;
+
 			case "print-template" when arguments.Length == 2:
 				await DocumentTemplates.PrintFromTemplateAsync(await catalog.GetPrinterAsync(arguments[0]), arguments[1], MakingDocuments.SampleOrder);
 				return 0;
@@ -272,6 +288,10 @@ internal static class Program
 		Console.WriteLine("                                     Making documents: a shipping label, 102 x 152 mm");
 		Console.WriteLine("  documents <folder>                 Making documents: the slip, an invoice and the label as PDFs");
 		Console.WriteLine("  save-template <lpdt>               Document templates: the packing slip saved as a template");
+		Console.WriteLine("  invoice-sample <json>              Print an invoice: sample data for the designer");
+		Console.WriteLine("  invoice-pdf <lpdt> <pdf>           Print an invoice: the template filled from an invoice");
+		Console.WriteLine("  print-invoice <printer-id> <lpdt>  Print an invoice: the invoice printed through its template");
+		Console.WriteLine("  save-starters <folder>             Designing documents: the templates the designer starts from");
 		Console.WriteLine("  fill-template <lpdt> <pdf>         Document templates: the template filled from an order");
 		Console.WriteLine("  fill-template-json <lpdt> <json> <pdf>");
 		Console.WriteLine("                                     Document templates: the template filled from JSON");

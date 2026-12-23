@@ -49,7 +49,7 @@ public sealed class Document
 	/// Initialises a new instance of the <see cref="Document"/> class from elements.
 	/// </summary>
 	/// <param name="page">The page size and margins.</param>
-	/// <param name="content">The content, which flows from page to page: usually a <see cref="ColumnElement"/>.</param>
+	/// <param name="content">The content, which flows from page to page: usually a <see cref="PanelElement"/> stacked vertically.</param>
 	/// <exception cref="ArgumentNullException"><paramref name="page"/> or <paramref name="content"/> is
 	/// <see langword="null"/>.</exception>
 	public Document(PageSettings page, DocumentElement content)

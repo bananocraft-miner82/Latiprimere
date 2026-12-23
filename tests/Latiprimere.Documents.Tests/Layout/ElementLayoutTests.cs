@@ -22,7 +22,7 @@ public sealed class ElementLayoutTests
 	public void GivenFixedAndRelativeItemsWhenARowIsLaidOutThenFixedTakeTheirWidthAndRelativeShareTheRest()
 	{
 		// Arrange — 50 fixed and 2 × 10 of spacing leave 130, shared 1 to 2
-		PageLayout page = ElementLayoutTests.LayOut(content => content.Row(row =>
+		PageLayout page = ElementLayoutTests.LayOut(content => content.StackHorizontally(row =>
 		{
 			row.Item(Length.FromPoints(50)).Background(ElementLayoutTests.Red).Text("A");
 			row.Item().Background(ElementLayoutTests.Red).Text("B");
@@ -41,7 +41,7 @@ public sealed class ElementLayoutTests
 	public void GivenAnAutomaticItemWhenARowIsLaidOutThenItIsAsWideAsItsContent()
 	{
 		// Arrange
-		PageLayout page = ElementLayoutTests.LayOut(content => content.Row(row =>
+		PageLayout page = ElementLayoutTests.LayOut(content => content.StackHorizontally(row =>
 		{
 			row.AutoItem().Text("HH");
 			row.Item().Text("X");
@@ -58,7 +58,7 @@ public sealed class ElementLayoutTests
 	public void GivenItemsOfDifferentHeightsWhenARowIsLaidOutThenEachItemsSpaceIsAsTallAsTheRow()
 	{
 		// Arrange
-		PageLayout page = ElementLayoutTests.LayOut(content => content.Row(row =>
+		PageLayout page = ElementLayoutTests.LayOut(content => content.StackHorizontally(row =>
 		{
 			row.Item().Background(ElementLayoutTests.Red).Text("One line");
 			row.Item().Background(ElementLayoutTests.Blue).Text(LaidOut.NumberedLines(3));
@@ -75,7 +75,7 @@ public sealed class ElementLayoutTests
 	public void GivenAnItemAlignedToTheMiddleWhenARowIsLaidOutThenItSitsHalfwayDown()
 	{
 		// Arrange
-		PageLayout page = ElementLayoutTests.LayOut(content => content.Row(row =>
+		PageLayout page = ElementLayoutTests.LayOut(content => content.StackHorizontally(row =>
 		{
 			row.Item().Text(LaidOut.NumberedLines(3));
 			row.Item().AlignMiddle().Text("Middle");
@@ -193,21 +193,97 @@ public sealed class ElementLayoutTests
 	}
 
 	[Fact]
-	public void GivenLayersWhenLaidOutThenTheyShareTheSpaceAsTallAsTheTallest()
+	public void GivenItemsThatFillAPanelWhenLaidOutThenTheyShareTheSpaceAsTallAsTheTallest()
 	{
 		// Arrange
-		PageLayout page = ElementLayoutTests.LayOut(content => content.Layers(layers =>
+		PageLayout page = ElementLayoutTests.LayOut(content => content.Absolute(panel =>
 		{
-			layers.Layer().Background(ElementLayoutTests.Red).Text("Behind");
-			layers.Layer().Text(LaidOut.NumberedLines(2));
+			panel.Fill().Background(ElementLayoutTests.Red).Text("Behind");
+			panel.Fill().Text(LaidOut.NumberedLines(2));
 		}));
 
 		// Act
 		FillCommand fill = Assert.Single(LaidOut.Fills(page));
 
-		// Assert — drawn first, so under the second layer
+		// Assert — drawn first, so under the second item
 		Assert.Equal(new FillCommand(0, 0, 200, 24, ElementLayoutTests.Red), fill);
 		Assert.Equal([0, 0, 12], LaidOut.Lines(page).Select(line => line.Top));
+	}
+
+	[Fact]
+	public void GivenItemsThatOverlapWhenLaidOutThenTheyAreDrawnInOrderTheLastOnTop()
+	{
+		// Arrange
+		PageLayout page = ElementLayoutTests.LayOut(content => content.Absolute(panel =>
+		{
+			panel.At(Length.Zero, Length.Zero, Length.FromPoints(40), Length.FromPoints(20)).Background(ElementLayoutTests.Red).Spacer(Length.FromPoints(20));
+			panel.At(Length.FromPoints(20), Length.FromPoints(10), Length.FromPoints(40), Length.FromPoints(20)).Background(ElementLayoutTests.Blue).Spacer(Length.FromPoints(20));
+		}));
+
+		// Act
+		List<FillCommand> fills = LaidOut.Fills(page);
+
+		// Assert — the second over the first, where they overlap
+		Assert.Equal([ElementLayoutTests.Red, ElementLayoutTests.Blue], fills.Select(fill => fill.Color));
+		Assert.Equal((20.0, 10.0), (fills[1].X, fills[1].Y));
+	}
+
+	[Fact]
+	public void GivenAnItemThatFillsAPanelOfPlacedItemsWhenLaidOutThenItCoversThePanelTheyReach()
+	{
+		// Arrange — a background behind, and an item reaching 30 points down
+		PageLayout page = ElementLayoutTests.LayOut(content =>
+		{
+			content.Absolute(panel =>
+			{
+				panel.Fill().Background(ElementLayoutTests.Red).Spacer(Length.FromPoints(5));
+				panel.At(Length.FromPoints(10), Length.FromPoints(18)).Text("Placed");
+			});
+			content.Text("After");
+		});
+
+		// Act
+		FillCommand fill = Assert.Single(LaidOut.Fills(page));
+		List<LaidOut.Line> lines = LaidOut.Lines(page);
+
+		// Assert — the panel as tall as the placed item reaches, and the background over all of it
+		Assert.Equal(new FillCommand(0, 0, 200, 30, ElementLayoutTests.Red), fill);
+		Assert.Equal(("After", 30.0), (lines[^1].Text, lines[^1].Top));
+	}
+
+	[Fact]
+	public void GivenAPlacedItemWithAnAutomaticWidthWhenLaidOutThenItIsAsWideAsItsContent()
+	{
+		// Arrange
+		Document document = Document.Create(LaidOut.Page(ElementLayoutTests.Width, ElementLayoutTests.Height), builder => builder.Content(content => content.Element(new PanelElement
+		{
+			Mode = PanelMode.Absolute,
+			Items = [new PanelItem { X = Length.FromPoints(10), Width = ItemWidth.Auto(), Content = new BackgroundElement { Color = ElementLayoutTests.Red, Content = new TextElement { Runs = [new PlainTextRun { Text = "Hi" }] } } }],
+		})));
+
+		// Act
+		FillCommand fill = Assert.Single(LaidOut.Fills(document.Pages[0]));
+
+		// Assert — narrower than the 190 points to the panel's right
+		Assert.Equal(10, fill.X);
+		Assert.InRange(fill.Width, 1, 30);
+	}
+
+	[Fact]
+	public void GivenElementsWhenStackedThenEachIsAnItemOfAPanelStackedVertically()
+	{
+		// Arrange
+		TextElement first = new TextElement { Runs = [new PlainTextRun { Text = "A" }] };
+		TextElement second = new TextElement { Runs = [new PlainTextRun { Text = "B" }] };
+
+		// Act
+		PanelElement panel = PanelElement.Stacked([first, second], Length.FromPoints(4));
+
+		// Assert
+		Assert.Equal(PanelMode.StackVertically, panel.Mode);
+		Assert.Equal(Length.FromPoints(4), panel.Spacing);
+		Assert.Equal([first, second], panel.Items.Select(item => item.Content));
+		Assert.All(panel.Items, item => Assert.True(item.Width is null && item.X is null && item.Y is null && item.Height is null && !item.Fill));
 	}
 
 	[Fact]
@@ -267,7 +343,7 @@ public sealed class ElementLayoutTests
 	public void GivenAPlaceUsedTwiceWhenBuiltThenThrowsInvalidOperation()
 	{
 		// Arrange
-		Action create = () => Document.Create(LaidOut.Page(ElementLayoutTests.Width, ElementLayoutTests.Height), builder => builder.Content(content => content.Row(row =>
+		Action create = () => Document.Create(LaidOut.Page(ElementLayoutTests.Width, ElementLayoutTests.Height), builder => builder.Content(content => content.StackHorizontally(row =>
 		{
 			ElementSlot item = row.Item();
 			item.Text("One");
@@ -283,9 +359,9 @@ public sealed class ElementLayoutTests
 	{
 		// Arrange
 		PageSettings settings = LaidOut.Page(ElementLayoutTests.Width, ElementLayoutTests.Height);
-		Document direct = new Document(settings, new ColumnElement
+		Document direct = new Document(settings, new PanelElement
 		{
-			Children = [new PaddingElement { Padding = Edges.All(Length.FromPoints(4)), Content = new TextElement { Runs = [new PlainTextRun { Text = "Hello" }] } }],
+			Items = [new PanelItem { Content = new PaddingElement { Padding = Edges.All(Length.FromPoints(4)), Content = new TextElement { Runs = [new PlainTextRun { Text = "Hello" }] } } }],
 		});
 		Document built = Document.Create(settings, builder => builder.Content(content => content.Padding(Length.FromPoints(4)).Text("Hello")));
 
@@ -318,14 +394,20 @@ public sealed class ElementLayoutTests
 
 		return new TheoryData<DocumentElement, string>
 		{
-			{ new ColumnElement { Spacing = Length.FromPoints(-1) }, "spacing of a column" },
-			{ new ColumnElement { Children = [null!] }, "column" },
+			{ new PanelElement { Spacing = Length.FromPoints(-1) }, "spacing of a panel" },
+			{ new PanelElement { Items = [null!] }, "panel" },
+			{ new PanelElement { Mode = (PanelMode)9 }, "mode of a panel" },
+			{ new PanelElement { Items = [new PanelItem { Width = ItemWidth.Fixed(Length.FromPoints(10)), Content = text }] }, "panel stacked vertically can't have a width" },
+			{ new PanelElement { Mode = PanelMode.StackHorizontally, Items = [new PanelItem { X = Length.Zero, Content = text }] }, "can't have a left" },
+			{ new PanelElement { Mode = PanelMode.StackHorizontally, Items = [new PanelItem { Fill = true, Content = text }] }, "can't have a fill" },
+			{ new PanelElement { Mode = PanelMode.Absolute, Items = [new PanelItem { Width = ItemWidth.Relative(1), Content = text }] }, "placing its items absolutely can't have a share" },
+			{ new PanelElement { Mode = PanelMode.Absolute, Items = [new PanelItem { Height = Length.FromPoints(-1), Content = text }] }, "height of a panel item" },
 			{ new TextElement { Runs = [new PlainTextRun { Text = "Caf\u00E9 \u0100" }] }, "U+0100" },
 			{ new TextElement { Runs = [new PageNumberRun { Format = "Page {2}" }] }, "Page {2}" },
 			{ new TextElement { Runs = [new PlainTextRun { Text = "x" }], MaxLines = 0 }, "most lines" },
 			{ new SizeElement { MinHeight = Length.FromPoints(20), MaxHeight = Length.FromPoints(10), Content = text }, "minimum height" },
 			{ new PaddingElement { Padding = Edges.All(Length.FromPoints(-2)), Content = text }, "padding" },
-			{ new RowElement { Items = [new RowItem { Width = ItemWidth.Relative(0), Content = text }] }, "share" },
+			{ new PanelElement { Mode = PanelMode.StackHorizontally, Items = [new PanelItem { Width = ItemWidth.Relative(0), Content = text }] }, "share" },
 		};
 	}
 
@@ -334,7 +416,7 @@ public sealed class ElementLayoutTests
 	/// </summary>
 	/// <param name="build">Adds the content.</param>
 	/// <returns>The page.</returns>
-	private static PageLayout LayOut(Action<ColumnBuilder> build)
+	private static PageLayout LayOut(Action<VerticalStackBuilder> build)
 	{
 		Document document = Document.Create(LaidOut.Page(ElementLayoutTests.Width, ElementLayoutTests.Height), builder => builder.Content(build));
 

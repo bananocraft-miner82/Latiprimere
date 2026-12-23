@@ -211,3 +211,95 @@ Decided (owner: "Accept all four"), from the [API review of Latiprimere.Document
 - **One `QrErrorCorrection`,** in `Latiprimere.Abstractions` as `Latiprimere.QrErrorCorrection`, used by this package's barcodes and by `Latiprimere.Documents.Commands`, rather than an enum of that name in each, which an app using both namespaces couldn't name without qualifying it. Neither package had shipped it.
 - **D9, output:** `Document.WritePdfAsync(stream, cancellationToken)` beside `WritePdf`, for a stream that refuses synchronous writes, such as an ASP.NET Core response's body. It lays the document out and writes it in memory, then copies it to the stream without blocking; `WritePdf` is for files and attachments.
 - **The plain names UI frameworks also use,** such as `Color`, `FontFamily` and `TextAlignment`, are kept.
+
+## Amendment, 2026-12-20: one Panel, with modes
+
+Accepted (owner: "Accept and start"), after the owner, trying the designer, asked for the column and row elements to be renamed, "confusing with the table, which should be a holder of columns and rows", and then: "The distinct panel types should really be different modes of a single 'Panel' type - allowing the user to choose between 'Stack vertically', 'Stack horizontally', 'Absolute Positioning'. The overlay is simply a Z-index for the elements within the panel. We could also include a 'Flow Horizontally' and 'Flow Vertically' modes", and, on keeping the library as it is: "Make it a panel in the library and let's do this properly." The package has only been published as a preview, which no one uses yet, so nothing is kept for compatibility.
+
+**Why:** D1's four containers, `Column`, `Row`, `Layers` and `Absolute`, are one idea, a holder of elements, with four ways of placing them. Each has its own type, builder, template name and item type, so turning a column into a row means rebuilding it, and in the designer "Column" and "Row" read as a table's. A table stays the one element with rows and columns.
+
+**The decision:**
+
+1. **`PanelElement` replaces `ColumnElement`, `RowElement`, `LayersElement` and `AbsoluteElement`,** with `RowItem` and `AbsoluteItem` replaced by one `PanelItem`. A panel has:
+   - `Mode`, a `PanelMode`: `StackVertically`, `StackHorizontally`, `Absolute`, `FlowHorizontally` or `FlowVertically`;
+   - `Items`, its `PanelItem`s, in order: the reading order when stacking or flowing, and the drawing order, later on top, when they overlap;
+   - `Spacing`, between items along the way they go, and `LineSpacing`, between the lines or columns of a flow.
+
+   A panel has no size of its own: like any element, it's sized by the size decoration around it, so `AbsoluteElement`'s `Width` and `Height` go.
+2. **A `PanelItem` holds an element and its placement,** only what the panel's mode uses:
+   - `Width`, an `ItemWidth`: automatic, fixed, or, when stacking horizontally, a share of what's left, as `RowItem`'s was;
+   - `X`, `Y` and `Height`, for `Absolute`, with `Width` automatic meaning to the panel's right edge, as `AbsoluteItem`'s was;
+   - `Fill`, for `Absolute`: the item covers the whole panel, whatever its `X`, `Y`, `Width` and `Height`, and the panel is at least as tall as the tallest filling item, which is what `Layers` did. A box behind text that always fits it is two filling items.
+
+   The validator refuses a placement the mode doesn't use, naming it, such as a share in a flow or an `X` in a stack, rather than ignoring it; changing a panel's mode is the designer's job, which converts its items.
+3. **Overlap is drawing order,** not a mode: in `Absolute`, items that overlap are drawn in order, the last on top, so bringing one to the front is moving it last.
+4. **The three modes from today lay out as their elements did:** `StackVertically` as `Column`, splitting across pages between its items and within one that can split; `StackHorizontally` as `Row`; `Absolute` as `Absolute`, with `Layers` folded in through `Fill`.
+5. **Two new modes, for repeated blocks such as cards, badges and labels from a collection:**
+   - **`FlowHorizontally`:** each item at its width, automatic being its natural width up to the panel's, along a line, `Spacing` apart, starting a new line when the next doesn't fit; lines `LineSpacing` apart, each as tall as its tallest item, its items at its top unless their alignment says otherwise. At a page break, a whole line goes to the next page; a line is never split, and an item taller than a page throws `DocumentLayoutException`, as a row's does.
+   - **`FlowVertically`:** items down a column, starting a new column to the right when the next doesn't fit the height; each column as wide as its widest item, `LineSpacing` apart. The height is the panel's, when a size gives it one, and otherwise what's left on the page, the flow going on to the next page when the width runs out. An item is never split across columns.
+
+   Neither splits an item: what's flowed is meant to be kept whole.
+6. **Repeated items:** in a stack or a flow, an item whose element repeats (ADR 0079) becomes one item for each repetition, each with the item's placement, so a card repeated over a collection flows as cards. In `Absolute`, where the repetitions would all be at one place, the repetitions are stacked vertically in the one item, as they are now.
+7. **The builders:** `ContainerBuilder`'s `Column`, `Row`, `Layers` and `Absolute`, and their builders, are replaced by one method for each mode, each making a panel: `StackVertically(...)`, whose builder adds elements directly, as `Column`'s did; and `StackHorizontally(...)`, `Absolute(...)`, `FlowHorizontally(...)` and `FlowVertically(...)`, whose `PanelBuilder` adds items: `Item()`, `Item(width)` and `Item(share)` for a stack or flow, `At(x, y, width, height)` and `Fill()` for `Absolute`, each going on to the item's element as `RowBuilder.Item` does now. A document's header, content and footer are vertical stacks, as they were columns. D1's example becomes `header.StackHorizontally(row => ...)`.
+8. **The template format** ([ADR 0079](0079-document-templates.md)) has one element type, `panel`, with `mode`, `items`, `spacing` and `lineSpacing`, each item with `width`, `x`, `y`, `height`, `fill` and `content`; `column`, `row`, `layers` and `absolute` go from it and from `docs/schemas/document-template-1.json`. The format keeps version 1: nothing has been saved in it that has to be read.
+9. **Breaking, and recorded so:** the changelog's Unreleased section says what's removed and what replaces it, and `PublicAPI.Shipped.txt` keeps the old types as removed.
+
+**Testing (D12):** each mode laid out, at a page break and not; the three modes from today giving the pages the old elements gave, in the tests that drew them; filling items; drawing order; a horizontal flow wrapping, splitting between lines and refusing an item too tall; a vertical flow filling a fixed height and a page; repeated items flowing; placements refused in modes that don't use them; templates written and read back with every mode; and the builders.
+
+**Docs (D13):** the guides on making documents and on the template format, the API reference, and the samples, in their new names.
+
+**The parts,** each shown to the owner before the next, on `feature/designer-toolbox-drag-drop` unless the owner makes a branch for it:
+
+- **P1, the panel:** `PanelElement`, `PanelItem` and `PanelMode` with the three modes from today and `Fill`, in place of the four containers, through the layout, the validator, the builders, the templates, the schema, the samples and the docs; the designer moved onto it as it stands, its names changed in VD-7g.
+- **P2, the flows:** `FlowHorizontally`, then `FlowVertically`, in the layout, the builders and the templates.
+
+### What building found: P1, the panel
+
+Built, for the owner to review, with these choices made while building:
+
+- **Panels place their items as before.** The three modes lay out with the code the column, row and absolute elements had, and every test that drew pages with those elements draws the same pages with panels. Layers are a panel placing its items absolutely, each with `Fill`: the panel is as tall as the tallest filling item, or as far down as a placed one reaches, whichever is more.
+- **An item's placement is nullable,** so "the mode's own" is told apart from a value given: no width is a share of 1 when stacking horizontally and the rest of the panel's width when placed; no `X` or `Y` is the panel's left or top. A placed item's width is an `ItemWidth`, fixed or automatic, so the same type serves both modes; an automatic one is as wide as its content.
+- **The validator names the placement a mode doesn't use,** as "An item of a panel stacked vertically can't have a width: the panel's mode doesn't use it."
+- **`PanelElement.Stacked(elements, spacing)`** makes a vertical stack of elements, which the builders, the template filler and the designer all needed where they made a column before.
+- **The builders** keep their item methods: `HorizontalStackBuilder` has `Item()`, `Item(width)`, `RelativeItem(share)` and `AutoItem()`, as `RowBuilder` had, rather than the `Item(share)` this amendment sketched, so only the names of the containers change in code that uses them. `Absolute(build, width, height)` keeps its width and height, putting a size around the panel.
+- **The schema and the template format** have one `panelElement`, and `packing-slip-v1.lpdt`, the file ADR 0079's T9 keeps from format version 1, was rewritten once with panels: no one used the preview, and the format keeps its number. From 1.0, it is never saved again.
+- **The designer,** moved onto panels as it stands, shows a panel stacked vertically as a column, one stacked horizontally as a row, one whose items all fill it as layers, and any other placing its items absolutely as placed items, with the names and tiles it had, until VD-7g, built on 2026-12-22, which has one Panel with its mode. A new placed item is at the panel's top left, 30 mm wide, as before; one put into layers fills them.
+- **The old types' files,** `ColumnElement.cs`, `RowElement.cs`, `RowItem.cs`, `LayersElement.cs`, `AbsoluteElement.cs`, `AbsoluteItem.cs` and `LayersBuilder.cs`, were deleted with the owner's go-ahead ("Delete them"), their members listed as removed in the public API files, and the API reference regenerated.
+
+## Amendment, 2026-12-21: table lines, column alignment, and printing a template
+
+Accepted (owner: "Accept and start"), with [ADR 0081](0081-visual-document-designer.md)'s amendment of 2026-12-21, after the owner found an invoice template "was not straightforward to use", with the goal "for the end user to be able to print a class instance/object to the printer and be able to get a formatted printout from the template." The package is a preview no one uses, so the changes below break its API and template format, recorded in the changelog.
+
+**Why:** an invoice's table has lines between its rows and columns and right-aligned money. A table has neither: each cell's text needs a border and an alignment of its own, so a table of lines and a heading row is dozens of decorations, and a column added later has none. And a filled template takes three calls to print, with the paper size given twice.
+
+**The decision:**
+
+1. **A table's columns are `TableColumn`s,** in place of `ItemWidth`s: each a `Width`, the `ItemWidth` it was, and an `Alignment`, a `HorizontalAlignment?`. A column's alignment places each of its cells' content as an alignment decoration around it would, its content at its own width; a cell whose content is aligned, or text with an alignment of its own other than left, keeps its own. `null`, the default, leaves the content as it is.
+2. **`TableElement.Lines`, a `TableLines?`,** `null` for none:
+   - `Outer`, around the table; `BetweenRows`; `BetweenColumns`; and `UnderHeader`, between the header rows and the body, each a `bool`;
+   - `Thickness`, a `Length`, `Color` and `Style`, a `LineStyle`, for all of them.
+
+   Lines are drawn on the cells' edges, inside the cells' padding, and never across a cell that spans them. On a page the table continues on, the outer line closes at the page's foot and opens at the next page's head, and the line under the header is drawn under the repeated header rows.
+3. **`TableElement.HeaderBackground`, a `Color?`,** behind the header rows, with `AlternateRowBackground` for the body's.
+4. **Printing a document or a template, in one call:** extensions on `IPrinter` in `Latiprimere.Documents`:
+   - `PrintAsync(this IPrinter printer, Document document, PrintOptions? options = null, CancellationToken cancellationToken = default)`, which submits the document with its page's paper size where the options give none;
+   - `PrintAsync<T>(this IPrinter printer, DocumentTemplate<T> template, T model, PrintOptions? options = null, CancellationToken cancellationToken = default)`, which builds the document from the model and prints it.
+
+   Each returns the `IPrintJob`. `SubmitAsync` with `ToPrintContent` stays for those who want the content themselves.
+5. **In the builders:** `TableColumnsBuilder`'s `Fixed`, `Relative` and `Auto` take an optional alignment, `table.Lines(...)` sets the lines, and `table.HeaderBackground(...)` the header's background.
+6. **In the template file,** a column is `{ "width": <width>, "alignment": "right" }`, its alignment left out when it has none; a table has `"lines": { "outer": true, "betweenRows": true, "betweenColumns": false, "underHeader": true, "thickness": 0.5, "color": "#000000", "style": "solid" }`, each left out at its default, and `"headerBackground"`. The format keeps version 1, as with the panel: no one has templates to keep. The schema and the source generator's check follow.
+
+**Rejected:** lines on each cell, as a cell's border, which an invoice's table would need on every cell again, and which two neighbouring cells would draw twice; a column's style beyond its alignment, as a cell's text style already does that, and the header style does it for the header.
+
+**The order:** built before ADR 0081's VD-8 step 4, which shows these in the designer; `PrintAsync` before step 6's guide.
+
+### What building found: table lines, column alignment and printing, 2026-12-21
+
+Built, for the owner to review, with these choices made while building:
+
+- **A column's alignment is the layout's own.** Each cell's content, where its column has an alignment and the content isn't aligned across already, nor text aligned other than left, is put in an alignment decoration the layout makes once for the table and draws with. The content is still the element it was, so the designer still finds it, and the template is unchanged. Text in a right-aligned column is placed at its own width, so a cell of several lines is right-aligned as a block, its lines left-aligned within it; a value on one line, as money is, ends at the column's edge.
+- **Lines are drawn after the cells, centred on their edges,** each cell drawing its left edge after the first column and its top edge between rows or under the header, so a spanning cell has no line across it and no edge is drawn twice. The lines around the table have square caps, so the corners close. On each page, they're drawn around what's there, the header repeated included.
+- **`TableColumn.Fixed`, `Relative` and `Auto`** make columns as the builder's methods do, which take the same optional alignment.
+- **`PrintAsync` is four overloads, not two with optional parameters,** as `PrintJobExtensions` does, so more can be added without breaking compiled callers (RS0026): `PrintAsync(document)`, `PrintAsync(document, options, cancellationToken)`, `PrintAsync(template, model)` and `PrintAsync(template, model, options, cancellationToken)`, in `DocumentPrinting`. The paper is the page's only where the options name none.
+- **`packing-slip-v1.lpdt`**, the file kept from format version 1, was rewritten again, its one table's columns as objects: the preview's format changed before anyone used it.
+- **The guides and samples** print with `PrintAsync`, and the template file format guide describes the columns, the lines and the header background.

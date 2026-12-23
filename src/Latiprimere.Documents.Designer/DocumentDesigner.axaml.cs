@@ -6,6 +6,7 @@ using Avalonia.Markup.Xaml;
 using Avalonia.VisualTree;
 using Latiprimere.Documents.Designer.Canvas;
 using Latiprimere.Documents.Designer.Editing;
+using Latiprimere.Documents.Designer.Models;
 using Latiprimere.Documents.Designer.ViewModels;
 using Latiprimere.Documents.Templates;
 
@@ -61,6 +62,8 @@ public sealed partial class DocumentDesigner : UserControl
 	{
 		this.ViewModel = new DocumentDesignerViewModel(DocumentDesigner.EmptyDocument());
 		this.ViewModel.DocumentChanged += this.OnDocumentChanged;
+		this.ViewModel.MakingTable += this.OnMakingTable;
+		this.ViewModel.ImagePicker = ImageFiles.PickerFor(this);
 		this.DataContext = this.ViewModel;
 		AvaloniaXamlLoader.Load(this);
 
@@ -83,6 +86,14 @@ public sealed partial class DocumentDesigner : UserControl
 		this.elementMenu = ElementMenu.Make(this.ViewModel);
 		outline.AddHandler(InputElement.PointerPressedEvent, this.OnOutlineRightPressed, RoutingStrategies.Tunnel, handledEventsToo: true);
 		this.AddHandler(Control.ContextRequestedEvent, this.OnContextRequested);
+
+		// The toolbox (ADR 0081, D7 as amended on 2026-12-18)
+		this.WireToolbox(this.FindControl<ListBox>("ToolboxList")!);
+
+		ToolbarNavigation.Attach(this.Toolbar);
+
+		// The properties panel's editors (ADR 0081, VD-8 step 2)
+		this.WireProperties(this.FindControl<ItemsControl>("PropertiesList")!);
 	}
 
 	/// <summary>
@@ -208,6 +219,16 @@ public sealed partial class DocumentDesigner : UserControl
 	}
 
 	/// <summary>
+	/// Goes back to the model the template's placeholders suggest, taking away the model description, the model and
+	/// the sample data, and shows the pages with their placeholders. A model otherwise stays when another template is
+	/// opened.
+	/// </summary>
+	public void ClearModel()
+	{
+		this.ViewModel.ClearModel();
+	}
+
+	/// <summary>
 	/// Records that the document has been saved, so <see cref="IsModified"/> is <see langword="false"/> until the user
 	/// changes it again.
 	/// </summary>
@@ -225,7 +246,7 @@ public sealed partial class DocumentDesigner : UserControl
 		return new DesignDocument
 		{
 			Page = PageSettings.For(MediaSize.A4),
-			Content = new Elements.ColumnElement(),
+			Content = new Elements.PanelElement(),
 		};
 	}
 
@@ -235,6 +256,13 @@ public sealed partial class DocumentDesigner : UserControl
 		ArgumentNullException.ThrowIfNull(e);
 
 		base.OnKeyDown(e);
+
+		if (e.Key == Key.F6 && e.KeyModifiers == KeyModifiers.None && !e.Handled)
+		{
+			e.Handled = this.OnToolbarKey(e.Source);
+
+			return;
+		}
 
 		// A text box or a list keeps its own keys, such as Delete and Ctrl+Z
 		if (e.Handled || e.Source is TextBox or ComboBox)
@@ -257,24 +285,42 @@ public sealed partial class DocumentDesigner : UserControl
 
 		System.Windows.Input.ICommand? command = e.Key switch
 		{
-			Key.Z when control && shift => designer.RedoCommand,
-			Key.Z when control          => designer.UndoCommand,
-			Key.Y when control          => designer.RedoCommand,
-			Key.D when control          => designer.DuplicateCommand,
-			Key.Delete                  => designer.DeleteCommand,
-			Key.Up when alt             => designer.MoveUpCommand,
-			Key.Down when alt           => designer.MoveDownCommand,
-			_                           => null,
+			Key.Z when control && shift                => designer.RedoCommand,
+			Key.Z when control                         => designer.UndoCommand,
+			Key.Y when control                         => designer.RedoCommand,
+			Key.D when control                         => designer.DuplicateCommand,
+			Key.C when control                         => designer.CopyCommand,
+			Key.X when control                         => designer.CutCommand,
+			Key.V when control                         => designer.PasteCommand,
+			Key.Left when alt && shift                 => designer.InsertColumnLeftCommand,
+			Key.Right when alt && shift                => designer.InsertColumnRightCommand,
+			Key.Up when alt && shift                   => designer.InsertRowAboveCommand,
+			Key.Down when alt && shift                 => designer.InsertRowBelowCommand,
+			Key.Back when alt && shift                 => designer.DeleteColumnCommand,
+			Key.Delete when alt && shift               => designer.DeleteRowCommand,
+			Key.Delete                                 => designer.DeleteCommand,
+			Key.M when control                         => designer.MoveToCommand,
+			Key.OemCloseBrackets when control && shift => designer.BringToFrontCommand,
+			Key.OemCloseBrackets when control          => designer.BringForwardCommand,
+			Key.OemOpenBrackets when control && shift  => designer.SendToBackCommand,
+			Key.OemOpenBrackets when control           => designer.SendBackwardCommand,
+			Key.Up when alt                            => designer.MoveUpCommand,
+			Key.Down when alt                          => designer.MoveDownCommand,
+			Key.Escape when !control && !shift && !alt => designer.ChooseParentCommand,
+			_                                          => null,
 		};
 
 		if (command is not null)
 		{
-			if (command.CanExecute(null))
+			bool can = command.CanExecute(null);
+
+			if (can)
 			{
 				command.Execute(null);
 			}
 
-			e.Handled = true;
+			// Esc with nothing around what's chosen is left to whatever else uses it, such as the window
+			e.Handled = can || e.Key != Key.Escape;
 		}
 	}
 
@@ -481,14 +527,30 @@ public sealed partial class DocumentDesigner : UserControl
 	{
 		OutlineNodeViewModel? dragged = this.pressed;
 		(OutlineNodeViewModel Target, DropPosition Position)? drop = this.isDragging ? this.dropAt : null;
+		bool wasDragging = this.isDragging;
 		this.EndOutlineDrag();
-		e.Pointer.Capture(null);
+
+		// Only a drag took the pointer; letting it go after a click would take the click from an item's arrow
+		if (wasDragging)
+		{
+			e.Pointer.Capture(null);
+		}
 
 		if (dragged is not null && drop is (OutlineNodeViewModel target, DropPosition position))
 		{
-			this.ViewModel.Drop(dragged, target, position);
+			this.ViewModel.Drop(dragged, target, position, DocumentDesigner.IsCopying(e.KeyModifiers));
 			e.Handled = true;
 		}
+	}
+
+	/// <summary>
+	/// Gets a value indicating whether a drag copies rather than moves: with Ctrl, or Cmd on macOS.
+	/// </summary>
+	/// <param name="modifiers">The keys held.</param>
+	/// <returns>Whether it copies.</returns>
+	internal static bool IsCopying(KeyModifiers modifiers)
+	{
+		return modifiers.HasFlag(KeyModifiers.Control) || modifiers.HasFlag(KeyModifiers.Meta);
 	}
 
 	/// <summary>
@@ -561,15 +623,20 @@ public sealed partial class DocumentDesigner : UserControl
 
 		this.ClearFieldOver();
 
-		switch (this.FieldTarget(e))
+		switch (this.FieldTarget(e, this.pressedField.Field))
 		{
-			case (OutlineNodeViewModel node, null):
+			case (OutlineNodeViewModel node, null, null):
 				node.IsDropInto = true;
 				this.fieldOver = node;
 				break;
 
-			case (null, ElementPath path):
+			case (null, ElementPath path, null):
 				this.ViewModel.Canvas.Hovered = path;
+				break;
+
+			case (null, null, CanvasDropTarget place):
+				this.ViewModel.Canvas.PendingFromKeyboard = false;
+				this.ViewModel.Canvas.Pending = place;
 				break;
 		}
 
@@ -585,9 +652,14 @@ public sealed partial class DocumentDesigner : UserControl
 	{
 		ModelFieldViewModel? field = this.pressedField;
 		bool dropped = this.isDraggingField;
-		(OutlineNodeViewModel? Node, ElementPath? Path) target = dropped ? this.FieldTarget(e) : (null, null);
+		(OutlineNodeViewModel? Node, ElementPath? Path, CanvasDropTarget? Place) target = dropped && field is not null ? this.FieldTarget(e, field.Field) : (null, null, null);
 		this.EndFieldDrag();
-		e.Pointer.Capture(null);
+
+		// Only a drag took the pointer; letting it go after a click would take the click from an item's arrow
+		if (dropped)
+		{
+			e.Pointer.Capture(null);
+		}
 
 		if (field is null || !dropped)
 		{
@@ -596,12 +668,18 @@ public sealed partial class DocumentDesigner : UserControl
 
 		switch (target)
 		{
-			case (OutlineNodeViewModel node, null):
+			case (OutlineNodeViewModel node, null, null):
 				this.ViewModel.UseField(field.Field, node.Target);
 				break;
 
-			case (null, ElementPath path):
+			case (null, null, CanvasDropTarget place):
+				this.ViewModel.PlaceField(field.Field, place, snap: !e.KeyModifiers.HasFlag(KeyModifiers.Alt));
+				break;
+
+			case (null, ElementPath path, null):
+				this.isFieldDropped = true;
 				this.ViewModel.UseFieldAt(field.Field, path);
+				this.isFieldDropped = false;
 				break;
 		}
 
@@ -622,27 +700,37 @@ public sealed partial class DocumentDesigner : UserControl
 	}
 
 	/// <summary>
-	/// Finds what a dragged property is over: an outline's item, or an element on the canvas.
+	/// Finds what a dragged property is over: an outline's item, an element on the canvas that takes it, or a place
+	/// there for an element of its own.
 	/// </summary>
 	/// <param name="e">The pointer's event.</param>
-	/// <returns>The item, or the element's path, or neither.</returns>
-	private (OutlineNodeViewModel? Node, ElementPath? Path) FieldTarget(PointerEventArgs e)
+	/// <param name="field">The property.</param>
+	/// <returns>The item, the element's path or the place, or none of them.</returns>
+	private (OutlineNodeViewModel? Node, ElementPath? Path, CanvasDropTarget? Place) FieldTarget(PointerEventArgs e, ModelField field)
 	{
 		Visual? over = this.InputHitTest(e.GetPosition(this)) as Visual;
 
 		if (DocumentDesigner.ItemOf(over) is (_, OutlineNodeViewModel node) && node.Target.Kind != OutlineTargetKind.Document)
 		{
-			return (node, null);
+			return (node, null, null);
 		}
 
-		PageCanvas? canvas = over as PageCanvas ?? over?.FindAncestorOfType<PageCanvas>();
-
-		if (canvas?.Locate(e.GetPosition(canvas)) is (int page, double x, double y) && this.ViewModel.Canvas.ElementAt(page, x, y) is ElementPath path)
+		if ((over as PageCanvas ?? over?.FindAncestorOfType<PageCanvas>()) is not PageCanvas canvas)
 		{
-			return (null, path);
+			return (null, null, null);
 		}
 
-		return (null, null);
+		Point at = e.GetPosition(canvas);
+		ElementPath? path = canvas.Locate(at) is (int page, double x, double y) ? this.ViewModel.Canvas.ElementAt(page, x, y) : null;
+		canvas.ScrollNear(at);
+
+		// A value or an image that nothing under the pointer takes is an element of its own, where a new one would go
+		if (ModelUse.Makes(field) is NewElementKind kind && (path is null || !ModelUse.GoesInto(this.ViewModel.Document.Get(path), field)))
+		{
+			return (null, null, canvas.NewDropAt(this.ViewModel.Canvas, kind, at));
+		}
+
+		return (null, path, null);
 	}
 
 	/// <summary>
@@ -657,6 +745,11 @@ public sealed partial class DocumentDesigner : UserControl
 		}
 
 		this.ViewModel.Canvas.Hovered = null;
+
+		if (!this.ViewModel.Canvas.PendingFromKeyboard)
+		{
+			this.ViewModel.Canvas.Pending = null;
+		}
 	}
 
 	/// <summary>
@@ -677,33 +770,5 @@ public sealed partial class DocumentDesigner : UserControl
 	private void OnDocumentChanged(object? sender, EventArgs e)
 	{
 		this.DocumentChanged?.Invoke(this, EventArgs.Empty);
-	}
-
-	/// <summary>
-	/// Commits a property's text when its box loses focus.
-	/// </summary>
-	/// <param name="sender">The box.</param>
-	/// <param name="e">Nothing.</param>
-	private void OnTextBoxLostFocus(object? sender, RoutedEventArgs e)
-	{
-		if (sender is Control { DataContext: TextPropertyEditorViewModel editor })
-		{
-			editor.CommitCommand.Execute(null);
-		}
-	}
-
-	/// <summary>
-	/// Commits a property's text on Enter, unless the text runs over several lines, where Enter starts a new line and
-	/// Ctrl+Enter commits.
-	/// </summary>
-	/// <param name="sender">The box.</param>
-	/// <param name="e">The key.</param>
-	private void OnTextBoxKeyDown(object? sender, KeyEventArgs e)
-	{
-		if (e.Key == Key.Enter && sender is Control { DataContext: TextPropertyEditorViewModel { IsMultiline: false } editor })
-		{
-			editor.CommitCommand.Execute(null);
-			e.Handled = true;
-		}
 	}
 }

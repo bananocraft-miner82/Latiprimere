@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
+using Latiprimere.Documents.Templates;
 
 namespace Latiprimere.Documents.Designer.ViewModels;
 
@@ -23,7 +24,17 @@ internal sealed partial class ModelPanelViewModel : ObservableObject
 
 	/// <summary>Gets or sets the property chosen, or <see langword="null"/>.</summary>
 	[ObservableProperty]
+	[NotifyPropertyChangedFor(nameof(IsListChosen))]
 	public partial ModelFieldViewModel? SelectedField { get; set; }
+
+	/// <summary>Gets a value indicating whether the chosen property is a list, which a table can be made of.</summary>
+	public bool IsListChosen
+	{
+		get
+		{
+			return this.SelectedField?.Field.Property.Kind == DocumentModelPropertyKind.Collection;
+		}
+	}
 
 	/// <summary>Gets or sets the format a value is written in, such as <c>d</c>, or empty for none.</summary>
 	[ObservableProperty]
@@ -36,6 +47,15 @@ internal sealed partial class ModelPanelViewModel : ObservableObject
 	/// <summary>Gets or sets what the filled view is filled with.</summary>
 	[ObservableProperty]
 	public partial string SampleSource { get; set; } = string.Empty;
+
+	/// <summary>Gets or sets a value indicating whether the panel offers to open a model description: while there's no
+	/// named model.</summary>
+	[ObservableProperty]
+	public partial bool CanOpenDescription { get; set; } = true;
+
+	/// <summary>Gets or sets a value indicating whether the panel offers to open sample data: while there's none.</summary>
+	[ObservableProperty]
+	public partial bool CanOpenSample { get; set; } = true;
 
 	/// <summary>Gets or sets the model designed for, among <see cref="ModelNames"/>.</summary>
 	[ObservableProperty]

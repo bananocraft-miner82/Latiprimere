@@ -168,7 +168,7 @@ public sealed class ShapeRenderingTests
 	/// <summary>
 	/// Renders a one-page document.
 	/// </summary>
-	private static RenderedPage Render(Action<ColumnBuilder> build)
+	private static RenderedPage Render(Action<VerticalStackBuilder> build)
 	{
 		Document document = Document.Create(LaidOut.Page(ShapeRenderingTests.Size, ShapeRenderingTests.Size), builder => builder.Content(build));
 

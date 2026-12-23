@@ -23,20 +23,22 @@ public sealed class TemplateCheckTests
 				"title": "Packing slip",
 				"header": { "type": "text", "text": "{{Number}} for {{Buyer.Name}}, {{Buyer.Address.City}}" },
 				"content": {
-					"type": "column",
-					"children": [
-						{ "type": "size", "content": { "type": "image", "image": "{{Logo}}" } },
-						{ "type": "image", "image": "logo.png" },
-						{ "type": "text", "runs": [ { "text": "Dated {{Date:yyyy-MM-dd}} {{{{ literal" }, { "pageNumber": "{0}" } ] },
-						{ "type": "barcode", "kind": "qr", "data": "{{Number}}" },
-						{ "type": "barcode", "kind": "qr", "data": "SO-1" },
-						{ "type": "text", "repeat": "Lines", "when": "Price", "text": "{{$index}}. {{Product}} for {{$root.Number}}" },
+					"type": "panel",
+					"items": [
+						{ "content": { "type": "size", "content": { "type": "image", "image": "{{Logo}}" } } },
+						{ "content": { "type": "image", "image": "logo.png" } },
+						{ "content": { "type": "text", "runs": [ { "text": "Dated {{Date:yyyy-MM-dd}} {{{{ literal" }, { "pageNumber": "{0}" } ] } },
+						{ "content": { "type": "barcode", "kind": "qr", "data": "{{Number}}" } },
+						{ "content": { "type": "barcode", "kind": "qr", "data": "SO-1" } },
+						{ "content": { "type": "text", "repeat": "Lines", "when": "Price", "text": "{{$index}}. {{Product}} for {{$root.Number}}" } },
 						{
-							"type": "table",
-							"rows": [ { "repeat": "Lines", "unless": "Quantity", "cells": [ { "content": { "type": "text", "text": "{{Product}}" } } ] } ]
+							"content": {
+								"type": "table",
+								"rows": [ { "repeat": "Lines", "unless": "Quantity", "cells": [ { "content": { "type": "text", "text": "{{Product}}" } } ] } ]
+							}
 						},
-						{ "type": "row", "items": [ { "content": { "type": "text", "when": "Buyer", "text": "{{Status}}" } } ] },
-						{ "type": "layers", "layers": [ { "type": "text", "unless": "Lines", "text": "None" } ] }
+						{ "content": { "type": "panel", "mode": "stackHorizontally", "items": [ { "content": { "type": "text", "when": "Buyer", "text": "{{Status}}" } } ] } },
+						{ "content": { "type": "panel", "mode": "absolute", "items": [ { "fill": true, "content": { "type": "text", "unless": "Lines", "text": "None" } } ] } }
 					]
 				}
 			}
@@ -57,10 +59,10 @@ public sealed class TemplateCheckTests
 	[InlineData("""{ "type": "text", "text": "{{Number" }""", "isn't closed with }}.")]
 	[InlineData("""{ "type": "text", "text": "{{9Lives}}" }""", "\"9Lives\" isn't a path")]
 	[InlineData("""{ "type": "barcode", "data": "SO-{{Number}}" }""", "content.data: A barcode's data must be text, or one placeholder alone")]
-	[InlineData("""{ "type": "column", "children": [ { "type": "text", "repeat": "Lines", "text": "{{Product}} x {{Qty}}" } ] }""", "content.children[0]: Qty isn't in the model: it has no Qty.")]
+	[InlineData("""{ "type": "panel", "items": [ { "content": { "type": "text", "repeat": "Lines", "text": "{{Product}} x {{Qty}}" } } ] }""", "content.items[0].content: Qty isn't in the model: it has no Qty.")]
 	[InlineData("""{ "type": "text", "repeat": "Lines", "when": "Number", "text": "{{Product}}" }""", "content: Number isn't in the model: it has no Number.")]
 	[InlineData("""{ "type": "table", "rows": [ { "repeat": "Lines", "cells": [ { "content": { "type": "text", "text": "{{Number}}" } } ] } ] }""", "content.rows[0].cells[0].content: Number isn't in the model")]
-	[InlineData("""{ "type": "row", "items": [ { "content": { "type": "text", "unless": "Paid", "text": "Due" } } ] }""", "content.items[0].content: Paid isn't in the model")]
+	[InlineData("""{ "type": "panel", "mode": "stackHorizontally", "items": [ { "content": { "type": "text", "unless": "Paid", "text": "Due" } } ] }""", "content.items[0].content: Paid isn't in the model")]
 	[InlineData("""{ "type": "align", "content": { "type": "text", "text": "{{Buyer.Address.Town}}" } }""", "content.content: Buyer.Address.Town isn't in the model: it has no Town.")]
 	public void GivenAPlaceholderThatDoesntFitTheModelWhenCheckedThenItIsAWarningOnTheTemplate(string content, string message)
 	{

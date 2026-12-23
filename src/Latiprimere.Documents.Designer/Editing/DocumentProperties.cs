@@ -65,7 +65,10 @@ internal static class DocumentProperties
 				DesignerStrings.PropertyMargins,
 				DesignerStrings.HintEdges,
 				d => PropertyValues.FormatEdges(d.Page.Margins),
-				(d, text) => d with { Page = d.Page.WithMargins(PropertyValues.ParseEdges(text)) }),
+				(d, text) => d with { Page = d.Page.WithMargins(PropertyValues.ParseEdges(text)) })
+			{
+				Input = new EdgesInput(),
+			},
 			new TextDesignProperty(details, DesignerStrings.PropertyTitle, null, d => PropertyValues.FormatOptionalText(d.Title), (d, text) => d with { Title = PropertyValues.ParseOptionalText(text) }),
 			new TextDesignProperty(details, DesignerStrings.PropertyAuthor, null, d => PropertyValues.FormatOptionalText(d.Author), (d, text) => d with { Author = PropertyValues.ParseOptionalText(text) }),
 			new TextDesignProperty(details, DesignerStrings.PropertySubject, null, d => PropertyValues.FormatOptionalText(d.Subject), (d, text) => d with { Subject = PropertyValues.ParseOptionalText(text) }),

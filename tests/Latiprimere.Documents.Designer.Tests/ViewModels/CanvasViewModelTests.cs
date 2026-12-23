@@ -127,6 +127,48 @@ public sealed class CanvasViewModelTests
 	}
 
 	[Fact]
+	public async Task GivenAFlowingElementChosenWhenDroppedElsewhereThenTheEditorMovesOrCopiesItThere()
+	{
+		// Arrange
+		FakeCanvasEditor editor = new FakeCanvasEditor { Handles = CanvasHandles.Reorder };
+		CanvasViewModel canvas = new CanvasViewModel(SampleDocuments.Containers(), editor, TimeSpan.Zero);
+		await canvas.RedrawAsync(TimeSpan.Zero);
+		canvas.Selected = new ElementPath(DesignPart.Content, [0]);
+		ElementBox table = canvas.Pages[0].Boxes.First(box => box.Path.Equals(new ElementPath(DesignPart.Content, [3])));
+
+		// Act
+		CanvasDropTarget? below = canvas.DropAt(0, table.X + 5, table.Y + table.Height - 0.5, copying: false, edge: 2);
+		canvas.ReorderSelected(below!, copy: false);
+		canvas.ReorderSelected(below!, copy: true);
+		editor.Handles = CanvasHandles.None;
+		CanvasDropTarget? placed = canvas.DropAt(0, table.X + 5, table.Y + table.Height - 0.5, copying: false, edge: 2);
+
+		// Assert
+		Assert.NotNull(below);
+		Assert.Null(placed);
+		Assert.Equal(["Reorder Content/0 Content 4 False", "Reorder Content/0 Content 4 True"], editor.Calls);
+	}
+
+	[Fact]
+	public async Task GivenTheFilledViewWhenAFlowingElementIsDraggedThenItGoesNowhere()
+	{
+		// Arrange
+		FakeCanvasEditor editor = new FakeCanvasEditor { Handles = CanvasHandles.Reorder };
+		DesignDocument design = SampleDocuments.Containers();
+		CanvasViewModel canvas = new CanvasViewModel(design, editor, TimeSpan.Zero);
+		canvas.Show(new CanvasView(design, null, Filled: true));
+		await canvas.RedrawAsync(TimeSpan.Zero);
+		canvas.Selected = new ElementPath(DesignPart.Content, [0]);
+		ElementBox content = canvas.Pages[0].Boxes.First(box => box.Path.Equals(ElementPath.Root(DesignPart.Content)));
+
+		// Act
+		CanvasDropTarget? target = canvas.DropAt(0, content.X + 5, content.Y + content.Height - 1, copying: false, edge: 2);
+
+		// Assert
+		Assert.Null(target);
+	}
+
+	[Fact]
 	public async Task GivenATableChosenWhenItsColumnsAreAskedForThenEachIsWhereItsCellsLanded()
 	{
 		// Arrange

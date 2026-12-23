@@ -46,16 +46,7 @@
       "description": "An element of the document's tree, chosen by its type.",
       "oneOf": [
         {
-          "$ref": "#/definitions/columnElement"
-        },
-        {
-          "$ref": "#/definitions/rowElement"
-        },
-        {
-          "$ref": "#/definitions/layersElement"
-        },
-        {
-          "$ref": "#/definitions/absoluteElement"
+          "$ref": "#/definitions/panelElement"
         },
         {
           "$ref": "#/definitions/textElement"
@@ -110,14 +101,14 @@
         }
       ]
     },
-    "columnElement": {
+    "panelElement": {
       "type": "object",
-      "description": "Elements one under another.",
+      "description": "A holder of elements, placing them as its mode says: stacked vertically, stacked horizontally, or at positions of their own.",
       "properties": {
         "type": {
           "type": "string",
           "enum": [
-            "column"
+            "panel"
           ]
         },
         "repeat": {
@@ -132,161 +123,44 @@
           "$ref": "#/definitions/path",
           "description": "Hides the element when the value at this path is true, not null, and not an empty string or collection."
         },
-        "spacing": {
-          "$ref": "#/definitions/length",
-          "description": "The space between the children."
-        },
-        "children": {
-          "type": "array",
-          "items": {
-            "$ref": "#/definitions/element"
-          },
-          "description": "The elements, from the top."
-        }
-      },
-      "required": [
-        "type"
-      ],
-      "additionalProperties": false
-    },
-    "rowElement": {
-      "type": "object",
-      "description": "Elements side by side.",
-      "properties": {
-        "type": {
+        "mode": {
           "type": "string",
           "enum": [
-            "row"
-          ]
-        },
-        "repeat": {
-          "$ref": "#/definitions/path",
-          "description": "Repeats the element once for each item of the collection at this path; paths inside are relative to each item."
-        },
-        "when": {
-          "$ref": "#/definitions/path",
-          "description": "Shows the element only when the value at this path is true, not null, and not an empty string or collection."
-        },
-        "unless": {
-          "$ref": "#/definitions/path",
-          "description": "Hides the element when the value at this path is true, not null, and not an empty string or collection."
+            "stackVertically",
+            "stackHorizontally",
+            "absolute"
+          ],
+          "description": "How the items are placed; stacked vertically when left out."
         },
         "spacing": {
           "$ref": "#/definitions/length",
-          "description": "The space between the items."
+          "description": "The space between one item and the next, along the way they go."
         },
         "items": {
           "type": "array",
-          "description": "The items, from the left.",
+          "description": "The items, in reading order, and in drawing order, the last on top.",
           "items": {
             "type": "object",
             "properties": {
               "width": {
                 "$ref": "#/definitions/width",
-                "description": "The item's width; a share of 1 of what is left when left out."
+                "description": "The item's width: fixed, a share or automatic when stacked horizontally, a share of 1 when left out; fixed or automatic when placed absolutely, the rest of the panel's width when left out; none when stacked vertically."
               },
-              "content": {
-                "$ref": "#/definitions/element",
-                "description": "The element this one holds."
-              }
-            },
-            "required": [
-              "content"
-            ],
-            "additionalProperties": false
-          }
-        }
-      },
-      "required": [
-        "type",
-        "items"
-      ],
-      "additionalProperties": false
-    },
-    "layersElement": {
-      "type": "object",
-      "description": "Elements drawn over one another, the first underneath.",
-      "properties": {
-        "type": {
-          "type": "string",
-          "enum": [
-            "layers"
-          ]
-        },
-        "repeat": {
-          "$ref": "#/definitions/path",
-          "description": "Repeats the element once for each item of the collection at this path; paths inside are relative to each item."
-        },
-        "when": {
-          "$ref": "#/definitions/path",
-          "description": "Shows the element only when the value at this path is true, not null, and not an empty string or collection."
-        },
-        "unless": {
-          "$ref": "#/definitions/path",
-          "description": "Hides the element when the value at this path is true, not null, and not an empty string or collection."
-        },
-        "layers": {
-          "type": "array",
-          "items": {
-            "$ref": "#/definitions/element"
-          }
-        }
-      },
-      "required": [
-        "type"
-      ],
-      "additionalProperties": false
-    },
-    "absoluteElement": {
-      "type": "object",
-      "description": "Elements placed at positions of their own.",
-      "properties": {
-        "type": {
-          "type": "string",
-          "enum": [
-            "absolute"
-          ]
-        },
-        "repeat": {
-          "$ref": "#/definitions/path",
-          "description": "Repeats the element once for each item of the collection at this path; paths inside are relative to each item."
-        },
-        "when": {
-          "$ref": "#/definitions/path",
-          "description": "Shows the element only when the value at this path is true, not null, and not an empty string or collection."
-        },
-        "unless": {
-          "$ref": "#/definitions/path",
-          "description": "Hides the element when the value at this path is true, not null, and not an empty string or collection."
-        },
-        "width": {
-          "$ref": "#/definitions/length",
-          "description": "The area's width."
-        },
-        "height": {
-          "$ref": "#/definitions/length",
-          "description": "The area's height."
-        },
-        "items": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "properties": {
               "x": {
                 "$ref": "#/definitions/length",
-                "description": "From the area's left."
+                "description": "From the panel's left, when placed absolutely."
               },
               "y": {
                 "$ref": "#/definitions/length",
-                "description": "From the area's top."
-              },
-              "width": {
-                "$ref": "#/definitions/length",
-                "description": "The item's width."
+                "description": "From the panel's top, when placed absolutely."
               },
               "height": {
                 "$ref": "#/definitions/length",
-                "description": "The item's height."
+                "description": "The item's height, when placed absolutely."
+              },
+              "fill": {
+                "type": "boolean",
+                "description": "Whether the item covers the whole panel, when placed absolutely."
               },
               "content": {
                 "$ref": "#/definitions/element",
@@ -695,9 +569,26 @@
         "columns": {
           "type": "array",
           "items": {
-            "$ref": "#/definitions/width"
+            "type": "object",
+            "description": "A column: its width, and how its cells' content is placed across it.",
+            "properties": {
+              "width": {
+                "$ref": "#/definitions/width",
+                "description": "The column's width; a share of 1 when left out."
+              },
+              "alignment": {
+                "type": "string",
+                "enum": [
+                  "left",
+                  "center",
+                  "right"
+                ],
+                "description": "How each cell's content is placed across the cell, at its own width; a cell aligned already, or text aligned other than left, keeps its own."
+              }
+            },
+            "additionalProperties": false
           },
-          "description": "The columns' widths."
+          "description": "The columns."
         },
         "header": {
           "type": "array",
@@ -731,6 +622,56 @@
         "headerStyle": {
           "$ref": "#/definitions/textStyle",
           "description": "The header's text style."
+        },
+        "headerBackground": {
+          "$ref": "#/definitions/color",
+          "description": "The background of the header rows."
+        },
+        "lines": {
+          "type": "object",
+          "description": "Lines on the cells' edges, all of one thickness, colour and style.",
+          "properties": {
+            "outer": {
+              "type": "boolean",
+              "default": false,
+              "description": "Around the table."
+            },
+            "betweenRows": {
+              "type": "boolean",
+              "default": false,
+              "description": "Between one row and the next, other than under the header."
+            },
+            "betweenColumns": {
+              "type": "boolean",
+              "default": false,
+              "description": "Between one column and the next."
+            },
+            "underHeader": {
+              "type": "boolean",
+              "default": false,
+              "description": "Between the header rows and the rows after them."
+            },
+            "thickness": {
+              "$ref": "#/definitions/length",
+              "default": 0.5,
+              "description": "The lines' thickness."
+            },
+            "color": {
+              "$ref": "#/definitions/color",
+              "default": "#000000",
+              "description": "The lines' colour."
+            },
+            "style": {
+              "type": "string",
+              "enum": [
+                "solid",
+                "dashed",
+                "dotted"
+              ],
+              "description": "Solid, dashed or dotted."
+            }
+          },
+          "additionalProperties": false
         }
       },
       "required": [

@@ -66,7 +66,7 @@ public sealed class ElementPropertiesTests : IDisposable
 		// Arrange
 		DesignDocument document = SampleDocuments.Containers() with
 		{
-			Header = new TextElement { Runs = [new PlainTextRun { Text = "Page " }, new PageNumberRun()] },
+			Header = new TextElement { Runs = [new PlainTextRun { Text = "Page " }, new PageNumberRun { Format = "{0:000}" }] },
 		};
 
 		// Act
@@ -103,16 +103,21 @@ public sealed class ElementPropertiesTests : IDisposable
 		DesignDocument document = SampleDocuments.Containers();
 		ElementPath rowItem = new ElementPath(DesignPart.Content, [1, 1]);
 		ElementPath placed = new ElementPath(DesignPart.Content, [2, 0]);
-		TextDesignProperty width = ElementPropertiesTests.Find<TextDesignProperty>(document, rowItem, DesignerStrings.PropertyWidth);
+		IReadOnlyList<DesignProperty> properties = ElementProperties.For(document, rowItem);
+		ChoiceDesignProperty slot = properties.OfType<ChoiceDesignProperty>().Single(property => property.Name == DesignerStrings.PropertySlotWidth);
+		TextDesignProperty width = properties.OfType<TextDesignProperty>().Single(property => property.Group == DesignerStrings.GroupPlacement && property.Name == DesignerStrings.PropertyWidth);
 		TextDesignProperty x = ElementPropertiesTests.Find<TextDesignProperty>(document, placed, DesignerStrings.PropertyX);
 
-		// Act
-		DesignDocument changed = x.Write(width.Write(document, "2*"), "7.5");
+		// Act: a share, then 2 of them
+		DesignDocument shared = slot.Write(document, 0);
+		TextDesignProperty share = ElementProperties.For(shared, rowItem).OfType<TextDesignProperty>().Single(property => property.Name == DesignerStrings.PropertyShare);
+		DesignDocument changed = x.Write(share.Write(shared, "2"), "7.5");
 
-		// Assert
+		// Assert: fixed at 40 mm, then a share of 2
+		Assert.Equal(2, slot.Read(document));
 		Assert.Equal("40", width.Read(document));
-		Assert.Equal(ItemWidth.Relative(2), ((RowElement)changed.Get(rowItem.Parent())).Items[1].Width);
-		Assert.Equal(7.5, ((AbsoluteElement)changed.Get(placed.Parent())).Items[0].X.Millimeters, 6);
+		Assert.Equal(ItemWidth.Relative(2), ((PanelElement)changed.Get(rowItem.Parent())).Items[1].Width);
+		Assert.Equal(7.5, ((PanelElement)changed.Get(placed.Parent())).Items[0].X!.Value.Millimeters, 6);
 		Assert.Same(document.Get(placed), changed.Get(placed));
 	}
 
@@ -192,6 +197,34 @@ public sealed class ElementPropertiesTests : IDisposable
 		}
 
 		Assert.Equal(14, paths.Count);
+	}
+
+	[Fact]
+	public void GivenAnElementInDecorationsWhenItsPropertiesAreShownThenTheSizeAroundItAndItsRowWidthCanBeTyped()
+	{
+		// Arrange: the row's barcode, in padding, put in a size 30 mm wide, which goes outside the padding, in its slot
+		DesignDocument document = SampleDocuments.Containers();
+		ElementPath barcode = new ElementPath(DesignPart.Content, [1, 1, 0]);
+		document = EditCommands.SizeAround(document, barcode, Length.FromMillimeters(30), null).Document;
+		ElementPath size = new ElementPath(DesignPart.Content, [1, 1]);
+		barcode = size.Child(0).Child(0);
+		Assert.IsType<PaddingElement>(document.Get(size.Child(0)));
+		IReadOnlyList<DesignProperty> properties = ElementProperties.For(document, barcode);
+		TextDesignProperty width = properties.OfType<TextDesignProperty>().Single(property => property.Group == DesignerStrings.GroupLayout && property.Name == DesignerStrings.PropertyWidth);
+		TextDesignProperty item = properties.OfType<TextDesignProperty>().Single(property => property.Group == DesignerStrings.GroupPlacement && property.Name == DesignerStrings.PropertyWidth);
+
+		// Act
+		DesignDocument wider = width.Write(document, "35");
+		DesignDocument cleared = width.Write(document, string.Empty);
+
+		// Assert
+		Assert.Equal("30", width.Read(document));
+		Assert.Equal(35, ((SizeElement)wider.Get(size)).Width!.Value.Millimeters, 6);
+		Assert.IsType<PaddingElement>(cleared.Get(size));
+		Assert.Equal("40", item.Read(document));
+		TextDesignProperty unsized = ElementProperties.For(document, new ElementPath(DesignPart.Content, [0])).OfType<TextDesignProperty>()
+			.Single(property => property.Group == DesignerStrings.GroupLayout && property.Name == DesignerStrings.PropertyWidth);
+		Assert.Equal(string.Empty, unsized.Read(document));
 	}
 
 	private static T Find<T>(DesignDocument document, ElementPath path, string name)

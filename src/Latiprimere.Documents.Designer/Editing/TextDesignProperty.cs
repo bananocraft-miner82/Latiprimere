@@ -30,6 +30,10 @@ internal sealed class TextDesignProperty : DesignProperty
 		this.write = write;
 	}
 
+	/// <summary>Gets what sort of value it takes, which its editor is made for, or <see langword="null"/> for any
+	/// text.</summary>
+	public PropertyInput? Input { get; init; }
+
 	/// <summary>Gets a value indicating whether the value may run over several lines, as a text element's does.</summary>
 	public bool IsMultiline { get; init; }
 

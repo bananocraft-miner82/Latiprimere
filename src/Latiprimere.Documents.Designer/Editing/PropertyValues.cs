@@ -1,6 +1,5 @@
 using System.Globalization;
 using Latiprimere.Documents.Designer.Resources;
-using Latiprimere.Documents.Elements;
 
 namespace Latiprimere.Documents.Designer.Editing;
 
@@ -248,75 +247,6 @@ internal static class PropertyValues
 		string trimmed = text.Trim();
 
 		return trimmed.Length == 0 ? null : trimmed;
-	}
-
-	/// <summary>
-	/// Writes how wide a row's item or a table's column is: <c>2*</c> for a share of what's left, <c>auto</c> for as
-	/// wide as its content, or a length.
-	/// </summary>
-	/// <param name="width">The width.</param>
-	/// <returns>It as text.</returns>
-	public static string FormatItemWidth(ItemWidth width)
-	{
-		return width.Sizing switch
-		{
-			ItemSizing.Fixed => PropertyValues.FormatLength(width.FixedWidth),
-			ItemSizing.Auto  => "auto",
-			_                => PropertyValues.FormatNumber(width.Share) + "*",
-		};
-	}
-
-	/// <summary>
-	/// Reads how wide a row's item or a table's column is.
-	/// </summary>
-	/// <param name="text"><c>2*</c> for a share of what's left (<c>*</c> for one share), <c>auto</c>, or a
-	/// length.</param>
-	/// <returns>The width.</returns>
-	/// <exception cref="FormatException">The text isn't a width.</exception>
-	public static ItemWidth ParseItemWidth(string text)
-	{
-		ArgumentNullException.ThrowIfNull(text);
-
-		string trimmed = text.Trim();
-
-		if (trimmed.Equals("auto", StringComparison.OrdinalIgnoreCase))
-		{
-			return ItemWidth.Auto();
-		}
-
-		if (trimmed.EndsWith('*'))
-		{
-			string share = trimmed[..^1].Trim();
-
-			return ItemWidth.Relative(share.Length == 0 ? 1 : PropertyValues.ParseNumber(share));
-		}
-
-		return ItemWidth.Fixed(PropertyValues.ParseLength(trimmed));
-	}
-
-	/// <summary>
-	/// Writes a table's columns' widths, separated by semicolons.
-	/// </summary>
-	/// <param name="columns">The widths.</param>
-	/// <returns>They as text.</returns>
-	public static string FormatItemWidths(IReadOnlyList<ItemWidth> columns)
-	{
-		ArgumentNullException.ThrowIfNull(columns);
-
-		return string.Join("; ", columns.Select(PropertyValues.FormatItemWidth));
-	}
-
-	/// <summary>
-	/// Reads a table's columns' widths, separated by semicolons.
-	/// </summary>
-	/// <param name="text">The widths.</param>
-	/// <returns>The widths.</returns>
-	/// <exception cref="FormatException">A width isn't one.</exception>
-	public static ItemWidth[] ParseItemWidths(string text)
-	{
-		ArgumentNullException.ThrowIfNull(text);
-
-		return text.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Select(PropertyValues.ParseItemWidth).ToArray();
 	}
 
 	/// <summary>Gets the units a length may end with, longest first, and how to make a length of each.</summary>

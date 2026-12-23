@@ -225,7 +225,7 @@ accept at checkout, cover the payment.
 
 The licence itself is granted by Jonathan Price, trading as Prodigy Software
 Solutions, a sole proprietorship (*eenmanszaak*) registered with the
-Netherlands Chamber of Commerce (KvK) under number [number], in Rucphen, the
+Netherlands Chamber of Commerce (KvK) under number 42255782, in Rucphen, the
 Netherlands.
 
 Until then, to ask about a licence, or about anything else in the licence,

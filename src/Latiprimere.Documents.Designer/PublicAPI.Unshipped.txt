@@ -1,1 +1,4 @@
 #nullable enable
+Latiprimere.Documents.Designer.DocumentDesigner.ClearModel() -> void
+Latiprimere.Documents.Designer.DocumentDesigner.IsToolboxCompact.get -> bool
+Latiprimere.Documents.Designer.DocumentDesigner.IsToolboxCompact.set -> void

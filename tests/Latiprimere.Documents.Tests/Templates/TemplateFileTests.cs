@@ -100,15 +100,15 @@ public sealed class TemplateFileTests
 				"""u8.ToArray(),
 			["document.json"] = """
 				{
-					"content": { "type": "column", "children": [ { "type": "column", "spacing": "2mm", "children": [
-						{ "type": "text", "text": "Hello {{Name}}", "style": { "bold": true } },
-						{ "type": "text", "text": "Literal {{{{braces}}", "alignment": "center" },
-						{ "type": "padding", "padding": { "left": "1cm" }, "content": { "type": "line", "thickness": "0.5in" } }
-					] } ] }
+					"content": { "type": "panel", "items": [ { "content": { "type": "panel", "spacing": "2mm", "items": [
+						{ "content": { "type": "text", "text": "Hello {{Name}}", "style": { "bold": true } } },
+						{ "content": { "type": "text", "text": "Literal {{{{braces}}", "alignment": "center" } },
+						{ "content": { "type": "padding", "padding": { "left": "1cm" }, "content": { "type": "line", "thickness": "0.5in" } } }
+					] } } ] }
 				}
 				"""u8.ToArray(),
 		});
-		Document expected = Document.Create(PageSettings.For(MediaSize.A6).WithMargins(Length.FromMillimeters(10)), document => document.Content(content => content.Column(
+		Document expected = Document.Create(PageSettings.For(MediaSize.A6).WithMargins(Length.FromMillimeters(10)), document => document.Content(content => content.StackVertically(
 			column =>
 			{
 				column.Text(text => text.Span("Hello ", TextStyle.Default.Bold()).Span("Ada", TextStyle.Default.Bold()));
@@ -356,7 +356,7 @@ public sealed class TemplateFileTests
 	public async Task GivenTemplatesSavedWhenCheckedAgainstThePublishedSchemaThenTheirDocumentsFitIt()
 	{
 		// Arrange — every kind of element and option, a typed template with repetition and conditions, and the file
-		// saved by format version 1's first release
+		// kept from format version 1
 		JsonSchema schema = await TemplateFileTests.SchemaAsync();
 		byte[] versionOne = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Templates", "Files", "packing-slip-v1.lpdt"));
 		byte[][] files = [TemplateFileTests.Save(DocumentTemplate.FromDocument(TemplateFileTests.EveryElement())), TemplateFileTests.SavedLabel(), versionOne];
@@ -446,16 +446,16 @@ public sealed class TemplateFileTests
 			{
 				content.Spacing(Length.FromPoints(4));
 				content.Text(text => text.Span("Mixed ").Span("runs", TextStyle.Default.Bold()).PageNumber(" on {0}").Align(TextAlignment.Justify).MaxLines(2).MinimumLinesAtPageBreak(3));
-				content.Row(row =>
+				content.StackHorizontally(row =>
 				{
 					row.Item(Length.FromMillimeters(30)).Background(Color.FromGray(230)).Text("Fixed");
 					row.RelativeItem(2).Border(new Edges(Length.FromPoints(1), Length.FromPoints(2), Length.FromPoints(1), Length.FromPoints(2)), Color.FromRgb(200, 0, 0)).Text("Relative");
 					row.AutoItem().AlignRight().AlignBottom().Text("Auto");
 				}, Length.FromPoints(6));
-				content.Layers(layers =>
+				content.Absolute(layers =>
 				{
-					layers.Layer().Height(Length.FromMillimeters(20)).Box(Color.FromGray(240), Color.Black, Length.FromPoints(0.5), Length.FromPoints(4));
-					layers.Layer().AlignCenter().AlignMiddle().Text("On top");
+					layers.Fill().Height(Length.FromMillimeters(20)).Box(Color.FromGray(240), Color.Black, Length.FromPoints(0.5), Length.FromPoints(4));
+					layers.Fill().AlignCenter().AlignMiddle().Text("On top");
 				});
 				content.Absolute(absolute =>
 				{
@@ -469,10 +469,12 @@ public sealed class TemplateFileTests
 				content.Spacer(Length.FromMillimeters(3), Length.FromMillimeters(1));
 				content.Table(table =>
 				{
-					table.Columns(columns => columns.Fixed(Length.FromMillimeters(25)).Relative(2).Auto());
+					table.Columns(columns => columns.Fixed(Length.FromMillimeters(25)).Relative(2, HorizontalAlignment.Center).Auto(HorizontalAlignment.Right));
 					table.CellPadding(new Edges(Length.FromPoints(2), Length.FromPoints(1), Length.FromPoints(2), Length.FromPoints(1)));
 					table.AlternateRowBackground(Color.FromGray(245));
 					table.HeaderStyle(TextStyle.Default.Bold());
+					table.HeaderBackground(Color.FromGray(220));
+					table.Lines(new TableLines { Outer = true, UnderHeader = true, BetweenColumns = true, Thickness = Length.FromPoints(0.75), Color = Color.FromGray(128), Style = LineStyle.Dotted });
 					table.Header("A", "B", "C");
 					table.Row(row =>
 					{
@@ -482,7 +484,7 @@ public sealed class TemplateFileTests
 					table.Row("1", "2");
 					table.Footer("End", string.Empty, "{{not a placeholder}}");
 				});
-				content.KeepTogether().Padding(Length.FromPoints(3)).DefaultTextStyle(fancy).Column(column =>
+				content.KeepTogether().Padding(Length.FromPoints(3)).DefaultTextStyle(fancy).StackVertically(column =>
 				{
 					column.Barcode(BarcodeKind.Code39, "CODE 39", Length.FromMillimeters(8), Length.FromPoints(0.8), showText: false);
 					column.Barcode(BarcodeKind.Ean13, "590123412345");

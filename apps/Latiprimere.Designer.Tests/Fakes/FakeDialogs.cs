@@ -1,5 +1,6 @@
 using Latiprimere.Designer.Dialogs;
 using Latiprimere.Designer.Printing;
+using Latiprimere.Designer.Starters;
 
 namespace Latiprimere.Designer.Tests.Fakes;
 
@@ -8,6 +9,15 @@ namespace Latiprimere.Designer.Tests.Fakes;
 /// </summary>
 internal sealed class FakeDialogs : IDialogs
 {
+	/// <summary>Gets or sets what a new document starts from, or <see langword="null"/> when that's cancelled.</summary>
+	public Starter? Starter { get; set; } = Starter.Blank;
+
+	/// <inheritdoc/>
+	public Task<Starter?> PickStarterAsync()
+	{
+		return Task.FromResult(this.Starter);
+	}
+
 	public string? OpenPath { get; set; }
 
 	public string? SavePath { get; set; }

@@ -285,7 +285,7 @@ public static class IppSubmissionScenarios
 		Document document = Document.Create(PageSettings.ForPrinter(capabilities, MediaSize.A4), builder =>
 		{
 			builder.Information(title: "Packing slip 1042");
-			builder.Header(header => header.Background(Color.FromHex("#1F4E79")).Padding(Length.FromMillimeters(2)).Row(row =>
+			builder.Header(header => header.Background(Color.FromHex("#1F4E79")).Padding(Length.FromMillimeters(2)).StackHorizontally(row =>
 			{
 				row.Item(Length.FromMillimeters(15)).Image(logo);
 				row.Item().Padding(new Edges(Length.FromMillimeters(3), Length.Zero, Length.Zero, Length.Zero)).Text("Corner Caf\u00E9", TextStyle.Default.WithColor(Color.White));
@@ -295,7 +295,7 @@ public static class IppSubmissionScenarios
 			{
 				content.Height(Length.FromMillimeters(12)).Box(fill: Color.FromGray(235), stroke: Color.Black, cornerRadius: Length.FromMillimeters(3));
 				content.HorizontalLine(Length.FromPoints(0.5), style: LineStyle.Dashed);
-				content.Row(row =>
+				content.StackHorizontally(row =>
 				{
 					row.Item(Length.FromMillimeters(60)).Barcode(BarcodeKind.Code128, "SLIP-1042", Length.FromMillimeters(12));
 					row.Item(Length.FromMillimeters(40)).Barcode(BarcodeKind.Ean13, "590123412345", Length.FromMillimeters(12));

@@ -155,16 +155,7 @@ internal sealed class TemplateCheck
 
 		switch (element.StringOf("type"))
 		{
-			case "column":
-				this.Elements(element, "children", location, item, inRepeat);
-				break;
-
-			case "layers":
-				this.Elements(element, "layers", location, item, inRepeat);
-				break;
-
-			case "row":
-			case "absolute":
+			case "panel":
 				IReadOnlyList<JsonNode> items = element.ItemsOf("items");
 
 				for (int index = 0; index < items.Count; index++)

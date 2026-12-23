@@ -69,7 +69,7 @@ public sealed class TableRowBuilder
 	{
 		return new TableRow
 		{
-			Cells = this.cells.Select(cell => new TableCell { ColumnSpan = cell.ColumnSpan, RowSpan = cell.RowSpan, Content = cell.Content ?? new ColumnElement() }).ToArray(),
+			Cells = this.cells.Select(cell => new TableCell { ColumnSpan = cell.ColumnSpan, RowSpan = cell.RowSpan, Content = cell.Content ?? new PanelElement() }).ToArray(),
 		};
 	}
 }

@@ -49,7 +49,8 @@ internal sealed class TemplateFiller(CultureInfo culture, int maxElements)
 	}
 
 	/// <summary>
-	/// Fills an element that must come out as one: as a column if it fills to several, an empty one if to none.
+	/// Fills an element that must come out as one: stacked vertically in a panel if it fills to several, an empty one if
+	/// to none.
 	/// </summary>
 	/// <param name="element">The element.</param>
 	/// <param name="scope">Where its paths start.</param>
@@ -59,7 +60,7 @@ internal sealed class TemplateFiller(CultureInfo culture, int maxElements)
 	{
 		List<DocumentElement> filled = this.Fill(element, scope, location).ToList();
 
-		return filled.Count == 1 ? filled[0] : new ColumnElement { Children = filled };
+		return filled.Count == 1 ? filled[0] : PanelElement.Stacked(filled);
 	}
 
 	/// <summary>
@@ -69,17 +70,8 @@ internal sealed class TemplateFiller(CultureInfo culture, int maxElements)
 	{
 		switch (element)
 		{
-			case ColumnElement column:
-				return column with { Children = this.FillAll(column.Children, scope, location + ".children") };
-
-			case LayersElement layers:
-				return layers with { Layers = this.FillAll(layers.Layers, scope, location + ".layers") };
-
-			case RowElement row:
-				return row with { Items = row.Items.Select((item, index) => item with { Content = this.FillSingle(item.Content, scope, $"{location}.items[{index}].content") }).ToArray() };
-
-			case AbsoluteElement absolute:
-				return absolute with { Items = absolute.Items.Select((item, index) => item with { Content = this.FillSingle(item.Content, scope, $"{location}.items[{index}].content") }).ToArray() };
+			case PanelElement panel:
+				return panel with { Items = this.FillItems(panel, scope, location) };
 
 			case DecorationElement decoration:
 				return decoration with { Content = this.FillSingle(decoration.Content, scope, location + ".content") };
@@ -118,6 +110,33 @@ internal sealed class TemplateFiller(CultureInfo culture, int maxElements)
 	private DocumentElement[] FillAll(IReadOnlyList<DocumentElement> elements, TemplateScope scope, string location)
 	{
 		return elements.SelectMany((element, index) => this.Fill(element, scope, $"{location}[{index}]")).ToArray();
+	}
+
+	/// <summary>
+	/// Fills a panel's items: in a stack, an item whose element repeats becomes an item for each repetition, with the
+	/// item's placement; placed absolutely, where they'd all be in one place, the repetitions are stacked vertically in
+	/// the one item (ADR 0078, D1 as amended on 2026-12-20, one Panel, with modes).
+	/// </summary>
+	private PanelItem[] FillItems(PanelElement panel, TemplateScope scope, string location)
+	{
+		List<PanelItem> filled = new List<PanelItem>(panel.Items.Count);
+
+		for (int index = 0; index < panel.Items.Count; index++)
+		{
+			PanelItem item = panel.Items[index];
+			string itemLocation = $"{location}.items[{index}].content";
+
+			if (panel.Mode == PanelMode.Absolute)
+			{
+				filled.Add(item with { Content = this.FillSingle(item.Content, scope, itemLocation) });
+			}
+			else
+			{
+				filled.AddRange(this.Fill(item.Content, scope, itemLocation).Select(content => item with { Content = content }));
+			}
+		}
+
+		return filled.ToArray();
 	}
 
 	/// <summary>

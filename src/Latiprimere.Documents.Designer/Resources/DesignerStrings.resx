@@ -36,20 +36,27 @@
 		<value>Footer row {0}</value>
 		<comment>{0} is the row's number, from 1.</comment>
 	</data>
-	<data name="ElementColumn" xml:space="preserve">
-		<value>Column</value>
+	<data name="ElementPanel" xml:space="preserve">
+		<value>Panel</value>
 	</data>
-	<data name="ElementRow" xml:space="preserve">
-		<value>Row</value>
+	<data name="PanelName" xml:space="preserve">
+		<value>Panel, {0}</value>
+		<comment>{0} is how it places its items, such as stacked vertically.</comment>
 	</data>
-	<data name="ElementLayers" xml:space="preserve">
-		<value>Layers</value>
+	<data name="PanelStackedVertically" xml:space="preserve">
+		<value>stacked vertically</value>
 	</data>
-	<data name="ElementAbsolute" xml:space="preserve">
-		<value>Placed items</value>
+	<data name="PanelStackedHorizontally" xml:space="preserve">
+		<value>stacked horizontally</value>
+	</data>
+	<data name="PanelAbsolute" xml:space="preserve">
+		<value>absolute positioning</value>
 	</data>
 	<data name="ElementTable" xml:space="preserve">
 		<value>Table</value>
+	</data>
+	<data name="ElementPageNumber" xml:space="preserve">
+		<value>Page number</value>
 	</data>
 	<data name="ElementText" xml:space="preserve">
 		<value>Text</value>
@@ -341,6 +348,122 @@
 	<data name="PropertyModel" xml:space="preserve">
 		<value>Model</value>
 	</data>
+	<data name="UnitMillimetres" xml:space="preserve">
+		<value>mm</value>
+	</data>
+	<data name="UnitPoints" xml:space="preserve">
+		<value>pt</value>
+	</data>
+	<data name="ValueMissing" xml:space="preserve">
+		<value>Give a value.</value>
+	</data>
+	<data name="ValueOutOfRange" xml:space="preserve">
+		<value>It must be {0}.</value>
+		<comment>{0} is what's allowed, such as 'at least 0' or '0 to 8'.</comment>
+	</data>
+	<data name="LimitsAtLeast" xml:space="preserve">
+		<value>at least {0}</value>
+		<comment>{0} is a number.</comment>
+	</data>
+	<data name="LimitsMoreThan" xml:space="preserve">
+		<value>more than {0}</value>
+		<comment>{0} is a number.</comment>
+	</data>
+	<data name="LimitsMoreThanTo" xml:space="preserve">
+		<value>more than {0}, at most {1}</value>
+		<comment>{0} and {1} are numbers.</comment>
+	</data>
+	<data name="LimitsRange" xml:space="preserve">
+		<value>{0} to {1}</value>
+		<comment>{0} and {1} are numbers.</comment>
+	</data>
+	<data name="ColorInvalid" xml:space="preserve">
+		<value>'{0}' isn't a colour: give six hexadecimal digits, such as #1F4E79.</value>
+		<comment>{0} is the text given.</comment>
+	</data>
+	<data name="PathInvalid" xml:space="preserve">
+		<value>'{0}' isn't a path: give names of letters, digits and underscores, with dots between them, such as Customer.Name.</value>
+		<comment>{0} is the text given.</comment>
+	</data>
+	<data name="HintCondition" xml:space="preserve">
+		<value>a value from the model, such as IsPaid or Notes, that holds unless it's false or empty; empty for none</value>
+	</data>
+	<data name="PropertyFormatOf" xml:space="preserve">
+		<value>Format of {0}</value>
+		<comment>{0} is a placeholder's path, such as Total.</comment>
+	</data>
+	<data name="SidesSame" xml:space="preserve">
+		<value>Same on all sides</value>
+	</data>
+	<data name="SideAll" xml:space="preserve">
+		<value>All sides</value>
+	</data>
+	<data name="SideLeft" xml:space="preserve">
+		<value>Left</value>
+	</data>
+	<data name="SideTop" xml:space="preserve">
+		<value>Top</value>
+	</data>
+	<data name="SideRight" xml:space="preserve">
+		<value>Right</value>
+	</data>
+	<data name="SideBottom" xml:space="preserve">
+		<value>Bottom</value>
+	</data>
+	<data name="SideOf" xml:space="preserve">
+		<value>{0}, {1}</value>
+		<comment>Read by a screen reader: {0} is the property, such as Padding, and {1} the side, such as Left.</comment>
+	</data>
+	<data name="SideRefused" xml:space="preserve">
+		<value>{0}: {1}</value>
+		<comment>{0} is the side, such as Left, and {1} why its value isn't allowed.</comment>
+	</data>
+	<data name="ColorChoose" xml:space="preserve">
+		<value>Choose a colour for {0}</value>
+		<comment>{0} is the property's name.</comment>
+	</data>
+	<data name="ColorNone" xml:space="preserve">
+		<value>None</value>
+	</data>
+	<data name="ColorUse" xml:space="preserve">
+		<value>Use this colour</value>
+	</data>
+	<data name="ColorRecent" xml:space="preserve">
+		<value>Recent colours</value>
+	</data>
+	<data name="PathNotInModel" xml:space="preserve">
+		<value>Not in the model.</value>
+	</data>
+	<data name="PathWrongKind" xml:space="preserve">
+		<value>In the model, but not a kind of value that fits here.</value>
+	</data>
+	<data name="PathOptionOf" xml:space="preserve">
+		<value>{0} ({1})</value>
+		<comment>{0} is a path, such as Lines, and {1} what it holds, such as list.</comment>
+	</data>
+	<data name="FormatNone" xml:space="preserve">
+		<value>As it is: {0}</value>
+		<comment>{0} is a value written without a format, such as 1234.5.</comment>
+	</data>
+	<data name="FormatOption" xml:space="preserve">
+		<value>{0} ({1})</value>
+		<comment>{0} is a value written in a format, such as 1,234.50, and {1} the format, such as N2.</comment>
+	</data>
+	<data name="FormatOwn" xml:space="preserve">
+		<value>Your own…</value>
+	</data>
+	<data name="FormatOwnOf" xml:space="preserve">
+		<value>Your own format of {0}</value>
+		<comment>{0} is a placeholder's path.</comment>
+	</data>
+	<data name="FormatShowsAs" xml:space="preserve">
+		<value>Shows as {0}</value>
+		<comment>{0} is a value written in the format typed.</comment>
+	</data>
+	<data name="FormatDoesNotFit" xml:space="preserve">
+		<value>'{0}' isn't a format for this value.</value>
+		<comment>{0} is the format typed.</comment>
+	</data>
 	<data name="HintLength" xml:space="preserve">
 		<value>mm, or with cm, in or pt</value>
 	</data>
@@ -360,7 +483,7 @@
 		<value>a model's path, such as Lines or Customer.IsBusiness; empty for none</value>
 	</data>
 	<data name="HintText" xml:space="preserve">
-		<value>{{Path}} for a value from the model, such as {{Customer.Name}} or {{Date:d}}</value>
+		<value>{{Path}} for a value from the model, such as {{Customer.Name}} or {{Date:d}}; {{$page}} and {{$pages}} for page numbers</value>
 	</data>
 	<data name="HintBarcodeData" xml:space="preserve">
 		<value>the data, or one value from the model, such as {{Number}}</value>
@@ -374,11 +497,50 @@
 	<data name="HintPoints" xml:space="preserve">
 		<value>points</value>
 	</data>
-	<data name="HintItemWidth" xml:space="preserve">
-		<value>2* for a share of the space left, auto to fit its content, or a length in mm</value>
+	<data name="PropertyMode" xml:space="preserve">
+		<value>Mode</value>
+	</data>
+	<data name="PropertyFillPanel" xml:space="preserve">
+		<value>Fill the panel</value>
+	</data>
+	<data name="Enum_PanelMode_StackVertically" xml:space="preserve">
+		<value>Stack vertically</value>
+	</data>
+	<data name="Enum_PanelMode_StackHorizontally" xml:space="preserve">
+		<value>Stack horizontally</value>
+	</data>
+	<data name="Enum_PanelMode_Absolute" xml:space="preserve">
+		<value>Absolute positioning</value>
+	</data>
+	<data name="PropertySlotWidth" xml:space="preserve">
+		<value>Slot width</value>
+	</data>
+	<data name="SlotShare" xml:space="preserve">
+		<value>Share</value>
+	</data>
+	<data name="SlotFitContent" xml:space="preserve">
+		<value>Fit content</value>
+	</data>
+	<data name="SlotFixed" xml:space="preserve">
+		<value>Fixed</value>
+	</data>
+	<data name="PropertyShare" xml:space="preserve">
+		<value>Share</value>
+	</data>
+	<data name="HintShare" xml:space="preserve">
+		<value>parts of the width the panel's shared items have between them, such as 1 or 2.5</value>
+	</data>
+	<data name="PropertyOnThePage" xml:space="preserve">
+		<value>On the page</value>
+	</data>
+	<data name="OnThePageWidth" xml:space="preserve">
+		<value>{0} mm wide</value>
+	</data>
+	<data name="OnThePageUnknown" xml:space="preserve">
+		<value>not laid out yet</value>
 	</data>
 	<data name="HintColumns" xml:space="preserve">
-		<value>each column's width, separated by semicolons, such as 3*; 1*; 25</value>
+		<value>how many columns the table has; the last ones are added or taken away</value>
 	</data>
 	<data name="HintCulture" xml:space="preserve">
 		<value>such as en-GB; empty for the invariant culture</value>
@@ -442,10 +604,10 @@
 		<value>An image goes into an image element: choose one.</value>
 	</data>
 	<data name="UseNeedsRepeat" xml:space="preserve">
-		<value>A collection repeats a column or a table's row: choose one.</value>
+		<value>A collection repeats a panel stacked vertically or a table's row: choose one.</value>
 	</data>
 	<data name="UseOutsideRepeat" xml:space="preserve">
-		<value>{0} is in {1}, a collection: use it inside a column or a row that repeats over {1}.</value>
+		<value>{0} is in {1}, a collection: use it inside a panel or a table's row that repeats over {1}.</value>
 	</data>
 	<data name="UseRepeatUnknown" xml:space="preserve">
 		<value>The repeat around it, {0}, isn't in the model, so its items' properties aren't known.</value>
@@ -471,6 +633,33 @@
 	<data name="ModelSampleFrom" xml:space="preserve">
 		<value>Filled with the sample data in {0}</value>
 	</data>
+	<data name="ModelOpenDescription" xml:space="preserve">
+		<value>Open model…</value>
+	</data>
+	<data name="ModelOpenDescriptionHint" xml:space="preserve">
+		<value>Opens a model description (.lpdm), which your build writes for your class</value>
+	</data>
+	<data name="ModelOpenSample" xml:space="preserve">
+		<value>Open sample data…</value>
+	</data>
+	<data name="ModelOpenSampleHint" xml:space="preserve">
+		<value>Opens a JSON file shaped like the model, to fill the pages with</value>
+	</data>
+	<data name="ModelPickerTitle" xml:space="preserve">
+		<value>Open a model description</value>
+	</data>
+	<data name="ModelFileType" xml:space="preserve">
+		<value>Latiprimere document model description</value>
+	</data>
+	<data name="SamplePickerTitle" xml:space="preserve">
+		<value>Open sample data</value>
+	</data>
+	<data name="SampleFileType" xml:space="preserve">
+		<value>JSON sample data</value>
+	</data>
+	<data name="ModelUnreadable" xml:space="preserve">
+		<value>That file can't be opened: {0}</value>
+	</data>
 	<data name="ModelEmpty" xml:space="preserve">
 		<value>The template uses no placeholders yet. Open a model description or sample data to choose from a model's properties.</value>
 	</data>
@@ -481,7 +670,7 @@
 		<value>Use</value>
 	</data>
 	<data name="ModelUseHint" xml:space="preserve">
-		<value>Puts the chosen property into the chosen element: a placeholder at the end of a text, a barcode's data, an image's picture, or a repeat on a column or a table's row. Dragging it onto an element does the same.</value>
+		<value>Puts the chosen property into the chosen element: a placeholder at the end of a text, a barcode's data, an image's picture, or a repeat on a panel or a table's row. Dragging it onto an element does the same.</value>
 	</data>
 	<data name="ModelFormat" xml:space="preserve">
 		<value>Format</value>
@@ -525,8 +714,11 @@
 	<data name="ViewFilled" xml:space="preserve">
 		<value>Filled</value>
 	</data>
-	<data name="ViewToggleHint" xml:space="preserve">
-		<value>Design shows each placeholder as its path; Filled shows the template filled with sample data, as it prints</value>
+	<data name="ViewDesignHint" xml:space="preserve">
+		<value>Shows each placeholder as its path</value>
+	</data>
+	<data name="ViewFilledHint" xml:space="preserve">
+		<value>Shows the template filled with sample data, as it prints</value>
 	</data>
 	<data name="EditPartExists" xml:space="preserve">
 		<value>The document has that part already.</value>
@@ -535,13 +727,10 @@
 		<value>An element can't go into itself.</value>
 	</data>
 	<data name="EditNotAList" xml:space="preserve">
-		<value>Only a column, layers, a row or placed items hold a list of elements.</value>
+		<value>Only a panel holds a list of elements.</value>
 	</data>
 	<data name="EditNotInAList" xml:space="preserve">
 		<value>The element isn't in a list, so it can't move up or down; drag it in the outline instead.</value>
-	</data>
-	<data name="EditNotADecoration" xml:space="preserve">
-		<value>Only a decoration, such as padding or a border, can be taken away from what it holds.</value>
 	</data>
 	<data name="EditLastColumn" xml:space="preserve">
 		<value>A table needs a column.</value>
@@ -552,6 +741,9 @@
 	<data name="EditNotPlaced" xml:space="preserve">
 		<value>The element isn't placed at a position.</value>
 	</data>
+	<data name="EditNotOnOnePage" xml:space="preserve">
+		<value>Absolute positioning keeps a panel's items where they are on one page, and these aren't all on one.</value>
+	</data>
 	<data name="EditNotASize" xml:space="preserve">
 		<value>The element isn't a size.</value>
 	</data>
@@ -561,17 +753,20 @@
 	<data name="ToolRedo" xml:space="preserve">
 		<value>Redo (Ctrl+Y)</value>
 	</data>
-	<data name="ToolInsert" xml:space="preserve">
-		<value>Insert</value>
+	<data name="PanelToolbar" xml:space="preserve">
+		<value>Editing</value>
 	</data>
-	<data name="ToolInsertHint" xml:space="preserve">
-		<value>Inserts after the chosen element, or into it when it holds a list</value>
+	<data name="ToolCut" xml:space="preserve">
+		<value>Cut (Ctrl+X)</value>
 	</data>
-	<data name="ToolWrap" xml:space="preserve">
-		<value>Wrap in</value>
+	<data name="ToolCopy" xml:space="preserve">
+		<value>Copy (Ctrl+C)</value>
 	</data>
-	<data name="ToolUnwrap" xml:space="preserve">
-		<value>Unwrap</value>
+	<data name="ToolPaste" xml:space="preserve">
+		<value>Paste (Ctrl+V)</value>
+	</data>
+	<data name="ToolTableHint" xml:space="preserve">
+		<value>Adds, deletes and chooses the table's rows and columns</value>
 	</data>
 	<data name="ToolDelete" xml:space="preserve">
 		<value>Delete (Del)</value>
@@ -593,15 +788,6 @@
 	</data>
 	<data name="ToolTable" xml:space="preserve">
 		<value>Table</value>
-	</data>
-	<data name="ToolAddRow" xml:space="preserve">
-		<value>Add a row</value>
-	</data>
-	<data name="ToolAddColumn" xml:space="preserve">
-		<value>Add a column</value>
-	</data>
-	<data name="ToolRemoveColumn" xml:space="preserve">
-		<value>Remove the last column</value>
 	</data>
 	<data name="ToolDismiss" xml:space="preserve">
 		<value>Dismiss</value>
@@ -708,10 +894,440 @@
 	<data name="MenuChooseParent" xml:space="preserve">
 		<value>Choose what holds it</value>
 	</data>
-	<data name="MenuAddRowAbove" xml:space="preserve">
-		<value>Add a row above</value>
+	<data name="PanelToolbox" xml:space="preserve">
+		<value>Toolbox</value>
 	</data>
-	<data name="MenuAddRowBelow" xml:space="preserve">
-		<value>Add a row below</value>
+	<data name="ToolboxFilter" xml:space="preserve">
+		<value>Find an element</value>
+	</data>
+	<data name="ToolboxCompact" xml:space="preserve">
+		<value>Icons only</value>
+	</data>
+	<data name="ToolboxCompactHint" xml:space="preserve">
+		<value>Shows the toolbox as icons only, or with their names</value>
+	</data>
+	<data name="ToolboxNone" xml:space="preserve">
+		<value>No element matches.</value>
+	</data>
+	<data name="ToolboxKeys" xml:space="preserve">
+		<value>Double-click it, or press Enter, to insert it after the chosen element, or into it when it holds a list. Drag it onto the pages or the outline, or click it and then the pages, to put it where you want. Ctrl+Enter chooses where with the arrow keys</value>
+	</data>
+	<data name="ToolboxGroupContent" xml:space="preserve">
+		<value>Content</value>
+	</data>
+	<data name="ToolboxGroupShapes" xml:space="preserve">
+		<value>Shapes</value>
+	</data>
+	<data name="ToolboxGroupLayout" xml:space="preserve">
+		<value>Layout</value>
+	</data>
+	<data name="ToolboxGroupFlow" xml:space="preserve">
+		<value>Flow</value>
+	</data>
+	<data name="ToolboxAboutText" xml:space="preserve">
+		<value>Text, with placeholders from the model</value>
+	</data>
+	<data name="ToolboxAboutImage" xml:space="preserve">
+		<value>A picture, from a file or the model</value>
+	</data>
+	<data name="ToolboxAboutBarcode" xml:space="preserve">
+		<value>A barcode or a QR code</value>
+	</data>
+	<data name="ToolboxAboutTable" xml:space="preserve">
+		<value>Rows and columns, repeated from the model</value>
+	</data>
+	<data name="ToolboxAboutPageNumber" xml:space="preserve">
+		<value>The page's number and how many there are, such as Page 1 of 3</value>
+	</data>
+	<data name="ToolboxAboutLine" xml:space="preserve">
+		<value>A line across</value>
+	</data>
+	<data name="ToolboxAboutBox" xml:space="preserve">
+		<value>A rectangle</value>
+	</data>
+	<data name="ToolboxAboutEllipse" xml:space="preserve">
+		<value>An ellipse or a circle</value>
+	</data>
+	<data name="ToolboxAboutPanel" xml:space="preserve">
+		<value>Holds other elements: one under another, side by side, or where you put them</value>
+	</data>
+	<data name="ToolboxAboutSpacer" xml:space="preserve">
+		<value>Empty space between elements</value>
+	</data>
+	<data name="ToolboxAboutPageBreak" xml:space="preserve">
+		<value>Starts a new page</value>
+	</data>
+	<data name="ToolParts" xml:space="preserve">
+		<value>Header and footer</value>
+	</data>
+	<data name="ToolPartsHint" xml:space="preserve">
+		<value>Gives the document a header or a footer</value>
+	</data>
+	<data name="DropBefore" xml:space="preserve">
+		<value>Before {0}, in {1}</value>
+		<comment>{0} is the element, such as Text “Total”; {1} is the container, such as a panel stacked vertically in the content.</comment>
+	</data>
+	<data name="DropAfter" xml:space="preserve">
+		<value>After {0}, in {1}</value>
+		<comment>{0} is the element; {1} is the container.</comment>
+	</data>
+	<data name="DropIntoEmpty" xml:space="preserve">
+		<value>Into {0}, which is empty</value>
+		<comment>{0} is the container, such as a panel stacked vertically in the content.</comment>
+	</data>
+	<data name="DropAtPoint" xml:space="preserve">
+		<value>Into {0}, where it's dropped</value>
+		<comment>{0} is the container, such as a panel with absolute positioning in the content.</comment>
+	</data>
+	<data name="DropAtTopLeft" xml:space="preserve">
+		<value>Into {0}, at the top left</value>
+		<comment>{0} is the container.</comment>
+	</data>
+	<data name="DropPanelVertical" xml:space="preserve">
+		<value>a panel stacked vertically</value>
+	</data>
+	<data name="DropPanelHorizontal" xml:space="preserve">
+		<value>a panel stacked horizontally</value>
+	</data>
+	<data name="DropPanelAbsolute" xml:space="preserve">
+		<value>a panel with absolute positioning</value>
+	</data>
+	<data name="DropWrapBefore" xml:space="preserve">
+		<value>Before {0}, the two stacked in a panel</value>
+		<comment>{0} is the element.</comment>
+	</data>
+	<data name="DropWrapAfter" xml:space="preserve">
+		<value>After {0}, the two stacked in a panel</value>
+		<comment>{0} is the element.</comment>
+	</data>
+	<data name="DropIn" xml:space="preserve">
+		<value>{0} in {1}</value>
+		<comment>{0} is the container, such as a panel stacked vertically; {1} is the part, such as the content.</comment>
+	</data>
+	<data name="DropLabel" xml:space="preserve">
+		<value>{0} “{1}”</value>
+		<comment>{0} is the kind of element, such as Text; {1} is what it shows.</comment>
+	</data>
+	<data name="DropPartHeader" xml:space="preserve">
+		<value>the header</value>
+	</data>
+	<data name="DropPartContent" xml:space="preserve">
+		<value>the content</value>
+	</data>
+	<data name="DropPartFooter" xml:space="preserve">
+		<value>the footer</value>
+	</data>
+	<data name="DropNotHere" xml:space="preserve">
+		<value>Nothing can go here</value>
+	</data>
+	<data name="DropAlreadyThere" xml:space="preserve">
+		<value>It's already there</value>
+	</data>
+	<data name="DropOneElement" xml:space="preserve">
+		<value>Nothing can go beside the only element of {0}. Choose it and press Enter on a tile to stack the two in a panel</value>
+		<comment>{0} is the part, such as the header.</comment>
+	</data>
+	<data name="DropHolding" xml:space="preserve">
+		<value>Placing {0}: click on the pages where it should go, or press Esc to put it down</value>
+		<comment>{0} is the kind of element, such as Barcode.</comment>
+	</data>
+	<data name="PlacingNew" xml:space="preserve">
+		<value>Placing {0}: the arrow keys choose where, Enter puts it there and Esc stops. {1}</value>
+		<comment>{0} is the kind of element; {1} is where it would go now.</comment>
+	</data>
+	<data name="PlacingMove" xml:space="preserve">
+		<value>Moving {0}: the arrow keys choose where, Enter puts it there and Esc stops. {1}</value>
+		<comment>{0} is the element; {1} is where it would go now.</comment>
+	</data>
+	<data name="PlacingStep" xml:space="preserve">
+		<value>{0}, {1} of {2}</value>
+		<comment>{0} is where it would go; {1} and {2} count the places.</comment>
+	</data>
+	<data name="PlacingNowhere" xml:space="preserve">
+		<value>There's nowhere {0} can go</value>
+		<comment>{0} is the element.</comment>
+	</data>
+	<data name="PlacingStopped" xml:space="preserve">
+		<value>Stopped: nothing was changed</value>
+	</data>
+	<data name="Placed" xml:space="preserve">
+		<value>{0} put there</value>
+		<comment>{0} is the element, such as Barcode.</comment>
+	</data>
+	<data name="MenuMoveTo" xml:space="preserve">
+		<value>Move to…</value>
+	</data>
+	<data name="EditCantMoveTop" xml:space="preserve">
+		<value>A part's top element, with what's around it, can't be moved</value>
+	</data>
+	<data name="EditNotARow" xml:space="preserve">
+		<value>The panel isn't stacked horizontally.</value>
+	</data>
+	<data name="SizingAround" xml:space="preserve">
+		<value>Size around {0}</value>
+	</data>
+	<data name="SizingNew" xml:space="preserve">
+		<value>New size around {0}</value>
+	</data>
+	<data name="SizingBoth" xml:space="preserve">
+		<value>{0}: {1} × {2} mm</value>
+	</data>
+	<data name="SizingBothLeast" xml:space="preserve">
+		<value>{0}: {1} mm wide, at least {2} mm high</value>
+	</data>
+	<data name="SizingWidth" xml:space="preserve">
+		<value>{0}: {1} mm wide</value>
+	</data>
+	<data name="SizingHeight" xml:space="preserve">
+		<value>{0}: {1} mm high</value>
+	</data>
+	<data name="SizingLeast" xml:space="preserve">
+		<value>{0}: at least {1} mm high</value>
+	</data>
+	<data name="SizingNoWider" xml:space="preserve">
+		<value>There's no more room to make it wider</value>
+	</data>
+	<data name="SizingNoNarrower" xml:space="preserve">
+		<value>What's in it can't be any narrower</value>
+	</data>
+	<data name="PropertyVerticalAlignment" xml:space="preserve">
+		<value>Vertical alignment</value>
+	</data>
+	<data name="Enum_ElementAlignment_Left" xml:space="preserve">
+		<value>Left</value>
+	</data>
+	<data name="Enum_ElementAlignment_Centre" xml:space="preserve">
+		<value>Centre</value>
+	</data>
+	<data name="Enum_ElementAlignment_Right" xml:space="preserve">
+		<value>Right</value>
+	</data>
+	<data name="Enum_ElementAlignment_Fill" xml:space="preserve">
+		<value>Fill</value>
+	</data>
+	<data name="MenuAlignment" xml:space="preserve">
+		<value>Alignment</value>
+	</data>
+	<data name="MenuDrawingOrder" xml:space="preserve">
+		<value>Drawing order</value>
+	</data>
+	<data name="MenuBringToFront" xml:space="preserve">
+		<value>Bring to front</value>
+	</data>
+	<data name="MenuBringForward" xml:space="preserve">
+		<value>Bring forward</value>
+	</data>
+	<data name="MenuSendBackward" xml:space="preserve">
+		<value>Send backward</value>
+	</data>
+	<data name="MenuSendToBack" xml:space="preserve">
+		<value>Send to back</value>
+	</data>
+	<data name="ActionChooseImage" xml:space="preserve">
+		<value>Choose image…</value>
+	</data>
+	<data name="ActionRemoveImage" xml:space="preserve">
+		<value>Remove image</value>
+	</data>
+	<data name="ImageUnreadable" xml:space="preserve">
+		<value>That picture can't be used: {0}</value>
+	</data>
+	<data name="ImagePickerTitle" xml:space="preserve">
+		<value>Choose an image</value>
+	</data>
+	<data name="ImageFileTypes" xml:space="preserve">
+		<value>PNG and JPEG images</value>
+	</data>
+	<data name="ImageTooLarge" xml:space="preserve">
+		<value>That picture is too large to use: it can hold at most 64 MB.</value>
+	</data>
+	<data name="EditConditionsInTheWay" xml:space="preserve">
+		<value>This can't be taken away: it has Repeat, When or Unless of its own, and so does what it's around. Clear one of them first.</value>
+	</data>
+	<data name="GroupLayout" xml:space="preserve">
+		<value>Layout</value>
+		<comment>The heading for an element's size, alignment, margin and padding.</comment>
+	</data>
+	<data name="GroupAppearance" xml:space="preserve">
+		<value>Appearance</value>
+		<comment>The heading for an element's border, background and text style.</comment>
+	</data>
+	<data name="GroupBehaviour" xml:space="preserve">
+		<value>Behaviour</value>
+		<comment>The heading for keeping an element together and showing it once.</comment>
+	</data>
+	<data name="PropertyMargin" xml:space="preserve">
+		<value>Margin</value>
+		<comment>The space outside an element's border or background.</comment>
+	</data>
+	<data name="PropertyBorder" xml:space="preserve">
+		<value>Border</value>
+		<comment>The thickness of the border round an element; empty for none.</comment>
+	</data>
+	<data name="PropertyBorderColor" xml:space="preserve">
+		<value>Border colour</value>
+		<comment>The colour of the border round an element.</comment>
+	</data>
+	<data name="PropertyBackground" xml:space="preserve">
+		<value>Background</value>
+		<comment>The colour behind an element; empty for none.</comment>
+	</data>
+	<data name="PropertyOwnTextStyle" xml:space="preserve">
+		<value>Text style for what's inside</value>
+		<comment>Whether an element gives the text inside it a style of its own.</comment>
+	</data>
+	<data name="PropertyKeepTogether" xml:space="preserve">
+		<value>Keep together</value>
+		<comment>Whether an element is kept on one page.</comment>
+	</data>
+	<data name="PropertyShowOnce" xml:space="preserve">
+		<value>Show once</value>
+		<comment>Whether an element is shown only on the first page it would be on.</comment>
+	</data>
+	<data name="PropertyNote" xml:space="preserve">
+		<value>Note</value>
+		<comment>A note under an element's properties.</comment>
+	</data>
+	<data name="NoteDecorationsOutOfOrder" xml:space="preserve">
+		<value>Some of what's around this element is in an order, or repeated, that can't be shown as properties. Each property changes the one of its kind nearest the element; moving, copying and deleting take them all.</value>
+		<comment>Said when an element's decorations aren't in the designer's order.</comment>
+	</data>
+	<data name="NoteConditionsInPlaces" xml:space="preserve">
+		<value>Repeat, When or Unless is set in more than one place around this element. These are the outermost; the others are kept as they are.</value>
+		<comment>Said when an element's conditions are on more than one of its decorations.</comment>
+	</data>
+	<data name="HintOptionalEdges" xml:space="preserve">
+		<value>mm: one for all sides, two for left and right then top and bottom, or four for left, top, right and bottom; empty for none</value>
+		<comment>What can be typed for a margin, a padding or a border.</comment>
+	</data>
+	<data name="MenuCut" xml:space="preserve">
+		<value>Cut</value>
+		<comment>The command that keeps a copy of the chosen element to paste and deletes it.</comment>
+	</data>
+	<data name="MenuCopy" xml:space="preserve">
+		<value>Copy</value>
+		<comment>The command that keeps a copy of the chosen element to paste.</comment>
+	</data>
+	<data name="MenuPaste" xml:space="preserve">
+		<value>Paste</value>
+		<comment>The command that puts what was cut or copied into or after the chosen element.</comment>
+	</data>
+	<data name="ClipboardCopied" xml:space="preserve">
+		<value>{0} copied, to paste with Ctrl+V</value>
+		<comment>{0} is the element, such as Text “Total”.</comment>
+	</data>
+	<data name="ClipboardCut" xml:space="preserve">
+		<value>{0} cut, to paste with Ctrl+V</value>
+		<comment>{0} is the element, such as Text “Total”.</comment>
+	</data>
+	<data name="GroupHeaderText" xml:space="preserve">
+		<value>Header text</value>
+	</data>
+	<data name="GroupLines" xml:space="preserve">
+		<value>Lines</value>
+	</data>
+	<data name="GroupCell" xml:space="preserve">
+		<value>Cell</value>
+	</data>
+	<data name="GroupColumn" xml:space="preserve">
+		<value>Column</value>
+	</data>
+	<data name="PropertyRows" xml:space="preserve">
+		<value>Body rows</value>
+	</data>
+	<data name="HintRows" xml:space="preserve">
+		<value>how many body rows the table has; the last ones are added or taken away</value>
+	</data>
+	<data name="PropertyColumnWidth" xml:space="preserve">
+		<value>Column width</value>
+	</data>
+	<data name="PropertyLinesOuter" xml:space="preserve">
+		<value>Around the table</value>
+	</data>
+	<data name="PropertyLinesUnderHeader" xml:space="preserve">
+		<value>Under the header</value>
+	</data>
+	<data name="PropertyLinesBetweenRows" xml:space="preserve">
+		<value>Between rows</value>
+	</data>
+	<data name="PropertyLinesBetweenColumns" xml:space="preserve">
+		<value>Between columns</value>
+	</data>
+	<data name="TableColumn" xml:space="preserve">
+		<value>Column {0}</value>
+		<comment>{0} is the column's number, from 1.</comment>
+	</data>
+	<data name="TableCell" xml:space="preserve">
+		<value>Cell {0}: {1}</value>
+		<comment>{0} is the cell's number in its row, from 1; {1} is what's in it, such as Text.</comment>
+	</data>
+	<data name="ColumnShare" xml:space="preserve">
+		<value>share {0}</value>
+		<comment>{0} is the share of the width, such as 2.</comment>
+	</data>
+	<data name="DropCell" xml:space="preserve">
+		<value>cell {0} of {1}</value>
+		<comment>{0} is the cell's number, from 1; {1} is the row, such as Header row 1.</comment>
+	</data>
+	<data name="DropInCell" xml:space="preserve">
+		<value>Into {0}, in {1}</value>
+		<comment>{0} is the cell, such as cell 2 of Row 1; {1} is the table and where it is.</comment>
+	</data>
+	<data name="DropInCellBelow" xml:space="preserve">
+		<value>Below {0} in {1}, in {2}</value>
+		<comment>{0} is what's in the cell; {1} is the cell, such as cell 2 of Row 1; {2} is the table and where it is.</comment>
+	</data>
+	<data name="TableInsertColumnLeft" xml:space="preserve">
+		<value>Insert column left</value>
+	</data>
+	<data name="TableInsertColumnRight" xml:space="preserve">
+		<value>Insert column right</value>
+	</data>
+	<data name="TableInsertRowAbove" xml:space="preserve">
+		<value>Insert row above</value>
+	</data>
+	<data name="TableInsertRowBelow" xml:space="preserve">
+		<value>Insert row below</value>
+	</data>
+	<data name="TableDeleteColumn" xml:space="preserve">
+		<value>Delete column</value>
+	</data>
+	<data name="TableDeleteRow" xml:space="preserve">
+		<value>Delete row</value>
+	</data>
+	<data name="TableChooseColumn" xml:space="preserve">
+		<value>Choose column</value>
+	</data>
+	<data name="TableChooseRow" xml:space="preserve">
+		<value>Choose row</value>
+	</data>
+	<data name="TableChooseTable" xml:space="preserve">
+		<value>Choose table</value>
+	</data>
+	<data name="MakeTableButton" xml:space="preserve">
+		<value>Make a table…</value>
+	</data>
+	<data name="MakeTableButtonHint" xml:space="preserve">
+		<value>Makes a table of the chosen list, with a row for each item</value>
+	</data>
+	<data name="MakeTableTitle" xml:space="preserve">
+		<value>Make a table of {0}</value>
+		<comment>{0} is the list's name, such as Lines.</comment>
+	</data>
+	<data name="MakeTableHint" xml:space="preserve">
+		<value>A column for each value ticked, and a row for each item</value>
+	</data>
+	<data name="MakeTableMake" xml:space="preserve">
+		<value>Make the table</value>
+	</data>
+	<data name="MakeTableRepeat" xml:space="preserve">
+		<value>Repeat the panel for {0} instead</value>
+		<comment>{0} is the list's name, such as Lines. The panel is the one it was dropped in.</comment>
+	</data>
+	<data name="MakeTableCancel" xml:space="preserve">
+		<value>Cancel</value>
+	</data>
+	<data name="MakeTableNoValues" xml:space="preserve">
+		<value>A table needs a column: tick a value.</value>
 	</data>
 </root>

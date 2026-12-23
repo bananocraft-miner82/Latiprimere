@@ -72,6 +72,26 @@ public sealed class DesignerModelTests : IDisposable
 	}
 
 	[Fact]
+	public void GivenAModelAndSampleDataWhenClearedThenTheTemplatesOwnPathsAreTheModelAndNothingIsEdited()
+	{
+		// Arrange
+		DocumentDesignerViewModel designer = new DocumentDesignerViewModel(SampleDocuments.Containers() with { ModelName = "Order" }, TimeSpan.Zero);
+		designer.OpenModelDescription(DesignerModelTests.Stream(ModelSamples.Order), "shop.lpdm");
+		designer.OpenSampleData(DesignerModelTests.Stream("{}"), "order.json");
+		bool wasFilled = designer.IsFilled;
+
+		// Act
+		designer.ClearModel();
+
+		// Assert
+		Assert.True(wasFilled);
+		Assert.False(designer.IsFilled);
+		Assert.Equal(ModelSource.Template, designer.Model.Source);
+		Assert.Null(designer.Model.Sample);
+		Assert.False(designer.IsModified);
+	}
+
+	[Fact]
 	public void GivenADescriptionWithoutATemplatesPathsWhenOpenedThenThePanelListsThemAndChoosingOneChoosesItsElement()
 	{
 		// Arrange
@@ -142,6 +162,63 @@ public sealed class DesignerModelTests : IDisposable
 		Assert.Equal(2, Assert.IsType<TextElement>(designer.Document.Get(hello)).Runs.Count);
 	}
 
+	[Theory]
+	[InlineData("Customer.Name", "{{Customer.Name}}")]
+	[InlineData("Date", "{{Date:d}}")]
+	public void GivenAColumnWhenAValueIsUsedOnItThenItIsATextOfItsOwnAtTheEnd(string path, string expected)
+	{
+		// Arrange
+		DocumentDesignerViewModel designer = new DocumentDesignerViewModel(SampleDocuments.Containers(), TimeSpan.Zero);
+		designer.OpenModelDescription(DesignerModelTests.Stream(ModelSamples.Order), "shop.lpdm");
+		int before = ((PanelElement)designer.Document.Content).Items.Count;
+
+		// Act
+		string? refused = designer.UseField(ModelSamples.Field(designer.Model, path), OutlineTarget.Element(ElementPath.Root(DesignPart.Content)));
+
+		// Assert
+		Assert.Null(refused);
+		IReadOnlyList<DocumentElement> children = ((PanelElement)designer.Document.Content).Children();
+		Assert.Equal(before + 1, children.Count);
+		Assert.Equal(expected, TextRuns.Format(Assert.IsType<TextElement>(children[^1]).Runs));
+		designer.UndoCommand.Execute(null);
+		Assert.Equal(before, ((PanelElement)designer.Document.Content).Items.Count);
+	}
+
+	[Fact]
+	public void GivenAnImageInTheModelWhenUsedOnAColumnThenItIsAnImageOfItsOwnWithTheModelsPicture()
+	{
+		// Arrange
+		DocumentDesignerViewModel designer = new DocumentDesignerViewModel(SampleDocuments.Containers(), TimeSpan.Zero);
+		designer.OpenModelDescription(DesignerModelTests.Stream(ModelSamples.Order), "shop.lpdm");
+
+		// Act
+		string? refused = designer.UseField(ModelSamples.Field(designer.Model, "Logo"), OutlineTarget.Element(ElementPath.Root(DesignPart.Content)));
+
+		// Assert
+		Assert.Null(refused);
+		SizeElement size = Assert.IsType<SizeElement>(((PanelElement)designer.Document.Content).Children()[^1]);
+		Assert.Equal("Logo", Assert.IsType<ImageElement>(size.Content).ImagePlaceholder!.Path);
+	}
+
+	[Fact]
+	public void GivenNoModelWhenOneAndItsDataAreOpenedThenThePanelStopsOfferingEach()
+	{
+		// Arrange
+		DocumentDesignerViewModel designer = new DocumentDesignerViewModel(SampleDocuments.Containers(), TimeSpan.Zero);
+
+		// Act
+		(bool, bool) none = (designer.ModelPanel.CanOpenDescription, designer.ModelPanel.CanOpenSample);
+		designer.OpenModelDescription(DesignerModelTests.Stream(ModelSamples.Order), "shop.lpdm");
+		(bool, bool) described = (designer.ModelPanel.CanOpenDescription, designer.ModelPanel.CanOpenSample);
+		designer.OpenSampleData(DesignerModelTests.Stream("{ \"Number\": \"SO-1\" }"), "order.json");
+		(bool, bool) filled = (designer.ModelPanel.CanOpenDescription, designer.ModelPanel.CanOpenSample);
+
+		// Assert
+		Assert.Equal((true, true), none);
+		Assert.Equal((false, true), described);
+		Assert.Equal((false, false), filled);
+	}
+
 	[Fact]
 	public void GivenACollectionDroppedInATablesCellWhenUsedThenItRepeatsTheCellsRow()
 	{
@@ -210,9 +287,9 @@ public sealed class DesignerModelTests : IDisposable
 		(Document document, _) = DesignView.Build(design, TemplateProblems.Of(design, model));
 
 		// Assert
-		ColumnElement content = (ColumnElement)document.Content;
-		PlainTextRun unknown = (PlainTextRun)((TextElement)content.Children[0]).Runs[1];
-		PlainTextRun known = (PlainTextRun)((TextElement)((TableElement)content.Children[3]).Rows[0].Cells[0].Content).Runs[0];
+		PanelElement content = (PanelElement)document.Content;
+		PlainTextRun unknown = (PlainTextRun)((TextElement)content.Children()[0]).Runs[1];
+		PlainTextRun known = (PlainTextRun)((TextElement)((TableElement)content.Children()[3]).Rows[0].Cells[0].Content).Runs[0];
 		Assert.True(unknown.Style!.IsUnderlined);
 		Assert.NotEqual(known.Style!.Color, unknown.Style.Color);
 		Assert.False(known.Style.IsUnderlined);
@@ -223,7 +300,7 @@ public sealed class DesignerModelTests : IDisposable
 	{
 		// Arrange
 		DocumentDesignerViewModel designer = new DocumentDesignerViewModel(
-			SampleDocuments.Containers() with { Content = new ColumnElement { Children = [SampleDocuments.Text("A") with { When = "IsPaid" }, SampleDocuments.Text("B") with { Repeat = "Lines", Unless = "IsPaid" }, SampleDocuments.Text("C")] } },
+			SampleDocuments.Containers() with { Content = PanelElement.Stacked([SampleDocuments.Text("A") with { When = "IsPaid" }, SampleDocuments.Text("B") with { Repeat = "Lines", Unless = "IsPaid" }, SampleDocuments.Text("C")]) },
 			TimeSpan.Zero);
 		ElementPath content = ElementPath.Root(DesignPart.Content);
 

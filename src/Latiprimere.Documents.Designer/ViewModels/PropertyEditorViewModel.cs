@@ -9,7 +9,7 @@ namespace Latiprimere.Documents.Designer.ViewModels;
 internal abstract partial class PropertyEditorViewModel : ObservableObject
 {
 	/// <summary>Makes a change to the document, giving why it was refused, or <see langword="null"/> if it was made.</summary>
-	private readonly Func<Func<DesignDocument, DesignDocument>, string?> change;
+	private Func<Func<DesignDocument, DesignDocument>, string?> change;
 
 	/// <summary>
 	/// Initialises a new instance of the <see cref="PropertyEditorViewModel"/> class.
@@ -44,6 +44,15 @@ internal abstract partial class PropertyEditorViewModel : ObservableObject
 		}
 	}
 
+	/// <summary>Gets a value indicating whether focus goes on it first when a new element is placed.</summary>
+	public bool IsMain
+	{
+		get
+		{
+			return this.Property.IsMain;
+		}
+	}
+
 	/// <summary>Gets a value indicating whether it can't be changed here.</summary>
 	public bool IsReadOnly
 	{
@@ -68,10 +77,43 @@ internal abstract partial class PropertyEditorViewModel : ObservableObject
 	}
 
 	/// <summary>Gets the property.</summary>
-	internal DesignProperty Property { get; }
+	internal DesignProperty Property { get; private set; }
 
 	/// <summary>Gets or sets a value indicating whether the value is being shown from the document, not changed.</summary>
 	private protected bool IsRefreshing { get; set; }
+
+	/// <summary>
+	/// Gets whether this editor can go on editing a property in place of its own, as when the panel is shown again for
+	/// the same element: the same heading, name and kind of value.
+	/// </summary>
+	/// <param name="other">The other property.</param>
+	/// <returns>Whether it can.</returns>
+	public bool CanEdit(DesignProperty other)
+	{
+		ArgumentNullException.ThrowIfNull(other);
+
+		return other.GetType() == this.Property.GetType()
+			&& other.Group == this.Property.Group
+			&& other.Name == this.Property.Name
+			&& other.IsReadOnly == this.Property.IsReadOnly
+			&& PropertyEditorViewModel.InputOf(other) == PropertyEditorViewModel.InputOf(this.Property);
+	}
+
+	/// <summary>
+	/// Goes on with a property in place of its own, which reads and writes the element where it is now. The editor
+	/// stays, so its control keeps the focus, and a key held in it goes on.
+	/// </summary>
+	/// <param name="property">The property, which <see cref="CanEdit"/> says it can edit.</param>
+	/// <param name="changed">Makes a change to the document, giving why it was refused.</param>
+	public virtual void EditInstead(DesignProperty property, Func<Func<DesignDocument, DesignDocument>, string?> changed)
+	{
+		ArgumentNullException.ThrowIfNull(property);
+		ArgumentNullException.ThrowIfNull(changed);
+
+		this.Property = property;
+		this.change = changed;
+		this.OnPropertyChanged(nameof(this.Hint));
+	}
 
 	/// <summary>
 	/// Shows the value a document has.
@@ -107,5 +149,15 @@ internal abstract partial class PropertyEditorViewModel : ObservableObject
 	private protected void Change(Func<DesignDocument, DesignDocument> edit)
 	{
 		this.Error = this.change(edit);
+	}
+
+	/// <summary>
+	/// Gets the kind of value a property takes, which its editor is made for.
+	/// </summary>
+	/// <param name="property">The property.</param>
+	/// <returns>The kind, or <see langword="null"/> for any text, or a property that isn't typed.</returns>
+	private static Type? InputOf(DesignProperty property)
+	{
+		return (property as TextDesignProperty)?.Input?.GetType();
 	}
 }

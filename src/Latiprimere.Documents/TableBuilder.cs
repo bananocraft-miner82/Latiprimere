@@ -7,8 +7,8 @@ namespace Latiprimere.Documents;
 /// </summary>
 public sealed class TableBuilder
 {
-	/// <summary>The columns' widths.</summary>
-	private readonly List<ItemWidth> columns = new List<ItemWidth>();
+	/// <summary>The columns.</summary>
+	private readonly List<TableColumn> columns = new List<TableColumn>();
 
 	/// <summary>The header rows.</summary>
 	private readonly List<TableRow> header = new List<TableRow>();
@@ -24,6 +24,12 @@ public sealed class TableBuilder
 
 	/// <summary>Every second row's background.</summary>
 	private Color? alternateRowBackground;
+
+	/// <summary>The colour behind the header rows, or <see langword="null"/> for none.</summary>
+	private Color? headerBackground;
+
+	/// <summary>The lines on the cells' edges, or <see langword="null"/> for none.</summary>
+	private TableLines? lines;
 
 	/// <summary>The header's text style.</summary>
 	private TextStyle? headerStyle;
@@ -154,6 +160,28 @@ public sealed class TableBuilder
 	}
 
 	/// <summary>
+	/// Sets the colour behind the header rows.
+	/// </summary>
+	/// <param name="color">The colour.</param>
+	public void HeaderBackground(Color color)
+	{
+		this.headerBackground = color;
+	}
+
+	/// <summary>
+	/// Sets the lines drawn on the cells' edges, such as <see cref="TableLines.Grid"/> for every line, or
+	/// <c>new TableLines { Outer = true, UnderHeader = true }</c>.
+	/// </summary>
+	/// <param name="lines">The lines.</param>
+	/// <exception cref="ArgumentNullException"><paramref name="lines"/> is <see langword="null"/>.</exception>
+	public void Lines(TableLines lines)
+	{
+		ArgumentNullException.ThrowIfNull(lines);
+
+		this.lines = lines;
+	}
+
+	/// <summary>
 	/// Sets the style of the header's text that gives none, such as bold.
 	/// </summary>
 	/// <param name="style">The style.</param>
@@ -180,6 +208,8 @@ public sealed class TableBuilder
 			CellPadding = this.cellPadding,
 			AlternateRowBackground = this.alternateRowBackground,
 			HeaderStyle = this.headerStyle,
+			HeaderBackground = this.headerBackground,
+			Lines = this.lines,
 		};
 	}
 

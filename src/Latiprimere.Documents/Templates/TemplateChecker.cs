@@ -56,26 +56,10 @@ internal sealed class TemplateChecker
 
 		switch (element)
 		{
-			case ColumnElement column:
-				this.CheckAll(column.Children, item, inRepeat, location + ".children");
-				break;
-
-			case LayersElement layers:
-				this.CheckAll(layers.Layers, item, inRepeat, location + ".layers");
-				break;
-
-			case RowElement row:
-				for (int index = 0; index < row.Items.Count; index++)
+			case PanelElement panel:
+				for (int index = 0; index < panel.Items.Count; index++)
 				{
-					this.Check(row.Items[index].Content, item, inRepeat, $"{location}.items[{index}].content");
-				}
-
-				break;
-
-			case AbsoluteElement absolute:
-				for (int index = 0; index < absolute.Items.Count; index++)
-				{
-					this.Check(absolute.Items[index].Content, item, inRepeat, $"{location}.items[{index}].content");
+					this.Check(panel.Items[index].Content, item, inRepeat, $"{location}.items[{index}].content");
 				}
 
 				break;

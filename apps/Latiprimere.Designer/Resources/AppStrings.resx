@@ -19,11 +19,47 @@
 	<data name="Untitled" xml:space="preserve">
 		<value>Untitled</value>
 	</data>
+	<data name="NewTitle" xml:space="preserve">
+		<value>New document</value>
+	</data>
+	<data name="NewHeading" xml:space="preserve">
+		<value>Start from</value>
+	</data>
+	<data name="NewCreate" xml:space="preserve">
+		<value>Create</value>
+	</data>
+	<data name="StarterBlank" xml:space="preserve">
+		<value>Blank</value>
+	</data>
+	<data name="StarterBlankHint" xml:space="preserve">
+		<value>An empty A4 page</value>
+	</data>
+	<data name="StarterInvoice" xml:space="preserve">
+		<value>Invoice</value>
+	</data>
+	<data name="StarterInvoiceHint" xml:space="preserve">
+		<value>A logo, the lines as a table, VAT and a total</value>
+	</data>
+	<data name="StarterPackingSlip" xml:space="preserve">
+		<value>Packing slip</value>
+	</data>
+	<data name="StarterPackingSlipHint" xml:space="preserve">
+		<value>An address, what was ordered and a barcode</value>
+	</data>
+	<data name="StarterLabel" xml:space="preserve">
+		<value>Label</value>
+	</data>
+	<data name="StarterLabelHint" xml:space="preserve">
+		<value>A shipping label, 102 × 152 mm, with a barcode</value>
+	</data>
+	<data name="StartupCheckStarters" xml:space="preserve">
+		<value>Opened and filled each example that New offers.</value>
+	</data>
 	<data name="MenuFile" xml:space="preserve">
 		<value>_File</value>
 	</data>
 	<data name="MenuNew" xml:space="preserve">
-		<value>_New</value>
+		<value>_New…</value>
 	</data>
 	<data name="MenuOpen" xml:space="preserve">
 		<value>_Open…</value>
@@ -36,6 +72,27 @@
 	</data>
 	<data name="MenuExit" xml:space="preserve">
 		<value>E_xit</value>
+	</data>
+	<data name="ToolbarFile" xml:space="preserve">
+		<value>File</value>
+	</data>
+	<data name="ToolNew" xml:space="preserve">
+		<value>New… (Ctrl+N)</value>
+	</data>
+	<data name="ToolOpen" xml:space="preserve">
+		<value>Open… (Ctrl+O)</value>
+	</data>
+	<data name="ToolSave" xml:space="preserve">
+		<value>Save (Ctrl+S)</value>
+	</data>
+	<data name="ToolSaveAs" xml:space="preserve">
+		<value>Save as… (Ctrl+Shift+S)</value>
+	</data>
+	<data name="ToolExportPdf" xml:space="preserve">
+		<value>Export as PDF… (Ctrl+E)</value>
+	</data>
+	<data name="ToolPrint" xml:space="preserve">
+		<value>Print… (Ctrl+P)</value>
 	</data>
 	<data name="FileTypeTemplate" xml:space="preserve">
 		<value>Latiprimere templates</value>

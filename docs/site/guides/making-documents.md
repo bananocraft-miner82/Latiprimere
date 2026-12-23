@@ -37,7 +37,7 @@ public static Document PackingSlip(PageSettings page, Order order)
 
 		document.Header(header =>
 		{
-			header.Row(row =>
+			header.StackHorizontally(row =>
 			{
 				row.RelativeItem(1).AlignMiddle().Text("Corner Shop", TextStyle.Default.WithSize(18).Bold());
 				row.Item(Length.FromMillimeters(60)).Barcode(BarcodeKind.Code128, order.Number, Length.FromMillimeters(12));
@@ -75,7 +75,7 @@ public static Document PackingSlip(PageSettings page, Order order)
 
 			if (order.Note is not null)
 			{
-				content.Column(note =>
+				content.StackVertically(note =>
 				{
 					note.Spacing(Length.FromMillimeters(6));
 					note.Border(Length.FromPoints(0.5)).Padding(Length.FromMillimeters(3)).Text(order.Note, TextStyle.Default.Italic());
@@ -97,26 +97,25 @@ public static async Task PrintPackingSlipAsync(IPrinter printer, Order order)
 	PageSettings page = PageSettings.ForPrinter(capabilities, MediaSize.A4);
 	Document slip = MakingDocuments.PackingSlip(page, order);
 
-	IPrintJob job = await printer.SubmitAsync(slip.ToPrintContent(), new PrintOptions { MediaSize = MediaSize.A4 });
+	IPrintJob job = await printer.PrintAsync(slip);
 
 	Console.WriteLine($"Sent the packing slip for {order.Number}, {slip.CountPages()} page(s), as job {job.Id}");
 }
 ```
 
-`PageSettings.ForPrinter` gives 10 mm margins, widened to the printer's own where it can't print that close to the edge, so nothing falls where it can't print; where the printer doesn't list its margins for the paper, 5 mm is assumed. `PageSettings.For(size)` is for a document that isn't made for one printer, with 10 mm margins. `WithMargins` changes them, never narrower than the printer's, and `Landscape()` turns the page. Lengths come from `Length.FromMillimeters`, `FromPoints`, `FromCentimeters` and `FromInches`.
+`PrintAsync` prints a document on its page's paper; give it `PrintOptions` and a cancellation token for anything else, such as copies, or call `SubmitAsync` with `ToPrintContent()` yourself. `PageSettings.ForPrinter` gives 10 mm margins, widened to the printer's own where it can't print that close to the edge, so nothing falls where it can't print; where the printer doesn't list its margins for the paper, 5 mm is assumed. `PageSettings.For(size)` is for a document that isn't made for one printer, with 10 mm margins. `WithMargins` changes them, never narrower than the printer's, and `Landscape()` turns the page. Lengths come from `Length.FromMillimeters`, `FromPoints`, `FromCentimeters` and `FromInches`.
 
 ## How a page is laid out
 
 Each element is given a width, and takes the height it needs:
 
-- **A column** puts elements one under another, with `Spacing` between them. `Content`, the header and the footer are columns.
-- **A row** puts them side by side. `RelativeItem(share)` takes a share of the width the other items leave, `AutoItem()` is as wide as its content, and `Item(width)` is as wide as you say.
+- **A panel** holds elements, placing them as its mode says. `StackVertically` puts them one under another, with `Spacing` between them; `Content`, the header and the footer are stacked vertically. `StackHorizontally` puts them side by side: `RelativeItem(share)` takes a share of the width the other items leave, `AutoItem()` is as wide as its content, and `Item(width)` is as wide as you say. `Absolute` places each at a position of its own, with `At(x, y)`, or over the whole panel, with `Fill()`; where they overlap, the last is drawn on top.
 - **Decorations** wrap one element: `Padding`, `Border`, `Background`, `AlignCenter` and the other alignments, `Width`, `Height` and their minimums and maximums. Each returns a builder for what goes inside, so they chain: `note.Border(...).Padding(...).Text(...)`.
-- **A table** has fixed, relative or automatic columns. Its header rows repeat at the top of each page it continues on. A row is never split: it moves to the next page whole.
+- **A table** has fixed, relative or automatic columns, each with an optional alignment, such as `Relative(1, HorizontalAlignment.Right)` for money. Its header rows repeat at the top of each page it continues on, with `HeaderStyle` and `HeaderBackground`. `Lines(TableLines.Grid)` draws every line, or a `TableLines` chooses those around the table, between rows, between columns and under the header. A row is never split: it moves to the next page whole.
 - **Text** wraps at spaces and after hyphens, and breaks a word longer than the line between its characters. A paragraph split across pages leaves at least two lines at the bottom and carries at least two to the top, unless you set `MinimumLinesAtPageBreak`. `MaxLines` and `Ellipsis` cut it short.
 - **`PageNumber("Page {0} of {1}")`** writes the page and the total. The whole document is laid out before anything is written, so the total is known on page 1.
 
-`KeepTogether()` moves an element to the next page whole rather than splitting it, unless it's taller than a page; `ShowOnce()` shows an element in the header or footer on the first page only; and `Layers` and `Absolute` draw elements over one another or at positions of their own.
+`KeepTogether()` moves an element to the next page whole rather than splitting it, unless it's taller than a page; `ShowOnce()` shows an element in the header or footer on the first page only.
 
 Something that can never fit, such as a table row taller than the page, throws `DocumentLayoutException`. So does a document longer than `Document.MaxPages`, 10,000 pages, so a mistake in a loop can't fill memory.
 
@@ -152,15 +151,15 @@ public static Document Invoice(Order order)
 
 		document.Content(content =>
 		{
-			content.Row(row =>
+			content.StackHorizontally(row =>
 			{
-				row.RelativeItem(1).Column(from =>
+				row.RelativeItem(1).StackVertically(from =>
 				{
 					from.Text("Corner Shop", TextStyle.Default.WithSize(16).Bold());
 					from.Text("12 Market Place");
 					from.Text("York YO1 8AA");
 				});
-				row.RelativeItem(1).Column(heading =>
+				row.RelativeItem(1).StackVertically(heading =>
 				{
 					heading.Text("Invoice", TextStyle.Default.WithSize(20).Bold(), TextAlignment.Right);
 					heading.Text(invoiceNumber, alignment: TextAlignment.Right);
@@ -206,7 +205,7 @@ public static Document Invoice(Order order)
 			});
 			content.Spacing(Length.FromMillimeters(10));
 
-			content.Row(row =>
+			content.StackHorizontally(row =>
 			{
 				row.RelativeItem(1).AlignMiddle().Text("Please pay within 30 days, quoting " + invoiceNumber + ", or scan the code to pay online.");
 				row.Item(Length.FromMillimeters(25)).QrCode("https://example.com/pay/" + invoiceNumber);
@@ -227,7 +226,7 @@ public static async Task PrintShippingLabelAsync(IPrinter printer, Order order, 
 {
 	Document label = MakingDocuments.ShippingLabel(order, trackingNumber);
 
-	IPrintJob job = await printer.SubmitAsync(label.ToPrintContent(), new PrintOptions { MediaSize = label.Page.Size });
+	IPrintJob job = await printer.PrintAsync(label);
 
 	Console.WriteLine($"Sent the shipping label for {order.Number} as job {job.Id}");
 }
@@ -240,9 +239,9 @@ public static Document ShippingLabel(Order order, string trackingNumber)
 
 	return Document.Create(page, document => document.Content(content =>
 	{
-		content.Row(row =>
+		content.StackHorizontally(row =>
 		{
-			row.RelativeItem(1).Column(from =>
+			row.RelativeItem(1).StackVertically(from =>
 			{
 				from.Text("From", TextStyle.Default.WithSize(7));
 				from.Text("Corner Shop, 12 Market Place, York YO1 8AA", TextStyle.Default.WithSize(8));
@@ -265,7 +264,7 @@ public static Document ShippingLabel(Order order, string trackingNumber)
 		content.AlignCenter().Barcode(BarcodeKind.Code128, trackingNumber, Length.FromMillimeters(22));
 		content.Spacing(Length.FromMillimeters(5));
 
-		content.Row(row =>
+		content.StackHorizontally(row =>
 		{
 			row.Item(Length.FromMillimeters(18)).DataMatrix(order.Number);
 			row.RelativeItem(1).AlignMiddle().Text($"Order {order.Number}, {order.Lines.Sum(line => line.Quantity)} items");

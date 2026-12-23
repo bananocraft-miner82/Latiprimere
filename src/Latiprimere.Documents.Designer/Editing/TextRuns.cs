@@ -1,3 +1,4 @@
+using System.Text;
 using Latiprimere.Documents.Designer.Resources;
 using Latiprimere.Documents.Elements;
 using Latiprimere.Documents.Templates;
@@ -6,21 +7,30 @@ namespace Latiprimere.Documents.Designer.Editing;
 
 /// <summary>
 /// A text element's runs as one string, as a template's JSON writes them: <c>{{Path:format}}</c> for a placeholder
-/// and <c>{{{{</c> for a literal <c>{{</c> (ADR 0079, T3). The properties panel edits text this way when every run
-/// has the same style and none is a page number; text styled run by run is edited on the canvas, later.
+/// and <c>{{{{</c> for a literal <c>{{</c> (ADR 0079, T3), with <c>{{$page}}</c> for the page's number and
+/// <c>{{$pages}}</c> for how many there are, which a template's file writes as a run of its own (ADR 0081, VD-8 step
+/// 6). The properties panel edits text this way when every run has the same style; text styled run by run is edited on
+/// the canvas, later.
 /// </summary>
 internal static class TextRuns
 {
+	/// <summary>The page's number, in text edited as one string.</summary>
+	public const string Page = "{{$page}}";
+
+	/// <summary>How many pages there are, in text edited as one string.</summary>
+	public const string Pages = "{{$pages}}";
+
 	/// <summary>
 	/// Gets whether runs can be edited as one string.
 	/// </summary>
 	/// <param name="runs">The runs.</param>
-	/// <returns><see langword="true"/> if every run has the same style and none is a page number.</returns>
+	/// <returns><see langword="true"/> if every run has the same style, and a page number is written plainly, with no
+	/// format of its own.</returns>
 	public static bool CanEdit(IReadOnlyList<TextRun> runs)
 	{
 		ArgumentNullException.ThrowIfNull(runs);
 
-		return runs.All(run => run is not PageNumberRun) && runs.Select(run => run.Style).Distinct().Count() <= 1;
+		return runs.All(run => run is not PageNumberRun number || TextRuns.PageText(number.Format) is not null) && runs.Select(run => run.Style).Distinct().Count() <= 1;
 	}
 
 	/// <summary>
@@ -36,7 +46,7 @@ internal static class TextRuns
 		{
 			PlainTextRun plain             => TemplateText.Escape(plain.Text),
 			PlaceholderRun placeholder     => placeholder.Placeholder.ToString(),
-			PageNumberRun                  => DesignerStrings.PageNumberRun,
+			PageNumberRun number           => TextRuns.PageText(number.Format) ?? DesignerStrings.PageNumberRun,
 			_                              => string.Empty,
 		}));
 	}
@@ -57,9 +67,13 @@ internal static class TextRuns
 		TextStyle? style = old.Count == 0 ? null : old[0].Style;
 		List<TextRun> runs = new List<TextRun>();
 
-		foreach (object part in TemplateText.Parse(text, null))
+		foreach (object part in TextRuns.Parts(text.ReplaceLineEndings("\n")))
 		{
-			if (part is Placeholder placeholder)
+			if (part is PageNumberRun number)
+			{
+				runs.Add(number with { Style = style });
+			}
+			else if (part is Placeholder placeholder)
 			{
 				Placeholder kept = TextRuns.Defaults(old).FirstOrDefault(existing => existing.Path == placeholder.Path && existing.Format == placeholder.Format) ?? placeholder;
 				runs.Add(new PlaceholderRun { Placeholder = kept, Style = style });
@@ -71,6 +85,86 @@ internal static class TextRuns
 		}
 
 		return runs.ToArray();
+	}
+
+	/// <summary>
+	/// Reads text's parts: literal text, placeholders and page numbers.
+	/// </summary>
+	/// <param name="text">The text.</param>
+	/// <returns>The parts, in order; one empty text for none.</returns>
+	/// <exception cref="ArgumentException">A placeholder isn't closed, or isn't one.</exception>
+	private static List<object> Parts(string text)
+	{
+		List<object> parts = new List<object>();
+		int start = 0;
+		int at = 0;
+
+		while (at < text.Length)
+		{
+			bool isPage = string.CompareOrdinal(text, at, TextRuns.Page, 0, TextRuns.Page.Length) == 0;
+
+			if (isPage || string.CompareOrdinal(text, at, TextRuns.Pages, 0, TextRuns.Pages.Length) == 0)
+			{
+				if (at > start)
+				{
+					parts.AddRange(TemplateText.Parse(text[start..at], null));
+				}
+
+				parts.Add(new PageNumberRun { Format = isPage ? "{0}" : "{1}" });
+				at += isPage ? TextRuns.Page.Length : TextRuns.Pages.Length;
+				start = at;
+			}
+			else
+			{
+				// Four braces are two written literally, so what follows them isn't a page number
+				at += string.CompareOrdinal(text, at, "{{{{", 0, 4) == 0 ? 4 : 1;
+			}
+		}
+
+		if (start < text.Length || parts.Count == 0)
+		{
+			parts.AddRange(TemplateText.Parse(text[start..], null));
+		}
+
+		return parts;
+	}
+
+	/// <summary>
+	/// Writes a page number's format as text is edited: <c>Page {0} of {1}</c> as <c>Page {{$page}} of {{$pages}}</c>.
+	/// </summary>
+	/// <param name="format">The format.</param>
+	/// <returns>The text, or <see langword="null"/> for a format with more in it, such as <c>{0:000}</c>.</returns>
+	private static string? PageText(string format)
+	{
+		StringBuilder text = new StringBuilder();
+		StringBuilder literal = new StringBuilder();
+
+		for (int at = 0; at < format.Length; at++)
+		{
+			string next = format[at..];
+
+			if (next.StartsWith("{0}", StringComparison.Ordinal) || next.StartsWith("{1}", StringComparison.Ordinal))
+			{
+				text.Append(TemplateText.Escape(literal.ToString())).Append(format[at + 1] == '0' ? TextRuns.Page : TextRuns.Pages);
+				literal.Clear();
+				at += 2;
+			}
+			else if (next.StartsWith("{{", StringComparison.Ordinal) || next.StartsWith("}}", StringComparison.Ordinal))
+			{
+				literal.Append(format[at]);
+				at++;
+			}
+			else if (format[at] is '{' or '}')
+			{
+				return null;
+			}
+			else
+			{
+				literal.Append(format[at]);
+			}
+		}
+
+		return text.Append(TemplateText.Escape(literal.ToString())).ToString();
 	}
 
 	/// <summary>

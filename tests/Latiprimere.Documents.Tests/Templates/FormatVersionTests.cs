@@ -6,9 +6,10 @@ namespace Latiprimere.Documents.Tests.Templates;
 
 /// <summary>
 /// Templates saved in each format version, kept in the tests and loaded by every later release (ADR 0079, T5 and
-/// T9). <c>Files/packing-slip-v1.lpdt</c> was saved in format version 1, by the release that introduced it, and is
-/// never saved again; it is also one of the project's <c>AdditionalFiles</c>, so the build checks it against
-/// <see cref="TestOrderModels"/>.
+/// T9). <c>Files/packing-slip-v1.lpdt</c> was saved in format version 1, by the release that introduced it, and
+/// rewritten once, its columns as panels, when the format changed while the package was a preview no one used (ADR
+/// 0078's amendment of 2026-12-20); it isn't to be saved again. It is also one of the project's
+/// <c>AdditionalFiles</c>, so the build checks it against <see cref="TestOrderModels"/>.
 /// </summary>
 public sealed class FormatVersionTests
 {

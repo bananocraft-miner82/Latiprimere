@@ -36,4 +36,19 @@ internal abstract class DesignProperty
 
 	/// <summary>Gets a value indicating whether it is shown but can't be changed here.</summary>
 	public abstract bool IsReadOnly { get; }
+
+	/// <summary>
+	/// Gets a value indicating whether changing it changes what's around the element, as its alignment does, so the
+	/// element is found again afterwards and the panel shown afresh.
+	/// </summary>
+	public bool Restructures { get; init; }
+
+	/// <summary>Gets a value indicating whether a change that leaves too little room on the pages is refused.</summary>
+	public bool NeedsRoom { get; init; }
+
+	/// <summary>
+	/// Gets a value indicating whether focus goes on it first when a new element is placed, as on an image's
+	/// <b>Choose image…</b>.
+	/// </summary>
+	public bool IsMain { get; init; }
 }

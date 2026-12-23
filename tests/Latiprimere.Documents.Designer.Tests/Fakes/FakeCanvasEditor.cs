@@ -1,3 +1,4 @@
+using Latiprimere.Documents.Designer.Canvas;
 using Latiprimere.Documents.Designer.Editing;
 using Latiprimere.Documents.Designer.ViewModels;
 
@@ -24,6 +25,12 @@ internal sealed class FakeCanvasEditor : ICanvasEditor
 	}
 
 	/// <inheritdoc/>
+	public void ChooseCell(ElementPath content)
+	{
+		this.Calls.Add("ChooseCell " + content);
+	}
+
+	/// <inheritdoc/>
 	public CanvasHandles HandlesOf(ElementPath path)
 	{
 		return this.Handles;
@@ -36,14 +43,61 @@ internal sealed class FakeCanvasEditor : ICanvasEditor
 	}
 
 	/// <inheritdoc/>
-	public void Size(ElementPath path, double? width, double? height, bool snap)
+	public void Size(ElementPath path, double? width, double? height, bool snap, double left = 0, double top = 0)
 	{
-		this.Calls.Add(FormattableString.Invariant($"Size {path} {width:0.##} {height:0.##} {snap}"));
+		this.Calls.Add(left == 0 && top == 0
+			? FormattableString.Invariant($"Size {path} {width:0.##} {height:0.##} {snap}")
+			: FormattableString.Invariant($"Size {path} {width:0.##} {height:0.##} {snap} from {left:0.##} {top:0.##}"));
+	}
+
+	/// <inheritdoc/>
+	public ElementPath SizedBy(ElementPath path)
+	{
+		return path;
+	}
+
+	/// <inheritdoc/>
+	public void Unsize(ElementPath path, bool width, bool height)
+	{
+		this.Calls.Add(FormattableString.Invariant($"Unsize {path} {width} {height}"));
 	}
 
 	/// <inheritdoc/>
 	public void MoveColumnEdge(ElementPath table, IReadOnlyList<double> widths, int edge, double by)
 	{
 		this.Calls.Add(FormattableString.Invariant($"Edge {table} {edge} {by:0.##}"));
+	}
+
+	/// <inheritdoc/>
+	public void Reorder(ElementPath path, ElementPath into, int index, bool copy)
+	{
+		this.Calls.Add(FormattableString.Invariant($"Reorder {path} {into} {index} {copy}"));
+	}
+
+	/// <summary>Gets or sets the kind of the tile picked up.</summary>
+	public NewElementKind? Held { get; set; }
+
+	/// <summary>Gets or sets why a new element can't go anywhere, or <see langword="null"/>.</summary>
+	public string? Refusal { get; set; }
+
+	/// <inheritdoc/>
+	public void PutDown()
+	{
+		this.Held = null;
+		this.Calls.Add("PutDown");
+	}
+
+	/// <inheritdoc/>
+	public string? WhyNotNew(NewElementKind kind, CanvasDropTarget target)
+	{
+		return this.Refusal;
+	}
+
+	/// <inheritdoc/>
+	public bool PlaceNew(NewElementKind kind, CanvasDropTarget target, bool snap, DocumentImage? picture = null)
+	{
+		this.Calls.Add(FormattableString.Invariant($"PlaceNew {kind} {target.Into} {target.Index} {target.Kind} {snap}{(picture is null ? string.Empty : " with a picture")}"));
+
+		return true;
 	}
 }

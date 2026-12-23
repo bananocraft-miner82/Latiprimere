@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using Latiprimere.Documents.Barcodes;
 using Latiprimere.Documents.Elements;
 using Latiprimere.Documents.Resources;
@@ -61,49 +61,8 @@ internal static class DocumentValidator
 
 		switch (element)
 		{
-			case ColumnElement column:
-				DocumentValidator.NotNegative(column.Spacing, "spacing", "column");
-				DocumentValidator.Children(column.Children, "column", style);
-				break;
-
-			case RowElement row:
-				DocumentValidator.NotNegative(row.Spacing, "spacing", "row");
-				DocumentValidator.NotMissing(row.Items, "row");
-
-				foreach (RowItem? item in row.Items)
-				{
-					if (item is null)
-					{
-						throw new ArgumentException(ExceptionMessages.FormatElementMissing("row"), nameof(element));
-					}
-
-					DocumentValidator.ValidateWidth(item.Width, "row item");
-					DocumentValidator.Validate(item.Content, "row item", style);
-				}
-
-				break;
-
-			case LayersElement layers:
-				DocumentValidator.Children(layers.Layers, "set of layers", style);
-				break;
-
-			case AbsoluteElement absolute:
-				DocumentValidator.NotNegative(absolute.Width, "width", "placed area");
-				DocumentValidator.NotNegative(absolute.Height, "height", "placed area");
-				DocumentValidator.NotMissing(absolute.Items, "placed area");
-
-				foreach (AbsoluteItem? item in absolute.Items)
-				{
-					if (item is null)
-					{
-						throw new ArgumentException(ExceptionMessages.FormatElementMissing("placed area"), nameof(element));
-					}
-
-					DocumentValidator.NotNegative(item.Width, "width", "placed item");
-					DocumentValidator.NotNegative(item.Height, "height", "placed item");
-					DocumentValidator.Validate(item.Content, "placed item", style);
-				}
-
+			case PanelElement panel:
+				DocumentValidator.ValidatePanel(panel, style);
 				break;
 
 			case TextElement text:
@@ -290,9 +249,25 @@ internal static class DocumentValidator
 		DocumentValidator.NotMissing(table.Columns, "table");
 		DocumentValidator.NotNegative(table.CellPadding, "cell padding", "table");
 
-		foreach (ItemWidth width in table.Columns)
+		foreach (TableColumn? column in table.Columns)
 		{
-			DocumentValidator.ValidateWidth(width, "table column");
+			if (column is null)
+			{
+				throw new ArgumentException(ExceptionMessages.FormatElementMissing("table"), nameof(table));
+			}
+
+			DocumentValidator.ValidateWidth(column.Width, "table column");
+
+			if (column.Alignment is HorizontalAlignment alignment)
+			{
+				DocumentValidator.Defined(alignment, "alignment", "table column", "left, centre or right");
+			}
+		}
+
+		if (table.Lines is { } lines)
+		{
+			DocumentValidator.NotNegative(lines.Thickness, "line thickness", "table");
+			DocumentValidator.Defined(lines.Style, "line style", "table", "solid, dashed or dotted");
 		}
 
 		foreach ((IReadOnlyList<TableRow> rows, TextStyle partStyle) in new[] { (table.Header, table.HeaderStyle ?? style), (table.Rows, style), (table.Footer, style) })
@@ -424,7 +399,7 @@ internal static class DocumentValidator
 	}
 
 	/// <summary>
-	/// Checks a row item's or a table column's width.
+	/// Checks a panel item's or a table column's width.
 	/// </summary>
 	private static void ValidateWidth(ItemWidth width, string owner)
 	{
@@ -467,6 +442,53 @@ internal static class DocumentValidator
 		foreach (DocumentElement child in children)
 		{
 			DocumentValidator.Validate(child, owner, style);
+		}
+	}
+
+	/// <summary>
+	/// Checks a panel: its mode and spacing, and that each item has only the placement the mode uses (ADR 0078, D1 as
+	/// amended on 2026-12-20, one Panel, with modes).
+	/// </summary>
+	private static void ValidatePanel(PanelElement panel, TextStyle style)
+	{
+		DocumentValidator.Defined(panel.Mode, "mode", "panel", "stacked vertically, stacked horizontally or absolute");
+		DocumentValidator.NotNegative(panel.Spacing, "spacing", "panel");
+		DocumentValidator.NotMissing(panel.Items, "panel");
+		string mode = panel.Mode switch
+		{
+			PanelMode.StackHorizontally => "stacked horizontally",
+			PanelMode.Absolute          => "placing its items absolutely",
+			_                           => "stacked vertically",
+		};
+
+		foreach (PanelItem? item in panel.Items)
+		{
+			if (item is null)
+			{
+				throw new ArgumentException(ExceptionMessages.FormatElementMissing("panel"), nameof(panel));
+			}
+
+			bool absolute = panel.Mode == PanelMode.Absolute;
+			string? unused = item.Width is not null && panel.Mode == PanelMode.StackVertically ? "width"
+				: item.Width is { Sizing: ItemSizing.Relative } && panel.Mode != PanelMode.StackHorizontally ? "share"
+				: !absolute && item.X is not null ? "left"
+				: !absolute && item.Y is not null ? "top"
+				: !absolute && item.Height is not null ? "height"
+				: !absolute && item.Fill ? "fill"
+				: null;
+
+			if (unused is not null)
+			{
+				throw new ArgumentException(ExceptionMessages.FormatElementPlacementUnused(mode, unused), nameof(panel));
+			}
+
+			if (item.Width is ItemWidth width)
+			{
+				DocumentValidator.ValidateWidth(width, "panel item");
+			}
+
+			DocumentValidator.NotNegative(item.Height, "height", "panel item");
+			DocumentValidator.Validate(item.Content, "panel item", style);
 		}
 	}
 

@@ -56,17 +56,19 @@ Both JSON files are UTF-8. Their names are fixed in the format, not taken from t
   "defaultTextStyle": { "size": 10 },
   "header": { "type": "text", "text": "Corner Shop" },
   "content": {
-    "type": "column",
+    "type": "panel",
     "spacing": "6mm",
-    "children": [
-      { "type": "text", "runs": [ { "text": "Packing slip " }, { "text": "{{Number}}", "style": { "bold": true } } ] },
+    "items": [
+      { "content": { "type": "text", "runs": [ { "text": "Packing slip " }, { "text": "{{Number}}", "style": { "bold": true } } ] } },
       {
-        "type": "table",
-        "columns": [ { "fixed": "30mm" }, { "relative": 1 }, "auto" ],
-        "header": [ { "cells": [ { "content": { "type": "text", "text": "Item" } }, { "content": { "type": "text", "text": "Description" } }, { "content": { "type": "text", "text": "Quantity" } } ] } ],
-        "rows": [ { "repeat": "Lines", "cells": [ { "content": { "type": "text", "text": "{{Sku}}" } }, { "content": { "type": "text", "text": "{{Product}}" } }, { "content": { "type": "text", "text": "{{Quantity}}" } } ] } ]
+        "content": {
+          "type": "table",
+          "columns": [ { "fixed": "30mm" }, { "relative": 1 }, "auto" ],
+          "header": [ { "cells": [ { "content": { "type": "text", "text": "Item" } }, { "content": { "type": "text", "text": "Description" } }, { "content": { "type": "text", "text": "Quantity" } } ] } ],
+          "rows": [ { "repeat": "Lines", "cells": [ { "content": { "type": "text", "text": "{{Sku}}" } }, { "content": { "type": "text", "text": "{{Product}}" } }, { "content": { "type": "text", "text": "{{Quantity}}" } } ] } ]
+        }
       },
-      { "type": "border", "when": "Note", "thickness": 0.5, "content": { "type": "text", "text": "{{Note}}", "style": { "italic": true } } }
+      { "content": { "type": "border", "when": "Note", "thickness": 0.5, "content": { "type": "text", "text": "{{Note}}", "style": { "italic": true } } } }
     ]
   },
   "footer": { "type": "text", "pageNumber": "Page {0} of {1}", "alignment": "center" }
@@ -82,7 +84,7 @@ Both JSON files are UTF-8. Their names are fixed in the format, not taken from t
 - **Lengths** are points, 1/72 inch, as a number, or text with a unit: `"15mm"`, `"1.5cm"`, `"0.5in"`, `"12pt"`.
 - **Edges,** such as margins, padding and borders, are one length for all four sides, or an object of `left`, `top`, `right` and `bottom`, each 0 when left out.
 - **Colours** are hexadecimal, `"#1F4E79"`, or three digits, `"#F80"`.
-- **Widths** of a row's items and a table's columns are `"auto"`, as wide as the content; `{ "fixed": length }`; or `{ "relative": share }`, a share of what the others leave. A row item's width is `{ "relative": 1 }` when left out.
+- **Widths** of a panel's items and a table's columns, as a column's `width`, are `"auto"`, as wide as the content; `{ "fixed": length }`; or `{ "relative": share }`, a share of what the others leave, only for a panel stacked horizontally, where an item's width is `{ "relative": 1 }` when left out.
 - **Text styles** list only what they change: `family` (`Helvetica`, `Times`, `Courier`, `Symbol` or `ZapfDingbats`), `size` in points, `bold`, `italic`, `color`, `underline`, `strikethrough`, `lineHeight` as a multiple of the size, `letterSpacing`, `kerning`, and `missingCharacter`, one character printed for those the font can't show.
 
 Properties left out take their defaults, given in the schema, and the library leaves out every property at its default when it saves.
@@ -93,17 +95,14 @@ Every element has a `type`, and may have `repeat`, `when` and `unless` (below).
 
 | `type`             | Holds |
 | ------------------ | ----- |
-| `column`           | `children`, one under another, with `spacing` between them. |
-| `row`              | `items`, side by side, each with a `width` and its `content`, with `spacing` between them. |
-| `layers`           | `layers`, drawn over one another, the first underneath. |
-| `absolute`         | `items` at positions of their own, each with `x`, `y`, an optional `width` and `height`, and its `content`, in an area of an optional `width` and `height`. |
+| `panel`            | `items`, each with its `content`, placed as `mode` says: `stackVertically`, the default, one under another; `stackHorizontally`, side by side, each with an optional `width`; or `absolute`, each at `x` and `y` with an optional `width` and `height`, or with `fill` over the whole panel, the last drawn on top. `spacing` is the space between items when stacked. A placement the mode doesn't use is refused. A size around the panel gives it a size. |
 | `text`             | `runs`, each with `text` or `pageNumber` and an optional `style`; or one run's properties on the element itself. Also `alignment` (`left`, `center`, `right` or `justify`), `maxLines`, `ellipsis`, and `minimumLinesAtPageBreak`, 2 by default. |
 | `spacer`           | Empty space of a `width` and `height`. |
 | `pageBreak`        | Nothing: the next element starts a new page. |
 | `image`            | `image`: an asset, `"assets/<sha-256>.png"`, or a placeholder naming bytes or a stream in the model, `"{{Logo}}"`; and `fit`: `contain`, `cover` or `stretch`. |
 | `line`             | A line across its space: `direction` (`horizontal` or `vertical`), `thickness`, `color`, `style` (`solid`, `dashed` or `dotted`) and `cap` (`butt`, `round` or `square`). |
 | `box`, `ellipse`   | A shape filling its space: `fill`, `stroke`, `strokeThickness` and `strokeStyle`; a box also has a `cornerRadius`. |
-| `table`            | `columns`, their widths; `header`, `rows` and `footer`, each a list of rows; `cellPadding`; `alternateRowBackground`; and `headerStyle`. A row has `cells`, each with its `content` and an optional `columnSpan` and `rowSpan`, and may have `repeat`, `when` and `unless`. |
+| `table`            | `columns`, each with a `width` and an optional `alignment` (`left`, `center` or `right`); `header`, `rows` and `footer`, each a list of rows; `cellPadding`; `alternateRowBackground`; `headerStyle` and `headerBackground`; and `lines`, with `outer`, `betweenRows`, `betweenColumns` and `underHeader`, each `true` or `false`, and the lines' `thickness` (0.5 points by default), `color` and `style`. A row has `cells`, each with its `content` and an optional `columnSpan` and `rowSpan`, and may have `repeat`, `when` and `unless`. |
 | `barcode`          | `kind` (`code128`, `code39`, `ean13`, `ean8`, `upcA`, `interleaved2of5`, `qrCode`, `dataMatrix` or `pdf417`), `data`, and optionally `moduleWidth`, `height`, `showText`, `qrErrorCorrection` (`low`, `medium`, `quartile` or `high`), `pdf417ErrorCorrectionLevel` and `pdf417Columns`. |
 | `padding`          | Space, `padding`, around its `content`. |
 | `border`           | A border of a `thickness` on each side, and a `color`, around its `content`. |

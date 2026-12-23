@@ -197,7 +197,7 @@ public sealed class BarcodeLayoutTests
 	/// <summary>
 	/// Lays a one-page document out.
 	/// </summary>
-	private static PageLayout LayOut(Action<ColumnBuilder> build)
+	private static PageLayout LayOut(Action<VerticalStackBuilder> build)
 	{
 		Document document = Document.Create(LaidOut.Page(BarcodeLayoutTests.Width, BarcodeLayoutTests.Height), builder => builder.Content(build));
 

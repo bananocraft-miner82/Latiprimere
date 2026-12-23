@@ -13,9 +13,6 @@ namespace Latiprimere.Documents.Designer.ViewModels;
 /// </summary>
 internal sealed partial class ModelFieldViewModel : ObservableObject
 {
-	/// <summary>How deep the tree goes, as a model may refer to itself.</summary>
-	private const int MaxDepth = 8;
-
 	/// <summary>
 	/// Initialises a new instance of the <see cref="ModelFieldViewModel"/> class, with what's below it.
 	/// </summary>
@@ -30,30 +27,13 @@ internal sealed partial class ModelFieldViewModel : ObservableObject
 		DocumentModelProperty property = field.Property;
 		this.Name = property.Name;
 		this.Documentation = property.Summary;
+		this.Summary = property.Kind == DocumentModelPropertyKind.Collection
+			? string.Format(CultureInfo.CurrentCulture, "{0} ({1})", DesignerStrings.ModelKindCollection, property.Type!.Name)
+			: ModelPaths.Describe(property);
 
-		this.Summary = property.Kind switch
+		foreach (ModelField child in ModelPaths.Below(field))
 		{
-			DocumentModelPropertyKind.Object     => DesignerStrings.ModelKindObject,
-			DocumentModelPropertyKind.Collection => string.Format(CultureInfo.CurrentCulture, "{0} ({1})", DesignerStrings.ModelKindCollection, property.Type!.Name),
-			DocumentModelPropertyKind.Image      => DesignerStrings.ModelKindImage,
-			_                                    => ModelValueSorts.Of(property.ValueType) switch
-			{
-				ModelValueSort.Number  => DesignerStrings.ModelSortNumber,
-				ModelValueSort.Date    => DesignerStrings.ModelSortDate,
-				ModelValueSort.Time    => DesignerStrings.ModelSortTime,
-				ModelValueSort.Boolean => DesignerStrings.ModelSortBoolean,
-				_                      => DesignerStrings.ModelSortText,
-			},
-		};
-
-		// A type already on the way here isn't opened again, so a model that refers to itself ends
-		if (property.Type is DocumentModelType type && field.Steps.Count < ModelFieldViewModel.MaxDepth
-			&& field.Steps.Take(field.Steps.Count - 1).All(step => !ReferenceEquals(step.Type, type)))
-		{
-			foreach (DocumentModelProperty child in type.Properties)
-			{
-				this.Children.Add(new ModelFieldViewModel(model, field.Child(child)));
-			}
+			this.Children.Add(new ModelFieldViewModel(model, child));
 		}
 	}
 

@@ -19,10 +19,14 @@ Adds a table's columns, left to right, each method returning the builder so they
 ### Auto
 
 ```csharp
-public TableColumnsBuilder Auto()
+public TableColumnsBuilder Auto(HorizontalAlignment? alignment = null)
 ```
 
 Adds a column as wide as its widest cell, among the cells that span it alone.
+
+**Parameters**
+
+- `alignment`: How its cells' content is placed across it, or `null` to leave it as it is.
 
 **Returns**
 
@@ -31,7 +35,7 @@ This builder.
 ### Fixed
 
 ```csharp
-public TableColumnsBuilder Fixed(Length width)
+public TableColumnsBuilder Fixed(Length width, HorizontalAlignment? alignment = null)
 ```
 
 Adds a column of a fixed width.
@@ -39,6 +43,7 @@ Adds a column of a fixed width.
 **Parameters**
 
 - `width`: The width.
+- `alignment`: How its cells' content is placed across it, or `null` to leave it as it is.
 
 **Returns**
 
@@ -47,7 +52,7 @@ This builder.
 ### Relative
 
 ```csharp
-public TableColumnsBuilder Relative(double share = 1)
+public TableColumnsBuilder Relative(double share = 1, HorizontalAlignment? alignment = null)
 ```
 
 Adds a column that takes a share of the width the fixed and automatic columns leave: one with 2 is twice as wide as one with 1.
@@ -55,6 +60,7 @@ Adds a column that takes a share of the width the fixed and automatic columns le
 **Parameters**
 
 - `share`: The share, more than 0.
+- `alignment`: How its cells' content is placed across it, or `null` to leave it as it is.
 
 **Returns**
 

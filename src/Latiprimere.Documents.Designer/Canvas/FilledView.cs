@@ -1,4 +1,3 @@
-using System.Text.Json;
 using Latiprimere.Documents.Designer.Editing;
 using Latiprimere.Documents.Designer.Models;
 using Latiprimere.Documents.Elements;
@@ -37,9 +36,10 @@ internal static class FilledView
 		}
 
 		Dictionary<DocumentElement, ElementPath> paths = new Dictionary<DocumentElement, ElementPath>(ReferenceEqualityComparer.Instance);
-		JsonElement data = model.Data;
+		// Dates and times as such, as an application's own objects have them, so a placeholder's format is seen
+		IReadOnlyDictionary<string, object?> data = SampleData.Typed(model);
 
-		Document document = design.ToTemplate().Build(DocumentModel.FromJson(data), (filled, from) =>
+		Document document = design.ToTemplate().Build(DocumentModel.FromDictionary(data), (filled, from) =>
 		{
 			if (origins.TryGetValue(from, out ElementPath? path))
 			{

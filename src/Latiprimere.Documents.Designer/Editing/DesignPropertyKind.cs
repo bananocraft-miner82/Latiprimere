@@ -13,4 +13,7 @@ internal enum DesignPropertyKind
 
 	/// <summary>As one of a list of choices.</summary>
 	Choice = 2,
+
+	/// <summary>A button, which does something to the element.</summary>
+	Action = 3,
 }

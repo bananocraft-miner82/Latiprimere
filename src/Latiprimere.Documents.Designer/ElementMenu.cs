@@ -21,6 +21,7 @@ internal static class ElementMenu
 		(NewElementKind.Image, DesignerStrings.ElementImage),
 		(NewElementKind.Barcode, DesignerStrings.ElementBarcode),
 		(NewElementKind.Table, DesignerStrings.ElementTable),
+		(NewElementKind.PageNumber, DesignerStrings.ElementPageNumber),
 		null,
 		(NewElementKind.Line, DesignerStrings.ElementLine),
 		(NewElementKind.Box, DesignerStrings.ElementBox),
@@ -28,23 +29,7 @@ internal static class ElementMenu
 		(NewElementKind.Spacer, DesignerStrings.ElementSpacer),
 		(NewElementKind.PageBreak, DesignerStrings.ElementPageBreak),
 		null,
-		(NewElementKind.Column, DesignerStrings.ElementColumn),
-		(NewElementKind.Row, DesignerStrings.ElementRow),
-		(NewElementKind.Layers, DesignerStrings.ElementLayers),
-		(NewElementKind.Absolute, DesignerStrings.ElementAbsolute),
-	];
-
-	/// <summary>The decorations offered to wrap in.</summary>
-	private static readonly (WrapKind Kind, string Name)[] Wraps =
-	[
-		(WrapKind.Padding, DesignerStrings.ElementPadding),
-		(WrapKind.Border, DesignerStrings.ElementBorder),
-		(WrapKind.Background, DesignerStrings.ElementBackground),
-		(WrapKind.Size, DesignerStrings.ElementSize),
-		(WrapKind.Align, DesignerStrings.ElementAlign),
-		(WrapKind.KeepTogether, DesignerStrings.ElementKeepTogether),
-		(WrapKind.ShowOnce, DesignerStrings.ElementShowOnce),
-		(WrapKind.TextStyle, DesignerStrings.ElementDefaultTextStyle),
+		(NewElementKind.Panel, DesignerStrings.ElementPanel),
 	];
 
 	/// <summary>
@@ -57,31 +42,59 @@ internal static class ElementMenu
 		ArgumentNullException.ThrowIfNull(designer);
 
 		MenuItem table = ElementMenu.Item(DesignerStrings.ToolTable);
-		table.Items.Add(ElementMenu.Item(DesignerStrings.MenuAddRowAbove, designer.AddRowAboveCommand));
-		table.Items.Add(ElementMenu.Item(DesignerStrings.MenuAddRowBelow, designer.AddRowCommand));
-		table.Items.Add(ElementMenu.Item(DesignerStrings.ToolAddColumn, designer.AddColumnCommand));
-		table.Items.Add(ElementMenu.Item(DesignerStrings.ToolRemoveColumn, designer.RemoveColumnCommand));
+		KeyModifiers both = KeyModifiers.Alt | KeyModifiers.Shift;
+		table.Items.Add(ElementMenu.Item(DesignerStrings.TableInsertColumnLeft, designer.InsertColumnLeftCommand, gesture: new KeyGesture(Key.Left, both)));
+		table.Items.Add(ElementMenu.Item(DesignerStrings.TableInsertColumnRight, designer.InsertColumnRightCommand, gesture: new KeyGesture(Key.Right, both)));
+		table.Items.Add(ElementMenu.Item(DesignerStrings.TableInsertRowAbove, designer.InsertRowAboveCommand, gesture: new KeyGesture(Key.Up, both)));
+		table.Items.Add(ElementMenu.Item(DesignerStrings.TableInsertRowBelow, designer.InsertRowBelowCommand, gesture: new KeyGesture(Key.Down, both)));
+		table.Items.Add(new Separator());
+		table.Items.Add(ElementMenu.Item(DesignerStrings.TableDeleteColumn, designer.DeleteColumnCommand, gesture: new KeyGesture(Key.Back, both)));
+		table.Items.Add(ElementMenu.Item(DesignerStrings.TableDeleteRow, designer.DeleteRowCommand, gesture: new KeyGesture(Key.Delete, both)));
+		table.Items.Add(new Separator());
+		table.Items.Add(ElementMenu.Item(DesignerStrings.TableChooseColumn, designer.ChooseColumnCommand));
+		table.Items.Add(ElementMenu.Item(DesignerStrings.TableChooseRow, designer.ChooseRowCommand));
+		table.Items.Add(ElementMenu.Item(DesignerStrings.TableChooseTable, designer.ChooseTableCommand));
 
-		MenuItem wrap = ElementMenu.Item(DesignerStrings.ToolWrap);
+		// The element's alignment in its space, across and then down
+		MenuItem align = ElementMenu.Item(DesignerStrings.MenuAlignment);
 
-		foreach ((WrapKind kind, string name) in ElementMenu.Wraps)
+		foreach (ElementAlignment across in EnumChoices.Values<ElementAlignment>())
 		{
-			wrap.Items.Add(ElementMenu.Item(name, designer.WrapCommand, kind));
+			align.Items.Add(ElementMenu.Item(EnumChoices.Name(across), designer.AlignAcrossCommand, across));
 		}
+
+		align.Items.Add(new Separator());
+
+		foreach (VerticalAlignment down in EnumChoices.Values<VerticalAlignment>())
+		{
+			align.Items.Add(ElementMenu.Item(EnumChoices.Name(down), designer.AlignDownCommand, down));
+		}
+
+		// Which of a panel's placed items are drawn over the others
+		KeyModifiers shifted = KeyModifiers.Control | KeyModifiers.Shift;
+		MenuItem order = ElementMenu.Item(DesignerStrings.MenuDrawingOrder);
+		order.Items.Add(ElementMenu.Item(DesignerStrings.MenuBringToFront, designer.BringToFrontCommand, gesture: new KeyGesture(Key.OemCloseBrackets, shifted)));
+		order.Items.Add(ElementMenu.Item(DesignerStrings.MenuBringForward, designer.BringForwardCommand, gesture: new KeyGesture(Key.OemCloseBrackets, KeyModifiers.Control)));
+		order.Items.Add(ElementMenu.Item(DesignerStrings.MenuSendBackward, designer.SendBackwardCommand, gesture: new KeyGesture(Key.OemOpenBrackets, KeyModifiers.Control)));
+		order.Items.Add(ElementMenu.Item(DesignerStrings.MenuSendToBack, designer.SendToBackCommand, gesture: new KeyGesture(Key.OemOpenBrackets, shifted)));
 
 		ContextMenu menu = new ContextMenu();
 		menu.Items.Add(ElementMenu.Kinds(DesignerStrings.MenuInsertBefore, designer.InsertBeforeCommand));
 		menu.Items.Add(ElementMenu.Kinds(DesignerStrings.MenuInsertAfter, designer.InsertAfterCommand));
 		menu.Items.Add(ElementMenu.Kinds(DesignerStrings.MenuInsertInto, designer.InsertIntoCommand));
 		menu.Items.Add(new Separator());
-		menu.Items.Add(wrap);
-		menu.Items.Add(ElementMenu.Item(DesignerStrings.ToolUnwrap, designer.UnwrapCommand));
+		menu.Items.Add(align);
+		menu.Items.Add(order);
 		menu.Items.Add(new Separator());
+		menu.Items.Add(ElementMenu.Item(DesignerStrings.MenuCut, designer.CutCommand, gesture: new KeyGesture(Key.X, KeyModifiers.Control)));
+		menu.Items.Add(ElementMenu.Item(DesignerStrings.MenuCopy, designer.CopyCommand, gesture: new KeyGesture(Key.C, KeyModifiers.Control)));
+		menu.Items.Add(ElementMenu.Item(DesignerStrings.MenuPaste, designer.PasteCommand, gesture: new KeyGesture(Key.V, KeyModifiers.Control)));
 		menu.Items.Add(ElementMenu.Item(DesignerStrings.MenuDuplicate, designer.DuplicateCommand, gesture: new KeyGesture(Key.D, KeyModifiers.Control)));
 		menu.Items.Add(ElementMenu.Item(DesignerStrings.MenuDelete, designer.DeleteCommand, gesture: new KeyGesture(Key.Delete)));
 		menu.Items.Add(ElementMenu.Item(DesignerStrings.MenuMoveUp, designer.MoveUpCommand, gesture: new KeyGesture(Key.Up, KeyModifiers.Alt)));
 		menu.Items.Add(ElementMenu.Item(DesignerStrings.MenuMoveDown, designer.MoveDownCommand, gesture: new KeyGesture(Key.Down, KeyModifiers.Alt)));
-		menu.Items.Add(ElementMenu.Item(DesignerStrings.MenuChooseParent, designer.ChooseParentCommand));
+		menu.Items.Add(ElementMenu.Item(DesignerStrings.MenuMoveTo, designer.MoveToCommand, gesture: new KeyGesture(Key.M, KeyModifiers.Control)));
+		menu.Items.Add(ElementMenu.Item(DesignerStrings.MenuChooseParent, designer.ChooseParentCommand, gesture: new KeyGesture(Key.Escape)));
 		menu.Items.Add(new Separator());
 		menu.Items.Add(table);
 
