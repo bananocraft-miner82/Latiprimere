@@ -139,35 +139,115 @@ internal static class FlowLayout
 	/// height of each. An item with no width of its own takes the column's, so one that widens the column has those
 	/// before it measured again.
 	/// </summary>
+	/// <remarks>
+	/// Each item's own width is measured once, and the column's length found by trying twice as many items each time
+	/// until they don't fit, then halving the difference: measuring the column again for each item that widens it
+	/// would make work that grows with the square of the items.
+	/// </remarks>
 	private static (double Width, IReadOnlyList<double> Heights) FillColumn(PanelElement panel, int first, LayoutRegion region, double room, double most, LayoutContext context)
 	{
-		double width = 0;
-		List<double> heights = new List<double>();
+		int left = panel.Items.Count - first;
+		List<double> widest = new List<double>();
+		Dictionary<(int Index, double Width), double> measured = new Dictionary<(int Index, double Width), double>();
 
-		for (int index = first; index < panel.Items.Count; index++)
+		// The column's width with the first count items in it
+		double widthFor(int count)
 		{
-			double wider = Math.Max(width, FlowLayout.WidthOf(panel, panel.Items[index], region, most, context));
-
-			if (wider > room + ElementLayout.Tolerance)
+			while (widest.Count < count)
 			{
-				break;
+				double own = FlowLayout.NaturalWidth(panel.Items[first + widest.Count], region, most, context);
+				widest.Add(widest.Count == 0 ? own : Math.Max(widest[^1], own));
 			}
 
-			List<double> measured = wider > width
-				? heights.Select((_, offset) => FlowLayout.HeightOf(panel.Items[first + offset], FlowLayout.InColumn(panel.Items[first + offset], wider), region, most, context)).ToList()
-				: heights.ToList();
-			measured.Add(FlowLayout.HeightOf(panel.Items[index], FlowLayout.InColumn(panel.Items[index], wider), region, most, context));
-
-			if (measured.Sum() + (panel.Spacing.Points * (measured.Count - 1)) > region.MaxHeight + ElementLayout.Tolerance)
-			{
-				break;
-			}
-
-			width = wider;
-			heights = measured;
+			return widest[count - 1];
 		}
 
-		return (width, heights);
+		// The heights of the first count items in their column, or null if they don't fit its width or height
+		List<double>? heightsFor(int count)
+		{
+			double width = widthFor(count);
+
+			if (width > room + ElementLayout.Tolerance)
+			{
+				return null;
+			}
+
+			List<double> heights = new List<double>(count);
+			double total = panel.Spacing.Points * (count - 1);
+
+			for (int offset = 0; offset < count; offset++)
+			{
+				double inColumn = FlowLayout.InColumn(panel.Items[first + offset], width);
+
+				if (!measured.TryGetValue((offset, inColumn), out double height))
+				{
+					height = FlowLayout.HeightOf(panel.Items[first + offset], inColumn, region, most, context);
+					measured.Add((offset, inColumn), height);
+				}
+
+				heights.Add(height);
+				total += height;
+
+				if (total > region.MaxHeight + ElementLayout.Tolerance)
+				{
+					return null;
+				}
+			}
+
+			return heights;
+		}
+
+		if (left == 0 || heightsFor(1) is not List<double> fitting)
+		{
+			return (0, []);
+		}
+
+		int good = 1;
+		int bad = left + 1;
+
+		for (int trying = 2; good < left; trying = Math.Min(left, good * 2))
+		{
+			if (heightsFor(trying) is List<double> heights)
+			{
+				(good, fitting) = (trying, heights);
+			}
+			else
+			{
+				bad = trying;
+
+				break;
+			}
+		}
+
+		while (bad - good > 1)
+		{
+			int trying = good + ((bad - good) / 2);
+
+			if (heightsFor(trying) is List<double> heights)
+			{
+				(good, fitting) = (trying, heights);
+			}
+			else
+			{
+				bad = trying;
+			}
+		}
+
+		return (widthFor(good), fitting);
+	}
+
+	/// <summary>
+	/// Gets an item's width, as <see cref="WidthOf"/> does, but one wider than the panel as more than any column has
+	/// room for rather than refused: the item is refused when it's the next to be placed, as before.
+	/// </summary>
+	private static double NaturalWidth(PanelItem item, LayoutRegion region, double most, LayoutContext context)
+	{
+		if (item.Width is { Sizing: ItemSizing.Fixed } width)
+		{
+			return width.FixedWidth.Points > region.Width + ElementLayout.Tolerance ? double.PositiveInfinity : width.FixedWidth.Points;
+		}
+
+		return Math.Min(region.Width, ElementLayout.Measure(item.Content, new LayoutRegion(region.X, region.Y, region.Width, most, 0, false, false), null, context).Width);
 	}
 
 	/// <summary>

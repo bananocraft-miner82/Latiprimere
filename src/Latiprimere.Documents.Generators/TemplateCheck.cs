@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Linq;
+using System.Text;
 using Latiprimere.Documents.Generators.Json;
 using Microsoft.CodeAnalysis;
 
@@ -22,6 +23,9 @@ internal sealed class TemplateCheck
 
 	/// <summary>The latest format version read.</summary>
 	private const int FormatVersion = 1;
+
+	/// <summary>The most a template's files may come to unpacked, in mebibytes: DocumentTemplateLimits.MaxSize's default.</summary>
+	private const int MaxMebibytes = 64;
 
 	/// <summary>The model types, by key.</summary>
 	private readonly Dictionary<string, ModelTypeInfo> types;
@@ -95,6 +99,16 @@ internal sealed class TemplateCheck
 		if (manifestText is null || documentText is null)
 		{
 			return new[] { DiagnosticInfo.Create(GeneratorDiagnostics.TemplateUnreadable, where, "its manifest.json and document.json weren't unpacked from it; is it a template?") };
+		}
+
+		// What Load would refuse isn't parsed: a template compresses well, so a small one can unpack to a great deal. A
+		// UTF-8 byte is never more than a character, so the count is needed only where the characters are few enough
+		long most = TemplateCheck.MaxMebibytes * 1024L * 1024L;
+
+		if ((long)manifestText.Length + documentText.Length > most
+			|| (((long)manifestText.Length + documentText.Length) * 3 > most && (long)Encoding.UTF8.GetByteCount(manifestText) + Encoding.UTF8.GetByteCount(documentText) > most))
+		{
+			return new[] { DiagnosticInfo.Create(GeneratorDiagnostics.TemplateUnreadable, where, $"it's larger than {TemplateCheck.MaxMebibytes} MiB unpacked, more than a template can be") };
 		}
 
 		JsonNode manifest;

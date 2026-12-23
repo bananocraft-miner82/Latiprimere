@@ -239,6 +239,26 @@ public sealed class TemplateFileTests
 		Assert.Contains("300 bytes", exception.Message, StringComparison.Ordinal);
 	}
 
+	[Theory]
+	[InlineData("HH:mm:ss")]
+	[InlineData("{0")]
+	[InlineData("a}b")]
+	[InlineData("0.00;(0.00)")]
+	[InlineData("'{'0'}'x")]
+	public void GivenAFormatWithBracesOrColonsWhenSavedAndLoadedThenThePlaceholderIsTheSame(string format)
+	{
+		// Arrange
+		DocumentTemplate template = DocumentTemplate.Create(PageSettings.For(MediaSize.A6), document => document.Content(content => content.Text(text => text.Span("Total: ").Value(Placeholder.For("Total", format, "none")))));
+
+		// Act
+		DocumentTemplate loaded = TemplateFileTests.Reload(template);
+
+		// Assert
+		TextElement before = Assert.IsType<TextElement>(Assert.Single(Assert.IsType<PanelElement>(template.Content).Items).Content);
+		TextElement after = Assert.IsType<TextElement>(Assert.Single(Assert.IsType<PanelElement>(loaded.Content).Items).Content);
+		Assert.Equal(before.Runs, after.Runs);
+	}
+
 	[Fact]
 	public void GivenMoreEntriesThanTheLimitWhenLoadedThenItIsRefused()
 	{

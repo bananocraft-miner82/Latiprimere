@@ -129,7 +129,7 @@
 		<comment>{0} is the property's name.</comment>
 	</data>
 	<data name="PlaceholderFormatInvalid" xml:space="preserve">
-		<value>The format "{0}" isn't one a placeholder can have: it must be 1 to {1} characters, without }}}}.</value>
+		<value>The format "{0}" isn't one a placeholder can have: it must be 1 to {1} characters, without }}}} and not ending in }}.</value>
 		<comment>{0} is the format and {1} the most characters.</comment>
 	</data>
 	<data name="PlaceholderPathInvalid" xml:space="preserve">

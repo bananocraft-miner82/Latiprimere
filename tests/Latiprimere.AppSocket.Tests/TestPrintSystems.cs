@@ -1,4 +1,5 @@
 using Latiprimere.Testing.Fakes;
+using Microsoft.Extensions.Logging;
 
 namespace Latiprimere.AppSocket.Tests;
 
@@ -15,6 +16,19 @@ internal static class TestPrintSystems
 	/// <returns>The print system.</returns>
 	public static IPrintSystem Create(Action<AppSocketOptions>? configure, params FakeSocketPrinter[] printers)
 	{
+		return TestPrintSystems.Create(configure, loggerFactory: null, printers);
+	}
+
+	/// <summary>
+	/// Creates a print system with the scripted printers configured, logging to a logger factory, such as a
+	/// <see cref="RecordingLoggerFactory"/> a test waits on.
+	/// </summary>
+	/// <param name="configure">Changes to the options, or <see langword="null"/>.</param>
+	/// <param name="loggerFactory">Where it logs, or <see langword="null"/> for nowhere.</param>
+	/// <param name="printers">The scripted printers.</param>
+	/// <returns>The print system.</returns>
+	public static IPrintSystem Create(Action<AppSocketOptions>? configure, ILoggerFactory? loggerFactory, params FakeSocketPrinter[] printers)
+	{
 		AppSocketOptions options = new AppSocketOptions
 		{
 			ConnectTimeout    = TimeSpan.FromSeconds(5),
@@ -29,7 +43,7 @@ internal static class TestPrintSystems
 
 		configure?.Invoke(options);
 
-		return AppSocketPrintSystemFactory.Create(options);
+		return AppSocketPrintSystemFactory.Create(options, loggerFactory);
 	}
 
 	/// <summary>
