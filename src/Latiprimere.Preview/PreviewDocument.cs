@@ -34,7 +34,6 @@ public sealed class PreviewDocument : IRasterDocument
 	/// colour.</summary>
 	public const long MaxImageBytes = 64L * 1024 * 1024;
 
-	private const double MillimetresPerInch = 25.4;
 	private const byte White = 0xFF;          // White in grey and in each colour channel, and the unused byte
 	private const int QuarterTurns = 4;       // Turns in a whole turn
 
@@ -286,7 +285,7 @@ public sealed class PreviewDocument : IRasterDocument
 	/// <returns>The resolution in dots per inch.</returns>
 	internal static double ResolveDpi(int pixels, double millimetres)
 	{
-		double exact = pixels * PreviewDocument.MillimetresPerInch / millimetres;
+		double exact = pixels * Units.MillimetresPerInch / millimetres;
 		int nearest = (int)Math.Round(exact);
 
 		foreach (int dpi in (ReadOnlySpan<int>)[nearest, nearest - 1, nearest + 1])

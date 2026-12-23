@@ -1,5 +1,4 @@
 using System.Text;
-using Latiprimere.Ipp.Documents;
 using Latiprimere.Ipp.Tests.Fakes;
 using Latiprimere.Rendering;
 using Latiprimere.Rendering.Pdfium;

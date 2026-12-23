@@ -1,4 +1,3 @@
-using Latiprimere.Ipp.Documents;
 
 namespace Latiprimere.Ipp.Raster;
 

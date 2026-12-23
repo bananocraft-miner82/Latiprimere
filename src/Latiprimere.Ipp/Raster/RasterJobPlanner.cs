@@ -1,5 +1,4 @@
 using System.Globalization;
-using Latiprimere.Ipp.Documents;
 using Latiprimere.Ipp.Mapping;
 using Latiprimere.Ipp.Resources;
 using SharpIpp.Protocol.Models;
@@ -556,10 +555,8 @@ internal static class RasterJobPlanner
 	/// <returns>The dots per inch, as a double, as a printer's huge dots per centimetre would overflow an int.</returns>
 	private static double ToDpi(int value, ResolutionUnit units)
 	{
-		const double centimetresPerInch = 2.54;
-
 		return units == ResolutionUnit.DotsPerCm
-			? Math.Round(value * centimetresPerInch, MidpointRounding.AwayFromZero)
+			? Math.Round(value * Units.CentimetresPerInch, MidpointRounding.AwayFromZero)
 			: value;
 	}
 
@@ -572,11 +569,9 @@ internal static class RasterJobPlanner
 	/// <exception cref="NotSupportedException">The page would be larger.</exception>
 	private static void EnsurePageFits(MediaSize media, RasterResolution resolution)
 	{
-		const double millimetresPerInch = 25.4;
-
 		// As double, since a printer's paper size, or the application's, could overflow integer pixels
-		double across = media.WidthMillimeters * resolution.Across / millimetresPerInch;
-		double down = media.HeightMillimeters * resolution.Down / millimetresPerInch;
+		double across = Units.MillimetresToDots(media.WidthMillimeters, resolution.Across);
+		double down = Units.MillimetresToDots(media.HeightMillimeters, resolution.Down);
 
 		if (!(Math.Max(across, down) <= RasterJobPlanner.MaxPagePixels))
 		{

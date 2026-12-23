@@ -23,17 +23,10 @@
 		<InternalsVisibleTo Include="Latiprimere.AppSocket.Tests" />
 	</ItemGroup>
 
-	<!-- Latiprimere.Ipp's connections, IPv6 and IPv4 together, compiled in from the same source rather than referenced,
-	     so the package needs neither SharpIppNext nor Tmds.MDns (ADR 0073, D1). They keep Latiprimere.Ipp's namespace,
-	     internal to this assembly -->
-	<ItemGroup>
-		<Compile Include="..\Latiprimere.Ipp\Connections\DnsHostResolver.cs" Link="Shared\DnsHostResolver.cs" />
-		<Compile Include="..\Latiprimere.Ipp\Connections\HappyEyeballsConnector.cs" Link="Shared\HappyEyeballsConnector.cs" />
-		<Compile Include="..\Latiprimere.Ipp\Connections\IHostResolver.cs" Link="Shared\IHostResolver.cs" />
-		<Compile Include="..\Latiprimere.Ipp\Connections\ITcpConnector.cs" Link="Shared\ITcpConnector.cs" />
-		<Compile Include="..\Latiprimere.Ipp\Connections\PrinterAddressRules.cs" Link="Shared\PrinterAddressRules.cs" />
-		<Compile Include="..\Latiprimere.Ipp\Connections\TcpSocketConnector.cs" Link="Shared\TcpSocketConnector.cs" />
-	</ItemGroup>
+	<!-- Shared source compiled in from Latiprimere.Common (ADR 0085) -->
+	<PropertyGroup>
+		<LatiprimereCommon>Connections</LatiprimereCommon>
+	</PropertyGroup>
 
 	<!-- Exception messages; the source generator gives them strongly typed classes the editor sees without a build -->
 	<ItemGroup>

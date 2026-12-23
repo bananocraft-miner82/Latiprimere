@@ -27,8 +27,8 @@ internal readonly record struct PageLayout(int X, int Y, int Width, int Height, 
 	internal static PageLayout Fit(PageSize page, DeviceGeometry area, int maxRenderDpi)
 	{
 		// The page's size at the printer's resolution
-		double pageWidth = page.WidthPoints / PageSize.PointsPerInch * area.DpiX;
-		double pageHeight = page.HeightPoints / PageSize.PointsPerInch * area.DpiY;
+		double pageWidth = Units.PointsToDots(page.WidthPoints, area.DpiX);
+		double pageHeight = Units.PointsToDots(page.HeightPoints, area.DpiY);
 
 		// Shrink to fit the paper, never enlarge
 		double scale = Math.Min(1.0, Math.Min(area.PaperWidth / pageWidth, area.PaperHeight / pageHeight));

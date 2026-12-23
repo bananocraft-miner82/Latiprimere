@@ -107,15 +107,7 @@ internal sealed class WindowsPrinter : IWindowsPrinter
 					| PrintOptionKinds.Priority
 					| PrintOptionKinds.Resolution
 					| PrintOptionKinds.PagesPerSheet
-					| PrintOptionKinds.ReleasePin
-					| PrintOptionKinds.AccountId
-					| PrintOptionKinds.AccountingUserId
-					| PrintOptionKinds.BannerPages
-					| PrintOptionKinds.OptimizeFor
-					| PrintOptionKinds.Booklet
-					| PrintOptionKinds.Darkness
-					| PrintOptionKinds.PrintSpeed
-					| PrintOptionKinds.MediaTracking;
+					| IppOfficeSettings.AppliedOptions;
 		}
 	}
 
@@ -213,9 +205,7 @@ internal sealed class WindowsPrinter : IWindowsPrinter
 
 		// The queue ignores ipp: keys, so a job meant to wait for its PIN at the printer would print at once, for
 		// anyone to collect: refused instead, whether the PIN is PrintOptions.ReleasePin or the vendor option
-		string? pinSetting = options.ReleasePin is not null
-			? $"{nameof(PrintOptions)}.{nameof(PrintOptions.ReleasePin)}"
-			: IppVendorAttributeMapper.FindOption(options.VendorOptions, IppVendorAttributeMapper.NetworkPrefixes, IppVendorAttributeMapper.JobPassword)?.Key;
+		string? pinSetting = IppOfficeSettings.FindPinSetting(options, IppVendorAttributeMapper.NetworkPrefixes);
 
 		// Nor can a queue apply an account, banner pages, what the pages hold or a label printer's settings: only its
 		// IPP printer can (D1 of ADR 0084). Where there is one, the refusal says what kept the job off it, as the
@@ -429,7 +419,7 @@ internal sealed class WindowsPrinter : IWindowsPrinter
 		(
 			() => this.context.Spool.OpenChangeNotification(this.printerName, WindowsChanges.Printer),
 			this.GetStatusAsync,
-			WindowsStatusWatch.HasChanged,
+			StatusChanges.HasChanged,
 			static status => false,
 			pollInterval,
 			exception => PrinterStatusFailure.Create(this.Info.Id, exception, this.context.TimeProvider.GetUtcNow()),
@@ -474,46 +464,21 @@ internal sealed class WindowsPrinter : IWindowsPrinter
 		bool printsDirectly = await this.PrintsDirectlyAsync(cancellationToken).ConfigureAwait(false);
 
 		// A PIN, accounts, banner pages and what the pages hold only the IPP printer applies, to a job that goes to it
-		// (D1 of ADR 0084); without one, none of them
-		IppOfficeSettings? office = match is null ? null : await WindowsPrinter.ReadOfficeSettingsAsync(match, cancellationToken).ConfigureAwait(false);
-		IppLabelSettings label = office?.Label ?? IppLabelSettings.None;
+		// (D1 of ADR 0084); without one, none of them. Read raw, from the answer its jobs are checked against: the
+		// route's query, of typed attributes, can't carry a label printer's settings, nor the printer-type that tells a
+		// CUPS server's queue, whose banners are CUPS's (S-03 of the ADR 0084 audit). A printer that can't be asked now
+		// gives what the route's query found, and no label settings
+		IppOfficeSettings? office = match is null
+			? null
+			: await match.Printer.TryReadOfficeSettingsAsync(cancellationToken).ConfigureAwait(false) ?? match.Office;
 
-		return WindowsCapabilitiesMapper.ToCapabilities(record) with
+		return IppOfficeSettings.CopyTo(WindowsCapabilitiesMapper.ToCapabilities(record), office) with
 		{
 			DocumentFormats          = formats,
 			VendorOptions            = this.ReadVendorOptions(record),
 			SupportsHoldingJobs      = !printsDirectly,
-			SupportsBooklet          = record.CanDuplex || match is { TakesPdf: true, MakesBooklets: true },
-			MaxReleasePinLength      = office?.MaxPinLength is > 0 ? office.MaxPinLength : null,
-			SupportsAccountId        = office is null ? false : office.TakesAccountId,
-			SupportsAccountingUserId = office is null ? false : office.TakesAccountingUserId,
-			BannerPages              = office?.ListBannerPages() ?? [],
-			ContentOptimizations     = office?.ListContentOptimizations() ?? [],
-			DarknessLevels           = label.DarknessLevels is > 0 ? label.DarknessLevels : null,
-			PrintSpeeds              = label.ListPrintSpeeds(),
-			MediaTrackings           = label.ListMediaTrackings()
+			SupportsBooklet          = record.CanDuplex || match is { TakesPdf: true, MakesBooklets: true }
 		};
-	}
-
-	/// <summary>
-	/// Reads what the queue's IPP printer lists for these settings from the answer its jobs are checked against, read
-	/// raw: the route's query, of typed attributes, can't carry a label printer's settings, nor the printer-type that
-	/// tells a CUPS server's queue, whose banners are CUPS's (S-03 of the ADR 0084 audit). A printer that can't be
-	/// asked now gives what the route's query found, and no label settings.
-	/// </summary>
-	/// <param name="match">The queue's IPP printer.</param>
-	/// <param name="cancellationToken">A token to cancel the read.</param>
-	/// <returns>What it lists.</returns>
-	private static async Task<IppOfficeSettings?> ReadOfficeSettingsAsync(WindowsIppMatch match, CancellationToken cancellationToken)
-	{
-		try
-		{
-			return await match.Printer.ReadOfficeSettingsAsync(cancellationToken).ConfigureAwait(false);
-		}
-		catch (PrintException)
-		{
-			return match.Office;
-		}
 	}
 
 	/// <summary>

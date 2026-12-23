@@ -59,7 +59,7 @@ internal static class StatusPolling
 				continue;
 			}
 
-			if (StatusPolling.HasChanged(previous, current))
+			if (StatusChanges.HasChanged(previous, current))
 			{
 				yield return current;
 			}
@@ -100,7 +100,7 @@ internal static class StatusPolling
 		{
 			PrinterStatus current = await StatusPolling.ReadAsync(printer, timeProvider, cancellationToken).ConfigureAwait(false);
 
-			if (StatusPolling.HasChanged(previous, current))
+			if (StatusChanges.HasChanged(previous, current))
 			{
 				yield return current;
 			}
@@ -134,41 +134,5 @@ internal static class StatusPolling
 				Timestamp    = timeProvider.GetUtcNow()
 			};
 		}
-	}
-
-	/// <summary>
-	/// Checks whether a job's status has changed in a way worth reporting: its timestamp always changes, so only the
-	/// rest is compared.
-	/// </summary>
-	/// <param name="previous">The status last reported, or <see langword="null"/>.</param>
-	/// <param name="current">The status just read.</param>
-	/// <returns>Whether its state, message, reasons or counts differ.</returns>
-	public static bool HasChanged(PrintJobStatus? previous, PrintJobStatus current)
-	{
-		return previous is null
-			|| previous.State != current.State
-			|| previous.StateMessage != current.StateMessage
-			|| previous.PagesCompleted != current.PagesCompleted
-			|| previous.ImpressionsCompleted != current.ImpressionsCompleted
-			|| previous.SheetsCompleted != current.SheetsCompleted
-			|| previous.ColorImpressionsCompleted != current.ColorImpressionsCompleted
-			|| previous.MonochromeImpressionsCompleted != current.MonochromeImpressionsCompleted
-			|| !previous.StateReasons.SequenceEqual(current.StateReasons, StringComparer.Ordinal);
-	}
-
-	/// <summary>
-	/// Checks whether a printer's status has changed in a way worth reporting.
-	/// </summary>
-	/// <param name="previous">The status last reported, or <see langword="null"/>.</param>
-	/// <param name="current">The status just read.</param>
-	/// <returns>Whether its state, message, reasons, whether it accepts jobs, or its supplies differ.</returns>
-	public static bool HasChanged(PrinterStatus? previous, PrinterStatus current)
-	{
-		return previous is null
-			|| previous.State != current.State
-			|| previous.StateMessage != current.StateMessage
-			|| previous.IsAcceptingJobs != current.IsAcceptingJobs
-			|| !previous.StateReasons.SequenceEqual(current.StateReasons, StringComparer.Ordinal)
-			|| !previous.Supplies.SequenceEqual(current.Supplies);
 	}
 }

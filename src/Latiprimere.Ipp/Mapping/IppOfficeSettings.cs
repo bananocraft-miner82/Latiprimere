@@ -73,6 +73,20 @@ internal sealed record IppOfficeSettings
 	/// <summary>No banner.</summary>
 	private const string NoBanner = "none";
 
+	/// <summary>
+	/// The options of ADR 0084 that the IPP printer applies, and a Windows queue's IPP printer, as
+	/// <see cref="IPrinter.AppliedOptions"/> lists them.
+	/// </summary>
+	internal const PrintOptionKinds AppliedOptions = PrintOptionKinds.ReleasePin
+													 | PrintOptionKinds.AccountId
+													 | PrintOptionKinds.AccountingUserId
+													 | PrintOptionKinds.BannerPages
+													 | PrintOptionKinds.OptimizeFor
+													 | PrintOptionKinds.Booklet
+													 | PrintOptionKinds.Darkness
+													 | PrintOptionKinds.PrintSpeed
+													 | PrintOptionKinds.MediaTracking;
+
 	/// <summary>Gets the longest PIN the printer takes, in bytes; <see langword="null"/> or 0 where it takes none.</summary>
 	public int? MaxPinLength { get; init; }
 
@@ -203,6 +217,44 @@ internal sealed record IppOfficeSettings
 	internal string? FindListedKeyword(ContentOptimization optimization)
 	{
 		return IppOfficeSettings.ToKeywords(optimization).FirstOrDefault(keyword => this.ContentOptimizationsListed.Contains(keyword, StringComparer.Ordinal));
+	}
+
+	/// <summary>
+	/// Finds the setting that carries a job's PIN, for a refusal to name: <see cref="PrintOptions.ReleasePin"/>, or the
+	/// vendor option for <c>job-password</c>.
+	/// </summary>
+	/// <param name="options">The job's options.</param>
+	/// <param name="vendorPrefixes">The prefixes the job's vendor options are read with.</param>
+	/// <returns>The setting's name, or <see langword="null"/> where the job has no PIN.</returns>
+	internal static string? FindPinSetting(PrintOptions options, IReadOnlyList<string> vendorPrefixes)
+	{
+		return options.ReleasePin is not null
+			? $"{nameof(PrintOptions)}.{nameof(PrintOptions.ReleasePin)}"
+			: IppVendorAttributeMapper.FindOption(options.VendorOptions, vendorPrefixes, IppVendorAttributeMapper.JobPassword)?.Key;
+	}
+
+	/// <summary>
+	/// Copies what a printer lists for these settings, and for a label printer's, into its capabilities.
+	/// </summary>
+	/// <param name="capabilities">The capabilities.</param>
+	/// <param name="office">What it lists, or <see langword="null"/> where no IPP printer applies them, as for a Windows
+	/// queue without one: then none of them.</param>
+	/// <returns>The capabilities with them.</returns>
+	internal static PrinterCapabilities CopyTo(PrinterCapabilities capabilities, IppOfficeSettings? office)
+	{
+		IppLabelSettings label = office?.Label ?? IppLabelSettings.None;
+
+		return capabilities with
+		{
+			MaxReleasePinLength      = office?.MaxPinLength is > 0 ? office.MaxPinLength : null,
+			SupportsAccountId        = office is null ? false : office.TakesAccountId,
+			SupportsAccountingUserId = office is null ? false : office.TakesAccountingUserId,
+			BannerPages              = office?.ListBannerPages() ?? [],
+			ContentOptimizations     = office?.ListContentOptimizations() ?? [],
+			DarknessLevels           = label.DarknessLevels is > 0 ? label.DarknessLevels : null,
+			PrintSpeeds              = label.ListPrintSpeeds(),
+			MediaTrackings           = label.ListMediaTrackings()
+		};
 	}
 
 	/// <summary>

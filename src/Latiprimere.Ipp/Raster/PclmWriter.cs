@@ -1,4 +1,3 @@
-using Latiprimere.Ipp.Documents;
 using Latiprimere.Ipp.Resources;
 
 namespace Latiprimere.Ipp.Raster;
@@ -124,18 +123,7 @@ internal sealed class PclmWriter : RasterWriter, IDisposable
 		this.stripLines = 0;
 		this.stripTop = 0;
 
-		this.RequireDocument().BeginPage(PclmWriter.ToPoints(header.Width, header.Dpi), PclmWriter.ToPoints(header.Height, header.Dpi));
-	}
-
-	/// <summary>
-	/// Converts pixels at a resolution to points.
-	/// </summary>
-	/// <param name="pixels">The pixels.</param>
-	/// <param name="dpi">The resolution.</param>
-	/// <returns>The points, 72 to an inch.</returns>
-	private static double ToPoints(int pixels, int dpi)
-	{
-		return pixels * 72.0 / dpi;
+		this.RequireDocument().BeginPage(Units.DotsToPoints(header.Width, header.Dpi), Units.DotsToPoints(header.Height, header.Dpi));
 	}
 
 	/// <summary>
@@ -164,15 +152,15 @@ internal sealed class PclmWriter : RasterWriter, IDisposable
 		};
 
 		// PDF measures up from the bottom, so a strip's place is the lines below it
-		double bottom = PclmWriter.ToPoints(current.Height - this.stripTop - lines, current.Dpi);
+		double bottom = Units.DotsToPoints(current.Height - this.stripTop - lines, current.Dpi);
 
 		this.RequireDocument().DrawImage
 		(
 			image,
 			0,
 			bottom,
-			PclmWriter.ToPoints(current.Width, current.Dpi),
-			PclmWriter.ToPoints(lines, current.Dpi)
+			Units.DotsToPoints(current.Width, current.Dpi),
+			Units.DotsToPoints(lines, current.Dpi)
 		);
 
 		this.stripTop += lines;
