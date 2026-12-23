@@ -213,10 +213,10 @@ public sealed record PrintOptions
 			foreach (Finishing finishing in distinct)
 			{
 				PrintOptions.ValidateDefined(finishing, nameof(PrintOptions.Finishings));
-		}
+			}
 
 			this.finishings = Array.AsReadOnly(distinct);
-	}
+		}
 	}
 
 	/// <summary>
@@ -802,6 +802,21 @@ public sealed record PrintOptions
 	/// <see cref="NotSupportedException"/> when this is set, rather than ignoring it.
 	/// </remarks>
 	public string? OutputFile { get; init; }
+
+	/// <summary>
+	/// Checks that a setting's value is one its enum defines, as a cast integer would reach the printer as a setting no
+	/// printer lists, or none at all.
+	/// </summary>
+	/// <typeparam name="T">The enum.</typeparam>
+	/// <param name="value">The value.</param>
+	/// <param name="paramName">The name of the property it came from.</param>
+	/// <returns>The value.</returns>
+	/// <exception cref="ArgumentOutOfRangeException">The enum doesn't define it.</exception>
+	private static T ValidateDefined<T>(T value, string paramName)
+		where T : struct, Enum
+	{
+		return Enum.IsDefined(value) ? value : throw new ArgumentOutOfRangeException(paramName, value, null);
+	}
 
 	/// <summary>
 	/// Checks that text sent with a job, such as a PIN, is either absent or something IPP can carry.
