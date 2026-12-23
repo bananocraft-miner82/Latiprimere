@@ -159,10 +159,10 @@ public sealed class AppSocketPrinterTests
 	[Fact]
 	public async Task GivenNothingListeningWhenAJobIsSentWithoutRetriesThenItFailsSayingTheConnectionWasRefused()
 	{
-		// Arrange
-		int port = FakeSocketPrinter.FindFreePort();
+		// Arrange — a port held but never listened on, so nothing else can take it
+		await using FakeSocketPrinter refusing = FakeSocketPrinter.StartRefusing();
 		using IPrintSystem printSystem = TestPrintSystems.Create(options => options.AllowAnyPrinterAddress = true);
-		IPrinter printer = (await printSystem.FindPrinterAsync($"socket://127.0.0.1:{port}", TestContext.Current.CancellationToken))!;
+		IPrinter printer = (await printSystem.FindPrinterAsync(refusing.PrinterId, TestContext.Current.CancellationToken))!;
 
 		// Act
 		PrintException exception = await Assert.ThrowsAsync<PrintException>(() => printer.SubmitAsync(TestPrintSystems.Raw([1]), PrintOptions.Default, TestContext.Current.CancellationToken));
@@ -176,23 +176,20 @@ public sealed class AppSocketPrinterTests
 	[Fact]
 	public async Task GivenAPrinterThatRefusesThenAcceptsWhenAJobIsSentThenItIsTriedAgainAndArrivesOnce()
 	{
-		// Arrange — nothing listens at first, as a printer busy with another computer refuses
-		int port = FakeSocketPrinter.FindFreePort();
+		// Arrange — the printer refuses at first, as one busy with another computer does, holding its port throughout
+		await using FakeSocketPrinter fake = FakeSocketPrinter.StartRefusing();
+		RecordingLoggerFactory logs = new RecordingLoggerFactory();
+		using IPrintSystem printSystem = TestPrintSystems.Create(options => options.BusyRetryDuration = TimeSpan.FromSeconds(30), logs, fake);
+		IPrinter printer = await TestPrintSystems.GetPrinterAsync(printSystem, fake);
 
-		using IPrintSystem printSystem = TestPrintSystems.Create(options =>
-		{
-			options.AllowAnyPrinterAddress = true;
-			options.BusyRetryDuration = TimeSpan.FromSeconds(20);
-		});
-
-		IPrinter printer = (await printSystem.FindPrinterAsync($"socket://127.0.0.1:{port}", TestContext.Current.CancellationToken))!;
-
-		// Act
+		// Act — accepted only once a connection has been refused and the job is to be tried again, not after a fixed
+		// time: on Windows a refusal takes about two seconds, and a connection still being tried when the printer
+		// starts accepting is taken on its first try, without the retry this is about
 		Task<IPrintJob> submission = printer.SubmitAsync(TestPrintSystems.Raw([7, 8, 9]), PrintOptions.Default, TestContext.Current.CancellationToken);
-		await Task.Delay(1500, TestContext.Current.CancellationToken);
+		await logs.Logger.WaitForEntryAsync("turned the connection away, so it is tried again", AppSocketPrinterTests.Wait, TestContext.Current.CancellationToken);
 		Assert.False(submission.IsCompleted, "the job waits while the printer refuses");
-		await using FakeSocketPrinter fake = FakeSocketPrinter.Start(port: port);
-		IPrintJob job = await submission;
+		fake.AcceptFromNow();
+		IPrintJob job = await submission.WaitAsync(AppSocketPrinterTests.Wait, TestContext.Current.CancellationToken);
 
 		// Assert
 		Assert.Equal(PrintJobState.Completed, (await job.GetStatusAsync(TestContext.Current.CancellationToken)).State);
@@ -387,9 +384,9 @@ public sealed class AppSocketPrinterTests
 	public async Task GivenNothingListeningWhenTheStatusIsReadThenItIsUnknownSayingTheConnectionWasRefused()
 	{
 		// Arrange — a refusal may be a printer busy with another computer, so it isn't an error
-		int port = FakeSocketPrinter.FindFreePort();
+		await using FakeSocketPrinter refusing = FakeSocketPrinter.StartRefusing();
 		using IPrintSystem printSystem = TestPrintSystems.Create(options => options.AllowAnyPrinterAddress = true);
-		IPrinter printer = (await printSystem.FindPrinterAsync($"socket://127.0.0.1:{port}", TestContext.Current.CancellationToken))!;
+		IPrinter printer = (await printSystem.FindPrinterAsync(refusing.PrinterId, TestContext.Current.CancellationToken))!;
 
 		// Act
 		PrinterStatus status = await printer.GetStatusAsync(TestContext.Current.CancellationToken);
@@ -419,8 +416,8 @@ public sealed class AppSocketPrinterTests
 	[Fact]
 	public async Task GivenAJobRetryingABusyPrinterWhenTheStatusIsReadThenItIsProcessingWithoutConnecting()
 	{
-		// Arrange — nothing listens, so the job keeps retrying, holding the printer's connection turn
-		int port = FakeSocketPrinter.FindFreePort();
+		// Arrange — the printer refuses throughout, so the job keeps retrying, holding the printer's connection turn
+		await using FakeSocketPrinter refusing = FakeSocketPrinter.StartRefusing();
 
 		using IPrintSystem printSystem = TestPrintSystems.Create(options =>
 		{
@@ -428,7 +425,7 @@ public sealed class AppSocketPrinterTests
 			options.BusyRetryDuration = TimeSpan.FromMinutes(1);
 		});
 
-		IPrinter printer = (await printSystem.FindPrinterAsync($"socket://127.0.0.1:{port}", TestContext.Current.CancellationToken))!;
+		IPrinter printer = (await printSystem.FindPrinterAsync(refusing.PrinterId, TestContext.Current.CancellationToken))!;
 		using CancellationTokenSource cancellation = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
 		Task<IPrintJob> submission = printer.SubmitAsync(TestPrintSystems.Raw([1, 2, 3]), PrintOptions.Default, cancellation.Token);
 		await AppSocketPrinterTests.WaitForStateAsync(printer, PrintJobState.Processing);

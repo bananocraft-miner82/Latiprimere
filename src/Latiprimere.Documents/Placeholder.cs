@@ -63,7 +63,8 @@ public sealed record Placeholder
 	/// <returns>The placeholder.</returns>
 	/// <exception cref="ArgumentNullException"><paramref name="path"/> is <see langword="null"/>.</exception>
 	/// <exception cref="ArgumentException">The path isn't one, or the format is longer than
-	/// <see cref="MaxFormatLength"/>, holds <c>}}</c>, or asks for a precision of more than two digits, such as
+	/// <see cref="MaxFormatLength"/>, holds <c>}}</c>, ends with <c>}</c>, which a template's text would read as the
+	/// placeholder's end, or asks for a precision of more than two digits, such as
 	/// <c>F100</c>.</exception>
 	public static Placeholder For(string path, string? format = null, string? defaultValue = null)
 	{
@@ -74,7 +75,11 @@ public sealed record Placeholder
 			throw new ArgumentException(ExceptionMessages.FormatPlaceholderPathInvalid(path), nameof(path));
 		}
 
-		if (format is not null && (format.Length == 0 || format.Length > Placeholder.MaxFormatLength || format.Contains("}}", StringComparison.Ordinal)))
+		if (format is not null
+			  && (format.Length == 0
+			       || format.Length > Placeholder.MaxFormatLength
+				   || format.Contains("}}", StringComparison.Ordinal)
+				   || format.EndsWith('}')))
 		{
 			throw new ArgumentException(ExceptionMessages.FormatPlaceholderFormatInvalid(format, Placeholder.MaxFormatLength), nameof(format));
 		}

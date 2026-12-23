@@ -17,8 +17,11 @@
 			</_LatiprimereTemplate>
 		</ItemGroup>
 
-		<!-- A file that isn't a ZIP is a warning here, and the generator says the template can't be checked -->
-		<Unzip Condition="'@(_LatiprimereTemplate)' != ''" SourceFiles="%(_LatiprimereTemplate.FullPath)" DestinationFolder="%(_LatiprimereTemplate.UnpackedTo)" Include="manifest.json;document.json" SkipUnchangedFiles="true" ContinueOnError="WarnAndContinue" />
+		<!-- A file that isn't a ZIP is a warning here, and the generator says the template can't be checked. Unpacked
+		     every time: a saved template dates every entry 2000-01-01, so skipping unchanged files, which Unzip does
+		     unless told not to and judges by the date and size, would keep an edit that leaves the size as it was, and
+		     check what the template used to say -->
+		<Unzip Condition="'@(_LatiprimereTemplate)' != ''" SourceFiles="%(_LatiprimereTemplate.FullPath)" DestinationFolder="%(_LatiprimereTemplate.UnpackedTo)" Include="manifest.json;document.json" SkipUnchangedFiles="false" ContinueOnError="WarnAndContinue" />
 
 		<ItemGroup>
 			<AdditionalFiles Include="@(_LatiprimereTemplate->'%(UnpackedTo)manifest.json');@(_LatiprimereTemplate->'%(UnpackedTo)document.json')" Condition="'@(_LatiprimereTemplate)' != ''" />

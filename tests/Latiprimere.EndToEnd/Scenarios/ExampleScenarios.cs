@@ -254,7 +254,9 @@ public static class ExampleScenarios
 		SampleRun run = await Samples.RunAsync(context, Samples.Examples, ["vendor-options", target.Value.PrinterId]);
 		context.CheckEqual("it exits with 0", 0, run.ExitCode);
 		context.Check($"it lists options as {target.Value.Prefix} keys", run.Output.Contains(Environment.NewLine + target.Value.Prefix, StringComparison.Ordinal) || run.Output.StartsWith(target.Value.Prefix, StringComparison.Ordinal));
-		context.Check("it says how it would ask for two pages per sheet", run.Output.Contains("Two pages per sheet:", StringComparison.Ordinal));
+		// Pages per sheet is a typed option now (ADR 0083), so the example optimises for text instead: IPP printers and
+		// CUPS list it, and for a Windows driver, which doesn't, the line lists nothing
+		context.Check("it says how it would ask to optimise for text", run.Output.Contains("Optimised for text:", StringComparison.Ordinal));
 	}
 
 	/// <summary>

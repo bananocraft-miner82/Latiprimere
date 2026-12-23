@@ -3,6 +3,7 @@ using Latiprimere.Documents.Commands;
 using Latiprimere.Testing.Fakes;
 using Latiprimere.Testing.Fixtures;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 
 namespace Latiprimere.EndToEnd.Scenarios;
 
@@ -105,17 +106,21 @@ public static class AppSocketScenarios
 	/// <returns>A task that completes when the scenario has run.</returns>
 	private static async Task BusyPrinterAsync(ScenarioContext context)
 	{
-		int port = FakeSocketPrinter.FindFreePort();
-		Uri address = new Uri($"socket://127.0.0.1:{port}");
-		await using CatalogFixture fixture = AppSocketScenarios.CreateCatalog(address, busyRetry: TimeSpan.FromSeconds(30));
-		IPrinter printer = await fixture.Catalog.GetPrinterAsync(address.OriginalString, context.CancellationToken);
+		// The printer holds its port throughout, refusing until it accepts, so nothing else can take the port meanwhile
+		await using FakeSocketPrinter fake = FakeSocketPrinter.StartRefusing();
+		RecordingLoggerFactory logs = new RecordingLoggerFactory();
+		await using CatalogFixture fixture = AppSocketScenarios.CreateCatalog(fake.Address, busyRetry: TimeSpan.FromSeconds(30), logs);
+		IPrinter printer = await fixture.Catalog.GetPrinterAsync(fake.PrinterId, context.CancellationToken);
 		byte[] data = "^XA^FO40,40^A0N,40^FDBusy^FS^XZ"u8.ToArray();
 
+		// Accepted once a connection has been refused and the job is to be tried again, rather than after a fixed time:
+		// on Windows a refusal takes about two seconds, and a connection still being tried when the printer starts
+		// accepting is taken on its first try, so the retry wouldn't be what was shown
 		Task<IPrintJob> submission = printer.SubmitAsync(PrintContent.FromRaw(new MemoryStream(data)), PrintOptions.Default, context.CancellationToken);
-		await Task.Delay(TimeSpan.FromSeconds(2), context.CancellationToken);
-		context.Check("the job waits while the printer refuses", !submission.IsCompleted);
+		await logs.Logger.WaitForEntryAsync("turned the connection away, so it is tried again", AppSocketScenarios.Wait, context.CancellationToken);
+		context.Check("the job is tried again while the printer refuses, and waits", !submission.IsCompleted);
 
-		await using FakeSocketPrinter fake = FakeSocketPrinter.Start(port: port);
+		fake.AcceptFromNow();
 		IPrintJob job = await submission.WaitAsync(AppSocketScenarios.Wait, context.CancellationToken);
 		PrintJobStatus status = await job.GetStatusAsync(context.CancellationToken);
 		context.CheckEqual("the job is completed once the printer takes it", PrintJobState.Completed, status.State);
@@ -163,14 +168,23 @@ public static class AppSocketScenarios
 	/// </summary>
 	/// <param name="address">The printer's address.</param>
 	/// <param name="busyRetry">How long to keep trying a printer that refuses.</param>
+	/// <param name="loggerFactory">Where the print system logs, or <see langword="null"/> for nowhere.</param>
 	/// <returns>The catalog.</returns>
-	private static CatalogFixture CreateCatalog(Uri address, TimeSpan busyRetry)
+	private static CatalogFixture CreateCatalog(Uri address, TimeSpan busyRetry, ILoggerFactory? loggerFactory = null)
 	{
-		return new CatalogFixture(services => services.AddLatiprimereAppSocket(options =>
+		return new CatalogFixture(services =>
 		{
-			options.Printers.Add(new AppSocketPrinterSettings { Address = address, Name = "End-to-end socket printer" });
-			options.BusyRetryDuration = busyRetry;
-			options.CloseTimeout = TimeSpan.FromSeconds(5);
-		}));
+			if (loggerFactory is not null)
+			{
+				services.AddSingleton(loggerFactory);
+			}
+
+			services.AddLatiprimereAppSocket(options =>
+			{
+				options.Printers.Add(new AppSocketPrinterSettings { Address = address, Name = "End-to-end socket printer" });
+				options.BusyRetryDuration = busyRetry;
+				options.CloseTimeout = TimeSpan.FromSeconds(5);
+			});
+		});
 	}
 }

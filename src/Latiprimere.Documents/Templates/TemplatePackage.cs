@@ -222,20 +222,32 @@ internal static class TemplatePackage
 			return;
 		}
 
+		ushort disk = BinaryPrimitives.ReadUInt16LittleEndian(data[(end + 4)..]);
+		ulong declared = BinaryPrimitives.ReadUInt16LittleEndian(data[(end + 10)..]);
 		long start = BinaryPrimitives.ReadUInt32LittleEndian(data[(end + 16)..]);
 
-		if (start == uint.MaxValue && end >= 20 && BinaryPrimitives.ReadUInt32LittleEndian(data[(end - 20)..]) == zip64LocatorSignature)
+		// ZipArchive reads the Zip64 record when any of these is at its most, not only the offset, and then takes the
+		// directory's start and the count from it; so does this, or a file could send the two to different places
+		if ((disk == ushort.MaxValue || declared == ushort.MaxValue || start == uint.MaxValue)
+			&& end >= 20
+			&& BinaryPrimitives.ReadUInt32LittleEndian(data[(end - 20)..]) == zip64LocatorSignature)
 		{
-			long zip64End = (long)BinaryPrimitives.ReadUInt64LittleEndian(data[(end - 12)..]);
+			ulong zip64End = BinaryPrimitives.ReadUInt64LittleEndian(data[(end - 12)..]);
 
-			if (zip64End < 0 || zip64End > data.Length - 56 || BinaryPrimitives.ReadUInt32LittleEndian(data[(int)zip64End..]) != zip64EndSignature)
+			if (zip64End <= (ulong)(data.Length - 56) && BinaryPrimitives.ReadUInt32LittleEndian(data[(int)zip64End..]) == zip64EndSignature)
 			{
-				return;
+				declared = Math.Max(BinaryPrimitives.ReadUInt64LittleEndian(data[((int)zip64End + 24)..]), BinaryPrimitives.ReadUInt64LittleEndian(data[((int)zip64End + 32)..]));
+				start = (long)Math.Min(BinaryPrimitives.ReadUInt64LittleEndian(data[((int)zip64End + 48)..]), long.MaxValue);
 			}
-
-			start = (long)BinaryPrimitives.ReadUInt64LittleEndian(data[((int)zip64End + 48)..]);
 		}
 
+		// The count the records give, refused without reading a header
+		if (declared > (ulong)maxEntries)
+		{
+			throw DocumentTemplateException.One("(file)", null, ExceptionMessages.FormatTemplateMoreEntriesThan(maxEntries));
+		}
+
+		// And the headers there are, in case the records understate them
 		long count = 0;
 
 		for (long position = start; position >= 0 && position <= data.Length - headerLength; )
@@ -281,9 +293,22 @@ internal static class TemplatePackage
 
 		using (zip)
 		{
-			if (zip.Entries.Count > limits.MaxEntries)
+			int entries;
+
+			// ZipArchive reads its central directory when the entries are first asked for, and refuses one whose
+			// records don't match it then
+			try
 			{
-				throw DocumentTemplateException.One("(file)", null, ExceptionMessages.FormatTemplateTooManyEntries(zip.Entries.Count, limits.MaxEntries));
+				entries = zip.Entries.Count;
+			}
+			catch (InvalidDataException exception)
+			{
+				throw DocumentTemplateException.One("(file)", null, ExceptionMessages.TemplateNotZip, exception);
+			}
+
+			if (entries > limits.MaxEntries)
+			{
+				throw DocumentTemplateException.One("(file)", null, ExceptionMessages.FormatTemplateTooManyEntries(entries, limits.MaxEntries));
 			}
 
 			Dictionary<string, byte[]> files = new Dictionary<string, byte[]>(StringComparer.Ordinal);
@@ -447,7 +472,7 @@ internal static class TemplatePackage
 			throw Values.Problem(file, sizeLocation, ExceptionMessages.FormatTemplateValueKind("a paper size more than 0 by 0 mm"));
 		}
 
-		MediaSize paper = new MediaSize { Name = name, DisplayName = Values.String(file, size, "displayName", sizeLocation) ?? MediaSize.FromPwgName(name)?.DisplayName ?? name, WidthMillimeters = width, HeightMillimeters = height };
+		string displayName = Values.String(file, size, "displayName", sizeLocation) ?? MediaSize.FromPwgName(name)?.DisplayName ?? name;
 
 		Edges edgesOf(string property)
 		{
@@ -456,6 +481,9 @@ internal static class TemplatePackage
 
 		try
 		{
+			// Made here, as a paper size refuses sides beyond any paper's
+			MediaSize paper = new MediaSize { Name = name, DisplayName = displayName, WidthMillimeters = width, HeightMillimeters = height };
+
 			return PageSettings.Restore(
 				paper,
 				Values.Flag(file, json, "landscape", location) ?? false,

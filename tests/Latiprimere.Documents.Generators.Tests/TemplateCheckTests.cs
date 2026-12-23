@@ -129,6 +129,22 @@ public sealed class TemplateCheckTests
 	}
 
 	[Fact]
+	public void GivenATemplateLargerThanOneCanBeWhenCheckedThenItSaysSoWithoutReadingIt()
+	{
+		// Arrange — one byte more than DocumentTemplateLimits.MaxSize, which Load refuses, in what compresses to little
+		string document = """{ "content": { "type": "text", "text": "{{Nmae}}" } }""";
+		document += new string(' ', (64 * 1024 * 1024) - document.Length - TemplateCheckTests.Manifest.Length + 1);
+
+		// Act
+		IReadOnlyList<Diagnostic> reported = TemplateCheckTests.Check(TemplateCheckTests.Manifest, document);
+
+		// Assert
+		Diagnostic warning = Assert.Single(reported);
+		Assert.Equal("LPDT011", warning.Id);
+		Assert.Contains("64 MiB", warning.GetMessage(CultureInfo.InvariantCulture), StringComparison.Ordinal);
+	}
+
+	[Fact]
 	public void GivenJsonNestedTooDeeplyWhenCheckedThenItSaysItCantBeChecked()
 	{
 		// Arrange

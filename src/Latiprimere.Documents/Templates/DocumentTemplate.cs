@@ -628,7 +628,21 @@ public class DocumentTemplate
 		ArgumentNullException.ThrowIfNull(limits);
 
 		using MemoryStream copy = TemplatePackage.Copy(stream, limits);
-		(string? modelName, CultureInfo culture, PageSettings page, TemplateParts parts) = TemplatePackage.Read(copy, limits);
+		string? modelName;
+		CultureInfo culture;
+		PageSettings page;
+		TemplateParts parts;
+
+		// The reader reports each problem where it is; a value whose own checks it doesn't yet turn into one is still
+		// reported as a problem with the file, as Load promises, never as the value's own exception
+		try
+		{
+			(modelName, culture, page, parts) = TemplatePackage.Read(copy, limits);
+		}
+		catch (Exception exception) when (exception is ArgumentException or FormatException or OverflowException)
+		{
+			throw DocumentTemplateException.One("(file)", null, exception.Message, exception);
+		}
 
 		try
 		{
