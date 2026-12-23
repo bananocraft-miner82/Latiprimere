@@ -167,6 +167,21 @@ public sealed class CupsPrintSystemFactoryTests
 	}
 
 	[Fact]
+	public void GivenAServerOrAnInvalidEnvironmentServerWhenCreateThenItsPrintersNameBannersAsCups()
+	{
+		// Arrange — CUPS takes a start and an end banner, by name (ADR 0084)
+		CupsOptions options = new CupsOptions { Server = "printserver:631" };
+
+		// Act
+		using CupsPrintSystem created = Assert.IsType<CupsPrintSystem>(CupsPrintSystemFactory.Create(options));
+		using CupsPrintSystem failing = Assert.IsType<CupsPrintSystem>(CupsPrintSystemFactory.CreateForEnvironment(new CupsOptions(), CupsPrintSystemFactoryTests.InvalidEnvironmentServer));
+
+		// Assert
+		Assert.True(created.NamesBannersAsCups);
+		Assert.True(failing.NamesBannersAsCups);
+	}
+
+	[Fact]
 	public void GivenInvalidEnvironmentServerWhenCreateThenReturnsSupportedPrintSystemInsteadOfThrowing()
 	{
 		// Arrange — CUPS_SERVER comes from the user's environment, so it mustn't stop the application starting

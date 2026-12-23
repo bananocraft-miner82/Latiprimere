@@ -8,7 +8,9 @@ namespace Latiprimere.ApiReference.Tests;
 public sealed class SignaturesTests
 {
 	[Theory]
-	[InlineData(typeof(PrintOptions), "public sealed record PrintOptions")]
+	[InlineData(typeof(PrintOptions), "public sealed record PrintOptions")]                // Writes its own PrintMembers
+	[InlineData(typeof(Latiprimere.Rendering.PdfOpenOptions), "public sealed record PdfOpenOptions")] // So does this
+	[InlineData(typeof(PrinterInfo), "public sealed record PrinterInfo")]                  // The compiler's PrintMembers
 	[InlineData(typeof(PrinterCatalog), "public sealed class PrinterCatalog : IPrinterCatalog")]
 	[InlineData(typeof(PrintAuthenticationException), "public sealed class PrintAuthenticationException : PrintException")]
 	[InlineData(typeof(DuplexMode), "public enum DuplexMode")]

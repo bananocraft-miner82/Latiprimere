@@ -14,7 +14,9 @@ Most types are in the `Latiprimere` namespace, whichever package they come from.
 
 The interfaces, records, enums and exceptions every package shares, in the `Latiprimere` namespace. It comes with the other packages, so you don't install it yourself.
 
+- [BannerPages](/docs/reference/latiprimere-abstractions/bannerpages/): Banner pages printed with a job, sheets that name it and who sent it, as IPP's `job-sheets` has them.
 - [ColorMode](/docs/reference/latiprimere-abstractions/colormode/): Enumerates the ways a printer can render colour.
+- [ContentOptimization](/docs/reference/latiprimere-abstractions/contentoptimization/): What a job's pages hold, so the printer renders them to suit, as IPP's `print-content-optimize` has it.
 - [DocumentFormat](/docs/reference/latiprimere-abstractions/documentformat/): Enumerates the document formats that can be submitted to a printer.
 - [DuplexMode](/docs/reference/latiprimere-abstractions/duplexmode/): Enumerates the ways pages can be printed on one or both sides of the paper.
 - [Finishing](/docs/reference/latiprimere-abstractions/finishing/): Something a printer does to the printed sheets: staples, holes or a fold.
@@ -30,6 +32,7 @@ The interfaces, records, enums and exceptions every package shares, in the `Lati
 - [LatiprimereTelemetry](/docs/reference/latiprimere-abstractions/latiprimeretelemetry/): The name Latiprimere's traces and metrics are emitted under, through `System.Diagnostics`, for OpenTelemetry or any other listener.
 - [MediaSize](/docs/reference/latiprimere-abstractions/mediasize/): A paper size a printer can print on.
 - [MediaSizeRange](/docs/reference/latiprimere-abstractions/mediasizerange/): The sizes of paper a printer takes beyond its listed sizes: custom sheets, or lengths cut from a roll, such as a receipt or label printer's.
+- [MediaTracking](/docs/reference/latiprimere-abstractions/mediatracking/): How a label printer finds where each label starts, as IPP's `media-tracking` has it.
 - [MediaType](/docs/reference/latiprimere-abstractions/mediatype/): A kind of paper or other medium to print on, such as plain paper, labels or glossy photo paper, as the printer reports it.
 - [OutputBin](/docs/reference/latiprimere-abstractions/outputbin/): Where a printer delivers the printed sheets, such as its top tray or a mailbox, as the printer reports it.
 - [PageMargins](/docs/reference/latiprimere-abstractions/pagemargins/): How far in from each edge of the paper a printer starts printing.
@@ -59,6 +62,7 @@ The interfaces, records, enums and exceptions every package shares, in the `Lati
 - [PrintOptions](/docs/reference/latiprimere-abstractions/printoptions/): Describes how a print job should be printed.
 - [PrintQuality](/docs/reference/latiprimere-abstractions/printquality/): How carefully to print, trading speed and ink for detail, as IPP's `print-quality` has it.
 - [PrintResolution](/docs/reference/latiprimere-abstractions/printresolution/): A print resolution in dots per inch, across the page and down it, as [PrintOptions.Resolution](/docs/reference/latiprimere-abstractions/printoptions/#resolution) takes it. Most printers use the same each way; some list resolutions such as 600 by 1200, finer down the page.
+- [PrintSpeedRange](/docs/reference/latiprimere-abstractions/printspeedrange/): The print speeds a printer takes, in millimetres per second, for [PrintOptions.PrintSpeed](/docs/reference/latiprimere-abstractions/printoptions/#printspeed). A printer with one speed lists a range from it to itself.
 - [PrintSystemUnavailableException](/docs/reference/latiprimere-abstractions/printsystemunavailableexception/): The exception thrown when a print system can't be used: no supported print system is available on the current platform, usually because no Latiprimere platform adapter has been registered for it, or a print system's own service isn't running, such as the Windows Print Spooler.
 - [QrErrorCorrection](/docs/reference/latiprimere-abstractions/qrerrorcorrection/): How much of a QR code can be damaged and still be read. More correction makes a larger symbol for the same data.
 - [RasterBand](/docs/reference/latiprimere-abstractions/rasterband/): Describes one horizontal band of a page rendered at a given pixel size.

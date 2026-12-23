@@ -167,8 +167,17 @@ public sealed class CatalogPrinterTests
 			Borderless    = true,
 			Hold          = true,
 			Priority      = 80,
-			Resolution    = PrintResolution.Symmetric(600),
-			PagesPerSheet = 4
+			Resolution       = PrintResolution.Symmetric(600),
+			PagesPerSheet    = 4,
+			ReleasePin       = "1234",
+			AccountId        = "sales",
+			AccountingUserId = "pat",
+			BannerPages      = BannerPages.Start,
+			OptimizeFor      = ContentOptimization.Text,
+			Booklet          = true,
+			Darkness         = 20,
+			PrintSpeed       = 101.6,
+			MediaTracking    = MediaTracking.Gap
 		};
 
 		// Act
@@ -284,8 +293,13 @@ public sealed class CatalogPrinterTests
 		PrintOptionKinds applied = printer.AppliedOptions;
 
 		// Assert: a printer written before them wouldn't hold a job, set its priority (ADR 0077), or set its
-		// resolution or pages per sheet (ADR 0083)
-		PrintOptionKinds later = PrintOptionKinds.Hold | PrintOptionKinds.Priority | PrintOptionKinds.Resolution | PrintOptionKinds.PagesPerSheet;
+		// resolution or pages per sheet (ADR 0083), or send a PIN, an account, banner pages or what the pages hold
+		// (ADR 0084)
+		PrintOptionKinds later = PrintOptionKinds.Hold | PrintOptionKinds.Priority | PrintOptionKinds.Resolution | PrintOptionKinds.PagesPerSheet
+								 | PrintOptionKinds.ReleasePin | PrintOptionKinds.AccountId | PrintOptionKinds.AccountingUserId
+								 | PrintOptionKinds.BannerPages | PrintOptionKinds.OptimizeFor | PrintOptionKinds.Booklet
+								 | PrintOptionKinds.Darkness | PrintOptionKinds.PrintSpeed | PrintOptionKinds.MediaTracking;
+
 		PrintOptionKinds every = Enum.GetValues<PrintOptionKinds>().Aggregate(PrintOptionKinds.None, (all, kind) => all | kind);
 		Assert.Equal(every & ~later, applied);
 		Assert.Same(printer, printer.GetFeature<SequencePrinter>());

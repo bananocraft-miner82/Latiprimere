@@ -318,4 +318,68 @@
 		<value>A resolution of {0} dpi is above the {1} dpi Latiprimere renders at most, so the job isn't sent rather than printed at a lower resolution. Choose a lower resolution, or raise MaxRenderDpi.</value>
 		<comment>{0} is PrintOptions.Resolution, {1} the render limit: MaxRenderDpi, or the highest Latiprimere ever renders at (ADR 0083).</comment>
 	</data>
+	<data name="ReleasePinNotSupported" xml:space="preserve">
+		<value>The printer at {0} takes no PIN to release a job, so the job isn't sent: it would print at once, for anyone to collect. Leave PrintOptions.ReleasePin unset, or print to a printer whose MaxReleasePinLength is set.</value>
+		<comment>{0} is the printer's URI. It lists no job-password-supported, or 0. Never include the PIN.</comment>
+	</data>
+	<data name="ReleasePinTooLong" xml:space="preserve">
+		<value>The printer at {0} takes a PIN of at most {1} bytes, so the job isn't sent. Use a shorter PrintOptions.ReleasePin.</value>
+		<comment>{0} is the printer's URI, {1} its job-password-supported. Never include the PIN.</comment>
+	</data>
+	<data name="ReleasePinCharactersNotTaken" xml:space="preserve">
+		<value>The printer at {0} takes a PIN of {1} only, so the job isn't sent: no one could type this one at the printer. Use a PrintOptions.ReleasePin of those characters.</value>
+		<comment>{0} is the printer's URI, {1} its job-password-repertoire-configured, such as iana_us-ascii_digits. Never include the PIN.</comment>
+	</data>
+	<data name="AccountIdNotSupported" xml:space="preserve">
+		<value>The printer at {0} doesn't take an account for a job, so the job isn't sent: it would be charged to no one. Leave PrintOptions.AccountId unset.</value>
+		<comment>{0} is the printer's URI. It doesn't list job-account-id-supported as true.</comment>
+	</data>
+	<data name="AccountingUserIdNotSupported" xml:space="preserve">
+		<value>The printer at {0} doesn't take the person a job is charged to, so the job isn't sent. Leave PrintOptions.AccountingUserId unset.</value>
+		<comment>{0} is the printer's URI. It doesn't list job-accounting-user-id-supported as true.</comment>
+	</data>
+	<data name="BannerPagesNotSupported" xml:space="preserve">
+		<value>The printer at {0} doesn't print the banner pages asked for, {1}, so the job isn't sent. Use one of its PrinterCapabilities.BannerPages.</value>
+		<comment>{0} is the printer's URI, {1} PrintOptions.BannerPages, such as Start.</comment>
+	</data>
+	<data name="OptimizeForNotSupported" xml:space="preserve">
+		<value>The printer at {0} doesn't render pages to suit {1}, so the job isn't sent. Use one of its PrinterCapabilities.ContentOptimizations.</value>
+		<comment>{0} is the printer's URI, {1} PrintOptions.OptimizeFor, such as Photo.</comment>
+	</data>
+	<data name="BookletWithPagesPerSheet" xml:space="preserve">
+		<value>A booklet places two pages on each side of a sheet itself, so it can't also have PrintOptions.PagesPerSheet above 1. Leave PagesPerSheet at 1, or Booklet false.</value>
+		<comment>Thrown when a job sets both PrintOptions.Booklet and PagesPerSheet above 1 (ADR 0084).</comment>
+	</data>
+	<data name="BookletWithDuplex" xml:space="preserve">
+		<value>A booklet is printed two-sided on the short edge, so it can't have PrintOptions.Duplex {0}. Leave Duplex at PrinterDefault or set ShortEdge.</value>
+		<comment>{0} is PrintOptions.Duplex, such as LongEdge (ADR 0084).</comment>
+	</data>
+	<data name="BookletUncollated" xml:space="preserve">
+		<value>A booklet's copies are whole booklets, so PrintOptions.Collate can't be false. Leave Collate unset, or set it true.</value>
+		<comment>Thrown when a job sets PrintOptions.Booklet and Collate to false (ADR 0084).</comment>
+	</data>
+	<data name="BookletNotForRawData" xml:space="preserve">
+		<value>A booklet can't be made of raw printer data, whose pages Latiprimere can't see. Leave PrintOptions.Booklet false for raw jobs.</value>
+		<comment>Thrown when a raw job sets PrintOptions.Booklet (ADR 0084).</comment>
+	</data>
+	<data name="BookletNeedsTwoSided" xml:space="preserve">
+		<value>The printer at {0} doesn't list two-sided printing on the short edge, which a booklet Latiprimere lays out is printed with, and doesn't make booklets itself. Its sides would come out on sheets of their own, which can't be folded, so the job isn't sent. Leave PrintOptions.Booklet false, or print to a printer whose SupportsBooklet is true.</value>
+		<comment>{0} is the printer's URI. It lists no two-sided-short-edge in sides-supported, and neither booklet nor signature in imposition-template-supported (A-01 of the 23 December 2026 audit).</comment>
+	</data>
+	<data name="BookletNotSupported" xml:space="preserve">
+		<value>The printer at {0} doesn't make booklets itself, and Latiprimere can't render the document to lay one out, which needs a PDF rasteriser and a raster format the printer takes, so the job isn't sent. Leave PrintOptions.Booklet false, or print to a printer whose SupportsBooklet is true.</value>
+		<comment>{0} is the printer's URI. It lists neither booklet nor signature in imposition-template-supported (ADR 0084).</comment>
+	</data>
+	<data name="DarknessNotSupported" xml:space="preserve">
+		<value>The printer at {0} doesn't take a darkness, so the job isn't sent. Check PrinterCapabilities.DarknessLevels.</value>
+		<comment>{0} is the printer's URI.</comment>
+	</data>
+	<data name="PrintSpeedNotSupported" xml:space="preserve">
+		<value>The printer at {0} doesn't print at {1} millimetres per second, so the job isn't sent. Use a speed inside one of its PrinterCapabilities.PrintSpeeds.</value>
+		<comment>{0} is the printer's URI, {1} PrintOptions.PrintSpeed.</comment>
+	</data>
+	<data name="MediaTrackingNotSupported" xml:space="preserve">
+		<value>The printer at {0} can't find labels by {1}, so the job isn't sent. Use one of its PrinterCapabilities.MediaTrackings.</value>
+		<comment>{0} is the printer's URI, {1} PrintOptions.MediaTracking, such as Gap.</comment>
+	</data>
 </root>

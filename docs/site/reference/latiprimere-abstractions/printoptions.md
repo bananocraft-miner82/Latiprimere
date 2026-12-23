@@ -24,6 +24,62 @@ public PrintOptions()
 
 ## Properties
 
+### AccountId
+
+```csharp
+public string? AccountId { get; init; }
+```
+
+Gets the account or department the job is charged to, or `null`, the default, for none.
+
+IPP's `job-account-id`. Check [PrinterCapabilities.SupportsAccountId](/docs/reference/latiprimere-abstractions/printercapabilities/#supportsaccountid) first: a printer that doesn't take one refuses the job with [NotSupportedException](https://learn.microsoft.com/dotnet/api/system.notsupportedexception) before anything is sent, rather than printing it charged to no one. A Windows queue applies it only through its IPP printer.
+
+**Exceptions**
+
+- [ArgumentException](https://learn.microsoft.com/dotnet/api/system.argumentexception): The value is empty, longer than [PrintOptions.MaximumJobTextLength](/docs/reference/latiprimere-abstractions/printoptions/#maximumjobtextlength) bytes of UTF-8, or holds a control character, such as a NUL, a tab or a line break.
+
+### AccountingUserId
+
+```csharp
+public string? AccountingUserId { get; init; }
+```
+
+Gets the person the job is charged to, when not the one submitting it, or `null`, the default, for the one submitting it.
+
+IPP's `job-accounting-user-id`, as when a service prints for its users. Check [PrinterCapabilities.SupportsAccountingUserId](/docs/reference/latiprimere-abstractions/printercapabilities/#supportsaccountinguserid) first: a printer that doesn't take one refuses the job with [NotSupportedException](https://learn.microsoft.com/dotnet/api/system.notsupportedexception) before anything is sent. A Windows queue applies it only through its IPP printer.
+
+**Exceptions**
+
+- [ArgumentException](https://learn.microsoft.com/dotnet/api/system.argumentexception): The value is empty, longer than [PrintOptions.MaximumJobTextLength](/docs/reference/latiprimere-abstractions/printoptions/#maximumjobtextlength) bytes of UTF-8, or holds a control character, such as a NUL, a tab or a line break.
+
+### BannerPages
+
+```csharp
+public BannerPages BannerPages { get; init; }
+```
+
+Gets the banner pages to print with the job, sheets that name it and who sent it, so jobs are easy to tell apart in a shared tray.
+
+Use one of the printer's [PrinterCapabilities.BannerPages](/docs/reference/latiprimere-abstractions/printercapabilities/#bannerpages): a printer that doesn't list it refuses the job with [NotSupportedException](https://learn.microsoft.com/dotnet/api/system.notsupportedexception) before anything is sent. The printer makes the pages, so a preview doesn't show them. A Windows queue applies them only through its IPP printer.
+
+**Exceptions**
+
+- [ArgumentOutOfRangeException](https://learn.microsoft.com/dotnet/api/system.argumentoutofrangeexception): The value isn't one [BannerPages](/docs/reference/latiprimere-abstractions/bannerpages/) defines.
+
+### Booklet
+
+```csharp
+public bool Booklet { get; init; }
+```
+
+Gets whether to print the job as a booklet: two pages on each side of a sheet, two-sided on the short edge, in the order that makes a booklet when the sheets are folded in half and stacked.
+
+The pages, after [PrintOptions.PageRanges](/docs/reference/latiprimere-abstractions/printoptions/#pageranges), are padded with blank pages to a multiple of four. A printer that makes booklets itself is asked to; otherwise Latiprimere lays them out wherever it can place pages on sheets, as for [PrintOptions.PagesPerSheet](/docs/reference/latiprimere-abstractions/printoptions/#pagespersheet), for a printer that prints two-sided on the short edge. A printer it can do neither for refuses the job with [NotSupportedException](https://learn.microsoft.com/dotnet/api/system.notsupportedexception) before anything is sent ([PrinterCapabilities.SupportsBooklet](/docs/reference/latiprimere-abstractions/printercapabilities/#supportsbooklet)); on Windows a one-sided queue still takes a booklet written to [PrintOptions.OutputFile](/docs/reference/latiprimere-abstractions/printoptions/#outputfile).
+
+It can't be combined with [PrintOptions.PagesPerSheet](/docs/reference/latiprimere-abstractions/printoptions/#pagespersheet) above 1, a [PrintOptions.Duplex](/docs/reference/latiprimere-abstractions/printoptions/#duplex) other than [DuplexMode.PrinterDefault](/docs/reference/latiprimere-abstractions/duplexmode/#values) or [DuplexMode.ShortEdge](/docs/reference/latiprimere-abstractions/duplexmode/#values), or a [PrintOptions.Collate](/docs/reference/latiprimere-abstractions/printoptions/#collate) of `false`, as copies are whole booklets: a job that does is refused with [ArgumentException](https://learn.microsoft.com/dotnet/api/system.argumentexception). Folding and stapling are finishings to add, such as a booklet maker's.
+
+A booklet Latiprimere lays out is printed on the paper as it is fed, so its sides aren't turned for [PrintOptions.Orientation](/docs/reference/latiprimere-abstractions/printoptions/#orientation); a text job's pages are still laid out in it.
+
 ### Borderless
 
 ```csharp
@@ -52,6 +108,10 @@ public ColorMode ColorMode { get; init; }
 
 Gets whether to print in colour or monochrome.
 
+**Exceptions**
+
+- [ArgumentOutOfRangeException](https://learn.microsoft.com/dotnet/api/system.argumentoutofrangeexception): The value isn't one [ColorMode](/docs/reference/latiprimere-abstractions/colormode/) defines.
+
 ### Copies
 
 ```csharp
@@ -64,6 +124,20 @@ Gets the number of copies to print. Defaults to one.
 
 - [ArgumentOutOfRangeException](https://learn.microsoft.com/dotnet/api/system.argumentoutofrangeexception): The value is less than [PrintOptions.MinimumCopies](/docs/reference/latiprimere-abstractions/printoptions/#minimumcopies).
 
+### Darkness
+
+```csharp
+public int? Darkness { get; init; }
+```
+
+Gets how much lighter or darker a label printer prints than it is set to, from [PrintOptions.MinimumDarkness](/docs/reference/latiprimere-abstractions/printoptions/#minimumdarkness) (-100, the lightest) to [PrintOptions.MaximumDarkness](/docs/reference/latiprimere-abstractions/printoptions/#maximumdarkness) (100, the darkest), 0 as it is set; or `null`, the default, to leave it as it is set.
+
+IPP's `print-darkness`. A printer with fewer steps ([PrinterCapabilities.DarknessLevels](/docs/reference/latiprimere-abstractions/printercapabilities/#darknesslevels)) uses the nearest. A printer that doesn't list it refuses the job with [NotSupportedException](https://learn.microsoft.com/dotnet/api/system.notsupportedexception) before anything is sent, and a Windows queue applies it only through its IPP printer. Raw data, such as ZPL, sets its own darkness and isn't changed.
+
+**Exceptions**
+
+- [ArgumentOutOfRangeException](https://learn.microsoft.com/dotnet/api/system.argumentoutofrangeexception): The value is outside -100 to 100.
+
 ### Duplex
 
 ```csharp
@@ -71,6 +145,10 @@ public DuplexMode Duplex { get; init; }
 ```
 
 Gets whether to print on one or both sides of the paper.
+
+**Exceptions**
+
+- [ArgumentOutOfRangeException](https://learn.microsoft.com/dotnet/api/system.argumentoutofrangeexception): The value isn't one [DuplexMode](/docs/reference/latiprimere-abstractions/duplexmode/) defines.
 
 ### Finishings
 
@@ -85,6 +163,7 @@ Use the printer's [PrinterCapabilities.Finishings](/docs/reference/latiprimere-a
 **Exceptions**
 
 - [ArgumentNullException](https://learn.microsoft.com/dotnet/api/system.argumentnullexception): The value is `null`.
+- [ArgumentOutOfRangeException](https://learn.microsoft.com/dotnet/api/system.argumentoutofrangeexception): The value holds one [Finishing](/docs/reference/latiprimere-abstractions/finishing/) doesn't define.
 
 ### Hold
 
@@ -126,6 +205,20 @@ Gets the paper size to print on, or `null` to use the printer's default.
 
 Use one of the printer's [PrinterCapabilities.MediaSizes](/docs/reference/latiprimere-abstractions/printercapabilities/#mediasizes), or a size made with [MediaSize.Custom](/docs/reference/latiprimere-abstractions/mediasize/#custom) inside one of its [PrinterCapabilities.CustomMediaSizes](/docs/reference/latiprimere-abstractions/printercapabilities/#custommediasizes). Listed sizes are matched by [MediaSize.Name](/docs/reference/latiprimere-abstractions/mediasize/#name) only. The Windows spooler refuses a size the printer's driver neither lists nor takes as a custom size with [NotSupportedException](https://learn.microsoft.com/dotnet/api/system.notsupportedexception); IPP printers and CUPS decide for themselves, and may print on another size.
 
+### MediaTracking
+
+```csharp
+public MediaTracking MediaTracking { get; init; }
+```
+
+Gets how a label printer finds where each label starts: the gap between labels, a black mark, or none for continuous media.
+
+IPP's `media-tracking`, sent in `media-col` with the paper size, tray and type. Use one of the printer's [PrinterCapabilities.MediaTrackings](/docs/reference/latiprimere-abstractions/printercapabilities/#mediatrackings): a printer that doesn't list it refuses the job with [NotSupportedException](https://learn.microsoft.com/dotnet/api/system.notsupportedexception) before anything is sent, and a Windows queue applies it only through its IPP printer.
+
+**Exceptions**
+
+- [ArgumentOutOfRangeException](https://learn.microsoft.com/dotnet/api/system.argumentoutofrangeexception): The value isn't one [MediaTracking](/docs/reference/latiprimere-abstractions/mediatracking/) defines.
+
 ### MediaType
 
 ```csharp
@@ -136,6 +229,20 @@ Gets the kind of paper to print on, such as labels or photo paper, or `null` for
 
 Use one of the printer's [PrinterCapabilities.MediaTypes](/docs/reference/latiprimere-abstractions/printercapabilities/#mediatypes), matched by [MediaType.Id](/docs/reference/latiprimere-abstractions/mediatype/#id). The Windows spooler refuses a type the printer's driver doesn't list with [NotSupportedException](https://learn.microsoft.com/dotnet/api/system.notsupportedexception).
 
+### OptimizeFor
+
+```csharp
+public ContentOptimization OptimizeFor { get; init; }
+```
+
+Gets what the job's pages hold, such as text or photographs, so the printer renders them to suit.
+
+Use one of the printer's [PrinterCapabilities.ContentOptimizations](/docs/reference/latiprimere-abstractions/printercapabilities/#contentoptimizations): a printer that doesn't list it refuses the job with [NotSupportedException](https://learn.microsoft.com/dotnet/api/system.notsupportedexception) before anything is sent. A Windows queue applies it only through its IPP printer.
+
+**Exceptions**
+
+- [ArgumentOutOfRangeException](https://learn.microsoft.com/dotnet/api/system.argumentoutofrangeexception): The value isn't one [ContentOptimization](/docs/reference/latiprimere-abstractions/contentoptimization/) defines.
+
 ### Orientation
 
 ```csharp
@@ -143,6 +250,10 @@ public PageOrientation Orientation { get; init; }
 ```
 
 Gets the orientation in which to print pages.
+
+**Exceptions**
+
+- [ArgumentOutOfRangeException](https://learn.microsoft.com/dotnet/api/system.argumentoutofrangeexception): The value isn't one [PageOrientation](/docs/reference/latiprimere-abstractions/pageorientation/) defines.
 
 ### OutputBin
 
@@ -197,6 +308,20 @@ The pages are placed left to right, then top to bottom, in the grid that gives t
 
 - [ArgumentOutOfRangeException](https://learn.microsoft.com/dotnet/api/system.argumentoutofrangeexception): The value is outside 1 to [PrintOptions.MaximumPagesPerSheet](/docs/reference/latiprimere-abstractions/printoptions/#maximumpagespersheet).
 
+### PrintSpeed
+
+```csharp
+public double? PrintSpeed { get; init; }
+```
+
+Gets how fast a label or receipt printer moves the media as it prints, in millimetres per second; or `null`, the default, for the printer's own speed.
+
+IPP's `print-speed`, sent in hundredths of a millimetre per second. Slower usually prints sharper. Use a speed inside one of the printer's [PrinterCapabilities.PrintSpeeds](/docs/reference/latiprimere-abstractions/printercapabilities/#printspeeds): a printer that doesn't list it refuses the job with [NotSupportedException](https://learn.microsoft.com/dotnet/api/system.notsupportedexception) before anything is sent, and a Windows queue applies it only through its IPP printer.
+
+**Exceptions**
+
+- [ArgumentOutOfRangeException](https://learn.microsoft.com/dotnet/api/system.argumentoutofrangeexception): The value is below [PrintOptions.MinimumPrintSpeed](/docs/reference/latiprimere-abstractions/printoptions/#minimumprintspeed), above [PrintOptions.MaximumPrintSpeed](/docs/reference/latiprimere-abstractions/printoptions/#maximumprintspeed), or not a number.
+
 ### Priority
 
 ```csharp
@@ -220,6 +345,26 @@ public PrintQuality Quality { get; init; }
 ```
 
 Gets the print quality: draft, normal or high.
+
+**Exceptions**
+
+- [ArgumentOutOfRangeException](https://learn.microsoft.com/dotnet/api/system.argumentoutofrangeexception): The value isn't one [PrintQuality](/docs/reference/latiprimere-abstractions/printquality/) defines.
+
+### ReleasePin
+
+```csharp
+public string? ReleasePin { get; init; }
+```
+
+Gets the PIN that releases the job at the printer, or `null`, the default, to print it at once.
+
+The job waits at the printer until someone enters this PIN on its panel, so a confidential document isn't left in the tray (IPP's `job-password`, PWG 5100.11). Check [PrinterCapabilities.MaxReleasePinLength](/docs/reference/latiprimere-abstractions/printercapabilities/#maxreleasepinlength) first: a printer that takes no PIN, or a shorter one, refuses the job with [NotSupportedException](https://learn.microsoft.com/dotnet/api/system.notsupportedexception) before anything is sent, and one whose PIN takes only digits refuses other characters with [ArgumentException](https://learn.microsoft.com/dotnet/api/system.argumentexception), so the job never prints for anyone to collect, or waits for a PIN no one can type.
+
+The PIN goes only over an encrypted connection, or CUPS's local socket, unless the print system's options allow plain IPP. A Windows queue applies it only through its IPP printer, and refuses the job with [PrintException](/docs/reference/latiprimere-abstractions/printexception/) otherwise. It is written as `(set)` by `PrintOptions.ToString`, and never logged.
+
+**Exceptions**
+
+- [ArgumentException](https://learn.microsoft.com/dotnet/api/system.argumentexception): The value is empty, longer than [PrintOptions.MaximumJobTextLength](/docs/reference/latiprimere-abstractions/printoptions/#maximumjobtextlength) bytes of UTF-8, or holds a control character, such as a NUL, a tab or a line break.
 
 ### Resolution
 
@@ -246,6 +391,10 @@ public ScalingMode Scaling { get; init; }
 Gets how an image is sized on the paper: by default, shrunk to fit if it is larger, otherwise at its own size.
 
 It applies to images, from [PrintContent.FromJpeg](/docs/reference/latiprimere-abstractions/printcontent/#fromjpeg) and [PrintContent.FromPng](/docs/reference/latiprimere-abstractions/printcontent/#frompng), and is ignored for other documents.
+
+**Exceptions**
+
+- [ArgumentOutOfRangeException](https://learn.microsoft.com/dotnet/api/system.argumentoutofrangeexception): The value isn't one [ScalingMode](/docs/reference/latiprimere-abstractions/scalingmode/) defines.
 
 ### VendorOptions
 
@@ -279,6 +428,22 @@ public static readonly PrintOptions Default
 
 The options used when a caller specifies none: one copy, and the printer's defaults for everything else.
 
+### MaximumDarkness
+
+```csharp
+public static readonly int MaximumDarkness
+```
+
+The darkest a job can ask a label printer to print ([PrintOptions.Darkness](/docs/reference/latiprimere-abstractions/printoptions/#darkness)).
+
+### MaximumJobTextLength
+
+```csharp
+public static readonly int MaximumJobTextLength
+```
+
+The longest [PrintOptions.ReleasePin](/docs/reference/latiprimere-abstractions/printoptions/#releasepin), [PrintOptions.AccountId](/docs/reference/latiprimere-abstractions/printoptions/#accountid) or [PrintOptions.AccountingUserId](/docs/reference/latiprimere-abstractions/printoptions/#accountinguserid), in bytes of UTF-8, as IPP allows.
+
 ### MaximumPagesPerSheet
 
 ```csharp
@@ -286,6 +451,14 @@ public static readonly int MaximumPagesPerSheet
 ```
 
 The most pages a job can print on each sheet ([PrintOptions.PagesPerSheet](/docs/reference/latiprimere-abstractions/printoptions/#pagespersheet)).
+
+### MaximumPrintSpeed
+
+```csharp
+public static readonly double MaximumPrintSpeed
+```
+
+The fastest print speed a job can ask for, in millimetres per second ([PrintOptions.PrintSpeed](/docs/reference/latiprimere-abstractions/printoptions/#printspeed)): ten metres a second, far beyond any printer.
 
 ### MaximumPriority
 
@@ -304,6 +477,22 @@ public static readonly int MinimumCopies
 The smallest number of copies a job can request.
 
 Declared before [PrintOptions.Default](/docs/reference/latiprimere-abstractions/printoptions/#default) because static fields are initialised in declaration order.
+
+### MinimumDarkness
+
+```csharp
+public static readonly int MinimumDarkness
+```
+
+The lightest a job can ask a label printer to print ([PrintOptions.Darkness](/docs/reference/latiprimere-abstractions/printoptions/#darkness)).
+
+### MinimumPrintSpeed
+
+```csharp
+public static readonly double MinimumPrintSpeed
+```
+
+The slowest print speed a job can ask for, in millimetres per second ([PrintOptions.PrintSpeed](/docs/reference/latiprimere-abstractions/printoptions/#printspeed)): a hundredth, as IPP sends it.
 
 ### MinimumPriority
 

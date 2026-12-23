@@ -26,6 +26,16 @@ public PrinterCapabilities()
 
 ## Properties
 
+### BannerPages
+
+```csharp
+public IReadOnlyList<BannerPages> BannerPages { get; init; }
+```
+
+Gets the banner pages the printer prints, for [PrintOptions.BannerPages](/docs/reference/latiprimere-abstractions/printoptions/#bannerpages); empty if it doesn't say. Never contains [BannerPages.PrinterDefault](/docs/reference/latiprimere-abstractions/bannerpages/#values).
+
+From IPP's `job-sheets-supported`. A CUPS queue that prints banners prints them before, after or both. On Windows, this applies only to a job that goes to the queue's IPP printer, as for [PrinterCapabilities.SupportsAccountId](/docs/reference/latiprimere-abstractions/printercapabilities/#supportsaccountid).
+
 ### ColorModes
 
 ```csharp
@@ -34,6 +44,16 @@ public IReadOnlyList<ColorMode> ColorModes { get; init; }
 
 Gets the colour modes the printer supports.
 
+### ContentOptimizations
+
+```csharp
+public IReadOnlyList<ContentOptimization> ContentOptimizations { get; init; }
+```
+
+Gets what the printer can render pages to suit, for [PrintOptions.OptimizeFor](/docs/reference/latiprimere-abstractions/printoptions/#optimizefor); empty if it doesn't say. Never contains [ContentOptimization.PrinterDefault](/docs/reference/latiprimere-abstractions/contentoptimization/#values).
+
+On Windows, this applies only to a job that goes to the queue's IPP printer, as for [PrinterCapabilities.SupportsAccountId](/docs/reference/latiprimere-abstractions/printercapabilities/#supportsaccountid).
+
 ### CustomMediaSizes
 
 ```csharp
@@ -41,6 +61,16 @@ public IReadOnlyList<MediaSizeRange> CustomMediaSizes { get; init; }
 ```
 
 Gets the ranges of custom paper sizes the printer takes, beyond [PrinterCapabilities.MediaSizes](/docs/reference/latiprimere-abstractions/printercapabilities/#mediasizes): custom sheets, or lengths cut from a roll. Empty if it reports none.
+
+### DarknessLevels
+
+```csharp
+public int? DarknessLevels { get; init; }
+```
+
+Gets the number of darkness steps a label printer has, across the whole range of [PrintOptions.Darkness](/docs/reference/latiprimere-abstractions/printoptions/#darkness); `null` if it doesn't take a darkness.
+
+From IPP's `print-darkness-supported`, as the printer gives it. A darkness between two steps is printed at the nearest. On Windows, this applies only to a job that goes to the queue's IPP printer, as for [PrinterCapabilities.SupportsAccountId](/docs/reference/latiprimere-abstractions/printercapabilities/#supportsaccountid).
 
 ### DefaultColorMode
 
@@ -134,6 +164,16 @@ Gets the most pages per sheet that work for every document the printer takes, as
 
 It is [PrintOptions.MaximumPagesPerSheet](/docs/reference/latiprimere-abstractions/printoptions/#maximumpagespersheet) for a Windows queue that takes PDFs, images or text, and for a network printer whose PDFs Latiprimere can render, through a PDF rasteriser and a raster format the printer takes. A CUPS queue doesn't say which formats it takes, so only its own [PrinterCapabilities.PagesPerSheet](/docs/reference/latiprimere-abstractions/printercapabilities/#pagespersheet) work.
 
+### MaxReleasePinLength
+
+```csharp
+public int? MaxReleasePinLength { get; init; }
+```
+
+Gets the longest [PrintOptions.ReleasePin](/docs/reference/latiprimere-abstractions/printoptions/#releasepin) the printer takes, in bytes, or `null` where it takes none or doesn't say.
+
+From IPP's `job-password-supported`. A Windows queue takes one when its IPP printer does, as it applies the PIN only through that printer, and only to a job that goes to it, as for [PrinterCapabilities.SupportsAccountId](/docs/reference/latiprimere-abstractions/printercapabilities/#supportsaccountid).
+
 ### MediaSizes
 
 ```csharp
@@ -141,6 +181,16 @@ public IReadOnlyList<MediaSize> MediaSizes { get; init; }
 ```
 
 Gets the paper sizes the printer supports.
+
+### MediaTrackings
+
+```csharp
+public IReadOnlyList<MediaTracking> MediaTrackings { get; init; }
+```
+
+Gets how the printer can find where each label starts, for [PrintOptions.MediaTracking](/docs/reference/latiprimere-abstractions/printoptions/#mediatracking); empty if it doesn't say. Never contains [MediaTracking.PrinterDefault](/docs/reference/latiprimere-abstractions/mediatracking/#values).
+
+On Windows, this applies only to a job that goes to the queue's IPP printer, as for [PrinterCapabilities.SupportsAccountId](/docs/reference/latiprimere-abstractions/printercapabilities/#supportsaccountid).
 
 ### MediaTypes
 
@@ -194,6 +244,16 @@ public IReadOnlyList<PrintQuality> PrintQualities { get; init; }
 
 Gets the print qualities the printer offers. Never contains [PrintQuality.PrinterDefault](/docs/reference/latiprimere-abstractions/printquality/#values).
 
+### PrintSpeeds
+
+```csharp
+public IReadOnlyList<PrintSpeedRange> PrintSpeeds { get; init; }
+```
+
+Gets the speeds the printer takes, for [PrintOptions.PrintSpeed](/docs/reference/latiprimere-abstractions/printoptions/#printspeed); empty if it doesn't take one.
+
+From IPP's `print-speed-supported`, which may list single speeds and ranges together. On Windows, this applies only to a job that goes to the queue's IPP printer, as for [PrinterCapabilities.SupportsAccountId](/docs/reference/latiprimere-abstractions/printercapabilities/#supportsaccountid).
+
 ### Resolutions
 
 ```csharp
@@ -201,6 +261,36 @@ public IReadOnlyList<PrintResolution> Resolutions { get; init; }
 ```
 
 Gets the resolutions the printer offers, for [PrintOptions.Resolution](/docs/reference/latiprimere-abstractions/printoptions/#resolution).
+
+### SupportsAccountId
+
+```csharp
+public bool? SupportsAccountId { get; init; }
+```
+
+Gets whether the printer takes [PrintOptions.AccountId](/docs/reference/latiprimere-abstractions/printoptions/#accountid), or `null` if it doesn't say.
+
+On Windows, this and the other settings of a PIN, accounting, banner pages, what the pages hold and a label printer come from the queue's IPP printer, and apply only to a job that goes to it. A job goes through the queue instead, and is refused with these settings, when it is raw data, prints to [PrintOptions.OutputFile](/docs/reference/latiprimere-abstractions/printoptions/#outputfile), picks [PrintOptions.InputTray](/docs/reference/latiprimere-abstractions/printoptions/#inputtray), sets a `windows:` vendor option, or asks for something that printer can't do, such as a [PrintOptions.Hold](/docs/reference/latiprimere-abstractions/printoptions/#hold) or a [PrintOptions.Booklet](/docs/reference/latiprimere-abstractions/printoptions/#booklet) it doesn't make itself. The refusal names what kept the job off the printer.
+
+### SupportsAccountingUserId
+
+```csharp
+public bool? SupportsAccountingUserId { get; init; }
+```
+
+Gets whether the printer takes [PrintOptions.AccountingUserId](/docs/reference/latiprimere-abstractions/printoptions/#accountinguserid), or `null` if it doesn't say.
+
+On Windows, this applies only to a job that goes to the queue's IPP printer, as for [PrinterCapabilities.SupportsAccountId](/docs/reference/latiprimere-abstractions/printercapabilities/#supportsaccountid).
+
+### SupportsBooklet
+
+```csharp
+public bool? SupportsBooklet { get; init; }
+```
+
+Gets whether a job can be printed as a booklet ([PrintOptions.Booklet](/docs/reference/latiprimere-abstractions/printoptions/#booklet)): the printer makes booklets itself, or Latiprimere lays them out for it and it prints two-sided on the short edge; `null` if it isn't known.
+
+`false` for a printer that prints one side only, as its sides would come out on sheets of their own, which can't be folded. On Windows such a queue can still write a booklet's sides to [PrintOptions.OutputFile](/docs/reference/latiprimere-abstractions/printoptions/#outputfile), to be printed two-sided later.
 
 ### SupportsHoldingJobs
 

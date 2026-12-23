@@ -116,6 +116,16 @@ internal static class IppRequestedAttributes
 	/// <summary>The number of impressions (page sides) printed so far.</summary>
 	internal const string JobImpressionsCompleted = "job-impressions-completed";
 
+	/// <summary>
+	/// The sheets of paper a job has used so far (PWG 5100.7).
+	/// </summary>
+	internal const string JobMediaSheetsCompleted = "job-media-sheets-completed";
+
+	/// <summary>
+	/// The sides a job has printed so far, split into blank, colour and black, one-sided and two-sided (ADR 0084).
+	/// </summary>
+	internal const string JobImpressionsCompletedCol = "job-impressions-completed-col";
+
 	/// <summary>The job's name.</summary>
 	internal const string JobName = "job-name";
 
@@ -184,6 +194,9 @@ internal static class IppRequestedAttributes
 		IppRequestedAttributes.UriAuthenticationSupported
 	};
 
+	/// <summary>Whether the printer makes booklets: <c>booklet</c> or <c>signature</c> among its values (ADR 0084).</summary>
+	internal const string ImpositionTemplateSupported = "imposition-template-supported";
+
 	/// <summary>
 	/// The attributes read for <see cref="IPrinter.GetCapabilitiesAsync"/>.
 	/// </summary>
@@ -211,6 +224,14 @@ internal static class IppRequestedAttributes
 		IppRequestedAttributes.OperationsSupported,
 		IppRequestedAttributes.JobHoldUntilSupported,
 		IppRequestedAttributes.JobPrioritySupported,
+
+		// A PIN, accounting, banner pages, what the pages hold and booklets, read from this answer too (ADR 0084)
+		Mapping.IppOfficeSettings.JobPasswordSupported,
+		Mapping.IppOfficeSettings.JobAccountIdSupported,
+		Mapping.IppOfficeSettings.JobAccountingUserIdSupported,
+		Mapping.IppOfficeSettings.JobSheetsSupported,
+		Mapping.IppOfficeSettings.PrintContentOptimizeSupported,
+		IppRequestedAttributes.ImpositionTemplateSupported
 	};
 
 	/// <summary>
@@ -221,6 +242,8 @@ internal static class IppRequestedAttributes
 	{
 		IppRequestedAttributes.PrinterResolutionSupported,
 		IppRequestedAttributes.NumberUpSupported,
+		IppRequestedAttributes.ImpositionTemplateSupported,
+		IppRequestedAttributes.SidesSupported
 	};
 
 	/// <summary>
@@ -232,6 +255,12 @@ internal static class IppRequestedAttributes
 		IppRequestedAttributes.OperationsSupported,
 		IppRequestedAttributes.JobHoldUntilSupported,
 		IppRequestedAttributes.JobPrioritySupported,
+		Mapping.IppOfficeSettings.JobPasswordSupported,
+		Mapping.IppOfficeSettings.JobAccountIdSupported,
+		Mapping.IppOfficeSettings.JobAccountingUserIdSupported,
+		Mapping.IppOfficeSettings.JobSheetsSupported,
+		Mapping.IppOfficeSettings.PrintContentOptimizeSupported,
+		IppRequestedAttributes.ImpositionTemplateSupported
 	};
 
 	/// <summary>
@@ -247,7 +276,7 @@ internal static class IppRequestedAttributes
 		"media-bottom-margin-supported",
 		"media-left-margin-supported",
 		"media-right-margin-supported",
-		"media-supported",
+		"media-supported"
 	};
 
 	/// <summary>
@@ -260,7 +289,7 @@ internal static class IppRequestedAttributes
 		"media-bottom-margin-supported",
 		"media-left-margin-supported",
 		"media-right-margin-supported",
-		"media-supported",
+		"media-supported"
 	};
 
 	/// <summary>
@@ -274,17 +303,22 @@ internal static class IppRequestedAttributes
 		IppRequestedAttributes.PrinterIcons,
 		IppRequestedAttributes.PrinterFirmwareName,
 		IppRequestedAttributes.PrinterFirmwareStringVersion,
-		IppRequestedAttributes.IdentifyActionsSupported,
+		IppRequestedAttributes.IdentifyActionsSupported
 	};
 
 	/// <summary>
 	/// The attributes read for <see cref="PrinterCapabilities.VendorOptions"/>: every job template attribute, through
-	/// the group keyword, and the list of attributes a job may set (ADR 0032).
+	/// the group keyword, and the list of attributes a job may set (ADR 0032). The label settings SharpIppNext doesn't
+	/// model are named too, read from the same answer, as a printer may leave one out of the group (ADR 0084).
 	/// </summary>
 	internal static readonly string[] VendorOptionAttributes = new string[]
 	{
 		"job-template",
 		"job-creation-attributes-supported",
+		Mapping.IppOfficeSettings.PrinterType, // Read raw here, as typed attributes can't carry it (S-03 of the ADR 0084 audit)
+		Mapping.IppLabelSettings.PrintDarknessSupported,
+		Mapping.IppLabelSettings.PrintSpeedSupported,
+		Mapping.IppLabelSettings.MediaTrackingSupported
 	};
 
 	/// <summary>
@@ -297,7 +331,9 @@ internal static class IppRequestedAttributes
 		IppRequestedAttributes.JobStateReasons,
 		IppRequestedAttributes.JobStateMessage,
 		IppRequestedAttributes.JobPrinterStateMessage,
-		IppRequestedAttributes.JobImpressionsCompleted
+		IppRequestedAttributes.JobImpressionsCompleted,
+		IppRequestedAttributes.JobMediaSheetsCompleted,
+		IppRequestedAttributes.JobImpressionsCompletedCol
 	};
 
 	/// <summary>
@@ -312,6 +348,8 @@ internal static class IppRequestedAttributes
 		IppRequestedAttributes.JobStateMessage,
 		IppRequestedAttributes.JobPrinterStateMessage,
 		IppRequestedAttributes.JobImpressionsCompleted,
+		IppRequestedAttributes.JobMediaSheetsCompleted,
+		IppRequestedAttributes.JobImpressionsCompletedCol,
 		IppRequestedAttributes.JobName,
 		IppRequestedAttributes.JobOriginatingUserName,
 		IppRequestedAttributes.DateTimeAtCreation,

@@ -40,3 +40,12 @@ A value is added for each setting a later version adds to [PrintOptions](/docs/r
 - **`Priority`** (`262144`): [PrintOptions.Priority](/docs/reference/latiprimere-abstractions/printoptions/#priority).
 - **`Resolution`** (`524288`): [PrintOptions.Resolution](/docs/reference/latiprimere-abstractions/printoptions/#resolution).
 - **`PagesPerSheet`** (`1048576`): [PrintOptions.PagesPerSheet](/docs/reference/latiprimere-abstractions/printoptions/#pagespersheet).
+- **`ReleasePin`** (`2097152`): [PrintOptions.ReleasePin](/docs/reference/latiprimere-abstractions/printoptions/#releasepin).
+- **`AccountId`** (`4194304`): [PrintOptions.AccountId](/docs/reference/latiprimere-abstractions/printoptions/#accountid).
+- **`AccountingUserId`** (`8388608`): [PrintOptions.AccountingUserId](/docs/reference/latiprimere-abstractions/printoptions/#accountinguserid).
+- **`BannerPages`** (`16777216`): [PrintOptions.BannerPages](/docs/reference/latiprimere-abstractions/printoptions/#bannerpages).
+- **`OptimizeFor`** (`33554432`): [PrintOptions.OptimizeFor](/docs/reference/latiprimere-abstractions/printoptions/#optimizefor).
+- **`Booklet`** (`67108864`): [PrintOptions.Booklet](/docs/reference/latiprimere-abstractions/printoptions/#booklet).
+- **`Darkness`** (`134217728`): [PrintOptions.Darkness](/docs/reference/latiprimere-abstractions/printoptions/#darkness).
+- **`PrintSpeed`** (`268435456`): [PrintOptions.PrintSpeed](/docs/reference/latiprimere-abstractions/printoptions/#printspeed).
+- **`MediaTracking`** (`536870912`): [PrintOptions.MediaTracking](/docs/reference/latiprimere-abstractions/printoptions/#mediatracking).

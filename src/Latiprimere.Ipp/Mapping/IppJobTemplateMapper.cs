@@ -64,7 +64,12 @@ internal static class IppJobTemplateMapper
 		// custom size, whose name a printer may not know; a listed size alone goes as the simpler media keyword
 		bool isCustomSize = options.MediaSize?.Name.StartsWith(IppJobTemplateMapper.CustomSizePrefix, StringComparison.Ordinal) == true;
 
-		if (options.InputTray is not null || options.MediaType is not null || isCustomSize || options.Borderless)
+		// So does media tracking, a member of media-col that the collection is sent to carry (ADR 0084)
+		if (options.InputTray is not null
+			|| options.MediaType is not null
+			|| isCustomSize
+			|| options.Borderless
+			|| options.MediaTracking != MediaTracking.PrinterDefault)
 		{
 			attributes.MediaCol = new IppValue<MediaCol>
 			(

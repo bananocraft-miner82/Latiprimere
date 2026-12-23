@@ -208,6 +208,7 @@ internal static class RasterJobPlanner
 			},
 			PageRanges      = options.PageRanges,
 			PagesPerSheet   = options.PagesPerSheet,
+			Booklet         = options.Booklet,
 			PclmStripHeight = RasterJobPlanner.ChooseStripHeight(byName),
 			PclmCompression = RasterJobPlanner.ChooseStripCompression(byName)
 		};

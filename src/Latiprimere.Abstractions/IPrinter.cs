@@ -254,8 +254,12 @@ public interface IPrinter
 	/// </para>
 	/// <para>
 	/// The default implementation gives every setting <see cref="PrintOptions"/> had before
-	/// <see cref="PrintOptions.Hold"/>, <see cref="PrintOptions.Priority"/>, <see cref="PrintOptions.Resolution"/> and
-	/// <see cref="PrintOptions.PagesPerSheet"/>, which a printer written without them
+	/// <see cref="PrintOptions.Hold"/>, <see cref="PrintOptions.Priority"/>, <see cref="PrintOptions.Resolution"/>,
+	/// <see cref="PrintOptions.PagesPerSheet"/>, <see cref="PrintOptions.ReleasePin"/>,
+	/// <see cref="PrintOptions.AccountId"/>, <see cref="PrintOptions.AccountingUserId"/>,
+	/// <see cref="PrintOptions.BannerPages"/>, <see cref="PrintOptions.OptimizeFor"/>,
+	/// <see cref="PrintOptions.Booklet"/>, <see cref="PrintOptions.Darkness"/>, <see cref="PrintOptions.PrintSpeed"/> and
+	/// <see cref="PrintOptions.MediaTracking"/>, which a printer written without them
 	/// wouldn't apply. A print system that applies a setting added later says so by overriding this.
 	/// </para>
 	/// </remarks>
