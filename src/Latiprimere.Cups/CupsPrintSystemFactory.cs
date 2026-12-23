@@ -88,6 +88,7 @@ public static class CupsPrintSystemFactory
 				RequestingUserName   = CupsPrintSystemFactory.GetRequestingUserName(options),
 				DocumentFormats      = IppDocumentFormats.Cups,
 				VendorOptionPrefixes = IppVendorAttributeMapper.CupsPrefixes,
+				IsCups               = true,
 				Logger               = logger
 			};
 
@@ -113,6 +114,7 @@ public static class CupsPrintSystemFactory
 			ProtectsEveryRequest               = endpoint.SocketPath is not null || security.UseTls,
 			AllowsDocumentPasswordOverPlainIpp = options.AllowDocumentPasswordOverPlainIpp,
 			AllowsJobPasswordOverPlainIpp      = options.AllowJobPasswordOverPlainIpp,
+			IsCups                             = true,
 			Logger                             = logger
 		};
 

@@ -40,6 +40,17 @@ internal sealed class CupsPrintSystem : IPrintSystem
 	}
 
 	/// <summary>
+	/// Gets a value indicating whether its printers name their banner pages as CUPS does (ADR 0084).
+	/// </summary>
+	internal bool NamesBannersAsCups
+	{
+		get
+		{
+			return this.context.IsCups;
+		}
+	}
+
+	/// <summary>
 	/// Gets where the print system logs, from the application's logger factory when dependency injection has one.
 	/// </summary>
 	internal Microsoft.Extensions.Logging.ILogger Logger

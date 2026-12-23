@@ -97,6 +97,74 @@ internal static class PrintOptionsAndJobs
 	}
 
 	/// <summary>
+	/// Prints a PDF as a booklet, where the printer or Latiprimere can lay one out (ADR 0084).
+	/// </summary>
+	/// <param name="printer">The printer.</param>
+	/// <param name="pdfPath">The PDF to print.</param>
+	/// <returns>A task that completes when the job has been sent.</returns>
+	public static async Task PrintBookletAsync(IPrinter printer, string pdfPath)
+	{
+		PrinterCapabilities capabilities = await printer.GetCapabilitiesAsync();
+
+		if (capabilities.SupportsBooklet != true)
+		{
+			Console.WriteLine($"{printer.Info.Name} can't print booklets.");
+
+			return;
+		}
+
+		// Two pages on each side, two-sided on the short edge, in the order that folds into a booklet
+		PrintOptions options = new PrintOptions { Booklet = true, Duplex = DuplexMode.ShortEdge };
+
+		using FileStream document = File.OpenRead(pdfPath);
+		IPrintJob job = await printer.SubmitAsync(PrintContent.FromPdf(document), options);
+
+		Console.WriteLine($"Printing a booklet as job {job.Id}");
+	}
+
+	/// <summary>
+	/// Prints a job charged to an account, held at the printer until a PIN is entered there where the printer takes
+	/// one, and reports what it used when it's done (ADR 0084).
+	/// </summary>
+	/// <param name="printer">The printer.</param>
+	/// <param name="pdfPath">The PDF to print.</param>
+	/// <param name="account">The account to charge, such as a department or a project.</param>
+	/// <param name="pin">The PIN to release it with, or <see langword="null"/> to print it at once.</param>
+	/// <returns>A task that completes when the job has finished.</returns>
+	public static async Task PrintChargedAsync(IPrinter printer, string pdfPath, string account, string? pin)
+	{
+		PrinterCapabilities capabilities = await printer.GetCapabilitiesAsync();
+
+		PrintOptions options = new PrintOptions
+		{
+			AccountId = capabilities.SupportsAccountId == true ? account : null,
+			ReleasePin = pin is not null && capabilities.MaxReleasePinLength >= pin.Length ? pin : null,
+			BannerPages = capabilities.BannerPages.Contains(BannerPages.Start) ? BannerPages.Start : BannerPages.PrinterDefault,
+		};
+
+		using FileStream document = File.OpenRead(pdfPath);
+		IPrintJob job = await printer.SubmitAsync(PrintContent.FromPdf(document), options);
+
+		PrintJobStatus? last = null;
+
+		await foreach (PrintJobStatus status in job.WatchStatusAsync())
+		{
+			last = status;
+		}
+
+		// Each count is null where the print system doesn't give it
+		string sides = last?.ImpressionsCompleted is int impressions ? $"{impressions} sides" : "sides not counted";
+		string sheets = last?.SheetsCompleted is int used ? $"{used} sheets" : "sheets not counted";
+
+		Console.WriteLine($"Job {job.Id} {last?.State}: {sides}, {sheets}");
+
+		if (last?.ColorImpressionsCompleted is int color && last.MonochromeImpressionsCompleted is int black)
+		{
+			Console.WriteLine($"{color} in colour, {black} in black");
+		}
+	}
+
+	/// <summary>
 	/// Waits for a job to finish, checking every two seconds, and reports whether it printed.
 	/// </summary>
 	/// <param name="job">The job.</param>

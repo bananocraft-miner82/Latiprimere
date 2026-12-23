@@ -57,6 +57,7 @@ internal sealed partial class JobEntryViewModel : ObservableObject, IDisposable
 		this.Lookup = JobLookup.Reconnecting;
 		this.StateText = DemoStrings.JobReconnecting;
 		this.PagesText = DemoStrings.NotReported;
+		this.UsedText = DemoStrings.NotReported;
 		this.ReasonsText = DemoStrings.NoReasons;
 		this.ReadAtText = DemoStrings.JobNotReadYet;
 		this.FeatureText = string.Empty;
@@ -158,6 +159,11 @@ internal sealed partial class JobEntryViewModel : ObservableObject, IDisposable
 	/// <summary>Gets or sets the pages printed so far.</summary>
 	[ObservableProperty]
 	public partial string PagesText { get; set; }
+
+	/// <summary>Gets or sets what the job used: sides, sheets, and colour against black, where the print system counts
+	/// them (ADR 0084).</summary>
+	[ObservableProperty]
+	public partial string UsedText { get; set; }
 
 	/// <summary>Gets or sets the print system's message about the job, or null.</summary>
 	[ObservableProperty]
@@ -454,6 +460,33 @@ internal sealed partial class JobEntryViewModel : ObservableObject, IDisposable
 	}
 
 	/// <summary>
+	/// Says what a job used, where the print system counts it.
+	/// </summary>
+	/// <param name="status">The status, or null before one is read.</param>
+	/// <returns>The counts, in words.</returns>
+	private static string DescribeUsed(PrintJobStatus? status)
+	{
+		List<string> parts = new List<string>();
+
+		if (status?.ImpressionsCompleted is int sides)
+		{
+			parts.Add(DemoStrings.FormatUsedSides(sides.ToString(CultureInfo.CurrentCulture)));
+		}
+
+		if (status?.SheetsCompleted is int sheets)
+		{
+			parts.Add(DemoStrings.FormatUsedSheets(sheets.ToString(CultureInfo.CurrentCulture)));
+		}
+
+		if (status?.ColorImpressionsCompleted is int color && status.MonochromeImpressionsCompleted is int black)
+		{
+			parts.Add(DemoStrings.FormatUsedColor(color.ToString(CultureInfo.CurrentCulture), black.ToString(CultureInfo.CurrentCulture)));
+		}
+
+		return parts.Count == 0 ? DemoStrings.NotReported : string.Join(", ", parts);
+	}
+
+	/// <summary>
 	/// Says how many pages have printed.
 	/// </summary>
 	/// <param name="pages">The pages, or null when the print system doesn't say.</param>
@@ -481,6 +514,7 @@ internal sealed partial class JobEntryViewModel : ObservableObject, IDisposable
 		};
 
 		this.PagesText = JobEntryViewModel.DescribePages(status?.PagesCompleted);
+		this.UsedText = JobEntryViewModel.DescribeUsed(status);
 		this.MessageText = string.IsNullOrWhiteSpace(status?.StateMessage) ? null : status.StateMessage;
 
 		// A Windows job never gives reasons, so say so rather than leave it looking like none applied

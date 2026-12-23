@@ -185,6 +185,105 @@ public sealed record PrinterCapabilities
 	public bool? SupportsRestartingJobs { get; init; }
 
 	/// <summary>
+	/// Gets the longest <see cref="PrintOptions.ReleasePin"/> the printer takes, in bytes, or <see langword="null"/>
+	/// where it takes none or doesn't say.
+	/// </summary>
+	/// <remarks>
+	/// From IPP's <c>job-password-supported</c>. A Windows queue takes one when its IPP printer does, as it applies
+	/// the PIN only through that printer, and only to a job that goes to it, as for <see cref="SupportsAccountId"/>.
+	/// </remarks>
+	public int? MaxReleasePinLength { get; init; }
+
+	/// <summary>
+	/// Gets whether the printer takes <see cref="PrintOptions.AccountId"/>, or <see langword="null"/> if it doesn't
+	/// say.
+	/// </summary>
+	/// <remarks>
+	/// On Windows, this and the other settings of a PIN, accounting, banner pages, what the pages hold and a label
+	/// printer come from the queue's IPP printer, and apply only to a job that goes to it. A job goes through the queue
+	/// instead, and is refused with these settings, when it is raw data, prints to
+	/// <see cref="PrintOptions.OutputFile"/>, picks <see cref="PrintOptions.InputTray"/>, sets a <c>windows:</c>
+	/// vendor option, or asks for something that printer can't do, such as a <see cref="PrintOptions.Hold"/> or a
+	/// <see cref="PrintOptions.Booklet"/> it doesn't make itself. The refusal names what kept the job off the printer.
+	/// </remarks>
+	public bool? SupportsAccountId { get; init; }
+
+	/// <summary>
+	/// Gets whether the printer takes <see cref="PrintOptions.AccountingUserId"/>, or <see langword="null"/> if it
+	/// doesn't say.
+	/// </summary>
+	/// <remarks>
+	/// On Windows, this applies only to a job that goes to the queue's IPP printer, as for
+	/// <see cref="SupportsAccountId"/>.
+	/// </remarks>
+	public bool? SupportsAccountingUserId { get; init; }
+
+	/// <summary>
+	/// Gets the banner pages the printer prints, for <see cref="PrintOptions.BannerPages"/>; empty if it doesn't say.
+	/// Never contains <see cref="Latiprimere.BannerPages.PrinterDefault"/>.
+	/// </summary>
+	/// <remarks>
+	/// From IPP's <c>job-sheets-supported</c>. A CUPS queue that prints banners prints them before, after or both.
+	/// On Windows, this applies only to a job that goes to the queue's IPP printer, as for
+	/// <see cref="SupportsAccountId"/>.
+	/// </remarks>
+	public IReadOnlyList<BannerPages> BannerPages { get; init; } = Array.Empty<BannerPages>();
+
+	/// <summary>
+	/// Gets what the printer can render pages to suit, for <see cref="PrintOptions.OptimizeFor"/>; empty if it doesn't
+	/// say. Never contains <see cref="ContentOptimization.PrinterDefault"/>.
+	/// </summary>
+	/// <remarks>
+	/// On Windows, this applies only to a job that goes to the queue's IPP printer, as for
+	/// <see cref="SupportsAccountId"/>.
+	/// </remarks>
+	public IReadOnlyList<ContentOptimization> ContentOptimizations { get; init; } = Array.Empty<ContentOptimization>();
+
+	/// <summary>
+	/// Gets whether a job can be printed as a booklet (<see cref="PrintOptions.Booklet"/>): the printer makes booklets
+	/// itself, or Latiprimere lays them out for it and it prints two-sided on the short edge; <see langword="null"/> if
+	/// it isn't known.
+	/// </summary>
+	/// <remarks>
+	/// <see langword="false"/> for a printer that prints one side only, as its sides would come out on sheets of their
+	/// own, which can't be folded. On Windows such a queue can still write a booklet's sides to
+	/// <see cref="PrintOptions.OutputFile"/>, to be printed two-sided later.
+	/// </remarks>
+	public bool? SupportsBooklet { get; init; }
+
+	/// <summary>
+	/// Gets the number of darkness steps a label printer has, across the whole range of
+	/// <see cref="PrintOptions.Darkness"/>; <see langword="null"/> if it doesn't take a darkness.
+	/// </summary>
+	/// <remarks>
+	/// From IPP's <c>print-darkness-supported</c>, as the printer gives it. A darkness between two steps is printed at
+	/// the nearest.
+	/// On Windows, this applies only to a job that goes to the queue's IPP printer, as for
+	/// <see cref="SupportsAccountId"/>.
+	/// </remarks>
+	public int? DarknessLevels { get; init; }
+
+	/// <summary>
+	/// Gets the speeds the printer takes, for <see cref="PrintOptions.PrintSpeed"/>; empty if it doesn't take one.
+	/// </summary>
+	/// <remarks>
+	/// From IPP's <c>print-speed-supported</c>, which may list single speeds and ranges together.
+	/// On Windows, this applies only to a job that goes to the queue's IPP printer, as for
+	/// <see cref="SupportsAccountId"/>.
+	/// </remarks>
+	public IReadOnlyList<PrintSpeedRange> PrintSpeeds { get; init; } = Array.Empty<PrintSpeedRange>();
+
+	/// <summary>
+	/// Gets how the printer can find where each label starts, for <see cref="PrintOptions.MediaTracking"/>; empty if it
+	/// doesn't say. Never contains <see cref="MediaTracking.PrinterDefault"/>.
+	/// </summary>
+	/// <remarks>
+	/// On Windows, this applies only to a job that goes to the queue's IPP printer, as for
+	/// <see cref="SupportsAccountId"/>.
+	/// </remarks>
+	public IReadOnlyList<MediaTracking> MediaTrackings { get; init; } = Array.Empty<MediaTracking>();
+
+	/// <summary>
 	/// Gets the document formats the printer can be sent, whether it takes them itself or Latiprimere converts them.
 	/// </summary>
 	/// <remarks>

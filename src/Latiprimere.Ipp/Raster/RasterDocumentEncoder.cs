@@ -69,6 +69,14 @@ internal static class RasterDocumentEncoder
 				document = SheetDocument.Create(document, settings.PageRanges, settings.PagesPerSheet, paper, settings.Orientation);
 				settings = settings with { PageRanges = Array.Empty<PageRange>() };
 			}
+			else if (settings.Booklet)
+			{
+				// A booklet's sides are the paper as it is fed, its pages turned on it as the spread is read, so a side
+				// isn't turned again (ADR 0084)
+				PageSize paper = new PageSize(RasterDocumentEncoder.ToPoints(settings.Media.WidthMillimeters), RasterDocumentEncoder.ToPoints(settings.Media.HeightMillimeters));
+				document = SheetDocument.CreateBooklet(document, settings.PageRanges, paper);
+				settings = settings with { PageRanges = Array.Empty<PageRange>(), Orientation = PageOrientation.PrinterDefault };
+			}
 
 			// Only the pages asked for; sides alternate by the pages printed, not by their place in the document
 			IReadOnlyList<int> pages = PageSelection.Select(settings.PageRanges, document.PageCount);

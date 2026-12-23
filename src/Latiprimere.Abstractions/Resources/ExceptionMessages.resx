@@ -88,4 +88,20 @@
 		<value>The priority of job '{0}' on printer '{1}' can't be changed through this print system.</value>
 		<comment>{0} is the job's ID, {1} the printer's ID. Thrown by IPrintJob.SetPriorityAsync's default implementation.</comment>
 	</data>
+	<data name="JobTextEmpty" xml:space="preserve">
+		<value>{0} can't be empty: leave it null to send none.</value>
+		<comment>{0} is the PrintOptions property, such as ReleasePin.</comment>
+	</data>
+	<data name="JobTextControlCharacter" xml:space="preserve">
+		<value>{0} holds a control character, such as a NUL, a tab or a line break, which a printer's panel can't type and its logs shouldn't hold.</value>
+		<comment>{0} is the PrintOptions property, such as ReleasePin. Never the text itself, which may be a PIN.</comment>
+	</data>
+	<data name="JobTextTooLong" xml:space="preserve">
+		<value>{0} is longer than IPP allows: it can be at most {1} bytes of UTF-8.</value>
+		<comment>{0} is the PrintOptions property, such as AccountId; {1} the most bytes, 255.</comment>
+	</data>
+	<data name="PrintSpeedOutOfRange" xml:space="preserve">
+		<value>PrintSpeed must be from {0} to {1} millimetres per second.</value>
+		<comment>{0} is the slowest speed, 0.01; {1} the fastest, 10000.</comment>
+	</data>
 </root>

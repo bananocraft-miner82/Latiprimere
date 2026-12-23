@@ -201,6 +201,10 @@
 		<value>A job printed to a file can't be held: the spooler finishes writing the file before the submission returns, so the submission would wait until the job was released. Leave PrintOptions.Hold unset, or print without PrintOptions.OutputFile.</value>
 		<comment>Thrown when a job sets both PrintOptions.Hold and PrintOptions.OutputFile (ADR 0077).</comment>
 	</data>
+	<data name="JobPasswordNeedsIppPrinterBecause" xml:space="preserve">
+		<value>The job asks for a job password with {1}, which only the printer can hold the job for, and it can't be sent to the IPP printer of '{0}': {2} The Windows queue would print it at once, for anyone to collect, so it isn't sent. Change the job so it can go to that printer, or leave {1} unset.</value>
+		<comment>Thrown when a job with a PIN would go through the Windows queue though the queue has an IPP printer. {0} is the printer's name, {1} the setting, such as PrintOptions.ReleasePin, {2} why the job can't go to the IPP printer, a sentence such as IppRouteSettingUnsupported. Never include the PIN (S-01 of the ADR 0084 audit).</comment>
+	</data>
 	<data name="JobPasswordNeedsIppPrinter" xml:space="preserve">
 		<value>The job asks for a job password with {1}, which only the printer can hold the job for, and it can't be sent to the IPP printer of '{0}'. The Windows queue would print it at once, for anyone to collect, so it isn't sent. Turn on WindowsOptions.PrintPdfOverIpp for a PDF, make sure the printer can be reached over IPP, or remove the {1} vendor option.</value>
 		<comment>Thrown when a job with ipp:job-password would go through the Windows queue, which ignores ipp: keys. {0} is the printer's name and {1} the vendor option's key. Never include the password.</comment>
@@ -236,5 +240,29 @@
 	<data name="BorderlessNotSupported" xml:space="preserve">
 		<value>The printer '{0}' can't print {1} ({2}) to the edge: its driver keeps margins on that paper and offers no borderless printing in its Print Capabilities. Print without PrintOptions.Borderless, or choose a size whose printable area can be borderless.</value>
 		<comment>{0} is the printer; {1} the size's display name, such as A4; {2} its PWG name.</comment>
+	</data>
+	<data name="BookletNeedsTwoSidedQueue" xml:space="preserve">
+		<value>The driver of '{0}' doesn't print two-sided, which a booklet's sides are printed with: each would come out on a sheet of its own, which can't be folded, so the job isn't sent. Leave PrintOptions.Booklet false, print to a queue whose SupportsBooklet is true, or set PrintOptions.OutputFile to write the sides to a file.</value>
+		<comment>{0} is the printer's name. DeviceCapabilities' DC_DUPLEX is 0 for it (A-01 of the 23 December 2026 audit).</comment>
+	</data>
+	<data name="OfficeSettingNeedsIppPrinterBecause" xml:space="preserve">
+		<value>The job sets {1}, which only the printer applies, and it can't be sent to the IPP printer of '{0}': {2} The Windows queue can't apply {1}, so the job isn't sent. Change the job so it can go to that printer, or leave {1} unset.</value>
+		<comment>{0} is the printer's name, {1} the setting, such as PrintOptions.AccountId, {2} why the job can't go to the IPP printer, a sentence such as IppRouteSettingUnsupported (S-01 of the ADR 0084 audit).</comment>
+	</data>
+	<data name="IppRouteSettingUnsupported" xml:space="preserve">
+		<value>it also sets {0}, which that printer can't do.</value>
+		<comment>Why a job can't go to a queue's IPP printer, ending OfficeSettingNeedsIppPrinterBecause's first sentence. {0} is the setting, such as PrintOptions.Hold or PrintOptions.ColorMode = Auto.</comment>
+	</data>
+	<data name="IppRouteSettingNeedsQueue" xml:space="preserve">
+		<value>it also sets {0}, which only the Windows queue applies.</value>
+		<comment>Why a job can't go to a queue's IPP printer. {0} is the setting, such as PrintOptions.OutputFile, PrintOptions.InputTray or a windows: vendor option's key.</comment>
+	</data>
+	<data name="IppRouteFormatNeedsQueue" xml:space="preserve">
+		<value>{0} data goes only through the Windows queue.</value>
+		<comment>Why a job can't go to a queue's IPP printer. {0} is the DocumentFormat, such as Raw.</comment>
+	</data>
+	<data name="OfficeSettingNeedsIppPrinter" xml:space="preserve">
+		<value>The job sets {1}, which only the printer applies, and it can't be sent to the IPP printer of '{0}'. The Windows queue can't apply it, so the job isn't sent. Turn on WindowsOptions.PrintPdfOverIpp for a PDF, make sure the printer can be reached over IPP, or leave {1} unset.</value>
+		<comment>{0} is the printer's name, {1} the setting, such as PrintOptions.AccountId (ADR 0084).</comment>
 	</data>
 </root>

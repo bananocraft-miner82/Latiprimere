@@ -34,6 +34,31 @@ public sealed class WindowsStatusWatchTests
 		Assert.Equal(reasons, status.StateReasons);
 	}
 
+	[Theory]
+	[InlineData(nameof(PrintJobStatus.ImpressionsCompleted))]
+	[InlineData(nameof(PrintJobStatus.SheetsCompleted))]
+	[InlineData(nameof(PrintJobStatus.ColorImpressionsCompleted))]
+	[InlineData(nameof(PrintJobStatus.MonochromeImpressionsCompleted))]
+	public void GivenAJobStatusWhoseOnlyChangeIsACountWhenComparedThenItHasChanged(string count)
+	{
+		// Arrange — what a job used, reported as it grows (ADR 0084) (provided by InlineData above)
+		PrintJobStatus previous = new PrintJobStatus { JobId = "1", State = PrintJobState.Processing, Timestamp = DateTimeOffset.UnixEpoch };
+		PrintJobStatus current = count switch
+		{
+			nameof(PrintJobStatus.ImpressionsCompleted)      => previous with { ImpressionsCompleted = 2 },
+			nameof(PrintJobStatus.SheetsCompleted)           => previous with { SheetsCompleted = 1 },
+			nameof(PrintJobStatus.ColorImpressionsCompleted) => previous with { ColorImpressionsCompleted = 1 },
+			_                                                => previous with { MonochromeImpressionsCompleted = 1 },
+		};
+
+		// Act
+		bool hasChanged = WindowsStatusWatch.HasChanged(previous, current with { Timestamp = DateTimeOffset.UnixEpoch.AddSeconds(1) });
+
+		// Assert
+		Assert.True(hasChanged);
+		Assert.False(WindowsStatusWatch.HasChanged(previous, previous with { Timestamp = DateTimeOffset.UnixEpoch.AddSeconds(1) }));
+	}
+
 	[Fact]
 	public async Task GivenAPrinterThatIsGoneWhenStatusIsReadThenThrowsPrintException()
 	{

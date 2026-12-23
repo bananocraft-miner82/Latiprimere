@@ -66,6 +66,28 @@ internal sealed record PrintArguments
 	private const string PriorityOption = "--priority";
 
 	/// <summary>The vendor option a Print Ticket file is sent as.</summary>
+	private const string AccountOption = "--account";
+
+	private const string AccountingUserOption = "--accounting-user";
+
+	private const string BannerPagesOption = "--banner-pages";
+
+	private const string OptimizeForOption = "--optimize-for";
+
+	private const string BookletOption = "--booklet";
+
+	private const string DarknessOption = "--darkness";
+
+	private const string PrintSpeedOption = "--print-speed";
+
+	private const string MediaTrackingOption = "--media-tracking";
+
+	/// <summary>
+	/// Where a PIN to release the job at the printer comes from: never an argument, which the shell's history and the
+	/// list of processes would keep (ADR 0084).
+	/// </summary>
+	private const string ReleasePinVariable = "LATIPRIMERE_RELEASE_PIN";
+
 	private const string PrintTicketKey = "windows:print-ticket";
 
 	/// <summary>Gets the ID of the printer to print to.</summary>
@@ -121,7 +143,36 @@ internal sealed record PrintArguments
 			error = optionError;
 		}
 
-		return parsed;
+		return parsed is null ? null : PrintArguments.ApplyReleasePin(parsed, out error);
+	}
+
+	/// <summary>
+	/// Applies a PIN from <c>LATIPRIMERE_RELEASE_PIN</c>, when it is set.
+	/// </summary>
+	/// <param name="parsed">The arguments parsed.</param>
+	/// <param name="error">Why the PIN can't be used, or <see langword="null"/>.</param>
+	/// <returns>The arguments with the PIN, or <see langword="null"/> if it can't be used.</returns>
+	private static PrintArguments? ApplyReleasePin(PrintArguments parsed, out string? error)
+	{
+		error = null;
+		string? pin = Environment.GetEnvironmentVariable(PrintArguments.ReleasePinVariable);
+
+		if (string.IsNullOrEmpty(pin))
+		{
+			return parsed;
+		}
+
+		try
+		{
+			return parsed with { Options = parsed.Options with { ReleasePin = pin } };
+		}
+		catch (ArgumentException)
+		{
+			// Says which variable, never what it holds
+			error = PrintArguments.Format(CliMessages.InvalidReleasePin, PrintArguments.ReleasePinVariable);
+
+			return null;
+		}
 	}
 
 	/// <summary>
@@ -160,6 +211,13 @@ internal sealed record PrintArguments
 			PrintArguments.QualityOption   => PrintArguments.ApplyQuality(parsed, value, index),
 			PrintArguments.ResolutionOption => PrintArguments.ApplyResolution(parsed, value, index),
 			PrintArguments.PagesPerSheetOption => PrintArguments.ApplyPagesPerSheet(parsed, value, index),
+			PrintArguments.BookletOption   => (parsed with { Options = parsed.Options with { Booklet = true } }, index + 1, null),
+			PrintArguments.AccountOption or PrintArguments.AccountingUserOption => PrintArguments.ApplyAccounting(parsed, option, value, index),
+			PrintArguments.BannerPagesOption => PrintArguments.ApplyBannerPages(parsed, value, index),
+			PrintArguments.OptimizeForOption => PrintArguments.ApplyOptimizeFor(parsed, value, index),
+			PrintArguments.DarknessOption  => PrintArguments.ApplyDarkness(parsed, value, index),
+			PrintArguments.PrintSpeedOption => PrintArguments.ApplyPrintSpeed(parsed, value, index),
+			PrintArguments.MediaTrackingOption => PrintArguments.ApplyMediaTracking(parsed, value, index),
 			PrintArguments.PaperOption when !string.IsNullOrWhiteSpace(value) => (parsed with { PaperName = value }, index + 2, null),
 			PrintArguments.TrayOption when !string.IsNullOrWhiteSpace(value)  => (parsed with { TrayId = value }, index + 2, null),
 			PrintArguments.PaperOption or PrintArguments.TrayOption =>
@@ -274,6 +332,139 @@ internal sealed record PrintArguments
 		}
 
 		return (parsed with { Options = parsed.Options with { PagesPerSheet = pagesPerSheet } }, index + 2, null);
+	}
+
+	/// <summary>
+	/// Applies the <c>--account</c> or <c>--accounting-user</c> option.
+	/// </summary>
+	/// <param name="parsed">The arguments so far.</param>
+	/// <param name="option">Which option.</param>
+	/// <param name="value">The account or person.</param>
+	/// <param name="index">The option's index.</param>
+	/// <returns>The arguments, the next index, or why the value can't be used.</returns>
+	private static (PrintArguments? Parsed, int NextIndex, string? Error) ApplyAccounting(PrintArguments parsed, string option, string? value, int index)
+	{
+		try
+		{
+			PrintOptions options = option == PrintArguments.AccountOption
+				? parsed.Options with { AccountId = value }
+				: parsed.Options with { AccountingUserId = value };
+
+			return value is null
+				? (null, index, PrintArguments.Format(CliMessages.InvalidOptionValue, value, option))
+				: (parsed with { Options = options }, index + 2, null);
+		}
+		catch (ArgumentException)
+		{
+			// Empty, or longer than IPP allows
+			return (null, index, PrintArguments.Format(CliMessages.InvalidOptionValue, value, option));
+		}
+	}
+
+	/// <summary>
+	/// Applies the <c>--banner-pages</c> option.
+	/// </summary>
+	/// <param name="parsed">The arguments so far.</param>
+	/// <param name="value">none, start, end or both.</param>
+	/// <param name="index">The option's index.</param>
+	/// <returns>The arguments, the next index, or why the value can't be used.</returns>
+	private static (PrintArguments? Parsed, int NextIndex, string? Error) ApplyBannerPages(PrintArguments parsed, string? value, int index)
+	{
+		BannerPages? banner = value switch
+		{
+			"none"  => BannerPages.None,
+			"start" => BannerPages.Start,
+			"end"   => BannerPages.End,
+			"both"  => BannerPages.Both,
+			_       => null,
+		};
+
+		return banner is null
+			? (null, index, PrintArguments.Format(CliMessages.InvalidOptionValue, value, PrintArguments.BannerPagesOption))
+			: (parsed with { Options = parsed.Options with { BannerPages = banner.Value } }, index + 2, null);
+	}
+
+	/// <summary>
+	/// Applies the <c>--optimize-for</c> option.
+	/// </summary>
+	/// <param name="parsed">The arguments so far.</param>
+	/// <param name="value">auto, text, graphics, text-and-graphics or photo.</param>
+	/// <param name="index">The option's index.</param>
+	/// <returns>The arguments, the next index, or why the value can't be used.</returns>
+	private static (PrintArguments? Parsed, int NextIndex, string? Error) ApplyOptimizeFor(PrintArguments parsed, string? value, int index)
+	{
+		ContentOptimization? optimization = value switch
+		{
+			"auto"              => ContentOptimization.Auto,
+			"text"              => ContentOptimization.Text,
+			"graphics"          => ContentOptimization.Graphics,
+			"text-and-graphics" => ContentOptimization.TextAndGraphics,
+			"photo"             => ContentOptimization.Photo,
+			_                   => null,
+		};
+
+		return optimization is null
+			? (null, index, PrintArguments.Format(CliMessages.InvalidOptionValue, value, PrintArguments.OptimizeForOption))
+			: (parsed with { Options = parsed.Options with { OptimizeFor = optimization.Value } }, index + 2, null);
+	}
+
+	/// <summary>
+	/// Applies the <c>--darkness</c> option.
+	/// </summary>
+	/// <param name="parsed">The arguments so far.</param>
+	/// <param name="value">-100 to 100.</param>
+	/// <param name="index">The option's index.</param>
+	/// <returns>The arguments, the next index, or why the value can't be used.</returns>
+	private static (PrintArguments? Parsed, int NextIndex, string? Error) ApplyDarkness(PrintArguments parsed, string? value, int index)
+	{
+		bool isValid = int.TryParse(value, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out int darkness)
+					   && darkness >= PrintOptions.MinimumDarkness
+					   && darkness <= PrintOptions.MaximumDarkness;
+
+		return isValid
+			? (parsed with { Options = parsed.Options with { Darkness = darkness } }, index + 2, null)
+			: (null, index, PrintArguments.Format(CliMessages.InvalidOptionValue, value, PrintArguments.DarknessOption));
+	}
+
+	/// <summary>
+	/// Applies the <c>--print-speed</c> option.
+	/// </summary>
+	/// <param name="parsed">The arguments so far.</param>
+	/// <param name="value">Millimetres per second, with a point for decimals.</param>
+	/// <param name="index">The option's index.</param>
+	/// <returns>The arguments, the next index, or why the value can't be used.</returns>
+	private static (PrintArguments? Parsed, int NextIndex, string? Error) ApplyPrintSpeed(PrintArguments parsed, string? value, int index)
+	{
+		bool isValid = double.TryParse(value, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out double speed)
+					   && speed >= PrintOptions.MinimumPrintSpeed
+					   && speed <= PrintOptions.MaximumPrintSpeed;
+
+		return isValid
+			? (parsed with { Options = parsed.Options with { PrintSpeed = speed } }, index + 2, null)
+			: (null, index, PrintArguments.Format(CliMessages.InvalidOptionValue, value, PrintArguments.PrintSpeedOption));
+	}
+
+	/// <summary>
+	/// Applies the <c>--media-tracking</c> option.
+	/// </summary>
+	/// <param name="parsed">The arguments so far.</param>
+	/// <param name="value">continuous, gap, mark or web.</param>
+	/// <param name="index">The option's index.</param>
+	/// <returns>The arguments, the next index, or why the value can't be used.</returns>
+	private static (PrintArguments? Parsed, int NextIndex, string? Error) ApplyMediaTracking(PrintArguments parsed, string? value, int index)
+	{
+		MediaTracking? tracking = value switch
+		{
+			"continuous" => MediaTracking.Continuous,
+			"gap"        => MediaTracking.Gap,
+			"mark"       => MediaTracking.Mark,
+			"web"        => MediaTracking.Web,
+			_            => null,
+		};
+
+		return tracking is null
+			? (null, index, PrintArguments.Format(CliMessages.InvalidOptionValue, value, PrintArguments.MediaTrackingOption))
+			: (parsed with { Options = parsed.Options with { MediaTracking = tracking.Value } }, index + 2, null);
 	}
 
 	/// <summary>

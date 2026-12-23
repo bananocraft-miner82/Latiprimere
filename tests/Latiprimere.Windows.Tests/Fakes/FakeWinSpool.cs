@@ -83,6 +83,10 @@ internal sealed class FakeWinSpool : IWinSpool
 	/// <summary>Gets what the last raw job was to start with: held, or a priority (ADR 0077).</summary>
 	public WindowsJobStart LastSubmittedStart { get; private set; }
 
+	/// <summary>Gets or sets what <see cref="GetJob"/> answers in place of the jobs set, given the job ID, as for an
+	/// answer held back while another read is answered; or <see langword="null"/>.</summary>
+	public Func<int, WindowsJobRecord?>? JobAnswer { get; set; }
+
 	/// <summary>Gets the commands sent through <see cref="ControlJob"/>, in order.</summary>
 	public List<(int JobId, WindowsJobControl Control)> JobControls { get; } = new List<(int JobId, WindowsJobControl Control)>();
 
@@ -235,6 +239,11 @@ internal sealed class FakeWinSpool : IWinSpool
 	/// <returns>The job, or <see langword="null"/>.</returns>
 	public WindowsJobRecord? GetJob(string printerName, int jobId)
 	{
+		if (this.JobAnswer is not null)
+		{
+			return this.JobAnswer(jobId);
+		}
+
 		lock (this.jobs)
 		{
 			return this.jobs.GetValueOrDefault(jobId);

@@ -76,6 +76,7 @@ internal sealed unsafe class GdiRasterPrinter : IGdiPrinter
 		// Settings go in the DEVMODE before the device context exists; the driver may adjust them. Sheets of several
 		// pages are the paper's own shape unless the job says otherwise, as on IPP (ADR 0083)
 		bool isFirstPageLandscape = request.Options.PagesPerSheet == 1
+									&& !request.Options.Booklet
 									&& request.Pages.Count > 0
 									&& request.Document.GetPageSize(request.Pages[0]).IsLandscape;
 
@@ -296,20 +297,23 @@ internal sealed unsafe class GdiRasterPrinter : IGdiPrinter
 	}
 
 	/// <summary>
-	/// Puts the job's pages on sheets of the driver's paper, when the job asks for several on each (ADR 0083).
+	/// Puts the job's pages on sheets of the driver's paper, when the job asks for several on each (ADR 0083) or for a
+	/// booklet (ADR 0084).
 	/// </summary>
 	/// <param name="request">What to print.</param>
 	/// <param name="area">The printer's geometry, whose paper is the sheet.</param>
 	/// <returns>The request with the sheets as its document and pages, or the request as it was.</returns>
 	internal static GdiPrintRequest PlaceSheets(GdiPrintRequest request, DeviceGeometry area)
 	{
-		if (request.Options.PagesPerSheet <= 1 || request.Pages.Count == 0 || area.DpiX <= 0 || area.DpiY <= 0)
+		if ((request.Options.PagesPerSheet <= 1 && !request.Options.Booklet) || request.Pages.Count == 0 || area.DpiX <= 0 || area.DpiY <= 0)
 		{
 			return request;
 		}
 
 		PageSize sheet = new PageSize(area.PaperWidth * 72.0 / area.DpiX, area.PaperHeight * 72.0 / area.DpiY);
-		IRasterDocument sheets = SheetDocument.Create(request.Document, request.Pages, request.Options.PagesPerSheet, sheet);
+		IRasterDocument sheets = request.Options.Booklet
+			? SheetDocument.CreateBookletOfPages(request.Document, request.Pages, sheet)
+			: SheetDocument.Create(request.Document, request.Pages, request.Options.PagesPerSheet, sheet);
 
 		return request with { Document = sheets, Pages = Enumerable.Range(0, sheets.PageCount).ToList() };
 	}

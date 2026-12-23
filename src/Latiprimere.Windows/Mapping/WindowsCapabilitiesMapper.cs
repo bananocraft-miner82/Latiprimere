@@ -74,6 +74,9 @@ internal static class WindowsCapabilitiesMapper
 			Resolutions       = WindowsCapabilitiesMapper.ToResolutions(record),
 			// Latiprimere places the pages on the GDI path, so every driver takes any count (ADR 0083)
 			MaxPagesPerSheet  = PrintOptions.MaximumPagesPerSheet,
+			// And lays out booklets there, for a driver that prints them two-sided: one that prints one side would
+			// put each side on a sheet of its own, which can't be folded (ADR 0084)
+			SupportsBooklet   = record.CanDuplex,
 			DefaultResolution = record.DefaultResolution is { } resolution ? new PrintResolution(resolution.Across, resolution.Down) : null,
 
 			// The spooler pauses, resumes, restarts and orders any queue's jobs (ADR 0077)
