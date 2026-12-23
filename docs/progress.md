@@ -13,6 +13,59 @@ Newest entries first. Each entry records what was done, what was learned, and wh
 | Blockers | The sign-off waits on the HP being on and on access to a Mac; 1.0 also waits on the completed licence, whose Cover Page needs the KvK number once the business is registered. Owner: delete the leftover branches `post-release/v11.0.4-preview` and `post-release/v11.0.6-preview`, and reserve the `Latiprimere.` ID prefix on nuget.org ([releasing.md](releasing.md#one-time-setup-owner)). |
 ---
 
+## 2026-12-23: office and label settings, and job accounting, proposed (ADR 0084)
+
+**Drafted** (owner: "Write the ADR"), after a review of what is left to build in the core: [ADR 0084](decisions/0084-office-and-label-settings-and-job-accounting.md), Proposed, for [plan.md](plan.md)'s items 14 and 15:
+- **typed options** for a PIN released at the printer, an account and an accounting user, banner pages, what the pages hold, booklets, and a label printer's darkness, speed and media tracking, with the capabilities that say what a printer takes;
+- **job counts** on `PrintJobStatus`: sides and sheets printed, and sides in colour and in black, kept for a job the printer no longer lists;
+- **booklets laid out by Latiprimere** where the printer doesn't make them, with `SheetDocument`, as pages per sheet are;
+- **six work packages,** OL-1 to OL-6, starting with a spike on SharpIppNext and `media-col`.
+
+**Found:** SharpIppNext 5.0.3 models the office attributes and the job counts, but none of the label attributes. A vendor option can't reach `media-tracking`, a member of `media-col`. `PrintOptions` is a record, so a typed PIN needs its own `PrintMembers` to stay out of `ToString`.
+
+Six questions for the owner: Windows, the PIN, booklets, label printers, `PagesCompleted` and the names.
+
+**Accepted,** every decision as recommended (owner: "Accept and start").
+
+**OL-1, the spike, done** ([ADR 0084's "What the spike found"](decisions/0084-office-and-label-settings-and-job-accounting.md#what-the-spike-found-2026-12-23)), with a throwaway program on SharpIppNext 5.0.3, the IANA registry, PWG 5100.7 and the source of PAPPL and LPrint:
+- **`media-tracking` fits in `media-col`,** encoded as RFC 8010 says, so `MediaTracking` stays;
+- **`print-speed` is in hundredths of a millimetre per second,** and printers list speeds and ranges, so `PrintSpeeds` becomes a list;
+- **banner pages and booklets have two spellings each,** `job-both-sheets` and `job-both-sheet`, `booklet` and `signature`, sent as the printer lists them;
+- **the PIN is checked** against `job-password-repertoire-configured`, so a job never waits for a PIN no one can type;
+- **the colour split** is summed by whichever reading matches `job-impressions-completed`, as the text that would say isn't in PWG 5100.7-2019;
+- **on Windows** the refusal goes after the queue's IPP route, which hands jobs back to the queue.
+
+**Not tried:** anything on a printer. Docker wasn't running and WSL has no `ippeveprinter`, so OL-2 and OL-4 try the routes with the virtual printers.
+
+**OL-2, the API and the office settings, built** ([ADR 0084's "What building found"](decisions/0084-office-and-label-settings-and-job-accounting.md#what-building-found-ol-2-2026-12-23)): `ReleasePin`, `AccountId`, `AccountingUserId`, `BannerPages` and `OptimizeFor`, with their capabilities and flags, on IPP, CUPS and Windows.
+- **Found:**
+  - SharpIppNext writes its typed PIN in the job group, where PWG 5100.11 has an operation attribute, so it goes raw.
+  - The HP Envy 5640 capture spells `graphics` and `text-and-graphics` in the plural, so both spellings are taken.
+  - The CUPS captures list banners as names.
+  - The two IDs need a flag each.
+- **Tests:** new tests for the abstractions, IPP, CUPS and Windows, written to fail first where the behaviour was new. Two existing tests expected `print-content-optimize` in the vendor listing and were changed.
+- **Not tried:** a PIN and an account through a real Windows queue's IPP route, which needs the virtual printers' container and so Docker.
+
+**OL-3, booklets, built** ([ADR 0084's "What building found (OL-3)"](decisions/0084-office-and-label-settings-and-job-accounting.md#what-building-found-ol-3-2026-12-23)): `PrintOptions.Booklet`, `PrinterCapabilities.SupportsBooklet` and `PrintOptionKinds.Booklet`.
+- **Laid out** by the printer where it makes booklets, and otherwise by Latiprimere as raster, on every Windows queue's GDI path and in the preview, which matches the printout pixel for pixel.
+- **Found:** CUPS queues don't list `imposition-template`, and Latiprimere doesn't render for CUPS, so a booklet to CUPS is refused unless the queue makes booklets.
+- **Not tried:** a booklet on a printer.
+
+**OL-4, the label settings, built** ([ADR 0084's "What building found (OL-4)"](decisions/0084-office-and-label-settings-and-job-accounting.md#what-building-found-ol-4-2026-12-23)): `PrintOptions.Darkness`, `PrintSpeed` and `MediaTracking`, with `PrinterCapabilities.DarknessLevels`, `PrintSpeeds` and `MediaTrackings`, and a flag each.
+- **Sent** as `print-darkness`, `print-speed` in hundredths, and `media-tracking` inside `media-col`, encoded and read back with SharpIppNext's protocol.
+- **Not tried:** a label printer, LPrint, or CUPS's PPD label drivers.
+
+**OL-5, the job counts, built** ([ADR 0084's "What building found (OL-5)"](decisions/0084-office-and-label-settings-and-job-accounting.md#what-building-found-ol-5-2026-12-23)): `PrintJobStatus.ImpressionsCompleted`, `SheetsCompleted`, `ColorImpressionsCompleted` and `MonochromeImpressionsCompleted`.
+- **Kept** for a job no longer listed, on IPP, CUPS and Windows, and **watched** by `StatusPolling` and the Windows watch.
+- **Not tried:** which printers report them.
+
+**OL-6, the samples, guides and harness, built** ([ADR 0084's "What building found (OL-6)"](decisions/0084-office-and-label-settings-and-job-accounting.md#what-building-found-ol-6-2026-12-23)): the CLI's options and `LATIPRIMERE_RELEASE_PIN`, the demo's Print, Capabilities and Jobs tabs, three Examples, the guides, and the `windows.output.booklet`, `cups.output.banner-and-account`, `samples.cli.office-and-label-settings` and `samples.examples.charged-and-booklet` scenarios.
+- **Fixed:** IPP capabilities never asked for the office settings or booklets, so a real printer reported none.
+- **Fixed:** `ipp.vendor-options.listed-and-sent`, broken by OL-2, now reads `ipp:print-rendering-intent`.
+- **Not tried:** the CUPS scenarios and real printers, which need Docker.
+
+**Next:** the owner's review of OL-2 to OL-6, then the CUPS and real-printer checks with the virtual printers' container.
+
 ## 2026-12-22: P2 built, panels that flow
 
 **Built,** on `feature/p2-flow-stack-modes`, from [ADR 0078](decisions/0078-documents-page-model-and-pdf.md)'s amendment of 2026-12-20 (owner: "Start P2"):

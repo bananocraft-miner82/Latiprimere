@@ -35,12 +35,15 @@ internal static class WindowsJobStatusMapper
 	/// <param name="jobId">The Latiprimere job identifier.</param>
 	/// <param name="isCancelRequested">Whether Latiprimere asked for the job to be cancelled.</param>
 	/// <param name="timestamp">The time the status was read.</param>
+	/// <param name="countsSides">Whether the spooler's pages are sides of paper, as for a job Latiprimere printed
+	/// through its GDI path; for raw data they are the driver's or none, and for a job found by its number it isn't
+	/// known how it was printed.</param>
 	/// <returns>The job status.</returns>
 	/// <remarks>
 	/// Windows removes finished jobs from the queue without recording how they finished. A job that has left the
 	/// queue is reported as cancelled if Latiprimere cancelled it, and otherwise as completed.
 	/// </remarks>
-	internal static PrintJobStatus ToPrintJobStatus(WindowsJobRecord? job, string jobId, bool isCancelRequested, DateTimeOffset timestamp)
+	internal static PrintJobStatus ToPrintJobStatus(WindowsJobRecord? job, string jobId, bool isCancelRequested, DateTimeOffset timestamp, bool countsSides = false)
 	{
 		if (job is null)
 		{
@@ -58,8 +61,9 @@ internal static class WindowsJobStatusMapper
 			JobId          = jobId,
 			State          = WindowsJobStatusMapper.ToPrintJobState(job.Status),
 			StateMessage   = string.IsNullOrWhiteSpace(job.StatusText) ? null : job.StatusText,
-			PagesCompleted = job.PagesPrinted,
-			Timestamp      = timestamp
+			PagesCompleted       = job.PagesPrinted,
+			ImpressionsCompleted = countsSides ? job.PagesPrinted : null, // A page on Latiprimere's GDI path is a side of paper (ADR 0084)
+			Timestamp            = timestamp
 		};
 	}
 

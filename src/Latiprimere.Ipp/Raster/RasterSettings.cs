@@ -67,6 +67,11 @@ internal sealed record RasterSettings
 	/// on sheets as they are rendered (ADR 0083).</summary>
 	public int PagesPerSheet { get; init; } = 1;
 
+	/// <summary>
+	/// Gets a value indicating whether the pages are laid out as a booklet, two to a side (ADR 0084).
+	/// </summary>
+	public bool Booklet { get; init; }
+
 	/// <summary>Gets the most memory one rendered band may take; a page is rendered in as many bands as that
 	/// needs.</summary>
 	public long MaxBandBytes { get; init; } = RasterSettings.DefaultMaxBandBytes;

@@ -205,6 +205,21 @@ internal sealed partial class CapabilitiesTabViewModel : PrinterTabViewModel
 			new CapabilityListViewModel(DemoStrings.CapabilityMediaTypes, [.. read.MediaTypes.Select(type => DemoStrings.FormatNamedId(type.Name, type.Id))]),
 			new CapabilityListViewModel(DemoStrings.CapabilityInputTrays, [.. read.InputTrays.Select(tray => DemoStrings.FormatNamedId(tray.Name, tray.Id))]),
 			new CapabilityListViewModel(DemoStrings.CapabilityOutputBins, [.. read.OutputBins.Select(bin => DemoStrings.FormatNamedId(bin.Name, bin.Id))]),
+
+			// Booklets, office and label settings (ADR 0084)
+			new CapabilityListViewModel(DemoStrings.CapabilityBooklet, read.SupportsBooklet is bool booklet ? [DisplayNames.ForYesNo(booklet)] : []),
+			new CapabilityListViewModel(
+				DemoStrings.CapabilityReleasePin,
+				read.MaxReleasePinLength is int pin ? [DemoStrings.FormatReleasePinUpTo(pin.ToString(CultureInfo.CurrentCulture))] : []),
+			new CapabilityListViewModel(DemoStrings.CapabilityAccountId, read.SupportsAccountId is bool account ? [DisplayNames.ForYesNo(account)] : []),
+			new CapabilityListViewModel(DemoStrings.CapabilityAccountingUserId, read.SupportsAccountingUserId is bool person ? [DisplayNames.ForYesNo(person)] : []),
+			CapabilitiesTabViewModel.NamedList(DemoStrings.CapabilityBannerPages, read.BannerPages, DisplayNames.For, null),
+			CapabilitiesTabViewModel.NamedList(DemoStrings.CapabilityOptimizeFor, read.ContentOptimizations, DisplayNames.For, null),
+			new CapabilityListViewModel(
+				DemoStrings.CapabilityDarkness,
+				read.DarknessLevels is int levels ? [DemoStrings.FormatDarknessLevels(levels.ToString(CultureInfo.CurrentCulture))] : []),
+			new CapabilityListViewModel(DemoStrings.CapabilityPrintSpeeds, [.. read.PrintSpeeds.Select(DisplayNames.For)]),
+			CapabilitiesTabViewModel.NamedList(DemoStrings.CapabilityMediaTracking, read.MediaTrackings, DisplayNames.For, null),
 		];
 
 		this.PaperSizes =

@@ -208,6 +208,17 @@ internal static class PrintCommand
 				? string.Empty
 				: CliMessages.FormatJobStatusPagesPart(status.PagesCompleted);
 
+			// What the job used, where the print system counts it (ADR 0084)
+			if (status.SheetsCompleted is int sheets)
+			{
+				pagesPart += CliMessages.FormatJobStatusSheetsPart(sheets);
+			}
+
+			if (status.ColorImpressionsCompleted is int color && status.MonochromeImpressionsCompleted is int black)
+			{
+				pagesPart += CliMessages.FormatJobStatusColorPart(color, black);
+			}
+
 			ConsoleOutput.Write
 			(
 				CliMessages.JobStatusLine,

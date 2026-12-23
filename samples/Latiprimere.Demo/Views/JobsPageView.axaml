@@ -109,7 +109,7 @@
 								<TextBlock Text="{Binding ContentName}" FontSize="18" FontWeight="SemiBold" TextWrapping="Wrap" />
 								<ContentControl Content="{Binding Problem}" />
 
-								<Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto">
+								<Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto">
 									<TextBlock Grid.Row="0" Classes="label" Text="{x:Static res:DemoStrings.LabelJobId}" />
 									<SelectableTextBlock Grid.Row="0" Grid.Column="1" Text="{Binding JobId}" FontFamily="monospace" />
 									<TextBlock Grid.Row="1" Classes="label" Text="{x:Static res:DemoStrings.LabelPrinter}" />
@@ -127,8 +127,10 @@
 									<SelectableTextBlock Grid.Row="6" Grid.Column="1" Text="{Binding ReasonsText}" TextWrapping="Wrap" FontFamily="monospace" />
 									<TextBlock Grid.Row="7" Classes="label" Text="{x:Static res:DemoStrings.LabelPages}" />
 									<TextBlock Grid.Row="7" Grid.Column="1" Text="{Binding PagesText}" />
-									<TextBlock Grid.Row="8" Classes="label" Text="{x:Static res:DemoStrings.LabelReadAt}" />
-									<TextBlock Grid.Row="8" Grid.Column="1" Text="{Binding ReadAtText}" />
+									<TextBlock Grid.Row="8" Classes="label" Text="{x:Static res:DemoStrings.LabelUsed}" />
+									<TextBlock Grid.Row="8" Grid.Column="1" Text="{Binding UsedText}" TextWrapping="Wrap" />
+									<TextBlock Grid.Row="9" Classes="label" Text="{x:Static res:DemoStrings.LabelReadAt}" />
+									<TextBlock Grid.Row="9" Grid.Column="1" Text="{Binding ReadAtText}" />
 								</Grid>
 
 								<TextBlock Classes="hint" Text="{x:Static res:DemoStrings.JobFollowing}" TextWrapping="Wrap"

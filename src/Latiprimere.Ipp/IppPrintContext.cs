@@ -66,6 +66,10 @@ internal sealed record IppPrintContext
 	/// is refused before anything is sent.</summary>
 	public bool AllowsJobPasswordOverPlainIpp { get; init; }
 
+	/// <summary>Gets a value indicating whether the printers are CUPS queues, which name their banner pages
+	/// (ADR 0084).</summary>
+	public bool IsCups { get; init; }
+
 	/// <summary>Gets where to log what the caller isn't told, such as vendor options that couldn't be read.</summary>
 	public ILogger Logger { get; init; } = NullLogger.Instance;
 

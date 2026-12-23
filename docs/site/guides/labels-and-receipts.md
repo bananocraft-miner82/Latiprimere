@@ -196,6 +196,38 @@ For barcodes and small type on a printer that prints only black dots, add `Color
 
 A range with `IsRoll` is a roll: its heights are how long a piece the printer can cut. Network printers and CUPS are sent the size in `media-col`; Windows sets the driver's custom paper size, when its driver lists one and the size is within its limits.
 
+## Darkness, speed and finding each label
+
+A label printer that takes a PDF can be told how dark to print, how fast, and how it finds where each label starts. This prints a label a little darker and slower, finding each label by the gap between them, where the printer takes those settings:
+
+```csharp
+static async Task PrintDarkerLabelAsync(IPrinter printer, Stream label)
+{
+	PrinterCapabilities capabilities = await printer.GetCapabilitiesAsync();
+	const double slow = 50.8; // Two inches a second
+
+	PrintOptions options = new PrintOptions
+	{
+		MediaSize = MediaSize.Custom(102, 152),
+		Darkness = capabilities.DarknessLevels is not null ? 20 : null,
+		PrintSpeed = capabilities.PrintSpeeds.Any(range => range.Contains(slow)) ? slow : null,
+		MediaTracking = capabilities.MediaTrackings.Contains(MediaTracking.Gap) ? MediaTracking.Gap : MediaTracking.PrinterDefault,
+	};
+
+	IPrintJob job = await printer.SubmitAsync(PrintContent.FromPdf(label), options);
+
+	Console.WriteLine($"Sent the label as job {job.Id}");
+}
+```
+
+| Option          | Values                                                                            | Capability       |
+| --------------- | --------------------------------------------------------------------------------- | ---------------- |
+| `Darkness`      | -100 to 100: lighter or darker than the printer is set to, 0 as it is              | `DarknessLevels`: how many steps it has |
+| `PrintSpeed`    | Millimetres per second, up to 10,000                                              | `PrintSpeeds`: the ranges it takes |
+| `MediaTracking` | `Continuous`, `Gap`, `Mark` or `Web`: a roll, gaps between labels, black marks, or labels on a backing | `MediaTrackings` |
+
+They go to network printers and CUPS as IPP's `print-darkness`, `print-speed` and `media-tracking`, the last inside `media-col`. A printer that doesn't list one is refused the job before anything is sent, and so is a speed outside its ranges. On Windows they apply only when the job goes to the queue's IPP printer, and are refused otherwise, naming what kept the job off it, such as `OutputFile` or a `windows:` option: see [Charge a job, or release it with a PIN](/docs/guides/print-options-and-jobs/#charge-a-job-or-release-it-with-a-pin) for the list. Raw data such as ZPL carries its own commands, so these change nothing there: set darkness and speed in the data, such as with ZPL's `~SD` and `^PR` through `ZplLabel.Raw`.
+
 ## Why a PDF label is printed as dots
 
 How a PDF reaches the printer depends on the print system:

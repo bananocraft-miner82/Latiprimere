@@ -45,6 +45,10 @@ internal sealed class FakeIppClient : IIppClient, IDisposable
 	/// <summary>Gets or sets the job attributes returned by Get-Job-Attributes.</summary>
 	public JobDescriptionAttributes? JobAttributes { get; set; }
 
+	/// <summary>Gets or sets what answers Get-Job-Attributes in place of <see cref="JobAttributes"/>, as for an answer
+	/// held back while another read is answered; or <see langword="null"/>.</summary>
+	public Func<Task<GetJobAttributesResponse>>? JobAttributesAnswer { get; set; }
+
 	/// <summary>Gets or sets an exception to throw from every operation, simulating a failure.</summary>
 	public PrintException? FailureToThrow { get; set; }
 
@@ -283,8 +287,12 @@ internal sealed class FakeIppClient : IIppClient, IDisposable
 	}
 
 	/// <summary>Gets or sets an exception the raw Get-Printer-Attributes request alone throws, as from a printer
-	/// that refuses the job-template group.</summary>
-	public PrintException? AttributeListFailureToThrow { get; set; }
+	/// that refuses the job-template group, or one whose answer can't be read.</summary>
+	public Exception? AttributeListFailureToThrow { get; set; }
+
+	/// <summary>Gets or sets an exception the raw Get-Printer-Attributes request throws when it asks for the job-template
+	/// group, as from a printer that refuses that group alone; other raw requests are answered.</summary>
+	public Exception? JobTemplateFailureToThrow { get; set; }
 
 	/// <summary>Gets the raw Get-Printer-Attributes requests made, in order.</summary>
 	public List<GetPrinterAttributesRequest> AttributeListRequests { get; } = [];
@@ -331,6 +339,11 @@ internal sealed class FakeIppClient : IIppClient, IDisposable
 		if (this.AttributeListFailureToThrow is not null)
 		{
 			throw this.AttributeListFailureToThrow;
+		}
+
+		if (this.JobTemplateFailureToThrow is not null && request.OperationAttributes?.RequestedAttributes?.Value?.Contains("job-template") == true)
+		{
+			throw this.JobTemplateFailureToThrow;
 		}
 
 		string printerUri = request.OperationAttributes?.PrinterUri?.Value?.ToString() ?? string.Empty;
@@ -473,6 +486,11 @@ internal sealed class FakeIppClient : IIppClient, IDisposable
 	{
 		this.ThrowIfFailing();
 		this.LastGetJobAttributesRequest = request;
+
+		if (this.JobAttributesAnswer is not null)
+		{
+			return this.JobAttributesAnswer();
+		}
 
 		if (this.JobFailureToThrow is not null)
 		{

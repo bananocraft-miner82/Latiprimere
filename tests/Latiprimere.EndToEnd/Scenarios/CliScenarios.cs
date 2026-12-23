@@ -48,6 +48,19 @@ public static class CliScenarios
 	};
 
 	/// <summary>
+	/// The CLI sends an account, banner pages, what the pages hold and a label printer's settings, lists them in
+	/// <c>caps</c>, and takes a PIN only from its environment variable (ADR 0084).
+	/// </summary>
+	public static readonly Scenario OfficeAndLabelSettings = new Scenario
+	{
+		Id = "samples.cli.office-and-label-settings",
+		Area = ScenarioArea.Samples,
+		Title = "The CLI lists a printer's account, banner pages, optimisation, darkness, speeds and label tracking in caps, prints with --account, --banner-pages, --optimize-for, --darkness, --print-speed and --media-tracking that all reach the printer, tracking inside media-col, and refuses a PIN from LATIPRIMERE_RELEASE_PIN over plain IPP with exit code 1 without ever showing it",
+		Needs = TargetNeeds.None,
+		RunAsync = CliScenarios.OfficeAndLabelSettingsAsync
+	};
+
+	/// <summary>
 	/// The CLI's exit code when printing fails (<c>ExitCodes.PrintFailed</c>).
 	/// </summary>
 	private const int PrintFailed = 1;
@@ -61,6 +74,66 @@ public static class CliScenarios
 	/// The CLI's exit code when a job's state left nothing to change (<c>ExitCodes.NotChanged</c>).
 	/// </summary>
 	private const int NotChanged = 3;
+
+	/// <summary>
+	/// Runs <see cref="OfficeAndLabelSettings"/>.
+	/// </summary>
+	/// <param name="context">The scenario's context.</param>
+	/// <returns>A task that completes when the scenario has run.</returns>
+	private static async Task OfficeAndLabelSettingsAsync(ScenarioContext context)
+	{
+		// ippeveprinter's capture lists none of these but job-sheets none and auto optimisation, so they are added, as
+		// an office printer and LPrint list them (OL-1)
+		FakePrinterProfile profile = (await FakePrinterProfile.LoadIppeveprinterAsync(context.CancellationToken))
+			.Set("job-account-id-supported", true)
+			.Set("job-password-supported", Tag.Integer, 8)
+			.Set("job-sheets-supported", Tag.Keyword, "none", "job-start-sheet")
+			.Set("print-content-optimize-supported", Tag.Keyword, "auto", "text")
+			.Set("print-darkness-supported", Tag.Integer, 60)
+			.SetRange("print-speed-supported", 2540, 30480)
+			.Set("media-tracking-supported", Tag.Keyword, "continuous", "gap", "mark");
+
+		await using FakePrinter fake = await FakePrinters.StartAsync(context, new FakePrinterOptions { Profile = profile });
+		string printerId = FakePrinters.GetPrinterId(fake);
+		string document = Samples.GetDocumentPath(TestDocuments.ThreePages);
+		Dictionary<string, string?> environment = new Dictionary<string, string?> { ["LATIPRIMERE_IPP_PRINTERS"] = fake.PrinterUri.AbsoluteUri };
+
+		SampleRun capabilities = await Samples.RunAsync(context, Samples.Cli, ["caps", printerId], environment);
+		context.CheckEqual("'caps' exits with 0", 0, capabilities.ExitCode);
+		context.Check("'caps' lists the account and banner pages", capabilities.Output.Contains("Account:", StringComparison.Ordinal) && capabilities.Output.Contains("Start", StringComparison.Ordinal), capabilities.Output);
+		context.Check("'caps' lists the darkness steps and label tracking", capabilities.Output.Contains("60 steps", StringComparison.Ordinal) && capabilities.Output.Contains("Gap", StringComparison.Ordinal), capabilities.Output);
+
+		string[] print =
+		[
+			"print", printerId, document, "--account", "sales", "--banner-pages", "start", "--optimize-for", "text",
+			"--darkness", "-20", "--print-speed", "101.6", "--media-tracking", "gap"
+		];
+
+		SampleRun printed = await Samples.RunAsync(context, Samples.Cli, print, environment);
+		context.CheckEqual("'print' exits with 0", 0, printed.ExitCode);
+
+		RecordedRequest? job = fake.GetRequests(IppOperation.PrintJob).LastOrDefault(request => request.StatusCode == IppStatusCode.SuccessfulOk);
+		context.CheckEqual("the printer gets the account", "sales", job?.Find("job-account-id")?.Value);
+		context.CheckEqual("and the start banner", "job-start-sheet", job?.Find("job-sheets")?.Value);
+		context.CheckEqual("and text optimisation", "text", job?.Find("print-content-optimize")?.Value);
+		context.CheckEqual("and the darkness", "-20", job?.Find("print-darkness")?.Value);
+		context.CheckEqual("and four inches a second, in hundredths of a millimetre", "10160", job?.Find("print-speed")?.Value);
+		string mediaCol = job?.Find("media-col")?.Value ?? string.Empty;
+		context.Check("and gap tracking inside media-col", mediaCol.Contains("media-tracking=gap", StringComparison.Ordinal), mediaCol);
+
+		// Over plain IPP the PIN would cross the network as it is, so it isn't sent; and it is never shown
+		const string pin = "4711";
+		Dictionary<string, string?> withPin = new Dictionary<string, string?>(environment) { ["LATIPRIMERE_RELEASE_PIN"] = pin };
+		int jobsBefore = fake.GetRequests(IppOperation.PrintJob).Count;
+		SampleRun refused = await Samples.RunAsync(context, Samples.Cli, ["print", printerId, document], withPin);
+		context.CheckEqual("a PIN over plain IPP exits with 1", CliScenarios.PrintFailed, refused.ExitCode);
+		context.Check("and says it isn't sent in the clear", refused.Output.Contains("ReleasePin", StringComparison.Ordinal), refused.Output);
+		context.Check("without showing the PIN", !refused.Output.Contains(pin, StringComparison.Ordinal), refused.Output);
+		context.CheckEqual("and nothing is printed", jobsBefore, fake.GetRequests(IppOperation.PrintJob).Count);
+
+		SampleRun invalid = await Samples.RunAsync(context, Samples.Cli, ["print", printerId, document, "--darkness", "150"], environment);
+		context.CheckEqual("a darkness outside -100 to 100 exits with 64", CliScenarios.InvalidArguments, invalid.ExitCode);
+	}
 
 	/// <summary>
 	/// Runs <see cref="PrintTemplate"/>.

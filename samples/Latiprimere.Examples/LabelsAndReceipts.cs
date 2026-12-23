@@ -158,4 +158,29 @@ internal static class LabelsAndReceipts
 
 		Console.WriteLine($"Sent the label as job {job.Id}");
 	}
+
+	/// <summary>
+	/// Prints a PDF label a little darker and slower, finding each label by the gap between them, where the label
+	/// printer takes those settings (ADR 0084).
+	/// </summary>
+	/// <param name="printer">The label printer.</param>
+	/// <param name="label">The PDF label, 102 x 152 mm.</param>
+	/// <returns>A task that completes when the job has been sent.</returns>
+	public static async Task PrintDarkerLabelAsync(IPrinter printer, Stream label)
+	{
+		PrinterCapabilities capabilities = await printer.GetCapabilitiesAsync();
+		const double slow = 50.8; // Two inches a second
+
+		PrintOptions options = new PrintOptions
+		{
+			MediaSize = MediaSize.Custom(102, 152),
+			Darkness = capabilities.DarknessLevels is not null ? 20 : null,
+			PrintSpeed = capabilities.PrintSpeeds.Any(range => range.Contains(slow)) ? slow : null,
+			MediaTracking = capabilities.MediaTrackings.Contains(MediaTracking.Gap) ? MediaTracking.Gap : MediaTracking.PrinterDefault,
+		};
+
+		IPrintJob job = await printer.SubmitAsync(PrintContent.FromPdf(label), options);
+
+		Console.WriteLine($"Sent the label as job {job.Id}");
+	}
 }

@@ -38,6 +38,9 @@ internal sealed class IppPrinter : IPrinter
 	private readonly Lock sheetLock = new Lock();                 // Guards the two fields below
 	private PrinterDescriptionAttributes? sheetAttributes;        // Its resolutions and pages per sheet, once read
 	private long sheetAttributesReadAt;                           // When, from the context's clock
+	private readonly Lock officeLock = new Lock();                // Guards the two fields below
+	private IppOfficeSettings? officeSettings;                    // What it lists for a PIN, accounts and banners, once read
+	private long officeSettingsReadAt;                            // When, from the context's clock
 
 	private readonly IppPrintContext context;                     // Client and settings shared with the print system
 	private readonly Uri printerUri;                              // The printer's IPP URI
@@ -114,7 +117,16 @@ internal sealed class IppPrinter : IPrinter
 					| PrintOptionKinds.Hold
 					| PrintOptionKinds.Priority
 					| PrintOptionKinds.Resolution
-					| PrintOptionKinds.PagesPerSheet;
+					| PrintOptionKinds.PagesPerSheet
+					| PrintOptionKinds.ReleasePin
+					| PrintOptionKinds.AccountId
+					| PrintOptionKinds.AccountingUserId
+					| PrintOptionKinds.BannerPages
+					| PrintOptionKinds.OptimizeFor
+					| PrintOptionKinds.Booklet
+					| PrintOptionKinds.Darkness
+					| PrintOptionKinds.PrintSpeed
+					| PrintOptionKinds.MediaTracking;
 		}
 	}
 
@@ -164,6 +176,11 @@ internal sealed class IppPrinter : IPrinter
 		ArgumentNullException.ThrowIfNull(content);
 		ArgumentNullException.ThrowIfNull(options);
 
+		// A booklet is two-sided on the short edge, its copies whole booklets; what would undo it is refused before
+		// anything is asked (ADR 0084)
+		BookletRules.Check(options, content.Format);
+		options = BookletRules.WithBookletSides(options);
+
 		// A borderless job is checked once, here, and goes with its paper, as media-col needs a size (ADR 0061)
 		if (options.Borderless)
 		{
@@ -177,7 +194,66 @@ internal sealed class IppPrinter : IPrinter
 			await this.CheckHoldAndPriorityAsync(options, cancellationToken).ConfigureAwait(false);
 		}
 
+		// So is a PIN, an account or banner pages the printer would ignore: the job would print at once, for anyone to
+		// collect, or be charged to no one (ADR 0084)
+		if (IppOfficeSettings.AnySet(options))
+		{
+			IppOfficeSettings office = await this.ReadOfficeSettingsAsync(cancellationToken).ConfigureAwait(false);
+
+			if (office.FindRefusal(options, IppPrinter.WithoutCredentials(this.printerUri)) is { } refusal)
+			{
+				throw refusal;
+			}
+		}
+
 		return await this.SubmitCoreAsync(content, options, cancellationToken).ConfigureAwait(false);
+	}
+
+	/// <summary>
+	/// Reads what the printer lists for a PIN, accounts, banner pages, what the pages hold and a label printer's
+	/// settings, kept a few minutes so a batch of jobs asks once (ADR 0084). A Windows queue's capabilities give them
+	/// for its IPP printer from this answer, the one its jobs are checked against.
+	/// </summary>
+	/// <param name="cancellationToken">A token to cancel the request.</param>
+	/// <returns>What it lists.</returns>
+	/// <exception cref="PrintException">The printer couldn't be asked, or its answer couldn't be read.</exception>
+	internal async Task<IppOfficeSettings> ReadOfficeSettingsAsync(CancellationToken cancellationToken)
+	{
+		lock (this.officeLock)
+		{
+			if (this.officeSettings is not null
+				&& this.context.TimeProvider.GetElapsedTime(this.officeSettingsReadAt) < IppPrinter.JobControlLifetime)
+			{
+				return this.officeSettings;
+			}
+		}
+
+		IReadOnlyList<IppAttribute>? answered;
+
+		try
+		{
+			answered = await IppPrinterQueries
+				.GetAttributeListAsync(this.context, this.printerUri, IppOfficeSettings.Attributes, cancellationToken)
+				.ConfigureAwait(false);
+		}
+		catch (Exception exception) when (IppResponseErrors.IsUnreadableData(exception))
+		{
+			// An answer that can't be read is the printer's failure, as for its other answers
+			throw IppResponseErrors.CreateUnreadable(this.printerUri, exception);
+		}
+
+		IReadOnlyList<IppAttribute> attributes = answered
+			?? throw new PrintException(ExceptionMessages.FormatPrinterNoLongerAvailable(this.printerUri));
+
+		IppOfficeSettings read = IppOfficeSettings.FromAttributeList(attributes, this.context.IsCups);
+
+		lock (this.officeLock)
+		{
+			this.officeSettings = read;
+			this.officeSettingsReadAt = this.context.TimeProvider.GetTimestamp();
+		}
+
+		return read;
 	}
 
 	/// <summary>
@@ -341,12 +417,25 @@ internal sealed class IppPrinter : IPrinter
 			throw new NotSupportedException(ExceptionMessages.PagesPerSheetNotForRawData);
 		}
 
-		// What the printer lists for resolutions and pages per sheet, when the job sets either (ADR 0083)
-		PrinterDescriptionAttributes? sheet = options.Resolution is not null || options.PagesPerSheet > 1
+		// What the printer lists for resolutions, pages per sheet and booklets, when the job sets one (ADR 0083,
+		// ADR 0084)
+		PrinterDescriptionAttributes? sheet = options.Resolution is not null || options.PagesPerSheet > 1 || options.Booklet
 			? await this.ReadSheetAttributesAsync(cancellationToken).ConfigureAwait(false)
 			: null;
 
-		bool printerPlacesPages = options.PagesPerSheet == 1 || IppPrinter.PlacesPages(sheet, options.PagesPerSheet);
+		// Whether the printer lays the pages out as asked itself: places as many on a sheet, and makes a booklet
+		string? imposition = options.Booklet ? IppPrinter.ChooseBookletImposition(sheet) : null;
+
+		// A booklet laid out here is printed two-sided on the short edge: a printer that prints one side would put
+		// each side on a sheet of its own, which can't be folded, so it is refused before anything is rendered. One
+		// that makes booklets itself is trusted with its sides
+		if (options.Booklet && imposition is null && this.CanPlacePages() && !IppPrinter.PrintsShortEdge(sheet))
+		{
+			throw new NotSupportedException(ExceptionMessages.FormatBookletNeedsTwoSided(IppPrinter.WithoutCredentials(this.printerUri)));
+		}
+
+		bool printerPlacesPages = (options.PagesPerSheet == 1 || IppPrinter.PlacesPages(sheet, options.PagesPerSheet))
+								  && (!options.Booklet || imposition is not null);
 
 		// An image or text the printer can't take itself goes as a PDF on its paper, then as any PDF does (ADR 0047,
 		// ADR 0048); so does a JPEG it would take but can't turn as asked, as the PDF's page turns itself (ADR 0067),
@@ -419,21 +508,51 @@ internal sealed class IppPrinter : IPrinter
 		// Vendor options are checked against the typed request before the job is sent; some colour modes go as the
 		// printer lists them (ADR 0067)
 		IReadOnlyCollection<string>? colorModes = await this.ReadColorModesAsync(options.ColorMode, cancellationToken).ConfigureAwait(false);
-		PrintJobRequest request = this.CreatePrintJobRequest(content, options, rasterPlan, colorModes);
+		// A printer that makes booklets is asked to, for a document it lays out itself (ADR 0084)
+		string? bookletImposition = options.Booklet && rasterPlan is null
+			? IppPrinter.ChooseBookletImposition(await this.ReadSheetAttributesAsync(cancellationToken).ConfigureAwait(false))
+			: null;
+
+		PrintJobRequest request = this.CreatePrintJobRequest(content, options, rasterPlan, colorModes, bookletImposition);
 
 		IppVendorAttributes vendorAttributes = IppVendorAttributeMapper.ToAttributes
 		(
 			options.VendorOptions,
 			this.context.VendorOptionPrefixes,
-			request
+			request,
+			// A booklet's layout is Booklet's, whether the printer makes it or Latiprimere does (ADR 0084)
+			options.Booklet ? [.. IppOfficeSettings.SentNames(options), "imposition-template"] : IppOfficeSettings.SentNames(options)
 		);
 
 		// A job password, the PIN that releases a job at the printer, goes as a PDF's password does: only over a
-		// protected connection, unless the application allows plain IPP. Checked before Validate-Job, which carries it too
-		if (!this.CanSendSecret(this.context.AllowsJobPasswordOverPlainIpp)
-			&& IppVendorAttributeMapper.FindOption(options.VendorOptions, this.context.VendorOptionPrefixes, IppVendorAttributeMapper.JobPassword) is { } jobPassword)
+		// protected connection, unless the application allows plain IPP. Checked before Validate-Job, which carries it
+		// too, whether it is PrintOptions.ReleasePin or the vendor option
+		if (!this.CanSendSecret(this.context.AllowsJobPasswordOverPlainIpp))
 		{
-			throw new PrintException(ExceptionMessages.FormatJobPasswordNotSentInClear(IppPrinter.WithoutCredentials(this.printerUri), jobPassword.Key));
+			string? pinSetting = options.ReleasePin is not null
+				? $"{nameof(PrintOptions)}.{nameof(PrintOptions.ReleasePin)}"
+				: IppVendorAttributeMapper.FindOption(options.VendorOptions, this.context.VendorOptionPrefixes, IppVendorAttributeMapper.JobPassword)?.Key;
+
+			if (pinSetting is not null)
+			{
+				throw new PrintException(ExceptionMessages.FormatJobPasswordNotSentInClear(IppPrinter.WithoutCredentials(this.printerUri), pinSetting));
+			}
+		}
+
+		// The PIN, accounts, banner pages and what the pages hold go beside the vendor options, which SharpIppNext's
+		// typed request can't carry as IPP wants them: the PIN as an operation attribute, and CUPS's two banner
+		// names (ADR 0084). SubmitAsync has checked that the printer takes them
+		if (IppOfficeSettings.AnySet(options))
+		{
+			IppOfficeSettings office = await this.ReadOfficeSettingsAsync(cancellationToken).ConfigureAwait(false);
+			IppVendorAttributes officeAttributes = office.ToAttributes(options);
+
+			vendorAttributes = new IppVendorAttributes
+			{
+				Operation       = [.. vendorAttributes.Operation, .. officeAttributes.Operation],
+				Job             = [.. vendorAttributes.Job, .. officeAttributes.Job],
+				MediaColMembers = [.. vendorAttributes.MediaColMembers, .. officeAttributes.MediaColMembers]
+			};
 		}
 
 		// Opened before anything is sent, so a PDF that can't be read fails first; rendered as it is uploaded
@@ -774,15 +893,45 @@ internal sealed class IppPrinter : IPrinter
 
 		// Afterwards, not at the same time: some printers take one connection at a time (ADR 0032). The margins are
 		// asked for apart, as media-col-database can be too large for the request above (ADR 0061)
-		IReadOnlyList<VendorOption> vendorOptions = await this.ReadVendorOptionsAsync(cancellationToken).ConfigureAwait(false);
+		IReadOnlyList<IppAttribute> jobTemplate = await this.ReadJobTemplateAsync(cancellationToken).ConfigureAwait(false);
+		IReadOnlyList<VendorOption> vendorOptions = IppVendorOptionMapper.ToVendorOptions(jobTemplate);
 		IReadOnlyList<PrintableArea> printableAreas = await this.ReadPrintableAreasAsync(capabilities.MediaSizes, cancellationToken).ConfigureAwait(false);
+
+		// From the answer a job is checked against, so the two agree; a printer that can't be asked now gives its
+		// attributes', and the label settings the vendor options' answer holds. A CUPS queue reached as a plain IPP
+		// printer is known by the printer-type it lists, so its banners are listed as they are sent
+		IppOfficeSettings office;
+
+		try
+		{
+			office = await this.ReadOfficeSettingsAsync(cancellationToken).ConfigureAwait(false);
+		}
+		catch (PrintException)
+		{
+			office = IppOfficeSettings.FromAttributes(attributes, this.context.IsCups || IppOfficeSettings.ListsCupsPrinterType(jobTemplate)) with
+			{
+				Label = IppLabelSettings.FromAttributes(IppVendorOptionMapper.GroupTopLevel(jobTemplate))
+			};
+		}
+
+		IppLabelSettings label = office.Label;
 
 		return capabilities with
 		{
-			DocumentFormats  = this.ListDocumentFormats(),
-			VendorOptions    = vendorOptions,
-			PrintableAreas   = printableAreas,
-			MaxPagesPerSheet = this.CanPlacePages() ? PrintOptions.MaximumPagesPerSheet : null
+			DocumentFormats          = this.ListDocumentFormats(),
+			VendorOptions            = vendorOptions,
+			PrintableAreas           = printableAreas,
+			MaxPagesPerSheet         = this.CanPlacePages() ? PrintOptions.MaximumPagesPerSheet : null,
+			SupportsBooklet          = IppPrinter.ChooseBookletImposition(attributes) is not null
+									   || (this.CanPlacePages() && capabilities.DuplexModes.Contains(DuplexMode.ShortEdge)),
+			MaxReleasePinLength      = office.MaxPinLength is > 0 ? office.MaxPinLength : null,
+			SupportsAccountId        = office.TakesAccountId,
+			SupportsAccountingUserId = office.TakesAccountingUserId,
+			BannerPages              = office.ListBannerPages(),
+			ContentOptimizations     = office.ListContentOptimizations(),
+			DarknessLevels           = label.DarknessLevels is > 0 ? label.DarknessLevels : null,
+			PrintSpeeds              = label.ListPrintSpeeds(),
+			MediaTrackings           = label.ListMediaTrackings()
 		};
 	}
 
@@ -950,19 +1099,20 @@ internal sealed class IppPrinter : IPrinter
 	}
 
 	/// <summary>
-	/// Reads every job attribute the printer accepts, with its supported values, as vendor options. They are an extra:
-	/// a printer that refuses the request, or answers it with something unreadable, lists none, and that is logged.
+	/// Reads every job attribute the printer accepts, with its supported values, for the vendor options and the label
+	/// settings. They are an extra: a printer that refuses the request, or answers it with something unreadable, lists
+	/// none, and that is logged.
 	/// A printer that refuses it, with an IPP client error or an unreadable answer, isn't asked again, so it costs
 	/// one round trip and one log entry, not one per read. A failure to connect may pass, so it is tried again.
 	/// </summary>
 	/// <param name="cancellationToken">A token to cancel the request.</param>
-	/// <returns>The vendor options; empty if they couldn't be read.</returns>
+	/// <returns>The attributes as they were encoded; empty if they couldn't be read.</returns>
 	/// <exception cref="OperationCanceledException">The request was cancelled.</exception>
-	private async Task<IReadOnlyList<VendorOption>> ReadVendorOptionsAsync(CancellationToken cancellationToken)
+	private async Task<IReadOnlyList<IppAttribute>> ReadJobTemplateAsync(CancellationToken cancellationToken)
 	{
 		if (this.refusesVendorOptions)
 		{
-			return Array.Empty<VendorOption>();
+			return Array.Empty<IppAttribute>();
 		}
 
 		try
@@ -971,14 +1121,14 @@ internal sealed class IppPrinter : IPrinter
 				.GetAttributeListAsync(this.context, this.printerUri, IppRequestedAttributes.VendorOptionAttributes, cancellationToken)
 				.ConfigureAwait(false);
 
-			return attributeList is null ? Array.Empty<VendorOption>() : IppVendorOptionMapper.ToVendorOptions(attributeList);
+			return attributeList ?? Array.Empty<IppAttribute>();
 		}
 		catch (Exception exception) when (exception is PrintException || IppResponseErrors.IsUnreadableData(exception))
 		{
 			this.refusesVendorOptions = IppPrinter.IsRefusal(exception);
 			IppLog.VendorOptionsUnreadable(this.context.Logger, this.printerUri, exception);
 
-			return Array.Empty<VendorOption>();
+			return Array.Empty<IppAttribute>();
 		}
 	}
 
@@ -1461,6 +1611,35 @@ internal sealed class IppPrinter : IPrinter
 	}
 
 	/// <summary>
+	/// Chooses the <c>imposition-template</c> that asks the printer to make a booklet: <c>booklet</c>, or the older
+	/// <c>signature</c>, whichever it lists, <c>booklet</c> first (ADR 0084).
+	/// </summary>
+	/// <param name="attributes">Its <see cref="IppRequestedAttributes.SheetAttributes"/> or capabilities, or
+	/// <see langword="null"/> when not read.</param>
+	/// <returns>The keyword, or <see langword="null"/> when it doesn't make booklets.</returns>
+	internal static string? ChooseBookletImposition(PrinterDescriptionAttributes? attributes)
+	{
+		ImpositionTemplate[] listed = attributes is null ? [] : IppValueReader.ReadReference(attributes.ImpositionTemplateSupported) ?? [];
+		string[] keywords = [.. listed.Select(template => template.Value)];
+
+		return new[] { ImpositionTemplate.Booklet.Value, ImpositionTemplate.Signature.Value }
+			.FirstOrDefault(keyword => keywords.Contains(keyword, StringComparer.Ordinal));
+	}
+
+	/// <summary>
+	/// Tells whether a printer lists two-sided printing on the short edge, as a booklet Latiprimere lays out is printed.
+	/// </summary>
+	/// <param name="attributes">The printer's <see cref="IppRequestedAttributes.SheetAttributes"/>, or
+	/// <see langword="null"/> if they weren't read.</param>
+	/// <returns>Whether it lists <c>two-sided-short-edge</c> in <c>sides-supported</c>.</returns>
+	internal static bool PrintsShortEdge(PrinterDescriptionAttributes? attributes)
+	{
+		Sides[] sides = attributes is null ? [] : IppValueReader.ReadReference(attributes.SidesSupported) ?? [];
+
+		return sides.Any(side => side.Value == Sides.TwoSidedShortEdge.Value);
+	}
+
+	/// <summary>
 	/// Tells whether Latiprimere can place a PDF's pages on sheets for this printer: it renders PDFs as raster, which
 	/// needs a PDF rasteriser and a raster format the printer takes (ADR 0083).
 	/// </summary>
@@ -1491,6 +1670,11 @@ internal sealed class IppPrinter : IPrinter
 		CancellationToken             cancellationToken
 	)
 	{
+		if ((format != Latiprimere.DocumentFormat.Pdf || !this.CanPlacePages()) && options.Booklet)
+		{
+			throw new NotSupportedException(ExceptionMessages.FormatBookletNotSupported(IppPrinter.WithoutCredentials(this.printerUri)));
+		}
+
 		if (format != Latiprimere.DocumentFormat.Pdf || !this.CanPlacePages())
 		{
 			List<int> listed = attributes is null ? [] : IppCapabilitiesMapper.ToPagesPerSheet(attributes);
@@ -1838,17 +2022,25 @@ internal sealed class IppPrinter : IPrinter
 	/// <param name="rasterPlan">The plan for a PDF sent as raster, or <see langword="null"/>.</param>
 	/// <param name="colorModes">The printer's <c>print-color-mode-supported</c>, or <see langword="null"/> when not
 	/// read or not listed.</param>
+	/// <param name="bookletImposition">The <c>imposition-template</c> that asks the printer for a booklet, as it
+	/// spells it, or <see langword="null"/> for none.</param>
 	/// <returns>The request.</returns>
 	private PrintJobRequest CreatePrintJobRequest
 	(
 		PrintContent                 content,
 		PrintOptions                 options,
 		RasterJobPlan?               rasterPlan,
-		IReadOnlyCollection<string>? colorModes
+		IReadOnlyCollection<string>? colorModes,
+		string?                      bookletImposition
 	)
 	{
 		string mimeType = this.GetMimeTypeSent(content, rasterPlan);
 		JobTemplateAttributes jobAttributes = IppJobTemplateMapper.ToJobTemplateAttributes(options, colorModes);
+
+		if (bookletImposition is not null)
+		{
+			jobAttributes.ImpositionTemplate = new IppValue<ImpositionTemplate>(new ImpositionTemplate(bookletImposition));
+		}
 
 		if (rasterPlan is not null)
 		{
@@ -1858,6 +2050,7 @@ internal sealed class IppPrinter : IPrinter
 			jobAttributes.PageRanges = null;
 			jobAttributes.NumberUp = null;
 			jobAttributes.PrinterResolution = null;
+			jobAttributes.ImpositionTemplate = null;
 		}
 
 		// An image sent as it is is sized by the printer. A PDF it is asked to turn is shrunk to fit, as the raster

@@ -40,7 +40,53 @@ public sealed record PrintJobStatus
 	/// <summary>
 	/// Gets the number of pages printed so far, if the print system reports it.
 	/// </summary>
+	/// <remarks>
+	/// IPP printers and CUPS give the sides printed, as <see cref="ImpressionsCompleted"/> does; the Windows spooler
+	/// gives its own count of pages printed.
+	/// </remarks>
 	public int? PagesCompleted { get; init; }
+
+	/// <summary>
+	/// Gets the number of sides of paper printed so far, if the print system reports it: two for a sheet printed on
+	/// both sides, and one for a sheet of several pages (<see cref="PrintOptions.PagesPerSheet"/>).
+	/// </summary>
+	/// <remarks>
+	/// IPP's <c>job-impressions-completed</c>, and the Windows spooler's pages printed, which on Latiprimere's GDI path
+	/// are sides. A Windows job of raw data, or one found with <see cref="IPrinter.GetJobAsync"/> or a job listing, has
+	/// none, as its pages may not be sides. Copies count each time they print. A job the print system no longer lists keeps the counts read once
+	/// it had finished, and has none if it was last read while it still printed, as those would undercount it.
+	/// </remarks>
+	public int? ImpressionsCompleted { get; init; }
+
+	/// <summary>
+	/// Gets the number of sheets of paper used so far, if the print system reports it; a sheet printed on both sides
+	/// counts once.
+	/// </summary>
+	/// <remarks>
+	/// IPP's <c>job-media-sheets-completed</c>. The Windows spooler doesn't report it, except for a job it sends to a
+	/// queue's IPP printer.
+	/// </remarks>
+	public int? SheetsCompleted { get; init; }
+
+	/// <summary>
+	/// Gets the number of sides printed in colour so far, full colour and highlight colour together, if the printer
+	/// reports the split.
+	/// </summary>
+	/// <remarks>
+	/// From IPP's <c>job-impressions-completed-col</c>, which some printers report for accounting. Blank sides are in
+	/// neither this nor <see cref="MonochromeImpressionsCompleted"/>. <see langword="null"/> where the split isn't
+	/// reported, its counts don't add up to <see cref="ImpressionsCompleted"/>, or one is negative. Where the printer
+	/// reports no total, the split is given if it can be read only one way, without two-sided counts.
+	/// </remarks>
+	public int? ColorImpressionsCompleted { get; init; }
+
+	/// <summary>
+	/// Gets the number of sides printed in black alone so far, if the printer reports the split.
+	/// </summary>
+	/// <remarks>
+	/// From IPP's <c>job-impressions-completed-col</c>, as <see cref="ColorImpressionsCompleted"/> is.
+	/// </remarks>
+	public int? MonochromeImpressionsCompleted { get; init; }
 
 	/// <summary>
 	/// Gets the time at which this status was read.

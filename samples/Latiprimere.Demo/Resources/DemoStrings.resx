@@ -2072,4 +2072,156 @@
 		<value>Couldn't save the design to print it: {0}</value>
 		<comment>{0} is why.</comment>
 	</data>
+	<data name="OptionBooklet" xml:space="preserve">
+		<value>Print as a booklet</value>
+	</data>
+	<data name="OptionBannerPages" xml:space="preserve">
+		<value>Banner pages</value>
+	</data>
+	<data name="OptionOptimizeFor" xml:space="preserve">
+		<value>Optimise for</value>
+	</data>
+	<data name="OptionMediaTracking" xml:space="preserve">
+		<value>Label tracking</value>
+	</data>
+	<data name="OptionAccountId" xml:space="preserve">
+		<value>Account</value>
+	</data>
+	<data name="AccountIdHint" xml:space="preserve">
+		<value>The account to charge, such as a department</value>
+	</data>
+	<data name="OptionAccountingUserId" xml:space="preserve">
+		<value>Person charged</value>
+	</data>
+	<data name="AccountingUserIdHint" xml:space="preserve">
+		<value>The person charged, if not the one signed in</value>
+	</data>
+	<data name="OptionReleasePin" xml:space="preserve">
+		<value>Release PIN</value>
+	</data>
+	<data name="ReleasePinHint" xml:space="preserve">
+		<value>A PIN to enter at the printer, to print it there</value>
+	</data>
+	<data name="OptionDarkness" xml:space="preserve">
+		<value>Darkness</value>
+	</data>
+	<data name="DarknessHint" xml:space="preserve">
+		<value>-100 to 100 (the printer's own if empty)</value>
+	</data>
+	<data name="OptionPrintSpeed" xml:space="preserve">
+		<value>Print speed (mm/s)</value>
+	</data>
+	<data name="PrintSpeedHint" xml:space="preserve">
+		<value>Millimetres a second (the printer's own if empty)</value>
+	</data>
+	<data name="BannerNone" xml:space="preserve">
+		<value>None</value>
+		<comment>A choice of banner pages.</comment>
+	</data>
+	<data name="BannerStart" xml:space="preserve">
+		<value>Before the job</value>
+		<comment>A choice of banner pages.</comment>
+	</data>
+	<data name="BannerEnd" xml:space="preserve">
+		<value>After the job</value>
+		<comment>A choice of banner pages.</comment>
+	</data>
+	<data name="BannerBoth" xml:space="preserve">
+		<value>Before and after</value>
+		<comment>A choice of banner pages.</comment>
+	</data>
+	<data name="OptimizeAuto" xml:space="preserve">
+		<value>Whatever the pages hold</value>
+		<comment>What the pages hold.</comment>
+	</data>
+	<data name="OptimizeText" xml:space="preserve">
+		<value>Text</value>
+		<comment>What the pages hold.</comment>
+	</data>
+	<data name="OptimizeGraphics" xml:space="preserve">
+		<value>Graphics</value>
+		<comment>What the pages hold.</comment>
+	</data>
+	<data name="OptimizeTextAndGraphics" xml:space="preserve">
+		<value>Text and graphics</value>
+		<comment>What the pages hold.</comment>
+	</data>
+	<data name="OptimizePhoto" xml:space="preserve">
+		<value>Photos</value>
+		<comment>What the pages hold.</comment>
+	</data>
+	<data name="TrackingContinuous" xml:space="preserve">
+		<value>Continuous roll</value>
+		<comment>How a label printer finds each label.</comment>
+	</data>
+	<data name="TrackingGap" xml:space="preserve">
+		<value>By the gap between labels</value>
+		<comment>How a label printer finds each label.</comment>
+	</data>
+	<data name="TrackingMark" xml:space="preserve">
+		<value>By a black mark</value>
+		<comment>How a label printer finds each label.</comment>
+	</data>
+	<data name="TrackingWeb" xml:space="preserve">
+		<value>On a web of labels</value>
+		<comment>How a label printer finds each label.</comment>
+	</data>
+	<data name="PrintSpeed" xml:space="preserve">
+		<value>{0} mm/s</value>
+		<comment>{0} is a speed in millimetres per second.</comment>
+	</data>
+	<data name="PrintSpeedRange" xml:space="preserve">
+		<value>{0} to {1} mm/s</value>
+		<comment>{0} is the slowest speed, {1} the fastest, in millimetres per second.</comment>
+	</data>
+	<data name="LabelUsed" xml:space="preserve">
+		<value>Used</value>
+	</data>
+	<data name="UsedSides" xml:space="preserve">
+		<value>{0} sides printed</value>
+		<comment>{0} is a count.</comment>
+	</data>
+	<data name="UsedSheets" xml:space="preserve">
+		<value>{0} sheets</value>
+		<comment>{0} is a count.</comment>
+	</data>
+	<data name="UsedColor" xml:space="preserve">
+		<value>{0} in colour and {1} in black</value>
+		<comment>{0} and {1} are counts of sides.</comment>
+	</data>
+	<data name="CapabilityBooklet" xml:space="preserve">
+		<value>Booklets</value>
+	</data>
+	<data name="CapabilityReleasePin" xml:space="preserve">
+		<value>Release PIN</value>
+	</data>
+	<data name="ReleasePinUpTo" xml:space="preserve">
+		<value>Up to {0} characters</value>
+		<comment>{0} is the longest PIN the printer takes.</comment>
+	</data>
+	<data name="CapabilityAccountId" xml:space="preserve">
+		<value>Account</value>
+	</data>
+	<data name="CapabilityAccountingUserId" xml:space="preserve">
+		<value>Person charged</value>
+	</data>
+	<data name="CapabilityBannerPages" xml:space="preserve">
+		<value>Banner pages</value>
+	</data>
+	<data name="CapabilityOptimizeFor" xml:space="preserve">
+		<value>Optimise for</value>
+	</data>
+	<data name="CapabilityDarkness" xml:space="preserve">
+		<value>Darkness</value>
+	</data>
+	<data name="DarknessLevels" xml:space="preserve">
+		<value>{0} steps</value>
+		<comment>{0} is the darkness steps the printer has.</comment>
+	</data>
+	<data name="CapabilityPrintSpeeds" xml:space="preserve">
+		<value>Print speeds</value>
+	</data>
+	<data name="CapabilityMediaTracking" xml:space="preserve">
+		<value>Label tracking</value>
+	</data>
 </root>

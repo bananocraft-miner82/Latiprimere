@@ -41,6 +41,14 @@ internal sealed record WindowsIppMatch
 	/// <summary>Gets a value indicating whether the printer orders jobs by priority (ADR 0077).</summary>
 	public bool HasPriorities { get; init; }
 
+	/// <summary>Gets what it lists for a PIN, accounts, banner pages and what the pages hold, for the queue's
+	/// capabilities (ADR 0084); <see langword="null"/> if it gave no attributes.</summary>
+	public Latiprimere.Ipp.Mapping.IppOfficeSettings? Office { get; init; }
+
+	/// <summary>Gets a value indicating whether it makes booklets itself, listing <c>booklet</c> or <c>signature</c> in
+	/// <c>imposition-template-supported</c> (ADR 0084).</summary>
+	public bool MakesBooklets { get; init; }
+
 	/// <summary>
 	/// Finds what of a job the printer can't carry out as the queue says it can (ADR 0067). The queue turns pages,
 	/// makes them black and white and checks each page's colour itself, whatever its driver does; over IPP, a PDF the
@@ -63,6 +71,12 @@ internal sealed record WindowsIppMatch
 		if (options.Priority is not null && !this.HasPriorities)
 		{
 			return nameof(PrintOptions.Priority);
+		}
+
+		// A booklet it doesn't make itself is laid out by the queue's GDI path, on every queue (D1 of ADR 0084)
+		if (options.Booklet && !(this.TakesPdf && this.MakesBooklets))
+		{
+			return nameof(PrintOptions.Booklet);
 		}
 
 		// Pages it doesn't place are placed by IppPrinter only when it renders the PDF; the queue places them otherwise

@@ -30,6 +30,9 @@ internal sealed class SharpIppClientAdapter : IIppClient, IDisposable
 	/// </summary>
 	internal static readonly TimeSpan DefaultResponseTimeout = TimeSpan.FromSeconds(100);
 
+	/// <summary>The job's paper collection, which takes members the typed request doesn't model.</summary>
+	private const string MediaColName = "media-col";
+
 	/// <summary>
 	/// The most attributes an answer to <see cref="GetLargePrinterAttributesAsync"/> may hold: twenty times
 	/// SharpIppNext's 5,000, as a home inkjet's <c>media-col-database</c> already passes that. Its limit on bytes,
@@ -238,6 +241,66 @@ internal sealed class SharpIppClientAdapter : IIppClient, IDisposable
 	}
 
 	/// <summary>
+	/// Adds vendor attributes to a raw request: each group's to its group, and <c>media-col</c>'s members inside the
+	/// job's <c>media-col</c>, before the end of the collection, or in one of their own if the job sends none.
+	/// </summary>
+	/// <param name="raw">The request, as SharpIppNext wrote it: a collection is its start, its members and its end.</param>
+	/// <param name="vendorAttributes">The attributes to add.</param>
+	internal static void AddVendorAttributes(IIppRequestMessage raw, IppVendorAttributes vendorAttributes)
+	{
+		raw.OperationAttributes.AddRange(vendorAttributes.Operation);
+
+		if (vendorAttributes.MediaColMembers.Count > 0)
+		{
+			int end = SharpIppClientAdapter.FindMediaColEnd(raw.JobAttributes);
+
+			if (end < 0)
+			{
+				raw.JobAttributes.Add(new IppAttribute(Tag.BegCollection, SharpIppClientAdapter.MediaColName, NoValue.Instance));
+				raw.JobAttributes.AddRange(vendorAttributes.MediaColMembers);
+				raw.JobAttributes.Add(new IppAttribute(Tag.EndCollection, string.Empty, NoValue.Instance));
+			}
+			else
+			{
+				raw.JobAttributes.InsertRange(end, vendorAttributes.MediaColMembers);
+			}
+		}
+
+		raw.JobAttributes.AddRange(vendorAttributes.Job);
+	}
+
+	/// <summary>
+	/// Finds the end of the job's <c>media-col</c>, past any collections inside it, such as <c>media-size</c>.
+	/// </summary>
+	/// <param name="attributes">The job's attributes.</param>
+	/// <returns>The index of its <c>endCollection</c>, or -1 if it sends none.</returns>
+	private static int FindMediaColEnd(List<IppAttribute> attributes)
+	{
+		int start = attributes.FindIndex(attribute => attribute.Tag == Tag.BegCollection && attribute.Name == SharpIppClientAdapter.MediaColName);
+
+		if (start < 0)
+		{
+			return -1;
+		}
+
+		int depth = 0;
+
+		for (int index = start; index < attributes.Count; index++)
+		{
+			if (attributes[index].Tag == Tag.BegCollection)
+			{
+				depth++;
+			}
+			else if (attributes[index].Tag == Tag.EndCollection && --depth == 0)
+			{
+				return index;
+			}
+		}
+
+		return -1;
+	}
+
+	/// <summary>
 	/// Sends a Print-Job request in its raw form, with the vendor attributes added to their groups.
 	/// </summary>
 	/// <param name="request">The typed request.</param>
@@ -252,8 +315,7 @@ internal sealed class SharpIppClientAdapter : IIppClient, IDisposable
 	)
 	{
 		IIppRequestMessage raw = this.client.CreateRawRequest(request);
-		raw.OperationAttributes.AddRange(vendorAttributes.Operation);
-		raw.JobAttributes.AddRange(vendorAttributes.Job);
+		SharpIppClientAdapter.AddVendorAttributes(raw, vendorAttributes);
 
 		Uri printerUri = request.OperationAttributes?.PrinterUri?.Value
 						 ?? throw new ArgumentException(ExceptionMessages.IppRequestWithoutPrinterUri, nameof(request));
@@ -279,8 +341,7 @@ internal sealed class SharpIppClientAdapter : IIppClient, IDisposable
 	)
 	{
 		IIppRequestMessage raw = this.client.CreateRawRequest(request);
-		raw.OperationAttributes.AddRange(vendorAttributes.Operation);
-		raw.JobAttributes.AddRange(vendorAttributes.Job);
+		SharpIppClientAdapter.AddVendorAttributes(raw, vendorAttributes);
 
 		Uri printerUri = request.OperationAttributes?.PrinterUri?.Value
 						 ?? throw new ArgumentException(ExceptionMessages.IppRequestWithoutPrinterUri, nameof(request));
