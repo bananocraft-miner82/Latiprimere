@@ -35,6 +35,21 @@ public static class PdfPrinters
 	/// <returns>What CUPS-PDF wrote.</returns>
 	public static async Task<PdfSummary> PrintToCupsPdfAsync(ScenarioContext context, IPrinter printer, string documentName, PrintOptions options, string label)
 	{
+		return (await PdfPrinters.PrintToCupsPdfWithStatusAsync(context, printer, documentName, options, label).ConfigureAwait(false)).Summary;
+	}
+
+	/// <summary>
+	/// Prints a test document to CUPS-PDF as <see cref="PrintToCupsPdfAsync"/> does, and gives the job's final status
+	/// too, with what CUPS counted it used.
+	/// </summary>
+	/// <param name="context">The scenario.</param>
+	/// <param name="printer">The CUPS-PDF queue.</param>
+	/// <param name="documentName">The test document: a PDF, a PNG or JPEG image, or UTF-8 text.</param>
+	/// <param name="options">How to print it.</param>
+	/// <param name="label">Names the evidence file, such as <c>monochrome</c>.</param>
+	/// <returns>What CUPS-PDF wrote, and the job's final status.</returns>
+	public static async Task<(PdfSummary Summary, PrintJobStatus Status)> PrintToCupsPdfWithStatusAsync(ScenarioContext context, IPrinter printer, string documentName, PrintOptions options, string label)
+	{
 		ArgumentNullException.ThrowIfNull(context);
 		ArgumentNullException.ThrowIfNull(printer);
 		ArgumentNullException.ThrowIfNull(options);
@@ -55,7 +70,7 @@ public static class PdfPrinters
 		context.Require($"the {label} file is a PDF", PdfInspector.HasPdfHeader(written!));
 		await context.SaveEvidenceAsync($"cups-pdf-{label}.pdf", written!, $"What CUPS-PDF wrote ({label})");
 
-		return PdfPrinters.Describe(context, PdfInspector.Inspect(written!), label);
+		return (PdfPrinters.Describe(context, PdfInspector.Inspect(written!), label), status);
 	}
 
 	/// <summary>

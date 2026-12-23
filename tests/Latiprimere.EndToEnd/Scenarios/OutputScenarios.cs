@@ -61,13 +61,14 @@ public static class OutputScenarios
 
 	/// <summary>
 	/// CUPS prints a banner page before a job that asks for one, charged to the account given where the queue takes
-	/// one (ADR 0084).
+	/// one (ADR 0084). Counted from what CUPS says the job used: CUPS sends the banner to the backend apart from the
+	/// document, and CUPS-PDF writes only the first into its file.
 	/// </summary>
 	public static readonly Scenario CupsBannerAndAccount = new Scenario
 	{
 		Id = "cups.output.banner-and-account",
 		Area = ScenarioArea.Rendering,
-		Title = "A three-page PDF to CUPS-PDF with a start banner and an account, where CUPS lists them, comes out as four pages, the banner first",
+		Title = "A three-page PDF to CUPS-PDF with a start banner and an account, where CUPS lists them, uses four impressions, the banner's and the pages', and CUPS-PDF writes the banner",
 		Needs = TargetNeeds.CupsServer | TargetNeeds.CupsOutput | TargetNeeds.CupsContainer,
 		RunAsync = OutputScenarios.CupsBannerAndAccountAsync
 	};
@@ -272,8 +273,13 @@ public static class OutputScenarios
 			AccountId = capabilities.SupportsAccountId == true ? "sales" : null,
 		};
 
-		PdfSummary summary = await PdfPrinters.PrintToCupsPdfAsync(context, printer, TestDocuments.ThreePages, options, "banner-and-account");
-		context.CheckEqual("three pages and the banner come out as four pages", 4, summary.PageCount);
+		(PdfSummary summary, PrintJobStatus status) = await PdfPrinters.PrintToCupsPdfWithStatusAsync(context, printer, TestDocuments.ThreePages, options, "banner-and-account");
+		context.CheckEqual("CUPS counts four impressions for three pages and the banner", 4, status.ImpressionsCompleted);
+
+		// CUPS runs the banner through the backend apart from the document, and CUPS-PDF writes the first it's given
+		// into the job's file: the banner alone, a page of text, where a job without one writes its three pages
+		context.CheckEqual("CUPS-PDF's file is the banner, one page", 1, summary.PageCount);
+		context.Check("the banner page has text on it", summary.Pages[0].Ink > OutputScenarios.NotBlank, summary.Pages[0].ToString());
 	}
 
 	/// <summary>

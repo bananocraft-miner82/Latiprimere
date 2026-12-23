@@ -100,8 +100,7 @@ internal static class IppCapabilitiesMapper
 	/// holds once converted.</returns>
 	internal static PrintResolution? ToPrintResolution(Resolution resolution)
 	{
-		const double centimetresPerInch = 2.54;
-		double scale = resolution.Units == ResolutionUnit.DotsPerCm ? centimetresPerInch : 1;
+		double scale = resolution.Units == ResolutionUnit.DotsPerCm ? Units.CentimetresPerInch : 1;
 		double across = Math.Round(resolution.Width * scale, MidpointRounding.AwayFromZero);
 		double down = Math.Round(resolution.Height * scale, MidpointRounding.AwayFromZero);
 

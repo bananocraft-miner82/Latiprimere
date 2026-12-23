@@ -1,4 +1,3 @@
-using Latiprimere.Ipp.Documents;
 using Xunit;
 
 namespace Latiprimere.Ipp.Tests.Documents;

@@ -74,10 +74,7 @@ public sealed class CupsOptions
 
 		set
 		{
-			if (!Enum.IsDefined(value))
-			{
-				throw new ArgumentOutOfRangeException(nameof(value), value, null);
-			}
+			ArgumentOutOfRangeException.ThrowIfUndefined(value);
 
 			this.encryption = value;
 		}

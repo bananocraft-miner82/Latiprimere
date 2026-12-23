@@ -14,10 +14,7 @@ internal static class ImagePageLayout
 	/// The margin, in points, kept clear by every scaling but <see cref="ScalingMode.Fill"/>: 5 mm, which most
 	/// printers' unprintable edges fit within.
 	/// </summary>
-	internal const double Margin = 5 * 72 / 25.4;
-
-	private const double PointsPerInch = 72;
-	private const double MillimetresPerInch = 25.4;
+	internal const double Margin = 5 / Units.MillimetresPerInch * Units.PointsPerInch;
 
 	/// <summary>
 	/// Places an image.
@@ -49,16 +46,16 @@ internal static class ImagePageLayout
 		double? givenY = ImagePageLayout.Usable(image.DpiY);
 		double dpiX = givenX ?? givenY ?? ImagePageLayout.DefaultDpi;
 		double dpiY = givenY ?? givenX ?? ImagePageLayout.DefaultDpi;
-		double storedWidth = image.Width * ImagePageLayout.PointsPerInch / dpiX;
-		double storedHeight = image.Height * ImagePageLayout.PointsPerInch / dpiY;
+		double storedWidth = Units.DotsToPoints(image.Width, dpiX);
+		double storedHeight = Units.DotsToPoints(image.Height, dpiY);
 
 		// Orientations 5 to 8 swap its width and height
 		bool transposed = image.Orientation is >= 5 and <= 8;
 		double width = transposed ? storedHeight : storedWidth;
 		double height = transposed ? storedWidth : storedHeight;
 
-		double shortSide = Math.Min(paper.WidthMillimeters, paper.HeightMillimeters) * ImagePageLayout.PointsPerInch / ImagePageLayout.MillimetresPerInch;
-		double longSide = Math.Max(paper.WidthMillimeters, paper.HeightMillimeters) * ImagePageLayout.PointsPerInch / ImagePageLayout.MillimetresPerInch;
+		double shortSide = Units.MillimetresToPoints(Math.Min(paper.WidthMillimeters, paper.HeightMillimeters));
+		double longSide = Units.MillimetresToPoints(Math.Max(paper.WidthMillimeters, paper.HeightMillimeters));
 
 		bool landscape = orientation switch
 		{

@@ -14,9 +14,6 @@ namespace Latiprimere.Ipp.Mapping;
 /// </remarks>
 internal static class IppJobTemplateMapper
 {
-	/// <summary>Hundredths of a millimetre in a millimetre, the unit of IPP <c>media-size</c>.</summary>
-	private const double HundredthsPerMillimetre = 100.0;
-
 	/// <summary>
 	/// Creates the job template attributes for a set of print options.
 	/// </summary>
@@ -328,7 +325,7 @@ internal static class IppJobTemplateMapper
 	/// <returns>The dimension. SharpIppNext sends a range with equal bounds as a single integer.</returns>
 	private static IppValue<IppRange> ToDimension(double millimetres)
 	{
-		int hundredths = (int)Math.Round(millimetres * IppJobTemplateMapper.HundredthsPerMillimetre, MidpointRounding.AwayFromZero);
+		int hundredths = (int)Units.ToHundredths(millimetres);
 
 		return new IppValue<IppRange>(new IppRange(hundredths, hundredths));
 	}

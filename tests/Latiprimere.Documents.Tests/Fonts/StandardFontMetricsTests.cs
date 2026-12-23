@@ -1,5 +1,4 @@
 using Latiprimere.Documents.Fonts;
-using Latiprimere.Ipp.Documents;
 using Xunit;
 
 namespace Latiprimere.Documents.Tests.Fonts;

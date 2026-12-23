@@ -12,9 +12,6 @@ namespace Latiprimere.Ipp.Mapping;
 /// </remarks>
 internal static class IppPrintableAreaMapper
 {
-	/// <summary>Hundredths of a millimetre in a millimetre, IPP's unit for sizes and margins.</summary>
-	private const double HundredthsPerMillimetre = 100;
-
 	/// <summary>
 	/// How far, in hundredths of a millimetre, an entry's size may be from a listed size's, each way, and match it:
 	/// half a millimetre, as CUPS matches a size to its PWG name (<c>pwgMediaForSize</c>). A CUPS queue with a PPD
@@ -216,17 +213,7 @@ internal static class IppPrintableAreaMapper
 	/// <returns>Its width and height in hundredths, rounded.</returns>
 	private static (int Width, int Height) ToHundredths(Latiprimere.MediaSize size)
 	{
-		return (IppPrintableAreaMapper.ToHundredths(size.WidthMillimeters), IppPrintableAreaMapper.ToHundredths(size.HeightMillimeters));
-	}
-
-	/// <summary>
-	/// Converts millimetres to hundredths of a millimetre.
-	/// </summary>
-	/// <param name="millimetres">The length.</param>
-	/// <returns>The length in hundredths, rounded.</returns>
-	private static int ToHundredths(double millimetres)
-	{
-		return (int)Math.Round(millimetres * IppPrintableAreaMapper.HundredthsPerMillimetre, MidpointRounding.AwayFromZero);
+		return ((int)Units.ToHundredths(size.WidthMillimeters), (int)Units.ToHundredths(size.HeightMillimeters));
 	}
 
 	/// <summary>
@@ -255,10 +242,10 @@ internal static class IppPrintableAreaMapper
 		{
 			return new PageMargins
 			{
-				TopMillimeters    = this.Top / IppPrintableAreaMapper.HundredthsPerMillimetre,
-				BottomMillimeters = this.Bottom / IppPrintableAreaMapper.HundredthsPerMillimetre,
-				LeftMillimeters   = this.Left / IppPrintableAreaMapper.HundredthsPerMillimetre,
-				RightMillimeters  = this.Right / IppPrintableAreaMapper.HundredthsPerMillimetre
+				TopMillimeters    = Units.HundredthsToMillimetres(this.Top),
+				BottomMillimeters = Units.HundredthsToMillimetres(this.Bottom),
+				LeftMillimeters   = Units.HundredthsToMillimetres(this.Left),
+				RightMillimeters  = Units.HundredthsToMillimetres(this.Right)
 			};
 		}
 	}

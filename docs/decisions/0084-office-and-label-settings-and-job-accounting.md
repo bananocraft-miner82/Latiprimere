@@ -314,6 +314,8 @@ OL-6, owner: "Start OL-6". It brought the settings and counts to the CLI, the de
 
 **Not tried:** the CUPS scenarios (`cups.output.banner-and-account` and `samples.examples.charged-and-booklet`), which need the virtual printers' container, so Docker, and every setting on a real printer. Which counts printers report is still untried, so the guide's table says where each count is read from, not which printers give it.
 
+**Tried later against the container** (2026-12-23, with ADR 0085's CO-6): `samples.examples.charged-and-booklet` passed. `cups.output.banner-and-account` failed: CUPS added the start banner and counted four impressions, but CUPS runs the banner through the backend apart from the document, and CUPS-PDF wrote only the banner into the job's file, one page. The scenario now checks the four impressions CUPS reports, read through `PrintJobStatus.ImpressionsCompleted`, and that CUPS-PDF's file is the banner page; it passes. CUPS-PDF lists all four banner choices, and reports nothing on accounts, so the job is sent no account.
+
 ## What the audit found (2026-12-23)
 
 The adversarial review of the uncommitted work found that a booklet was offered to, and sent to, printers that print one side only (A-01). `SupportsBooklet` was `true` wherever Latiprimere could render raster, and for every Windows queue. A booklet printed on a one-sided printer comes out with each side on a sheet of its own, which can't be folded, and uses twice the paper.

@@ -37,7 +37,6 @@ namespace Latiprimere.Preview;
 public sealed class PrintPreview
 {
 	private const double SizeTolerance = 0.5;       // Millimetres a printer's paper may differ from the job's and match
-	private const double MillimetresPerInch = 25.4; // Millimetres in an inch
 
 	/// <summary>
 	/// The most pages a preview may have: 10,000, as many as a document Latiprimere lays out. Each is described when
@@ -374,8 +373,8 @@ public sealed class PrintPreview
 	{
 		return new PageSize
 		(
-			widthMillimetres / PrintPreview.MillimetresPerInch * PageSize.PointsPerInch,
-			heightMillimetres / PrintPreview.MillimetresPerInch * PageSize.PointsPerInch
+			Units.MillimetresToPoints(widthMillimetres),
+			Units.MillimetresToPoints(heightMillimetres)
 		);
 	}
 }

@@ -1,6 +1,5 @@
 using System.Net;
 using System.Net.Sockets;
-using Latiprimere.Ipp.Connections;
 
 namespace Latiprimere.Ipp.Discovery;
 
@@ -175,7 +174,7 @@ internal static class DnsSdServiceMapper
 	/// </para>
 	/// <para>
 	/// Addresses no printer on the network has, such as loopback or a cloud metadata service's, are never used, nor
-	/// is the name <c>localhost</c> (<see cref="Connections.PrinterAddressRules"/>, ADR 0058). An announcement that
+	/// is the name <c>localhost</c> (<see cref="PrinterAddressRules"/>, ADR 0058). An announcement that
 	/// gives only such addresses gives no host, rather than its name, which could resolve to the same.
 	/// </para>
 	/// <para>

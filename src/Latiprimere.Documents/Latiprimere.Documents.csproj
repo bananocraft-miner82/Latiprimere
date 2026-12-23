@@ -9,6 +9,11 @@
 		<PackageValidationBaselineVersion Condition="'$(PackageValidationBaselineVersion)' == '11.0.13-preview'"></PackageValidationBaselineVersion>
 	</PropertyGroup>
 
+	<!-- Shared source compiled in from Latiprimere.Common (ADR 0085) -->
+	<PropertyGroup>
+		<LatiprimereCommon>Barcodes;Checks;Images;Pdf;Text;Units</LatiprimereCommon>
+	</PropertyGroup>
+
 	<ItemGroup>
 		<ProjectReference Include="..\Latiprimere.Abstractions\Latiprimere.Abstractions.csproj" />
 	</ItemGroup>
@@ -19,55 +24,6 @@
 		     internals, so no API is made public before it's needed (ADR 0081, D6) -->
 		<InternalsVisibleTo Include="Latiprimere.Documents.Designer" />
 		<InternalsVisibleTo Include="Latiprimere.Documents.Designer.Tests" />
-	</ItemGroup>
-
-	<!-- Latiprimere.Ipp's PDF writer and image readers, compiled in from the same source rather than made public, as
-	     ADR 0053 chose and ADR 0078 (D7, D10) extended. They keep Latiprimere.Ipp's namespaces, internal to this
-	     assembly -->
-	<ItemGroup>
-		<Compile Include="..\Latiprimere.Ipp\Documents\CountingStream.cs" Link="Shared\CountingStream.cs" />
-		<Compile Include="..\Latiprimere.Ipp\Documents\ExifInfo.cs" Link="Shared\ExifInfo.cs" />
-		<Compile Include="..\Latiprimere.Ipp\Documents\ExifReader.cs" Link="Shared\ExifReader.cs" />
-		<Compile Include="..\Latiprimere.Ipp\Documents\ImageOrientation.cs" Link="Shared\ImageOrientation.cs" />
-		<Compile Include="..\Latiprimere.Ipp\Documents\JpegReader.cs" Link="Shared\JpegReader.cs" />
-		<Compile Include="..\Latiprimere.Ipp\Documents\PageImage.cs" Link="Shared\PageImage.cs" />
-		<Compile Include="..\Latiprimere.Ipp\Documents\PdfColorSpace.cs" Link="Shared\PdfColorSpace.cs" />
-		<Compile Include="..\Latiprimere.Ipp\Documents\PdfDocumentWriter.cs" Link="Shared\PdfDocumentWriter.cs" />
-		<Compile Include="..\Latiprimere.Ipp\Documents\PdfFontResource.cs" Link="Shared\PdfFontResource.cs" />
-		<Compile Include="..\Latiprimere.Ipp\Documents\PdfImage.cs" Link="Shared\PdfImage.cs" />
-		<Compile Include="..\Latiprimere.Ipp\Documents\PdfImageObject.cs" Link="Shared\PdfImageObject.cs" />
-		<Compile Include="..\Latiprimere.Ipp\Documents\PdfLineCap.cs" Link="Shared\PdfLineCap.cs" />
-		<Compile Include="..\Latiprimere.Ipp\Documents\PdfLineJoin.cs" Link="Shared\PdfLineJoin.cs" />
-		<Compile Include="..\Latiprimere.Ipp\Documents\PdfMatrix.cs" Link="Shared\PdfMatrix.cs" />
-		<Compile Include="..\Latiprimere.Ipp\Documents\PdfObjectWriter.cs" Link="Shared\PdfObjectWriter.cs" />
-		<Compile Include="..\Latiprimere.Ipp\Documents\PdfPageContent.cs" Link="Shared\PdfPageContent.cs" />
-		<Compile Include="..\Latiprimere.Ipp\Documents\PdfStandardFont.cs" Link="Shared\PdfStandardFont.cs" />
-		<Compile Include="..\Latiprimere.Ipp\Documents\PdfStandardFonts.cs" Link="Shared\PdfStandardFonts.cs" />
-		<Compile Include="..\Latiprimere.Ipp\Documents\PdfStreamEncoding.cs" Link="Shared\PdfStreamEncoding.cs" />
-		<Compile Include="..\Latiprimere.Ipp\Documents\PdfSyntax.cs" Link="Shared\PdfSyntax.cs" />
-		<Compile Include="..\Latiprimere.Ipp\Documents\PdfTextSegment.cs" Link="Shared\PdfTextSegment.cs" />
-		<Compile Include="..\Latiprimere.Ipp\Documents\PdfWinAnsiEncoding.cs" Link="Shared\PdfWinAnsiEncoding.cs" />
-		<Compile Include="..\Latiprimere.Ipp\Documents\PngCrc.cs" Link="Shared\PngCrc.cs" />
-		<Compile Include="..\Latiprimere.Ipp\Documents\PngDecoder.cs" Link="Shared\PngDecoder.cs" />
-		<Compile Include="..\Latiprimere.Ipp\Documents\PngHeader.cs" Link="Shared\PngHeader.cs" />
-		<Compile Include="..\Latiprimere.Ipp\Documents\PngImageDataStream.cs" Link="Shared\PngImageDataStream.cs" />
-		<Compile Include="..\Latiprimere.Ipp\Documents\PngReader.cs" Link="Shared\PngReader.cs" />
-		<Compile Include="..\Latiprimere.Ipp\Documents\PngRowAction.cs" Link="Shared\PngRowAction.cs" />
-		<Compile Include="..\Latiprimere.Ipp\Documents\PngRows.cs" Link="Shared\PngRows.cs" />
-		<Compile Include="..\Latiprimere.Ipp\Documents\RunLengthEncoderStream.cs" Link="Shared\RunLengthEncoderStream.cs" />
-		<!-- Their messages too, read by classes of this package's own (Resources/PdfMessages.cs and ImageMessages.cs),
-		     as the source generator can't name a class for a file outside the project -->
-		<EmbeddedResource Include="..\Latiprimere.Ipp\Resources\PdfMessages.resx" Link="Shared\PdfMessages.resx" LogicalName="Latiprimere.Documents.Shared.PdfMessages.resources" GenerateSource="false" />
-		<EmbeddedResource Include="..\Latiprimere.Ipp\Resources\ImageMessages.resx" Link="Shared\ImageMessages.resx" LogicalName="Latiprimere.Documents.Shared.ImageMessages.resources" GenerateSource="false" />
-	</ItemGroup>
-
-	<!-- Latiprimere.Documents.Commands' barcode checks, compiled in so both packages take the same data with the same
-	     messages (ADR 0078, D8). They keep that package's namespaces, internal to this assembly -->
-	<ItemGroup>
-		<Compile Include="..\Latiprimere.Documents.Commands\Barcodes\BarcodeData.cs" Link="Shared\BarcodeData.cs" />
-		<Compile Include="..\Latiprimere.Documents.Commands\Text\CharacterNames.cs" Link="Shared\CharacterNames.cs" />
-		<!-- Their messages, read by a class of this package's own (Resources/BarcodeMessages.cs) -->
-		<EmbeddedResource Include="..\Latiprimere.Documents.Commands\Resources\BarcodeMessages.resx" Link="Shared\BarcodeMessages.resx" LogicalName="Latiprimere.Documents.Shared.BarcodeMessages.resources" GenerateSource="false" />
 	</ItemGroup>
 
 	<!-- The source generator for DocumentModelContext and its template checks, built from a project that isn't a

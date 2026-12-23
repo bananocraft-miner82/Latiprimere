@@ -164,9 +164,8 @@ internal sealed unsafe class GdiRasterPrinter : IGdiPrinter
 			return null;
 		}
 
-		const double millimetresPerInch = 25.4;
-		double toMillimetresX = millimetresPerInch / geometry.DpiX;
-		double toMillimetresY = millimetresPerInch / geometry.DpiY;
+		double toMillimetresX = Units.MillimetresPerInch / geometry.DpiX;
+		double toMillimetresY = Units.MillimetresPerInch / geometry.DpiY;
 
 		return new PageMargins
 		{
@@ -310,7 +309,8 @@ internal sealed unsafe class GdiRasterPrinter : IGdiPrinter
 			return request;
 		}
 
-		PageSize sheet = new PageSize(area.PaperWidth * 72.0 / area.DpiX, area.PaperHeight * 72.0 / area.DpiY);
+		PageSize sheet = new PageSize(Units.DotsToPoints(area.PaperWidth, area.DpiX), Units.DotsToPoints(area.PaperHeight, area.DpiY));
+
 		IRasterDocument sheets = request.Options.Booklet
 			? SheetDocument.CreateBookletOfPages(request.Document, request.Pages, sheet)
 			: SheetDocument.Create(request.Document, request.Pages, request.Options.PagesPerSheet, sheet);

@@ -17,10 +17,10 @@
 		<InternalsVisibleTo Include="Latiprimere.Tests" />
 	</ItemGroup>
 
-	<!-- Leaving credentials out of printer IDs, compiled in from Latiprimere.Abstractions, where it stays internal -->
-	<ItemGroup>
-		<Compile Include="..\Latiprimere.Abstractions\PrinterIdRedaction.cs" Link="Shared\PrinterIdRedaction.cs" />
-	</ItemGroup>
+	<!-- Shared source compiled in from Latiprimere.Common (ADR 0085) -->
+	<PropertyGroup>
+		<LatiprimereCommon>PrinterIds</LatiprimereCommon>
+	</PropertyGroup>
 
 	<!-- Exception messages; the source generator gives them strongly typed classes the editor sees without a build -->
 	<ItemGroup>
