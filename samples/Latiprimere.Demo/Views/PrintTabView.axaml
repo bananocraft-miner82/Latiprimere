@@ -190,6 +190,33 @@
 									<ContentControl Content="{Binding PagesPerSheet}" />
 									<ContentControl Content="{Binding Scaling}" IsEnabled="{Binding ScalingEnabled}" />
 
+									<!-- Booklets, office and label settings (ADR 0084) -->
+									<CheckBox Content="{x:Static res:DemoStrings.OptionBooklet}" IsChecked="{Binding Booklet}"
+									          IsEnabled="{Binding BookletAllowed}" Margin="0,0,0,8" />
+									<ContentControl Content="{Binding BannerPages}" />
+									<ContentControl Content="{Binding OptimizeFor}" />
+
+									<TextBlock Classes="label" Text="{x:Static res:DemoStrings.OptionAccountId}" />
+									<TextBox Text="{Binding AccountId}" IsEnabled="{Binding AccountIdAllowed}" Margin="0,0,0,8"
+									         PlaceholderText="{x:Static res:DemoStrings.AccountIdHint}" />
+									<TextBlock Classes="label" Text="{x:Static res:DemoStrings.OptionAccountingUserId}" />
+									<TextBox Text="{Binding AccountingUserId}" IsEnabled="{Binding AccountingUserIdAllowed}" Margin="0,0,0,8"
+									         PlaceholderText="{x:Static res:DemoStrings.AccountingUserIdHint}" />
+									<TextBlock Classes="label" Text="{x:Static res:DemoStrings.OptionReleasePin}" />
+									<TextBox Text="{Binding ReleasePin}" PasswordChar="•" IsEnabled="{Binding ReleasePinAllowed}" Margin="0,0,0,8"
+									         PlaceholderText="{x:Static res:DemoStrings.ReleasePinHint}" />
+
+									<TextBlock Classes="label" Text="{x:Static res:DemoStrings.OptionDarkness}" />
+									<NumericUpDown Value="{Binding Darkness}" Minimum="-100" Maximum="100" Increment="5" FormatString="0"
+									               IsEnabled="{Binding DarknessAllowed}" PlaceholderText="{x:Static res:DemoStrings.DarknessHint}"
+									               Margin="0,0,0,8" />
+									<TextBlock Classes="label" Text="{x:Static res:DemoStrings.OptionPrintSpeed}" />
+									<NumericUpDown Value="{Binding PrintSpeed}" Minimum="0.01" Maximum="10000" Increment="10" FormatString="0.##"
+									               IsEnabled="{Binding PrintSpeedAllowed}" PlaceholderText="{x:Static res:DemoStrings.PrintSpeedHint}" />
+									<TextBlock Classes="hint" Text="{Binding PrintSpeedsText}" TextWrapping="Wrap" Margin="0,0,0,8"
+									           IsVisible="{Binding PrintSpeedsText, Converter={x:Static ObjectConverters.IsNotNull}}" />
+									<ContentControl Content="{Binding MediaTracking}" />
+
 									<TextBlock Classes="label" Text="{x:Static res:DemoStrings.CapabilityFinishings}" />
 									<ItemsControl ItemsSource="{Binding Finishings}" IsEnabled="{Binding FinishingsApplied}" Margin="0,0,0,8">
 										<ItemsControl.ItemTemplate>

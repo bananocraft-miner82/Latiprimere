@@ -205,6 +205,15 @@ internal sealed class CatalogPrinter : IPrinter
 		set |= options.Priority is not null ? PrintOptionKinds.Priority : PrintOptionKinds.None;
 		set |= options.Resolution is not null ? PrintOptionKinds.Resolution : PrintOptionKinds.None;
 		set |= options.PagesPerSheet != defaults.PagesPerSheet ? PrintOptionKinds.PagesPerSheet : PrintOptionKinds.None;
+		set |= options.ReleasePin is not null ? PrintOptionKinds.ReleasePin : PrintOptionKinds.None;
+		set |= options.AccountId is not null ? PrintOptionKinds.AccountId : PrintOptionKinds.None;
+		set |= options.AccountingUserId is not null ? PrintOptionKinds.AccountingUserId : PrintOptionKinds.None;
+		set |= options.BannerPages != defaults.BannerPages ? PrintOptionKinds.BannerPages : PrintOptionKinds.None;
+		set |= options.OptimizeFor != defaults.OptimizeFor ? PrintOptionKinds.OptimizeFor : PrintOptionKinds.None;
+		set |= options.Booklet != defaults.Booklet ? PrintOptionKinds.Booklet : PrintOptionKinds.None;
+		set |= options.Darkness != defaults.Darkness ? PrintOptionKinds.Darkness : PrintOptionKinds.None;
+		set |= options.PrintSpeed != defaults.PrintSpeed ? PrintOptionKinds.PrintSpeed : PrintOptionKinds.None;
+		set |= options.MediaTracking != defaults.MediaTracking ? PrintOptionKinds.MediaTracking : PrintOptionKinds.None;
 
 		return set;
 	}

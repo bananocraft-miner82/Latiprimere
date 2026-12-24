@@ -89,6 +89,7 @@ Statuses: **Proposed** → **Accepted** / **Rejected**, or later **Superseded by
 | [0081](0081-visual-document-designer.md) | A visual designer for documents and templates | Accepted |
 | [0082](0082-api-review-designer-models.md) | Public API review of the designer's models | Accepted |
 | [0083](0083-resolution-and-pages-per-sheet.md) | Resolution and pages per sheet as typed options | Accepted |
+| [0084](0084-office-and-label-settings-and-job-accounting.md) | Office and label settings, and job accounting | Accepted |
 
 ## Template
 

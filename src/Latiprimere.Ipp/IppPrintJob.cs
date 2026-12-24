@@ -19,6 +19,7 @@ internal sealed class IppPrintJob : IPrintJob
 	private readonly IReadOnlyCollection<IppOperation>? supportedOperations; // The printer's operations, if known
 	private int cancelMark;                   // Non-zero once CancelAsync cancelled the job: which cancel did
 	private int lastCancelMark;               // The mark the latest cancel took
+	private KeptRead kept = new KeptRead(null, 0); // The status read, whose counts a forgotten job keeps if it was final (ADR 0084)
 
 	/// <summary>
 	/// Initialises a new instance of the <see cref="IppPrintJob"/> class.
@@ -88,6 +89,7 @@ internal sealed class IppPrintJob : IPrintJob
 		};
 
 		GetJobAttributesResponse response;
+		int run = Volatile.Read(ref this.kept).Run; // A restart while this is answered makes the answer the run before's
 
 		try
 		{
@@ -102,12 +104,16 @@ internal sealed class IppPrintJob : IPrintJob
 
 		try
 		{
-			return IppJobStatusMapper.ToPrintJobStatus
+			PrintJobStatus status = IppJobStatusMapper.ToPrintJobStatus
 			(
 				response.JobAttributes,
 				this.Id,
 				this.context.TimeProvider.GetUtcNow()
 			);
+
+			this.KeepRead(status, run);
+
+			return status;
 		}
 		catch (Exception exception) when (IppResponseErrors.IsUnreadableData(exception))
 		{
@@ -216,10 +222,12 @@ internal sealed class IppPrintJob : IPrintJob
 			.ConfigureAwait(false);
 #pragma warning restore CS0618
 
-		// Printing again, so a job that is then forgotten wasn't cancelled by the cancel before it
+		// Printing again, so a job that is then forgotten wasn't cancelled by the cancel before it, and the counts of
+		// the run before aren't this run's
 		if (isRestarted)
 		{
 			Interlocked.CompareExchange(ref this.cancelMark, 0, cancelSeen);
+			this.StartNewRun();
 		}
 
 		return isRestarted;
@@ -344,6 +352,52 @@ internal sealed class IppPrintJob : IPrintJob
 		}
 	}
 
+
+	/// <summary>
+	/// Keeps a read of the job's status for its counts, unless the job has been restarted since it was asked, or it
+	/// would replace one read once the job had finished with one read while it ran: two reads at once may be answered
+	/// out of order, and a job doesn't go back from finished except by a restart (S-02 of the ADR 0084 audit).
+	/// </summary>
+	/// <param name="status">The status read.</param>
+	/// <param name="run">The run the read was asked in, from <see cref="KeptRead.Run"/> before it was asked.</param>
+	private void KeepRead(PrintJobStatus status, int run)
+	{
+		KeptRead kept = Volatile.Read(ref this.kept);
+
+		while (kept.Run == run && (status.IsTerminal || kept.Status is not { IsTerminal: true }))
+		{
+			KeptRead found = Interlocked.CompareExchange(ref this.kept, new KeptRead(status, run), kept);
+
+			if (ReferenceEquals(found, kept))
+			{
+				return;
+			}
+
+			kept = found;
+		}
+	}
+
+	/// <summary>
+	/// Starts a new run once the job is restarted, keeping no read, so neither the run before's counts nor a read asked
+	/// in it are this run's.
+	/// </summary>
+	private void StartNewRun()
+	{
+		KeptRead kept = Volatile.Read(ref this.kept);
+
+		while (Interlocked.CompareExchange(ref this.kept, new KeptRead(null, kept.Run + 1), kept) is var found && !ReferenceEquals(found, kept))
+		{
+			kept = found;
+		}
+	}
+
+	/// <summary>
+	/// A read of the job's status kept for its counts, with the run it was asked in.
+	/// </summary>
+	/// <param name="Status">The status, or <see langword="null"/> where none is kept.</param>
+	/// <param name="Run">How many times the job had been restarted when it was asked.</param>
+	private sealed record KeptRead(PrintJobStatus? Status, int Run);
+
 	/// <summary>
 	/// Creates the status of a job the printer answers not-found for: forgotten, if the printer or queue still
 	/// answers, or gone with it, if not.
@@ -369,8 +423,11 @@ internal sealed class IppPrintJob : IPrintJob
 
 		DateTimeOffset now = this.context.TimeProvider.GetUtcNow();
 
-		return printer is null
+		// What it used isn't lost when the printer forgets it: the counts read once it had finished stay (ADR 0084)
+		PrintJobStatus status = printer is null
 			? IppJobStatusMapper.ToPrinterGoneStatus(this.Id, this.IsCancelRequested, now)
 			: IppJobStatusMapper.ToNoLongerListedStatus(this.Id, this.IsCancelRequested, now);
+
+		return IppJobStatusMapper.WithCounts(status, Volatile.Read(ref this.kept).Status);
 	}
 }

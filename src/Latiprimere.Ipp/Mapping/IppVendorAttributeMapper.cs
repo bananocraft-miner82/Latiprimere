@@ -106,6 +106,8 @@ internal static partial class IppVendorAttributeMapper
 	/// <param name="vendorOptions">The vendor options.</param>
 	/// <param name="prefixes">The key prefixes this print system reads; other keys are ignored.</param>
 	/// <param name="request">The typed request, whose attributes the vendor options mustn't repeat.</param>
+	/// <param name="alsoSent">Attributes Latiprimere sends beside the typed request, which they mustn't repeat
+	/// either, such as a PIN's (ADR 0084).</param>
 	/// <returns>The attributes, or <see cref="IppVendorAttributes.None"/> if no key applies.</returns>
 	/// <exception cref="ArgumentException">A name isn't an IPP keyword, a value is empty, or an attribute is set twice:
 	/// by two keys, or by a key and a typed option.</exception>
@@ -113,7 +115,8 @@ internal static partial class IppVendorAttributeMapper
 	(
 		IReadOnlyDictionary<string, string> vendorOptions,
 		IReadOnlyList<string> prefixes,
-		PrintJobRequest request
+		PrintJobRequest request,
+		IReadOnlyCollection<string>? alsoSent = null
 	)
 	{
 		ArgumentNullException.ThrowIfNull(vendorOptions);
@@ -121,6 +124,7 @@ internal static partial class IppVendorAttributeMapper
 		ArgumentNullException.ThrowIfNull(request);
 
 		HashSet<string> sent = IppVendorAttributeMapper.GetSentNames(request);
+		sent.UnionWith(alsoSent ?? []);
 		Dictionary<string, string> keysByName = new Dictionary<string, string>(StringComparer.Ordinal);
 		List<IppAttribute> operation = [];
 		List<IppAttribute> job = [];
@@ -382,6 +386,7 @@ internal static partial class IppVendorAttributeMapper
 		IppVendorAttributeMapper.AddIf(names, job?.JobPriority is not null, "job-priority");
 		IppVendorAttributeMapper.AddIf(names, job?.PrinterResolution is not null, "printer-resolution");
 		IppVendorAttributeMapper.AddIf(names, job?.NumberUp is not null, "number-up");
+		IppVendorAttributeMapper.AddIf(names, job?.ImpositionTemplate is not null, "imposition-template");
 
 		return names;
 	}

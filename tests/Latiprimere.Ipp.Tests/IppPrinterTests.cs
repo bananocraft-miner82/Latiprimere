@@ -441,6 +441,31 @@ public sealed class IppPrinterTests
 		Assert.Null(client.LastPrintJobRequest);
 	}
 
+	/// <summary>
+	/// Capabilities are read from the attributes asked for, and a printer answers only those, so each one they're
+	/// read from has to be asked for: a fake client that answers everything wouldn't show one left out (ADR 0084).
+	/// </summary>
+	[Fact]
+	public void GivenTheCapabilityRequestWhenItsNamesAreListedThenTheOfficeSettingsAndBookletsAreAskedFor()
+	{
+		// Arrange
+		string[] readFromThatAnswer =
+		[
+			Latiprimere.Ipp.Mapping.IppOfficeSettings.JobPasswordSupported,
+			Latiprimere.Ipp.Mapping.IppOfficeSettings.JobAccountIdSupported,
+			Latiprimere.Ipp.Mapping.IppOfficeSettings.JobAccountingUserIdSupported,
+			Latiprimere.Ipp.Mapping.IppOfficeSettings.JobSheetsSupported,
+			Latiprimere.Ipp.Mapping.IppOfficeSettings.PrintContentOptimizeSupported,
+			IppRequestedAttributes.ImpositionTemplateSupported,
+		];
+
+		// Act
+		string[] missing = readFromThatAnswer.Except(IppRequestedAttributes.CapabilityAttributes).ToArray();
+
+		// Assert
+		Assert.Empty(missing);
+	}
+
 	[Fact]
 	public async Task GivenPrinterWhenGetCapabilitiesThenAsksForCapabilityAttributesAndMapsThem()
 	{
@@ -475,10 +500,10 @@ public sealed class IppPrinterTests
 		(
 			IppPrinterTests.PrinterUri,
 			[
-				new IppAttribute(Tag.Keyword, "job-creation-attributes-supported", "print-content-optimize"),
-				new IppAttribute(Tag.Keyword, "print-content-optimize-supported", "auto"),
-				new IppAttribute(Tag.Keyword, "print-content-optimize-supported", "text"),
-				new IppAttribute(Tag.Keyword, "print-content-optimize-default", "auto"),
+				new IppAttribute(Tag.Keyword, "job-creation-attributes-supported", "print-rendering-intent"),
+				new IppAttribute(Tag.Keyword, "print-rendering-intent-supported", "auto"),
+				new IppAttribute(Tag.Keyword, "print-rendering-intent-supported", "perceptual"),
+				new IppAttribute(Tag.Keyword, "print-rendering-intent-default", "auto"),
 			]
 		);
 
@@ -487,12 +512,12 @@ public sealed class IppPrinterTests
 		// Act
 		PrinterCapabilities capabilities = await printer.GetCapabilitiesAsync(TestContext.Current.CancellationToken);
 
-		// Assert
-		Assert.Equal(1, client.AttributeListRequestCount);
-		VendorOption optimise = Assert.Single(capabilities.VendorOptions);
-		Assert.Equal("ipp:print-content-optimize", optimise.Key);
-		Assert.Equal(["auto", "text"], optimise.Choices.Select(choice => choice.Value));
-		Assert.Equal("auto", optimise.DefaultValue);
+		// Assert — and the office settings, read raw as a job's check reads them (ADR 0084)
+		Assert.Equal(2, client.AttributeListRequestCount);
+		VendorOption intent = Assert.Single(capabilities.VendorOptions);
+		Assert.Equal("ipp:print-rendering-intent", intent.Key);
+		Assert.Equal(["auto", "perceptual"], intent.Choices.Select(choice => choice.Value));
+		Assert.Equal("auto", intent.DefaultValue);
 	}
 
 	[Fact]
@@ -528,7 +553,7 @@ public sealed class IppPrinterTests
 	{
 		// Arrange — client-error-attributes-or-values-not-supported is the printer's answer; a failure to connect, with
 		// no IPP status, may pass (provided by InlineData above)
-		FakeIppClient client = new FakeIppClient { AttributeListFailureToThrow = new PrintException("Refused.") { NativeErrorCode = status } };
+		FakeIppClient client = new FakeIppClient { JobTemplateFailureToThrow = new PrintException("Refused.") { NativeErrorCode = status } };
 		client.AddPrinter(IppPrinterTests.PrinterUri, new PrinterAttributesBuilder().Build());
 		RecordingLogger logger = new RecordingLogger();
 		IppPrintContext context = new IppPrintContextBuilder().WithClient(client).WithLogger(logger).Build();
@@ -538,8 +563,9 @@ public sealed class IppPrinterTests
 		await printer.GetCapabilitiesAsync(TestContext.Current.CancellationToken);
 		await printer.GetCapabilitiesAsync(TestContext.Current.CancellationToken);
 
-		// Assert
-		Assert.Equal(expectedRequests, client.AttributeListRequestCount);
+		// Assert — the vendor options' requests; the office settings' are asked apart (ADR 0084)
+		int asked = client.AttributeListRequests.Count(request => request.OperationAttributes?.RequestedAttributes?.Value?.Contains("job-template") == true);
+		Assert.Equal(expectedRequests, asked);
 		Assert.Equal(expectedRequests, logger.Entries.Count);
 	}
 

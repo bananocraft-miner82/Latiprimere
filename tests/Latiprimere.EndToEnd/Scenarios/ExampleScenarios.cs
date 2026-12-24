@@ -93,6 +93,18 @@ public static class ExampleScenarios
 	};
 
 	/// <summary>
+	/// "Print options and following jobs": a job charged to an account, with what it used, and a booklet (ADR 0084).
+	/// </summary>
+	public static readonly Scenario ChargedAndBooklet = new Scenario
+	{
+		Id = "samples.examples.charged-and-booklet",
+		Area = ScenarioArea.Samples,
+		Title = "The charged-job example prints to CUPS-PDF with the account and banner pages where CUPS lists them, follows the job to Completed and reports what it used; the booklet example says CUPS-PDF can't print booklets",
+		Needs = TargetNeeds.CupsContainer,
+		RunAsync = ExampleScenarios.ChargedAndBookletAsync
+	};
+
+	/// <summary>
 	/// "Labels and receipts".
 	/// </summary>
 	public static readonly Scenario LabelsAndReceipts = new Scenario
@@ -254,9 +266,10 @@ public static class ExampleScenarios
 		SampleRun run = await Samples.RunAsync(context, Samples.Examples, ["vendor-options", target.Value.PrinterId]);
 		context.CheckEqual("it exits with 0", 0, run.ExitCode);
 		context.Check($"it lists options as {target.Value.Prefix} keys", run.Output.Contains(Environment.NewLine + target.Value.Prefix, StringComparison.Ordinal) || run.Output.StartsWith(target.Value.Prefix, StringComparison.Ordinal));
-		// Pages per sheet is a typed option now (ADR 0083), so the example optimises for text instead: IPP printers and
-		// CUPS list it, and for a Windows driver, which doesn't, the line lists nothing
-		context.Check("it says how it would ask to optimise for text", run.Output.Contains("Optimised for text:", StringComparison.Ordinal));
+		// Pages per sheet and what the pages hold are typed options now (ADRs 0083 and 0084), so the example asks for
+		// perceptual colour instead, which stays a vendor option: IPP printers list it, and for a Windows driver, which
+		// doesn't, the line lists nothing
+		context.Check("it says how it would ask for perceptual colour", run.Output.Contains("Perceptual colour:", StringComparison.Ordinal), run.Output);
 	}
 
 	/// <summary>
@@ -329,6 +342,26 @@ public static class ExampleScenarios
 		context.CheckEqual("the printer-status example exits with 0", 0, status.ExitCode);
 		context.Check("it reports the printer's state", status.Output.Contains("Idle", StringComparison.Ordinal) || status.Output.Contains("Processing", StringComparison.Ordinal), status.Output);
 		context.Check("it stops following when cancelled", status.Output.Contains("Stopped following the printer.", StringComparison.Ordinal));
+	}
+
+	/// <summary>
+	/// Runs <see cref="ChargedAndBooklet"/>.
+	/// </summary>
+	/// <param name="context">The scenario's context.</param>
+	/// <returns>A task that completes when the scenario has run.</returns>
+	private static async Task ChargedAndBookletAsync(ScenarioContext context)
+	{
+		// CUPS-PDF takes the account and banner pages where CUPS lists them; the example leaves out what it doesn't
+		string document = Samples.GetDocumentPath(TestDocuments.ThreePages);
+
+		SampleRun charged = await Samples.RunAsync(context, Samples.Examples, ["charged", TestPrinters.CupsPdf, document, "sales"]);
+		context.CheckEqual("the charged example exits with 0", 0, charged.ExitCode);
+		context.Check("it follows the job to Completed and says what it used", charged.Output.Contains("Completed: ", StringComparison.Ordinal) && charged.Output.Contains("sides", StringComparison.Ordinal), charged.Output);
+
+		// CUPS queues list no imposition-template and Latiprimere doesn't lay pages out for CUPS, so it says so
+		SampleRun booklet = await Samples.RunAsync(context, Samples.Examples, ["booklet", TestPrinters.CupsPdf, document]);
+		context.CheckEqual("the booklet example exits with 0", 0, booklet.ExitCode);
+		context.Check("it says CUPS-PDF can't print booklets", booklet.Output.Contains("can't print booklets.", StringComparison.Ordinal), booklet.Output);
 	}
 
 	/// <summary>

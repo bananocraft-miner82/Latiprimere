@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.Text;
 using Latiprimere.Resources;
 
 namespace Latiprimere;
@@ -36,6 +37,34 @@ public sealed record PrintOptions
 	public static readonly int MaximumPagesPerSheet = 100;
 
 	/// <summary>
+	/// The longest <see cref="ReleasePin"/>, <see cref="AccountId"/> or <see cref="AccountingUserId"/>, in bytes of
+	/// UTF-8, as IPP allows.
+	/// </summary>
+	public static readonly int MaximumJobTextLength = 255;
+
+	/// <summary>
+	/// The lightest a job can ask a label printer to print (<see cref="Darkness"/>).
+	/// </summary>
+	public static readonly int MinimumDarkness = -100;
+
+	/// <summary>
+	/// The darkest a job can ask a label printer to print (<see cref="Darkness"/>).
+	/// </summary>
+	public static readonly int MaximumDarkness = 100;
+
+	/// <summary>
+	/// The slowest print speed a job can ask for, in millimetres per second (<see cref="PrintSpeed"/>): a hundredth,
+	/// as IPP sends it.
+	/// </summary>
+	public static readonly double MinimumPrintSpeed = 0.01;
+
+	/// <summary>
+	/// The fastest print speed a job can ask for, in millimetres per second (<see cref="PrintSpeed"/>): ten metres a
+	/// second, far beyond any printer.
+	/// </summary>
+	public static readonly double MaximumPrintSpeed = 10_000;
+
+	/// <summary>
 	/// The prefixes a <see cref="VendorOptions"/> key may start with, one for each print system that reads them.
 	/// </summary>
 	private static readonly string[] VendorOptionPrefixes = ["ipp:", "cups:", "windows:"];
@@ -58,6 +87,19 @@ public sealed record PrintOptions
 	private int? priority;                                                                    // 1 to 100, or the print system's default
 	private PrintResolution? resolution;                                                      // Dots per inch, or the printer's default
 	private int pagesPerSheet = 1;                                                            // Pages placed on each sheet
+	private string? releasePin;                                                               // Entered at the printer to release the job
+	private string? accountId;                                                                // Charged for the job
+	private string? accountingUserId;                                                         // The person charged for the job
+	private PrintQuality quality = PrintQuality.PrinterDefault;                               // Draft, normal or high
+	private DuplexMode duplex = DuplexMode.PrinterDefault;                                    // One- or two-sided
+	private PageOrientation orientation = PageOrientation.PrinterDefault;                     // Which way up the page is
+	private ColorMode colorMode = ColorMode.PrinterDefault;                                   // Colour, monochrome or bi-level
+	private ScalingMode scaling = ScalingMode.PrinterDefault;                                 // How the page fits the paper
+	private BannerPages bannerPages = BannerPages.PrinterDefault;                             // Sheets before or after the job
+	private ContentOptimization optimizeFor = ContentOptimization.PrinterDefault;             // What the pages hold
+	private MediaTracking mediaTracking = MediaTracking.PrinterDefault;                       // How each label is found
+	private int? darkness;                                                                    // -100 to 100, or the printer's setting
+	private double? printSpeed;                                                               // Millimetres per second, or the printer's
 
 	/// <summary>
 	/// Gets the name shown for the job in print queues, or <see langword="null"/> to let the print system choose.
@@ -129,7 +171,19 @@ public sealed record PrintOptions
 	/// <summary>
 	/// Gets the print quality: draft, normal or high.
 	/// </summary>
-	public PrintQuality Quality { get; init; } = PrintQuality.PrinterDefault;
+	/// <exception cref="ArgumentOutOfRangeException">The value isn't one <see cref="PrintQuality"/> defines.</exception>
+	public PrintQuality Quality
+	{
+		get
+		{
+			return this.quality;
+		}
+
+		init
+		{
+			this.quality = PrintOptions.ValidateDefined(value, nameof(PrintOptions.Quality));
+		}
+	}
 
 	/// <summary>
 	/// Gets what to do to the printed sheets, such as staple them; empty, the default, for the printer's default,
@@ -142,6 +196,8 @@ public sealed record PrintOptions
 	/// repeats, and record equality compares it by reference.
 	/// </remarks>
 	/// <exception cref="ArgumentNullException">The value is <see langword="null"/>.</exception>
+	/// <exception cref="ArgumentOutOfRangeException">The value holds one <see cref="Finishing"/> doesn't
+	/// define.</exception>
 	public IReadOnlyList<Finishing> Finishings
 	{
 		get
@@ -152,7 +208,14 @@ public sealed record PrintOptions
 		init
 		{
 			ArgumentNullException.ThrowIfNull(value, nameof(PrintOptions.Finishings));
-			this.finishings = Array.AsReadOnly(value.Distinct().ToArray());
+			Finishing[] distinct = value.Distinct().ToArray();
+
+			foreach (Finishing finishing in distinct)
+			{
+				PrintOptions.ValidateDefined(finishing, nameof(PrintOptions.Finishings));
+			}
+
+			this.finishings = Array.AsReadOnly(distinct);
 		}
 	}
 
@@ -315,14 +378,281 @@ public sealed record PrintOptions
 	}
 
 	/// <summary>
+	/// Gets the PIN that releases the job at the printer, or <see langword="null"/>, the default, to print it at once.
+	/// </summary>
+	/// <remarks>
+	/// <para>
+	/// The job waits at the printer until someone enters this PIN on its panel, so a confidential document isn't left
+	/// in the tray (IPP's <c>job-password</c>, PWG 5100.11). Check <see cref="PrinterCapabilities.MaxReleasePinLength"/>
+	/// first: a printer that takes no PIN, or a shorter one, refuses the job with <see cref="NotSupportedException"/>
+	/// before anything is sent, and one whose PIN takes only digits refuses other characters with
+	/// <see cref="ArgumentException"/>, so the job never prints for anyone to collect, or waits for a PIN no one can
+	/// type.
+	/// </para>
+	/// <para>
+	/// The PIN goes only over an encrypted connection, or CUPS's local socket, unless the print system's options allow
+	/// plain IPP. A Windows queue applies it only through its IPP printer, and refuses the job with
+	/// <see cref="PrintException"/> otherwise. It is written as <c>(set)</c> by <see cref="ToString"/>, and never logged.
+	/// </para>
+	/// </remarks>
+	/// <exception cref="ArgumentException">The value is empty, longer than <see cref="MaximumJobTextLength"/> bytes of
+	/// UTF-8, or holds a control character, such as a NUL, a tab or a line break.</exception>
+	public string? ReleasePin
+	{
+		get
+		{
+			return this.releasePin;
+		}
+
+		init
+		{
+			PrintOptions.ValidateJobText(value, nameof(PrintOptions.ReleasePin));
+			this.releasePin = value;
+		}
+	}
+
+	/// <summary>
+	/// Gets the account or department the job is charged to, or <see langword="null"/>, the default, for none.
+	/// </summary>
+	/// <remarks>
+	/// IPP's <c>job-account-id</c>. Check <see cref="PrinterCapabilities.SupportsAccountId"/> first: a printer that
+	/// doesn't take one refuses the job with <see cref="NotSupportedException"/> before anything is sent, rather than
+	/// printing it charged to no one. A Windows queue applies it only through its IPP printer.
+	/// </remarks>
+	/// <exception cref="ArgumentException">The value is empty, longer than <see cref="MaximumJobTextLength"/> bytes of
+	/// UTF-8, or holds a control character, such as a NUL, a tab or a line break.</exception>
+	public string? AccountId
+	{
+		get
+		{
+			return this.accountId;
+		}
+
+		init
+		{
+			PrintOptions.ValidateJobText(value, nameof(PrintOptions.AccountId));
+			this.accountId = value;
+		}
+	}
+
+	/// <summary>
+	/// Gets the person the job is charged to, when not the one submitting it, or <see langword="null"/>, the default,
+	/// for the one submitting it.
+	/// </summary>
+	/// <remarks>
+	/// IPP's <c>job-accounting-user-id</c>, as when a service prints for its users. Check
+	/// <see cref="PrinterCapabilities.SupportsAccountingUserId"/> first: a printer that doesn't take one refuses the job
+	/// with <see cref="NotSupportedException"/> before anything is sent. A Windows queue applies it only through its IPP
+	/// printer.
+	/// </remarks>
+	/// <exception cref="ArgumentException">The value is empty, longer than <see cref="MaximumJobTextLength"/> bytes of
+	/// UTF-8, or holds a control character, such as a NUL, a tab or a line break.</exception>
+	public string? AccountingUserId
+	{
+		get
+		{
+			return this.accountingUserId;
+		}
+
+		init
+		{
+			PrintOptions.ValidateJobText(value, nameof(PrintOptions.AccountingUserId));
+			this.accountingUserId = value;
+		}
+	}
+
+	/// <summary>
+	/// Gets the banner pages to print with the job, sheets that name it and who sent it, so jobs are easy to tell apart
+	/// in a shared tray.
+	/// </summary>
+	/// <remarks>
+	/// Use one of the printer's <see cref="PrinterCapabilities.BannerPages"/>: a printer that doesn't list it refuses
+	/// the job with <see cref="NotSupportedException"/> before anything is sent. The printer makes the pages, so
+	/// a preview doesn't show them. A Windows queue applies them only through its IPP printer.
+	/// </remarks>
+	/// <exception cref="ArgumentOutOfRangeException">The value isn't one <see cref="Latiprimere.BannerPages"/>
+	/// defines.</exception>
+	public BannerPages BannerPages
+	{
+		get
+		{
+			return this.bannerPages;
+		}
+
+		init
+		{
+			this.bannerPages = PrintOptions.ValidateDefined(value, nameof(PrintOptions.BannerPages));
+		}
+	}
+
+	/// <summary>
+	/// Gets what the job's pages hold, such as text or photographs, so the printer renders them to suit.
+	/// </summary>
+	/// <remarks>
+	/// Use one of the printer's <see cref="PrinterCapabilities.ContentOptimizations"/>: a printer that doesn't list it
+	/// refuses the job with <see cref="NotSupportedException"/> before anything is sent. A Windows queue applies it
+	/// only through its IPP printer.
+	/// </remarks>
+	/// <exception cref="ArgumentOutOfRangeException">The value isn't one <see cref="ContentOptimization"/>
+	/// defines.</exception>
+	public ContentOptimization OptimizeFor
+	{
+		get
+		{
+			return this.optimizeFor;
+		}
+
+		init
+		{
+			this.optimizeFor = PrintOptions.ValidateDefined(value, nameof(PrintOptions.OptimizeFor));
+		}
+	}
+
+	/// <summary>
+	/// Gets whether to print the job as a booklet: two pages on each side of a sheet, two-sided on the short edge, in
+	/// the order that makes a booklet when the sheets are folded in half and stacked.
+	/// </summary>
+	/// <remarks>
+	/// <para>
+	/// The pages, after <see cref="PageRanges"/>, are padded with blank pages to a multiple of four. A printer that makes
+	/// booklets itself is asked to; otherwise Latiprimere lays them out wherever it can place pages on sheets, as for
+	/// <see cref="PagesPerSheet"/>, for a printer that prints two-sided on the short edge. A printer it can do neither
+	/// for refuses the job with <see cref="NotSupportedException"/> before anything is sent
+	/// (<see cref="PrinterCapabilities.SupportsBooklet"/>); on Windows a one-sided queue still takes a booklet written to
+	/// <see cref="OutputFile"/>.
+	/// </para>
+	/// <para>
+	/// It can't be combined with <see cref="PagesPerSheet"/> above 1, a <see cref="Duplex"/> other than
+	/// <see cref="DuplexMode.PrinterDefault"/> or <see cref="DuplexMode.ShortEdge"/>, or a <see cref="Collate"/> of
+	/// <see langword="false"/>, as copies are whole booklets: a job that does is refused with
+	/// <see cref="ArgumentException"/>. Folding and stapling are finishings to add, such as a booklet maker's.
+	/// </para>
+	/// <para>
+	/// A booklet Latiprimere lays out is printed on the paper as it is fed, so its sides aren't turned for
+	/// <see cref="Orientation"/>; a text job's pages are still laid out in it.
+	/// </para>
+	/// </remarks>
+	public bool Booklet { get; init; }
+
+	/// <summary>
+	/// Gets how much lighter or darker a label printer prints than it is set to, from
+	/// <see cref="MinimumDarkness"/> (-100, the lightest) to <see cref="MaximumDarkness"/> (100, the darkest), 0 as it
+	/// is set; or <see langword="null"/>, the default, to leave it as it is set.
+	/// </summary>
+	/// <remarks>
+	/// IPP's <c>print-darkness</c>. A printer with fewer steps (<see cref="PrinterCapabilities.DarknessLevels"/>) uses
+	/// the nearest. A printer that doesn't list it refuses the job with <see cref="NotSupportedException"/> before
+	/// anything is sent, and a Windows queue applies it only through its IPP printer. Raw data, such as ZPL, sets its
+	/// own darkness and isn't changed.
+	/// </remarks>
+	/// <exception cref="ArgumentOutOfRangeException">The value is outside -100 to 100.</exception>
+	public int? Darkness
+	{
+		get
+		{
+			return this.darkness;
+		}
+
+		init
+		{
+			if (value is { } given)
+			{
+				ArgumentOutOfRangeException.ThrowIfLessThan(given, PrintOptions.MinimumDarkness, nameof(PrintOptions.Darkness));
+				ArgumentOutOfRangeException.ThrowIfGreaterThan(given, PrintOptions.MaximumDarkness, nameof(PrintOptions.Darkness));
+			}
+
+			this.darkness = value;
+		}
+	}
+
+	/// <summary>
+	/// Gets how fast a label or receipt printer moves the media as it prints, in millimetres per second; or
+	/// <see langword="null"/>, the default, for the printer's own speed.
+	/// </summary>
+	/// <remarks>
+	/// IPP's <c>print-speed</c>, sent in hundredths of a millimetre per second. Slower usually prints sharper. Use a
+	/// speed inside one of the printer's <see cref="PrinterCapabilities.PrintSpeeds"/>: a printer that doesn't list it
+	/// refuses the job with <see cref="NotSupportedException"/> before anything is sent, and a Windows queue applies
+	/// it only through its IPP printer.
+	/// </remarks>
+	/// <exception cref="ArgumentOutOfRangeException">The value is below <see cref="MinimumPrintSpeed"/>, above
+	/// <see cref="MaximumPrintSpeed"/>, or not a number.</exception>
+	public double? PrintSpeed
+	{
+		get
+		{
+			return this.printSpeed;
+		}
+
+		init
+		{
+			if (value is { } given && !(given >= PrintOptions.MinimumPrintSpeed && given <= PrintOptions.MaximumPrintSpeed))
+			{
+				throw new ArgumentOutOfRangeException(nameof(PrintOptions.PrintSpeed), given, ExceptionMessages.FormatPrintSpeedOutOfRange(PrintOptions.MinimumPrintSpeed, PrintOptions.MaximumPrintSpeed));
+			}
+
+			this.printSpeed = value;
+		}
+	}
+
+	/// <summary>
+	/// Gets how a label printer finds where each label starts: the gap between labels, a black mark, or none for
+	/// continuous media.
+	/// </summary>
+	/// <remarks>
+	/// IPP's <c>media-tracking</c>, sent in <c>media-col</c> with the paper size, tray and type. Use one of the
+	/// printer's <see cref="PrinterCapabilities.MediaTrackings"/>: a printer that doesn't list it refuses the job with
+	/// <see cref="NotSupportedException"/> before anything is sent, and a Windows queue applies it only through its IPP
+	/// printer.
+	/// </remarks>
+	/// <exception cref="ArgumentOutOfRangeException">The value isn't one <see cref="Latiprimere.MediaTracking"/>
+	/// defines.</exception>
+	public MediaTracking MediaTracking
+	{
+		get
+		{
+			return this.mediaTracking;
+		}
+
+		init
+		{
+			this.mediaTracking = PrintOptions.ValidateDefined(value, nameof(PrintOptions.MediaTracking));
+		}
+	}
+
+	/// <summary>
 	/// Gets whether to print on one or both sides of the paper.
 	/// </summary>
-	public DuplexMode Duplex { get; init; } = DuplexMode.PrinterDefault;
+	/// <exception cref="ArgumentOutOfRangeException">The value isn't one <see cref="DuplexMode"/> defines.</exception>
+	public DuplexMode Duplex
+	{
+		get
+		{
+			return this.duplex;
+		}
+
+		init
+		{
+			this.duplex = PrintOptions.ValidateDefined(value, nameof(PrintOptions.Duplex));
+		}
+	}
 
 	/// <summary>
 	/// Gets the orientation in which to print pages.
 	/// </summary>
-	public PageOrientation Orientation { get; init; } = PageOrientation.PrinterDefault;
+	/// <exception cref="ArgumentOutOfRangeException">The value isn't one <see cref="PageOrientation"/> defines.</exception>
+	public PageOrientation Orientation
+	{
+		get
+		{
+			return this.orientation;
+		}
+
+		init
+		{
+			this.orientation = PrintOptions.ValidateDefined(value, nameof(PrintOptions.Orientation));
+		}
+	}
 
 	/// <summary>
 	/// Gets the paper size to print on, or <see langword="null"/> to use the printer's default.
@@ -339,7 +669,19 @@ public sealed record PrintOptions
 	/// <summary>
 	/// Gets whether to print in colour or monochrome.
 	/// </summary>
-	public ColorMode ColorMode { get; init; } = ColorMode.PrinterDefault;
+	/// <exception cref="ArgumentOutOfRangeException">The value isn't one <see cref="Latiprimere.ColorMode"/> defines.</exception>
+	public ColorMode ColorMode
+	{
+		get
+		{
+			return this.colorMode;
+		}
+
+		init
+		{
+			this.colorMode = PrintOptions.ValidateDefined(value, nameof(PrintOptions.ColorMode));
+		}
+	}
 
 	/// <summary>
 	/// Gets how an image is sized on the paper: by default, shrunk to fit if it is larger, otherwise at its own size.
@@ -348,7 +690,19 @@ public sealed record PrintOptions
 	/// It applies to images, from <see cref="PrintContent.FromJpeg"/> and <see cref="PrintContent.FromPng"/>, and is
 	/// ignored for other documents.
 	/// </remarks>
-	public ScalingMode Scaling { get; init; } = ScalingMode.PrinterDefault;
+	/// <exception cref="ArgumentOutOfRangeException">The value isn't one <see cref="ScalingMode"/> defines.</exception>
+	public ScalingMode Scaling
+	{
+		get
+		{
+			return this.scaling;
+		}
+
+		init
+		{
+			this.scaling = PrintOptions.ValidateDefined(value, nameof(PrintOptions.Scaling));
+		}
+	}
 
 	/// <summary>
 	/// Gets the paper source to print from, or <see langword="null"/> to use the printer's default.
@@ -448,6 +802,96 @@ public sealed record PrintOptions
 	/// <see cref="NotSupportedException"/> when this is set, rather than ignoring it.
 	/// </remarks>
 	public string? OutputFile { get; init; }
+
+	/// <summary>
+	/// Checks that a setting's value is one its enum defines, as a cast integer would reach the printer as a setting no
+	/// printer lists, or none at all.
+	/// </summary>
+	/// <typeparam name="T">The enum.</typeparam>
+	/// <param name="value">The value.</param>
+	/// <param name="paramName">The name of the property it came from.</param>
+	/// <returns>The value.</returns>
+	/// <exception cref="ArgumentOutOfRangeException">The enum doesn't define it.</exception>
+	private static T ValidateDefined<T>(T value, string paramName)
+		where T : struct, Enum
+	{
+		return Enum.IsDefined(value) ? value : throw new ArgumentOutOfRangeException(paramName, value, null);
+	}
+
+	/// <summary>
+	/// Checks that text sent with a job, such as a PIN, is either absent or something IPP can carry.
+	/// </summary>
+	/// <param name="value">The text, or <see langword="null"/>.</param>
+	/// <param name="paramName">The name of the property it came from.</param>
+	/// <exception cref="ArgumentException">It is empty, longer than <see cref="MaximumJobTextLength"/> bytes of
+	/// UTF-8, or holds a control character.</exception>
+	private static void ValidateJobText(string? value, string paramName)
+	{
+		if (value is null)
+		{
+			return;
+		}
+
+		if (value.Length == 0)
+		{
+			throw new ArgumentException(ExceptionMessages.FormatJobTextEmpty(paramName), paramName);
+		}
+
+		if (Encoding.UTF8.GetByteCount(value) > PrintOptions.MaximumJobTextLength)
+		{
+			throw new ArgumentException(ExceptionMessages.FormatJobTextTooLong(paramName, PrintOptions.MaximumJobTextLength), paramName);
+		}
+
+		// No panel can type a NUL or a tab, so a PIN with one would keep its job waiting for good, and a line break or
+		// escape sequence in an account would reach the printer's logs and pages. The text isn't repeated: it may be a
+		// PIN
+		if (value.Any(char.IsControl))
+		{
+			throw new ArgumentException(ExceptionMessages.FormatJobTextControlCharacter(paramName), paramName);
+		}
+	}
+
+	/// <summary>
+	/// Writes the options for <see cref="ToString"/>, as the compiler would, but with <see cref="ReleasePin"/> written
+	/// as <c>(set)</c>, so a PIN never reaches a log through it.
+	/// </summary>
+	/// <param name="builder">The text being built.</param>
+	/// <returns><see langword="true"/>, as there is always something to write.</returns>
+	private bool PrintMembers(StringBuilder builder)
+	{
+		builder.Append("JobName = ").Append(this.JobName);
+		builder.Append(", Copies = ").Append(this.Copies);
+		builder.Append(", PageRanges = ").Append(this.PageRanges);
+		builder.Append(", Collate = ").Append(this.Collate);
+		builder.Append(", Quality = ").Append(this.Quality);
+		builder.Append(", Finishings = ").Append(this.Finishings);
+		builder.Append(", OutputBin = ").Append(this.OutputBin);
+		builder.Append(", MediaType = ").Append(this.MediaType);
+		builder.Append(", Borderless = ").Append(this.Borderless);
+		builder.Append(", Hold = ").Append(this.Hold);
+		builder.Append(", Priority = ").Append(this.Priority);
+		builder.Append(", Resolution = ").Append(this.Resolution);
+		builder.Append(", PagesPerSheet = ").Append(this.PagesPerSheet);
+		builder.Append(", ReleasePin = ").Append(this.ReleasePin is null ? string.Empty : "(set)");
+		builder.Append(", AccountId = ").Append(this.AccountId);
+		builder.Append(", AccountingUserId = ").Append(this.AccountingUserId);
+		builder.Append(", BannerPages = ").Append(this.BannerPages);
+		builder.Append(", OptimizeFor = ").Append(this.OptimizeFor);
+		builder.Append(", Booklet = ").Append(this.Booklet);
+		builder.Append(", Darkness = ").Append(this.Darkness);
+		builder.Append(", PrintSpeed = ").Append(this.PrintSpeed);
+		builder.Append(", MediaTracking = ").Append(this.MediaTracking);
+		builder.Append(", Duplex = ").Append(this.Duplex);
+		builder.Append(", Orientation = ").Append(this.Orientation);
+		builder.Append(", MediaSize = ").Append(this.MediaSize);
+		builder.Append(", ColorMode = ").Append(this.ColorMode);
+		builder.Append(", Scaling = ").Append(this.Scaling);
+		builder.Append(", InputTray = ").Append(this.InputTray);
+		builder.Append(", VendorOptions = ").Append(this.VendorOptions);
+		builder.Append(", OutputFile = ").Append(this.OutputFile);
+
+		return true;
+	}
 
 	/// <summary>
 	/// Checks that a priority is from <see cref="MinimumPriority"/> to <see cref="MaximumPriority"/>.

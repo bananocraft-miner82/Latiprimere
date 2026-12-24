@@ -24,16 +24,101 @@ internal static class IppJobStatusMapper
 	{
 		IReadOnlyList<string> reasons = IppJobStateReasons.Read(attributes);
 		string? message = IppValueReader.ReadString(attributes?.JobStateMessage);
+		int? impressions = IppValueReader.ReadValue(attributes?.JobImpressionsCompleted);
+		(int? color, int? monochrome) = IppJobStatusMapper.SplitImpressions(IppValueReader.ReadReference(attributes?.JobImpressionsCompletedCol), impressions);
 
 		return new PrintJobStatus
 		{
-			JobId          = jobId,
-			State          = IppJobStatusMapper.ToPrintJobState(IppValueReader.ReadValue(attributes?.JobState)),
-			StateMessage   = string.IsNullOrWhiteSpace(message) ? IppJobStateReasons.Explain(reasons) : message,
-			StateReasons   = reasons,
-			PagesCompleted = IppValueReader.ReadValue(attributes?.JobImpressionsCompleted),
-			Timestamp      = timestamp
+			JobId                          = jobId,
+			State                          = IppJobStatusMapper.ToPrintJobState(IppValueReader.ReadValue(attributes?.JobState)),
+			StateMessage                   = string.IsNullOrWhiteSpace(message) ? IppJobStateReasons.Explain(reasons) : message,
+			StateReasons                   = reasons,
+			PagesCompleted                 = impressions,
+			ImpressionsCompleted           = impressions,
+			SheetsCompleted                = IppValueReader.ReadValue(attributes?.JobMediaSheetsCompleted),
+			ColorImpressionsCompleted      = color,
+			MonochromeImpressionsCompleted = monochrome,
+			Timestamp                      = timestamp
 		};
+	}
+
+	/// <summary>
+	/// Splits a job's sides into colour and black from <c>job-impressions-completed-col</c>, checked against its total.
+	/// </summary>
+	/// <param name="split">The printer's split, or <see langword="null"/> if it gives none.</param>
+	/// <param name="impressions">The sides printed, <c>job-impressions-completed</c>, if given.</param>
+	/// <returns>The sides in colour, full and highlight together, and in black; both <see langword="null"/> where the
+	/// split isn't given or can't be read for certain.</returns>
+	/// <remarks>
+	/// The members' registration doesn't say whether a <c>-two-sided</c> count is part of its one-sided count or apart
+	/// from it (OL-1), so the reading whose sum, blank sides included, is the total is used; with neither, the split
+	/// isn't guessed. Without two-sided counts there is one reading, kept where it sums to the total or there is none to
+	/// check it against. A negative count, which no printer could have printed, gives no split.
+	/// </remarks>
+	internal static (int? Color, int? Monochrome) SplitImpressions(JobCounter? split, int? impressions)
+	{
+		if (split is not { } counter)
+		{
+			return (null, null);
+		}
+
+		int? fullColor = IppValueReader.ReadValue(counter.FullColor);
+		int? highlightColor = IppValueReader.ReadValue(counter.HighlightColor);
+		int? black = IppValueReader.ReadValue(counter.Monochrome);
+		int? blank = IppValueReader.ReadValue(counter.Blank);
+		int? fullColorTwoSided = IppValueReader.ReadValue(counter.FullColorTwoSided);
+		int? highlightColorTwoSided = IppValueReader.ReadValue(counter.HighlightColorTwoSided);
+		int? blackTwoSided = IppValueReader.ReadValue(counter.MonochromeTwoSided);
+		int? blankTwoSided = IppValueReader.ReadValue(counter.BlankTwoSided);
+
+		if (fullColor is null && highlightColor is null && black is null
+			&& fullColorTwoSided is null && highlightColorTwoSided is null && blackTwoSided is null)
+		{
+			return (null, null);
+		}
+
+		if (new[] { fullColor, highlightColor, black, blank, fullColorTwoSided, highlightColorTwoSided, blackTwoSided, blankTwoSided }.Any(count => count < 0))
+		{
+			return (null, null);
+		}
+
+		long colorOneSided = (long)(fullColor ?? 0) + (highlightColor ?? 0);
+		long blackOneSided = black ?? 0;
+		long colorTwoSided = (long)(fullColorTwoSided ?? 0) + (highlightColorTwoSided ?? 0);
+		long blackOnTwoSides = blackTwoSided ?? 0;
+		long oneSided = colorOneSided + blackOneSided + (blank ?? 0);
+		long twoSided = colorTwoSided + blackOnTwoSides + (blankTwoSided ?? 0);
+
+		// One reading, kept unchecked only when there is no total; otherwise whichever sums to it
+		(long Color, long Black)? counted = twoSided == 0 && impressions is null ? (colorOneSided, blackOneSided)
+			: impressions == oneSided ? (colorOneSided, blackOneSided)
+			: impressions == oneSided + twoSided ? (colorOneSided + colorTwoSided, blackOneSided + blackOnTwoSides)
+			: null;
+
+		return counted is { } sides && sides.Color <= int.MaxValue && sides.Black <= int.MaxValue
+			? ((int)sides.Color, (int)sides.Black)
+			: (null, null);
+	}
+
+	/// <summary>
+	/// Gives a forgotten job's status the counts last read for it, so what it used isn't lost, when that read was once
+	/// the job had finished (ADR 0084). Counts read before then were part of the job's, and would undercount it.
+	/// </summary>
+	/// <param name="status">The status, with no counts.</param>
+	/// <param name="counted">The status last read, if any.</param>
+	/// <returns>The status, with the counts if they were final, or without any.</returns>
+	internal static PrintJobStatus WithCounts(PrintJobStatus status, PrintJobStatus? counted)
+	{
+		return counted is not { IsTerminal: true }
+			? status
+			: status with
+			{
+				PagesCompleted                 = counted.PagesCompleted,
+				ImpressionsCompleted           = counted.ImpressionsCompleted,
+				SheetsCompleted                = counted.SheetsCompleted,
+				ColorImpressionsCompleted      = counted.ColorImpressionsCompleted,
+				MonochromeImpressionsCompleted = counted.MonochromeImpressionsCompleted
+			};
 	}
 
 	/// <summary>

@@ -12,6 +12,41 @@ namespace Latiprimere.Windows.Tests;
 public sealed class WindowsPrinterTests
 {
 	[Fact]
+	public async Task GivenARawJobWhenItsStatusIsReadThenItsSidesArentKnown()
+	{
+		// Arrange — the spooler's pages of raw data are the driver's or none, not sides of paper (ADR 0084 review)
+		FakeWinSpool spool = new FakeWinSpool { NextJobId = 31 };
+		WindowsPrinter printer = WindowsPrinterTests.CreatePrinter(new WindowsPrintContextBuilder().WithSpool(spool));
+		using MemoryStream document = new MemoryStream([0x5E, 0x58, 0x41, 0x5E, 0x58, 0x5A]);
+		IPrintJob job = await printer.SubmitAsync(PrintContent.FromRaw(document), PrintOptions.Default, TestContext.Current.CancellationToken);
+		spool.SetJob(31, new WindowsJobRecord { JobId = 31, Status = JobStatusFlags.Printed, TotalPages = 0, PagesPrinted = 0 });
+
+		// Act
+		PrintJobStatus status = await job.GetStatusAsync(TestContext.Current.CancellationToken);
+
+		// Assert
+		Assert.Null(status.ImpressionsCompleted);
+		Assert.Equal(0, status.PagesCompleted);
+	}
+
+	[Fact]
+	public async Task GivenAJobFoundByItsNumberWhenItsStatusIsReadThenItsSidesArentKnown()
+	{
+		// Arrange — how it was printed isn't known: by Latiprimere's GDI path, or raw, or by another application
+		FakeWinSpool spool = new FakeWinSpool();
+		WindowsPrinter printer = WindowsPrinterTests.CreatePrinter(new WindowsPrintContextBuilder().WithSpool(spool));
+		spool.SetJob(12, new WindowsJobRecord { JobId = 12, Status = JobStatusFlags.Printed, TotalPages = 4, PagesPrinted = 4 });
+		IPrintJob job = (await printer.GetJobAsync("12", TestContext.Current.CancellationToken))!;
+
+		// Act
+		PrintJobStatus status = await job.GetStatusAsync(TestContext.Current.CancellationToken);
+
+		// Assert
+		Assert.Null(status.ImpressionsCompleted);
+		Assert.Equal(4, status.PagesCompleted);
+	}
+
+	[Fact]
 	public async Task GivenRawContentWhenSubmitThenSendsBytesUnderJobNameAndReturnsJob()
 	{
 		// Arrange
@@ -245,6 +280,29 @@ public sealed class WindowsPrinterTests
 		await Assert.ThrowsAsync<NotSupportedException>(submit);
 		Assert.Null(spool.LastSubmittedBytes);
 		Assert.Null(gdi.LastRequest);
+	}
+
+	[Fact]
+	public async Task GivenAPdfPrintedThroughGdiWhenItsStatusIsReadThenItsSidesAreCounted()
+	{
+		// Arrange — Latiprimere draws each side as a page of its own (ADR 0084)
+		FakeWinSpool spool = new FakeWinSpool();
+		FakeGdiPrinter gdi = new FakeGdiPrinter { NextJobId = 44 };
+
+		WindowsPrinter printer = WindowsPrinterTests.CreatePrinter
+		(
+			new WindowsPrintContextBuilder().WithSpool(spool).WithGdi(gdi).WithPdfRasterizer(new FakePdfRasterizer { PageCount = 3 })
+		);
+
+		using MemoryStream document = new MemoryStream([0x25, 0x50, 0x44, 0x46]);
+		IPrintJob job = await printer.SubmitAsync(PrintContent.FromPdf(document), PrintOptions.Default, TestContext.Current.CancellationToken);
+		spool.SetJob(44, new WindowsJobRecord { JobId = 44, Status = JobStatusFlags.Printed, TotalPages = 3, PagesPrinted = 3 });
+
+		// Act
+		PrintJobStatus status = await job.GetStatusAsync(TestContext.Current.CancellationToken);
+
+		// Assert
+		Assert.Equal(3, status.ImpressionsCompleted);
 	}
 
 	[Fact]

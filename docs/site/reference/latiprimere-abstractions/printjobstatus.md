@@ -22,6 +22,26 @@ public PrintJobStatus()
 
 ## Properties
 
+### ColorImpressionsCompleted
+
+```csharp
+public int? ColorImpressionsCompleted { get; init; }
+```
+
+Gets the number of sides printed in colour so far, full colour and highlight colour together, if the printer reports the split.
+
+From IPP's `job-impressions-completed-col`, which some printers report for accounting. Blank sides are in neither this nor [PrintJobStatus.MonochromeImpressionsCompleted](/docs/reference/latiprimere-abstractions/printjobstatus/#monochromeimpressionscompleted). `null` where the split isn't reported, its counts don't add up to [PrintJobStatus.ImpressionsCompleted](/docs/reference/latiprimere-abstractions/printjobstatus/#impressionscompleted), or one is negative. Where the printer reports no total, the split is given if it can be read only one way, without two-sided counts.
+
+### ImpressionsCompleted
+
+```csharp
+public int? ImpressionsCompleted { get; init; }
+```
+
+Gets the number of sides of paper printed so far, if the print system reports it: two for a sheet printed on both sides, and one for a sheet of several pages ([PrintOptions.PagesPerSheet](/docs/reference/latiprimere-abstractions/printoptions/#pagespersheet)).
+
+IPP's `job-impressions-completed`, and the Windows spooler's pages printed, which on Latiprimere's GDI path are sides. A Windows job of raw data, or one found with [IPrinter.GetJobAsync](/docs/reference/latiprimere-abstractions/iprinter/#getjobasync) or a job listing, has none, as its pages may not be sides. Copies count each time they print. A job the print system no longer lists keeps the counts read once it had finished, and has none if it was last read while it still printed, as those would undercount it.
+
 ### IsTerminal
 
 ```csharp
@@ -38,6 +58,16 @@ public required string JobId { get; init; }
 
 Gets the identifier of the job, as assigned by the print system.
 
+### MonochromeImpressionsCompleted
+
+```csharp
+public int? MonochromeImpressionsCompleted { get; init; }
+```
+
+Gets the number of sides printed in black alone so far, if the printer reports the split.
+
+From IPP's `job-impressions-completed-col`, as [PrintJobStatus.ColorImpressionsCompleted](/docs/reference/latiprimere-abstractions/printjobstatus/#colorimpressionscompleted) is.
+
 ### PagesCompleted
 
 ```csharp
@@ -45,6 +75,18 @@ public int? PagesCompleted { get; init; }
 ```
 
 Gets the number of pages printed so far, if the print system reports it.
+
+IPP printers and CUPS give the sides printed, as [PrintJobStatus.ImpressionsCompleted](/docs/reference/latiprimere-abstractions/printjobstatus/#impressionscompleted) does; the Windows spooler gives its own count of pages printed.
+
+### SheetsCompleted
+
+```csharp
+public int? SheetsCompleted { get; init; }
+```
+
+Gets the number of sheets of paper used so far, if the print system reports it; a sheet printed on both sides counts once.
+
+IPP's `job-media-sheets-completed`. The Windows spooler doesn't report it, except for a job it sends to a queue's IPP printer.
 
 ### State
 

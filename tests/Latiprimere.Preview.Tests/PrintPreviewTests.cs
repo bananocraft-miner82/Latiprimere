@@ -197,6 +197,39 @@ public sealed class PrintPreviewTests
 	}
 
 	[Fact]
+	public async Task GivenABookletWhenOpenedThenItsSidesAreShownOnThePaperAsItIsFed()
+	{
+		// Arrange — five pages, padded to eight: two sheets, four sides of portrait A4
+		QuadrantRasterizer rasterizer = new QuadrantRasterizer(PreviewTestData.PortraitA4, PreviewTestData.PortraitA4, PreviewTestData.PortraitA4, PreviewTestData.PortraitA4, PreviewTestData.PortraitA4);
+		PrintPreview preview = new PrintPreview(rasterizer);
+		PrintOptions options = PreviewTestData.OnA4() with { Booklet = true };
+
+		// Act
+		using PreviewDocument document = await preview.OpenAsync(PreviewTestData.AnyPdf(), options, null, TestContext.Current.CancellationToken);
+		PreviewImage first = document.RenderPage(0, 210);
+
+		// Assert (ADR 0084)
+		Assert.Equal(4, document.PageCount);
+		Assert.All(Enumerable.Range(0, 4), side => Assert.True(document.IsPrinted(side)));
+		Assert.False(document.GetPageSize(0).IsLandscape);
+		Assert.NotNull(first);
+	}
+
+	[Fact]
+	public async Task GivenABookletWithTwoPagesPerSheetWhenOpenedThenItFailsAsPrintingDoes()
+	{
+		// Arrange
+		PrintPreview preview = new PrintPreview(new QuadrantRasterizer(PreviewTestData.PortraitA4));
+		PrintOptions options = PreviewTestData.OnA4() with { Booklet = true, PagesPerSheet = 2 };
+
+		// Act
+		Func<Task> open = () => preview.OpenAsync(PreviewTestData.AnyPdf(), options, null, TestContext.Current.CancellationToken);
+
+		// Assert
+		await Assert.ThrowsAsync<ArgumentException>(open);
+	}
+
+	[Fact]
 	public async Task GivenPageRangesSelectingNoPageWhenOpenedThenItFailsAsPrintingDoesAndTheDocumentIsClosed()
 	{
 		// Arrange

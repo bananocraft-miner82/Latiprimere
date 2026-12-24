@@ -147,8 +147,8 @@ internal static class Program
 			case "vendor-options" when arguments.Length == 1:
 				IPrinter printer = await catalog.GetPrinterAsync(arguments[0]);
 				await VendorOptions.ShowVendorOptionsAsync(printer);
-				PrintOptions textOptimised = await VendorOptions.ChooseTextOptimisedAsync(printer);
-				Console.WriteLine($"Optimised for text: {string.Join(", ", textOptimised.VendorOptions.Select(option => $"{option.Key}={option.Value}"))}");
+				PrintOptions perceptual = await VendorOptions.ChoosePerceptualColorAsync(printer);
+				Console.WriteLine($"Perceptual colour: {string.Join(", ", perceptual.VendorOptions.Select(option => $"{option.Key}={option.Value}"))}");
 				return 0;
 
 			case "options" when arguments.Length == 2:
@@ -161,6 +161,15 @@ internal static class Program
 
 			case "pages" when arguments.Length == 2:
 				await PrintOptionsAndJobs.PrintPagesAsync(await catalog.GetPrinterAsync(arguments[0]), arguments[1]);
+				return 0;
+
+			case "booklet" when arguments.Length == 2:
+				await PrintOptionsAndJobs.PrintBookletAsync(await catalog.GetPrinterAsync(arguments[0]), arguments[1]);
+				return 0;
+
+			case "charged" when arguments.Length == 3:
+				string? pin = Environment.GetEnvironmentVariable("LATIPRIMERE_RELEASE_PIN");
+				await PrintOptionsAndJobs.PrintChargedAsync(await catalog.GetPrinterAsync(arguments[0]), arguments[1], arguments[2], string.IsNullOrEmpty(pin) ? null : pin);
 				return 0;
 
 			case "handout" when arguments.Length == 2:
@@ -187,6 +196,14 @@ internal static class Program
 				using (FileStream label = File.OpenRead(arguments[1]))
 				{
 					await LabelsAndReceipts.PrintPdfLabelAsync(await catalog.GetPrinterAsync(arguments[0]), label);
+				}
+
+				return 0;
+
+			case "darker-label" when arguments.Length == 2:
+				using (FileStream label = File.OpenRead(arguments[1]))
+				{
+					await LabelsAndReceipts.PrintDarkerLabelAsync(await catalog.GetPrinterAsync(arguments[0]), label);
 				}
 
 				return 0;
@@ -272,11 +289,15 @@ internal static class Program
 		Console.WriteLine("  pages <printer-id> <pdf>           Print options: pages 2 and 3, collated, at draft quality");
 		Console.WriteLine("  handout <printer-id> <pdf>         Print options: four pages a sheet, at 600 dpi if offered");
 		Console.WriteLine("  held <printer-id> <pdf>            Print options: a job printed held, then released");
+		Console.WriteLine("  booklet <printer-id> <pdf>         Print options: a booklet");
+		Console.WriteLine("  charged <printer-id> <pdf> <acct>  Print options: charged to an account, with what it used;");
+		Console.WriteLine("                                     released with the PIN in LATIPRIMERE_RELEASE_PIN, if set");
 		Console.WriteLine("  printer-status <printer-id>        Print options: following a printer for three seconds");
 		Console.WriteLine("  supplies <printer-id>              Print options: a printer's supplies and alerts");
 		Console.WriteLine("  queue <printer-id>                 Print options: a printer's queue of jobs");
 		Console.WriteLine("  label <printer-id> <order>         Labels and receipts: a ZPL label");
 		Console.WriteLine("  pdf-label <printer-id> <pdf>       Labels and receipts: a PDF on 102 x 152 mm labels");
+		Console.WriteLine("  darker-label <printer-id> <pdf>    Labels and receipts: a PDF label darker, slower, found by gaps");
 		Console.WriteLine("  receipt <printer-id>               Labels and receipts: an ESC/POS receipt");
 		Console.WriteLine("  logo-receipt <printer-id> <png>    Labels and receipts: an ESC/POS receipt with a logo");
 		Console.WriteLine("  hand-label <printer-id> <order>    Labels and receipts: a ZPL label written by hand");
