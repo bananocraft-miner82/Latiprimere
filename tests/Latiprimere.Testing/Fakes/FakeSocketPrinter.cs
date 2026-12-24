@@ -18,15 +18,23 @@ namespace Latiprimere.Testing.Fakes;
 /// as a printer busy with another computer does, until <see cref="AcceptFromNow"/>. The port is never free between
 /// the two, so nothing else can take it.
 /// </para>
+/// <para>
+/// macOS doesn't refuse a connection to a port held without listening: it drops it unanswered, as the BSDs do, so the
+/// connection times out. There the port is let go while it refuses, and taken again by <see cref="AcceptFromNow"/>.
+/// Another program could take it in between, but the tests would then fail rather than pass.
+/// </para>
 /// </remarks>
 public sealed class FakeSocketPrinter : IAsyncDisposable
 {
-	private readonly Socket listener;                                            // Holds the port, and takes connections
+	private static readonly bool CanHoldPortWhileRefusing = !OperatingSystem.IsMacOS(); // Whether a held port is refused
+
 	private readonly CancellationTokenSource stopping = new CancellationTokenSource(); // Stops the accept loop
 	private readonly Lock gate = new Lock();                                     // Guards the connection list and the loop
 	private readonly List<FakeSocketConnection> connections = new List<FakeSocketConnection>(); // Every connection
+	private Socket? listener;                                                    // Holds the port, and takes connections
 	private Task? acceptLoop;                                                    // Serves connections, once accepting
 	private volatile bool isReadingPaused;                                       // Whether reading is held back
+	private bool isDisposed;                                                     // Whether it has stopped
 
 	/// <summary>
 	/// Initialises a new instance of the <see cref="FakeSocketPrinter"/> class, holding a free port on the loopback
@@ -39,24 +47,18 @@ public sealed class FakeSocketPrinter : IAsyncDisposable
 	{
 		this.Options = options;
 		this.isReadingPaused = options.PauseReading;
-		this.listener = new Socket(AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp);
-
-		try
-		{
-			// Bound but not listening, the port is this printer's and every connection to it is refused
-			this.listener.Bind(new IPEndPoint(IPAddress.Loopback, 0));
-			this.Port = ((IPEndPoint)this.listener.LocalEndPoint!).Port;
-		}
-		catch
-		{
-			this.listener.Dispose();
-
-			throw;
-		}
+		this.listener = FakeSocketPrinter.Bind(0);
+		this.Port = ((IPEndPoint)this.listener.LocalEndPoint!).Port;
 
 		if (accept)
 		{
 			this.AcceptFromNow();
+		}
+		else if (!FakeSocketPrinter.CanHoldPortWhileRefusing)
+		{
+			// Only a port nothing holds is refused here
+			this.listener.Dispose();
+			this.listener = null;
 		}
 	}
 
@@ -139,17 +141,22 @@ public sealed class FakeSocketPrinter : IAsyncDisposable
 	/// Starts taking connections, on the port it has held since it started.
 	/// </summary>
 	/// <exception cref="InvalidOperationException">It already takes connections.</exception>
+	/// <exception cref="ObjectDisposedException">It has stopped.</exception>
+	/// <exception cref="SocketException">On macOS, another program took the port while it refused.</exception>
 	public void AcceptFromNow()
 	{
 		lock (this.gate)
 		{
+			ObjectDisposedException.ThrowIf(this.isDisposed, this);
+
 			if (this.acceptLoop is not null)
 			{
 				throw new InvalidOperationException("The printer already takes connections.");
 			}
 
-			this.listener.Listen();
-			this.acceptLoop = Task.Run(this.AcceptAsync);
+			Socket socket = this.listener ??= FakeSocketPrinter.Bind(this.Port);
+			socket.Listen();
+			this.acceptLoop = Task.Run(() => this.AcceptAsync(socket));
 		}
 	}
 
@@ -188,15 +195,23 @@ public sealed class FakeSocketPrinter : IAsyncDisposable
 	/// <returns>A task that completes once it has stopped.</returns>
 	public async ValueTask DisposeAsync()
 	{
-		await this.stopping.CancelAsync().ConfigureAwait(false);
 		Task? loop;
+		Socket? socket;
 
 		lock (this.gate)
 		{
+			if (this.isDisposed)
+			{
+				return;
+			}
+
+			this.isDisposed = true;
 			loop = this.acceptLoop;
+			socket = this.listener;
 		}
 
-		this.listener.Dispose();
+		await this.stopping.CancelAsync().ConfigureAwait(false);
+		socket?.Dispose();
 
 		if (loop is not null)
 		{
@@ -214,10 +229,35 @@ public sealed class FakeSocketPrinter : IAsyncDisposable
 	}
 
 	/// <summary>
+	/// Makes a socket holding a port on the loopback address, not yet listening.
+	/// </summary>
+	/// <param name="port">The port, or 0 for any free one.</param>
+	/// <returns>The socket.</returns>
+	private static Socket Bind(int port)
+	{
+		Socket socket = new Socket(AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp);
+
+		try
+		{
+			// Bound but not listening, the port is this printer's, and every connection to it is refused but on macOS
+			socket.Bind(new IPEndPoint(IPAddress.Loopback, port));
+
+			return socket;
+		}
+		catch
+		{
+			socket.Dispose();
+
+			throw;
+		}
+	}
+
+	/// <summary>
 	/// Takes connections one at a time, until stopped.
 	/// </summary>
+	/// <param name="listener">The listening socket.</param>
 	/// <returns>A task that completes when stopped.</returns>
-	private async Task AcceptAsync()
+	private async Task AcceptAsync(Socket listener)
 	{
 		while (!this.stopping.IsCancellationRequested)
 		{
@@ -225,7 +265,7 @@ public sealed class FakeSocketPrinter : IAsyncDisposable
 
 			try
 			{
-				socket = await this.listener.AcceptAsync(this.stopping.Token).ConfigureAwait(false);
+				socket = await listener.AcceptAsync(this.stopping.Token).ConfigureAwait(false);
 			}
 			catch (Exception exception) when (exception is OperationCanceledException or SocketException or ObjectDisposedException)
 			{
