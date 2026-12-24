@@ -35,7 +35,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, ubuntu-latest, self-hosted, macos-latest]
+        os: [windows-latest, ubuntu-latest, macos-latest]
     runs-on: ${{ matrix.os }}
     # A run takes about 10 minutes, and has taken up to 18. Without a limit, a hang would hold the runner for six hours
     timeout-minutes: 45
