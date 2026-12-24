@@ -44,6 +44,21 @@ internal sealed record IppPrintContext
 	/// refuse such jobs (ADR 0035).</summary>
 	public IPdfRasterizer? PdfRasterizer { get; init; }
 
+	/// <summary>Gets what combines a job's documents into one PDF where <see cref="PdfRasterizer"/> doesn't, as for CUPS,
+	/// which renders for itself and so has no rasteriser, or <see langword="null"/> to use the rasteriser's, if it has
+	/// one (ADR 0087).</summary>
+	public IPdfCombiner? PdfCombiner { get; init; }
+
+	/// <summary>Gets what combines a job's documents into one PDF: <see cref="PdfCombiner"/>, or the rasteriser where
+	/// it combines too, or <see langword="null"/> if neither does.</summary>
+	internal IPdfCombiner? Combiner
+	{
+		get
+		{
+			return this.PdfCombiner ?? this.PdfRasterizer as IPdfCombiner;
+		}
+	}
+
 	/// <summary>Gets the highest resolution a PDF is rendered at for a raster job, or <see langword="null"/> for no
 	/// limit.</summary>
 	public int? MaxRenderDpi { get; init; }

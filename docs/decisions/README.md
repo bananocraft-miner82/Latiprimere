@@ -92,6 +92,7 @@ Statuses: **Proposed** → **Accepted** / **Rejected**, or later **Superseded by
 | [0084](0084-office-and-label-settings-and-job-accounting.md) | Office and label settings, and job accounting | Accepted |
 | [0085](0085-shared-source-in-latiprimere-common.md) | Shared source in Latiprimere.Common | Accepted |
 | [0086](0086-kerberos-authentication.md) | Kerberos authentication | Accepted |
+| [0087](0087-several-documents-in-one-job.md) | Several documents in one job | Accepted |
 
 ## Template
 

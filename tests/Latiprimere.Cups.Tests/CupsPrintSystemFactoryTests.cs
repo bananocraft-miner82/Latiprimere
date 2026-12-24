@@ -31,6 +31,33 @@ public sealed class CupsPrintSystemFactoryTests
 		((IDisposable)printSystem).Dispose();
 	}
 
+	[Fact]
+	public void GivenACombinerWhenCreateThenThePrintSystemCombinesWithIt()
+	{
+		// Arrange: as AddLatiprimereCups takes one, for applications without dependency injection (ADR 0087)
+		CupsOptions options = new CupsOptions { Server = "printserver:631" };
+		Fakes.CombiningRasterizer combiner = new Fakes.CombiningRasterizer();
+
+		// Act
+		using IPrintSystem printSystem = CupsPrintSystemFactory.Create(options, combiner, loggerFactory: null);
+
+		// Assert
+		Assert.Same(combiner, Assert.IsType<CupsPrintSystem>(printSystem).PdfCombiner);
+	}
+
+	[Fact]
+	public void GivenNoCombinerWhenCreateThenJobsOfSeveralRenderedDocumentsHaveNone()
+	{
+		// Arrange
+		CupsOptions options = new CupsOptions { Server = "printserver:631" };
+
+		// Act
+		using IPrintSystem printSystem = CupsPrintSystemFactory.Create(options, loggerFactory: null);
+
+		// Assert
+		Assert.Null(Assert.IsType<CupsPrintSystem>(printSystem).PdfCombiner);
+	}
+
 	[Theory]
 	[InlineData(CupsEncryption.Automatic, false, false)]
 	[InlineData(CupsEncryption.Automatic, true, true)]

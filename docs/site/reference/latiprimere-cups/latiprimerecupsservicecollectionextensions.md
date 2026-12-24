@@ -24,6 +24,8 @@ public static IServiceCollection AddLatiprimereCups(this IServiceCollection serv
 
 Registers the CUPS print system. Use together with `AddLatiprimere()` from the Latiprimere package.
 
+A PDF rasteriser registered too, such as the Latiprimere.Rendering.Pdfium package's, combines a job's documents into one PDF, so several print as one set. CUPS renders the pages itself, rasteriser or not.
+
 **Parameters**
 
 - `services`: The service collection to add to.

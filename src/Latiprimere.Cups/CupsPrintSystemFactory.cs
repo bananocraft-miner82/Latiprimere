@@ -4,6 +4,7 @@ using Latiprimere.Cups.Resources;
 using Latiprimere.Ipp;
 using Latiprimere.Ipp.Connections;
 using Latiprimere.Ipp.Mapping;
+using Latiprimere.Rendering;
 using Microsoft.Extensions.Logging;
 
 namespace Latiprimere.Cups;
@@ -61,11 +62,40 @@ public static class CupsPrintSystemFactory
 	/// <see cref="PrintException"/> that says why.</exception>
 	public static IPrintSystem Create(CupsOptions? options, ILoggerFactory? loggerFactory)
 	{
+		return CupsPrintSystemFactory.Create(options, pdfCombiner: null, loggerFactory);
+	}
+
+	/// <summary>
+	/// Creates a CUPS print system that combines a job's documents into one PDF with <paramref name="pdfCombiner"/>,
+	/// so several print as one set (ADR 0087), and logs through <paramref name="loggerFactory"/>.
+	/// </summary>
+	/// <param name="options">How to connect to CUPS, or <see langword="null"/> for the defaults.</param>
+	/// <param name="pdfCombiner">
+	/// Combines a job's PDFs, images and text into one PDF, such as the Latiprimere.Rendering.Pdfium package's
+	/// <c>PdfiumRasterizer</c>; or <see langword="null"/> to refuse jobs of several such documents. CUPS renders the
+	/// pages itself either way. Raw documents go in one job without it.
+	/// </param>
+	/// <param name="loggerFactory">
+	/// The application's logger factory, or <see langword="null"/> to log nothing. The print system logs under the
+	/// category <c>Latiprimere.Ipp</c>.
+	/// </param>
+	/// <returns>
+	/// The print system. It holds a connection to the scheduler, so dispose it, for example with
+	/// <c>using</c>, when it is no longer needed. It reports itself as unsupported on platforms without CUPS unless a server is set.
+	/// </returns>
+	/// <exception cref="ArgumentException">The configured server is not valid; or the credentials have no user name,
+	/// or one containing a colon; or <see cref="CupsOptions.Kerberos"/> is set without a principal for a server given
+	/// by IP address or <c>.local</c> name in <see cref="CupsOptions.Server"/>. An invalid <c>CUPS_SERVER</c>, or one
+	/// Kerberos can't name a principal for, doesn't throw here: each request of the print system fails with a
+	/// <see cref="PrintException"/> that says why.</exception>
+	public static IPrintSystem Create(CupsOptions? options, IPdfCombiner? pdfCombiner, ILoggerFactory? loggerFactory)
+	{
 		return CupsPrintSystemFactory.CreateForEnvironment
 		(
 			options ?? new CupsOptions(),
 			Environment.GetEnvironmentVariable(CupsEndpoint.ServerEnvironmentVariable),
-			loggerFactory
+			loggerFactory,
+			pdfCombiner
 		);
 	}
 
@@ -75,12 +105,14 @@ public static class CupsPrintSystemFactory
 	/// <param name="options">How to connect to CUPS.</param>
 	/// <param name="environmentServer">The value of <c>CUPS_SERVER</c>, if set.</param>
 	/// <param name="loggerFactory">The application's logger factory, or <see langword="null"/> to log nothing.</param>
+	/// <param name="pdfCombiner">Combines a job's documents into one PDF, or <see langword="null"/> to refuse jobs of
+	/// several documents other than raw data (ADR 0087).</param>
 	/// <returns>The print system.</returns>
 	/// <exception cref="ArgumentException">The configured server is not valid; or the credentials have no user name,
 	/// or one containing a colon; or Kerberos is set without a principal for a server given by IP address or
 	/// <c>.local</c> name in <see cref="CupsOptions.Server"/>.</exception>
 	/// <remarks>Tests pass the environment value in, as setting the variable would affect every test in the process.</remarks>
-	internal static IPrintSystem CreateForEnvironment(CupsOptions options, string? environmentServer, ILoggerFactory? loggerFactory = null)
+	internal static IPrintSystem CreateForEnvironment(CupsOptions options, string? environmentServer, ILoggerFactory? loggerFactory = null, IPdfCombiner? pdfCombiner = null)
 	{
 		ILogger logger = IppLog.CreateLogger(loggerFactory);
 
@@ -133,6 +165,9 @@ public static class CupsPrintSystemFactory
 			AllowsJobPasswordOverPlainIpp      = options.AllowJobPasswordOverPlainIpp,
 			IsCups                             = true,
 			Security                           = security,
+			// CUPS renders for itself, so takes no rasteriser: a combiner only, as CUPS would copy and staple each of a
+			// job's documents on its own (ADR 0087)
+			PdfCombiner                        = pdfCombiner,
 			Logger                             = logger
 		};
 

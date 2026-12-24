@@ -77,6 +77,24 @@ internal sealed class FakeJob
 	public int Priority { get; set; } = 50;
 
 	/// <summary>
+	/// Gets or sets a value indicating whether the job was made by Create-Job and waits for its last document, so it
+	/// doesn't print yet.
+	/// </summary>
+	public bool IsAwaitingDocuments { get; set; }
+
+	/// <summary>
+	/// Gets or sets how many documents the job has had.
+	/// </summary>
+	public int DocumentCount { get; set; }
+
+	/// <summary>
+	/// Gets or sets when the job, made by Create-Job, was last sent a document, or <see langword="null"/> before its
+	/// first: what <see cref="FakePrinterBehaviour.MultipleOperationTimeOut"/> counts from, with
+	/// <see cref="CreatedAt"/>.
+	/// </summary>
+	public DateTimeOffset? LastDocumentAt { get; set; }
+
+	/// <summary>
 	/// Gets a value indicating whether the job has ended: completed, aborted or cancelled.
 	/// </summary>
 	public bool IsTerminal

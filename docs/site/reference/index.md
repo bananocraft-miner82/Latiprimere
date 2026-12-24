@@ -22,6 +22,7 @@ The interfaces, records, enums and exceptions every package shares, in the `Lati
 - [Finishing](/docs/reference/latiprimere-abstractions/finishing/): Something a printer does to the printed sheets: staples, holes or a fold.
 - [IdentifyAction](/docs/reference/latiprimere-abstractions/identifyaction/): Enumerates the ways a printer can make itself known when asked to with [IPrinter.IdentifyAsync](/docs/reference/latiprimere-abstractions/iprinter/#identifyasync), as IPP's `identify-actions` has them.
 - [InputTray](/docs/reference/latiprimere-abstractions/inputtray/): A paper source on a printer, such as a tray or the manual feed.
+- [IPdfCombiner](/docs/reference/latiprimere-abstractions/ipdfcombiner/): Combines several PDFs into one, so several documents can print as one job.
 - [IPdfPageDrawer](/docs/reference/latiprimere-abstractions/ipdfpagedrawer/): An opened document that can also draw its pages straight onto a Windows device context, as text, shapes and images rather than one picture of the page.
 - [IPdfRasterizer](/docs/reference/latiprimere-abstractions/ipdfrasterizer/): Turns PDF documents into pixels, for print systems that need images rather than PDF, such as the Windows spooler.
 - [IPrinter](/docs/reference/latiprimere-abstractions/iprinter/): A printer that can accept print jobs.
@@ -39,6 +40,7 @@ The interfaces, records, enums and exceptions every package shares, in the `Lati
 - [PageOrientation](/docs/reference/latiprimere-abstractions/pageorientation/): Enumerates the orientations in which pages can be printed.
 - [PageRange](/docs/reference/latiprimere-abstractions/pagerange/): A run of pages to print, counted from 1, both ends included, as [PrintOptions.PageRanges](/docs/reference/latiprimere-abstractions/printoptions/#pageranges) takes them. One page is a range whose first and last are the same: `new PageRange(3, 3)`.
 - [PageSize](/docs/reference/latiprimere-abstractions/pagesize/): The size of a document page.
+- [PdfCombineOptions](/docs/reference/latiprimere-abstractions/pdfcombineoptions/): How [IPdfCombiner.Combine](/docs/reference/latiprimere-abstractions/ipdfcombiner/#combine) combines PDFs.
 - [PdfOpenOptions](/docs/reference/latiprimere-abstractions/pdfopenoptions/): Describes how a PDF is opened for rasterising.
 - [PrintableArea](/docs/reference/latiprimere-abstractions/printablearea/): Where on one paper size a printer can print, and whether it can print to the edge.
 - [PrintAuthenticationException](/docs/reference/latiprimere-abstractions/printauthenticationexception/): The exception thrown when a print system needs a user name and password for a request, or doesn't accept the ones it was given.
@@ -120,7 +122,7 @@ Rendering PDFs with PDFium, for Windows drivers and for network printers that ca
 
 - [LatiprimerePdfiumServiceCollectionExtensions](/docs/reference/latiprimere-rendering-pdfium/latiprimerepdfiumservicecollectionextensions/): Registers the PDFium rasteriser with a dependency injection container.
 - [PdfiumOptions](/docs/reference/latiprimere-rendering-pdfium/pdfiumoptions/): Limits on the PDFs [PdfiumRasterizer](/docs/reference/latiprimere-rendering-pdfium/pdfiumrasterizer/) opens and renders, for applications that print PDFs from anyone, such as a web application's users.
-- [PdfiumRasterizer](/docs/reference/latiprimere-rendering-pdfium/pdfiumrasterizer/): Rasterises PDF documents with PDFium.
+- [PdfiumRasterizer](/docs/reference/latiprimere-rendering-pdfium/pdfiumrasterizer/): Combining PDFs into one, so several documents print as one job.
 
 ## Latiprimere.Preview
 

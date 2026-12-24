@@ -12,7 +12,6 @@ if [ $# -eq 0 ]; then
 fi
 
 JOB_ID="$1"
-INPUT="${6:-/dev/stdin}"
 
 OUTPUT_DIRECTORY="${DEVICE_URI#capture:}"
 if [ -z "$OUTPUT_DIRECTORY" ] || [ "$OUTPUT_DIRECTORY" = "/" ]; then
@@ -25,4 +24,11 @@ fi
 umask 022
 OUTPUT_FILE="${OUTPUT_DIRECTORY}/${PRINTER:-capture}-${JOB_ID}.prn"
 rm -f "$OUTPUT_FILE"
-cat "$INPUT" > "$OUTPUT_FILE"
+
+# Standard input is read as it is, not reopened as /dev/stdin: for a job of several documents cupsd gives the backend
+# a pipe it can read but, running as lp, can't open again by name ("Permission denied")
+if [ -n "$6" ]; then
+	cat "$6" > "$OUTPUT_FILE"
+else
+	cat > "$OUTPUT_FILE"
+fi

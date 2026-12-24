@@ -16,6 +16,11 @@ internal sealed class FakeGdiPrinter : IGdiPrinter
 	/// <summary>Gets the page count of the last request's document, read while it was still open.</summary>
 	public int LastPageCount { get; private set; }
 
+	/// <summary>
+	/// Gets the size of the first page of the last document printed, read as it printed, as it is disposed afterwards.
+	/// </summary>
+	public Latiprimere.Rendering.PageSize? LastFirstPageSize { get; private set; }
+
 	/// <summary>Records the request and returns <see cref="NextJobId"/>.</summary>
 	/// <param name="request">The request.</param>
 	/// <param name="cancellationToken">Not used.</param>
@@ -24,6 +29,7 @@ internal sealed class FakeGdiPrinter : IGdiPrinter
 	{
 		this.LastRequest = request;
 		this.LastPageCount = request.Document.PageCount;
+		this.LastFirstPageSize = request.Document.PageCount > 0 ? request.Document.GetPageSize(0) : null;
 
 		return this.NextJobId;
 	}

@@ -68,6 +68,21 @@ internal sealed class FakePrinter : IPrinter
 		return Task.FromResult(job);
 	}
 
+	/// <summary>Gets the lists of documents submitted as one job, in order.</summary>
+	public List<IReadOnlyList<PrintContent>> SubmittedLists { get; } = [];
+
+	/// <summary>Records the documents and hands back a job that has already finished.</summary>
+	/// <param name="documents">The documents.</param>
+	/// <param name="options">The options.</param>
+	/// <param name="cancellationToken">The token.</param>
+	/// <returns>The job.</returns>
+	public Task<IPrintJob> SubmitAsync(IReadOnlyList<PrintContent> documents, PrintOptions options, CancellationToken cancellationToken)
+	{
+		this.SubmittedLists.Add(documents);
+
+		return this.SubmitAsync(documents[0], options, cancellationToken);
+	}
+
 	/// <summary>
 	/// Finds no job, as a printer that has forgotten its jobs.
 	/// </summary>

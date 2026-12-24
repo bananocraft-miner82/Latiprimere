@@ -8,6 +8,7 @@ using Latiprimere.Ipp.Raster;
 using Latiprimere.Rendering;
 using Latiprimere.Windows.DirectIpp;
 using Latiprimere.Windows.Gdi;
+using Latiprimere.Windows.Interop;
 using Latiprimere.Windows.Mapping;
 using Latiprimere.Windows.PrintTickets;
 using Latiprimere.Windows.Resources;
@@ -280,6 +281,91 @@ internal sealed class WindowsPrinter : IWindowsPrinter
 
 	/// <inheritdoc/>
 	/// <remarks>
+	/// Documents other than raw data are combined into one PDF, with blank pages so each starts on a new sheet, and
+	/// printed as that PDF is: one GDI document, so one job in the queue, or one job to the queue's IPP printer. Raw data
+	/// goes to the spooler as one raw job (ADR 0087).
+	/// </remarks>
+	public async Task<IPrintJob> SubmitAsync(IReadOnlyList<PrintContent> documents, PrintOptions options, CancellationToken cancellationToken)
+	{
+		MultipleDocumentJob.Check(documents, options);
+
+		if (documents.Count == 1)
+		{
+			return await this.SubmitAsync(documents[0], options, cancellationToken).ConfigureAwait(false);
+		}
+
+		if (MultipleDocumentJob.IsRawData(documents))
+		{
+			return await this.SubmitRawDocumentsAsync(documents, options, cancellationToken).ConfigureAwait(false);
+		}
+
+		IPdfCombiner combiner = MultipleDocumentJob.FindCombiner(this.context.PdfRasterizer as IPdfCombiner, this.Info.Id);
+
+		// The driver's capabilities block, so are read off the caller's thread, once, for its sides, paper and margins
+		WindowsCapabilitiesRecord? record = await Task.Run(() => this.context.Spool.GetCapabilities(this.printerName, includePrintSchema: false), cancellationToken)
+													  .ConfigureAwait(false);
+
+		bool isTwoSided = options.Duplex == DuplexMode.PrinterDefault
+			? record?.DefaultDuplex is DevModeConstants.DuplexVertical or DevModeConstants.DuplexHorizontal
+			: options.Duplex is DuplexMode.LongEdge or DuplexMode.ShortEdge;
+
+		using MemoryStream combined = await MultipleDocumentJob
+			.CombineAsync(documents, combiner, MultipleDocumentJob.ToPageMultiple(options, isTwoSided), (document, token) => this.LayOutAsPdfAsync(document, options, record, token), cancellationToken)
+			.ConfigureAwait(false);
+
+		return await this.SubmitAsync(PrintContent.FromPdf(combined), options, cancellationToken).ConfigureAwait(false);
+	}
+
+	/// <summary>
+	/// Lays an image or text out as a PDF on the paper it would be printed on alone, for a job of several documents: by its
+	/// own shape, as the job's orientation applies to every page of the combined PDF alike (ADR 0087).
+	/// </summary>
+	/// <param name="document">The image or text.</param>
+	/// <param name="options">The job's options.</param>
+	/// <param name="record">The driver's capabilities, or <see langword="null"/> if the queue has gone.</param>
+	/// <param name="cancellationToken">A token to cancel it.</param>
+	/// <returns>The PDF.</returns>
+	private Task<MemoryStream> LayOutAsPdfAsync(PrintContent document, PrintOptions options, WindowsCapabilitiesRecord? record, CancellationToken cancellationToken)
+	{
+		// Refused as a PDF would be, before anything is laid out
+		if (DriverQuirks.PrintsTextOnly(this.driverName))
+		{
+			throw new NotSupportedException(ExceptionMessages.FormatDriverPrintsTextOnly(this.printerName, this.driverName));
+		}
+
+		return Task.Run
+		(
+			() =>
+			{
+				MediaSize paper = options.MediaSize ?? this.FindDefaultPaper(record);
+				(MemoryStream pdf, _) = DocumentConverter.ToPdf(document, paper, options with { Orientation = PageOrientation.PrinterDefault }, this.ReadLayoutMargins(record, paper));
+
+				return pdf;
+			},
+			cancellationToken
+		);
+	}
+
+	/// <summary>
+	/// Submits several documents of raw data as one raw job, one after another; each copy reads them all again, so
+	/// copies are whole sets (ADR 0087).
+	/// </summary>
+	/// <param name="documents">The documents, every one raw data.</param>
+	/// <param name="options">The job's options.</param>
+	/// <param name="cancellationToken">A token to cancel the submission.</param>
+	/// <returns>The job.</returns>
+	private async Task<IPrintJob> SubmitRawDocumentsAsync(IReadOnlyList<PrintContent> documents, PrintOptions options, CancellationToken cancellationToken)
+	{
+		ConcatenatedStream joined = new ConcatenatedStream(documents.Select(document => document.Content).ToList());
+
+		await using (joined.ConfigureAwait(false))
+		{
+			return await this.SubmitAsync(PrintContent.FromRaw(joined), options, cancellationToken).ConfigureAwait(false);
+		}
+	}
+
+	/// <inheritdoc/>
+	/// <remarks>
 	/// The spooler removes a job once it has printed, unless the printer's "Keep printed documents" setting is on. A
 	/// job sent straight to the queue's IPP printer, whose ID starts <c>ipp:</c>, is asked of that printer, which needs
 	/// <see cref="WindowsOptions.PrintPdfOverIpp"/> on. A printer that can't be reached, or a WSD queue's printer that
@@ -477,7 +563,8 @@ internal sealed class WindowsPrinter : IWindowsPrinter
 			DocumentFormats          = formats,
 			VendorOptions            = this.ReadVendorOptions(record),
 			SupportsHoldingJobs      = !printsDirectly,
-			SupportsBooklet          = record.CanDuplex || match is { TakesPdf: true, MakesBooklets: true }
+			SupportsBooklet          = record.CanDuplex || match is { TakesPdf: true, MakesBooklets: true },
+			SupportsMultipleDocuments = this.context.PdfRasterizer is IPdfCombiner
 		};
 	}
 

@@ -25,7 +25,7 @@
 
 	<!-- Shared source compiled in from Latiprimere.Common (ADR 0085) -->
 	<PropertyGroup>
-		<LatiprimereCommon>Connections</LatiprimereCommon>
+		<LatiprimereCommon>Connections;Jobs</LatiprimereCommon>
 	</PropertyGroup>
 
 	<!-- Exception messages; the source generator gives them strongly typed classes the editor sees without a build -->

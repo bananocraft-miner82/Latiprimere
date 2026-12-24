@@ -52,6 +52,20 @@ internal sealed unsafe class PdfiumDocument : IRasterDocument, IPdfPageDrawer
 	internal TimeSpan RenderTimeout { get; init; } = PdfiumOptions.DefaultRenderTimeout;
 
 	/// <summary>
+	/// Gets the PDFium document handle, for pages to be imported from it. Use it while holding
+	/// <see cref="PdfiumLibrary.Lock"/>, before the document is disposed.
+	/// </summary>
+	internal IntPtr Handle
+	{
+		get
+		{
+			ObjectDisposedException.ThrowIf(this.isDisposed, this);
+
+			return this.document;
+		}
+	}
+
+	/// <summary>
 	/// Gets the budget the PDF bytes were reserved from, or <see langword="null"/> if there is none
 	/// (<see cref="PdfiumOptions.MaxOpenDocumentBytes"/>, ADR 0060).
 	/// </summary>

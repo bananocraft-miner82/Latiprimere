@@ -16,7 +16,7 @@ namespace Latiprimere.Windows.Mapping;
 /// <item>the spooler service not running: <see cref="PrintSystemUnavailableException"/>, so the catalog treats the
 /// whole print system as unavailable;</item>
 /// <item>a printer removed from Windows: <see cref="PrinterNotFoundException"/>;</item>
-/// <item>a driver that refuses raw data: <see cref="NotSupportedException"/>, as <see cref="IPrinter.SubmitAsync"/>
+/// <item>a driver that refuses raw data: <see cref="NotSupportedException"/>, as <see cref="IPrinter.SubmitAsync(PrintContent, PrintOptions, CancellationToken)"/>
 /// promises for a format the printer can't accept.</item>
 /// </list>
 /// <para>

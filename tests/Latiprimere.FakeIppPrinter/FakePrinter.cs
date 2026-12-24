@@ -388,7 +388,7 @@ public sealed class FakePrinter : IAsyncDisposable
 	private bool IsAuthorized(HttpRequest request, IppOperation operation)
 	{
 		NetworkCredential? required = this.options.RequiredCredentials;
-		bool isJob = operation is IppOperation.PrintJob or IppOperation.ValidateJob;
+		bool isJob = operation is IppOperation.PrintJob or IppOperation.ValidateJob or IppOperation.CreateJob or IppOperation.SendDocument;
 
 		if ((required is null && !this.options.RequiresKerberos) || (this.options.RequiresCredentialsForJobsOnly && !isJob))
 		{
