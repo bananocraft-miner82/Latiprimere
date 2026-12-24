@@ -8,6 +8,9 @@ using Latiprimere.EndToEnd.Scenarios.Models;
 using Latiprimere.EndToEnd.Support;
 using Latiprimere.FakeIppPrinter;
 using Latiprimere.Testing.Fixtures;
+using SharpIpp;
+using SharpIpp.Models.Requests;
+using SharpIpp.Models.Responses;
 using SharpIpp.Protocol.Models;
 
 namespace Latiprimere.EndToEnd.Scenarios;
@@ -56,6 +59,33 @@ public static class IppSubmissionScenarios
 	/// <summary>
 	/// A label and a receipt built with Latiprimere.Documents.Commands arrive byte for byte as raw data (ADR 0072).
 	/// </summary>
+	public static readonly Scenario SeveralRawDocuments = new Scenario
+	{
+		Id = "ipp.submission.several-raw-documents",
+		Area = ScenarioArea.Submission,
+		Title = "Two documents of raw data go as one job: to a printer that takes several, by Create-Job and a Send-Document for each, the last saying so, and the job completes; with two copies, or to one that takes one, in one Print-Job, one after the other, so copies are whole sets (ADR 0087)",
+		Needs = TargetNeeds.None,
+		RunAsync = IppSubmissionScenarios.SeveralRawDocumentsAsync
+	};
+
+	public static readonly Scenario SendDocumentTimeOut = new Scenario
+	{
+		Id = "ipp.submission.send-document-time-out",
+		Area = ScenarioArea.Submission,
+		Title = "A printer that gives up on a job left waiting for its next document, after the time out it lists, refuses the late Send-Document; the submission fails, and the job ends aborted, not printed half-sent (ADR 0087)",
+		Needs = TargetNeeds.None,
+		RunAsync = IppSubmissionScenarios.SendDocumentTimeOutAsync
+	};
+
+	public static readonly Scenario CloseJob = new Scenario
+	{
+		Id = "ipp.submission.close-job",
+		Area = ScenarioArea.Submission,
+		Title = "A job made by Create-Job, sent a document that isn't its last, waits for more; Close-Job ends its documents and it completes; Close-Job for a job the printer doesn't know is refused (ADR 0087)",
+		Needs = TargetNeeds.None,
+		RunAsync = IppSubmissionScenarios.CloseJobAsync
+	};
+
 	public static readonly Scenario BuiltLabelAndReceipt = new Scenario
 	{
 		Id = "ipp.submission.built-label-and-receipt",
@@ -202,6 +232,183 @@ public static class IppSubmissionScenarios
 		context.CheckEqual("document-format is application/octet-stream", "application/octet-stream", printJob.Find("document-format")?.Value);
 		context.Check("the printer received the same bytes", printJob.Document.AsSpan().SequenceEqual(expected), $"{printJob.Document.Length} bytes received, {expected.Length} sent");
 		context.CheckEqual("no job template attributes are sent for the defaults", 0, printJob.JobAttributes.Count);
+	}
+
+	/// <summary>
+	/// Runs <see cref="SeveralRawDocuments"/>.
+	/// </summary>
+	/// <param name="context">The scenario's context.</param>
+	/// <returns>A task that completes when the scenario has run.</returns>
+	private static async Task SeveralRawDocumentsAsync(ScenarioContext context)
+	{
+		byte[] first = RawData.Create(IppSubmissionScenarios.SeveralRawDocuments.Id + "/1");
+		byte[] second = RawData.Create(IppSubmissionScenarios.SeveralRawDocuments.Id + "/2");
+
+		// A printer that takes several documents in a job
+		await using (FakePrinter fake = await FakePrinters.StartAsync(context))
+		{
+			fake.Behaviour.SupportsMultipleDocuments = true;
+			await using CatalogFixture fixture = FakePrinters.CreateCatalog(fake.PrinterUri);
+			IPrinter printer = await fixture.Catalog.GetPrinterAsync(FakePrinters.GetPrinterId(fake), context.CancellationToken);
+
+			IPrintJob job = await printer.SubmitAsync([PrintContent.FromRaw(new MemoryStream(first)), PrintContent.FromRaw(new MemoryStream(second))], new PrintOptions { JobName = "Labels" }, context.CancellationToken);
+			PrintJobStatus status = await JobFollower.WaitUntilFinishedAsync(context, job);
+			await FakePrinters.SaveRequestsAsync(context, fake);
+			context.CheckEqual("the job completes", PrintJobState.Completed, status.State);
+
+			context.CheckEqual("no Print-Job is sent", 0, fake.GetRequests(IppOperation.PrintJob).Count);
+			RecordedRequest? created = fake.GetRequests(IppOperation.CreateJob).SingleOrDefault();
+			context.CheckEqual("one Create-Job names the job", "Labels", created?.Find("job-name")?.Value);
+
+			IReadOnlyList<RecordedRequest> sent = fake.GetRequests(IppOperation.SendDocument);
+			context.CheckEqual("a Send-Document goes for each", 2, sent.Count);
+			context.Check("each carries its document, in order", sent.Count == 2 && sent[0].Document.AsSpan().SequenceEqual(first) && sent[1].Document.AsSpan().SequenceEqual(second));
+			context.CheckEqual("only the last says it is", "false,true", string.Join(',', sent.Select(request => request.Find("last-document")?.Value)));
+		}
+
+		// The same printer, with two copies: sent separately, CUPS prints each document's copies together (A A B B)
+		await using (FakePrinter fake = await FakePrinters.StartAsync(context))
+		{
+			fake.Behaviour.SupportsMultipleDocuments = true;
+			await using CatalogFixture fixture = FakePrinters.CreateCatalog(fake.PrinterUri);
+			IPrinter printer = await fixture.Catalog.GetPrinterAsync(FakePrinters.GetPrinterId(fake), context.CancellationToken);
+
+			IPrintJob job = await printer.SubmitAsync([PrintContent.FromRaw(new MemoryStream(first)), PrintContent.FromRaw(new MemoryStream(second))], new PrintOptions { Copies = 2 }, context.CancellationToken);
+			PrintJobStatus status = await JobFollower.WaitUntilFinishedAsync(context, job);
+			await FakePrinters.SaveRequestsAsync(context, fake);
+			context.CheckEqual("with two copies, the job completes", PrintJobState.Completed, status.State);
+
+			RecordedRequest? printJob = fake.GetRequests(IppOperation.PrintJob).SingleOrDefault();
+			context.Check("and one Print-Job carries both, one after the other", printJob?.Document.AsSpan().SequenceEqual([.. first, .. second]) == true);
+			context.CheckEqual("asking for two copies of the set", "2", printJob?.JobAttributes.FirstOrDefault(attribute => attribute.Name == "copies")?.Value);
+			context.CheckEqual("with no Create-Job", 0, fake.GetRequests(IppOperation.CreateJob).Count);
+		}
+
+		// A printer that takes one
+		await using (FakePrinter fake = await FakePrinters.StartAsync(context))
+		{
+			await using CatalogFixture fixture = FakePrinters.CreateCatalog(fake.PrinterUri);
+			IPrinter printer = await fixture.Catalog.GetPrinterAsync(FakePrinters.GetPrinterId(fake), context.CancellationToken);
+
+			IPrintJob job = await printer.SubmitAsync([PrintContent.FromRaw(new MemoryStream(first)), PrintContent.FromRaw(new MemoryStream(second))], PrintOptions.Default, context.CancellationToken);
+			PrintJobStatus status = await JobFollower.WaitUntilFinishedAsync(context, job);
+			await FakePrinters.SaveRequestsAsync(context, fake);
+			context.CheckEqual("to a printer taking one document a job, the job completes", PrintJobState.Completed, status.State);
+
+			RecordedRequest? printJob = fake.GetRequests(IppOperation.PrintJob).SingleOrDefault();
+			context.Check("and one Print-Job carries both, one after the other", printJob?.Document.AsSpan().SequenceEqual([.. first, .. second]) == true);
+			context.CheckEqual("no Create-Job is sent", 0, fake.GetRequests(IppOperation.CreateJob).Count);
+		}
+	}
+
+	/// <summary>
+	/// Runs <see cref="SendDocumentTimeOut"/>.
+	/// </summary>
+	/// <param name="context">The scenario's context.</param>
+	/// <returns>A task that completes when the scenario has run.</returns>
+	private static async Task SendDocumentTimeOutAsync(ScenarioContext context)
+	{
+		await using FakePrinter fake = await FakePrinters.StartAsync(context);
+		fake.Behaviour.SupportsMultipleDocuments = true;
+		fake.Behaviour.MultipleOperationTimeOut = TimeSpan.FromSeconds(1);
+		await using CatalogFixture fixture = FakePrinters.CreateCatalog(fake.PrinterUri);
+		IPrinter printer = await fixture.Catalog.GetPrinterAsync(FakePrinters.GetPrinterId(fake), context.CancellationToken);
+
+		// The second document comes well after the time out
+		byte[] first = RawData.Create(IppSubmissionScenarios.SendDocumentTimeOut.Id + "/1");
+		using DelayedStream slow = new DelayedStream(RawData.Create(IppSubmissionScenarios.SendDocumentTimeOut.Id + "/2"), TimeSpan.FromSeconds(3));
+		PrintException? refusal = null;
+
+		try
+		{
+			await printer.SubmitAsync([PrintContent.FromRaw(new MemoryStream(first)), PrintContent.FromRaw(slow)], PrintOptions.Default, context.CancellationToken);
+		}
+		catch (PrintException exception)
+		{
+			refusal = exception;
+		}
+
+		await FakePrinters.SaveRequestsAsync(context, fake);
+		context.Check("the submission fails", refusal is not null, refusal?.Message ?? "it was accepted");
+		context.CheckEqual("with the late document's refusal", (int)IppStatusCode.ClientErrorNotPossible, refusal?.NativeErrorCode);
+
+		IReadOnlyList<RecordedRequest> sent = fake.GetRequests(IppOperation.SendDocument);
+		context.CheckEqual("the first document was taken", IppStatusCode.SuccessfulOk, sent.Count > 0 ? sent[0].StatusCode : null);
+		context.CheckEqual("the late one wasn't", IppStatusCode.ClientErrorNotPossible, sent.Count > 1 ? sent[1].StatusCode : null);
+
+		IReadOnlyList<PrintJobInfo> jobs = await printer.GetJobsAsync(new PrintJobQuery { IncludeFinished = true }, context.CancellationToken);
+		context.CheckEqual("the job ended aborted", PrintJobState.Aborted, jobs.SingleOrDefault()?.Status.State);
+	}
+
+	/// <summary>
+	/// Runs <see cref="CloseJob"/>, sending the operations straight to the printer, as Latiprimere sends no Close-Job.
+	/// </summary>
+	/// <param name="context">The scenario's context.</param>
+	/// <returns>A task that completes when the scenario has run.</returns>
+	private static async Task CloseJobAsync(ScenarioContext context)
+	{
+		await using FakePrinter fake = await FakePrinters.StartAsync(context);
+		fake.Behaviour.SupportsMultipleDocuments = true;
+		await using CatalogFixture fixture = FakePrinters.CreateCatalog(fake.PrinterUri);
+		IPrinter printer = await fixture.Catalog.GetPrinterAsync(FakePrinters.GetPrinterId(fake), context.CancellationToken);
+
+		using HttpClient httpClient = new HttpClient();
+		SharpIppClient client = new SharpIppClient(httpClient);
+		IppValue<Uri> printerUri = new IppValue<Uri>(fake.PrinterUri);
+		StringWithLanguage user = new StringWithLanguage("scenario");
+
+		CreateJobResponse created = await client.CreateJobAsync(new CreateJobRequest
+		{
+			OperationAttributes = new CreateJobOperationAttributes { PrinterUri = printerUri, RequestingUserName = user }
+		}, context.CancellationToken);
+
+		int jobId = created.JobAttributes?.JobId ?? 0;
+
+		using MemoryStream document = new MemoryStream(RawData.Create(IppSubmissionScenarios.CloseJob.Id));
+
+		await client.SendDocumentAsync(new SendDocumentRequest
+		{
+			Document            = document,
+			OperationAttributes = new SendDocumentOperationAttributes
+			{
+				PrinterUri         = printerUri,
+				JobId              = new IppValue<int>(jobId),
+				RequestingUserName = user,
+				DocumentFormat     = new IppValue<SharpIpp.Protocol.Models.DocumentFormat>(new SharpIpp.Protocol.Models.DocumentFormat("application/octet-stream")),
+				LastDocument       = false
+			}
+		}, context.CancellationToken);
+
+		IPrintJob? job = await printer.GetJobAsync(jobId.ToString(CultureInfo.InvariantCulture), context.CancellationToken);
+		PrintJobState? waiting = job is null ? null : (await job.GetStatusAsync(context.CancellationToken)).State;
+		context.CheckEqual("sent a document that isn't its last, the job waits", PrintJobState.Pending, waiting);
+
+		CloseJobResponse closed = await client.CloseJobAsync(new CloseJobRequest
+		{
+			OperationAttributes = new CloseJobOperationAttributes { PrinterUri = printerUri, JobId = new IppValue<int>(jobId), RequestingUserName = user }
+		}, context.CancellationToken);
+
+		context.CheckEqual("Close-Job is accepted", IppStatusCode.SuccessfulOk, closed.StatusCode);
+
+		PrintJobState? finished = job is null ? null : (await JobFollower.WaitUntilFinishedAsync(context, job)).State;
+		context.CheckEqual("and the job completes", PrintJobState.Completed, finished);
+
+		IppStatusCode unknown;
+
+		try
+		{
+			unknown = (await client.CloseJobAsync(new CloseJobRequest
+			{
+				OperationAttributes = new CloseJobOperationAttributes { PrinterUri = printerUri, JobId = new IppValue<int>(jobId + 100), RequestingUserName = user }
+			}, context.CancellationToken)).StatusCode;
+		}
+		catch (SharpIpp.Exceptions.IppResponseException exception)
+		{
+			unknown = exception.ResponseMessage?.StatusCode ?? IppStatusCode.ServerErrorInternalError;
+		}
+
+		await FakePrinters.SaveRequestsAsync(context, fake);
+		context.CheckEqual("Close-Job for a job it doesn't know is refused", IppStatusCode.ClientErrorNotFound, unknown);
 	}
 
 	/// <summary>

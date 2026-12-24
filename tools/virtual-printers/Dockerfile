@@ -5,7 +5,10 @@ FROM debian:bookworm-slim
 # CUPS 2.4, the IPP tools (ippeveprinter, ipptool), CUPS-PDF, and ICU so self-contained .NET apps can run inside.
 # ippeveprinter in CUPS 2.4 will not start without DNS-SD, and announces itself through it, so D-Bus and Avahi are
 # included too. MIT Kerberos's KDC, its database tools and kinit, for the Kerberos queue's realm (ADR 0086). Each
-# download is retried, as a slow or failing Debian mirror otherwise fails the whole build.
+# download is retried, as a slow or failing Debian mirror otherwise fails the whole build. cups-daemon must be
+# 2.4.2-3+deb12u11 or later: deb12u10 crashed on cupsd.conf's stock "Require user @OWNER @SYSTEM" rule for a user with
+# no account in the container, as the tests' host user has none (see README.md). The check is part of this layer, so
+# a cached layer from before it is never used.
 RUN apt-get -o Acquire::Retries=5 update \
 	&& DEBIAN_FRONTEND=noninteractive apt-get -o Acquire::Retries=5 install -y --no-install-recommends \
 		cups \
@@ -17,7 +20,12 @@ RUN apt-get -o Acquire::Retries=5 update \
 		krb5-kdc \
 		krb5-admin-server \
 		krb5-user \
-	&& rm -rf /var/lib/apt/lists/*
+	&& rm -rf /var/lib/apt/lists/* \
+	&& version="$(dpkg-query -W -f='${Version}' cups-daemon)" \
+	&& if ! dpkg --compare-versions "$version" ge 2.4.2-3+deb12u11; then \
+		echo "cups-daemon $version crashes on cupsd.conf's Require user rules; 2.4.2-3+deb12u11 or later is needed" >&2; \
+		exit 1; \
+	fi
 
 # Fix for a libcups bug that can leave cupsd spinning at 100% CPU on a TLS connection; see the script
 COPY patch-libcups.sh /tmp/patch-libcups.sh

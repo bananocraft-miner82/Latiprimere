@@ -33,7 +33,46 @@ public interface IPrinter
 	/// in the content's format, or can't apply a setting of <paramref name="options"/>, such as
 	/// <see cref="PrintOptions.Borderless"/> on a size it can't print to the edge.</exception>
 	/// <exception cref="PrintException">The print system rejected or failed to accept the job.</exception>
+	[System.Diagnostics.CodeAnalysis.SuppressMessage
+	(
+		"ApiDesign",
+		"RS0027:API with optional parameter(s) should have the most parameters amongst its public overloads",
+		Justification = "The list overload has as many parameters, told apart by the first one's type, and takes no optional one (ADR 0087)."
+	)]
 	Task<IPrintJob> SubmitAsync(PrintContent content, PrintOptions options, CancellationToken cancellationToken = default);
+
+	/// <summary>
+	/// Submits several documents to the printer as one job, such as a cover sheet and a PDF to be stapled together.
+	/// </summary>
+	/// <param name="documents">The documents, printed in this order. Each starts on a new sheet.</param>
+	/// <param name="options">How to print the job, for every document in it. Copies are copies of the whole set.</param>
+	/// <param name="cancellationToken">A token to cancel the submission. Cancelling does not cancel a job once it has
+	/// been accepted.</param>
+	/// <returns>The submitted job.</returns>
+	/// <exception cref="ArgumentNullException"><paramref name="documents"/> or <paramref name="options"/> is <see
+	/// langword="null"/>.</exception>
+	/// <exception cref="ArgumentException"><paramref name="documents"/> is empty, holds <see langword="null"/>, or holds
+	/// the same document or stream twice.</exception>
+	/// <exception cref="NotSupportedException">The printer can't print these documents in one job, or can't print them
+	/// as asked.</exception>
+	/// <exception cref="PrintException">The print system rejected or failed to accept the job.</exception>
+	/// <remarks>
+	/// One document is submitted as <see cref="SubmitAsync(PrintContent, PrintOptions, CancellationToken)"/> would. A
+	/// printer of your own that doesn't implement this member refuses more than one with
+	/// <see cref="NotSupportedException"/> (ADR 0087).
+	/// </remarks>
+	Task<IPrintJob> SubmitAsync(IReadOnlyList<PrintContent> documents, PrintOptions options, CancellationToken cancellationToken)
+	{
+		DocumentListChecks.Check(documents, nameof(documents));
+		ArgumentNullException.ThrowIfNull(options);
+
+		if (documents.Count > 1)
+		{
+			throw new NotSupportedException(ExceptionMessages.FormatMultipleDocumentsNotSupported(this.Info.Id));
+		}
+
+		return this.SubmitAsync(documents[0], options, cancellationToken);
+	}
 
 	/// <summary>
 	/// Finds a job submitted to this printer earlier, by its <see cref="IPrintJob.Id"/>, so it can be followed or
@@ -216,7 +255,7 @@ public interface IPrinter
 	/// Prints a test page Latiprimere draws: the printer's name and address, what its capabilities say, a line a
 	/// quarter of an inch in from each edge, two rulers, and colour and grey patches.
 	/// </summary>
-	/// <param name="options">How to print the page, as for <see cref="SubmitAsync"/>. Use <see cref="PrintOptions.Default"/>
+	/// <param name="options">How to print the page, as for <see cref="SubmitAsync(PrintContent, PrintOptions, CancellationToken)"/>. Use <see cref="PrintOptions.Default"/>
 	/// for printer defaults. The page goes on the job's paper, else the printer's default.</param>
 	/// <param name="cancellationToken">A token to cancel the submission. Cancelling does not cancel the job once it has
 	/// been accepted.</param>

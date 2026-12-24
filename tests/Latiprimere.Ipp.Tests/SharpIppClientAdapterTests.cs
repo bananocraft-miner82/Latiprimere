@@ -675,6 +675,103 @@ public sealed class SharpIppClientAdapterTests
 	}
 
 	[Fact]
+	public async Task GivenVendorAttributesWhenCreateJobSentThenAddsThemToTheirGroupsAndSendsNoDocument()
+	{
+		// Arrange: a job of several documents is created first, and its documents sent after (ADR 0087)
+		StubHttpMessageHandler stub = new StubHttpMessageHandler(HttpStatusCode.OK, "application/ipp", SharpIppClientAdapterTests.CreatePrintJobResponse(42));
+		using SharpIppClientAdapter client = new SharpIppClientAdapter(new HttpClient(stub, disposeHandler: true), sendsCredentials: false);
+
+		CreateJobRequest request = new CreateJobRequest
+		{
+			OperationAttributes   = new CreateJobOperationAttributes
+			{
+				PrinterUri         = new IppValue<Uri>(SharpIppClientAdapterTests.PrinterUri),
+				RequestingUserName = new StringWithLanguage("ann")
+			},
+			JobTemplateAttributes = new JobTemplateAttributes { Copies = new IppValue<int>(2) }
+		};
+
+		IppVendorAttributes vendorAttributes = new IppVendorAttributes
+		{
+			Operation = [new IppAttribute(Tag.Boolean, "ipp-attribute-fidelity", true)],
+			Job       = [new IppAttribute(Tag.Enum, "print-quality", 5)]
+		};
+
+		// Act
+		CreateJobResponse response = await client.CreateJobAsync(request, vendorAttributes, TestContext.Current.CancellationToken);
+
+		// Assert: Create-Job is operation 0x0005
+		byte[] body = Assert.IsType<byte[]>(stub.LastRequestBody);
+		Assert.Equal(new byte[] { 0x00, 0x05 }, body[2..4]);
+		int fidelity = body.AsSpan().IndexOf(SharpIppClientAdapterTests.EncodeAttribute(0x22, "ipp-attribute-fidelity", [0x01]));
+		int jobGroup = body.AsSpan().IndexOf(SharpIppClientAdapterTests.EncodeAttribute(0x21, "copies", [0x00, 0x00, 0x00, 0x02]));
+		int quality = body.AsSpan().IndexOf(SharpIppClientAdapterTests.EncodeAttribute(0x23, "print-quality", [0x00, 0x00, 0x00, 0x05]));
+		Assert.True(fidelity > 0);
+		Assert.True(jobGroup > fidelity);
+		Assert.True(quality > jobGroup);
+		Assert.Equal(0x03, body[^1]);
+		Assert.Equal(42, response.JobAttributes?.JobId);
+	}
+
+	[Fact]
+	public async Task GivenNoVendorAttributesWhenCreateJobSentThenTheJobIsRead()
+	{
+		// Arrange
+		StubHttpMessageHandler stub = new StubHttpMessageHandler(HttpStatusCode.OK, "application/ipp", SharpIppClientAdapterTests.CreatePrintJobResponse(9));
+		using SharpIppClientAdapter client = new SharpIppClientAdapter(new HttpClient(stub, disposeHandler: true), sendsCredentials: false);
+
+		CreateJobRequest request = new CreateJobRequest
+		{
+			OperationAttributes = new CreateJobOperationAttributes
+			{
+				PrinterUri         = new IppValue<Uri>(SharpIppClientAdapterTests.PrinterUri),
+				RequestingUserName = new StringWithLanguage("ann")
+			}
+		};
+
+		// Act
+		CreateJobResponse response = await client.CreateJobAsync(request, new IppVendorAttributes(), TestContext.Current.CancellationToken);
+
+		// Assert
+		byte[] body = Assert.IsType<byte[]>(stub.LastRequestBody);
+		Assert.Equal(new byte[] { 0x00, 0x05 }, body[2..4]);
+		Assert.Equal(9, response.JobAttributes?.JobId);
+	}
+
+	[Fact]
+	public async Task GivenTheLastDocumentWhenSendDocumentSentThenItCarriesTheJobAndTheDocument()
+	{
+		// Arrange
+		StubHttpMessageHandler stub = new StubHttpMessageHandler(HttpStatusCode.OK, "application/ipp", SharpIppClientAdapterTests.CreatePrintJobResponse(42));
+		using SharpIppClientAdapter client = new SharpIppClientAdapter(new HttpClient(stub, disposeHandler: true), sendsCredentials: false);
+		using MemoryStream document = new MemoryStream(new byte[] { 0x1B, 0x45, 0x0C });
+
+		SendDocumentRequest request = new SendDocumentRequest
+		{
+			Document            = document,
+			OperationAttributes = new SendDocumentOperationAttributes
+			{
+				PrinterUri         = new IppValue<Uri>(SharpIppClientAdapterTests.PrinterUri),
+				JobId              = new IppValue<int>(42),
+				RequestingUserName = new StringWithLanguage("ann"),
+				DocumentFormat     = new IppValue<SharpIpp.Protocol.Models.DocumentFormat>(new SharpIpp.Protocol.Models.DocumentFormat("application/octet-stream")),
+				LastDocument       = true
+			}
+		};
+
+		// Act
+		SendDocumentResponse response = await client.SendDocumentAsync(request, TestContext.Current.CancellationToken);
+
+		// Assert: Send-Document is operation 0x0006
+		byte[] body = Assert.IsType<byte[]>(stub.LastRequestBody);
+		Assert.Equal(new byte[] { 0x00, 0x06 }, body[2..4]);
+		Assert.True(SharpIppClientAdapterTests.Contains(body, SharpIppClientAdapterTests.EncodeAttribute(0x21, "job-id", [0x00, 0x00, 0x00, 0x2A])));
+		Assert.True(SharpIppClientAdapterTests.Contains(body, SharpIppClientAdapterTests.EncodeAttribute(0x22, "last-document", [0x01])));
+		Assert.Equal(new byte[] { 0x1B, 0x45, 0x0C }, body[^3..]);
+		Assert.Equal(42, response.JobAttributes?.JobId);
+	}
+
+	[Fact]
 	public async Task GivenADocumentPasswordWhenPrintJobSentThenItIsAnOctetStringOfItsUtf8Bytes()
 	{
 		// Arrange: a password with a character outside ASCII, as PWG 5100.13 sends passwords as octets (ADR 0054).

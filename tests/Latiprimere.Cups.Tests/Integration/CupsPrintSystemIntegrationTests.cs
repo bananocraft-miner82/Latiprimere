@@ -133,6 +133,52 @@ public sealed class CupsPrintSystemIntegrationTests
 	}
 
 	[Fact]
+	public async Task GivenTwoRawDocumentsWhenPrintedToRawQueueThenOneJobGivesItsBackendBothInOrder()
+	{
+		// Arrange: the queue takes several documents in a job, so they go by Create-Job and a Send-Document for each
+		// (ADR 0087), sent as the host's user, who has no account in the container
+		string? outputDirectory = IntegrationEnvironment.CupsOutputDirectory;
+		Assert.SkipWhen(outputDirectory is null, IntegrationEnvironment.GetSkipReason(IntegrationEnvironment.CupsOutputVariable));
+		await using CatalogFixture fixture = CupsPrintSystemIntegrationTests.CreateCatalog();
+		IPrinter printer = await CupsPrintSystemIntegrationTests.GetPrinterAsync(fixture, CupsPrintSystemIntegrationTests.RawId);
+		byte[] first = CupsPrintSystemIntegrationTests.CreateRawData();
+		byte[] second = CupsPrintSystemIntegrationTests.CreateRawData();
+		byte[] expected = [.. first, .. second];
+
+		// Act
+		IPrintJob job = await printer.SubmitAsync([PrintContent.FromRaw(new MemoryStream(first)), PrintContent.FromRaw(new MemoryStream(second))], PrintOptions.Default, TestContext.Current.CancellationToken);
+		PrintJobStatus status = await PrintJobWaiter.WaitUntilFinishedAsync(job, TestContext.Current.CancellationToken);
+		byte[]? received = await CupsPrintSystemIntegrationTests.WaitForRawOutputAsync(outputDirectory!, job, expected); // Skipped above if null
+
+		// Assert
+		Assert.Equal(PrintJobState.Completed, status.State);
+		Assert.Equal(expected, received);
+	}
+
+	[Fact]
+	public async Task GivenTwoRawDocumentsWithTwoCopiesWhenPrintedToRawQueueThenTheBackendGetsThemAsOneDocument()
+	{
+		// Arrange: sent separately, CUPS runs each document through its own filter, which makes that document's copies
+		// before the next (A A B B); sent as one, the copies are the backend's, of the whole set (ADR 0087)
+		string? outputDirectory = IntegrationEnvironment.CupsOutputDirectory;
+		Assert.SkipWhen(outputDirectory is null, IntegrationEnvironment.GetSkipReason(IntegrationEnvironment.CupsOutputVariable));
+		await using CatalogFixture fixture = CupsPrintSystemIntegrationTests.CreateCatalog();
+		IPrinter printer = await CupsPrintSystemIntegrationTests.GetPrinterAsync(fixture, CupsPrintSystemIntegrationTests.RawId);
+		byte[] first = CupsPrintSystemIntegrationTests.CreateRawData();
+		byte[] second = CupsPrintSystemIntegrationTests.CreateRawData();
+		byte[] expected = [.. first, .. second];
+
+		// Act
+		IPrintJob job = await printer.SubmitAsync([PrintContent.FromRaw(new MemoryStream(first)), PrintContent.FromRaw(new MemoryStream(second))], new PrintOptions { Copies = 2 }, TestContext.Current.CancellationToken);
+		PrintJobStatus status = await PrintJobWaiter.WaitUntilFinishedAsync(job, TestContext.Current.CancellationToken);
+		byte[]? received = await CupsPrintSystemIntegrationTests.WaitForRawOutputAsync(outputDirectory!, job, expected); // Skipped above if null
+
+		// Assert: the capture backend leaves the copies to a printer, so gets the set once
+		Assert.Equal(PrintJobState.Completed, status.State);
+		Assert.Equal(expected, received);
+	}
+
+	[Fact]
 	public async Task GivenPdfWhenPrintedToCupsPdfWithTwoCopiesThenJobCompletes()
 	{
 		// Arrange

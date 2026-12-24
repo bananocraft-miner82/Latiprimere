@@ -36,6 +36,57 @@ public sealed class AppSocketPrinterTests
 	}
 
 	[Fact]
+	public async Task GivenRawDocumentsWhenSubmittedTogetherThenOneConnectionCarriesThemOneAfterAnother()
+	{
+		// Arrange: one job of several documents (ADR 0087)
+		await using FakeSocketPrinter fake = FakeSocketPrinter.Start();
+		using IPrintSystem printSystem = TestPrintSystems.Create(configure: null, fake);
+		IPrinter printer = await TestPrintSystems.GetPrinterAsync(printSystem, fake);
+		byte[] first = TestPrintSystems.Pattern(70_000);
+		byte[] second = TestPrintSystems.Pattern(1_000);
+
+		// Act
+		IPrintJob job = await printer.SubmitAsync([TestPrintSystems.Raw(first), TestPrintSystems.Raw(second)], new PrintOptions { JobName = "Labels" }, TestContext.Current.CancellationToken);
+
+		// Assert
+		IReadOnlyList<FakeSocketConnection> connections = await fake.WaitForEndedConnectionsAsync(1, AppSocketPrinterTests.Wait);
+		Assert.Equal([.. first, .. second], Assert.Single(connections).Data);
+		Assert.Equal(fake.PrinterId, job.PrinterId);
+	}
+
+	[Fact]
+	public async Task GivenAPdfAmongRawDocumentsWhenSubmittedThenRefusedWithoutConnecting()
+	{
+		// Arrange
+		await using FakeSocketPrinter fake = FakeSocketPrinter.Start();
+		using IPrintSystem printSystem = TestPrintSystems.Create(configure: null, fake);
+		IPrinter printer = await TestPrintSystems.GetPrinterAsync(printSystem, fake);
+
+		// Act
+		Func<Task> submit = () => printer.SubmitAsync([TestPrintSystems.Raw([1]), PrintContent.FromPdf(new MemoryStream([2]))], PrintOptions.Default, TestContext.Current.CancellationToken);
+
+		// Assert
+		await Assert.ThrowsAsync<NotSupportedException>(submit);
+		Assert.Empty(fake.Connections);
+	}
+
+	[Fact]
+	public async Task GivenAnEmptyListWhenSubmittedThenRefusedWithoutConnecting()
+	{
+		// Arrange
+		await using FakeSocketPrinter fake = FakeSocketPrinter.Start();
+		using IPrintSystem printSystem = TestPrintSystems.Create(configure: null, fake);
+		IPrinter printer = await TestPrintSystems.GetPrinterAsync(printSystem, fake);
+
+		// Act
+		Func<Task> submit = () => printer.SubmitAsync([], PrintOptions.Default, TestContext.Current.CancellationToken);
+
+		// Assert
+		ArgumentException exception = await Assert.ThrowsAsync<ArgumentException>(submit);
+		Assert.Equal("documents", exception.ParamName);
+	}
+
+	[Fact]
 	public async Task GivenNoDataWhenSubmittedThenTheConnectionIsOpenedAndClosedAndTheJobIsSent()
 	{
 		// Arrange

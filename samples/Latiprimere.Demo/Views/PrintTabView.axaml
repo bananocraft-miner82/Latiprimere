@@ -130,6 +130,31 @@
 					</ContentControl.ContentTemplate>
 				</ContentControl>
 
+				<!-- Documents added to one job, printed together in place of the one above (ADR 0087) -->
+				<StackPanel Spacing="6" Margin="0,0,12,8">
+					<TextBlock Classes="heading" Text="{x:Static res:DemoStrings.JobDocumentsHeading}" />
+					<TextBlock Classes="hint" Text="{x:Static res:DemoStrings.JobDocumentsHelp}" TextWrapping="Wrap" />
+					<TextBlock Classes="hint" Text="{Binding JobDocumentsHint}" TextWrapping="Wrap"
+					           IsVisible="{Binding JobDocumentsHint, Converter={x:Static ObjectConverters.IsNotNull}}" />
+					<ItemsControl ItemsSource="{Binding JobDocuments}">
+						<ItemsControl.ItemTemplate>
+							<DataTemplate DataType="pg:JobDocumentViewModel">
+								<DockPanel Margin="0,0,0,4">
+									<Button DockPanel.Dock="Right" Content="{x:Static res:DemoStrings.RemoveFromJobButton}"
+									        Command="{Binding $parent[ItemsControl].((pvm:PrintTabViewModel)DataContext).RemoveFromJobCommand}"
+									        CommandParameter="{Binding}" Margin="4,0,0,0" />
+									<TextBlock Text="{Binding FormatText}" Opacity="0.7" DockPanel.Dock="Right" VerticalAlignment="Center" Margin="4,0,0,0" />
+									<TextBlock Text="{Binding Name}" TextWrapping="Wrap" FontWeight="SemiBold" VerticalAlignment="Center" />
+								</DockPanel>
+							</DataTemplate>
+						</ItemsControl.ItemTemplate>
+					</ItemsControl>
+					<StackPanel Orientation="Horizontal" Spacing="8">
+						<Button Content="{x:Static res:DemoStrings.AddToJobButton}" Command="{Binding AddToJobCommand}" />
+						<Button Content="{x:Static res:DemoStrings.ClearJobButton}" Command="{Binding ClearJobCommand}" IsVisible="{Binding HasJobDocuments}" />
+					</StackPanel>
+				</StackPanel>
+
 				<StackPanel Margin="0,0,12,8">
 					<TextBlock Classes="heading" Text="{x:Static res:DemoStrings.OptionsHeading}" />
 					<StackPanel IsVisible="{Binding IsLoading}" Spacing="4">

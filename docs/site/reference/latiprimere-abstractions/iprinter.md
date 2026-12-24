@@ -274,6 +274,31 @@ The submitted job, which can be used to follow its progress.
 - [NotSupportedException](https://learn.microsoft.com/dotnet/api/system.notsupportedexception): The printer can't print the content as asked: it can't accept documents in the content's format, or can't apply a setting of `options`, such as [PrintOptions.Borderless](/docs/reference/latiprimere-abstractions/printoptions/#borderless) on a size it can't print to the edge.
 - [PrintException](/docs/reference/latiprimere-abstractions/printexception/): The print system rejected or failed to accept the job.
 
+```csharp
+Task<IPrintJob> SubmitAsync(IReadOnlyList<PrintContent> documents, PrintOptions options, CancellationToken cancellationToken)
+```
+
+Submits several documents to the printer as one job, such as a cover sheet and a PDF to be stapled together.
+
+One document is submitted as [IPrinter.SubmitAsync](/docs/reference/latiprimere-abstractions/iprinter/#submitasync) would. A printer of your own that doesn't implement this member refuses more than one with [NotSupportedException](https://learn.microsoft.com/dotnet/api/system.notsupportedexception).
+
+**Parameters**
+
+- `documents`: The documents, printed in this order. Each starts on a new sheet.
+- `options`: How to print the job, for every document in it. Copies are copies of the whole set.
+- `cancellationToken`: A token to cancel the submission. Cancelling does not cancel a job once it has been accepted.
+
+**Returns**
+
+The submitted job.
+
+**Exceptions**
+
+- [ArgumentNullException](https://learn.microsoft.com/dotnet/api/system.argumentnullexception): `documents` or `options` is `null`.
+- [ArgumentException](https://learn.microsoft.com/dotnet/api/system.argumentexception): `documents` is empty, holds `null`, or holds the same document or stream twice.
+- [NotSupportedException](https://learn.microsoft.com/dotnet/api/system.notsupportedexception): The printer can't print these documents in one job, or can't print them as asked.
+- [PrintException](/docs/reference/latiprimere-abstractions/printexception/): The print system rejected or failed to accept the job.
+
 ### WatchStatusAsync
 
 ```csharp

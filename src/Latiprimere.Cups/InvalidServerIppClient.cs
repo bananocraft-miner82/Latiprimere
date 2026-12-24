@@ -66,6 +66,18 @@ internal sealed class InvalidServerIppClient : IIppClient
 	}
 
 	/// <inheritdoc/>
+	public Task<CreateJobResponse> CreateJobAsync(CreateJobRequest request, IppVendorAttributes vendorAttributes, CancellationToken cancellationToken)
+	{
+		return Task.FromException<CreateJobResponse>(this.CreateException());
+	}
+
+	/// <inheritdoc/>
+	public Task<SendDocumentResponse> SendDocumentAsync(SendDocumentRequest request, CancellationToken cancellationToken)
+	{
+		return Task.FromException<SendDocumentResponse>(this.CreateException());
+	}
+
+	/// <inheritdoc/>
 	public Task<GetJobAttributesResponse> GetJobAttributesAsync(GetJobAttributesRequest request, CancellationToken cancellationToken)
 	{
 		return Task.FromException<GetJobAttributesResponse>(this.CreateException());

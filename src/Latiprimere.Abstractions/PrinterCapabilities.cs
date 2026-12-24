@@ -147,6 +147,18 @@ public sealed record PrinterCapabilities
 	public bool? SupportsPageRanges { get; init; }
 
 	/// <summary>
+	/// Gets whether several documents can be printed in one job, through
+	/// <see cref="IPrinter.SubmitAsync(IReadOnlyList{PrintContent}, PrintOptions, CancellationToken)"/>, or
+	/// <see langword="null"/> if it can't be told.
+	/// </summary>
+	/// <remarks>
+	/// PDFs, images and text are combined into one PDF, so this is true where a PDF combiner such as the
+	/// Latiprimere.Rendering.Pdfium package is registered. Raw data goes one document after another in one job, combiner
+	/// or not, on every print system that takes raw data.
+	/// </remarks>
+	public bool? SupportsMultipleDocuments { get; init; }
+
+	/// <summary>
 	/// Gets whether the printer holds jobs until they're released, through <see cref="PrintOptions.Hold"/>,
 	/// <see cref="IPrintJob.HoldAsync"/> and <see cref="IPrintJob.ReleaseAsync"/>, or <see langword="null"/> if it
 	/// doesn't say.
@@ -288,7 +300,7 @@ public sealed record PrinterCapabilities
 	/// </summary>
 	/// <remarks>
 	/// A format whose conversion needs a PDF rasteriser, such as a PDF to the Windows spooler, is listed only when
-	/// one is registered. A format that isn't listed is refused by <see cref="IPrinter.SubmitAsync"/> with
+	/// one is registered. A format that isn't listed is refused by <see cref="IPrinter.SubmitAsync(PrintContent, PrintOptions, CancellationToken)"/> with
 	/// <see cref="NotSupportedException"/>.
 	/// </remarks>
 	public IReadOnlyList<DocumentFormat> DocumentFormats { get; init; } = Array.Empty<DocumentFormat>();

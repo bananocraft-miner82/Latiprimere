@@ -137,6 +137,28 @@ internal sealed class AppSocketPrinter : IPrinter
 	}
 
 	/// <inheritdoc/>
+	/// <remarks>
+	/// Every document must be raw data. They go one after another on one connection, as one job (ADR 0087).
+	/// </remarks>
+	public async Task<IPrintJob> SubmitAsync(IReadOnlyList<PrintContent> documents, PrintOptions options, CancellationToken cancellationToken)
+	{
+		DocumentListChecks.Check(documents, nameof(documents));
+		ArgumentNullException.ThrowIfNull(options);
+
+		if (documents.FirstOrDefault(document => document.Format != DocumentFormat.Raw) is { } other)
+		{
+			throw new NotSupportedException(ExceptionMessages.FormatContentNotSupported(this.Info.Id, other.Format));
+		}
+
+		ConcatenatedStream joined = new ConcatenatedStream(documents.Select(document => document.Content).ToList());
+
+		await using (joined.ConfigureAwait(false))
+		{
+			return await this.SubmitAsync(PrintContent.FromRaw(joined), options, cancellationToken).ConfigureAwait(false);
+		}
+	}
+
+	/// <inheritdoc/>
 	public Task<IPrintJob?> GetJobAsync(string jobId, CancellationToken cancellationToken = default)
 	{
 		ArgumentNullException.ThrowIfNull(jobId);
@@ -188,10 +210,11 @@ internal sealed class AppSocketPrinter : IPrinter
 	{
 		PrinterCapabilities capabilities = new PrinterCapabilities
 		{
-			DocumentFormats        = [DocumentFormat.Raw],
-			SupportsHoldingJobs    = false,
-			SupportsJobPriority    = false,
-			SupportsRestartingJobs = false
+			DocumentFormats           = [DocumentFormat.Raw],
+			SupportsHoldingJobs       = false,
+			SupportsJobPriority       = false,
+			SupportsRestartingJobs    = false,
+			SupportsMultipleDocuments = true
 		};
 
 		return Task.FromResult(capabilities);

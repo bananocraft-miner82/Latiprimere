@@ -51,6 +51,17 @@ internal sealed class CupsPrintSystem : IPrintSystem
 	}
 
 	/// <summary>
+	/// Gets what combines a job's documents, or <see langword="null"/> if there is nothing to, for tests.
+	/// </summary>
+	internal Latiprimere.Rendering.IPdfCombiner? PdfCombiner
+	{
+		get
+		{
+			return this.context.PdfCombiner;
+		}
+	}
+
+	/// <summary>
 	/// Gets where the print system logs, from the application's logger factory when dependency injection has one.
 	/// </summary>
 	internal Microsoft.Extensions.Logging.ILogger Logger

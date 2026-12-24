@@ -54,11 +54,36 @@ public static class PdfPrinters
 		ArgumentNullException.ThrowIfNull(printer);
 		ArgumentNullException.ThrowIfNull(options);
 
-		string pdfDirectory = Path.Combine(context.Targets.CupsOutputDirectory!, "pdf"); // Callers need CupsOutput
 		using FileStream document = TestDocuments.Open(documentName);
-		DateTime submittedAt = DateTime.UtcNow;
 
-		IPrintJob job = await printer.SubmitAsync(PdfPrinters.ToContent(document, documentName, null), options with { JobName = options.JobName ?? "Latiprimere end-to-end" }, context.CancellationToken);
+		return await PdfPrinters.PrintToCupsPdfWithStatusAsync(context, [PdfPrinters.ToContent(document, documentName, null)], printer, options, label).ConfigureAwait(false);
+	}
+
+	/// <summary>
+	/// Prints documents to CUPS-PDF as one job, a list of one as that document alone, and reads the PDF it writes. The
+	/// job must complete and the file appear, or the scenario ends as failed.
+	/// </summary>
+	/// <param name="context">The scenario.</param>
+	/// <param name="documents">The documents, in order.</param>
+	/// <param name="printer">The CUPS-PDF queue.</param>
+	/// <param name="options">How to print them.</param>
+	/// <param name="label">Names the evidence file, such as <c>monochrome</c>.</param>
+	/// <returns>What CUPS-PDF wrote, and the job's final status.</returns>
+	public static async Task<(PdfSummary Summary, PrintJobStatus Status)> PrintToCupsPdfWithStatusAsync(ScenarioContext context, IReadOnlyList<PrintContent> documents, IPrinter printer, PrintOptions options, string label)
+	{
+		ArgumentNullException.ThrowIfNull(context);
+		ArgumentNullException.ThrowIfNull(documents);
+		ArgumentNullException.ThrowIfNull(printer);
+		ArgumentNullException.ThrowIfNull(options);
+
+		string pdfDirectory = Path.Combine(context.Targets.CupsOutputDirectory!, "pdf"); // Callers need CupsOutput
+		DateTime submittedAt = DateTime.UtcNow;
+		PrintOptions named = options with { JobName = options.JobName ?? "Latiprimere end-to-end" };
+
+		IPrintJob job = documents.Count == 1
+			? await printer.SubmitAsync(documents[0], named, context.CancellationToken)
+			: await printer.SubmitAsync(documents, named, context.CancellationToken);
+
 		context.Note($"Submitted job {job.Id} ({label}).");
 		PrintJobStatus status = await JobFollower.WaitUntilFinishedAsync(context, job);
 		context.RequireEqual($"the {label} job completes", PrintJobState.Completed, status.State);
@@ -110,11 +135,28 @@ public static class PdfPrinters
 	/// <param name="options">How to print it.</param>
 	/// <param name="label">A name for the job in its checks and evidence, such as <c>monochrome</c>.</param>
 	/// <returns>What the PDF holds.</returns>
-	public static async Task<PdfSummary> PrintToMicrosoftPdfAsync(ScenarioContext context, IPrinter printer, PrintContent content, PrintOptions options, string label)
+	public static Task<PdfSummary> PrintToMicrosoftPdfAsync(ScenarioContext context, IPrinter printer, PrintContent content, PrintOptions options, string label)
+	{
+		ArgumentNullException.ThrowIfNull(content);
+
+		return PdfPrinters.PrintToMicrosoftPdfAsync(context, [content], printer, options, label);
+	}
+
+	/// <summary>
+	/// Prints documents to Microsoft Print to PDF as one job, a list of one as that document alone, into the evidence
+	/// folder, and reads the PDF it writes. The job must complete and the file appear, or the scenario ends as failed.
+	/// </summary>
+	/// <param name="context">The scenario.</param>
+	/// <param name="documents">The documents, in order.</param>
+	/// <param name="printer">Microsoft Print to PDF.</param>
+	/// <param name="options">How to print them.</param>
+	/// <param name="label">A name for the job in its checks and evidence, such as <c>monochrome</c>.</param>
+	/// <returns>What the PDF holds.</returns>
+	public static async Task<PdfSummary> PrintToMicrosoftPdfAsync(ScenarioContext context, IReadOnlyList<PrintContent> documents, IPrinter printer, PrintOptions options, string label)
 	{
 		ArgumentNullException.ThrowIfNull(context);
+		ArgumentNullException.ThrowIfNull(documents);
 		ArgumentNullException.ThrowIfNull(printer);
-		ArgumentNullException.ThrowIfNull(content);
 		ArgumentNullException.ThrowIfNull(options);
 
 		if (!OperatingSystem.IsWindows())
@@ -129,7 +171,10 @@ public static class PdfPrinters
 		// Only one job at a time, across every test process, or the driver can stall and leave an empty file
 		using (SharedPrinterLock printerLock = new SharedPrinterLock(TestPrinters.MicrosoftPrintToPdfName))
 		{
-			IPrintJob job = await printer.SubmitAsync(content, withFile, context.CancellationToken);
+			IPrintJob job = documents.Count == 1
+				? await printer.SubmitAsync(documents[0], withFile, context.CancellationToken)
+				: await printer.SubmitAsync(documents, withFile, context.CancellationToken);
+
 			context.Note($"Submitted job {job.Id} ({label}).");
 			PrintJobStatus status = await JobFollower.WaitUntilFinishedAsync(context, job);
 			context.RequireEqual($"the {label} job completes", PrintJobState.Completed, status.State);

@@ -117,3 +117,20 @@ Latiprimere.PrintJobStatus.ColorImpressionsCompleted.get -> int?
 Latiprimere.PrintJobStatus.ColorImpressionsCompleted.init -> void
 Latiprimere.PrintJobStatus.MonochromeImpressionsCompleted.get -> int?
 Latiprimere.PrintJobStatus.MonochromeImpressionsCompleted.init -> void
+Latiprimere.IPrinter.SubmitAsync(System.Collections.Generic.IReadOnlyList<Latiprimere.PrintContent!>! documents, Latiprimere.PrintOptions! options, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Latiprimere.IPrintJob!>!
+Latiprimere.PrinterCapabilities.SupportsMultipleDocuments.get -> bool?
+Latiprimere.PrinterCapabilities.SupportsMultipleDocuments.init -> void
+Latiprimere.Rendering.IPdfCombiner
+Latiprimere.Rendering.IPdfCombiner.Combine(System.Collections.Generic.IReadOnlyList<Latiprimere.PrintContent!>! documents, System.IO.Stream! destination, Latiprimere.Rendering.PdfCombineOptions? options = null) -> int
+Latiprimere.Rendering.PdfCombineOptions
+Latiprimere.Rendering.PdfCombineOptions.PdfCombineOptions() -> void
+Latiprimere.Rendering.PdfCombineOptions.PageMultiple.get -> int
+Latiprimere.Rendering.PdfCombineOptions.PageMultiple.init -> void
+static readonly Latiprimere.Rendering.PdfCombineOptions.Default -> Latiprimere.Rendering.PdfCombineOptions!
+Latiprimere.Rendering.PdfCombineOptions.<Clone>$() -> Latiprimere.Rendering.PdfCombineOptions!
+Latiprimere.Rendering.PdfCombineOptions.Equals(Latiprimere.Rendering.PdfCombineOptions? other) -> bool
+override Latiprimere.Rendering.PdfCombineOptions.Equals(object? obj) -> bool
+override Latiprimere.Rendering.PdfCombineOptions.GetHashCode() -> int
+override Latiprimere.Rendering.PdfCombineOptions.ToString() -> string!
+static Latiprimere.Rendering.PdfCombineOptions.operator !=(Latiprimere.Rendering.PdfCombineOptions? left, Latiprimere.Rendering.PdfCombineOptions? right) -> bool
+static Latiprimere.Rendering.PdfCombineOptions.operator ==(Latiprimere.Rendering.PdfCombineOptions? left, Latiprimere.Rendering.PdfCombineOptions? right) -> bool

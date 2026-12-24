@@ -2243,4 +2243,32 @@
 	<data name="CapabilityMediaTracking" xml:space="preserve">
 		<value>Label tracking</value>
 	</data>
+	<data name="JobDocumentsHeading" xml:space="preserve">
+		<value>Documents in this job</value>
+		<comment>Heads the documents added to the job on the Print tab (ADR 0087).</comment>
+	</data>
+	<data name="JobDocumentsHelp" xml:space="preserve">
+		<value>Add each document as you set it up above. Print then sends them as one job, in this order, each starting on a new sheet; the preview shows the document above.</value>
+		<comment>Says how documents are added to one job.</comment>
+	</data>
+	<data name="AddToJobButton" xml:space="preserve">
+		<value>Add to job</value>
+		<comment>Adds the document set up above to the job.</comment>
+	</data>
+	<data name="RemoveFromJobButton" xml:space="preserve">
+		<value>Remove</value>
+		<comment>Takes a document out of the job.</comment>
+	</data>
+	<data name="ClearJobButton" xml:space="preserve">
+		<value>Clear the job</value>
+		<comment>Takes every document out of the job, so the one set up above prints alone.</comment>
+	</data>
+	<data name="JobDocumentsName" xml:space="preserve">
+		<value>{0} documents</value>
+		<comment>A job of several documents, as its name. {0} is how many.</comment>
+	</data>
+	<data name="JobDocumentsNotSupported" xml:space="preserve">
+		<value>This printer takes one document a job, so documents can't be added to one.</value>
+		<comment>Shown where the printer's capabilities say it can't print several documents in one job.</comment>
+	</data>
 </root>

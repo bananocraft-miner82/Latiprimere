@@ -80,6 +80,23 @@ internal sealed class CatalogPrinter : IPrinter
 	}
 
 	/// <inheritdoc/>
+	/// <remarks>Recorded under the first document's format, with the number of documents on the span.</remarks>
+	public Task<IPrintJob> SubmitAsync(IReadOnlyList<PrintContent> documents, PrintOptions options, CancellationToken cancellationToken)
+	{
+		DocumentListChecks.Check(documents, nameof(documents));
+		ArgumentNullException.ThrowIfNull(options);
+
+		return this.SubmitTrackedAsync
+		(
+			documents[0].Format,
+			options,
+			() => this.printer.SubmitAsync(documents, options, cancellationToken),
+			cancellationToken,
+			documents.Count
+		);
+	}
+
+	/// <inheritdoc/>
 	/// <remarks>A test page is recorded as the PDF it is.</remarks>
 	public Task<IPrintJob> PrintTestPageAsync(PrintOptions options, CancellationToken cancellationToken = default)
 	{
@@ -226,17 +243,25 @@ internal sealed class CatalogPrinter : IPrinter
 	/// <param name="options">The job's options, checked first.</param>
 	/// <param name="submitAsync">Submits it to the print system's printer.</param>
 	/// <param name="cancellationToken">The caller's token, to tell its cancellation from a failure.</param>
+	/// <param name="documentCount">The number of documents in the job.</param>
 	/// <returns>The catalog's job, counted once when its final state is seen.</returns>
 	private async Task<IPrintJob> SubmitTrackedAsync
 	(
 		DocumentFormat        format,
 		PrintOptions          options,
 		Func<Task<IPrintJob>> submitAsync,
-		CancellationToken     cancellationToken
+		CancellationToken     cancellationToken,
+		int                   documentCount = 1
 	)
 	{
 		using Activity? activity = CatalogTelemetry.StartSpan(CatalogTelemetry.SubmitSpan, this.printSystemName, this.printer.Info.Id);
 		activity?.SetTag(CatalogTelemetry.DocumentFormatTag, CatalogTelemetry.ToTagValue(format));
+
+		if (documentCount > 1)
+		{
+			activity?.SetTag(CatalogTelemetry.DocumentCountTag, documentCount);
+		}
+
 		long startTimestamp = Stopwatch.GetTimestamp();
 
 		try

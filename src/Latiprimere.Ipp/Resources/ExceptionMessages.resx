@@ -76,6 +76,10 @@
 		<value>The printer at '{0}' could no longer be found.</value>
 		<comment>{0} is the printer URI.</comment>
 	</data>
+	<data name="SendDocumentJobEnded" xml:space="preserve">
+		<value>The printer at '{0}' refused document {1} of {2} because the job had already ended. Most likely the printer stopped waiting for it: a printer gives up on a job whose next document takes longer to arrive than its multiple-operation-time-out allows, as one read from a slow stream can. Latiprimere asked the printer to cancel what it had of the job.</value>
+		<comment>{0} is the printer URI; {1} is the document's number in the job, counted from 1; {2} is how many documents the job has. multiple-operation-time-out is an IPP attribute name, not translated.</comment>
+	</data>
 	<data name="IppResponseMissingJob" xml:space="preserve">
 		<value>The print system at '{0}' accepted the job but did not return its job ID.</value>
 		<comment>{0} is the printer URI.</comment>
@@ -449,5 +453,17 @@
 	<data name="IppAuthenticationSecureAddressForKerberos" xml:space="preserve">
 		<value>It lists '{0}' as its encrypted address: print to that.</value>
 		<comment>Added to a PrintAuthenticationException's message, for a printer Kerberos is on for. {0} is an ipps:// URI from the printer's printer-uri-supported (ADR 0086).</comment>
+	</data>
+	<data name="MultipleDocumentsMixRawData" xml:space="preserve">
+		<value>Raw printer data can't go in one job with other documents: Latiprimere can't see its pages to place them with theirs. Print the raw data as a job of its own, or every document as raw data.</value>
+		<comment>Thrown when a job of several documents holds raw data and another format (ADR 0087).</comment>
+	</data>
+	<data name="MultipleDocumentsSetting" xml:space="preserve">
+		<value>PrintOptions.{0} can't be applied to a job of several documents yet. Print the documents as jobs of their own to use it.</value>
+		<comment>{0} is the setting: PageRanges, Booklet or Collate. Thrown when a job of several documents sets it (ADR 0087).</comment>
+	</data>
+	<data name="MultipleDocumentsNeedCombiner" xml:space="preserve">
+		<value>Printer '{0}' needs the documents combined into one PDF to print them in one job, and no PDF combiner is registered. Add the Latiprimere.Rendering.Pdfium package, as for printing PDFs as raster.</value>
+		<comment>{0} is the printer's ID. Thrown when a job of several documents other than raw data has no IPdfCombiner (ADR 0087).</comment>
 	</data>
 </root>
