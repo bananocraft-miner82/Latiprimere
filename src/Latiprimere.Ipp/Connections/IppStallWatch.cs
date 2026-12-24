@@ -14,9 +14,10 @@ namespace Latiprimere.Ipp.Connections;
 internal sealed class IppStallWatch : IDisposable
 {
 	private readonly CancellationTokenSource source;   // Cancels the request, for the caller, on a stall or past the deadline
+	private readonly CancellationTokenSource stall;    // Cancels the request once a write, wait or read has taken too long
 	private readonly CancellationTokenSource deadline; // Cancels the request once the answer has taken too long
 	private readonly CancellationToken callerToken;    // The caller's own token
-	private readonly Lock gate = new Lock();         // Keeps the timer from being set once the source is disposed
+	private readonly Lock gate = new Lock();         // Keeps the timers from being set once the sources are disposed
 	private volatile bool isAwaitingResponse;        // Backs IsAwaitingResponse
 	private bool isDisposed;                         // Whether the source is disposed
 
@@ -28,19 +29,25 @@ internal sealed class IppStallWatch : IDisposable
 	/// <param name="responseDeadline">The longest the whole answer may take once the body is sent; the stall timeout
 	/// if that is longer. <see langword="null"/> for <see cref="SharpIppClientAdapter.DefaultResponseTimeout"/>, the
 	/// limit on every other request.</param>
+	/// <param name="timeProvider">The clock the stall timeout and the deadline run on, or <see langword="null"/> for
+	/// the system's.</param>
 	/// <exception cref="ArgumentOutOfRangeException"><paramref name="stallTimeout"/> or
 	/// <paramref name="responseDeadline"/> is not positive, or is longer than about 24 days.</exception>
-	public IppStallWatch(TimeSpan stallTimeout, CancellationToken callerToken, TimeSpan? responseDeadline = null)
+	public IppStallWatch(TimeSpan stallTimeout, CancellationToken callerToken, TimeSpan? responseDeadline = null, TimeProvider? timeProvider = null)
 	{
 		IppStallWatch.ValidateStallTimeout(stallTimeout);
 		TimeSpan answerDeadline = responseDeadline ?? SharpIppClientAdapter.DefaultResponseTimeout;
 		IppStallWatch.ValidateStallTimeout(answerDeadline);
+		TimeProvider clock = timeProvider ?? TimeProvider.System;
 
+		// A linked source can't be given a clock, so each timer has a source of its own, made on the clock, and the
+		// request's token is linked to both and the caller's
 		this.StallTimeout     = stallTimeout;
 		this.ResponseDeadline = answerDeadline > stallTimeout ? answerDeadline : stallTimeout;
 		this.callerToken      = callerToken;
-		this.deadline         = new CancellationTokenSource();
-		this.source           = CancellationTokenSource.CreateLinkedTokenSource(callerToken, this.deadline.Token);
+		this.stall            = new CancellationTokenSource(Timeout.InfiniteTimeSpan, clock);
+		this.deadline         = new CancellationTokenSource(Timeout.InfiniteTimeSpan, clock);
+		this.source           = CancellationTokenSource.CreateLinkedTokenSource(callerToken, this.stall.Token, this.deadline.Token);
 	}
 
 	/// <summary>
@@ -83,7 +90,7 @@ internal sealed class IppStallWatch : IDisposable
 	{
 		get
 		{
-			// Only the timer cancels the source without the caller's token being cancelled first
+			// Only the timers cancel the source without the caller's token being cancelled first
 			return this.source.IsCancellationRequested && !this.callerToken.IsCancellationRequested;
 		}
 	}
@@ -176,7 +183,7 @@ internal sealed class IppStallWatch : IDisposable
 	}
 
 	/// <summary>
-	/// Stops the timer and releases it.
+	/// Stops the timers and releases them.
 	/// </summary>
 	public void Dispose()
 	{
@@ -189,6 +196,7 @@ internal sealed class IppStallWatch : IDisposable
 
 			this.isDisposed = true;
 			this.source.Dispose();
+			this.stall.Dispose();
 			this.deadline.Dispose();
 		}
 	}
@@ -204,7 +212,7 @@ internal sealed class IppStallWatch : IDisposable
 		{
 			if (!this.isDisposed && !this.source.IsCancellationRequested)
 			{
-				this.source.CancelAfter(delay);
+				this.stall.CancelAfter(delay);
 			}
 		}
 	}

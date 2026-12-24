@@ -64,6 +64,40 @@ public sealed class DocumentTemplateTests
 		Assert.Equal(DocumentTemplateTests.ExpectedSlip(isPaid: false, note: "Leave at the door").ToPdf(), built.ToPdf());
 	}
 
+	[Theory]
+	[InlineData("42", "D6", "000042")]
+	[InlineData("42", "X", "2A")]
+	[InlineData("-7", "D3", "-007")]
+	[InlineData("42", "N0", "42")]
+	[InlineData("42.50", "0.00", "42.50")]
+	[InlineData("12345678901234567", "D", "12345678901234567")]
+	public void GivenAWholeNumberInJsonWhenFormattedThenItIsAsTheSameNumberFromADictionary(string number, string format, string expected)
+	{
+		// Arrange
+		DocumentTemplate template = DocumentTemplate.Create(DocumentTemplateTests.Page, document => document.Content(content => content.Text(Placeholder.For("Number", format))));
+		using JsonDocument data = JsonDocument.Parse("{ \"Number\": " + number + " }");
+
+		// Act
+		TextElement text = Assert.Single(DocumentTemplateTests.Find<TextElement>(template.Build(DocumentModel.FromJson(data.RootElement)).Content));
+
+		// Assert
+		Assert.Equal(expected, Assert.IsType<PlainTextRun>(Assert.Single(text.Runs)).Text);
+	}
+
+	[Fact]
+	public void GivenANumberWithAFractionInJsonWhenGivenAnIntegerFormatThenTheFormatIsRefused()
+	{
+		// Arrange
+		DocumentTemplate template = DocumentTemplate.Create(DocumentTemplateTests.Page, document => document.Content(content => content.Text(Placeholder.For("Number", "D6"))));
+		using JsonDocument data = JsonDocument.Parse("""{ "Number": 4.5 }""");
+
+		// Act
+		DocumentTemplateException exception = Assert.Throws<DocumentTemplateException>(() => template.Build(DocumentModel.FromJson(data.RootElement)));
+
+		// Assert
+		Assert.Contains("D6", exception.Message, StringComparison.Ordinal);
+	}
+
 	[Fact]
 	public void GivenAnUntypedTemplateWhenBuiltFromADictionaryThenTheDocumentIsTheOneBuiltInCode()
 	{
@@ -171,6 +205,19 @@ public sealed class DocumentTemplateTests
 	{
 		// Act
 		Action make = () => Placeholder.For(path);
+
+		// Assert
+		Assert.Throws<ArgumentException>(make);
+	}
+
+	[Theory]
+	[InlineData("0.00}")]
+	[InlineData("}")]
+	[InlineData("{0}")]
+	public void GivenAFormatEndingInABraceWhenAPlaceholderIsMadeThenItIsRefused(string format)
+	{
+		// Act — {{Total:0.00}}} would read back as the format 0.00 and the text }
+		Action make = () => Placeholder.For("Total", format);
 
 		// Assert
 		Assert.Throws<ArgumentException>(make);

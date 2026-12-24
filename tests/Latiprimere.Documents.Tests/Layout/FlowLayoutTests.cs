@@ -1,3 +1,4 @@
+using Latiprimere.Documents.Elements;
 using Latiprimere.Documents.Layout;
 using Xunit;
 
@@ -172,6 +173,35 @@ public sealed class FlowLayoutTests
 		// Act and assert
 		Assert.Equal(3, LaidOut.Fills(Assert.Single(across.Pages)).Count);
 		Assert.Equal(3, LaidOut.Fills(Assert.Single(down.Pages)).Count);
+	}
+
+	[Fact]
+	public void GivenItemsEachWiderThanTheLastWhenTheyFlowVerticallyThenTheWorkGrowsWithTheItemsNotTheirSquare()
+	{
+		// Arrange — a thousand short items, each a little wider than the one before, most of them in one column:
+		// measuring the column again for each would lay out half a million items
+		DocumentElement content = Document.Create(
+			PageSettings.For(MediaSize.A4),
+			document => document.Content(
+				content => content.FlowVertically(flow =>
+							{
+								for (int index = 0; index < 1_000; index++)
+								{
+									flow.Item().Text(new string('i', 1 + (index / 4)), TextStyle.Default.WithSize(1));
+								}
+							}
+				)
+			)
+		).Content;
+
+		LayoutContext context = new LayoutContext(TextStyle.Default, 1);
+
+		// Act
+		LayoutResult result = ElementLayout.Layout(content, new LayoutRegion(0, 0, 500, 800, 0, true, true), null, context);
+
+		// Assert
+		Assert.Equal(LayoutStatus.Complete, result.Status);
+		Assert.InRange(context.Steps, 1_000, 30_000);
 	}
 
 	[Fact]

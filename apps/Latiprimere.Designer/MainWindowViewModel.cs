@@ -361,15 +361,20 @@ internal sealed partial class MainWindowViewModel : ObservableObject
 			return false;
 		}
 
-		string temporary = path + ".saving";
+		// A name of its own each time, beside the file so the move stays on one volume: a file an earlier save left,
+		// or another copy of the app saving the same file, is never written over or taken for this one
+		string temporary = $"{path}.{Guid.NewGuid():N}.saving";
 
 		try
 		{
 			DocumentTemplate template = this.designer.ToTemplate();
 
-			using (FileStream stream = new FileStream(temporary, FileMode.Create, FileAccess.Write, FileShare.None))
+			using (FileStream stream = new FileStream(temporary, FileMode.CreateNew, FileAccess.Write, FileShare.None))
 			{
 				template.Save(stream);
+
+				// On the disk before it takes the old file's place, so a crash then leaves one file or the other whole
+				stream.Flush(flushToDisk: true);
 			}
 
 			File.Move(temporary, path, overwrite: true);
