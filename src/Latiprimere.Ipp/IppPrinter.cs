@@ -593,7 +593,7 @@ internal sealed class IppPrinter : IPrinter
 				.SendPrintJobAsync(request, document, printAttributes, cancellationToken)
 				.ConfigureAwait(false);
 		}
-		catch (PrintAuthenticationException exception) when (this.CreateAuthenticationHint() is { } hint)
+		catch (PrintAuthenticationException exception) when (this.CreateAuthenticationHint(exception) is { } hint)
 		{
 			throw new PrintAuthenticationException(exception.Message + " " + hint, exception)
 			{
@@ -795,7 +795,8 @@ internal sealed class IppPrinter : IPrinter
 	}
 
 	/// <summary>
-	/// Keeps the jobs whose <c>job-originating-user-name</c> is the requesting user name, ignoring case.
+	/// Keeps the jobs whose <c>job-originating-user-name</c> is the requesting user name, ignoring case; with Kerberos,
+	/// also that name with a realm after it.
 	/// </summary>
 	/// <param name="jobs">The jobs, as the printer gave them.</param>
 	/// <param name="keepUnnamed">Whether to keep a job the printer gives without an owner: for an answer to
@@ -806,8 +807,37 @@ internal sealed class IppPrinter : IPrinter
 		return jobs
 			.Where(job => IppValueReader.ReadString(job.JobOriginatingUserName) is not { Length: > 0 } owner
 				? keepUnnamed
-				: string.Equals(owner, this.context.RequestingUserName, StringComparison.OrdinalIgnoreCase))
+				: this.IsOwner(owner))
 			.ToArray();
+	}
+
+	/// <summary>
+	/// Checks whether a job's owner is the requesting user: the same name, ignoring case, or, when requests to the
+	/// printer carry a Kerberos token, the same name with a realm after it, as CUPS records <c>name@REALM</c>
+	/// (ADR 0086). With the realm known, from the credentials' domain, only that realm counts.
+	/// </summary>
+	/// <param name="owner">The job's <c>job-originating-user-name</c>.</param>
+	/// <returns><see langword="true"/> for the user's own job.</returns>
+	private bool IsOwner(string owner)
+	{
+		string userName = this.context.RequestingUserName;
+
+		if (string.Equals(owner, userName, StringComparison.OrdinalIgnoreCase))
+		{
+			return true;
+		}
+
+		if (this.context.Security?.FindKerberos(this.printerUri) is not { } kerberos
+			|| owner.Length <= userName.Length + 1
+			|| owner[userName.Length] != '@'
+			|| !owner.StartsWith(userName, StringComparison.OrdinalIgnoreCase))
+		{
+			return false;
+		}
+
+		// The process's own ticket is for the system's default realm, which .NET can't read, so then any realm
+		// counts. The server's own my-jobs, asked for first, keeps to the user's principal itself
+		return kerberos.Realm is null || string.Equals(owner[(userName.Length + 1)..], kerberos.Realm, StringComparison.OrdinalIgnoreCase);
 	}
 
 	/// <summary>
@@ -1125,16 +1155,37 @@ internal sealed class IppPrinter : IPrinter
 
 	/// <summary>
 	/// Says what the printer asks for, from its <c>uri-authentication-supported</c>, to add to a refusal for
-	/// authentication: an encrypted address to print to instead, or authentication Latiprimere can't give.
+	/// authentication: an encrypted address to print to instead, Kerberos to turn on, or authentication Latiprimere
+	/// can't give.
 	/// </summary>
+	/// <param name="refusal">The refusal, whose message may already say what the hint would.</param>
 	/// <returns>The hint, or <see langword="null"/> when the printer's attributes add nothing.</returns>
-	private string? CreateAuthenticationHint()
+	private string? CreateAuthenticationHint(PrintAuthenticationException refusal)
 	{
 		PrinterUriRequirements? requirements = this.UriRequirements;
 
 		if (requirements is null)
 		{
 			return null;
+		}
+
+		// Kerberos, where the print system can send it (ADR 0086)
+		if (requirements.AsksForKerberos && this.context.Security is { KerberosOptionName: { } optionName } security)
+		{
+			if (security.FindKerberos(this.printerUri) is null)
+			{
+				// Unless the refusal already says so, from the server's own challenge
+				// Kerberos may be on, and send this printer nothing: at an IP address or a .local name, or kept to others
+				return IppPrinter.IsKerberosChallenge(refusal)
+					? null
+					: security.HasKerberos && security.PrinterKerberosOptionName is { } printerOption
+						? ExceptionMessages.FormatIppAuthenticationKerberosNotForPrinter(printerOption)
+						: ExceptionMessages.FormatIppAuthenticationKerberosNotOn(optionName);
+			}
+
+			return requirements.SecureAlternative is null || security.FindKerberosToSend(this.printerUri) is not null
+				? null
+				: ExceptionMessages.FormatIppAuthenticationSecureAddressForKerberos(requirements.SecureAlternative);
 		}
 
 		if (requirements.AsksForUnsupportedAuthentication)
@@ -1145,6 +1196,24 @@ internal sealed class IppPrinter : IPrinter
 		return requirements.SecureAlternative is null
 			? null
 			: ExceptionMessages.FormatIppAuthenticationSecureAddress(requirements.SecureAlternative);
+	}
+
+	/// <summary>
+	/// Checks whether a refusal came from a server that asked only for Kerberos, and wasn't sent a token.
+	/// </summary>
+	/// <param name="refusal">The refusal.</param>
+	/// <returns><see langword="true"/> when its message already names the option to set.</returns>
+	private static bool IsKerberosChallenge(Exception refusal)
+	{
+		for (Exception? current = refusal; current is not null; current = current.InnerException)
+		{
+			if (current is Connections.KerberosChallengeException)
+			{
+				return true;
+			}
+		}
+
+		return false;
 	}
 
 	/// <summary>

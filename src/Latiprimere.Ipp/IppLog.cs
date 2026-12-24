@@ -198,4 +198,24 @@ internal static partial class IppLog
 	/// <param name="exception">Why.</param>
 	[LoggerMessage(Level = LogLevel.Warning, Message = "The address store at {Path} couldn't be written; the next change tries again.")]
 	internal static partial void AddressStoreNotSaved(ILogger logger, string path, Exception exception);
+
+	/// <summary>
+	/// Logs that requests to a server carry a Kerberos token, and for which principal (ADR 0086). The token itself is
+	/// never logged.
+	/// </summary>
+	/// <param name="logger">The logger.</param>
+	/// <param name="serverUri">The server.</param>
+	/// <param name="servicePrincipalName">The server's principal the tokens are for.</param>
+	[LoggerMessage(Level = LogLevel.Debug, Message = "Requests to {ServerUri} carry a Kerberos token for {ServicePrincipalName}.")]
+	internal static partial void KerberosOn(ILogger logger, Uri serverUri, string servicePrincipalName);
+
+	/// <summary>
+	/// Logs that requests over IPPS to every printer shared Kerberos can name carry a token, and for which principal
+	/// (ADR 0086). The token itself is never logged.
+	/// </summary>
+	/// <param name="logger">The logger.</param>
+	/// <param name="printers">Which printers: those in <c>PrinterUris</c>, or every one with a host name.</param>
+	/// <param name="servicePrincipalName">The principal the tokens are for, or how it's named.</param>
+	[LoggerMessage(Level = LogLevel.Debug, Message = "Requests over IPPS to {Printers} carry a Kerberos token for {ServicePrincipalName}.")]
+	internal static partial void KerberosOnForPrinters(ILogger logger, string printers, string servicePrincipalName);
 }

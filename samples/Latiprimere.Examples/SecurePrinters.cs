@@ -2,6 +2,7 @@ using System;
 using System.Net;
 using System.Threading.Tasks;
 using Latiprimere;
+using Latiprimere.Ipp;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace LatiprimereExamples;
@@ -36,6 +37,35 @@ internal static class SecurePrinters
 
 			// Sent to this printer only, and only over IPPS, never in clear text
 			options.PrinterCredentials[new Uri(SecurePrinters.OfficePrinterUri)] = new NetworkCredential("office", password);
+		});
+
+		return services.BuildServiceProvider();
+	}
+
+	/// <summary>
+	/// Registers network printers that ask for Kerberos: one by name, and one by address with its principal named.
+	/// </summary>
+	/// <param name="fingerprint">The SHA-256 fingerprint of the printer's certificate, checked against the one its
+	/// web page shows.</param>
+	/// <returns>The service provider, which the caller disposes.</returns>
+	public static ServiceProvider BuildKerberosServiceProvider(string fingerprint)
+	{
+		ServiceCollection services = new ServiceCollection();
+
+		services.AddLatiprimere();
+		services.AddLatiprimerePdfium();
+		services.AddLatiprimereIpp(options =>
+		{
+			options.PrinterUris.Add(new Uri("ipps://print.example.com/ipp/print"));
+			options.PrinterUris.Add(new Uri("ipps://192.168.20.15:443/ipp/print"));
+			options.TrustedCertificateFingerprints.Add(fingerprint);
+
+			// The process's own ticket, for HTTP/ and each printer's host name, sent only over IPPS
+			options.Kerberos = new KerberosOptions();
+
+			// A printer reached by address has no principal of its own, so name the one the realm knows it by
+			options.PrinterKerberos[new Uri("ipps://192.168.20.15:443/ipp/print")] =
+				new KerberosOptions { ServicePrincipalName = "HTTP/office-printer.example.com" };
 		});
 
 		return services.BuildServiceProvider();

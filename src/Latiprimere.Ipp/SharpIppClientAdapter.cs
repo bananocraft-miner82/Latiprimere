@@ -68,8 +68,8 @@ internal sealed class SharpIppClientAdapter : IIppClient, IDisposable
 	}
 
 	/// <summary>
-	/// Gets how the HTTP client protects requests, when it chooses credentials per printer as direct IPP's does, so a
-	/// refusal can say whether credentials were sent; or <see langword="null"/> to go by the constructor's flag.
+	/// Gets how the HTTP client protects requests, so a refusal can say whether credentials or a Kerberos token were
+	/// sent; or <see langword="null"/> to go by the constructor's flag.
 	/// </summary>
 	internal Connections.IppConnectionSecurity? Security { get; init; }
 
@@ -645,6 +645,17 @@ internal sealed class SharpIppClientAdapter : IIppClient, IDisposable
 
 			throw new PrintException(message, stall);
 		}
+		catch (Exception exception) when (SharpIppClientAdapter.FindKerberosFailure(exception) is { } kerberos)
+		{
+			// No Kerberos token could be made, so nothing was sent (IppConnectionHandler). Its message says why and
+			// what to do, at the address the caller gave, as every other message does
+			throw new PrintAuthenticationException(kerberos.Describe(target), kerberos);
+		}
+		catch (Exception exception) when (SharpIppClientAdapter.FindKerberosChallenge(exception) is not null)
+		{
+			// The server asked only for Kerberos, and wasn't sent a token (IppConnectionHandler)
+			throw this.CreateAuthenticationException(target, (int)HttpStatusCode.Unauthorized, exception);
+		}
 		catch (Exception exception)
 			when (exception is not OperationCanceledException
 				&& SharpIppClientAdapter.FindCancellation(exception) is not null
@@ -759,6 +770,44 @@ internal sealed class SharpIppClientAdapter : IIppClient, IDisposable
 			if (current is Connections.IppTransferStalledException stall)
 			{
 				return stall;
+			}
+		}
+
+		return null;
+	}
+
+	/// <summary>
+	/// Finds the Kerberos token that couldn't be made, however SharpIppNext or the HTTP client wrapped it.
+	/// </summary>
+	/// <param name="exception">The failure.</param>
+	/// <returns>The failure to make a token, or <see langword="null"/> if the request failed for another
+	/// reason.</returns>
+	private static Connections.KerberosTokenException? FindKerberosFailure(Exception exception)
+	{
+		for (Exception? current = exception; current is not null; current = current.InnerException)
+		{
+			if (current is Connections.KerberosTokenException kerberos)
+			{
+				return kerberos;
+			}
+		}
+
+		return null;
+	}
+
+	/// <summary>
+	/// Finds the mark of a server that asked only for Kerberos and wasn't sent a token, however SharpIppNext or the
+	/// HTTP client wrapped it.
+	/// </summary>
+	/// <param name="exception">The failure.</param>
+	/// <returns>The mark, or <see langword="null"/> if the request failed for another reason.</returns>
+	private static Connections.KerberosChallengeException? FindKerberosChallenge(Exception exception)
+	{
+		for (Exception? current = exception; current is not null; current = current.InnerException)
+		{
+			if (current is Connections.KerberosChallengeException challenge)
+			{
+				return challenge;
 			}
 		}
 
@@ -941,19 +990,36 @@ internal sealed class SharpIppClientAdapter : IIppClient, IDisposable
 	{
 		bool sent = this.sendsCredentials;
 		bool withheld = false;
+		bool sentKerberos = false;
+		bool withheldKerberos = false;
 
-		// Direct IPP chooses credentials per printer, and sends them only over TLS (ADR 0037)
+		// Credentials and Kerberos are chosen per printer, and for direct IPP sent only over TLS (ADR 0037, ADR 0086)
 		if (this.Security is not null && Uri.TryCreate(target, UriKind.Absolute, out Uri? targetUri))
 		{
+			bool hasKerberos = this.Security.FindKerberos(targetUri) is not null;
+
+			sentKerberos = this.Security.FindKerberosToSend(targetUri) is not null;
+			withheldKerberos = hasKerberos && !sentKerberos;
 			sent = this.Security.FindCredentialsToSend(targetUri) is not null;
 			withheld = !sent && this.Security.FindCredentials(targetUri) is not null;
 		}
 
-		string message = sent
-			? ExceptionMessages.FormatIppCredentialsRejected(target)
-			: withheld
-				? ExceptionMessages.FormatIppCredentialsNeedIpps(target)
-				: ExceptionMessages.FormatIppAuthenticationRequired(target);
+		// A server that asked only for Kerberos, and wasn't sent a token because it isn't on (IppConnectionHandler)
+		bool asksForKerberos = !withheldKerberos
+			&& this.Security?.KerberosOptionName is not null
+			&& SharpIppClientAdapter.FindKerberosChallenge(innerException) is not null;
+
+		string message = sentKerberos
+			? ExceptionMessages.FormatIppKerberosRejected(target)
+			: withheldKerberos
+				? ExceptionMessages.FormatIppKerberosNeedsIpps(target)
+				: asksForKerberos
+					? this.Security!.DescribeKerberosNotSent(target)
+					: sent
+						? ExceptionMessages.FormatIppCredentialsRejected(target)
+						: withheld
+							? ExceptionMessages.FormatIppCredentialsNeedIpps(target)
+							: ExceptionMessages.FormatIppAuthenticationRequired(target);
 
 		return new PrintAuthenticationException(message, innerException)
 		{

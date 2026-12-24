@@ -30,6 +30,7 @@ internal sealed partial class IppSectionViewModel : SectionViewModel
 		this.Fingerprints = new RowListViewModel(SettingsField.IppFingerprints, edited);
 		this.PrinterFingerprints = new RowListViewModel(SettingsField.IppPrinterFingerprints, edited);
 		this.SignIn = new SignInViewModel(PrintSystemScope.IppPrinters, SettingsField.IppSignInUserName, SettingsField.IppPrinterSignIns, edited);
+		this.KerberosPrincipal = new TextSettingViewModel(SettingsField.IppKerberosPrincipal, edited);
 		this.Load(new IppSettings());
 	}
 
@@ -94,6 +95,13 @@ internal sealed partial class IppSectionViewModel : SectionViewModel
 	/// <summary>Gets signing in to printers.</summary>
 	public SignInViewModel SignIn { get; }
 
+	/// <summary>Gets or sets a value indicating whether a Kerberos ticket goes with every request over IPPS.</summary>
+	[ObservableProperty]
+	public partial bool UseKerberos { get; set; }
+
+	/// <summary>Gets every printer's Kerberos principal: blank for <c>HTTP/</c> and each one's host name.</summary>
+	public TextSettingViewModel KerberosPrincipal { get; }
+
 	/// <summary>
 	/// Shows saved settings.
 	/// </summary>
@@ -120,6 +128,8 @@ internal sealed partial class IppSectionViewModel : SectionViewModel
 		this.AllowDocumentPasswordOverPlainIpp = settings.AllowDocumentPasswordOverPlainIpp;
 		this.AllowRememberedAddressWithoutUuid = settings.AllowRememberedAddressWithoutUuid;
 		this.SignIn.Load(settings.SignInUserName, settings.PrinterSignIns);
+		this.UseKerberos = settings.UseKerberos;
+		this.KerberosPrincipal.Load(settings.KerberosPrincipal);
 	}
 
 	/// <summary>
@@ -151,7 +161,9 @@ internal sealed partial class IppSectionViewModel : SectionViewModel
 			AllowDocumentPasswordOverPlainIpp = this.AllowDocumentPasswordOverPlainIpp,
 			AllowRememberedAddressWithoutUuid = this.AllowRememberedAddressWithoutUuid,
 			SignInUserName = this.SignIn.UserName.Value,
-			PrinterSignIns = this.SignIn.ReadPrinterSignIns(),
+			UseKerberos = this.UseKerberos,
+			KerberosPrincipal = this.KerberosPrincipal.Value,
+			PrinterSignIns = this.SignIn.ReadPrinterSignIns()
 		};
 	}
 
@@ -169,6 +181,7 @@ internal sealed partial class IppSectionViewModel : SectionViewModel
 		this.Fingerprints.ShowErrors(errors, shown);
 		this.PrinterFingerprints.ShowErrors(errors, shown);
 		this.SignIn.ShowErrors(errors, shown);
+		SectionViewModel.Show(errors, shown, this.KerberosPrincipal);
 	}
 
 	/// <inheritdoc/>

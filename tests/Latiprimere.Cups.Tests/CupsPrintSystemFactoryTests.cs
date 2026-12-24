@@ -85,6 +85,140 @@ public sealed class CupsPrintSystemFactoryTests
 		Assert.Same(options.Credentials, security.Credentials);
 	}
 
+	[Theory]
+	[InlineData(false, "CupsOptions.Kerberos")]
+	[InlineData(true, null)]
+	public void GivenAServerOverTcpOrASocketWhenSecurityCreatedThenOnlyTcpTellsAKerberosChallengeApart(bool overSocket, string? expected)
+	{
+		// Arrange — overSocket is how the server is reached, and expected the option a 401 asking for Kerberos names
+		// (provided by InlineData above). cupsd never asks for Kerberos over its socket
+		CupsEndpoint endpoint = overSocket
+			? new CupsEndpoint { ServerUri = new Uri("ipp://localhost:631/"), SocketPath = "/run/cups/cups.sock" }
+			: CupsPrintSystemFactoryTests.TcpEndpoint;
+
+		// Act
+		IppConnectionSecurity security = CupsPrintSystemFactory.CreateConnectionSecurity(new CupsOptions(), endpoint);
+
+		// Assert
+		Assert.Equal(expected, security.KerberosOptionName);
+	}
+
+	[Theory]
+	[InlineData(CupsEncryption.Automatic, true)]
+	[InlineData(CupsEncryption.Always, true)]
+	[InlineData(CupsEncryption.Never, false)]
+	public void GivenKerberosOverTcpWhenConnectionSecurityCreatedThenSendsTokensAndNoBasic(CupsEncryption encryption, bool expectedTls)
+	{
+		// Arrange — the encryption setting, and whether TLS is expected (provided by InlineData above)
+		CupsOptions options = new CupsOptions
+		{
+			Encryption  = encryption,
+			Credentials = new NetworkCredential("ann", "secret", "EXAMPLE.COM"),
+			Kerberos    = new Ipp.KerberosOptions()
+		};
+
+		// Act
+		IppConnectionSecurity security = CupsPrintSystemFactory.CreateConnectionSecurity(options, CupsPrintSystemFactoryTests.TcpEndpoint);
+
+		// Assert — the password gets the ticket, and isn't sent
+		Assert.Equal(expectedTls, security.UseTls);
+		Assert.NotNull(security.Kerberos);
+		Assert.Null(security.Credentials);
+		Assert.Equal("HTTP/printserver", security.Kerberos.GetServicePrincipalName(CupsPrintSystemFactoryTests.TcpEndpoint.ServerUri));
+	}
+
+	[Fact]
+	public void GivenKerberosOverLocalSocketWhenConnectionSecurityCreatedThenSendsNoToken()
+	{
+		// Arrange — cupsd doesn't ask for authentication on its socket
+		CupsOptions options = new CupsOptions { Kerberos = new Ipp.KerberosOptions() };
+
+		CupsEndpoint endpoint = new CupsEndpoint
+		{
+			ServerUri  = new Uri("ipp://localhost:631/"),
+			SocketPath = "/run/cups/cups.sock"
+		};
+
+		// Act
+		IppConnectionSecurity security = CupsPrintSystemFactory.CreateConnectionSecurity(options, endpoint);
+
+		// Assert
+		Assert.Null(security.Kerberos);
+		Assert.False(security.UseTls);
+	}
+
+	[Fact]
+	public void GivenKerberosAndCredentialsOverLocalSocketWhenConnectionSecurityCreatedThenSendsTheCredentials()
+	{
+		// Arrange — no token goes through the socket, so the credentials go as Basic, as without Kerberos
+		NetworkCredential credentials = new NetworkCredential("print-service", "secret");
+		CupsOptions options = new CupsOptions { Kerberos = new Ipp.KerberosOptions(), Credentials = credentials };
+
+		CupsEndpoint endpoint = new CupsEndpoint
+		{
+			ServerUri  = new Uri("ipp://localhost:631/"),
+			SocketPath = "/run/cups/cups.sock"
+		};
+
+		// Act
+		IppConnectionSecurity overSocket = CupsPrintSystemFactory.CreateConnectionSecurity(options, endpoint);
+		IppConnectionSecurity overTcp = CupsPrintSystemFactory.CreateConnectionSecurity(options, CupsPrintSystemFactoryTests.TcpEndpoint);
+
+		// Assert — over TCP they get the ticket instead, and are never sent
+		Assert.Same(credentials, overSocket.Credentials);
+		Assert.Null(overTcp.Credentials);
+		Assert.NotNull(overTcp.Kerberos);
+	}
+
+	[Theory]
+	[InlineData("192.168.1.20:631")]
+	[InlineData("[fe80::1]:631")]
+	[InlineData("printserver.local")]
+	public void GivenKerberosWithoutPrincipalForServerWithoutNameWhenCreateThenThrowsArgumentException(string server)
+	{
+		// Arrange — server is CupsOptions.Server (provided by InlineData above)
+		CupsOptions options = new CupsOptions { Server = server, Kerberos = new Ipp.KerberosOptions() };
+
+		// Act
+		Func<IPrintSystem> create = () => CupsPrintSystemFactory.Create(options);
+		Action validate = () => CupsPrintSystemFactory.ValidateOptions(options);
+
+		// Assert — checked both when registered and when created
+		ArgumentException exception = Assert.Throws<ArgumentException>(create);
+		Assert.Contains("ServicePrincipalName", exception.Message, StringComparison.Ordinal);
+		Assert.Throws<ArgumentException>(validate);
+	}
+
+	[Fact]
+	public void GivenKerberosWithPrincipalForServerAddressWhenCreateThenCreatesThePrintSystem()
+	{
+		// Arrange
+		CupsOptions options = new CupsOptions
+		{
+			Server   = "127.0.0.1:631",
+			Kerberos = new Ipp.KerberosOptions { ServicePrincipalName = "HTTP/cups.example.com" }
+		};
+
+		// Act
+		using IPrintSystem printSystem = CupsPrintSystemFactory.Create(options);
+
+		// Assert
+		Assert.True(printSystem.IsSupported);
+	}
+
+	[Fact]
+	public void GivenKerberosForSocketPathServerWhenOptionsValidatedThenAcceptsThem()
+	{
+		// Arrange — no principal is needed, as no token goes through the socket
+		CupsOptions options = new CupsOptions { Server = "/run/cups/cups.sock", Kerberos = new Ipp.KerberosOptions() };
+
+		// Act
+		Exception? exception = Record.Exception(() => CupsPrintSystemFactory.ValidateOptions(options));
+
+		// Assert
+		Assert.Null(exception);
+	}
+
 	[Fact]
 	public void GivenCertificateCheckWhenConnectionSecurityCreatedThenPassesItOn()
 	{
@@ -192,6 +326,26 @@ public sealed class CupsPrintSystemFactoryTests
 
 		// Assert — supported, so the catalog asks it and reports why it fails, rather than silently skipping it
 		Assert.True(printSystem.IsSupported);
+	}
+
+	[Theory]
+	[InlineData("192.168.1.20:631", "is an IP address")]
+	[InlineData("printserver.local", ".local")]
+	public async Task GivenKerberosWithoutPrincipalForEnvironmentServerWithoutNameWhenUsedThenEachRequestFailsSayingWhy(string server, string expected)
+	{
+		// Arrange — server is CUPS_SERVER, and expected part of the message (provided by InlineData above). It comes
+		// from the user's environment, so it mustn't stop the application starting, as CupsOptions.Server does
+		CupsOptions options = new CupsOptions { Kerberos = new Ipp.KerberosOptions() };
+
+		// Act
+		using IPrintSystem printSystem = CupsPrintSystemFactory.CreateForEnvironment(options, server);
+		Func<Task> use = () => CupsPrintSystemFactoryTests.UseAsync(printSystem, "list");
+
+		// Assert — a PrintException, so the catalog skips CUPS and still lists the other print systems (ADR 0008)
+		Assert.True(printSystem.IsSupported);
+		PrintException exception = await Assert.ThrowsAsync<PrintException>(use);
+		Assert.Contains(expected, exception.Message, StringComparison.Ordinal);
+		Assert.Contains("ServicePrincipalName", exception.Message, StringComparison.Ordinal);
 	}
 
 	[Theory]

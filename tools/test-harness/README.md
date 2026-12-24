@@ -89,6 +89,10 @@ Both leave files in `out/` and, for packaged mode, a few megabytes in NuGet's gl
 
 `ipp.discovery.mdns` finds a printer by the name it announces over mDNS, set in `LATIPRIMERE_TEST_MDNS_NAME`, then looks it up and reads its capabilities. It prints nothing, so it can point at a real printer on your network: `LATIPRIMERE_TEST_MDNS_NAME="<name>"` with the name `list` in the CLI sample shows after `ipp:dnssd:`. On Linux, `--host-network` points it at the test container's `ippeveprinter`, as the `mdns` job in CI does.
 
+## Kerberos
+
+`ipp.security.kerberos-over-ipps`, `cups.security.kerberos-queue` and `samples.cli.cups-thumbprint` need a Kerberos realm, the test container's `LATIPRIMERE.TEST`. On Linux, `run.sh` sets `KRB5_CONFIG` to `tools/virtual-printers/krb5.client.conf` and `LATIPRIMERE_TEST_KERBEROS_REALM` when it starts the container. The library's scenarios get their tickets with the test password. `samples.cli.cups-thumbprint` runs the CLI, which uses the process's own ticket, so it runs `kinit` into a cache of its own, and skips where `kinit` isn't installed (`krb5-user` on Debian and Ubuntu). On Windows they skip, as Windows takes tickets only from a domain. `ipp.security.kerberos-not-on` and `kerberos-not-sent-in-clear` need no realm, and run everywhere.
+
 ## Manual mode and captures
 
 For real printers, `manual --printer <id>` runs the `manual.*` scenarios: it reads the printer, then prints each test job only after you answer `y`, and asks what came out. `capture <printer>` saves a printer's IPP attributes without printing. How to run both, and what each scenario asks: [docs/manual-tests](../../docs/manual-tests/README.md).

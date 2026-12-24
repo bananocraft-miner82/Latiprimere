@@ -91,6 +91,7 @@ Printing straight to network printers over IPP and IPPS, on every platform.
 - [IppNetworkOptions](/docs/reference/latiprimere-ipp/ippnetworkoptions/): Configures printing directly to IPP network printers, without CUPS or the Windows spooler.
 - [IppNetworkPrintSystemFactory](/docs/reference/latiprimere-ipp/ippnetworkprintsystemfactory/): Creates the IPP network print system, for applications that don't use dependency injection.
 - [IppRasterFormat](/docs/reference/latiprimere-ipp/ipprasterformat/): The raster formats Latiprimere can render a PDF into for a printer that can't take PDF, for [IppNetworkOptions.RasterFormats](/docs/reference/latiprimere-ipp/ippnetworkoptions/#rasterformats).
+- [KerberosOptions](/docs/reference/latiprimere-ipp/kerberosoptions/): Turns on Kerberos authentication: a Kerberos token sent with every request, for the identity the process already has or one got from a user name and password.
 - [LatiprimereIppServiceCollectionExtensions](/docs/reference/latiprimere-ipp/latiprimereippservicecollectionextensions/): Registers the IPP network print system with a dependency injection container.
 
 ## Latiprimere.Cups

@@ -4,6 +4,7 @@ using System.Net;
 using System.Security.Cryptography;
 using System.Threading.Tasks;
 using Latiprimere;
+using Latiprimere.Ipp;
 using Latiprimere.Windows;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -29,6 +30,32 @@ internal static class CupsAndWindows
 		{
 			options.Server = "printserver.example.com:631";
 			options.Credentials = new NetworkCredential("print-service", password);
+
+			// Trust this server's own certificate, and no other
+			options.ServerCertificateValidationCallback = (_, certificate, _, _) =>
+				certificate is not null
+				&& string.Equals(certificate.GetCertHashString(HashAlgorithmName.SHA256), serverThumbprint, StringComparison.OrdinalIgnoreCase);
+		});
+
+		return services.BuildServiceProvider();
+	}
+
+	/// <summary>
+	/// Registers CUPS on a print server that asks for Kerberos, with the process's own ticket.
+	/// </summary>
+	/// <param name="serverThumbprint">The SHA-256 thumbprint of the server's certificate, in hexadecimal.</param>
+	/// <returns>The service provider, which the caller disposes.</returns>
+	public static ServiceProvider BuildServiceProviderForKerberosServer(string serverThumbprint)
+	{
+		ServiceCollection services = new ServiceCollection();
+
+		services.AddLatiprimere();
+		services.AddLatiprimereCups(options =>
+		{
+			options.Server = "printserver.example.com:631";
+
+			// The process's own ticket, from a domain logon or kinit, with every request, over TLS
+			options.Kerberos = new KerberosOptions();
 
 			// Trust this server's own certificate, and no other
 			options.ServerCertificateValidationCallback = (_, certificate, _, _) =>

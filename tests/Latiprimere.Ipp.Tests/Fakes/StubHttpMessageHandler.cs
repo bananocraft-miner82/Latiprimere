@@ -29,6 +29,13 @@ internal sealed class StubHttpMessageHandler : HttpMessageHandler
 		this.delay = delay;
 	}
 
+	/// <summary>Gets the <c>WWW-Authenticate</c> challenges of every response, such as <c>Negotiate</c>; none by
+	/// default.</summary>
+	public IReadOnlyList<string> Challenges { get; init; } = [];
+
+	/// <summary>Gets the number of requests answered.</summary>
+	public int RequestCount { get; private set; }
+
 	/// <summary>Gets the URI of the last request, or <see langword="null"/> before the first.</summary>
 	public Uri? LastRequestUri { get; private set; }
 
@@ -46,6 +53,7 @@ internal sealed class StubHttpMessageHandler : HttpMessageHandler
 	/// <returns>The response.</returns>
 	protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
 	{
+		this.RequestCount++;
 		this.LastRequestUri = request.RequestUri;
 		this.LastAuthorization = request.Headers.Authorization;
 		this.LastRequestBody = request.Content is null
@@ -60,6 +68,13 @@ internal sealed class StubHttpMessageHandler : HttpMessageHandler
 		ByteArrayContent content = new ByteArrayContent(this.body);
 		content.Headers.ContentType = new MediaTypeHeaderValue(this.mediaType);
 
-		return new HttpResponseMessage(this.statusCode) { Content = content };
+		HttpResponseMessage response = new HttpResponseMessage(this.statusCode) { Content = content };
+
+		foreach (string challenge in this.Challenges)
+		{
+			response.Headers.WwwAuthenticate.Add(AuthenticationHeaderValue.Parse(challenge));
+		}
+
+		return response;
 	}
 }

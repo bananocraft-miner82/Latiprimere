@@ -7,8 +7,9 @@ using SharpIpp.Protocol.Models;
 namespace Latiprimere.Cups;
 
 /// <summary>
-/// The IPP client of a CUPS print system whose <c>CUPS_SERVER</c> isn't a valid server: every request fails with a
-/// <see cref="PrintException"/> that says so.
+/// The IPP client of a CUPS print system whose <c>CUPS_SERVER</c> isn't a valid server, or can't be used, as with
+/// Kerberos on and an IP address without a principal: every request fails with a <see cref="PrintException"/> that
+/// says so.
 /// </summary>
 /// <remarks>
 /// Failing each request, rather than failing to build the print system, lets the printer catalog skip CUPS and
@@ -16,15 +17,16 @@ namespace Latiprimere.Cups;
 /// </remarks>
 internal sealed class InvalidServerIppClient : IIppClient
 {
-	private readonly string server; // The invalid CUPS_SERVER value
+	private readonly string message; // What every request reports
 
 	/// <summary>
 	/// Initialises a new instance of the <see cref="InvalidServerIppClient"/> class.
 	/// </summary>
 	/// <param name="server">The invalid <c>CUPS_SERVER</c> value.</param>
-	public InvalidServerIppClient(string server)
+	/// <param name="message">Why it can't be used, or <see langword="null"/> to say it isn't a valid server.</param>
+	public InvalidServerIppClient(string server, string? message = null)
 	{
-		this.server = server;
+		this.message = message ?? ExceptionMessages.FormatInvalidCupsServerFromEnvironment(server);
 	}
 
 	/// <inheritdoc/>
@@ -119,6 +121,6 @@ internal sealed class InvalidServerIppClient : IIppClient
 	/// <returns>The exception.</returns>
 	private PrintException CreateException()
 	{
-		return new PrintException(ExceptionMessages.FormatInvalidCupsServerFromEnvironment(this.server));
+		return new PrintException(this.message);
 	}
 }

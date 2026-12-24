@@ -70,6 +70,14 @@ internal sealed record IppPrintContext
 	/// (ADR 0084).</summary>
 	public bool IsCups { get; init; }
 
+	/// <summary>
+	/// Gets how requests are protected, so a refusal's hint can say whether Kerberos is on for the printer, and a
+	/// printer's queue of jobs can count a job's owner given as the whole principal, <c>name@REALM</c>, as CUPS gives
+	/// it, as the user's own; or <see langword="null"/> where Kerberos can't be turned on, as for the Windows route
+	/// (ADR 0086).
+	/// </summary>
+	public Connections.IppConnectionSecurity? Security { get; init; }
+
 	/// <summary>Gets where to log what the caller isn't told, such as vendor options that couldn't be read.</summary>
 	public ILogger Logger { get; init; } = NullLogger.Instance;
 

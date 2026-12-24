@@ -152,6 +152,7 @@ internal static class PrintSystemSetup
 		check.Set(SettingsField.CupsServer, () => options.Server = PrintSystemSetup.OrNull(settings.Server));
 		options.UserName = PrintSystemSetup.OrNull(settings.UserName);
 		options.Credentials = PrintSystemSetup.Credential(settings.SignInUserName, passwords.Get(new PasswordKey(PrintSystemScope.CupsServer)));
+		check.Set(SettingsField.CupsKerberosPrincipal, () => options.Kerberos = PrintSystemSetup.Kerberos(settings.UseKerberos, settings.KerberosPrincipal));
 		check.Set(SettingsField.CupsEncryption, () => options.Encryption = settings.Encryption);
 		options.AllowDocumentPasswordOverPlainIpp = settings.AllowDocumentPasswordOverPlainIpp;
 		check.Set(SettingsField.CupsConnectTimeout, () => options.ConnectTimeout = settings.ConnectTimeout);
@@ -240,8 +241,24 @@ internal static class PrintSystemSetup
 		options.AllowDocumentPasswordOverPlainIpp = settings.AllowDocumentPasswordOverPlainIpp;
 		options.AllowRememberedAddressWithoutUuid = settings.AllowRememberedAddressWithoutUuid;
 		options.Credentials = PrintSystemSetup.Credential(settings.SignInUserName, passwords.Get(new PasswordKey(PrintSystemScope.IppPrinters)));
+		check.Set(SettingsField.IppKerberosPrincipal, () => options.Kerberos = PrintSystemSetup.Kerberos(settings.UseKerberos, settings.KerberosPrincipal));
 		PrintSystemSetup.AddPrinterCredentials(check, SettingsField.IppPrinterSignIns, settings.PrinterSignIns, PrintSystemScope.IppPrinters, passwords, options.PrinterCredentials);
 		options.AddressStorePath = addressStorePath;
+	}
+
+	/// <summary>
+	/// Makes the Kerberos options from the settings, when Kerberos is on. The sign-in's user name and the session's
+	/// password, if given, then get the ticket, and are never sent (ADR 0086).
+	/// </summary>
+	/// <param name="useKerberos">Whether Kerberos is on.</param>
+	/// <param name="principal">The principal, or null or blank for <c>HTTP/</c> and the host name.</param>
+	/// <returns>The options, or null when Kerberos is off.</returns>
+	/// <exception cref="ArgumentException">The principal isn't a service and a host either side of a <c>/</c>.</exception>
+	internal static KerberosOptions? Kerberos(bool useKerberos, string? principal)
+	{
+		return useKerberos
+			? new KerberosOptions { ServicePrincipalName = PrintSystemSetup.OrNull(principal) }
+			: null;
 	}
 
 	/// <summary>
