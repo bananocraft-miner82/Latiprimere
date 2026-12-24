@@ -14,6 +14,16 @@ namespace Latiprimere.Ipp;
 public static class IppNetworkPrintSystemFactory
 {
 	/// <summary>
+	/// The options that turn Kerberos on, as messages name them.
+	/// </summary>
+	private const string KerberosOptionName = "IppNetworkOptions.Kerberos, or PrinterKerberos for this printer,";
+
+	/// <summary>
+	/// The option that gives particular printers Kerberos, as messages name it.
+	/// </summary>
+	private const string PrinterKerberosOptionName = "IppNetworkOptions.PrinterKerberos";
+
+	/// <summary>
 	/// Creates a print system that prints directly to IPP printers on the network.
 	/// </summary>
 	/// <param name="options">The configuration, or <see langword="null"/> for discovery only.</param>
@@ -24,9 +34,10 @@ public static class IppNetworkPrintSystemFactory
 	/// <exception cref="ArgumentException">A fingerprint in <see cref="IppNetworkOptions.TrustedCertificateFingerprints"/>
 	/// or <see cref="IppNetworkOptions.PrinterCertificateFingerprints"/> isn't 32 bytes in hexadecimal; a credential
 	/// has no user name, or one containing a colon; a URI in <see cref="IppNetworkOptions.PrinterCredentials"/> or
-	/// <see cref="IppNetworkOptions.PrinterCertificateFingerprints"/> isn't an absolute ipp or ipps URI; or
-	/// <see cref="IppNetworkOptions.RequireEncryption"/> is set and <see cref="IppNetworkOptions.PrinterUris"/> has an
-	/// ipp URI.</exception>
+	/// <see cref="IppNetworkOptions.PrinterCertificateFingerprints"/> isn't an absolute ipp or ipps URI; a URI in
+	/// <see cref="IppNetworkOptions.PrinterKerberos"/> isn't one, or is an IP address or a <c>.local</c> name without
+	/// a <see cref="KerberosOptions.ServicePrincipalName"/>; or <see cref="IppNetworkOptions.RequireEncryption"/> is
+	/// set and <see cref="IppNetworkOptions.PrinterUris"/> has an ipp URI.</exception>
 	[SuppressMessage
 	(
 		"ApiDesign",
@@ -54,9 +65,10 @@ public static class IppNetworkPrintSystemFactory
 	/// <exception cref="ArgumentException">A fingerprint in <see cref="IppNetworkOptions.TrustedCertificateFingerprints"/>
 	/// or <see cref="IppNetworkOptions.PrinterCertificateFingerprints"/> isn't 32 bytes in hexadecimal; a credential
 	/// has no user name, or one containing a colon; a URI in <see cref="IppNetworkOptions.PrinterCredentials"/> or
-	/// <see cref="IppNetworkOptions.PrinterCertificateFingerprints"/> isn't an absolute ipp or ipps URI; or
-	/// <see cref="IppNetworkOptions.RequireEncryption"/> is set and <see cref="IppNetworkOptions.PrinterUris"/> has an
-	/// ipp URI.</exception>
+	/// <see cref="IppNetworkOptions.PrinterCertificateFingerprints"/> isn't an absolute ipp or ipps URI; a URI in
+	/// <see cref="IppNetworkOptions.PrinterKerberos"/> isn't one, or is an IP address or a <c>.local</c> name without
+	/// a <see cref="KerberosOptions.ServicePrincipalName"/>; or <see cref="IppNetworkOptions.RequireEncryption"/> is
+	/// set and <see cref="IppNetworkOptions.PrinterUris"/> has an ipp URI.</exception>
 	public static IPrintSystem Create(IPdfRasterizer? pdfRasterizer, IppNetworkOptions? options)
 	{
 		return IppNetworkPrintSystemFactory.Create(pdfRasterizer, options, loggerFactory: null);
@@ -82,9 +94,11 @@ public static class IppNetworkPrintSystemFactory
 	/// <exception cref="ArgumentException">A fingerprint in <see cref="IppNetworkOptions.TrustedCertificateFingerprints"/>
 	/// or <see cref="IppNetworkOptions.PrinterCertificateFingerprints"/> isn't 32 bytes in hexadecimal; a credential
 	/// has no user name, or one containing a colon; a URI in <see cref="IppNetworkOptions.PrinterCredentials"/> or
-	/// <see cref="IppNetworkOptions.PrinterCertificateFingerprints"/> isn't an absolute ipp or ipps URI; or
-	/// <see cref="IppNetworkOptions.RequireEncryption"/> is set and <see cref="IppNetworkOptions.PrinterUris"/> has an
-	/// ipp URI; or a configured printer URI has a user name or password in it.</exception>
+	/// <see cref="IppNetworkOptions.PrinterCertificateFingerprints"/> isn't an absolute ipp or ipps URI; a URI in
+	/// <see cref="IppNetworkOptions.PrinterKerberos"/> isn't one, or is an IP address or a <c>.local</c> name without
+	/// a <see cref="KerberosOptions.ServicePrincipalName"/>; or <see cref="IppNetworkOptions.RequireEncryption"/> is
+	/// set and <see cref="IppNetworkOptions.PrinterUris"/> has an ipp URI; or a configured printer URI has a user name
+	/// or password in it.</exception>
 	public static IPrintSystem Create(IPdfRasterizer? pdfRasterizer, IppNetworkOptions? options, ILoggerFactory? loggerFactory)
 	{
 		options ??= new IppNetworkOptions();
@@ -102,6 +116,8 @@ public static class IppNetworkPrintSystemFactory
 			CertificateTrust = trust
 		};
 
+		IppNetworkPrintSystemFactory.LogKerberos(IppLog.CreateLogger(loggerFactory), options, security);
+
 		IppPrintContext context = new IppPrintContext
 		{
 			Client                             = client,
@@ -115,6 +131,7 @@ public static class IppNetworkPrintSystemFactory
 			RasterFormats                      = IppNetworkPrintSystemFactory.ToRasterFormats(options.RasterFormats),
 			AllowsDocumentPasswordOverPlainIpp = options.AllowDocumentPasswordOverPlainIpp,
 			AllowsJobPasswordOverPlainIpp      = options.AllowJobPasswordOverPlainIpp,
+			Security                           = security,
 			Logger                             = IppLog.CreateLogger(loggerFactory)
 		};
 
@@ -146,14 +163,15 @@ public static class IppNetworkPrintSystemFactory
 	/// </summary>
 	/// <param name="options">The options.</param>
 	/// <exception cref="ArgumentException">A URI in <see cref="IppNetworkOptions.PrinterUris"/>,
-	/// <see cref="IppNetworkOptions.PrinterCredentials"/> or <see cref="IppNetworkOptions.PrinterCertificateFingerprints"/>
-	/// has a user name or password in it.</exception>
+	/// <see cref="IppNetworkOptions.PrinterCredentials"/>, <see cref="IppNetworkOptions.PrinterKerberos"/> or
+	/// <see cref="IppNetworkOptions.PrinterCertificateFingerprints"/> has a user name or password in it.</exception>
 	private static void ValidatePrinterUris(IppNetworkOptions options)
 	{
 		const string credentialsOption = "IppNetworkOptions.PrinterCredentials";
 
 		IppConnectionSecurity.ThrowIfAnyHasUserInfo(options.PrinterUris, "IppNetworkOptions.PrinterUris", credentialsOption, nameof(options));
 		IppConnectionSecurity.ThrowIfAnyHasUserInfo(options.PrinterCredentials.Keys, credentialsOption, credentialsOption, nameof(options));
+		IppConnectionSecurity.ThrowIfAnyHasUserInfo(options.PrinterKerberos.Keys, "IppNetworkOptions.PrinterKerberos", credentialsOption, nameof(options));
 		IppConnectionSecurity.ThrowIfAnyHasUserInfo(options.PrinterCertificateFingerprints.Keys, "IppNetworkOptions.PrinterCertificateFingerprints", credentialsOption, nameof(options));
 	}
 
@@ -165,7 +183,8 @@ public static class IppNetworkPrintSystemFactory
 	/// <param name="trust">The check of printers' certificates.</param>
 	/// <returns>The connection security.</returns>
 	/// <exception cref="ArgumentException">A credential has no user name, or one containing a colon; or a printer
-	/// credential's URI isn't an absolute ipp or ipps URI.</exception>
+	/// credential's or <see cref="IppNetworkOptions.PrinterKerberos"/> URI isn't an absolute ipp or ipps URI, or the
+	/// latter is an IP address or a <c>.local</c> name without a principal.</exception>
 	internal static IppConnectionSecurity CreateConnectionSecurity(IppNetworkOptions options, IppCertificateTrust trust)
 	{
 		ArgumentNullException.ThrowIfNull(options);
@@ -193,10 +212,111 @@ public static class IppNetworkPrintSystemFactory
 			throw new ArgumentException(ExceptionMessages.FormatIppPlainUriConfigured(plain), nameof(options));
 		}
 
-		return IppConnectionSecurity.CreateForPrinters(options.Credentials, options.PrinterCredentials, trust) with
+		IppConnectionSecurity security = IppConnectionSecurity.CreateForPrinters(options.Credentials, options.PrinterCredentials, trust) with
 		{
-			RequiresTls = options.RequireEncryption
+			RequiresTls               = options.RequireEncryption,
+			KerberosOptionName        = IppNetworkPrintSystemFactory.KerberosOptionName,
+			PrinterKerberosOptionName = IppNetworkPrintSystemFactory.PrinterKerberosOptionName
 		};
+
+		return options.Kerberos is null && options.PrinterKerberos.Count == 0
+			? security
+			: IppNetworkPrintSystemFactory.AddKerberos(security, options);
+	}
+
+	/// <summary>
+	/// Adds Kerberos to the security direct IPP has: for particular printers, with their own credentials, if any,
+	/// taken out of Basic's; and for every printer it can name a principal for (ADR 0086).
+	/// </summary>
+	/// <param name="security">The security without Kerberos.</param>
+	/// <param name="options">The options.</param>
+	/// <returns>The security with Kerberos.</returns>
+	/// <exception cref="ArgumentException">A URI in <see cref="IppNetworkOptions.PrinterKerberos"/> isn't an
+	/// absolute ipp or ipps URI, or is an IP address or a <c>.local</c> name without a principal.</exception>
+	private static IppConnectionSecurity AddKerberos(IppConnectionSecurity security, IppNetworkOptions options)
+	{
+		Dictionary<string, KerberosAuthentication> printerKerberos = new Dictionary<string, KerberosAuthentication>(StringComparer.Ordinal);
+		Dictionary<string, NetworkCredential> printerCredentials = new Dictionary<string, NetworkCredential>
+		(
+			security.PrinterCredentials ?? new Dictionary<string, NetworkCredential>(),
+			StringComparer.Ordinal
+		);
+
+		foreach (KeyValuePair<Uri, KerberosOptions> printer in options.PrinterKerberos)
+		{
+			if (!IppConnectionSecurity.IsPrinterCredentialsUri(printer.Key))
+			{
+				throw new ArgumentException(ExceptionMessages.FormatIppPrinterKerberosUriInvalid(printer.Key), nameof(options));
+			}
+
+			ArgumentNullException.ThrowIfNull(printer.Value, nameof(options));
+			KerberosAuthentication.ValidateTarget(printer.Value.ServicePrincipalName, printer.Key, nameof(options));
+
+			// The printer's own user name and password get its ticket, and are never sent as Basic
+			string hostPort = IppConnectionSecurity.ToHostPort(printer.Key);
+			NetworkCredential? credentials = printerCredentials.GetValueOrDefault(hostPort) ?? options.Credentials;
+
+			printerCredentials.Remove(hostPort);
+			printerKerberos[hostPort] = new KerberosAuthentication(printer.Value, credentials);
+		}
+
+		// A shared principal goes only to the printers the application named: one announced on the network could
+		// otherwise be sent a token it could use once against the real server
+		IReadOnlySet<string>? kerberosHosts = options.Kerberos?.ServicePrincipalName is null
+			? null
+			: options.PrinterUris
+				.Where(uri => uri is { IsAbsoluteUri: true })
+				.Select(uri => uri.IdnHost.TrimEnd('.').ToLowerInvariant())
+				.ToHashSet(StringComparer.Ordinal);
+
+		return security with
+		{
+			// With shared Kerberos, the shared user name and password get tickets, and are never sent as Basic
+			Credentials        = options.Kerberos is null ? security.Credentials : null,
+			Kerberos           = options.Kerberos is null ? null : new KerberosAuthentication(options.Kerberos, options.Credentials),
+			KerberosHosts      = kerberosHosts,
+			PrinterKerberos    = printerKerberos,
+			PrinterCredentials = printerCredentials
+		};
+	}
+
+	/// <summary>
+	/// Logs at Debug which principals Kerberos tokens are for (ADR 0086).
+	/// </summary>
+	/// <param name="logger">The logger.</param>
+	/// <param name="options">The options.</param>
+	/// <param name="security">The security made from them.</param>
+	private static void LogKerberos(ILogger logger, IppNetworkOptions options, IppConnectionSecurity security)
+	{
+		if (!logger.IsEnabled(LogLevel.Debug))
+		{
+			return;
+		}
+
+		// The shared principal, as CUPS logs its server's: a principal given goes only to the printers named
+		if (options.Kerberos is not null)
+		{
+			string? principal = options.Kerberos.ServicePrincipalName;
+
+			IppLog.KerberosOnForPrinters
+			(
+				logger,
+				principal is null ? "every printer with a host name rather than an IP address or a .local name" : "the printers in PrinterUris",
+				principal ?? "HTTP/ and each printer's host name"
+			);
+		}
+
+		if (security.PrinterKerberos is null)
+		{
+			return;
+		}
+
+		foreach (KeyValuePair<Uri, KerberosOptions> printer in options.PrinterKerberos)
+		{
+			string principal = security.PrinterKerberos[IppConnectionSecurity.ToHostPort(printer.Key)].GetServicePrincipalName(printer.Key);
+
+			IppLog.KerberosOn(logger, printer.Key, principal);
+		}
 	}
 
 	/// <summary>
@@ -219,7 +339,7 @@ public static class IppNetworkPrintSystemFactory
 			options.PrinterCertificateFingerprints,
 			options.ServerCertificateValidationCallback,
 			options.Credentials,
-			options.PrinterUris.Concat(options.PrinterCredentials.Keys)
+			options.PrinterUris.Concat(options.PrinterCredentials.Keys).Concat(options.PrinterKerberos.Keys)
 		);
 	}
 

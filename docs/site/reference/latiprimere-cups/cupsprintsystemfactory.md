@@ -34,7 +34,7 @@ The print system. It holds a connection to the scheduler, so dispose it, for exa
 
 **Exceptions**
 
-- [ArgumentException](https://learn.microsoft.com/dotnet/api/system.argumentexception): The configured server is not valid; or the credentials have no user name, or one containing a colon. An invalid `CUPS_SERVER` doesn't throw here: each request of the print system fails with a [PrintException](/docs/reference/latiprimere-abstractions/printexception/) that names it.
+- [ArgumentException](https://learn.microsoft.com/dotnet/api/system.argumentexception): The configured server is not valid; or the credentials have no user name, or one containing a colon; or [CupsOptions.Kerberos](/docs/reference/latiprimere-cups/cupsoptions/#kerberos) is set without a principal for a server given by IP address or `.local` name in [CupsOptions.Server](/docs/reference/latiprimere-cups/cupsoptions/#server). An invalid `CUPS_SERVER`, or one Kerberos can't name a principal for, doesn't throw here: each request of the print system fails with a [PrintException](/docs/reference/latiprimere-abstractions/printexception/) that says why.
 
 ```csharp
 public static IPrintSystem Create(CupsOptions? options, ILoggerFactory? loggerFactory)
@@ -53,4 +53,4 @@ The print system. It holds a connection to the scheduler, so dispose it, for exa
 
 **Exceptions**
 
-- [ArgumentException](https://learn.microsoft.com/dotnet/api/system.argumentexception): The configured server is not valid; or the credentials have no user name, or one containing a colon. An invalid `CUPS_SERVER` doesn't throw here: each request of the print system fails with a [PrintException](/docs/reference/latiprimere-abstractions/printexception/) that names it.
+- [ArgumentException](https://learn.microsoft.com/dotnet/api/system.argumentexception): The configured server is not valid; or the credentials have no user name, or one containing a colon; or [CupsOptions.Kerberos](/docs/reference/latiprimere-cups/cupsoptions/#kerberos) is set without a principal for a server given by IP address or `.local` name in [CupsOptions.Server](/docs/reference/latiprimere-cups/cupsoptions/#server). An invalid `CUPS_SERVER`, or one Kerberos can't name a principal for, doesn't throw here: each request of the print system fails with a [PrintException](/docs/reference/latiprimere-abstractions/printexception/) that says why.

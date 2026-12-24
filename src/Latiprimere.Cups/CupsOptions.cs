@@ -53,12 +53,44 @@ public sealed class CupsOptions
 	/// They are sent with every request, as HTTP Basic authentication, and over TCP they are encrypted by default:
 	/// see <see cref="Encryption"/>. The <see cref="NetworkCredential.Domain"/> is not used.
 	/// </para>
+	/// <para>
+	/// When <see cref="Kerberos"/> is set, they are used instead to get a Kerberos ticket, and are never sent over
+	/// TCP. The <see cref="NetworkCredential.Domain"/> is then the realm, or empty for the system's default realm.
+	/// Through the local scheduler's socket, where no token is sent, they go as Basic, as without Kerberos. Each
+	/// token made with them gets a new ticket from the realm, two round trips to its KDC with every request: for a
+	/// service that prints often, a ticket from <c>kinit</c> or a keytab, which the system's Kerberos keeps, costs
+	/// none after the first.
+	/// </para>
 	/// </remarks>
 	public NetworkCredential? Credentials { get; set; }
 
 	/// <summary>
+	/// Gets or sets Kerberos authentication, or <see langword="null"/>, the default, to send no Kerberos token.
+	/// </summary>
+	/// <remarks>
+	/// <para>
+	/// When set, a fresh Kerberos token goes with every request over TCP, for the process's own identity (a domain
+	/// logon, or the ticket from <c>kinit</c> or a keytab), or for <see cref="Credentials"/> when they are set. No
+	/// password is sent. Requests through the local scheduler's socket carry none, as CUPS doesn't ask for one there.
+	/// </para>
+	/// <para>
+	/// The server's principal is <c>HTTP/</c> and the host name in <see cref="Server"/> unless
+	/// <see cref="KerberosOptions.ServicePrincipalName"/> names another; an IP address needs it named. CUPS takes
+	/// Kerberos for a queue only where the queue's <c>&lt;Location&gt;</c> in <c>cupsd.conf</c>, or its
+	/// <c>DefaultAuthType</c>, says <c>AuthType Negotiate</c>.
+	/// </para>
+	/// <para>
+	/// Over TCP, requests are encrypted by default when this is set: see <see cref="Encryption"/>. CUPS takes a token
+	/// without encryption, even where a policy asks for it, but anyone able to see the token could use it once to
+	/// print as the user.
+	/// </para>
+	/// </remarks>
+	public KerberosOptions? Kerberos { get; set; }
+
+	/// <summary>
 	/// Gets or sets when TCP connections to the server are encrypted. Defaults to
-	/// <see cref="CupsEncryption.Automatic"/>: encrypted when <see cref="Credentials"/> are set.
+	/// <see cref="CupsEncryption.Automatic"/>: encrypted when <see cref="Credentials"/> or <see cref="Kerberos"/> are
+	/// set.
 	/// </summary>
 	/// <remarks>
 	/// CUPS creates a self-signed certificate for itself unless given another, and .NET doesn't trust one of those.

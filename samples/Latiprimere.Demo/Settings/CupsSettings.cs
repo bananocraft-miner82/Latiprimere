@@ -20,6 +20,12 @@ internal sealed record CupsSettings
 	/// <summary>Gets or sets the user name to sign in to the server with, or null for none.</summary>
 	public string? SignInUserName { get; set; }
 
+	/// <summary>Gets or sets a value indicating whether a Kerberos ticket goes with every request to the server.</summary>
+	public bool UseKerberos { get; set; }
+
+	/// <summary>Gets or sets the server's Kerberos principal, or null for <c>HTTP/</c> and its host name.</summary>
+	public string? KerberosPrincipal { get; set; }
+
 	/// <summary>Gets or sets when connections to the server are encrypted.</summary>
 	public CupsEncryption Encryption { get; set; } = CupsEncryption.Automatic;
 

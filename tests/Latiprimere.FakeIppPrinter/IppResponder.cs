@@ -40,6 +40,7 @@ internal sealed partial class IppResponder
 	private readonly FakePrinterBehaviour behaviour; // What the printer does
 	private readonly bool usesTls;                   // Whether the printer is reached over ipps
 	private readonly bool requiresPassword;          // Whether it asks for Basic authentication
+	private readonly bool requiresKerberos;          // Whether it asks for Kerberos, with Negotiate
 	private readonly List<FakeJob> jobs = new List<FakeJob>(); // Every job accepted, in order
 	private readonly DateTimeOffset startedAt = DateTimeOffset.UtcNow; // For printer-up-time and the job times
 	private int nextJobId = 1;                       // The job-id the next job gets
@@ -51,8 +52,10 @@ internal sealed partial class IppResponder
 	/// <param name="behaviour">What the printer does.</param>
 	/// <param name="usesTls">Whether the printer is reached over ipps.</param>
 	/// <param name="requiresPassword">Whether it asks for Basic authentication.</param>
-	public IppResponder(FakePrinterProfile profile, FakePrinterBehaviour behaviour, bool usesTls, bool requiresPassword)
+	/// <param name="requiresKerberos">Whether it asks for Kerberos, with Negotiate.</param>
+	public IppResponder(FakePrinterProfile profile, FakePrinterBehaviour behaviour, bool usesTls, bool requiresPassword, bool requiresKerberos = false)
 	{
+		this.requiresKerberos = requiresKerberos;
 		this.profile = profile;
 		this.behaviour = behaviour;
 		this.usesTls = usesTls;
@@ -169,7 +172,7 @@ internal sealed partial class IppResponder
 
 		attributes.Add(new IppAttribute(Tag.Uri, "printer-uri-supported", this.PrinterUri.AbsoluteUri));
 		attributes.Add(new IppAttribute(Tag.Keyword, "uri-security-supported", this.usesTls ? "tls" : "none"));
-		attributes.Add(new IppAttribute(Tag.Keyword, "uri-authentication-supported", this.requiresPassword ? "basic" : "none"));
+		attributes.Add(new IppAttribute(Tag.Keyword, "uri-authentication-supported", this.requiresKerberos ? "negotiate" : this.requiresPassword ? "basic" : "none"));
 		attributes.Add(new IppAttribute(Tag.Enum, "printer-state", state));
 		attributes.Add(new IppAttribute(Tag.Keyword, "printer-state-reasons", reason));
 		attributes.Add(new IppAttribute(Tag.Boolean, "printer-is-accepting-jobs", true));

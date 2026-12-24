@@ -68,19 +68,35 @@ A standard CUPS installation needs no password to print, or to check or cancel y
 
 They are sent with every request, as HTTP Basic authentication, and over TCP they are encrypted by default: see [CupsOptions.Encryption](/docs/reference/latiprimere-cups/cupsoptions/#encryption). The [NetworkCredential.Domain](https://learn.microsoft.com/dotnet/api/system.net.networkcredential.domain) is not used.
 
+When [CupsOptions.Kerberos](/docs/reference/latiprimere-cups/cupsoptions/#kerberos) is set, they are used instead to get a Kerberos ticket, and are never sent over TCP. The [NetworkCredential.Domain](https://learn.microsoft.com/dotnet/api/system.net.networkcredential.domain) is then the realm, or empty for the system's default realm. Through the local scheduler's socket, where no token is sent, they go as Basic, as without Kerberos. Each token made with them gets a new ticket from the realm, two round trips to its KDC with every request: for a service that prints often, a ticket from `kinit` or a keytab, which the system's Kerberos keeps, costs none after the first.
+
 ### Encryption
 
 ```csharp
 public CupsEncryption Encryption { get; set; }
 ```
 
-Gets or sets when TCP connections to the server are encrypted. Defaults to [CupsEncryption.Automatic](/docs/reference/latiprimere-cups/cupsencryption/#values): encrypted when [CupsOptions.Credentials](/docs/reference/latiprimere-cups/cupsoptions/#credentials) are set.
+Gets or sets when TCP connections to the server are encrypted. Defaults to [CupsEncryption.Automatic](/docs/reference/latiprimere-cups/cupsencryption/#values): encrypted when [CupsOptions.Credentials](/docs/reference/latiprimere-cups/cupsoptions/#credentials) or [CupsOptions.Kerberos](/docs/reference/latiprimere-cups/cupsoptions/#kerberos) are set.
 
 CUPS creates a self-signed certificate for itself unless given another, and .NET doesn't trust one of those. To connect to such a server, check its certificate in [CupsOptions.ServerCertificateValidationCallback](/docs/reference/latiprimere-cups/cupsoptions/#servercertificatevalidationcallback).
 
 **Exceptions**
 
 - [ArgumentOutOfRangeException](https://learn.microsoft.com/dotnet/api/system.argumentoutofrangeexception): The value is not one of the enumeration's values.
+
+### Kerberos
+
+```csharp
+public KerberosOptions? Kerberos { get; set; }
+```
+
+Gets or sets Kerberos authentication, or `null`, the default, to send no Kerberos token.
+
+When set, a fresh Kerberos token goes with every request over TCP, for the process's own identity (a domain logon, or the ticket from `kinit` or a keytab), or for [CupsOptions.Credentials](/docs/reference/latiprimere-cups/cupsoptions/#credentials) when they are set. No password is sent. Requests through the local scheduler's socket carry none, as CUPS doesn't ask for one there.
+
+The server's principal is `HTTP/` and the host name in [CupsOptions.Server](/docs/reference/latiprimere-cups/cupsoptions/#server) unless [KerberosOptions.ServicePrincipalName](/docs/reference/latiprimere-ipp/kerberosoptions/#serviceprincipalname) names another; an IP address needs it named. CUPS takes Kerberos for a queue only where the queue's `<Location>` in `cupsd.conf`, or its `DefaultAuthType`, says `AuthType Negotiate`.
+
+Over TCP, requests are encrypted by default when this is set: see [CupsOptions.Encryption](/docs/reference/latiprimere-cups/cupsoptions/#encryption). CUPS takes a token without encryption, even where a policy asks for it, but anyone able to see the token could use it once to print as the user.
 
 ### Server
 

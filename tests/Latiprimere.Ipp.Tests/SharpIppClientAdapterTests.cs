@@ -96,6 +96,152 @@ public sealed class SharpIppClientAdapterTests
 		Assert.Equal(401, exception.NativeErrorCode);
 	}
 
+	[Fact]
+	public async Task GivenKerberosSentWhenHttpUnauthorizedThenThrowsPrintAuthenticationExceptionAboutTheTicket()
+	{
+		// Arrange — cupsd answers 401 when the queue's <Location> doesn't take Kerberos (KB-1)
+		byte[] page = Encoding.UTF8.GetBytes("<!DOCTYPE HTML><html><body>Unauthorized</body></html>");
+		StubHttpMessageHandler stub = new StubHttpMessageHandler(HttpStatusCode.Unauthorized, "text/html", page);
+
+		using SharpIppClientAdapter client = new SharpIppClientAdapter(new HttpClient(stub, disposeHandler: true), sendsCredentials: false)
+		{
+			Security = SharpIppClientAdapterTests.CreateCupsKerberosSecurity(new FakeKerberosTokenMaker())
+		};
+
+		// Act
+		Func<Task> request = () => SharpIppClientAdapterTests.GetAttributesAsync(client);
+
+		// Assert
+		PrintAuthenticationException exception = await Assert.ThrowsAsync<PrintAuthenticationException>(request);
+		Assert.Contains("did not accept the Kerberos ticket", exception.Message, StringComparison.Ordinal);
+		Assert.Contains("AuthType Negotiate", exception.Message, StringComparison.Ordinal);
+		Assert.Equal(401, exception.NativeErrorCode);
+	}
+
+	[Fact]
+	public async Task GivenKerberosTokenNotMadeWhenRequestSentThenThrowsPrintAuthenticationExceptionWithItsMessage()
+	{
+		// Arrange — through the handler, as the CUPS print system sends requests
+		StubHttpMessageHandler stub = new StubHttpMessageHandler(HttpStatusCode.OK, "application/ipp", SharpIppClientAdapterTests.CreateIppResponse(0));
+
+		Latiprimere.Ipp.Connections.IppConnectionSecurity security = SharpIppClientAdapterTests.CreateCupsKerberosSecurity
+		(
+			new FakeKerberosTokenMaker(System.Net.Security.NegotiateAuthenticationStatusCode.TargetUnknown)
+		);
+
+		HttpClient httpClient = new HttpClient(new Latiprimere.Ipp.Connections.IppConnectionHandler(security, stub), disposeHandler: true);
+		using SharpIppClientAdapter client = new SharpIppClientAdapter(httpClient, sendsCredentials: false) { Security = security };
+
+		// Act
+		Func<Task> request = () => SharpIppClientAdapterTests.GetAttributesAsync(client);
+
+		// Assert — nothing was sent
+		PrintAuthenticationException exception = await Assert.ThrowsAsync<PrintAuthenticationException>(request);
+		Assert.Contains("no service principal 'HTTP/", exception.Message, StringComparison.Ordinal);
+		Assert.IsType<Latiprimere.Ipp.Connections.KerberosTokenException>(exception.InnerException);
+		Assert.Null(stub.LastRequestUri);
+
+		// It names the address the caller gave, as every other message does, not the request's
+		Assert.Contains("for 'ipp://", exception.Message, StringComparison.Ordinal);
+		Assert.DoesNotContain("http", exception.Message.Replace("HTTP/", string.Empty, StringComparison.Ordinal), StringComparison.Ordinal);
+	}
+
+	[Fact]
+	public async Task GivenAServerThatAsksOnlyForKerberosWhenItIsOffThenThrowsPrintAuthenticationExceptionNamingTheOption()
+	{
+		// Arrange — through the handler, as a CUPS print system without CupsOptions.Kerberos sends requests
+		StubHttpMessageHandler stub = new StubHttpMessageHandler(HttpStatusCode.Unauthorized, "text/html", [])
+		{
+			Challenges = ["Negotiate"]
+		};
+
+		Latiprimere.Ipp.Connections.IppConnectionSecurity security = new Latiprimere.Ipp.Connections.IppConnectionSecurity
+		{
+			KerberosOptionName = "CupsOptions.Kerberos"
+		};
+
+		HttpClient httpClient = new HttpClient(new Latiprimere.Ipp.Connections.IppConnectionHandler(security, stub), disposeHandler: true);
+		using SharpIppClientAdapter client = new SharpIppClientAdapter(httpClient, sendsCredentials: false) { Security = security };
+
+		// Act
+		Func<Task> request = () => SharpIppClientAdapterTests.GetAttributesAsync(client);
+
+		// Assert — not that it needs a user name and password
+		PrintAuthenticationException exception = await Assert.ThrowsAsync<PrintAuthenticationException>(request);
+		Assert.Contains("asks for a Kerberos ticket", exception.Message, StringComparison.Ordinal);
+		Assert.Contains("Set CupsOptions.Kerberos", exception.Message, StringComparison.Ordinal);
+		Assert.DoesNotContain("user name and password", exception.Message, StringComparison.Ordinal);
+		Assert.Equal(401, exception.NativeErrorCode);
+	}
+
+	[Fact]
+	public async Task GivenKerberosOnThatCantNameThePrinterWhenItAsksOnlyForKerberosThenNamesPrinterKerberos()
+	{
+		// Arrange — direct IPP with shared Kerberos and no principal, to a printer at an IP address, which it can't
+		// name: it's sent nothing, and Kerberos is already on
+		StubHttpMessageHandler stub = new StubHttpMessageHandler(HttpStatusCode.Unauthorized, "text/html", [])
+		{
+			Challenges = ["Negotiate"]
+		};
+
+		FakeKerberosTokenMaker maker = new FakeKerberosTokenMaker();
+
+		Latiprimere.Ipp.Connections.IppConnectionSecurity security = new Latiprimere.Ipp.Connections.IppConnectionSecurity
+		{
+			Kerberos                  = new Latiprimere.Ipp.Connections.KerberosAuthentication(servicePrincipalName: null, credentials: null, maker),
+			KerberosOptionName        = "IppNetworkOptions.Kerberos, or PrinterKerberos for this printer,",
+			PrinterKerberosOptionName = "IppNetworkOptions.PrinterKerberos"
+		};
+
+		HttpClient httpClient = new HttpClient(new Latiprimere.Ipp.Connections.IppConnectionHandler(security, stub), disposeHandler: true);
+		using SharpIppClientAdapter client = new SharpIppClientAdapter(httpClient, sendsCredentials: false) { Security = security };
+
+		// Act
+		Func<Task> request = () => SharpIppClientAdapterTests.GetAttributesAsync(client);
+
+		// Assert — not to set IppNetworkOptions.Kerberos, which is set
+		PrintAuthenticationException exception = await Assert.ThrowsAsync<PrintAuthenticationException>(request);
+		Assert.Contains("Kerberos is on", exception.Message, StringComparison.Ordinal);
+		Assert.Contains("entry in IppNetworkOptions.PrinterKerberos, with its ServicePrincipalName", exception.Message, StringComparison.Ordinal);
+		Assert.DoesNotContain("Set IppNetworkOptions.Kerberos", exception.Message, StringComparison.Ordinal);
+		Assert.Equal(0, maker.Calls);
+	}
+
+	[Fact]
+	public async Task GivenKerberosForAPrinterWhenRefusedOverPlainIppThenThrowsPrintAuthenticationExceptionSayingToUseIpps()
+	{
+		// Arrange — direct IPP keeps the token to TLS, so none was sent
+		StubHttpMessageHandler stub = new StubHttpMessageHandler(HttpStatusCode.Unauthorized, "text/html", [])
+		{
+			Challenges = ["Negotiate"]
+		};
+
+		FakeKerberosTokenMaker maker = new FakeKerberosTokenMaker();
+
+		Latiprimere.Ipp.Connections.IppConnectionSecurity security = new Latiprimere.Ipp.Connections.IppConnectionSecurity
+		{
+			SendsCredentialsOnlyOverTls = true,
+			KerberosOptionName          = "IppNetworkOptions.Kerberos",
+			PrinterKerberos             = new Dictionary<string, Latiprimere.Ipp.Connections.KerberosAuthentication>
+			{
+				["192.0.2.10:631"] = new Latiprimere.Ipp.Connections.KerberosAuthentication("HTTP/printer.example.com", credentials: null, maker)
+			}
+		};
+
+		HttpClient httpClient = new HttpClient(new Latiprimere.Ipp.Connections.IppConnectionHandler(security, stub), disposeHandler: true);
+		using SharpIppClientAdapter client = new SharpIppClientAdapter(httpClient) { Security = security };
+
+		// Act
+		Func<Task> request = () => SharpIppClientAdapterTests.GetAttributesAsync(client);
+
+		// Assert
+		PrintAuthenticationException exception = await Assert.ThrowsAsync<PrintAuthenticationException>(request);
+		Assert.Contains("only over an encrypted connection", exception.Message, StringComparison.Ordinal);
+		Assert.Contains("ipps://", exception.Message, StringComparison.Ordinal);
+		Assert.Null(stub.LastAuthorization);
+		Assert.Equal(0, maker.Calls);
+	}
+
 	[Theory]
 	[InlineData(false, "needs a user name and password, sent over an encrypted connection")]
 	[InlineData(true, "encryption is turned off")]
@@ -1359,6 +1505,32 @@ public sealed class SharpIppClientAdapterTests
 	/// <param name="client">The adapter.</param>
 	/// <returns>The printer's attributes, if the request succeeds.</returns>
 	private static Task<PrinterDescriptionAttributes?> GetAttributesAsync(SharpIppClientAdapter client)
+	{
+		return SharpIppClientAdapterTests.GetAttributesCoreAsync(client);
+	}
+
+	/// <summary>
+	/// Creates the security a CUPS print system has with Kerberos: TLS, and a token with every request, for the
+	/// server <see cref="PrinterUri"/> is on, whose principal is named as an IP address has none of its own.
+	/// </summary>
+	/// <param name="maker">Makes the tokens.</param>
+	/// <returns>The security.</returns>
+	private static Latiprimere.Ipp.Connections.IppConnectionSecurity CreateCupsKerberosSecurity(FakeKerberosTokenMaker maker)
+	{
+		return new Latiprimere.Ipp.Connections.IppConnectionSecurity
+		{
+			UseTls             = true,
+			Kerberos           = new Latiprimere.Ipp.Connections.KerberosAuthentication("HTTP/cups.example.com", credentials: null, maker),
+			KerberosOptionName = "CupsOptions.Kerberos"
+		};
+	}
+
+	/// <summary>
+	/// Asks for the printer's name, as a lookup does.
+	/// </summary>
+	/// <param name="client">The client.</param>
+	/// <returns>A task that completes with the attributes.</returns>
+	private static Task<PrinterDescriptionAttributes?> GetAttributesCoreAsync(SharpIppClientAdapter client)
 	{
 		IppPrintContext context = new IppPrintContextBuilder().WithClient(client).Build();
 

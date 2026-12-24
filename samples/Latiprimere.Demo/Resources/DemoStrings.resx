@@ -1472,6 +1472,19 @@
 	<data name="OptCupsSignInHint" xml:space="preserve">
 		<value>Credentials, for a server that asks for a password.</value>
 	</data>
+	<data name="OptCupsKerberos" xml:space="preserve">
+		<value>Sign in with Kerberos</value>
+	</data>
+	<data name="OptCupsKerberosHint" xml:space="preserve">
+		<value>A ticket with every request, for this computer's domain logon or kinit, or for the sign-in above, which is then never sent. Blank for the principal HTTP/ and the server's name; give one for a server reached by IP address. Encryption on Automatic turns TLS on.</value>
+	</data>
+	<data name="OptKerberosPrincipalName" xml:space="preserve">
+		<value>Kerberos principal</value>
+		<comment>The principal box's accessible name, read by screen readers, as its placeholder goes once text is typed.</comment>
+	</data>
+	<data name="OptKerberosPrincipalPlaceholder" xml:space="preserve">
+		<value>Principal, such as HTTP/print.example.com</value>
+	</data>
 	<data name="OptCupsEncryption" xml:space="preserve">
 		<value>Encryption</value>
 	</data>
@@ -1672,6 +1685,12 @@
 	</data>
 	<data name="OptIppSignInHint" xml:space="preserve">
 		<value>Credentials, sent only over IPPS.</value>
+	</data>
+	<data name="OptIppKerberos" xml:space="preserve">
+		<value>Sign in to every printer with Kerberos</value>
+	</data>
+	<data name="OptIppKerberosHint" xml:space="preserve">
+		<value>A ticket with every request over IPPS, for this computer's domain logon or kinit, or for the sign-in above, which is then never sent. Blank for HTTP/ and each printer's name, which printers found by address or .local name don't have; a principal given goes only to the printers listed above.</value>
 	</data>
 	<data name="OptIppSignInPrinters" xml:space="preserve">
 		<value>Sign in to particular printers</value>

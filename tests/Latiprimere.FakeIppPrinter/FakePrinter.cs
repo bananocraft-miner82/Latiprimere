@@ -48,7 +48,7 @@ public sealed class FakePrinter : IAsyncDisposable
 		this.options = options;
 		this.Profile = profile;
 		this.certificate = certificate;
-		this.responder = new IppResponder(profile, this.Behaviour, certificate is not null, options.RequiredCredentials is not null);
+		this.responder = new IppResponder(profile, this.Behaviour, certificate is not null, options.RequiredCredentials is not null, options.RequiresKerberos);
 		this.protocol.ReadDocumentStream = true;
 		this.protocol.MaxDocumentStreamBytes = null;
 
@@ -263,7 +263,9 @@ public sealed class FakePrinter : IAsyncDisposable
 		}
 
 		byte[] document = await FakePrinter.ReadDocumentAsync(request, cancellationToken);
-		bool hasAuthorization = context.Request.Headers.Authorization.Count > 0;
+		string? authorizationScheme = context.Request.Headers.Authorization.Count > 0
+			? context.Request.Headers.Authorization.ToString().Split(' ', 2)[0]
+			: null;
 
 		if (this.Behaviour.ResponseDelay > TimeSpan.Zero)
 		{
@@ -272,16 +274,16 @@ public sealed class FakePrinter : IAsyncDisposable
 
 		if (!this.IsAuthorized(context.Request, request.IppOperation))
 		{
-			this.Record(request, document, hasAuthorization, StatusCodes.Status401Unauthorized, statusCode: null);
+			this.Record(request, document, authorizationScheme, StatusCodes.Status401Unauthorized, statusCode: null);
 			context.Response.StatusCode = StatusCodes.Status401Unauthorized;
-			context.Response.Headers.WWWAuthenticate = "Basic realm=\"Latiprimere fake printer\"";
+			context.Response.Headers.WWWAuthenticate = this.options.RequiresKerberos ? "Negotiate" : "Basic realm=\"Latiprimere fake printer\"";
 
 			return;
 		}
 
 		if (request.IppOperation == IppOperation.PrintJob && this.Behaviour.DropConnectionOnPrintJob)
 		{
-			this.Record(request, document, hasAuthorization, httpStatus: 0, statusCode: null);
+			this.Record(request, document, authorizationScheme, httpStatus: 0, statusCode: null);
 			context.Abort();
 
 			return;
@@ -294,7 +296,7 @@ public sealed class FakePrinter : IAsyncDisposable
 			response = this.responder.Answer(request, document, DateTimeOffset.UtcNow);
 		}
 
-		this.Record(request, document, hasAuthorization, StatusCodes.Status200OK, response.StatusCode);
+		this.Record(request, document, authorizationScheme, StatusCodes.Status200OK, response.StatusCode);
 
 		using MemoryStream output = new MemoryStream();
 		await this.protocol.WriteIppResponseAsync(response, output, cancellationToken);
@@ -378,7 +380,7 @@ public sealed class FakePrinter : IAsyncDisposable
 	}
 
 	/// <summary>
-	/// Checks the request's Basic credentials, when the printer requires them for its operation.
+	/// Checks the request's Basic credentials or Kerberos token, when the printer requires them for its operation.
 	/// </summary>
 	/// <param name="request">The HTTP request.</param>
 	/// <param name="operation">The IPP operation it asks for.</param>
@@ -388,16 +390,24 @@ public sealed class FakePrinter : IAsyncDisposable
 		NetworkCredential? required = this.options.RequiredCredentials;
 		bool isJob = operation is IppOperation.PrintJob or IppOperation.ValidateJob;
 
-		if (required is null || (this.options.RequiresCredentialsForJobsOnly && !isJob))
+		if ((required is null && !this.options.RequiresKerberos) || (this.options.RequiresCredentialsForJobsOnly && !isJob))
 		{
 			return true;
 		}
 
+		string scheme = this.options.RequiresKerberos ? "Negotiate" : "Basic";
+
 		if (!AuthenticationHeaderValue.TryParse(request.Headers.Authorization.ToString(), out AuthenticationHeaderValue? header)
-			|| !string.Equals(header.Scheme, "Basic", StringComparison.OrdinalIgnoreCase)
-			|| header.Parameter is null)
+			|| !string.Equals(header.Scheme, scheme, StringComparison.OrdinalIgnoreCase)
+			|| string.IsNullOrEmpty(header.Parameter))
 		{
 			return false;
+		}
+
+		// Any token: the fake has no keytab to check one with
+		if (required is null)
+		{
+			return true;
 		}
 
 		string expected = Convert.ToBase64String(Encoding.UTF8.GetBytes($"{required.UserName}:{required.Password}"));
@@ -410,10 +420,11 @@ public sealed class FakePrinter : IAsyncDisposable
 	/// </summary>
 	/// <param name="request">The request.</param>
 	/// <param name="document">Its document.</param>
-	/// <param name="hasAuthorization">Whether it carried credentials.</param>
+	/// <param name="authorizationScheme">The scheme of the credentials it carried, or <see langword="null"/> for
+	/// none.</param>
 	/// <param name="httpStatus">The HTTP status answered, or 0 for a dropped connection.</param>
 	/// <param name="statusCode">The IPP status answered, or <see langword="null"/> for none.</param>
-	private void Record(IIppRequestMessage request, byte[] document, bool hasAuthorization, int httpStatus, IppStatusCode? statusCode)
+	private void Record(IIppRequestMessage request, byte[] document, string? authorizationScheme, int httpStatus, IppStatusCode? statusCode)
 	{
 		RecordedRequest recorded = new RecordedRequest
 		{
@@ -422,7 +433,8 @@ public sealed class FakePrinter : IAsyncDisposable
 			OperationAttributes = IppAttributeLists.DescribeAll(request.OperationAttributes),
 			JobAttributes = IppAttributeLists.DescribeAll(request.JobAttributes),
 			Document = document,
-			HasAuthorization = hasAuthorization,
+			HasAuthorization = authorizationScheme is not null,
+			AuthorizationScheme = authorizationScheme,
 			HttpStatus = httpStatus,
 			StatusCode = statusCode,
 			ReceivedAt = DateTimeOffset.UtcNow

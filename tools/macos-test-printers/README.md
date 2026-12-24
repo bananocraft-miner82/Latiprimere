@@ -28,9 +28,10 @@ The install script takes the output folder as an optional argument; it defaults 
 | 8631 | `ippeveprinter`, started with the same options as in the container | `/tmp/latiprimere-test-printers/ippeveprinter.log` |
 | 9101 | [capture-server.py](capture-server.py), on `127.0.0.1` only: saves each connection to a file, as a printer on an AppSocket port would receive it | `/tmp/latiprimere-test-printers/capture-server.log` |
 
-The container's `CUPS-PDF` and `Secure` queues are left out:
+The container's `CUPS-PDF`, `Secure` and `Kerberos` queues are left out:
 - **CUPS-PDF** is a Debian package with no macOS equivalent.
 - **Secure:** macOS CUPS checks passwords against the Mac's own accounts, and asks for encryption only from other machines, which the tests on the same Mac aren't. So it couldn't reproduce what the container's tests check.
+- **Kerberos** needs a realm, a KDC and a keytab for the Mac's CUPS, which the container makes for itself. The tests on the Mac also reach CUPS through its socket, where Latiprimere sends no Kerberos ([ADR 0086](../../docs/decisions/0086-kerberos-authentication.md)).
 
 Their tests skip when `LATIPRIMERE_TEST_CUPS_SETUP=macos` (see "Integration Tests and Real Printers" in [CONTRIBUTING.md](../../CONTRIBUTING.md)).
 
