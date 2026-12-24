@@ -118,15 +118,7 @@ internal sealed class IppPrinter : IPrinter
 					| PrintOptionKinds.Priority
 					| PrintOptionKinds.Resolution
 					| PrintOptionKinds.PagesPerSheet
-					| PrintOptionKinds.ReleasePin
-					| PrintOptionKinds.AccountId
-					| PrintOptionKinds.AccountingUserId
-					| PrintOptionKinds.BannerPages
-					| PrintOptionKinds.OptimizeFor
-					| PrintOptionKinds.Booklet
-					| PrintOptionKinds.Darkness
-					| PrintOptionKinds.PrintSpeed
-					| PrintOptionKinds.MediaTracking;
+					| IppOfficeSettings.AppliedOptions;
 		}
 	}
 
@@ -207,6 +199,25 @@ internal sealed class IppPrinter : IPrinter
 		}
 
 		return await this.SubmitCoreAsync(content, options, cancellationToken).ConfigureAwait(false);
+	}
+
+	/// <summary>
+	/// Reads what the printer lists for a PIN, accounts, banner pages, what the pages hold and a label printer's
+	/// settings, as <see cref="ReadOfficeSettingsAsync"/> does, for capabilities, which give another answer where the
+	/// printer can't be asked now.
+	/// </summary>
+	/// <param name="cancellationToken">A token to cancel the request.</param>
+	/// <returns>What it lists, or <see langword="null"/> where it couldn't be asked or its answer couldn't be read.</returns>
+	internal async Task<IppOfficeSettings?> TryReadOfficeSettingsAsync(CancellationToken cancellationToken)
+	{
+		try
+		{
+			return await this.ReadOfficeSettingsAsync(cancellationToken).ConfigureAwait(false);
+		}
+		catch (PrintException)
+		{
+			return null;
+		}
 	}
 
 	/// <summary>
@@ -529,9 +540,7 @@ internal sealed class IppPrinter : IPrinter
 		// too, whether it is PrintOptions.ReleasePin or the vendor option
 		if (!this.CanSendSecret(this.context.AllowsJobPasswordOverPlainIpp))
 		{
-			string? pinSetting = options.ReleasePin is not null
-				? $"{nameof(PrintOptions)}.{nameof(PrintOptions.ReleasePin)}"
-				: IppVendorAttributeMapper.FindOption(options.VendorOptions, this.context.VendorOptionPrefixes, IppVendorAttributeMapper.JobPassword)?.Key;
+			string? pinSetting = IppOfficeSettings.FindPinSetting(options, this.context.VendorOptionPrefixes);
 
 			if (pinSetting is not null)
 			{
@@ -900,38 +909,20 @@ internal sealed class IppPrinter : IPrinter
 		// From the answer a job is checked against, so the two agree; a printer that can't be asked now gives its
 		// attributes', and the label settings the vendor options' answer holds. A CUPS queue reached as a plain IPP
 		// printer is known by the printer-type it lists, so its banners are listed as they are sent
-		IppOfficeSettings office;
+		IppOfficeSettings office = await this.TryReadOfficeSettingsAsync(cancellationToken).ConfigureAwait(false)
+								   ?? IppOfficeSettings.FromAttributes(attributes, this.context.IsCups || IppOfficeSettings.ListsCupsPrinterType(jobTemplate)) with
+								   {
+									   Label = IppLabelSettings.FromAttributes(IppVendorOptionMapper.GroupTopLevel(jobTemplate))
+								   };
 
-		try
-		{
-			office = await this.ReadOfficeSettingsAsync(cancellationToken).ConfigureAwait(false);
-		}
-		catch (PrintException)
-		{
-			office = IppOfficeSettings.FromAttributes(attributes, this.context.IsCups || IppOfficeSettings.ListsCupsPrinterType(jobTemplate)) with
-			{
-				Label = IppLabelSettings.FromAttributes(IppVendorOptionMapper.GroupTopLevel(jobTemplate))
-			};
-		}
-
-		IppLabelSettings label = office.Label;
-
-		return capabilities with
+		return IppOfficeSettings.CopyTo(capabilities, office) with
 		{
 			DocumentFormats          = this.ListDocumentFormats(),
 			VendorOptions            = vendorOptions,
 			PrintableAreas           = printableAreas,
 			MaxPagesPerSheet         = this.CanPlacePages() ? PrintOptions.MaximumPagesPerSheet : null,
 			SupportsBooklet          = IppPrinter.ChooseBookletImposition(attributes) is not null
-									   || (this.CanPlacePages() && capabilities.DuplexModes.Contains(DuplexMode.ShortEdge)),
-			MaxReleasePinLength      = office.MaxPinLength is > 0 ? office.MaxPinLength : null,
-			SupportsAccountId        = office.TakesAccountId,
-			SupportsAccountingUserId = office.TakesAccountingUserId,
-			BannerPages              = office.ListBannerPages(),
-			ContentOptimizations     = office.ListContentOptimizations(),
-			DarknessLevels           = label.DarknessLevels is > 0 ? label.DarknessLevels : null,
-			PrintSpeeds              = label.ListPrintSpeeds(),
-			MediaTrackings           = label.ListMediaTrackings()
+									   || (this.CanPlacePages() && capabilities.DuplexModes.Contains(DuplexMode.ShortEdge))
 		};
 	}
 

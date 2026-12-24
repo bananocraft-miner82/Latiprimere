@@ -14,8 +14,6 @@ internal static class PrinterMarginsLayout
 	/// <summary>The most of a page's width or height a layout gives to one margin, so some of it is always left.</summary>
 	internal const double MostOfPage = 0.45;
 
-	private const double PointsPerMillimetre = 72 / 25.4;
-
 	/// <summary>
 	/// Checks that a printer's margins could be those of the paper: none is negative or not a number, and each pair
 	/// of opposite margins leaves some of the paper between them.
@@ -52,8 +50,8 @@ internal static class PrinterMarginsLayout
 			return (0, 0);
 		}
 
-		double sides = Math.Max(margins.LeftMillimeters, margins.RightMillimeters) * PrinterMarginsLayout.PointsPerMillimetre;
-		double ends = Math.Max(margins.TopMillimeters, margins.BottomMillimeters) * PrinterMarginsLayout.PointsPerMillimetre;
+		double sides = Units.MillimetresToPoints(Math.Max(margins.LeftMillimeters, margins.RightMillimeters));
+		double ends = Units.MillimetresToPoints(Math.Max(margins.TopMillimeters, margins.BottomMillimeters));
 		(double across, double down) = landscape ? (ends, sides) : (sides, ends);
 
 		return

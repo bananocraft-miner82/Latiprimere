@@ -21,19 +21,9 @@ public sealed record PrintSpeedRange
 	/// <see cref="PrintOptions.PrintSpeed"/> to it is checked; <see langword="false"/> for NaN.</returns>
 	public bool Contains(double millimetersPerSecond)
 	{
-		double sent = PrintSpeedRange.ToHundredths(millimetersPerSecond);
+		double sent = Units.ToHundredths(millimetersPerSecond);
 
-		return sent >= PrintSpeedRange.ToHundredths(this.MinMillimetersPerSecond)
-			   && sent <= PrintSpeedRange.ToHundredths(this.MaxMillimetersPerSecond);
-	}
-
-	/// <summary>
-	/// Rounds a speed to the hundredths of a millimetre per second it is sent as.
-	/// </summary>
-	/// <param name="millimetersPerSecond">The speed.</param>
-	/// <returns>The hundredths.</returns>
-	private static double ToHundredths(double millimetersPerSecond)
-	{
-		return Math.Round(millimetersPerSecond * 100, MidpointRounding.AwayFromZero);
+		return sent >= Units.ToHundredths(this.MinMillimetersPerSecond)
+			   && sent <= Units.ToHundredths(this.MaxMillimetersPerSecond);
 	}
 }

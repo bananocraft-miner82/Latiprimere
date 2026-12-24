@@ -40,9 +40,6 @@ internal sealed record IppLabelSettings
 	/// <summary>The tracking's member of <c>media-col</c>.</summary>
 	internal const string MediaTrackingMember = "media-tracking";
 
-	/// <summary>Hundredths of a millimetre in a millimetre, as <c>print-speed</c> counts.</summary>
-	private const double HundredthsPerMillimetre = 100;
-
 	/// <summary>Gets the darkness steps the printer has; <see langword="null"/> or 0 where it takes no darkness.</summary>
 	public int? DarknessLevels { get; init; }
 
@@ -116,17 +113,6 @@ internal sealed record IppLabelSettings
 	}
 
 	/// <summary>
-	/// Converts a speed to <c>print-speed</c>'s hundredths of a millimetre per second.
-	/// </summary>
-	/// <param name="millimetresPerSecond">The speed, from <see cref="PrintOptions.MinimumPrintSpeed"/> to
-	/// <see cref="PrintOptions.MaximumPrintSpeed"/>.</param>
-	/// <returns>The hundredths, rounded.</returns>
-	internal static int ToHundredths(double millimetresPerSecond)
-	{
-		return (int)Math.Round(millimetresPerSecond * IppLabelSettings.HundredthsPerMillimetre, MidpointRounding.AwayFromZero);
-	}
-
-	/// <summary>
 	/// Lists the speeds the printer takes, as <see cref="PrinterCapabilities.PrintSpeeds"/> gives them.
 	/// </summary>
 	/// <returns>The ranges, in millimetres per second, in the printer's order.</returns>
@@ -135,8 +121,8 @@ internal sealed record IppLabelSettings
 		return this.SpeedsListed
 			.Select(range => new PrintSpeedRange
 			{
-				MinMillimetersPerSecond = range.Lower / IppLabelSettings.HundredthsPerMillimetre,
-				MaxMillimetersPerSecond = range.Upper / IppLabelSettings.HundredthsPerMillimetre
+				MinMillimetersPerSecond = Units.HundredthsToMillimetres(range.Lower),
+				MaxMillimetersPerSecond = Units.HundredthsToMillimetres(range.Upper)
 			})
 			.ToList();
 	}
@@ -204,7 +190,7 @@ internal sealed record IppLabelSettings
 
 		if (options.PrintSpeed is { } speed)
 		{
-			job.Add(new IppAttribute(Tag.Integer, IppLabelSettings.PrintSpeed, IppLabelSettings.ToHundredths(speed)));
+			job.Add(new IppAttribute(Tag.Integer, IppLabelSettings.PrintSpeed, (int)Units.ToHundredths(speed)));
 		}
 
 		// A member of media-col is its name, as memberAttrName with no name of its own, then its value (RFC 8010,

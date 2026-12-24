@@ -121,6 +121,7 @@ public sealed record PrintOptions
 		{
 			// A job must produce at least one copy
 			ArgumentOutOfRangeException.ThrowIfLessThan(value, PrintOptions.MinimumCopies, nameof(PrintOptions.Copies));
+
 			this.copies = value;
 		}
 	}
@@ -152,8 +153,10 @@ public sealed record PrintOptions
 		init
 		{
 			ArgumentNullException.ThrowIfNull(value, nameof(PrintOptions.PageRanges));
+
 			PageRange[] copy = value.ToArray();
 			PageRange.Validate(copy, nameof(PrintOptions.PageRanges));
+
 			this.pageRanges = Array.AsReadOnly(copy);
 		}
 	}
@@ -181,7 +184,9 @@ public sealed record PrintOptions
 
 		init
 		{
-			this.quality = PrintOptions.ValidateDefined(value, nameof(PrintOptions.Quality));
+			ArgumentOutOfRangeException.ThrowIfUndefined(value, nameof(PrintOptions.Quality));
+
+			this.quality = value;
 		}
 	}
 
@@ -212,7 +217,7 @@ public sealed record PrintOptions
 
 			foreach (Finishing finishing in distinct)
 			{
-				PrintOptions.ValidateDefined(finishing, nameof(PrintOptions.Finishings));
+				ArgumentOutOfRangeException.ThrowIfUndefined(finishing, nameof(PrintOptions.Finishings));
 			}
 
 			this.finishings = Array.AsReadOnly(distinct);
@@ -373,6 +378,7 @@ public sealed record PrintOptions
 		{
 			ArgumentOutOfRangeException.ThrowIfLessThan(value, 1, nameof(PrintOptions.PagesPerSheet));
 			ArgumentOutOfRangeException.ThrowIfGreaterThan(value, PrintOptions.MaximumPagesPerSheet, nameof(PrintOptions.PagesPerSheet));
+
 			this.pagesPerSheet = value;
 		}
 	}
@@ -407,6 +413,7 @@ public sealed record PrintOptions
 		init
 		{
 			PrintOptions.ValidateJobText(value, nameof(PrintOptions.ReleasePin));
+
 			this.releasePin = value;
 		}
 	}
@@ -431,6 +438,7 @@ public sealed record PrintOptions
 		init
 		{
 			PrintOptions.ValidateJobText(value, nameof(PrintOptions.AccountId));
+
 			this.accountId = value;
 		}
 	}
@@ -457,6 +465,7 @@ public sealed record PrintOptions
 		init
 		{
 			PrintOptions.ValidateJobText(value, nameof(PrintOptions.AccountingUserId));
+
 			this.accountingUserId = value;
 		}
 	}
@@ -481,7 +490,9 @@ public sealed record PrintOptions
 
 		init
 		{
-			this.bannerPages = PrintOptions.ValidateDefined(value, nameof(PrintOptions.BannerPages));
+			ArgumentOutOfRangeException.ThrowIfUndefined(value, nameof(PrintOptions.BannerPages));
+
+			this.bannerPages = value;
 		}
 	}
 
@@ -504,7 +515,9 @@ public sealed record PrintOptions
 
 		init
 		{
-			this.optimizeFor = PrintOptions.ValidateDefined(value, nameof(PrintOptions.OptimizeFor));
+			ArgumentOutOfRangeException.ThrowIfUndefined(value, nameof(PrintOptions.OptimizeFor));
+
+			this.optimizeFor = value;
 		}
 	}
 
@@ -616,7 +629,9 @@ public sealed record PrintOptions
 
 		init
 		{
-			this.mediaTracking = PrintOptions.ValidateDefined(value, nameof(PrintOptions.MediaTracking));
+			ArgumentOutOfRangeException.ThrowIfUndefined(value, nameof(PrintOptions.MediaTracking));
+
+			this.mediaTracking = value;
 		}
 	}
 
@@ -633,7 +648,9 @@ public sealed record PrintOptions
 
 		init
 		{
-			this.duplex = PrintOptions.ValidateDefined(value, nameof(PrintOptions.Duplex));
+			ArgumentOutOfRangeException.ThrowIfUndefined(value, nameof(PrintOptions.Duplex));
+
+			this.duplex = value;
 		}
 	}
 
@@ -650,7 +667,9 @@ public sealed record PrintOptions
 
 		init
 		{
-			this.orientation = PrintOptions.ValidateDefined(value, nameof(PrintOptions.Orientation));
+			ArgumentOutOfRangeException.ThrowIfUndefined(value, nameof(PrintOptions.Orientation));
+
+			this.orientation = value;
 		}
 	}
 
@@ -679,7 +698,9 @@ public sealed record PrintOptions
 
 		init
 		{
-			this.colorMode = PrintOptions.ValidateDefined(value, nameof(PrintOptions.ColorMode));
+			ArgumentOutOfRangeException.ThrowIfUndefined(value, nameof(PrintOptions.ColorMode));
+
+			this.colorMode = value;
 		}
 	}
 
@@ -700,7 +721,9 @@ public sealed record PrintOptions
 
 		init
 		{
-			this.scaling = PrintOptions.ValidateDefined(value, nameof(PrintOptions.Scaling));
+			ArgumentOutOfRangeException.ThrowIfUndefined(value, nameof(PrintOptions.Scaling));
+
+			this.scaling = value;
 		}
 	}
 
@@ -804,21 +827,6 @@ public sealed record PrintOptions
 	public string? OutputFile { get; init; }
 
 	/// <summary>
-	/// Checks that a setting's value is one its enum defines, as a cast integer would reach the printer as a setting no
-	/// printer lists, or none at all.
-	/// </summary>
-	/// <typeparam name="T">The enum.</typeparam>
-	/// <param name="value">The value.</param>
-	/// <param name="paramName">The name of the property it came from.</param>
-	/// <returns>The value.</returns>
-	/// <exception cref="ArgumentOutOfRangeException">The enum doesn't define it.</exception>
-	private static T ValidateDefined<T>(T value, string paramName)
-		where T : struct, Enum
-	{
-		return Enum.IsDefined(value) ? value : throw new ArgumentOutOfRangeException(paramName, value, null);
-	}
-
-	/// <summary>
 	/// Checks that text sent with a job, such as a PIN, is either absent or something IPP can carry.
 	/// </summary>
 	/// <param name="value">The text, or <see langword="null"/>.</param>
@@ -845,10 +853,7 @@ public sealed record PrintOptions
 		// No panel can type a NUL or a tab, so a PIN with one would keep its job waiting for good, and a line break or
 		// escape sequence in an account would reach the printer's logs and pages. The text isn't repeated: it may be a
 		// PIN
-		if (value.Any(char.IsControl))
-		{
-			throw new ArgumentException(ExceptionMessages.FormatJobTextControlCharacter(paramName), paramName);
-		}
+		ArgumentException.ThrowIfControlCharacter(value, _ => ExceptionMessages.FormatJobTextControlCharacter(paramName), paramName: paramName);
 	}
 
 	/// <summary>

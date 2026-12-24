@@ -46,10 +46,7 @@ public sealed class HorizontalStackBuilder
 	/// finite.</exception>
 	public ElementSlot RelativeItem(double share)
 	{
-		if (!double.IsFinite(share) || share <= 0)
-		{
-			throw new ArgumentOutOfRangeException(nameof(share), share, null);
-		}
+		ArgumentOutOfRangeException.ThrowIfNotPositive(share);
 
 		return this.AddItem(ItemWidth.Relative(share));
 	}

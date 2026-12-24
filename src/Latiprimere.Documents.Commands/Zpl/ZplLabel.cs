@@ -32,9 +32,6 @@ public sealed class ZplLabel
 	/// <summary>The most copies <c>^PQ</c> takes.</summary>
 	private const int MaxCopies = 99_999_999;
 
-	/// <summary>Millimetres in an inch.</summary>
-	private const double MillimetersPerInch = 25.4;
-
 	private readonly ArrayBufferWriter<byte> fields = new ArrayBufferWriter<byte>(); // The fields' commands, in order
 	private readonly Encoding encoding;                         // The text's encoding, throwing on what it can't take
 
@@ -52,8 +49,8 @@ public sealed class ZplLabel
 
 		ArgumentOutOfRangeException.ThrowIfLessThan(settings.Dpi, 100, nameof(settings));
 		ArgumentOutOfRangeException.ThrowIfGreaterThan(settings.Dpi, 1200, nameof(settings));
-		ZplLabel.CheckDefined(settings.Encoding, nameof(settings));
-		ZplLabel.CheckDefined(settings.ImageEncoding, nameof(settings));
+		ArgumentOutOfRangeException.ThrowIfUndefined(settings.Encoding, nameof(settings));
+		ArgumentOutOfRangeException.ThrowIfUndefined(settings.ImageEncoding, nameof(settings));
 		ZplLabel.CheckRange(settings.HomeX, 0, nameof(settings));
 		ZplLabel.CheckRange(settings.HomeY, 0, nameof(settings));
 
@@ -136,8 +133,8 @@ public sealed class ZplLabel
 	{
 		ArgumentNullException.ThrowIfNull(text);
 		ArgumentNullException.ThrowIfNull(font);
+		ArgumentException.ThrowIfControlCharacter(text, CodePages.ControlCharacterMessage);
 
-		ZplLabel.CheckNoControlCharacters(text, allowLineBreaks: false, nameof(text));
 		byte[] data = this.Encode(text, nameof(text));
 
 		this.StartField(x, y);
@@ -197,7 +194,8 @@ public sealed class ZplLabel
 		};
 
 		string normalised = text.Replace("\r\n", "\n", StringComparison.Ordinal);
-		ZplLabel.CheckNoControlCharacters(normalised, allowLineBreaks: true, nameof(text));
+
+		ArgumentException.ThrowIfControlCharacter(normalised, CodePages.ControlCharacterMessage, allowLineFeeds: true, nameof(text));
 
 		// In a field block a backslash starts a code: \& breaks the line, and \\ is a backslash
 		string block = normalised
@@ -709,7 +707,7 @@ public sealed class ZplLabel
 	/// <exception cref="ArgumentOutOfRangeException">The length is negative, not a number, or too long.</exception>
 	internal static int ToDots(double millimeters, int dpi, string paramName)
 	{
-		double dots = millimeters * dpi / ZplLabel.MillimetersPerInch;
+		double dots = Units.MillimetresToDots(millimeters, dpi);
 
 		if (!double.IsFinite(millimeters) || millimeters < 0 || dots > int.MaxValue)
 		{
@@ -798,40 +796,6 @@ public sealed class ZplLabel
 	{
 		ArgumentOutOfRangeException.ThrowIfLessThan(value, least, paramName);
 		ArgumentOutOfRangeException.ThrowIfGreaterThan(value, ZplLabel.MaxDots, paramName);
-	}
-
-	/// <summary>
-	/// Checks an enum value is one of its type's.
-	/// </summary>
-	/// <typeparam name="T">The enum.</typeparam>
-	/// <param name="value">The value.</param>
-	/// <param name="paramName">The argument's name.</param>
-	/// <exception cref="ArgumentOutOfRangeException">It isn't.</exception>
-	private static void CheckDefined<T>(T value, string paramName)
-		where T : struct, Enum
-	{
-		if (!Enum.IsDefined(value))
-		{
-			throw new ArgumentOutOfRangeException(paramName, value, null);
-		}
-	}
-
-	/// <summary>
-	/// Refuses control characters, which would print as nothing or as something else.
-	/// </summary>
-	/// <param name="text">The text.</param>
-	/// <param name="allowLineBreaks">Whether line feeds are allowed.</param>
-	/// <param name="paramName">The argument's name.</param>
-	/// <exception cref="ArgumentException">The text has one.</exception>
-	private static void CheckNoControlCharacters(string text, bool allowLineBreaks, string paramName)
-	{
-		foreach (char character in text)
-		{
-			if (char.IsControl(character) && !(allowLineBreaks && character == '\n'))
-			{
-				throw new ArgumentException(ExceptionMessages.FormatTextControlCharacter(CodePages.Describe(character)), paramName);
-			}
-		}
 	}
 
 	/// <summary>

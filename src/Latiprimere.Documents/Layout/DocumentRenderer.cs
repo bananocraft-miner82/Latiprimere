@@ -1,6 +1,5 @@
 using Latiprimere.Documents.Elements;
 using Latiprimere.Documents.Text;
-using Latiprimere.Ipp.Documents;
 
 namespace Latiprimere.Documents.Layout;
 

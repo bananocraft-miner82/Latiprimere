@@ -43,10 +43,7 @@ public sealed class TableColumnsBuilder
 	/// finite.</exception>
 	public TableColumnsBuilder Relative(double share = 1, HorizontalAlignment? alignment = null)
 	{
-		if (!double.IsFinite(share) || share <= 0)
-		{
-			throw new ArgumentOutOfRangeException(nameof(share), share, null);
-		}
+		ArgumentOutOfRangeException.ThrowIfNotPositive(share);
 
 		this.columns.Add(TableColumn.Relative(share, alignment));
 

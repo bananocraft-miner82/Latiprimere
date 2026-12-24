@@ -14,6 +14,7 @@
   <Folder Name="/src/">
     <Project Path="src/Latiprimere.Abstractions/Latiprimere.Abstractions.csproj" />
     <Project Path="src/Latiprimere.AppSocket/Latiprimere.AppSocket.csproj" />
+    <Project Path="src/Latiprimere.Common/Latiprimere.Common.csproj" />
     <Project Path="src/Latiprimere.Cups/Latiprimere.Cups.csproj" />
     <Project Path="src/Latiprimere.Documents/Latiprimere.Documents.csproj" />
     <Project Path="src/Latiprimere.Documents.Commands/Latiprimere.Documents.Commands.csproj" />
@@ -30,6 +31,7 @@
     <Project Path="tests/Latiprimere.Abstractions.Tests/Latiprimere.Abstractions.Tests.csproj" />
     <Project Path="tests/Latiprimere.ApiReference.Tests/Latiprimere.ApiReference.Tests.csproj" />
     <Project Path="tests/Latiprimere.AppSocket.Tests/Latiprimere.AppSocket.Tests.csproj" />
+    <Project Path="tests/Latiprimere.Common.Tests/Latiprimere.Common.Tests.csproj" />
     <Project Path="tests/Latiprimere.Cups.Tests/Latiprimere.Cups.Tests.csproj" />
     <Project Path="tests/Latiprimere.Documents.Tests/Latiprimere.Documents.Tests.csproj" />
     <Project Path="tests/Latiprimere.Documents.Commands.Tests/Latiprimere.Documents.Commands.Tests.csproj" />

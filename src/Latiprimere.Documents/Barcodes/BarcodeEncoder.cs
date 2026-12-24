@@ -1,6 +1,5 @@
 using System.Runtime.CompilerServices;
 using System.Text;
-using Latiprimere.Documents.Commands;
 using Latiprimere.Documents.Elements;
 using Latiprimere.Documents.Resources;
 
