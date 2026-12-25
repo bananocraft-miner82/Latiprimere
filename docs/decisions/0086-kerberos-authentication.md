@@ -164,7 +164,7 @@ None of this breaks the API: every addition is new, and nothing changes until it
 | No ticket cache, `NetworkCredential` with the realm as its domain | A ticket from the password, and printed |
 | The wrong password | `UnknownCredentials` when the token is made, so nothing is sent |
 | No ticket, default credentials | `UnknownCredentials` when the token is made |
-| A principal the realm doesn't have | `TargetUnknown` when the token is made |
+| A principal the realm doesn't have | `TargetUnknown` when the token is made. .NET 10 answers another status (see "What CI found") |
 | The `Negotiate` package (SPNEGO) in place of `Kerberos` | Printed as well. The token is 771 bytes, against 728 |
 | Native AOT, `linux-x64` | No trimming or AOT warnings, and the same results as the normal build |
 
@@ -383,3 +383,12 @@ None of this breaks the API: every addition is new, and nothing changes until it
 - Windows or macOS against a real domain, and a real printer that asks for Kerberos.
 
 **Item 8 is built.** It waits only on the owner's review, on being merged, and on a check against a real domain whenever one is available.
+
+## What CI found (2026-12-25)
+
+**.NET 10 on Linux reports an unknown principal differently.** The first CI run on Ubuntu failed one test, `GivenUnknownPrincipalWhenPrintedToKerberosQueueThenThrowsPrintAuthenticationExceptionNamingIt`, on .NET 10 only. The spike and every Linux run before had been on .NET 11, which answers `TargetUnknown` for a principal the realm doesn't have. .NET 10 answers another status, most likely `GenericFailure`: CI's message is cut off before it. So the error is the general "No Kerberos token could be made" one, not "no service principal".
+
+`NegotiateAuthentication` doesn't give the reason underneath, so an unknown principal can't be told apart from other failures on .NET 10. Instead:
+- The general message names the principal, as it already did, and now asks first to check that the realm has it.
+- The integration test checks that the principal is named, on either runtime, rather than for the `TargetUnknown` wording. A unit test checks the new hint.
+- The errors and troubleshooting guide says so.

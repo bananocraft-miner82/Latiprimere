@@ -125,6 +125,9 @@ The CUPS server or printer wants Kerberos, which is off: set `CupsOptions.Kerber
 **"There is no Kerberos ticket", "no service principal" or "has expired".**
 On Windows, sign in to the domain. On Linux and macOS, run `kinit`, or check that `KRB5CCNAME` names the cache the ticket is in. For "no service principal", name the one the realm knows the server by in `ServicePrincipalName`: a server reached by IP address or by another name has a different one. A clock more than a few minutes out from the realm's fails too.
 
+**"No Kerberos token could be made".**
+The system's Kerberos failed for another reason, given in brackets. Check that the realm has the principal named in the message, that its KDC can be reached, and that the clock is within a few minutes of the realm's. On .NET 10 on Linux, a principal the realm doesn't have is reported this way, rather than as "no service principal".
+
 **"Kerberos needs the system's GSSAPI library".**
 Install it: `libgssapi-krb5-2` on Debian and Ubuntu, `krb5-libs` on Fedora and RHEL. Containers based on them often leave it out.
 

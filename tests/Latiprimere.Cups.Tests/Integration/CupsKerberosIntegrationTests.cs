@@ -124,9 +124,12 @@ public sealed class CupsKerberosIntegrationTests
 		// Act — even the lookup needs a token, and none can be made
 		Func<Task> lookUp = () => CupsKerberosIntegrationTests.GetKerberosPrinterAsync(fixture);
 
-		// Assert
+		// Assert — .NET 11 answers TargetUnknown, and the message says the realm has no such principal. .NET 10 on
+		// Linux answers another status, so the message is the general one, which names the principal and says to
+		// check the realm has it. Either way the principal is named
 		PrintAuthenticationException exception = await Assert.ThrowsAsync<PrintAuthenticationException>(lookUp);
-		Assert.Contains("no service principal 'HTTP/unknown.latiprimere.test'", exception.Message, StringComparison.Ordinal);
+		Assert.Contains("'HTTP/unknown.latiprimere.test'", exception.Message, StringComparison.Ordinal);
+		Assert.Contains("principal", exception.Message, StringComparison.Ordinal);
 	}
 
 	[Fact]

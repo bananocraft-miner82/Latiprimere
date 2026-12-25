@@ -163,6 +163,7 @@ public sealed class KerberosAuthenticationTests
 	[InlineData(NegotiateAuthenticationStatusCode.CredentialsExpired, false, "has expired")]
 	[InlineData(NegotiateAuthenticationStatusCode.GenericFailure, false, "(GenericFailure)")]
 	[InlineData(NegotiateAuthenticationStatusCode.GenericFailure, true, "clock")]
+	[InlineData(NegotiateAuthenticationStatusCode.GenericFailure, false, "the realm has that principal")]
 	public void GivenFailureWhenTokenMadeThenThrowsKerberosTokenExceptionSayingWhy
 	(
 		NegotiateAuthenticationStatusCode status,

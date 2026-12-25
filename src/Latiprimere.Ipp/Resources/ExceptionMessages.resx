@@ -411,8 +411,8 @@
 		<comment>{0} is the request's URI (ADR 0086).</comment>
 	</data>
 	<data name="KerberosTokenFailed" xml:space="preserve">
-		<value>No Kerberos token could be made for '{1}', to send to '{0}' ({2}). Check that the realm's KDC can be reached, and that this computer's clock is within a few minutes of the realm's.</value>
-		<comment>{0} is the request's URI, {1} the principal, {2} the NegotiateAuthenticationStatusCode, such as GenericFailure (ADR 0086).</comment>
+		<value>No Kerberos token could be made for '{1}', to send to '{0}' ({2}). Check that the realm has that principal, that its KDC can be reached, and that this computer's clock is within a few minutes of the realm's.</value>
+		<comment>{0} is the request's URI, {1} the principal, {2} the NegotiateAuthenticationStatusCode, such as GenericFailure (ADR 0086). .NET 10 on Linux answers an unknown principal with a status other than TargetUnknown, so it comes here, hence the first check.</comment>
 	</data>
 	<data name="KerberosLibraryMissing" xml:space="preserve">
 		<value>Kerberos needs the system's GSSAPI library, libgssapi_krb5.so.2, which couldn't be loaded. Install the libgssapi-krb5-2 package on Debian and Ubuntu, or krb5-libs on Fedora and RHEL.</value>
