@@ -14,6 +14,7 @@ internal sealed class IppPrintContextBuilder
 	private Microsoft.Extensions.Logging.ILogger logger = Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance; // Where to log
 	private bool validateJobs = false;                                       // Whether to send Validate-Job first
 	private Latiprimere.Rendering.IPdfRasterizer? pdfRasterizer;             // Renders PDFs for raster jobs
+	private Latiprimere.Rendering.IPdfCombiner? pdfCombiner;                 // Combines a job's documents, as for CUPS
 	private int? maxRenderDpi;                                               // The raster resolution limit
 	private TimeProvider timeProvider = TimeProvider.System;                 // The clock retries are timed by
 	private IReadOnlyList<Raster.RasterFormat> rasterFormats = Raster.RasterJobPlanner.DefaultFormatOrder; // Tried in order
@@ -102,6 +103,18 @@ internal sealed class IppPrintContextBuilder
 	}
 
 	/// <summary>
+	/// Sets what combines a job's documents where there is no rasteriser, as for CUPS.
+	/// </summary>
+	/// <param name="pdfCombiner">The combiner.</param>
+	/// <returns>This builder.</returns>
+	public IppPrintContextBuilder WithPdfCombiner(Latiprimere.Rendering.IPdfCombiner pdfCombiner)
+	{
+		this.pdfCombiner = pdfCombiner;
+
+		return this;
+	}
+
+	/// <summary>
 	/// Sets the highest resolution raster jobs are rendered at.
 	/// </summary>
 	/// <param name="maxRenderDpi">The limit.</param>
@@ -154,6 +167,7 @@ internal sealed class IppPrintContextBuilder
 			BusyRetryMaxDelay    = TimeSpan.FromMilliseconds(4),
 			ValidateJobs         = this.validateJobs,
 			PdfRasterizer        = this.pdfRasterizer,
+			PdfCombiner          = this.pdfCombiner,
 			MaxRenderDpi         = this.maxRenderDpi,
 			RasterFormats        = this.rasterFormats,
 			Logger               = this.logger,

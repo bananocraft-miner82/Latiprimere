@@ -165,7 +165,7 @@ public sealed class PrintContent
 	/// Courier shows the Windows-1252 characters, which cover Western European languages. Elsewhere than CUPS, text
 	/// with any other character, or a control character other than tab, line breaks, vertical tab, form feed and a
 	/// final Ctrl-Z, is refused by
-	/// <see cref="IPrinter.SubmitAsync"/> with <see cref="NotSupportedException"/> naming it.
+	/// <see cref="IPrinter.SubmitAsync(PrintContent, PrintOptions, CancellationToken)"/> with <see cref="NotSupportedException"/> naming it.
 	/// </para>
 	/// </remarks>
 	/// <exception cref="ArgumentNullException"><paramref name="text"/> is <see langword="null"/>.</exception>

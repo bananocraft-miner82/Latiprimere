@@ -19,7 +19,7 @@
 
 	<!-- Shared source compiled in from Latiprimere.Common (ADR 0085) -->
 	<PropertyGroup>
-		<LatiprimereCommon>PrinterIds</LatiprimereCommon>
+		<LatiprimereCommon>Jobs;PrinterIds</LatiprimereCommon>
 	</PropertyGroup>
 
 	<!-- Exception messages; the source generator gives them strongly typed classes the editor sees without a build -->

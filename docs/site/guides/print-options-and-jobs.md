@@ -241,6 +241,42 @@ The pages, after any page ranges, are padded with blank pages to a multiple of f
 
 `SupportsBooklet` says which. A booklet needs two-sided printing, as each side printed on a sheet of its own couldn't be folded, so `SupportsBooklet` is `false` for a printer that prints one side only, unless it makes booklets itself. A job neither can lay out is refused with `NotSupportedException` before anything is sent, and so is raw data, whose pages can't be seen. `Booklet` with more than one page per sheet, with `Duplex` other than `ShortEdge` or `PrinterDefault`, or with `Collate = false` is refused with `ArgumentException`. Folding and stapling are finishings to add, such as `Finishing.Fold`. The preview shows the sides as they'll print.
 
+## Several documents in one job
+
+`SubmitAsync` takes a list of documents too, printed in order as one job, such as a cover sheet before a report:
+
+```csharp
+static async Task PrintWithCoverSheetAsync(IPrinter printer, string pdfPath)
+{
+	PrinterCapabilities capabilities = await printer.GetCapabilitiesAsync();
+
+	if (capabilities.SupportsMultipleDocuments != true)
+	{
+		Console.WriteLine($"{printer.Info.Name} can't print several documents in one job.");
+
+		return;
+	}
+
+	// A cover sheet, then the report: one job, so they come out together, and two copies are two whole sets
+	PrintContent cover = PrintContent.FromText($"Report for the board{Environment.NewLine}{DateTime.Now:D}");
+
+	using FileStream report = File.OpenRead(pdfPath);
+	IPrintJob job = await printer.SubmitAsync([cover, PrintContent.FromPdf(report)], new PrintOptions { Copies = 2, Duplex = DuplexMode.LongEdge }, CancellationToken.None);
+
+	Console.WriteLine($"Printing the cover sheet and report as job {job.Id}");
+}
+```
+
+The documents share the job's options. Each starts on a new sheet: where the job prints two-sided, or several pages to a sheet, a document that ends partway through a sheet is followed by blank pages. Copies are whole sets, and finishings such as stapling apply to the set.
+
+Latiprimere combines PDFs, images and text into one PDF, laying images and text out on the job's paper first, and sends that as one document. CUPS would otherwise copy and staple each document on its own, and most printers take one document a job. Combining needs the Latiprimere.Rendering.Pdfium package, as rendering PDFs as raster does; without it, a job of several such documents is refused with `NotSupportedException`. CUPS, which renders the pages itself, takes it to combine: from `AddLatiprimerePdfium()` with `AddLatiprimereCups()`, or as `CupsPrintSystemFactory.Create(options, new PdfiumRasterizer(), loggerFactory)`. `SupportsMultipleDocuments` says whether a printer can.
+
+- **Windows:** one GDI document, so one job in the queue, or one job to the queue's IPP printer.
+- **Network printers and CUPS:** one PDF, or one raster document for a printer that takes no PDF.
+- **Raw data:** several raw documents go in one job, on every print system that takes raw data, port 9100 printers included, with no combiner. A printer or CUPS queue that takes several documents in a job, listing Create-Job and Send-Document, is sent each as a document of its own when one copy is asked for. With more copies they go in one upload, as a CUPS queue sent them separately prints each document's copies together; if one is refused, or the submission is cancelled, the job is cancelled on the printer, so half a set doesn't print. Elsewhere they go one after another in one upload, which a printer prints the same way. Raw data can't be mixed with other formats, as its pages can't be seen. On Windows, copies of raw data need streams that can seek, as the set is read again for each copy.
+
+`PageRanges`, `Booklet` and `Collate = false` are refused with `NotSupportedException` for a job of several documents; print the documents as jobs of their own to use them. A list of one document prints as that document alone. The preview takes one document.
+
 ## Charge a job, or release it with a PIN
 
 Office printers can charge a job to an account, print banner pages to find it in the tray, and hold it until a PIN is entered at the printer, so that nobody else picks it up. This charges a job to an account, uses the PIN only where the printer takes one that long, and reports what the job used:

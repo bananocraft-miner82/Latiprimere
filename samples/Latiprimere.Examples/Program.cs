@@ -167,6 +167,10 @@ internal static class Program
 				await PrintOptionsAndJobs.PrintBookletAsync(await catalog.GetPrinterAsync(arguments[0]), arguments[1]);
 				return 0;
 
+			case "cover" when arguments.Length == 2:
+				await PrintOptionsAndJobs.PrintWithCoverSheetAsync(await catalog.GetPrinterAsync(arguments[0]), arguments[1]);
+				return 0;
+
 			case "charged" when arguments.Length == 3:
 				string? pin = Environment.GetEnvironmentVariable("LATIPRIMERE_RELEASE_PIN");
 				await PrintOptionsAndJobs.PrintChargedAsync(await catalog.GetPrinterAsync(arguments[0]), arguments[1], arguments[2], string.IsNullOrEmpty(pin) ? null : pin);

@@ -21,7 +21,7 @@
   Latiprimere.Cli hold|release|restart &lt;printer-id&gt; &lt;job-id&gt;
   Latiprimere.Cli priority &lt;printer-id&gt; &lt;job-id&gt; &lt;1-100&gt;
   Latiprimere.Cli print-capabilities &lt;printer-id&gt; [--ticket FILE | --default-ticket]
-  Latiprimere.Cli print &lt;printer-id&gt; &lt;file&gt; [--raw] [--copies N] [--duplex one|long|short] [--landscape] [--cancel]
+  Latiprimere.Cli print &lt;printer-id&gt; &lt;file&gt; [&lt;file&gt;...] [--raw] [--copies N] [--duplex one|long|short] [--landscape] [--cancel]
                  [--output FILE] [--stats] [--paper NAME] [--color color|mono|auto|bw] [--tray ID] [--option KEY=VALUE]...
                  [--ticket FILE] [--pages LIST] [--quality draft|normal|high] [--hold] [--priority 1-100]
                  [--resolution DPI|DPIxDPI] [--pages-per-sheet 1-100] [--booklet]
@@ -33,6 +33,7 @@
   Latiprimere.Cli print-template &lt;printer-id&gt; &lt;file.lpdt&gt; &lt;data.json&gt; [print's options]
 
 Files ending .png, .jpg or .jpeg are sent as images, .txt as UTF-8 text, others as PDF, unless --raw is given. --cancel cancels the job straight after submitting it.
+Several files print as one job, each starting on a new sheet, copies being whole sets; --pages and --booklet need one file.
 jobs lists the jobs waiting or printing, in the order they'll print; --all adds the finished jobs the printer still
 remembers, and --mine lists only your own.
 --hold sends the job held, so it waits until released with release; hold holds a job already waiting, and restart

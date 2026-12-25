@@ -314,6 +314,16 @@ CUPS queues and the Windows spooler order jobs. A network printer does when its 
 
 Changing a waiting job's priority with [IPrintJob.SetPriorityAsync](/docs/reference/latiprimere-abstractions/iprintjob/#setpriorityasync) needs more: CUPS queues and the Windows spooler can, and network printers only when they list Set-Job-Attributes and let it change `job-priority`.
 
+### SupportsMultipleDocuments
+
+```csharp
+public bool? SupportsMultipleDocuments { get; init; }
+```
+
+Gets whether several documents can be printed in one job, through [IPrinter.SubmitAsync](/docs/reference/latiprimere-abstractions/iprinter/#submitasync), or `null` if it can't be told.
+
+PDFs, images and text are combined into one PDF, so this is true where a PDF combiner such as the Latiprimere.Rendering.Pdfium package is registered. Raw data goes one document after another in one job, combiner or not, on every print system that takes raw data.
+
 ### SupportsPageRanges
 
 ```csharp

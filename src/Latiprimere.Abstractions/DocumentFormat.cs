@@ -5,7 +5,7 @@ namespace Latiprimere;
 /// </summary>
 /// <remarks>
 /// Later versions may add formats, each with its own <see cref="PrintContent"/> factory. A print system that doesn't take one throws <see cref="NotSupportedException"/> from
-/// <see cref="IPrinter.SubmitAsync"/>, so code that switches over these values should expect others.
+/// <see cref="IPrinter.SubmitAsync(PrintContent, PrintOptions, CancellationToken)"/>, so code that switches over these values should expect others.
 /// </remarks>
 public enum DocumentFormat
 {

@@ -191,6 +191,23 @@ internal sealed class SharpIppClientAdapter : IIppClient, IDisposable
 	}
 
 	/// <inheritdoc/>
+	public Task<CreateJobResponse> CreateJobAsync(CreateJobRequest request, IppVendorAttributes vendorAttributes, CancellationToken cancellationToken)
+	{
+		// As for Print-Job: vendor attributes go in the raw form, which SharpIppNext sends and checks the same way
+		Func<CancellationToken, Task<CreateJobResponse>> send = vendorAttributes.IsEmpty
+			? token => this.client.CreateJobAsync(request, token)
+			: token => this.SendRawCreateJobAsync(request, vendorAttributes, token);
+
+		return this.SendAsync(request.OperationAttributes?.PrinterUri, send, isUpload: false, cancellationToken);
+	}
+
+	/// <inheritdoc/>
+	public Task<SendDocumentResponse> SendDocumentAsync(SendDocumentRequest request, CancellationToken cancellationToken)
+	{
+		return this.SendAsync(request.OperationAttributes?.PrinterUri, token => this.client.SendDocumentAsync(request, token), isUpload: true, cancellationToken);
+	}
+
+	/// <inheritdoc/>
 	public Task<PrintJobResponse> PrintJobAsync(PrintJobRequest request, IppVendorAttributes vendorAttributes, CancellationToken cancellationToken)
 	{
 		// The typed request can't carry attributes SharpIppNext doesn't model, so a job with vendor attributes
@@ -298,6 +315,38 @@ internal sealed class SharpIppClientAdapter : IIppClient, IDisposable
 		}
 
 		return -1;
+	}
+
+	/// <summary>
+	/// Sends a Create-Job request in its raw form, with vendor attributes added to their groups.
+	/// </summary>
+	/// <param name="request">The request.</param>
+	/// <param name="vendorAttributes">The vendor attributes.</param>
+	/// <param name="cancellationToken">A token to cancel the operation.</param>
+	/// <returns>The response, with the job's ID if the printer gave one.</returns>
+	private async Task<CreateJobResponse> SendRawCreateJobAsync
+	(
+		CreateJobRequest    request,
+		IppVendorAttributes vendorAttributes,
+		CancellationToken   cancellationToken
+	)
+	{
+		IIppRequestMessage raw = this.client.CreateRawRequest(request);
+		SharpIppClientAdapter.AddVendorAttributes(raw, vendorAttributes);
+
+		Uri printerUri = request.OperationAttributes?.PrinterUri?.Value
+						 ?? throw new ArgumentException(ExceptionMessages.IppRequestWithoutPrinterUri, nameof(request));
+
+		IIppResponseMessage response = await this.client.SendAsync(printerUri, raw, cancellationToken).ConfigureAwait(false);
+		PrintJobResponse read = SharpIppClientAdapter.ToPrintJobResponse(response);
+
+		return new CreateJobResponse
+		{
+			Version       = read.Version,
+			StatusCode    = read.StatusCode,
+			RequestId     = read.RequestId,
+			JobAttributes = read.JobAttributes
+		};
 	}
 
 	/// <summary>

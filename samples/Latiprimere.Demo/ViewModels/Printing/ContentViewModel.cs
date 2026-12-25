@@ -323,6 +323,27 @@ internal sealed partial class ContentViewModel : ObservableObject
 	/// <exception cref="IOException">The file can't be read.</exception>
 	public OpenedContent Open()
 	{
+		return this.CaptureOpener()();
+	}
+
+	/// <summary>
+	/// Captures the document as it is set up now, to print in a job of several documents (ADR 0087): typed text,
+	/// a document built and a raw sample are kept as they are; a file is opened when the job is printed.
+	/// </summary>
+	/// <returns>The document, named as the job would be.</returns>
+	/// <exception cref="InvalidOperationException">There is nothing to print yet.</exception>
+	public JobDocumentViewModel CaptureForJob()
+	{
+		return new JobDocumentViewModel(this.ContentName, this.Format, this.CaptureOpener());
+	}
+
+	/// <summary>
+	/// Captures what opens the document as it is set up now, so a change afterwards doesn't change it.
+	/// </summary>
+	/// <returns>Opens it, each time it is called.</returns>
+	/// <exception cref="InvalidOperationException">There is nothing to print yet.</exception>
+	private Func<OpenedContent> CaptureOpener()
+	{
 		if (!this.IsReady)
 		{
 			throw new InvalidOperationException(DemoStrings.NothingToPrint);
@@ -331,31 +352,66 @@ internal sealed partial class ContentViewModel : ObservableObject
 		// Typed text needs no stream
 		if (this.IsText && this.UseTypedText)
 		{
-			return new OpenedContent(PrintContent.FromText(this.TypedText), null);
+			string text = this.TypedText;
+
+			return () => new OpenedContent(PrintContent.FromText(text), null);
 		}
 
 		// A document is built, and printed as the PDF it writes
 		if (this.IsDocument)
 		{
-			MemoryStream pdf = new MemoryStream(this.BuildDocument(), writable: false);
+			byte[] built = this.BuildDocument();
 
-			return new OpenedContent(PrintContent.FromPdf(pdf), pdf);
+			return () =>
+			{
+				MemoryStream pdf = new MemoryStream(built, writable: false);
+
+				return new OpenedContent(PrintContent.FromPdf(pdf), pdf);
+			};
 		}
 
-		// A sample, or the file, read as Latiprimere asks: seekable, so a busy printer can be sent it again
-		Stream stream = this.IsRaw && this.SelectedRawSource.Value is string sample
-			? new MemoryStream(RawSamples.Read(sample), writable: false)
-			: File.OpenRead(this.FilePath!);
+		if (this.IsRaw && this.SelectedRawSource.Value is string sample)
+		{
+			byte[] raw = RawSamples.Read(sample);
+
+			return () =>
+			{
+				MemoryStream stream = new MemoryStream(raw, writable: false);
+
+				return new OpenedContent(PrintContent.FromRaw(stream), stream);
+			};
+		}
+
+		string path = this.FilePath!;
+		ContentKind kind = this.Kind;
+		string password = this.Password;
+		Encoding encoding = (Encoding)this.SelectedEncoding.Value!;
+
+		return () => ContentViewModel.OpenFile(path, kind, password, encoding);
+	}
+
+	/// <summary>
+	/// Opens a file as the kind of document chosen, read as Latiprimere asks: seekable, so a busy printer can be sent
+	/// it again.
+	/// </summary>
+	/// <param name="path">The file.</param>
+	/// <param name="kind">What it is.</param>
+	/// <param name="password">A PDF's password, or empty.</param>
+	/// <param name="encoding">Text's encoding.</param>
+	/// <returns>The document, open.</returns>
+	private static OpenedContent OpenFile(string path, ContentKind kind, string password, Encoding encoding)
+	{
+		Stream stream = File.OpenRead(path);
 
 		try
 		{
-			PrintContent content = this.Kind switch
+			PrintContent content = kind switch
 			{
-				ContentKind.Pdf when this.Password.Length > 0 => PrintContent.FromPdf(stream, this.Password),
+				ContentKind.Pdf when password.Length > 0 => PrintContent.FromPdf(stream, password),
 				ContentKind.Pdf => PrintContent.FromPdf(stream),
 				ContentKind.Jpeg => PrintContent.FromJpeg(stream),
 				ContentKind.Png => PrintContent.FromPng(stream),
-				ContentKind.Text => PrintContent.FromText(stream, (Encoding)this.SelectedEncoding.Value!),
+				ContentKind.Text => PrintContent.FromText(stream, encoding),
 				_ => PrintContent.FromRaw(stream),
 			};
 

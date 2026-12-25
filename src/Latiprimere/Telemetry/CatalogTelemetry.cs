@@ -72,6 +72,9 @@ internal static class CatalogTelemetry
 	/// <summary>The document's format, as <see cref="DocumentFormat"/> names it, in lower case.</summary>
 	internal const string DocumentFormatTag = "latiprimere.document.format";
 
+	/// <summary>The number of documents in a job of more than one (ADR 0087).</summary>
+	internal const string DocumentCountTag = "latiprimere.document.count";
+
 	/// <summary>A job's final state, in lower case.</summary>
 	internal const string JobStateTag = "latiprimere.job.state";
 
