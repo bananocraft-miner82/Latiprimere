@@ -630,6 +630,154 @@ public sealed class IppPrinterTests
 	}
 
 	[Fact]
+	public async Task GivenRefusalFromPrinterAskingForNegotiateWhenKerberosIsOffThenSaysWhichOptionToSet()
+	{
+		// Arrange — direct IPP, without Kerberos for this printer
+		FakeIppClient client = new FakeIppClient
+		{
+			PrintJobFailureToThrow = new PrintAuthenticationException("Needs a user name and password.") { NativeErrorCode = 401 }
+		};
+
+		IppPrinter printer = IppPrinterTests.CreateValidatingPrinter
+		(
+			client,
+			[IppOperation.PrintJob],
+			requirements: new PrinterUriRequirements { Authentication = "negotiate" },
+			security: new Latiprimere.Ipp.Connections.IppConnectionSecurity { KerberosOptionName = "IppNetworkOptions.Kerberos" }
+		);
+
+		// Act
+		PrintAuthenticationException exception = await IppPrinterTests.SubmitExpectingRefusalAsync(printer);
+
+		// Assert — not that Latiprimere can't give it
+		Assert.Contains("It asks for Kerberos ('negotiate'): set IppNetworkOptions.Kerberos", exception.Message, StringComparison.Ordinal);
+		Assert.DoesNotContain("HTTP Basic only", exception.Message, StringComparison.Ordinal);
+		Assert.Equal(401, exception.NativeErrorCode);
+	}
+
+	[Fact]
+	public async Task GivenRefusalFromPrinterAskingForNegotiateWhenKerberosIsOnButKeptToOtherPrintersThenNamesPrinterKerberos()
+	{
+		// Arrange — direct IPP whose shared principal goes only to the printers in PrinterUris, which this isn't
+		FakeIppClient client = new FakeIppClient
+		{
+			PrintJobFailureToThrow = new PrintAuthenticationException("Needs a user name and password.") { NativeErrorCode = 401 }
+		};
+
+		Latiprimere.Ipp.Connections.IppConnectionSecurity security = new Latiprimere.Ipp.Connections.IppConnectionSecurity
+		{
+			Kerberos                  = new Latiprimere.Ipp.Connections.KerberosAuthentication("HTTP/print.example.com", credentials: null, new Latiprimere.Ipp.Tests.Fakes.FakeKerberosTokenMaker()),
+			KerberosHosts             = new HashSet<string>(StringComparer.Ordinal) { "print.example.com" },
+			KerberosOptionName        = "IppNetworkOptions.Kerberos",
+			PrinterKerberosOptionName = "IppNetworkOptions.PrinterKerberos"
+		};
+
+		IppPrinter printer = IppPrinterTests.CreateValidatingPrinter
+		(
+			client,
+			[IppOperation.PrintJob],
+			requirements: new PrinterUriRequirements { Authentication = "negotiate" },
+			security: security
+		);
+
+		// Act
+		PrintAuthenticationException exception = await IppPrinterTests.SubmitExpectingRefusalAsync(printer);
+
+		// Assert — not to set IppNetworkOptions.Kerberos, which is set
+		Assert.Contains("which is on but sends this printer nothing: give it an entry in IppNetworkOptions.PrinterKerberos", exception.Message, StringComparison.Ordinal);
+		Assert.DoesNotContain("set IppNetworkOptions.Kerberos", exception.Message, StringComparison.Ordinal);
+	}
+
+	[Fact]
+	public async Task GivenRefusalFromPrinterAskingForNegotiateWhenKerberosIsKeptFromPlainIppThenSaysItsEncryptedAddress()
+	{
+		// Arrange — Kerberos is on for it, and this is its plain address
+		FakeIppClient client = new FakeIppClient
+		{
+			PrintJobFailureToThrow = new PrintAuthenticationException("Sends Kerberos only over IPPS.") { NativeErrorCode = 401 }
+		};
+
+		Latiprimere.Ipp.Connections.IppConnectionSecurity security = new Latiprimere.Ipp.Connections.IppConnectionSecurity
+		{
+			SendsCredentialsOnlyOverTls = true,
+			KerberosOptionName          = "IppNetworkOptions.Kerberos",
+			PrinterKerberos             = new Dictionary<string, Latiprimere.Ipp.Connections.KerberosAuthentication>
+			{
+				["localhost:631"] = new Latiprimere.Ipp.Connections.KerberosAuthentication("HTTP/print.example.com", credentials: null, new Latiprimere.Ipp.Tests.Fakes.FakeKerberosTokenMaker())
+			}
+		};
+
+		IppPrinter printer = IppPrinterTests.CreateValidatingPrinter
+		(
+			client,
+			[IppOperation.PrintJob],
+			requirements: new PrinterUriRequirements
+			{
+				Authentication    = "negotiate",
+				SecureAlternative = new Uri("ipps://localhost:443/printers/Office")
+			},
+			security: security
+		);
+
+		// Act
+		PrintAuthenticationException exception = await IppPrinterTests.SubmitExpectingRefusalAsync(printer);
+
+		// Assert
+		Assert.Contains("It lists 'ipps://localhost:443/printers/Office' as its encrypted address", exception.Message, StringComparison.Ordinal);
+	}
+
+	[Fact]
+	public async Task GivenRefusalThatAlreadyNamesTheKerberosOptionWhenSubmitThenThrowsItUnchanged()
+	{
+		// Arrange — the server's own challenge said so (IppConnectionHandler)
+		PrintAuthenticationException refusal = new PrintAuthenticationException
+		(
+			"Set IppNetworkOptions.Kerberos to send one.",
+			new HttpRequestException("Asked for Kerberos.", new Latiprimere.Ipp.Connections.KerberosChallengeException())
+		)
+		{
+			NativeErrorCode = 401
+		};
+
+		IppPrinter printer = IppPrinterTests.CreateValidatingPrinter
+		(
+			new FakeIppClient { PrintJobFailureToThrow = refusal },
+			[IppOperation.PrintJob],
+			requirements: new PrinterUriRequirements { Authentication = "negotiate" },
+			security: new Latiprimere.Ipp.Connections.IppConnectionSecurity { KerberosOptionName = "IppNetworkOptions.Kerberos" }
+		);
+
+		// Act
+		PrintAuthenticationException exception = await IppPrinterTests.SubmitExpectingRefusalAsync(printer);
+
+		// Assert
+		Assert.Same(refusal, exception);
+	}
+
+	[Fact]
+	public async Task GivenRefusalFromPrinterAskingForNegotiateWithoutKerberosToTurnOnThenSaysLatiprimereCantGiveIt()
+	{
+		// Arrange — no security in the context, as for the Windows route
+		FakeIppClient client = new FakeIppClient
+		{
+			PrintJobFailureToThrow = new PrintAuthenticationException("Needs a user name and password.") { NativeErrorCode = 401 }
+		};
+
+		IppPrinter printer = IppPrinterTests.CreateValidatingPrinter
+		(
+			client,
+			[IppOperation.PrintJob],
+			requirements: new PrinterUriRequirements { Authentication = "negotiate" }
+		);
+
+		// Act
+		PrintAuthenticationException exception = await IppPrinterTests.SubmitExpectingRefusalAsync(printer);
+
+		// Assert
+		Assert.Contains("'negotiate' authentication", exception.Message, StringComparison.Ordinal);
+	}
+
+	[Fact]
 	public async Task GivenPasswordRefusalWithNothingToAddWhenSubmitThenThrowsItUnchanged()
 	{
 		// Arrange — reached over IPPS already, so there is no other address to give
@@ -1104,23 +1252,42 @@ public sealed class IppPrinterTests
 	/// <param name="operations">The operations the printer lists.</param>
 	/// <param name="logger">Where to log, or nowhere.</param>
 	/// <param name="requirements">What the printer says it asks for at its address, or <see langword="null"/>.</param>
+	/// <param name="security">How requests are protected, or <see langword="null"/> where Kerberos can't be turned
+	/// on.</param>
 	/// <returns>The printer.</returns>
 	private static IppPrinter CreateValidatingPrinter
 	(
-		FakeIppClient                    client,
-		IppOperation[]                   operations,
-		RecordingLogger?                 logger = null,
-		PrinterUriRequirements?  requirements = null
+		FakeIppClient                      client,
+		IppOperation[]                     operations,
+		RecordingLogger?                   logger = null,
+		PrinterUriRequirements?            requirements = null,
+		Latiprimere.Ipp.Connections.IppConnectionSecurity? security = null
 	)
 	{
 		IppPrintContextBuilder builder = new IppPrintContextBuilder().WithClient(client).WithValidateJobs(true);
-		IppPrintContext context = (logger is null ? builder : builder.WithLogger(logger)).Build();
+		builder = logger is null ? builder : builder.WithLogger(logger);
+		IppPrintContext context = (security is null ? builder : builder.WithSecurity(security)).Build();
 		PrinterInfo info = new PrinterInfo { Id = "ipp:ipp://printer/ipp/print", Name = "Office" };
 
 		return new IppPrinter(context, IppPrinterTests.PrinterUri, info, null, operations)
 		{
 			UriRequirements = requirements
 		};
+	}
+
+	/// <summary>
+	/// Submits a small PDF that the printer is expected to refuse for authentication.
+	/// </summary>
+	/// <param name="printer">The printer.</param>
+	/// <returns>The refusal.</returns>
+	private static async Task<PrintAuthenticationException> SubmitExpectingRefusalAsync(IppPrinter printer)
+	{
+		using MemoryStream document = new MemoryStream(new byte[] { 0x25, 0x50, 0x44, 0x46 });
+
+		return await Assert.ThrowsAsync<PrintAuthenticationException>
+		(
+			() => printer.SubmitAsync(PrintContent.FromPdf(document), PrintOptions.Default, TestContext.Current.CancellationToken)
+		);
 	}
 
 	/// <summary>

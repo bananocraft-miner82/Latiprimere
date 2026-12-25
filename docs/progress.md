@@ -8,10 +8,145 @@ Newest entries first. Each entry records what was done, what was learned, and wh
 |---|---|
 | Phase | 4: PCLm, images and text, and events, before 1.0 ([phase-4-plan.md](phase-4-plan.md), accepted 2026-11-20). P4-1 to P4-6 and P4-8 to P4-10 done ([ADR 0045](decisions/0045-pdf-writer.md) to [ADR 0049](decisions/0049-following-printers-and-jobs.md), [ADR 0054](decisions/0054-rasteriser-options.md) to [ADR 0057](decisions/0057-api-review-phase-4.md)), with printable area and borderless printing brought into 1.0 ([ADR 0061](decisions/0061-printable-area-and-borderless-printing.md), [ADR 0062](decisions/0062-api-review-printable-area.md)). P4-7, the sign-off's additions, to come. Phase 3 ([phase-3-plan.md](phase-3-plan.md)) is done but for its checks on the HP, the Mac (P3-8) and the stable switch, which wait for the sign-off |
 | Released | `11.0.15-preview`, tagged 2026-12-17, with everything merged since `11.0.14-preview`: the visual designer, VD-1 to VD-6 and VD-7a's right-click menu (#78, #81, #82), the designer's Add Image fix (#80) and the pen test review's high and medium points (#79). The next release is a preview, or the first stable one, 1.0, after the sign-off ([releasing.md](releasing.md#the-first-stable-release-10)) |
-| State | Everything else built is merged into `main` and released in `11.0.15-preview`. Unmerged: `feature/resolution-pages-per-sheet`, tier 2's item 6 ([ADR 0083](decisions/0083-resolution-and-pages-per-sheet.md)), committed; `feature/designer-toolbox-drag-drop`, cut from it, with VD-7b to VD-7g, P1, VD-8 and ADR 0078's amendment of 2026-12-21, committed; and `feature/p2-flow-stack-modes`, cut from that, where P2 is built, not committed. The builders and AppSocket are not yet tried on paper. |
-| Next step | The owner's review of `feature/designer-toolbox-drag-drop` and of P2, a panel's flow modes ([ADR 0078](decisions/0078-documents-page-model-and-pdf.md)'s amendment of 2026-12-20), on `feature/p2-flow-stack-modes`. Built, to be reviewed, on `feature/designer-toolbox-drag-drop`: VD-7b to VD-7g ([ADR 0081](decisions/0081-visual-document-designer.md)), P1, VD-8, and table lines, column alignment and `PrintAsync` ([ADR 0078](decisions/0078-documents-page-model-and-pdf.md)'s amendment of 2026-12-21) |
+| State | Merged into `main` since `11.0.15-preview`, not yet released: resolution and pages per sheet, tier 2's item 6 ([ADR 0083](decisions/0083-resolution-and-pages-per-sheet.md), #84, 2026-12-18); the designer's rework, VD-7b to VD-7h, P1, VD-8, and table lines, column alignment and `PrintAsync` (#87, 2026-12-23); and P2, a panel's flow modes (#88, 2026-12-23). Unmerged: `feature/code-deduplication-and-tidy`, committed, with office and label settings and job accounting, OL-1 to OL-6 ([ADR 0084](decisions/0084-office-and-label-settings-and-job-accounting.md)), and shared source in `Latiprimere.Common`, CO-1 to CO-6 ([ADR 0085](decisions/0085-shared-source-in-latiprimere-common.md)); and `feature/kerberos-authentication`, cut from it, with nothing on it yet. The builders and AppSocket are not yet tried on paper. |
+| Next step | The owner's review of `feature/code-deduplication-and-tidy`: OL-2 to OL-6 ([ADR 0084](decisions/0084-office-and-label-settings-and-job-accounting.md)) and CO-1 to CO-6 ([ADR 0085](decisions/0085-shared-source-in-latiprimere-common.md)). Then ADR 0084's CUPS scenarios and the PIN and account through a Windows queue's IPP route, with the virtual printers' container, which needs Docker. Kerberos authentication, tier 2's item 8 ([ADR 0086](decisions/0086-kerberos-authentication.md), accepted), on `feature/kerberos-authentication`: KB-1, the spike, KB-2, the realm in the virtual printers' container, KB-1 to KB-5 done: item 8 is built, waiting on the owner's review |
 | Blockers | The sign-off waits on the HP being on and on access to a Mac; 1.0 also waits on the completed licence, whose Cover Page needs the KvK number once the business is registered. Owner: delete the leftover branches `post-release/v11.0.4-preview` and `post-release/v11.0.6-preview`, and reserve the `Latiprimere.` ID prefix on nuget.org ([releasing.md](releasing.md#one-time-setup-owner)). |
 ---
+
+## 2026-12-24: Kerberos in the CLI, demo, guides and changelog (ADR 0086, KB-5)
+
+**Built** (owner: "Start KB-5"), on `feature/kerberos-authentication` ([ADR 0086's "What building found (KB-5)"](decisions/0086-kerberos-authentication.md#what-building-found-kb-5-2026-12-24)):
+- **The CLI's `LATIPRIMERE_KERBEROS`:** 1 for the process's ticket, or a server's principal.
+- **The demo's Sign in with Kerberos,** with a principal, for CUPS and for network printers.
+- **The guides:** the CUPS and secure printer pages, and errors and troubleshooting. Their code is in `Latiprimere.Examples`.
+- **`cups.security.kerberos-queue`,** a CUPS scenario through the container's `Kerberos` queue. It is in CI's Native AOT check, and `run.sh` sets the realm up on Linux.
+- **The changelog.**
+
+**Found:** the CLI couldn't trust a CUPS server's own certificate, so with Kerberos, which turns TLS on, it couldn't print to the container's CUPS. Fixed the same day (owner: "Add the setting"): `LATIPRIMERE_CUPS_FINGERPRINTS` lists the thumbprints to trust, and a refusal gives the thumbprint. The new scenario is `samples.cli.cups-thumbprint`. A token failure named the request's `https://` address rather than the `ipp://` one every other message gives. That was fixed the same day too (owner: "Fix the message"). A review of the branch then found that Kerberos with `CUPS_SERVER` at an IP address stopped the application. It also found that credentials stopped going through the local socket, and that a printer sent no token was told to set an option already set. These were fixed the same day too (owner: "Fix those findings"). A password was found to cost two KDC round trips with every request; that is now documented. The smaller findings were fixed too (owner: "Fix the smaller findings too"). Only the macOS port 88 risk is left, untried.
+
+**Checked:**
+- **Builds and unit tests:** the solution builds. Demo 370, Examples 28 and API reference 19 pass.
+- **Scenarios:** 93 pass on Windows. The CUPS Kerberos scenario passes on Linux against the container.
+
+**Not tried:** Native AOT and CI until the branch is pushed, the demo's settings in its window, and a real domain.
+
+**Next:** the owner's review of the branch. Item 8 is built.
+
+## 2026-12-24: Kerberos for direct IPP (ADR 0086, KB-4)
+
+**Built** (owner: "Start KB-4"), on `feature/kerberos-authentication` ([ADR 0086's "What building found (KB-4)"](decisions/0086-kerberos-authentication.md#what-building-found-kb-4-2026-12-24)):
+- **`IppNetworkOptions.Kerberos` and `PrinterKerberos`.** A printer's own Kerberos comes first, then its own password, then the shared Kerberos, then the shared password, which is for tickets instead when shared Kerberos is on. Tokens go only over IPPS.
+- **The checks at creation** for `PrinterKerberos`, as for `PrinterCredentials`, plus a principal for an IP address or `.local` name.
+- **The `negotiate` hint** names the option to set, or the printer's `ipps://` address. A server that asks only for Kerberos is told apart from one that wants a password, for CUPS too, so KB-3's queue lookup now says to set `CupsOptions.Kerberos`.
+- **The scripted printer** can ask for `negotiate`, with three scenarios. Two run in CI's Native AOT check.
+- **The API reference pages,** which KB-3 had missed, regenerated.
+
+**Found:**
+- **Shared Kerberos skips printers it can't name,** rather than being refused at creation, as discovered printers are mostly at `.local` names or addresses.
+- **A shared principal goes only to the printers in `PrinterUris`,** and shared Kerberos leaves the system's trust in certificates as it is. The ADR says why.
+
+**Checked:**
+- **Unit tests:** IPP 3,136, CUPS 186, Windows 1,324, core 202 and API reference 19 pass.
+- **The scripted printer's scenarios:** 93 pass on Windows, with the realm one skipped. On Linux against the container's KDC, the three Kerberos scenarios and `password-over-ipps` pass.
+
+**Not tried:** the Native AOT run, a real printer that asks for Kerberos, and CI until the branch is pushed.
+
+**Next:** KB-5, the CLI and demo options, the guides, a CUPS harness scenario and the changelog.
+
+## 2026-12-24: Kerberos for CUPS (ADR 0086, KB-3)
+
+**Built** (owner: "Start KB-3"), on `feature/kerberos-authentication` ([ADR 0086's "What building found (KB-3)"](decisions/0086-kerberos-authentication.md#what-building-found-kb-3-2026-12-24)):
+- **`KerberosOptions`,** with `ServicePrincipalName`, and **`CupsOptions.Kerberos`.** With it set, a fresh token goes with every request over TCP, over TLS by default. `Credentials`, if set, get the ticket and are never sent.
+- **The checks at creation:** a server given by IP address or `.local` name needs the principal named.
+- **The messages** for each way a token can't be made, and for a 401 after one was sent.
+- **CI:** `krb5-user`, `kinit` and the variables for the Kerberos tests on Linux. `CONTRIBUTING.md` says how to run them.
+
+**Found:**
+- **CUPS records a Kerberos job's owner as `name@REALM`,** so the own-jobs filter now accepts that form when Kerberos is on.
+- **Without `libgssapi_krb5`,** only the first token throws. Later ones answer `Unsupported`, which is now reported as the missing library too.
+- **The library is checked on each request,** not at creation as KB-1 proposed, and a token the server sends back isn't checked. The ADR says why.
+
+**Checked:**
+- **Unit tests:** the IPP project's 3,064 and the CUPS project's 182 pass, over .NET 10 and 11.
+- **On Linux:** the CUPS integration tests, 122 of 122 including the six Kerberos ones, pass on .NET 11.
+- **From Windows:** 232 pass, with the Kerberos ones skipped.
+- **The workflow:** `actionlint` passes.
+
+**Not tried:** Windows and macOS against a real realm, and CI until the branch is pushed.
+
+**Next:** KB-4, direct IPP.
+
+## 2026-12-24: Kerberos authentication proposed and accepted (ADR 0086)
+
+**Drafted** (owner: "Put together a plan for Kerberos authentication (item 8) for us to review, asking any questions needed"), on `feature/kerberos-authentication`: [ADR 0086](decisions/0086-kerberos-authentication.md), for [plan.md](plan.md)'s tier 2, item 8:
+- **The way round ADR 0020's problem:** `NegotiateAuthentication` makes a Kerberos token before the server asks, and one token is enough. So a fresh token goes with every request, as Basic does, and no document is sent twice.
+- **Kerberos only, never NTLM:** NTLM needs a challenge first.
+- **For CUPS and direct IPP,** through a new `KerberosOptions`. The Windows route keeps falling back to the driver.
+- **The process's own identity by default,** or a ticket got with `Credentials`' password, which is never sent.
+- **The same TLS rules as passwords,** delegation offered but off by default, and `HTTP/<host>` as the principal, as CUPS and IIS expect.
+- **A realm in the virtual printers' container,** so CI can try it on Linux.
+- **Five work packages,** KB-1 to KB-5, starting with a spike.
+
+**Found,** from the code, the earlier ADRs and the docs: CUPS's `GSSServiceName` defaults to `http`. .NET loads `libgssapi_krb5.so.2` on Linux only when a token is first made.
+
+**Not checked:** whether cupsd accepts a token it didn't ask for. That's KB-1's first point.
+
+Eight questions for the owner: where it goes, NTLM, whose identity, delegation, TLS, the API, a domain to try it in, and when to start.
+
+**Answered** (2026-12-24): Kerberos only, with NTLM for IIS later; delegation offered, off by default; the container's realm only; and "Start KB-1 now". Questions 1, 3, 5 and 6 stay open.
+
+**KB-1, the spike, done** ([ADR 0086's "What the spike found"](decisions/0086-kerberos-authentication.md#what-the-spike-found-kb-1-2026-12-24)), with a throwaway client against cupsd 2.4.2 and MIT Kerberos in containers:
+- **A token sent up front prints,** with `Expect: 100-continue`, and an 8 MiB document from a stream that can't seek was read once.
+- **A password works on Linux** with no ticket cache, and so does Native AOT, with no warnings.
+- **A token reused is refused,** so each request makes its own.
+- **A token for a queue is checked against the `<Location>`'s AuthType,** not the policy's. A per-queue `<Location>` works beside Basic, so the test container keeps one cupsd.
+- **cupsd sends no token back,** so mutual authentication isn't required. It also lets Kerberos through without TLS, so Latiprimere's own TLS rule matters.
+- **Delegation does nothing with CUPS 2.4:** cupsd throws delegated tickets away, and won't share `AuthInfoRequired negotiate` queues. Question 4 is reopened, with leaving it out recommended.
+- **A missing `libgssapi_krb5`** breaks the type for the life of the process, so KB-3 checks it when the print system is created.
+
+**Not tried:** Windows and macOS clients, IIS, clock skew, expired tickets and client keytabs.
+
+**Accepted,** every decision as recommended, with delegation left out (owner: "Accept all").
+
+**KB-2, the realm, built** ([ADR 0086's "What building found (KB-2)"](decisions/0086-kerberos-authentication.md#what-building-found-kb-2-2026-12-24)), in `tools/virtual-printers` (owner: "Start KB-2"):
+- **One image,** with the KDC beside the other daemons, the realm `LATIPRIMERE.TEST` made at build time, and the KDC published on `127.0.0.1:88`.
+- **The `Kerberos` queue,** under a `<Location>` of its own with `AuthType Negotiate`, so `Secure` keeps Basic. The principal `latiprimere@LATIPRIMERE.TEST` uses `test-password`.
+- **`krb5.client.conf`** for hosts, through `KRB5_CONFIG`, and the README's Kerberos section.
+
+**Checked:** from a container reaching the host's published ports, a ticket from `kinit` or a password printed through `127.0.0.1:631` with the principal named. A held job was cancelled by its owner. Without a token, printing and cancelling got 401. The CUPS integration tests, 214 over .NET 10 and 11, pass against the new container.
+
+**Found:** libcups's `lp` sends no Kerberos to the same machine, so it can't try the queue from inside the container.
+
+**Not tried:** host-network mode, which runs only on Linux; and CI, until KB-3 sets `KRB5_CONFIG` there with the tests.
+
+**Next:** KB-3, the handler, `KerberosOptions` and `CupsOptions.Kerberos`.
+
+## 2026-12-24: the plan and this log brought up to date
+
+**Updated** (owner: "Update both"): the current status above, and [plan.md](plan.md)'s milestones, which still had the designer's work, P2 and resolution and pages per sheet as to be reviewed, though they were merged as #84, #87 and #88. Items 14 and 15 are marked built, and ADR 0085 has its own section in the plan.
+
+**Next:** the owner's review of `feature/code-deduplication-and-tidy`.
+
+## 2026-12-23: shared source in Latiprimere.Common (ADR 0085)
+
+**Accepted,** all three decisions as recommended (owner: "Accept the ADR"), after a survey of `src/` found ADR 0084's small helpers written again where they already existed: 11 hand-written enum checks, three sets of control-character rules, millimetres per inch declared 11 times, and `StatusPolling.HasChanged` copied into `WindowsStatusWatch`. The owner asked for them in a project of their own: "At least then it's clear what's meant for that project and what should be contained in it."
+
+**[ADR 0085](decisions/0085-shared-source-in-latiprimere-common.md):** `src/Latiprimere.Common`, source compiled into the libraries that link it by area, never referenced and never shipped, built and tested once in `tests/Latiprimere.Common.Tests`.
+
+**Built, CO-1 to CO-6,** on `feature/code-deduplication-and-tidy`:
+- **CO-1, the spike:** C# 14 extension members pass StyleCop, the public-API analyzer and Native AOT on both frameworks, so the checks are extension members on the exception types, with no `Guard` class.
+- **CO-2, the project:** `src/Directory.Build.targets` links the areas a library names in `LatiprimereCommon`. A missing area, a library that would see two copies (CS0436) and a reference to Common each fail the build, each tried on purpose.
+- **CO-3, `Checks`:** undefined enums, non-finite numbers and control characters, used in place of every copy listed. Every exception keeps its type, parameter name and message.
+- **CO-4, `Units` and `Status`:** one set of conversions and one status comparison. Millimetres become points as the raster encoder and the preview did, `mm / 25.4 * 72`, so `Length` and Ipp's layout can move in the last digit; the changelog says so, and the starter templates were made again (owner: "Regenerate them").
+- **CO-5, in `Latiprimere.Ipp`:** ADR 0084's copies in the IPP and Windows printers, each written once.
+- **CO-6, the files already shared:** the 47 links, 39 files, moved into six areas, `Connections`, `Images`, `Pdf`, `Barcodes`, `Text` and `PrinterIds`, with their messages. No `Compile Include="..\..."` is left outside Common's linking.
+- **Three more checks** from the PDF writer, at the owner's request: `ThrowIfNotPositive`, `ThrowIfNotComponent` and `ThrowIfAnyNotFinite`.
+
+**Found:** see the ADR's "What the spike found" and "What building found" sections. The worst was a review's: resource names made by turning `\` into `.` would have broken every message in a package packed on Linux, as release packages are. Both separators are turned now, and the packages were packed and checked in the .NET 11.0.101 SDK container.
+
+**Removed,** with the owner's agreement ("Delete them"): Documents.Commands' unused `Resources/ImageMessages.cs` and the empty `Barcodes` folder.
+
+**Next:** the owner's review, with OL-2 to OL-6.
 
 ## 2026-12-23: office and label settings, and job accounting, proposed (ADR 0084)
 

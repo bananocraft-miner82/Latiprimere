@@ -63,6 +63,11 @@ public sealed class HarnessTargets
 	public string? MdnsPrinterName { get; init; }
 
 	/// <summary>
+	/// Gets the Kerberos realm this machine can get tickets from, or <see langword="null"/>.
+	/// </summary>
+	public string? KerberosRealm { get; init; }
+
+	/// <summary>
 	/// Gets everything available here.
 	/// </summary>
 	public TargetNeeds Available
@@ -111,6 +116,11 @@ public sealed class HarnessTargets
 				available |= TargetNeeds.MdnsPrinter;
 			}
 
+			if (this.KerberosRealm is not null && !OperatingSystem.IsWindows())
+			{
+				available |= TargetNeeds.KerberosRealm;
+			}
+
 			return available;
 		}
 	}
@@ -151,6 +161,7 @@ public sealed class HarnessTargets
 			HasMicrosoftPrintToPdf = hasMicrosoftPrintToPdf,
 			HasPerson = hasPerson,
 			ManualPrinterId = manualPrinterId,
+			KerberosRealm = IntegrationEnvironment.KerberosRealm,
 			MdnsPrinterName = string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable(HarnessEnvironment.MdnsNameVariable))
 				? null
 				: Environment.GetEnvironmentVariable(HarnessEnvironment.MdnsNameVariable)!.Trim()
@@ -177,7 +188,8 @@ public sealed class HarnessTargets
 			HasPerson                     = this.HasPerson,
 			ManualPrinterId               = this.ManualPrinterId,
 			ManualCertificateFingerprints = fingerprints.ToArray(),
-			MdnsPrinterName               = this.MdnsPrinterName
+			MdnsPrinterName               = this.MdnsPrinterName,
+			KerberosRealm                 = this.KerberosRealm
 		};
 	}
 
@@ -239,6 +251,16 @@ public sealed class HarnessTargets
 			reasons.Add($"no printer announcing itself over mDNS: set {HarnessEnvironment.MdnsNameVariable} to its name");
 		}
 
+		if (missing.HasFlag(TargetNeeds.KerberosRealm))
+		{
+			reasons.Add
+			(
+				OperatingSystem.IsWindows()
+					? "no Kerberos realm: Windows takes tickets only from a domain"
+					: $"no Kerberos realm: set {IntegrationEnvironment.KerberosRealmVariable} and KRB5_CONFIG"
+			);
+		}
+
 		return reasons;
 	}
 
@@ -256,6 +278,7 @@ public sealed class HarnessTargets
 			$"Windows test printers: {this.WindowsOutputDirectory ?? "none"}",
 			$"Microsoft Print to PDF: {(this.HasMicrosoftPrintToPdf ? "yes" : "no")}",
 			$"Person at the keyboard: {(this.HasPerson ? "yes" : "no")}",
+			$"Kerberos realm: {this.KerberosRealm ?? "none"}",
 			$"Printer for manual checks: {this.ManualPrinterId ?? "none"}",
 			$"Pinned certificates for it: {(this.ManualCertificateFingerprints.Count == 0 ? "none" : string.Join(", ", this.ManualCertificateFingerprints))}",
 			$"Printer announced over mDNS: {this.MdnsPrinterName ?? "none"}",

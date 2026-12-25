@@ -1,11 +1,11 @@
 ---
 title: Secure network printers (IPPS)
-description: Print to network printers over an encrypted connection, trust their own certificates by pinning them, and send them a user name and password.
+description: Print to network printers over an encrypted connection, trust their own certificates by pinning them, and send them a user name and password or a Kerberos ticket.
 sidebar:
   order: 2
 ---
 
-Many network printers also take jobs over an encrypted connection, at an `ipps://` address, and some ask for a user name and password. This page is about [network printers over IPP](/docs/print-systems/network-printers/) printed to directly. For a CUPS server with a password, see [CUPS servers and the Windows spooler](/docs/print-systems/cups-and-windows/#a-server-with-a-password-and-its-own-certificate).
+Many network printers also take jobs over an encrypted connection, at an `ipps://` address, and some ask for a user name and password, or for a Kerberos ticket. This page is about [network printers over IPP](/docs/print-systems/network-printers/) printed to directly. For a CUPS server with a password, see [CUPS servers and the Windows spooler](/docs/print-systems/cups-and-windows/#a-server-with-a-password-and-its-own-certificate).
 
 ## Why IPPS needs your say-so
 
@@ -75,7 +75,7 @@ A certificate the computer already trusts, such as one your organisation's certi
 - **A printer's own credentials win** over `Credentials`. They're matched by the host and port in the URI, so give them the address the printer is reached at.
 - **A user name** must be set, and can't contain a colon, which HTTP Basic uses to separate it from the password. A bad one throws `ArgumentException` when `AddLatiprimereIpp` is called. The domain of a `NetworkCredential` isn't used.
 - **A password that's refused** throws a `PrintAuthenticationException` saying the printer refused it.
-- **A printer that asks for a password** it isn't sent is refused with a `PrintAuthenticationException`. If the printer lists an `ipps://` address of its own, the message gives it, at the host you reached it by; if it asks for authentication Latiprimere can't give, such as a client certificate, the message says so.
+- **A printer that asks for a password** it isn't sent is refused with a `PrintAuthenticationException`. If the printer lists an `ipps://` address of its own, the message gives it, at the host you reached it by; if it asks for Kerberos, the message says which option to set; if it asks for authentication Latiprimere can't give, such as a client certificate, the message says so.
 
 ### Who gets the shared password
 
@@ -86,6 +86,39 @@ If you pin several printers but have a password for only one, give it in `Printe
 ### Job passwords
 
 A job password, given as the `ipp:job-password` vendor option, is the PIN that releases a job at the printer, so that only whoever knows it collects the pages. Like a PDF's password, it goes only over IPPS, or to a CUPS server over TLS or its local socket. Over plain IPP the job is refused with a `PrintException` before anything is sent, Validate-Job included, as anyone watching the network could read the PIN. To send it anyway on a network you trust, set `AllowJobPasswordOverPlainIpp`, or `WindowsOptions.IppAllowJobPasswordOverPlainIpp`. Hashing it with `ipp:job-password-encryption` doesn't protect a short PIN for long.
+
+## Kerberos
+
+Printers and print servers in a domain or a Kerberos realm can ask for a ticket instead of a password. Set `Kerberos` for every printer, or `PrinterKerberos` for particular ones, by URI, matched by host and port as `PrinterCredentials` are. A fresh token then goes with every request:
+
+```csharp
+ServiceCollection services = new ServiceCollection();
+
+services.AddLatiprimere();
+services.AddLatiprimerePdfium();
+services.AddLatiprimereIpp(options =>
+{
+	options.PrinterUris.Add(new Uri("ipps://print.example.com/ipp/print"));
+	options.PrinterUris.Add(new Uri("ipps://192.168.20.15:443/ipp/print"));
+	options.TrustedCertificateFingerprints.Add(fingerprint);
+
+	// The process's own ticket, for HTTP/ and each printer's host name, sent only over IPPS
+	options.Kerberos = new KerberosOptions();
+
+	// A printer reached by address has no principal of its own, so name the one the realm knows it by
+	options.PrinterKerberos[new Uri("ipps://192.168.20.15:443/ipp/print")] =
+		new KerberosOptions { ServicePrincipalName = "HTTP/office-printer.example.com" };
+});
+```
+
+- **Only over IPPS,** as passwords are. A printer that asks for Kerberos at its plain `ipp://` address is sent nothing, and the `PrintAuthenticationException` says to use its `ipps://` address. A token can't give away a password, but anyone who sees it could use it once to print as the user.
+- **Whose ticket:** the process's own. On Windows, that's the domain logon. On Linux and macOS, it's the ticket from `kinit` or a keytab. To sign in as someone else, set `Credentials`, or a printer's `PrinterCredentials` entry. They then get the ticket, and are never sent to a printer that gets Kerberos. Their `Domain` is the realm. A password costs more than a ticket the system keeps: each token made with it gets a new ticket from the realm, two round trips to its KDC with every request, and on Active Directory a sign-in event on the domain controller for each. For a service that prints often, or follows its jobs, use `kinit` or a keytab instead.
+- **Which printer gets what:** a printer in `PrinterKerberos` gets its own; then one in `PrinterCredentials` gets its password; then any other gets the shared `Kerberos`. With `Kerberos` set, the shared `Credentials` are only for tickets.
+- **The principal** is `HTTP/` and the printer's host name. A printer at an IP address or a `.local` name, as printers found on the network almost always are, has none of its own. So shared `Kerberos` sends it nothing, and a `PrinterKerberos` entry for one needs its `ServicePrincipalName`, or `AddLatiprimereIpp` throws `ArgumentException`.
+- **A principal set on the shared `Kerberos`** goes only to the printers in `PrinterUris`. Every token would be for that one server, and a printer announced on the network could use one to print there as the user.
+- **On Linux,** the system's GSSAPI library must be installed: `libgssapi-krb5-2` on Debian and Ubuntu, `krb5-libs` on Fedora and RHEL.
+
+Only Kerberos is sent, not NTLM. For a CUPS server that asks for Kerberos, see [CUPS servers and the Windows spooler](/docs/print-systems/cups-and-windows/#a-server-that-asks-for-kerberos).
 
 ## Printers found on the network
 

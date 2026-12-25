@@ -63,6 +63,14 @@ internal sealed record IppSettings
 	/// <summary>Gets or sets a value indicating whether a remembered address may be used without a UUID to check.</summary>
 	public bool AllowRememberedAddressWithoutUuid { get; set; }
 
+	/// <summary>Gets or sets a value indicating whether a Kerberos ticket goes with every request to printers over
+	/// IPPS.</summary>
+	public bool UseKerberos { get; set; }
+
+	/// <summary>Gets or sets the Kerberos principal of every printer, or null for <c>HTTP/</c> and each one's host
+	/// name.</summary>
+	public string? KerberosPrincipal { get; set; }
+
 	/// <summary>Gets or sets the user name sent to every printer over IPPS, or null for none.</summary>
 	public string? SignInUserName { get; set; }
 

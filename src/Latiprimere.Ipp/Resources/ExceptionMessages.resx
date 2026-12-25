@@ -382,4 +382,72 @@
 		<value>The printer at {0} can't find labels by {1}, so the job isn't sent. Use one of its PrinterCapabilities.MediaTrackings.</value>
 		<comment>{0} is the printer's URI, {1} PrintOptions.MediaTracking, such as Gap.</comment>
 	</data>
+	<data name="KerberosPrincipalInvalid" xml:space="preserve">
+		<value>'{0}' isn't a service principal. Give the service and the server's host name with a '/' between them, such as 'HTTP/print.example.com'.</value>
+		<comment>{0} is the value given for KerberosOptions.ServicePrincipalName (ADR 0086).</comment>
+	</data>
+	<data name="KerberosAddressHasNoPrincipal" xml:space="preserve">
+		<value>Kerberos names a server by its host name, and '{0}' is an IP address. Give the server by name, or set KerberosOptions.ServicePrincipalName to its principal, such as 'HTTP/print.example.com'.</value>
+		<comment>{0} is the server's or the printer's URI. Thrown when the print system is created (ADR 0086).</comment>
+	</data>
+	<data name="KerberosLocalNameHasNoPrincipal" xml:space="preserve">
+		<value>Kerberos names a server by its host name in the realm, and '{0}' has a .local name, found on the local network, that no realm has. Give the server by its name in the realm, or set KerberosOptions.ServicePrincipalName to its principal, such as 'HTTP/print.example.com'.</value>
+		<comment>{0} is the server's or the printer's URI. Thrown when the print system is created (ADR 0086).</comment>
+	</data>
+	<data name="KerberosNoTicket" xml:space="preserve">
+		<value>There is no Kerberos ticket to send to '{0}'. Sign in to the domain, or run kinit, before printing, or give a user name and password to get one with.</value>
+		<comment>{0} is the request's URI. The system's Kerberos had no credentials for the process (ADR 0086).</comment>
+	</data>
+	<data name="KerberosCredentialsRefused" xml:space="preserve">
+		<value>No Kerberos ticket could be got for '{1}' to send to '{0}': the realm didn't accept the password, or doesn't know the user.</value>
+		<comment>{0} is the request's URI, {1} the user name given (ADR 0086).</comment>
+	</data>
+	<data name="KerberosPrincipalUnknown" xml:space="preserve">
+		<value>The Kerberos realm has no service principal '{1}', for '{0}'. Set KerberosOptions.ServicePrincipalName to the server's principal.</value>
+		<comment>{0} is the request's URI, {1} the principal asked for (ADR 0086).</comment>
+	</data>
+	<data name="KerberosTicketExpired" xml:space="preserve">
+		<value>The Kerberos ticket to send to '{0}' has expired. Sign in again, or run kinit.</value>
+		<comment>{0} is the request's URI (ADR 0086).</comment>
+	</data>
+	<data name="KerberosTokenFailed" xml:space="preserve">
+		<value>No Kerberos token could be made for '{1}', to send to '{0}' ({2}). Check that the realm has that principal, that its KDC can be reached, and that this computer's clock is within a few minutes of the realm's.</value>
+		<comment>{0} is the request's URI, {1} the principal, {2} the NegotiateAuthenticationStatusCode, such as GenericFailure (ADR 0086). .NET 10 on Linux answers an unknown principal with a status other than TargetUnknown, so it comes here, hence the first check.</comment>
+	</data>
+	<data name="KerberosLibraryMissing" xml:space="preserve">
+		<value>Kerberos needs the system's GSSAPI library, libgssapi_krb5.so.2, which couldn't be loaded. Install the libgssapi-krb5-2 package on Debian and Ubuntu, or krb5-libs on Fedora and RHEL.</value>
+		<comment>Linux only: NegotiateAuthentication failed with DllNotFoundException (ADR 0086, KB-1).</comment>
+	</data>
+	<data name="IppKerberosRejected" xml:space="preserve">
+		<value>The print system at '{0}' did not accept the Kerberos ticket. A CUPS server takes Kerberos only where the queue's &lt;Location&gt; or its DefaultAuthType says AuthType Negotiate, not where only a policy does.</value>
+		<comment>{0} is the printer or server URI. Raised for HTTP 401 or IPP client-error-not-authenticated when a Kerberos token was sent (ADR 0086).</comment>
+	</data>
+	<data name="IppKerberosNotOn" xml:space="preserve">
+		<value>The print system at '{0}' asks for a Kerberos ticket, and none was sent. Set {1} to send one.</value>
+		<comment>{0} is the printer or server URI, {1} the option, such as CupsOptions.Kerberos. Raised for HTTP 401 asking only for Negotiate, when no token was sent (ADR 0086).</comment>
+	</data>
+	<data name="IppKerberosNeedsIpps" xml:space="preserve">
+		<value>The printer at '{0}' asks for authentication, and Latiprimere sends a Kerberos ticket only over an encrypted connection. Print to its ipps:// address instead.</value>
+		<comment>{0} is the printer URI, an ipp:// one, of a printer Kerberos is on for (ADR 0086).</comment>
+	</data>
+	<data name="IppPrinterKerberosUriInvalid" xml:space="preserve">
+		<value>'{0}' in PrinterKerberos isn't an absolute ipp or ipps URI.</value>
+		<comment>{0} is the URI given, in IppNetworkOptions.PrinterKerberos (ADR 0086).</comment>
+	</data>
+	<data name="IppKerberosNotForPrinter" xml:space="preserve">
+		<value>The printer at '{0}' asks for a Kerberos ticket, and none was sent. Kerberos is on, but names no principal for an IP address or a .local name, and a principal set for every printer goes only to those in PrinterUris. Give this printer an entry in {1}, with its ServicePrincipalName.</value>
+		<comment>{0} is the printer URI, {1} the option, IppNetworkOptions.PrinterKerberos. Raised for HTTP 401 asking only for Negotiate, when Kerberos is on but sent this printer no token (ADR 0086).</comment>
+	</data>
+	<data name="IppAuthenticationKerberosNotForPrinter" xml:space="preserve">
+		<value>It asks for Kerberos ('negotiate'), which is on but sends this printer nothing: give it an entry in {0}, with its ServicePrincipalName.</value>
+		<comment>Added to a PrintAuthenticationException's message, from the printer's uri-authentication-supported. {0} is the option, IppNetworkOptions.PrinterKerberos (ADR 0086).</comment>
+	</data>
+	<data name="IppAuthenticationKerberosNotOn" xml:space="preserve">
+		<value>It asks for Kerberos ('negotiate'): set {0} to send it a ticket.</value>
+		<comment>Added to a PrintAuthenticationException's message, from the printer's uri-authentication-supported. {0} is the option, such as IppNetworkOptions.Kerberos (ADR 0086).</comment>
+	</data>
+	<data name="IppAuthenticationSecureAddressForKerberos" xml:space="preserve">
+		<value>It lists '{0}' as its encrypted address: print to that.</value>
+		<comment>Added to a PrintAuthenticationException's message, for a printer Kerberos is on for. {0} is an ipps:// URI from the printer's printer-uri-supported (ADR 0086).</comment>
+	</data>
 </root>

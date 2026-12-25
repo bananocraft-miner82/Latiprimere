@@ -128,6 +128,8 @@ They are sent with every request, as HTTP Basic authentication, and only over IP
 
 Every printer reached over IPPS receives them, once its certificate is trusted. While they are set, a certificate the system trusts is enough only for printers configured in [IppNetworkOptions.PrinterUris](/docs/reference/latiprimere-ipp/ippnetworkoptions/#printeruris) or [IppNetworkOptions.PrinterCredentials](/docs/reference/latiprimere-ipp/ippnetworkoptions/#printercredentials): anyone on the network can announce a printer at a host whose certificate a public authority issued, so a printer found on the network must have its certificate pinned in [IppNetworkOptions.TrustedCertificateFingerprints](/docs/reference/latiprimere-ipp/ippnetworkoptions/#trustedcertificatefingerprints) or accepted by [IppNetworkOptions.ServerCertificateValidationCallback](/docs/reference/latiprimere-ipp/ippnetworkoptions/#servercertificatevalidationcallback). Until then its IPPS address is refused, and it is reached over plain IPP, without them, if it announces that too and [IppNetworkOptions.RequireEncryption](/docs/reference/latiprimere-ipp/ippnetworkoptions/#requireencryption) isn't set. To keep a password to one printer, use [IppNetworkOptions.PrinterCredentials](/docs/reference/latiprimere-ipp/ippnetworkoptions/#printercredentials).
 
+When [IppNetworkOptions.Kerberos](/docs/reference/latiprimere-ipp/ippnetworkoptions/#kerberos) is set, they are used instead to get Kerberos tickets, and are never sent. They also get the ticket for a printer in [IppNetworkOptions.PrinterKerberos](/docs/reference/latiprimere-ipp/ippnetworkoptions/#printerkerberos) that has no credentials of its own, and are never sent to it. For a ticket, the [NetworkCredential.Domain](https://learn.microsoft.com/dotnet/api/system.net.networkcredential.domain) is the realm, or empty for the system's default realm. Each token made with them gets a new ticket from the realm, two round trips to its KDC with every request: for a service that prints often, a ticket from `kinit` or a keytab, which the system's Kerberos keeps, costs none after the first.
+
 ### DiscoveryDuration
 
 ```csharp
@@ -147,6 +149,18 @@ public bool EnableDiscovery { get; set; }
 ```
 
 Gets or sets a value indicating whether to find printers on the local network with DNS-SD (Bonjour/mDNS) when listing printers. Defaults to `true`. Looking up a printer by its name identifier (`ipp:dnssd:`) always searches the network, whatever this setting.
+
+### Kerberos
+
+```csharp
+public KerberosOptions? Kerberos { get; set; }
+```
+
+Gets or sets Kerberos authentication for every printer that can have a principal, or `null`, the default, to send no Kerberos token. [IppNetworkOptions.PrinterKerberos](/docs/reference/latiprimere-ipp/ippnetworkoptions/#printerkerberos) and [IppNetworkOptions.PrinterCredentials](/docs/reference/latiprimere-ipp/ippnetworkoptions/#printercredentials) override it for particular printers.
+
+When set, a fresh Kerberos token goes with every request to a printer over IPPS, for the process's own identity (a domain logon, or the ticket from `kinit` or a keytab), or for [IppNetworkOptions.Credentials](/docs/reference/latiprimere-ipp/ippnetworkoptions/#credentials) when they are set. No password is sent, and nothing goes over plain IPP: a printer that asks for Kerberos there is refused with a [PrintAuthenticationException](/docs/reference/latiprimere-abstractions/printauthenticationexception/) saying to use its `ipps://` address.
+
+Each printer's principal is `HTTP/` and the host name in its address, so a printer at an IP address or a `.local` name, as printers found on the network are, gets no token: name its principal in [IppNetworkOptions.PrinterKerberos](/docs/reference/latiprimere-ipp/ippnetworkoptions/#printerkerberos). When [KerberosOptions.ServicePrincipalName](/docs/reference/latiprimere-ipp/kerberosoptions/#serviceprincipalname) is set here, every token is for that one principal, so it goes only to the printers in [IppNetworkOptions.PrinterUris](/docs/reference/latiprimere-ipp/ippnetworkoptions/#printeruris): one announced on the network could otherwise be sent a token it could use once to print as the user.
 
 ### MaxRenderDpi
 
@@ -181,6 +195,16 @@ public IDictionary<Uri, NetworkCredential> PrinterCredentials { get; }
 ```
 
 Gets the user names and passwords of particular printers, by printer URI, such as `ipps://192.168.1.20/ipp/print`. They are matched by host and port, and sent only over IPPS, as [IppNetworkOptions.Credentials](/docs/reference/latiprimere-ipp/ippnetworkoptions/#credentials) are.
+
+### PrinterKerberos
+
+```csharp
+public IDictionary<Uri, KerberosOptions> PrinterKerberos { get; }
+```
+
+Gets Kerberos authentication for particular printers, by printer URI, such as `ipps://print.example.com/printers/Office`. They are matched by host and port, and sent only over IPPS, as [IppNetworkOptions.Kerberos](/docs/reference/latiprimere-ipp/ippnetworkoptions/#kerberos) is.
+
+A printer here gets a token for the identity in its [IppNetworkOptions.PrinterCredentials](/docs/reference/latiprimere-ipp/ippnetworkoptions/#printercredentials) entry, if it has one, otherwise for [IppNetworkOptions.Credentials](/docs/reference/latiprimere-ipp/ippnetworkoptions/#credentials), otherwise the process's own. A printer at an IP address or a `.local` name needs its [KerberosOptions.ServicePrincipalName](/docs/reference/latiprimere-ipp/kerberosoptions/#serviceprincipalname) set.
 
 ### PrinterUris
 

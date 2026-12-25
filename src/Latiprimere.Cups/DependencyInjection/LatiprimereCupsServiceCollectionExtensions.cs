@@ -18,7 +18,10 @@ public static class LatiprimereCupsServiceCollectionExtensions
 	/// <returns>The same service collection, for chaining.</returns>
 	/// <exception cref="ArgumentNullException"><paramref name="services"/> is <see langword="null"/>.</exception>
 	/// <exception cref="ArgumentException"><see cref="CupsOptions.Server"/> isn't a socket path or host[:port], or
-	/// <see cref="CupsOptions.Credentials"/> has no user name, or one containing a colon.</exception>
+	/// <see cref="CupsOptions.Credentials"/> has no user name, or one containing a colon, or
+	/// <see cref="CupsOptions.Kerberos"/> is set without a principal for a server given by IP address or <c>.local</c>
+	/// name in <see cref="CupsOptions.Server"/>. One in <c>CUPS_SERVER</c> instead fails each request, saying
+	/// why.</exception>
 	public static IServiceCollection AddLatiprimereCups(this IServiceCollection services, Action<CupsOptions>? configure = null)
 	{
 		ArgumentNullException.ThrowIfNull(services);

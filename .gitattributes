@@ -3,6 +3,10 @@
 *.sh text eol=lf
 *.py text eol=lf
 
+# The test container's configuration files, which cupsd and MIT Kerberos read there: a carriage return would end up
+# in their values, such as the realm's name. krb5.client.conf is read on the Linux and macOS hosts.
+tools/virtual-printers/*.conf text eol=lf
+
 # The API reference is written by tools/api-reference with LF line endings. Kept LF in every checkout, a Windows one
 # regenerating it shows only the pages whose content changed, as CI's check does.
 docs/site/reference/** text eol=lf

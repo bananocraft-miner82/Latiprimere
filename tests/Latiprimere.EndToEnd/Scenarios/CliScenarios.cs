@@ -1,3 +1,8 @@
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Net.Security;
+using System.Net.Sockets;
+using System.Security.Cryptography;
 using Latiprimere.EndToEnd.Support;
 using Latiprimere.FakeIppPrinter;
 using Latiprimere.Testing.Fixtures;
@@ -58,6 +63,19 @@ public static class CliScenarios
 		Title = "The CLI lists a printer's account, banner pages, optimisation, darkness, speeds and label tracking in caps, prints with --account, --banner-pages, --optimize-for, --darkness, --print-speed and --media-tracking that all reach the printer, tracking inside media-col, and refuses a PIN from LATIPRIMERE_RELEASE_PIN over plain IPP with exit code 1 without ever showing it",
 		Needs = TargetNeeds.None,
 		RunAsync = CliScenarios.OfficeAndLabelSettingsAsync
+	};
+
+	/// <summary>
+	/// The CLI trusts the CUPS server's own certificate once its thumbprint is listed, and says how to list it
+	/// (ADR 0086, KB-5).
+	/// </summary>
+	public static readonly Scenario CupsServerThumbprint = new Scenario
+	{
+		Id = "samples.cli.cups-thumbprint",
+		Area = ScenarioArea.Samples,
+		Title = "With LATIPRIMERE_KERBEROS, which turns TLS on, the CLI refuses the test container's self-signed CUPS certificate with exit code 1, giving its SHA-256 thumbprint and LATIPRIMERE_CUPS_FINGERPRINTS to list it in; with it listed, in lower case with colons, and a ticket from kinit, it reads the queue's status; and exits with 64 for a thumbprint that isn't one",
+		Needs = TargetNeeds.CupsServer | TargetNeeds.CupsContainer | TargetNeeds.KerberosRealm,
+		RunAsync = CliScenarios.CupsServerThumbprintAsync
 	};
 
 	/// <summary>
@@ -291,5 +309,127 @@ public static class CliScenarios
 		SampleRun invalid = await Samples.RunAsync(context, Samples.Cli, ["list"], malformed);
 		context.CheckEqual("a fingerprint that isn't one exits with 64", CliScenarios.InvalidArguments, invalid.ExitCode);
 		context.Check("and says which value is wrong", invalid.Output.Contains("'3A:7F'", StringComparison.Ordinal), invalid.Output);
+	}
+
+	/// <summary>
+	/// Runs <see cref="CupsServerThumbprint"/>.
+	/// </summary>
+	/// <param name="context">The scenario's context.</param>
+	/// <returns>A task that completes when the scenario has run.</returns>
+	private static async Task CupsServerThumbprintAsync(ScenarioContext context)
+	{
+		// Read the certificate here, so the CLI's thumbprint is checked against one it didn't give
+		string thumbprint = await CliScenarios.ReadServerThumbprintAsync(context.Targets.CupsServer!, context.CancellationToken); // Needed, so set
+		context.Note($"The server presents a certificate with thumbprint {thumbprint}.");
+
+		// The CLI uses the process's own ticket, and makes its token before the TLS handshake, so without one it
+		// never reaches the certificate. The ticket goes in a cache of the scenario's own
+		Directory.CreateDirectory(context.EvidenceDirectory);
+		string cache = Path.Combine(context.EvidenceDirectory, "krb5cc");
+		await CliScenarios.GetTicketAsync(context, cache);
+
+		// The server is reached by IP address, so its principal is named
+		Dictionary<string, string?> untrusted = new Dictionary<string, string?>
+		{
+			["KRB5CCNAME"]                    = "FILE:" + cache,
+			["LATIPRIMERE_KERBEROS"]          = "HTTP/cups.latiprimere.test",
+			["LATIPRIMERE_CUPS_FINGERPRINTS"] = null
+		};
+
+		SampleRun refused = await Samples.RunAsync(context, Samples.Cli, ["status", "cups:Kerberos"], untrusted);
+		context.CheckEqual("an untrusted certificate exits with 1", CliScenarios.PrintFailed, refused.ExitCode);
+		context.Check("and says to list its thumbprint in LATIPRIMERE_CUPS_FINGERPRINTS", refused.Output.Contains("LATIPRIMERE_CUPS_FINGERPRINTS=" + thumbprint, StringComparison.Ordinal), refused.Output);
+
+		// Written as openssl shows it, but in lower case
+		string withColons = string.Join(':', Enumerable.Range(0, thumbprint.Length / 2).Select(index => thumbprint.Substring(index * 2, 2))).ToLowerInvariant();
+		Dictionary<string, string?> trusted = new Dictionary<string, string?>(untrusted) { ["LATIPRIMERE_CUPS_FINGERPRINTS"] = withColons };
+
+		SampleRun listed = await Samples.RunAsync(context, Samples.Cli, ["status", "cups:Kerberos"], trusted);
+		context.CheckEqual("with it listed, 'status' exits with 0", 0, listed.ExitCode);
+		context.Check("and shows the queue", listed.Output.Contains("cups:Kerberos", StringComparison.Ordinal), listed.Output);
+
+		Dictionary<string, string?> malformed = new Dictionary<string, string?>(untrusted) { ["LATIPRIMERE_CUPS_FINGERPRINTS"] = "3A:7F" };
+		SampleRun invalid = await Samples.RunAsync(context, Samples.Cli, ["list"], malformed);
+		context.CheckEqual("a thumbprint that isn't one exits with 64", CliScenarios.InvalidArguments, invalid.ExitCode);
+		context.Check("and says which value is wrong", invalid.Output.Contains("'3A:7F'", StringComparison.Ordinal), invalid.Output);
+	}
+
+	/// <summary>
+	/// Gets a ticket for the test realm's user into a cache file with <c>kinit</c>, or skips the scenario where it
+	/// isn't installed.
+	/// </summary>
+	/// <param name="context">The scenario's context.</param>
+	/// <param name="cache">The cache file.</param>
+	/// <returns>A task that completes when the ticket is in the cache.</returns>
+	private static async Task GetTicketAsync(ScenarioContext context, string cache)
+	{
+		ProcessStartInfo startInfo = new ProcessStartInfo("kinit", ["latiprimere@" + context.Targets.KerberosRealm])
+		{
+			RedirectStandardInput  = true,
+			RedirectStandardOutput = true,
+			RedirectStandardError  = true,
+			UseShellExecute        = false
+		};
+
+		startInfo.Environment["KRB5CCNAME"] = "FILE:" + cache;
+
+		Process? kinit;
+
+		try
+		{
+			kinit = Process.Start(startInfo);
+		}
+		catch (Win32Exception)
+		{
+			kinit = null;
+		}
+
+		if (kinit is null)
+		{
+			context.Skip("kinit isn't installed: install krb5-user on Debian and Ubuntu, or krb5-workstation on Fedora");
+		}
+
+		using (kinit)
+		{
+			await kinit.StandardInput.WriteLineAsync("test-password");
+			kinit.StandardInput.Close();
+			string errors = await kinit.StandardError.ReadToEndAsync(context.CancellationToken);
+			await kinit.WaitForExitAsync(context.CancellationToken);
+			context.Require("kinit gets a ticket", kinit.ExitCode == 0, errors);
+		}
+	}
+
+	/// <summary>
+	/// Reads the SHA-256 thumbprint of the certificate a server presents over TLS, trusting it only to read it.
+	/// </summary>
+	/// <param name="server">The server, as <c>host:port</c>.</param>
+	/// <param name="cancellationToken">Stops the read.</param>
+	/// <returns>The thumbprint, as 64 upper-case hexadecimal digits.</returns>
+	private static async Task<string> ReadServerThumbprintAsync(string server, CancellationToken cancellationToken)
+	{
+		int colon = server.LastIndexOf(':');
+		string host = colon > 0 ? server[..colon] : server;
+		int port = colon > 0 ? int.Parse(server[(colon + 1)..], System.Globalization.CultureInfo.InvariantCulture) : 631;
+		string? thumbprint = null;
+
+		using TcpClient client = new TcpClient();
+		await client.ConnectAsync(host, port, cancellationToken);
+
+		await using SslStream stream = new SslStream
+		(
+			client.GetStream(),
+			leaveInnerStreamOpen: false,
+			(_, certificate, _, _) =>
+			{
+				// Accepted only to read it: nothing is sent over the connection
+				thumbprint = certificate?.GetCertHashString(HashAlgorithmName.SHA256);
+
+				return thumbprint is not null;
+			}
+		);
+
+		await stream.AuthenticateAsClientAsync(new SslClientAuthenticationOptions { TargetHost = host }, cancellationToken);
+
+		return thumbprint ?? throw new InvalidOperationException($"{server} presented no certificate.");
 	}
 }

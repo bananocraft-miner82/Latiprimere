@@ -1,1 +1,3 @@
 #nullable enable
+Latiprimere.Cups.CupsOptions.Kerberos.get -> Latiprimere.Ipp.KerberosOptions?
+Latiprimere.Cups.CupsOptions.Kerberos.set -> void
