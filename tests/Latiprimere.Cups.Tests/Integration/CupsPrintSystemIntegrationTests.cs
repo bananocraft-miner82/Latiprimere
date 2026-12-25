@@ -166,14 +166,18 @@ public sealed class CupsPrintSystemIntegrationTests
 		IPrinter printer = await CupsPrintSystemIntegrationTests.GetPrinterAsync(fixture, CupsPrintSystemIntegrationTests.RawId);
 		byte[] first = CupsPrintSystemIntegrationTests.CreateRawData();
 		byte[] second = CupsPrintSystemIntegrationTests.CreateRawData();
-		byte[] expected = [.. first, .. second];
+		byte[] set = [.. first, .. second];
+
+		// The copies are of the whole set. The container's capture backend leaves them to a printer, so gets the set
+		// once; on a Mac, CUPS's socket backend makes them itself, so sends the set twice on one connection
+		byte[] expected = IntegrationEnvironment.CupsSetup == CupsTestSetup.Mac ? [.. set, .. set] : set;
 
 		// Act
 		IPrintJob job = await printer.SubmitAsync([PrintContent.FromRaw(new MemoryStream(first)), PrintContent.FromRaw(new MemoryStream(second))], new PrintOptions { Copies = 2 }, TestContext.Current.CancellationToken);
 		PrintJobStatus status = await PrintJobWaiter.WaitUntilFinishedAsync(job, TestContext.Current.CancellationToken);
 		byte[]? received = await CupsPrintSystemIntegrationTests.WaitForRawOutputAsync(outputDirectory!, job, expected); // Skipped above if null
 
-		// Assert: the capture backend leaves the copies to a printer, so gets the set once
+		// Assert: whole sets in order, never A A B B
 		Assert.Equal(PrintJobState.Completed, status.State);
 		Assert.Equal(expected, received);
 	}
