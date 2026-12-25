@@ -79,6 +79,19 @@ public static class CliScenarios
 	};
 
 	/// <summary>
+	/// The CLI's outbox queues a job for a printer that is off, sends it once the printer is back, and lists and
+	/// refuses as it says (ADR 0088, DO-6).
+	/// </summary>
+	public static readonly Scenario Outbox = new Scenario
+	{
+		Id = "samples.cli.outbox",
+		Area = ScenarioArea.Samples,
+		Title = "The CLI's outbox print queues a job for a printer that is off and waits, a second outbox on the folder exits with 1 while it runs, and once the printer is back the job is sent once, whole, within about 30 s, and outbox print exits with 0; then outbox list shows it sent, outbox cancel exits with 3 for it, outbox run finds nothing to send, and --paper exits with 64",
+		Needs = TargetNeeds.None,
+		RunAsync = CliScenarios.OutboxAsync
+	};
+
+	/// <summary>
 	/// The CLI's exit code when printing fails (<c>ExitCodes.PrintFailed</c>).
 	/// </summary>
 	private const int PrintFailed = 1;
@@ -92,6 +105,71 @@ public static class CliScenarios
 	/// The CLI's exit code when a job's state left nothing to change (<c>ExitCodes.NotChanged</c>).
 	/// </summary>
 	private const int NotChanged = 3;
+
+	/// <summary>
+	/// Runs <see cref="Outbox"/>.
+	/// </summary>
+	/// <param name="context">The scenario's context.</param>
+	/// <returns>A task that completes when the scenario has run.</returns>
+	private static async Task OutboxAsync(ScenarioContext context)
+	{
+		// A printer that was there a moment ago, so its port is known to be free now: it is off
+		Uri printerUri;
+
+		await using (FakePrinter earlier = await FakePrinters.StartAsync(context))
+		{
+			printerUri = earlier.PrinterUri;
+		}
+
+		string printerId = TestPrinters.GetIppPrinterId(printerUri);
+		string document = Samples.GetDocumentPath(TestDocuments.ThreePages);
+
+		Dictionary<string, string?> environment = new Dictionary<string, string?>
+		{
+			["LATIPRIMERE_IPP_PRINTERS"] = printerUri.AbsoluteUri,
+			["LATIPRIMERE_OUTBOX"] = Path.Combine(context.EvidenceDirectory, "outbox"),
+		};
+
+		string[] print = ["outbox", "print", printerId, document];
+		await using RunningSample queued = Samples.Start(context, Samples.Cli, print, environment);
+		bool waits = await queued.WaitForOutputAsync("attempt 1, next at", TimeSpan.FromSeconds(30), context.CancellationToken);
+		context.Require("'outbox print' queues the job and waits after the first attempt", waits, queued.Output);
+		string jobId = System.Text.RegularExpressions.Regex.Match(queued.Output, @"Queued job (\S+) for").Groups[1].Value;
+		context.Note("Job " + jobId);
+
+		SampleRun inUse = await Samples.RunAsync(context, Samples.Cli, ["outbox", "list"], environment);
+		context.CheckEqual("a second outbox on the folder exits with 1", CliScenarios.PrintFailed, inUse.ExitCode);
+		context.Check("and says it is in use", inUse.Output.Contains("in use", StringComparison.Ordinal), inUse.Output);
+
+		// The printer comes back on its address; the next attempt is 24 to 30 seconds after the first
+		await using FakePrinter printer = await FakePrinters.StartAsync(context, new FakePrinterOptions { Port = printerUri.Port });
+		SampleRun sent = await queued.WaitForExitAsync(TimeSpan.FromSeconds(60), context.CancellationToken);
+		await Samples.SaveOutputAsync(context, Samples.Cli, print, sent);
+		await FakePrinters.SaveRequestsAsync(context, printer);
+
+		context.CheckEqual("'outbox print' exits with 0 once the job is sent", 0, sent.ExitCode);
+		context.Check("and says it was sent", sent.Output.Contains($"{jobId}  Sent", StringComparison.Ordinal), sent.Output);
+
+		IReadOnlyList<RecordedRequest> jobs = printer.GetRequests(IppOperation.PrintJob);
+		byte[] pdf = await File.ReadAllBytesAsync(document, context.CancellationToken);
+		context.CheckEqual("the printer gets the job once", 1, jobs.Count);
+		context.Check("whole", jobs.Count == 1 && jobs[0].Document.AsSpan().SequenceEqual(pdf));
+
+		SampleRun list = await Samples.RunAsync(context, Samples.Cli, ["outbox", "list"], environment);
+		context.CheckEqual("'outbox list' exits with 0", 0, list.ExitCode);
+		context.Check("and shows the job sent", list.Output.Contains($"{jobId}  Sent", StringComparison.Ordinal), list.Output);
+
+		SampleRun cancel = await Samples.RunAsync(context, Samples.Cli, ["outbox", "cancel", jobId], environment);
+		context.CheckEqual("'outbox cancel' of a sent job exits with 3", CliScenarios.NotChanged, cancel.ExitCode);
+
+		SampleRun run = await Samples.RunAsync(context, Samples.Cli, ["outbox", "run"], environment);
+		context.CheckEqual("'outbox run' exits with 0", 0, run.ExitCode);
+		context.Check("with nothing to send", run.Output.Contains("Nothing to send", StringComparison.Ordinal), run.Output);
+
+		SampleRun paper = await Samples.RunAsync(context, Samples.Cli, ["outbox", "print", printerId, document, "--paper", "iso_a4_210x297mm"], environment);
+		context.CheckEqual("'outbox print --paper' exits with 64", CliScenarios.InvalidArguments, paper.ExitCode);
+		context.CheckEqual("and nothing more is printed", 1, printer.GetRequests(IppOperation.PrintJob).Count);
+	}
 
 	/// <summary>
 	/// Runs <see cref="OfficeAndLabelSettings"/>.

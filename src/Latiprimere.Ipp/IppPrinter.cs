@@ -2238,6 +2238,14 @@ internal sealed class IppPrinter : IPrinter
 
 					throw new PrintException(message, exception) { NativeErrorCode = exception.NativeErrorCode };
 				}
+				catch (PrinterUnreachableException exception) when (index > 0)
+				{
+					// The printer took the documents before this one, so part of the job may be on it: not a failure
+					// that left nothing sent, which a caller such as the outbox could safely send again (ADR 0088)
+					string message = ExceptionMessages.FormatSendDocumentUnreachable(IppPrinter.WithoutCredentials(this.printerUri), index + 1, documents.Count);
+
+					throw new PrintException(message, exception) { NativeErrorCode = exception.NativeErrorCode };
+				}
 			}
 		}
 		catch

@@ -21,7 +21,7 @@ public sealed class SharpIppClientAdapterTests
 	private static readonly Uri PrinterUri = new Uri("ipp://192.0.2.10/ipp/print"); // A printer that can't be reached
 
 	[Fact]
-	public async Task GivenConnectTimeoutWhenRequestSentThenThrowsPrintExceptionKeepingTheTimeout()
+	public async Task GivenConnectTimeoutWhenRequestSentThenThrowsPrinterUnreachableExceptionKeepingTheTimeout()
 	{
 		// Arrange — what SocketsHttpHandler throws when ConnectTimeout runs out
 		TaskCanceledException timeout = new TaskCanceledException
@@ -36,7 +36,7 @@ public sealed class SharpIppClientAdapterTests
 		Func<Task> request = () => SharpIppClientAdapterTests.GetAttributesAsync(client);
 
 		// Assert
-		PrintException exception = await Assert.ThrowsAsync<PrintException>(request);
+		PrinterUnreachableException exception = await Assert.ThrowsAsync<PrinterUnreachableException>(request);
 		Assert.Contains(SharpIppClientAdapterTests.PrinterUri.ToString(), exception.Message, StringComparison.Ordinal);
 		Assert.Same(timeout, exception.InnerException);
 		Assert.Null(exception.NativeErrorCode);
@@ -57,12 +57,16 @@ public sealed class SharpIppClientAdapterTests
 		Assert.Same(cancellation, exception);
 	}
 
-	[Fact]
-	public async Task GivenConnectionRefusedWhenRequestSentThenThrowsPrintException()
+	[Theory]
+	[InlineData(HttpRequestError.ConnectionError)]
+	[InlineData(HttpRequestError.NameResolutionError)]
+	public async Task GivenConnectionThatNeverOpenedWhenRequestSentThenThrowsPrinterUnreachableException(HttpRequestError error)
 	{
-		// Arrange — what SocketsHttpHandler throws when nothing listens at the address
+		// Arrange — what SocketsHttpHandler throws when nothing listens at the address, or its name doesn't resolve
+		// (provided by InlineData above)
 		HttpRequestException refused = new HttpRequestException
 		(
+			error,
 			"No connection could be made because the target machine actively refused it.",
 			new SocketException((int)SocketError.ConnectionRefused)
 		);
@@ -73,8 +77,27 @@ public sealed class SharpIppClientAdapterTests
 		Func<Task> request = () => SharpIppClientAdapterTests.GetAttributesAsync(client);
 
 		// Assert
-		PrintException exception = await Assert.ThrowsAsync<PrintException>(request);
+		PrinterUnreachableException exception = await Assert.ThrowsAsync<PrinterUnreachableException>(request);
+		Assert.Contains(SharpIppClientAdapterTests.PrinterUri.ToString(), exception.Message, StringComparison.Ordinal);
 		Assert.Same(refused, exception.InnerException);
+	}
+
+	[Theory]
+	[InlineData(HttpRequestError.ResponseEnded)]
+	[InlineData(HttpRequestError.Unknown)]
+	public async Task GivenFailureOnceConnectedWhenRequestSentThenThrowsPrintExceptionNotPrinterUnreachable(HttpRequestError error)
+	{
+		// Arrange — a connection that opened, so some of a job may have reached the printer (provided by InlineData
+		// above)
+		HttpRequestException failure = new HttpRequestException(error, "The response ended prematurely.");
+		using SharpIppClientAdapter client = SharpIppClientAdapterTests.CreateFailingClient(failure);
+
+		// Act
+		Func<Task> request = () => SharpIppClientAdapterTests.GetAttributesAsync(client);
+
+		// Assert
+		PrintException exception = await Assert.ThrowsAsync<PrintException>(request);
+		Assert.Same(failure, exception.InnerException);
 	}
 
 	[Theory]

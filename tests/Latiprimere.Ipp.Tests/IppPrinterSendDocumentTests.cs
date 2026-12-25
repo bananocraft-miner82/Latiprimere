@@ -198,6 +198,46 @@ public sealed class IppPrinterSendDocumentTests
 	}
 
 	[Fact]
+	public async Task GivenThePrinterUnreachableForALaterDocumentWhenRawDocumentsAreSentNativelyThenItIsNotReportedAsNothingSent()
+	{
+		// Arrange: the printer took the first document, then was switched off (ADR 0088)
+		PrinterUnreachableException unreachable = new PrinterUnreachableException("Off.");
+		FakeIppClient client = IppPrinterSendDocumentTests.CreateClient(takesSeveral: true);
+		client.SendDocumentFailureAt = 1;
+		client.SendDocumentFailureToThrow = unreachable;
+		IppPrinter printer = IppPrinterSendDocumentTests.CreatePrinter(client);
+
+		// Act
+		Func<Task> submit = () => printer.SubmitAsync(IppPrinterSendDocumentTests.TwoRawDocuments(), PrintOptions.Default, TestContext.Current.CancellationToken);
+
+		// Assert: part of the job may be on the printer, so it mustn't look safe to send again
+		PrintException exception = await Assert.ThrowsAsync<PrintException>(submit);
+		Assert.Contains("2 of 2", exception.Message, StringComparison.Ordinal);
+		Assert.Contains(IppPrinterSendDocumentTests.PrinterUri.ToString(), exception.Message, StringComparison.Ordinal);
+		Assert.Same(unreachable, exception.InnerException);
+		Assert.Single(client.CancelJobRequests);
+	}
+
+	[Fact]
+	public async Task GivenThePrinterUnreachableForTheFirstDocumentWhenRawDocumentsAreSentNativelyThenNothingWasSent()
+	{
+		// Arrange: Create-Job went through, but none of the documents did
+		PrinterUnreachableException unreachable = new PrinterUnreachableException("Off.");
+		FakeIppClient client = IppPrinterSendDocumentTests.CreateClient(takesSeveral: true);
+		client.SendDocumentFailureAt = 0;
+		client.SendDocumentFailureToThrow = unreachable;
+		IppPrinter printer = IppPrinterSendDocumentTests.CreatePrinter(client);
+
+		// Act
+		Func<Task> submit = () => printer.SubmitAsync(IppPrinterSendDocumentTests.TwoRawDocuments(), PrintOptions.Default, TestContext.Current.CancellationToken);
+
+		// Assert: the job held none of them, so sending it again can't print anything twice
+		PrinterUnreachableException exception = await Assert.ThrowsAsync<PrinterUnreachableException>(submit);
+		Assert.Same(unreachable, exception);
+		Assert.Single(client.CancelJobRequests);
+	}
+
+	[Fact]
 	public async Task GivenTheCallerCancelsDuringSendDocumentWhenRawDocumentsAreSentNativelyThenTheJobIsCancelled()
 	{
 		// Arrange

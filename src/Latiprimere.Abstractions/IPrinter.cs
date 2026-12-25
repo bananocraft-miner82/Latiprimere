@@ -32,6 +32,9 @@ public interface IPrinter
 	/// <exception cref="NotSupportedException">The printer can't print the content as asked: it can't accept documents
 	/// in the content's format, or can't apply a setting of <paramref name="options"/>, such as
 	/// <see cref="PrintOptions.Borderless"/> on a size it can't print to the edge.</exception>
+	/// <exception cref="PrinterUnreachableException">The printer, or the print server in front of it, couldn't be
+	/// reached, so nothing was sent. Print systems that hold jobs themselves, such as the Windows spooler, take the job
+	/// instead.</exception>
 	/// <exception cref="PrintException">The print system rejected or failed to accept the job.</exception>
 	[System.Diagnostics.CodeAnalysis.SuppressMessage
 	(
@@ -55,6 +58,9 @@ public interface IPrinter
 	/// the same document or stream twice.</exception>
 	/// <exception cref="NotSupportedException">The printer can't print these documents in one job, or can't print them
 	/// as asked.</exception>
+	/// <exception cref="PrinterUnreachableException">The printer, or the print server in front of it, couldn't be
+	/// reached, so nothing was sent. Print systems that hold jobs themselves, such as the Windows spooler, take the job
+	/// instead.</exception>
 	/// <exception cref="PrintException">The print system rejected or failed to accept the job.</exception>
 	/// <remarks>
 	/// One document is submitted as <see cref="SubmitAsync(PrintContent, PrintOptions, CancellationToken)"/> would. A

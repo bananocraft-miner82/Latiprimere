@@ -1,0 +1,63 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<root>
+	<resheader name="resmimetype">
+		<value>text/microsoft-resx</value>
+	</resheader>
+	<resheader name="version">
+		<value>2.0</value>
+	</resheader>
+	<resheader name="reader">
+		<value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+	</resheader>
+	<resheader name="writer">
+		<value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+	</resheader>
+	<data name="OutboxInUse" xml:space="preserve">
+		<value>The outbox folder '{0}' is in use by another outbox, in this process or another. A folder can be used by one outbox at a time.</value>
+		<comment>{0} is the folder.</comment>
+	</data>
+	<data name="SecretNotQueued" xml:space="preserve">
+		<value>A job with {0} can't wait in the outbox, as it would be kept on disk. Submit it to the printer instead.</value>
+		<comment>{0} names the setting, such as PrintOptions.ReleasePin.</comment>
+	</data>
+	<data name="NoDocuments" xml:space="preserve">
+		<value>A job needs at least one document.</value>
+		<comment>Thrown when the list of documents is empty.</comment>
+	</data>
+	<data name="DocumentGivenTwice" xml:space="preserve">
+		<value>The same document, or the same stream, is in the job twice. Each document is read once.</value>
+		<comment>Thrown when a list of documents repeats one.</comment>
+	</data>
+	<data name="JobFileUnreadable" xml:space="preserve">
+		<value>The outbox job file '{0}' can't be read: {1}</value>
+		<comment>{0} is the file, {1} why.</comment>
+	</data>
+	<data name="JobFileTooNew" xml:space="preserve">
+		<value>The outbox job file '{0}' is in format {1}, written by a later version of Latiprimere.Outbox than this one, which reads format {2}.</value>
+		<comment>{0} is the file, {1} its format version, {2} the version read here.</comment>
+	</data>
+	<data name="JobFileUnknownOption" xml:space="preserve">
+		<value>The outbox job file '{0}' has the print option '{1}', which this version of Latiprimere.Outbox doesn't know, so the job isn't sent without it.</value>
+		<comment>{0} is the file, {1} the option's name.</comment>
+	</data>
+	<data name="JobInterrupted" xml:space="preserve">
+		<value>The job was being sent when the outbox stopped, so whether it printed isn't known.</value>
+		<comment>The reason given for a job in the Unknown state.</comment>
+	</data>
+	<data name="JobInterruptedResent" xml:space="preserve">
+		<value>The job was being sent when the outbox stopped, and is sent again as ResendUnknown is set; it may print twice.</value>
+		<comment>The reason given for an interrupted job sent again.</comment>
+	</data>
+	<data name="JobNotSentInTime" xml:space="preserve">
+		<value>The job wasn't sent within {0}, the time the outbox retries for.</value>
+		<comment>{0} is the retry time.</comment>
+	</data>
+	<data name="SenderAlreadyStarted" xml:space="preserve">
+		<value>The outbox has already been started; it can be started once.</value>
+		<comment>Thrown when StartAsync is called twice.</comment>
+	</data>
+	<data name="SenderStopped" xml:space="preserve">
+		<value>The outbox has been stopped, so it takes no more jobs.</value>
+		<comment>Thrown when a job is added after StopAsync.</comment>
+	</data>
+</root>

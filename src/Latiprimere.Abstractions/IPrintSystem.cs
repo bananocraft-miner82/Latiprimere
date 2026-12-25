@@ -47,6 +47,8 @@ public interface IPrintSystem : IDisposable
 	/// <param name="cancellationToken">A token to cancel the operation.</param>
 	/// <returns>The printer, or <see langword="null"/> if this print system has no printer with that
 	/// identifier.</returns>
+	/// <exception cref="PrinterUnreachableException">The printer, or the print server in front of it, had to be asked
+	/// and couldn't be reached. It is not <see langword="null"/>: the printer may be there, but off.</exception>
 	/// <exception cref="PrintException">The print system failed while looking up the printer.</exception>
 	Task<IPrinter?> FindPrinterAsync(string printerId, CancellationToken cancellationToken = default);
 

@@ -60,6 +60,32 @@
 				</ItemsControl>
 			</ScrollViewer>
 
+			<!-- The outbox: jobs for printers that are off, sent when they are back (ADR 0088) -->
+			<TextBlock Classes="heading" Text="{x:Static res:DemoStrings.OutboxHeading}" IsVisible="{Binding HasOutbox}" />
+			<TextBlock Classes="hint" TextWrapping="Wrap" Text="{Binding OutboxSummary}" IsVisible="{Binding HasOutbox}" />
+			<ContentControl Content="{Binding OutboxMessage}" />
+			<ScrollViewer MaxHeight="180" IsVisible="{Binding OutboxJobs.Count}">
+				<ItemsControl ItemsSource="{Binding OutboxJobs}">
+					<ItemsControl.ItemTemplate>
+						<DataTemplate DataType="jvm:OutboxJobRow">
+							<DockPanel Margin="0,1">
+								<Button DockPanel.Dock="Right" Content="{x:Static res:DemoStrings.CancelJobButton}"
+								        Command="{Binding $parent[UserControl].((vm:JobsPageViewModel)DataContext).CancelOutboxJobCommand}"
+								        CommandParameter="{Binding}" IsEnabled="{Binding CanCancel}" Margin="8,0,0,0" />
+								<Button DockPanel.Dock="Right" Content="{x:Static res:DemoStrings.OutboxRetryButton}"
+								        Command="{Binding $parent[UserControl].((vm:JobsPageViewModel)DataContext).RetryOutboxJobCommand}"
+								        CommandParameter="{Binding}" IsEnabled="{Binding CanRetry}" Margin="8,0,0,0" />
+								<TextBlock DockPanel.Dock="Right" Text="{Binding StateText}" FontWeight="SemiBold" Margin="8,0,0,0" VerticalAlignment="Center" />
+								<StackPanel>
+									<TextBlock Text="{Binding PrinterText}" TextTrimming="CharacterEllipsis" />
+									<TextBlock Text="{Binding DetailText}" FontSize="12" Opacity="0.7" TextTrimming="CharacterEllipsis" />
+								</StackPanel>
+							</DockPanel>
+						</DataTemplate>
+					</ItemsControl.ItemTemplate>
+				</ItemsControl>
+			</ScrollViewer>
+
 			<ContentControl Content="{Binding Error}" />
 		</StackPanel>
 

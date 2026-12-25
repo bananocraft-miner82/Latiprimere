@@ -894,7 +894,7 @@ Latiprimere is split into packages with a strict, one-way dependency hierarchy. 
   text and the placing of pages on paper, so a preview is laid out by the code that prints it and can't differ from
   the printout ([ADR 0074](docs/decisions/0074-preview-without-a-ui-framework.md)). It renders through
   `IPdfRasterizer`, so it carries no renderer: the application registers one, such as `Latiprimere.Rendering.Pdfium`.
-- **Extensions** such as `Latiprimere.HealthChecks` reference `Latiprimere.Abstractions` and the Microsoft.Extensions
+- **Extensions** such as `Latiprimere.HealthChecks` and `Latiprimere.Outbox` reference `Latiprimere.Abstractions` and the Microsoft.Extensions
   packages they extend, and use only its public API, as an application would.
 - **Document builders** such as `Latiprimere.Documents.Commands` and `Latiprimere.Documents` reference only
   `Latiprimere.Abstractions`, and make `PrintContent` from its public API. Code they share with an adapter, such as the
@@ -1035,6 +1035,7 @@ Each source project has a matching test project, and the folder structure inside
 | `src/Latiprimere.Documents.Commands` | `tests/Latiprimere.Documents.Commands.Tests` |
 | `src/Latiprimere.AppSocket` | `tests/Latiprimere.AppSocket.Tests` |
 | `src/Latiprimere.Preview` | `tests/Latiprimere.Preview.Tests` |
+| `src/Latiprimere.Outbox` | `tests/Latiprimere.Outbox.Tests` |
 
 ```
 src/Latiprimere.Cups/

@@ -65,6 +65,12 @@ internal static class ApiPackages
 		},
 		new ApiPackage
 		{
+			Name        = "Latiprimere.Outbox",
+			Assembly    = typeof(Latiprimere.Outbox.PrintOutbox).Assembly,
+			Description = "A durable outbox: jobs for a printer that is off wait on disk and are sent when it is back, for hours, in order, never printed twice."
+		},
+		new ApiPackage
+		{
 			Name        = "Latiprimere.Documents",
 			Assembly    = typeof(Latiprimere.Documents.Document).Assembly,
 			Description = "Laying out documents such as packing slips, invoices and labels in code, with text, tables, images and barcodes, as PDF; and document templates, saved as .lpdt files and filled from your types or JSON."
