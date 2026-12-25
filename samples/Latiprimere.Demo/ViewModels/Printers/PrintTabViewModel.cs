@@ -1,3 +1,5 @@
+using System.Collections.ObjectModel;
+using System.Collections.Specialized;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Latiprimere.Demo.Presentation;
@@ -9,8 +11,10 @@ namespace Latiprimere.Demo.ViewModels.Printers;
 
 /// <summary>
 /// The Print tab (ADR 0068, "DA-3 in detail"): the document, the options built from the printer's capabilities, a
-/// preview, and printing it with <see cref="IPrinter.SubmitAsync"/>, or a test page with
-/// <see cref="IPrinter.PrintTestPageAsync"/>, following the last job until it ends.
+/// preview, and printing it with <see cref="IPrinter.SubmitAsync(PrintContent, PrintOptions, CancellationToken)"/>, or a test page with
+/// <see cref="IPrinter.PrintTestPageAsync"/>, following the last job until it ends. Documents added to the job print
+/// together, as one job, with <see cref="IPrinter.SubmitAsync(IReadOnlyList{PrintContent}, PrintOptions, CancellationToken)"/>
+/// (ADR 0087).
 /// </summary>
 internal sealed partial class PrintTabViewModel : PrinterTabViewModel
 {
@@ -40,6 +44,7 @@ internal sealed partial class PrintTabViewModel : PrinterTabViewModel
 		this.Content = new ContentViewModel(services.FileDialogs);
 		this.Preview = new PreviewViewModel(() => services.PrintServices.Rasterizer);
 		this.Content.Changed += this.OnFormChanged;
+		this.JobDocuments.CollectionChanged += this.OnJobDocumentsChanged;
 	}
 
 	/// <summary>Gets the Content column.</summary>
@@ -47,6 +52,23 @@ internal sealed partial class PrintTabViewModel : PrinterTabViewModel
 
 	/// <summary>Gets the Preview.</summary>
 	public PreviewViewModel Preview { get; }
+
+	/// <summary>Gets the documents added to the job, printed together in place of the Content column's.</summary>
+	public ObservableCollection<JobDocumentViewModel> JobDocuments { get; } = [];
+
+	/// <summary>Gets a value indicating whether documents have been added to the job.</summary>
+	public bool HasJobDocuments
+	{
+		get
+		{
+			return this.JobDocuments.Count > 0;
+		}
+	}
+
+	/// <summary>Gets or sets why documents can't be added to the job, where the printer says it can't take several, or
+	/// null.</summary>
+	[ObservableProperty]
+	public partial string? JobDocumentsHint { get; set; }
 
 	/// <summary>Gets the work of drawing the preview last started, which the tests wait for.</summary>
 	public Task PreviewTask { get; private set; } = Task.CompletedTask;
@@ -56,7 +78,7 @@ internal sealed partial class PrintTabViewModel : PrinterTabViewModel
 
 	/// <summary>Gets or sets the Options column, once the printer's capabilities are read.</summary>
 	[ObservableProperty]
-	[NotifyCanExecuteChangedFor(nameof(PrintCommand), nameof(PrintTestPageCommand))]
+	[NotifyCanExecuteChangedFor(nameof(PrintCommand), nameof(PrintTestPageCommand), nameof(AddToJobCommand))]
 	public partial OptionsViewModel? Options { get; set; }
 
 	/// <summary>Gets or sets a value indicating whether the capabilities are being read.</summary>
@@ -65,7 +87,7 @@ internal sealed partial class PrintTabViewModel : PrinterTabViewModel
 
 	/// <summary>Gets or sets a value indicating whether a job is being submitted.</summary>
 	[ObservableProperty]
-	[NotifyCanExecuteChangedFor(nameof(PrintCommand), nameof(PrintTestPageCommand))]
+	[NotifyCanExecuteChangedFor(nameof(PrintCommand), nameof(PrintTestPageCommand), nameof(AddToJobCommand))]
 	public partial bool IsPrinting { get; set; }
 
 	/// <summary>Gets or sets a warning about the document's format for this printer, or null.</summary>
@@ -103,6 +125,7 @@ internal sealed partial class PrintTabViewModel : PrinterTabViewModel
 				this.IsLoading = false;
 			}
 
+			this.JobDocumentsHint = this.capabilities.SupportsMultipleDocuments == false ? DemoStrings.JobDocumentsNotSupported : null;
 			this.Options = new OptionsViewModel(this.capabilities, this.printer.AppliedOptions, this.services.FileDialogs);
 			this.Options.Changed += this.OnFormChanged;
 			this.ShowArea();
@@ -126,6 +149,7 @@ internal sealed partial class PrintTabViewModel : PrinterTabViewModel
 		if (disposing)
 		{
 			this.Content.Changed -= this.OnFormChanged;
+			this.JobDocuments.CollectionChanged -= this.OnJobDocumentsChanged;
 
 			if (this.Options != null)
 			{
@@ -148,6 +172,11 @@ internal sealed partial class PrintTabViewModel : PrinterTabViewModel
 	[RelayCommand(CanExecute = nameof(CanPrint))]
 	private Task PrintAsync()
 	{
+		if (this.HasJobDocuments)
+		{
+			return this.PrintJobDocumentsAsync();
+		}
+
 		return this.SubmitAsync(
 			this.Content.ContentName,
 			async options =>
@@ -157,6 +186,92 @@ internal sealed partial class PrintTabViewModel : PrinterTabViewModel
 
 				return await this.printer.SubmitAsync(opened.Content, options, CancellationToken.None);
 			});
+	}
+
+	/// <summary>
+	/// Prints the documents added to the job, as one job: a list of one as that document alone.
+	/// </summary>
+	/// <returns>A task that completes once the job is submitted, or has failed.</returns>
+	private Task PrintJobDocumentsAsync()
+	{
+		JobDocumentViewModel[] documents = [.. this.JobDocuments];
+		string name = documents.Length == 1 ? documents[0].Name : DemoStrings.FormatJobDocumentsName(documents.Length);
+
+		return this.SubmitAsync(
+			name,
+			async options =>
+			{
+				// Opened now, read by the print system, and disposed once the job is submitted, as PrintContent asks
+				List<OpenedContent> opened = [];
+
+				try
+				{
+					foreach (JobDocumentViewModel document in documents)
+					{
+						opened.Add(document.Open());
+					}
+
+					return opened.Count == 1
+						? await this.printer.SubmitAsync(opened[0].Content, options, CancellationToken.None)
+						: await this.printer.SubmitAsync([.. opened.Select(content => content.Content)], options, CancellationToken.None);
+				}
+				finally
+				{
+					foreach (OpenedContent content in opened)
+					{
+						content.Dispose();
+					}
+				}
+			});
+	}
+
+	/// <summary>
+	/// Adds the Content column's document, as it is now, to the job.
+	/// </summary>
+	[RelayCommand(CanExecute = nameof(CanAddToJob))]
+	private void AddToJob()
+	{
+		this.JobDocuments.Add(this.Content.CaptureForJob());
+	}
+
+	/// <summary>
+	/// Takes a document out of the job.
+	/// </summary>
+	/// <param name="document">The document.</param>
+	[RelayCommand]
+	private void RemoveFromJob(JobDocumentViewModel? document)
+	{
+		if (document != null)
+		{
+			this.JobDocuments.Remove(document);
+		}
+	}
+
+	/// <summary>
+	/// Takes every document out of the job, so the Content column's prints again.
+	/// </summary>
+	[RelayCommand]
+	private void ClearJob()
+	{
+		this.JobDocuments.Clear();
+	}
+
+	/// <summary>Says whether the Content column's document can be added to the job.</summary>
+	/// <returns>Whether it can: not where the printer says it takes one document a job.</returns>
+	private bool CanAddToJob()
+	{
+		return this.CanPrintTestPage() && this.Content.IsReady && this.capabilities?.SupportsMultipleDocuments != false;
+	}
+
+	/// <summary>
+	/// Follows a document added to the job or taken out: whether printing can start, and what it prints.
+	/// </summary>
+	/// <param name="sender">The list.</param>
+	/// <param name="e">What changed.</param>
+	private void OnJobDocumentsChanged(object? sender, NotifyCollectionChangedEventArgs e)
+	{
+		this.OnPropertyChanged(nameof(this.HasJobDocuments));
+		this.PrintCommand.NotifyCanExecuteChanged();
 	}
 
 	/// <summary>
@@ -171,11 +286,11 @@ internal sealed partial class PrintTabViewModel : PrinterTabViewModel
 			options => this.printer.PrintTestPageAsync(options, CancellationToken.None));
 	}
 
-	/// <summary>Says whether the document can be printed.</summary>
+	/// <summary>Says whether the document, or the documents added to the job, can be printed.</summary>
 	/// <returns>Whether it can.</returns>
 	private bool CanPrint()
 	{
-		return this.CanPrintTestPage() && this.Content.IsReady;
+		return this.CanPrintTestPage() && (this.HasJobDocuments || this.Content.IsReady);
 	}
 
 	/// <summary>Says whether a test page can be printed.</summary>
@@ -244,6 +359,7 @@ internal sealed partial class PrintTabViewModel : PrinterTabViewModel
 	private void OnFormChanged(object? sender, EventArgs e)
 	{
 		this.PrintCommand.NotifyCanExecuteChanged();
+		this.AddToJobCommand.NotifyCanExecuteChanged();
 
 		if (this.Options == null)
 		{

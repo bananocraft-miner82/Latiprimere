@@ -17,6 +17,9 @@ namespace Latiprimere.Ipp;
 internal sealed class IppPrinter : IPrinter
 {
 	private static readonly string[] MediaDefaultAttributes = ["media-default"]; // Asked for an image's paper
+	private static readonly string[] SidesDefaultAttributes = ["sides-default"]; // Asked for a job of several documents
+	private static readonly string[] MultipleDocumentAttributes =
+		[IppRequestedAttributes.OperationsSupported, "multiple-document-jobs-supported"]; // Asked for raw documents
 	private static readonly string[] PasswordAttributes = [DocumentPasswordSupported]; // Asked for a PDF's password
 	private const string DocumentPasswordSupported = "document-password-supported"; // Longest password, in octets
 	private const string DocumentPassword = "document-password";  // The operation attribute carrying it (PWG 5100.13)
@@ -163,11 +166,32 @@ internal sealed class IppPrinter : IPrinter
 	internal PrinterUriRequirements? UriRequirements { get; init; }
 
 	/// <inheritdoc/>
-	public async Task<IPrintJob> SubmitAsync(PrintContent content, PrintOptions options, CancellationToken cancellationToken = default)
+	public Task<IPrintJob> SubmitAsync(PrintContent content, PrintOptions options, CancellationToken cancellationToken = default)
 	{
 		ArgumentNullException.ThrowIfNull(content);
 		ArgumentNullException.ThrowIfNull(options);
 
+		return this.SubmitCheckedAsync(content, options, null, cancellationToken);
+	}
+
+	/// <summary>
+	/// Checks a job's options against what the printer takes, then submits it.
+	/// </summary>
+	/// <param name="content">The document; for documents sent one by one, all of them one after another, whose
+	/// format the job has.</param>
+	/// <param name="options">The job's options.</param>
+	/// <param name="separateDocuments">Documents of raw data to send one by one, by Create-Job and Send-Document, in
+	/// place of the content's one Print-Job; or <see langword="null"/>.</param>
+	/// <param name="cancellationToken">A token to cancel the submission.</param>
+	/// <returns>The job.</returns>
+	private async Task<IPrintJob> SubmitCheckedAsync
+	(
+		PrintContent                 content,
+		PrintOptions                 options,
+		IReadOnlyList<PrintContent>? separateDocuments,
+		CancellationToken            cancellationToken
+	)
+	{
 		// A booklet is two-sided on the short edge, its copies whole booklets; what would undo it is refused before
 		// anything is asked (ADR 0084)
 		BookletRules.Check(options, content.Format);
@@ -198,7 +222,129 @@ internal sealed class IppPrinter : IPrinter
 			}
 		}
 
-		return await this.SubmitCoreAsync(content, options, cancellationToken).ConfigureAwait(false);
+		return await this.SubmitCoreAsync(content, options, cancellationToken, separateDocuments).ConfigureAwait(false);
+	}
+
+	/// <inheritdoc/>
+	/// <remarks>
+	/// Documents other than raw data are combined into one PDF, with blank pages so each starts on a new sheet, then
+	/// sent as one PDF is: CUPS copies and staples each document of a job on its own, and most printers take one document
+	/// a job (ADR 0087). Images and text are laid out here, on the printer's paper, first. Raw data goes by Create-Job and
+	/// a Send-Document for each where the printer says it takes several documents in a job and one copy is asked for,
+	/// and otherwise in one upload, so that copies are whole sets.
+	/// </remarks>
+	public async Task<IPrintJob> SubmitAsync(IReadOnlyList<PrintContent> documents, PrintOptions options, CancellationToken cancellationToken)
+	{
+		MultipleDocumentJob.Check(documents, options);
+
+		if (documents.Count == 1)
+		{
+			return await this.SubmitAsync(documents[0], options, cancellationToken).ConfigureAwait(false);
+		}
+
+		if (MultipleDocumentJob.IsRawData(documents))
+		{
+			return await this.SubmitRawDocumentsAsync(documents, options, cancellationToken).ConfigureAwait(false);
+		}
+
+		IPdfCombiner combiner = MultipleDocumentJob.FindCombiner(this.context.Combiner, this.Info.Id);
+		bool isTwoSided = await this.IsTwoSidedAsync(options, cancellationToken).ConfigureAwait(false);
+
+		using MemoryStream combined = await MultipleDocumentJob
+			.CombineAsync(documents, combiner, MultipleDocumentJob.ToPageMultiple(options, isTwoSided), (document, token) => this.LayOutAsPdfAsync(document, options, token), cancellationToken)
+			.ConfigureAwait(false);
+
+		IppLog.PrintingDocumentsCombined(this.context.Logger, this.printerUri, documents.Count);
+
+		return await this.SubmitAsync(PrintContent.FromPdf(combined), options, cancellationToken).ConfigureAwait(false);
+	}
+
+	/// <summary>
+	/// Submits several documents of raw data as one job: by Create-Job and a Send-Document for each where the printer
+	/// says it takes several documents in a job and one copy is asked for; otherwise one after another in one upload,
+	/// as CUPS gives a raw queue's backend a job's documents, so that copies are whole sets (ADR 0087).
+	/// </summary>
+	/// <param name="documents">The documents, every one raw data.</param>
+	/// <param name="options">The job's options.</param>
+	/// <param name="cancellationToken">A token to cancel the submission.</param>
+	/// <returns>The job.</returns>
+	private async Task<IPrintJob> SubmitRawDocumentsAsync(IReadOnlyList<PrintContent> documents, PrintOptions options, CancellationToken cancellationToken)
+	{
+		// Copies are whole sets (ADR 0087), which only one document gives everywhere: sent separately, CUPS prints each
+		// document's copies together (A A B B), whatever multiple-document-handling or collate the job asks for
+		bool sendSeparately = options.Copies == 1 && await this.TakesSeveralDocumentsAsync(cancellationToken).ConfigureAwait(false);
+		ConcatenatedStream joined = new ConcatenatedStream(documents.Select(document => document.Content).ToList());
+
+		await using (joined.ConfigureAwait(false))
+		{
+			return await this
+				.SubmitCheckedAsync(PrintContent.FromRaw(joined), options, sendSeparately ? documents : null, cancellationToken)
+				.ConfigureAwait(false);
+		}
+	}
+
+	/// <summary>
+	/// Tells whether the printer takes several documents in a job: it lists Create-Job and Send-Document, and says
+	/// <c>multiple-document-jobs-supported</c> is true.
+	/// </summary>
+	/// <param name="cancellationToken">A token to cancel the request.</param>
+	/// <returns>True if it does; false where it doesn't, or where it doesn't say.</returns>
+	private async Task<bool> TakesSeveralDocumentsAsync(CancellationToken cancellationToken)
+	{
+		IReadOnlyList<IppAttribute>? attributes = await IppPrinterQueries
+			.GetAttributeListAsync(this.context, this.printerUri, IppPrinter.MultipleDocumentAttributes, cancellationToken)
+			.ConfigureAwait(false);
+
+		if (attributes is null)
+		{
+			return false;
+		}
+
+		Dictionary<string, List<IppAttribute>> byName = IppVendorOptionMapper.GroupTopLevel(attributes);
+		List<IppAttribute> operations = byName.GetValueOrDefault(IppRequestedAttributes.OperationsSupported) ?? [];
+
+		return byName.GetValueOrDefault("multiple-document-jobs-supported")?.Any(attribute => attribute.Value is true) == true
+			   && operations.Any(attribute => attribute.Value is int operation && operation == (int)IppOperation.CreateJob)
+			   && operations.Any(attribute => attribute.Value is int operation && operation == (int)IppOperation.SendDocument);
+	}
+
+	/// <summary>
+	/// Tells whether a job prints on both sides of the paper: as its options ask, or, where they leave it to the printer,
+	/// as the printer's <c>sides-default</c> says.
+	/// </summary>
+	/// <param name="options">The job's options.</param>
+	/// <param name="cancellationToken">A token to cancel the request.</param>
+	/// <returns>True if two-sided.</returns>
+	private async Task<bool> IsTwoSidedAsync(PrintOptions options, CancellationToken cancellationToken)
+	{
+		if (options.Duplex != DuplexMode.PrinterDefault)
+		{
+			return options.Duplex is DuplexMode.LongEdge or DuplexMode.ShortEdge;
+		}
+
+		IReadOnlyList<IppAttribute>? attributes = await IppPrinterQueries
+			.GetAttributeListAsync(this.context, this.printerUri, IppPrinter.SidesDefaultAttributes, cancellationToken)
+			.ConfigureAwait(false);
+
+		return attributes?.Any(attribute => attribute.Name == "sides-default" && attribute.Value is string sides && sides.StartsWith("two-sided", StringComparison.Ordinal)) == true;
+	}
+
+	/// <summary>
+	/// Lays an image or text out as a PDF on the paper it would be printed on alone, for a job of several documents. It
+	/// is laid out by its own shape, not the job's orientation, which the printer applies to every page of the combined
+	/// PDF alike (ADR 0087).
+	/// </summary>
+	/// <param name="document">The image or text.</param>
+	/// <param name="options">The job's options.</param>
+	/// <param name="cancellationToken">A token to cancel the request.</param>
+	/// <returns>The PDF.</returns>
+	private async Task<MemoryStream> LayOutAsPdfAsync(PrintContent document, PrintOptions options, CancellationToken cancellationToken)
+	{
+		MediaSize paper = await this.ChooseConvertedPaperAsync(document.Format, options, cancellationToken).ConfigureAwait(false);
+		PageMargins? margins = await this.ReadLayoutMarginsAsync(paper, cancellationToken).ConfigureAwait(false);
+		(MemoryStream pdf, _) = DocumentConverter.ToPdf(document, paper, options with { Orientation = PageOrientation.PrinterDefault }, margins);
+
+		return pdf;
 	}
 
 	/// <summary>
@@ -406,8 +552,16 @@ internal sealed class IppPrinter : IPrinter
 	/// <param name="content">The document.</param>
 	/// <param name="options">How to print it.</param>
 	/// <param name="cancellationToken">A token to cancel the submission.</param>
+	/// <param name="separateDocuments">Documents of raw data to send one by one, by Create-Job and Send-Document, in
+	/// place of the content's one Print-Job; or <see langword="null"/>.</param>
 	/// <returns>The job.</returns>
-	private async Task<IPrintJob> SubmitCoreAsync(PrintContent content, PrintOptions options, CancellationToken cancellationToken)
+	private async Task<IPrintJob> SubmitCoreAsync
+	(
+		PrintContent                 content,
+		PrintOptions                 options,
+		CancellationToken            cancellationToken,
+		IReadOnlyList<PrintContent>? separateDocuments = null
+	)
 	{
 
 		// IPP has no way to print to a client-side file, and silently printing on paper instead would be worse
@@ -581,28 +735,26 @@ internal sealed class IppPrinter : IPrinter
 			? new StreamJobDocument(content.Content)
 			: new RasterJobDocument(rasterDocument, rasterPlan!);
 
-		PrintJobResponse response;
+		// The job ID is needed to follow or cancel the job, so a response without one is an error
+		int jobNumber;
 
 		try
 		{
 			// Ask the printer to check the job's attributes first, so a refusal comes before the upload, not after it
 			await this.ValidateAsync(request, vendorAttributes, cancellationToken).ConfigureAwait(false);
 
-			// Send the document with its job attributes
-			response = await this
-				.SendPrintJobAsync(request, document, printAttributes, cancellationToken)
-				.ConfigureAwait(false);
+			// Send the document with its job attributes, or create the job and send its documents one by one
+			jobNumber = separateDocuments is null
+				? (await this.SendPrintJobAsync(request, document, printAttributes, cancellationToken).ConfigureAwait(false)).JobAttributes?.JobId ?? 0
+				: await this.SendDocumentsAsync(request, separateDocuments, printAttributes, cancellationToken).ConfigureAwait(false);
 		}
-		catch (PrintAuthenticationException exception) when (this.CreateAuthenticationHint() is { } hint)
+		catch (PrintAuthenticationException exception) when (this.CreateAuthenticationHint(exception) is { } hint)
 		{
 			throw new PrintAuthenticationException(exception.Message + " " + hint, exception)
 			{
 				NativeErrorCode = exception.NativeErrorCode
 			};
 		}
-
-		// The job ID is needed to follow or cancel the job, so a response without one is an error
-		int jobNumber = response.JobAttributes?.JobId ?? 0;
 
 		if (jobNumber <= 0)
 		{
@@ -795,7 +947,8 @@ internal sealed class IppPrinter : IPrinter
 	}
 
 	/// <summary>
-	/// Keeps the jobs whose <c>job-originating-user-name</c> is the requesting user name, ignoring case.
+	/// Keeps the jobs whose <c>job-originating-user-name</c> is the requesting user name, ignoring case; with Kerberos,
+	/// also that name with a realm after it.
 	/// </summary>
 	/// <param name="jobs">The jobs, as the printer gave them.</param>
 	/// <param name="keepUnnamed">Whether to keep a job the printer gives without an owner: for an answer to
@@ -806,8 +959,37 @@ internal sealed class IppPrinter : IPrinter
 		return jobs
 			.Where(job => IppValueReader.ReadString(job.JobOriginatingUserName) is not { Length: > 0 } owner
 				? keepUnnamed
-				: string.Equals(owner, this.context.RequestingUserName, StringComparison.OrdinalIgnoreCase))
+				: this.IsOwner(owner))
 			.ToArray();
+	}
+
+	/// <summary>
+	/// Checks whether a job's owner is the requesting user: the same name, ignoring case, or, when requests to the
+	/// printer carry a Kerberos token, the same name with a realm after it, as CUPS records <c>name@REALM</c>
+	/// (ADR 0086). With the realm known, from the credentials' domain, only that realm counts.
+	/// </summary>
+	/// <param name="owner">The job's <c>job-originating-user-name</c>.</param>
+	/// <returns><see langword="true"/> for the user's own job.</returns>
+	private bool IsOwner(string owner)
+	{
+		string userName = this.context.RequestingUserName;
+
+		if (string.Equals(owner, userName, StringComparison.OrdinalIgnoreCase))
+		{
+			return true;
+		}
+
+		if (this.context.Security?.FindKerberos(this.printerUri) is not { } kerberos
+			|| owner.Length <= userName.Length + 1
+			|| owner[userName.Length] != '@'
+			|| !owner.StartsWith(userName, StringComparison.OrdinalIgnoreCase))
+		{
+			return false;
+		}
+
+		// The process's own ticket is for the system's default realm, which .NET can't read, so then any realm
+		// counts. The server's own my-jobs, asked for first, keeps to the user's principal itself
+		return kerberos.Realm is null || string.Equals(owner[(userName.Length + 1)..], kerberos.Realm, StringComparison.OrdinalIgnoreCase);
 	}
 
 	/// <summary>
@@ -921,6 +1103,7 @@ internal sealed class IppPrinter : IPrinter
 			VendorOptions            = vendorOptions,
 			PrintableAreas           = printableAreas,
 			MaxPagesPerSheet         = this.CanPlacePages() ? PrintOptions.MaximumPagesPerSheet : null,
+			SupportsMultipleDocuments = this.context.Combiner is not null,
 			SupportsBooklet          = IppPrinter.ChooseBookletImposition(attributes) is not null
 									   || (this.CanPlacePages() && capabilities.DuplexModes.Contains(DuplexMode.ShortEdge))
 		};
@@ -1125,16 +1308,37 @@ internal sealed class IppPrinter : IPrinter
 
 	/// <summary>
 	/// Says what the printer asks for, from its <c>uri-authentication-supported</c>, to add to a refusal for
-	/// authentication: an encrypted address to print to instead, or authentication Latiprimere can't give.
+	/// authentication: an encrypted address to print to instead, Kerberos to turn on, or authentication Latiprimere
+	/// can't give.
 	/// </summary>
+	/// <param name="refusal">The refusal, whose message may already say what the hint would.</param>
 	/// <returns>The hint, or <see langword="null"/> when the printer's attributes add nothing.</returns>
-	private string? CreateAuthenticationHint()
+	private string? CreateAuthenticationHint(PrintAuthenticationException refusal)
 	{
 		PrinterUriRequirements? requirements = this.UriRequirements;
 
 		if (requirements is null)
 		{
 			return null;
+		}
+
+		// Kerberos, where the print system can send it (ADR 0086)
+		if (requirements.AsksForKerberos && this.context.Security is { KerberosOptionName: { } optionName } security)
+		{
+			if (security.FindKerberos(this.printerUri) is null)
+			{
+				// Unless the refusal already says so, from the server's own challenge
+				// Kerberos may be on, and send this printer nothing: at an IP address or a .local name, or kept to others
+				return IppPrinter.IsKerberosChallenge(refusal)
+					? null
+					: security.HasKerberos && security.PrinterKerberosOptionName is { } printerOption
+						? ExceptionMessages.FormatIppAuthenticationKerberosNotForPrinter(printerOption)
+						: ExceptionMessages.FormatIppAuthenticationKerberosNotOn(optionName);
+			}
+
+			return requirements.SecureAlternative is null || security.FindKerberosToSend(this.printerUri) is not null
+				? null
+				: ExceptionMessages.FormatIppAuthenticationSecureAddressForKerberos(requirements.SecureAlternative);
 		}
 
 		if (requirements.AsksForUnsupportedAuthentication)
@@ -1145,6 +1349,24 @@ internal sealed class IppPrinter : IPrinter
 		return requirements.SecureAlternative is null
 			? null
 			: ExceptionMessages.FormatIppAuthenticationSecureAddress(requirements.SecureAlternative);
+	}
+
+	/// <summary>
+	/// Checks whether a refusal came from a server that asked only for Kerberos, and wasn't sent a token.
+	/// </summary>
+	/// <param name="refusal">The refusal.</param>
+	/// <returns><see langword="true"/> when its message already names the option to set.</returns>
+	private static bool IsKerberosChallenge(Exception refusal)
+	{
+		for (Exception? current = refusal; current is not null; current = current.InnerException)
+		{
+			if (current is Connections.KerberosChallengeException)
+			{
+				return true;
+			}
+		}
+
+		return false;
 	}
 
 	/// <summary>
@@ -1904,12 +2126,36 @@ internal sealed class IppPrinter : IPrinter
 	/// <param name="cancellationToken">A token to cancel the request or the wait between attempts.</param>
 	/// <returns>The printer's response.</returns>
 	/// <exception cref="PrintException">The printer rejected the job, or was still busy when the time ran out.</exception>
-	private async Task<PrintJobResponse> SendPrintJobAsync
+	private Task<PrintJobResponse> SendPrintJobAsync
 	(
 		PrintJobRequest     request,
 		IppJobDocument      document,
 		IppVendorAttributes vendorAttributes,
 		CancellationToken   cancellationToken
+	)
+	{
+		return this.SendWhileBusyAsync
+		(
+			token => document.SendAsync(this.context.Client, request, vendorAttributes, token),
+			document.CanResend,
+			cancellationToken
+		);
+	}
+
+	/// <summary>
+	/// Sends a request, and sends it again while the printer says it is busy, for as long as the context allows.
+	/// </summary>
+	/// <typeparam name="TResponse">The response's type.</typeparam>
+	/// <param name="send">Sends the request, from its document's start.</param>
+	/// <param name="canResend">Whether it can be sent again: false for a document that can be read once.</param>
+	/// <param name="cancellationToken">A token to cancel the request and the waits.</param>
+	/// <returns>The printer's response.</returns>
+	/// <exception cref="PrintException">The printer refused the request, or stayed busy.</exception>
+	private async Task<TResponse> SendWhileBusyAsync<TResponse>
+	(
+		Func<CancellationToken, Task<TResponse>> send,
+		bool                                     canResend,
+		CancellationToken                        cancellationToken
 	)
 	{
 		long startTimestamp = this.context.TimeProvider.GetTimestamp();
@@ -1919,17 +2165,167 @@ internal sealed class IppPrinter : IPrinter
 		{
 			try
 			{
-				return await document
-					.SendAsync(this.context.Client, request, vendorAttributes, cancellationToken)
-					.ConfigureAwait(false);
+				return await send(cancellationToken).ConfigureAwait(false);
 			}
-			catch (PrintException exception) when (document.CanResend && this.CanRetryBusy(exception, startTimestamp, delay))
+			catch (PrintException exception) when (canResend && this.CanRetryBusy(exception, startTimestamp, delay))
 			{
-				// The printer is working on another job; wait, then send the document again from its start
+				// The printer is working on another job; wait, then send the request again
 				IppTelemetry.RecordBusyRetry(delay);
 				await Task.Delay(delay, this.context.TimeProvider, cancellationToken).ConfigureAwait(false);
 				delay = TimeSpan.FromTicks(Math.Min(delay.Ticks * 2, this.context.BusyRetryMaxDelay.Ticks));
 			}
+		}
+	}
+
+	/// <summary>
+	/// Creates a job with Create-Job, then sends it each document with Send-Document, the last saying so; and cancels
+	/// the job if any of them fails, so half a set doesn't print, nor a job wait for the rest (ADR 0087).
+	/// </summary>
+	/// <param name="request">The Print-Job request the job's attributes are taken from.</param>
+	/// <param name="documents">The documents, in order.</param>
+	/// <param name="vendorAttributes">Attributes from the vendor options and the office settings, sent with
+	/// Create-Job.</param>
+	/// <param name="cancellationToken">A token to cancel the submission.</param>
+	/// <returns>The job's number, or 0 where Create-Job gave none.</returns>
+	/// <exception cref="PrintException">The printer refused the job or a document, or couldn't be reached. A document
+	/// refused because the job had ended, as when the printer gave up waiting for it, is said to be.</exception>
+	private async Task<int> SendDocumentsAsync
+	(
+		PrintJobRequest             request,
+		IReadOnlyList<PrintContent> documents,
+		IppVendorAttributes         vendorAttributes,
+		CancellationToken           cancellationToken
+	)
+	{
+		CreateJobRequest createRequest = new CreateJobRequest
+		{
+			OperationAttributes = new CreateJobOperationAttributes
+			{
+				PrinterUri         = request.OperationAttributes?.PrinterUri,
+				RequestingUserName = request.OperationAttributes?.RequestingUserName,
+				JobName            = request.OperationAttributes?.JobName
+			},
+			JobTemplateAttributes = request.JobTemplateAttributes
+		};
+
+		// It carries no document, so a busy printer is asked again at no cost
+		CreateJobResponse created = await this
+			.SendWhileBusyAsync(token => this.context.Client.CreateJobAsync(createRequest, vendorAttributes, token), canResend: true, cancellationToken)
+			.ConfigureAwait(false);
+
+		int jobNumber = created.JobAttributes?.JobId ?? 0;
+
+		if (jobNumber <= 0)
+		{
+			return 0;
+		}
+
+		try
+		{
+			for (int index = 0; index < documents.Count; index++)
+			{
+				try
+				{
+					await this
+						.SendDocumentAsync(request, jobNumber, documents[index].Content, index == documents.Count - 1, cancellationToken)
+						.ConfigureAwait(false);
+				}
+				catch (PrintException exception) when (exception.NativeErrorCode == (int)IppStatusCode.ClientErrorNotPossible)
+				{
+					// The job ended while it waited for this document: most likely the printer gave up waiting, which the
+					// printer's status alone doesn't say
+					string message = ExceptionMessages.FormatSendDocumentJobEnded(IppPrinter.WithoutCredentials(this.printerUri), index + 1, documents.Count);
+
+					throw new PrintException(message, exception) { NativeErrorCode = exception.NativeErrorCode };
+				}
+			}
+		}
+		catch
+		{
+			// Whatever stopped it, cancelled or failed, the job holds part of the set
+			await this.CancelPartSentJobAsync(jobNumber).ConfigureAwait(false);
+
+			throw;
+		}
+
+		IppLog.PrintingDocumentsSentSeparately(this.context.Logger, this.printerUri, documents.Count);
+
+		return jobNumber;
+	}
+
+	/// <summary>
+	/// Sends one of a created job's documents with Send-Document, and sends it again from its start while the printer is
+	/// busy, where it can be read again.
+	/// </summary>
+	/// <param name="request">The Print-Job request the printer, user and format are taken from.</param>
+	/// <param name="jobNumber">The job.</param>
+	/// <param name="content">The document, sent from where it stands.</param>
+	/// <param name="isLast">Whether it is the job's last document.</param>
+	/// <param name="cancellationToken">A token to cancel the request.</param>
+	/// <returns>A task that completes once the printer has the document.</returns>
+	/// <exception cref="PrintException">The printer refused the document, or couldn't be reached.</exception>
+	private async Task SendDocumentAsync(PrintJobRequest request, int jobNumber, Stream content, bool isLast, CancellationToken cancellationToken)
+	{
+		long? start = content.CanSeek ? content.Position : null;
+		bool isSent = false;
+
+		await this.SendWhileBusyAsync
+		(
+			token =>
+			{
+				if (isSent)
+				{
+					content.Position = start!.Value;
+				}
+
+				isSent = true;
+
+				SendDocumentRequest sendRequest = new SendDocumentRequest
+				{
+					Document            = content,
+					OperationAttributes = new SendDocumentOperationAttributes
+					{
+						PrinterUri         = request.OperationAttributes?.PrinterUri,
+						JobId              = new IppValue<int>(jobNumber),
+						RequestingUserName = request.OperationAttributes?.RequestingUserName,
+						DocumentFormat     = request.OperationAttributes?.DocumentFormat,
+						LastDocument       = isLast
+					}
+				};
+
+				return this.context.Client.SendDocumentAsync(sendRequest, token);
+			},
+			start is not null,
+			cancellationToken
+		).ConfigureAwait(false);
+	}
+
+	/// <summary>
+	/// Cancels a job whose documents weren't all sent. A failure is logged, not thrown, so the caller hears why the job
+	/// failed, not why it couldn't be cancelled.
+	/// </summary>
+	/// <param name="jobNumber">The job.</param>
+	/// <returns>A task that completes once the printer has answered.</returns>
+	private async Task CancelPartSentJobAsync(int jobNumber)
+	{
+		CancelJobRequest cancelRequest = new CancelJobRequest
+		{
+			OperationAttributes = new CancelJobOperationAttributes
+			{
+				PrinterUri         = new IppValue<Uri>(this.printerUri),
+				JobId              = new IppValue<int>(jobNumber),
+				RequestingUserName = new StringWithLanguage(this.context.RequestingUserName)
+			}
+		};
+
+		try
+		{
+			// Not with the caller's token, which may be what stopped the job
+			await this.context.Client.CancelJobAsync(cancelRequest, CancellationToken.None).ConfigureAwait(false);
+		}
+		catch (PrintException exception)
+		{
+			IppLog.PartSentJobNotCancelled(this.context.Logger, exception, this.printerUri, jobNumber);
 		}
 	}
 

@@ -26,6 +26,9 @@ internal sealed partial class IppResponder
 		"queued-job-count",
 		"printer-up-time",
 		"operations-supported",
+		"multiple-document-jobs-supported",
+		"multiple-operation-time-out",
+		"multiple-operation-time-out-action",
 		"job-hold-until-supported",
 		"printer-supply",
 		"printer-supply-description"
@@ -40,6 +43,7 @@ internal sealed partial class IppResponder
 	private readonly FakePrinterBehaviour behaviour; // What the printer does
 	private readonly bool usesTls;                   // Whether the printer is reached over ipps
 	private readonly bool requiresPassword;          // Whether it asks for Basic authentication
+	private readonly bool requiresKerberos;          // Whether it asks for Kerberos, with Negotiate
 	private readonly List<FakeJob> jobs = new List<FakeJob>(); // Every job accepted, in order
 	private readonly DateTimeOffset startedAt = DateTimeOffset.UtcNow; // For printer-up-time and the job times
 	private int nextJobId = 1;                       // The job-id the next job gets
@@ -51,8 +55,10 @@ internal sealed partial class IppResponder
 	/// <param name="behaviour">What the printer does.</param>
 	/// <param name="usesTls">Whether the printer is reached over ipps.</param>
 	/// <param name="requiresPassword">Whether it asks for Basic authentication.</param>
-	public IppResponder(FakePrinterProfile profile, FakePrinterBehaviour behaviour, bool usesTls, bool requiresPassword)
+	/// <param name="requiresKerberos">Whether it asks for Kerberos, with Negotiate.</param>
+	public IppResponder(FakePrinterProfile profile, FakePrinterBehaviour behaviour, bool usesTls, bool requiresPassword, bool requiresKerberos = false)
 	{
+		this.requiresKerberos = requiresKerberos;
 		this.profile = profile;
 		this.behaviour = behaviour;
 		this.usesTls = usesTls;
@@ -97,6 +103,9 @@ internal sealed partial class IppResponder
 		{
 			IppOperation.GetPrinterAttributes => this.AnswerGetPrinterAttributes(request, response, now),
 			IppOperation.PrintJob => this.AnswerPrintJob(request, response, now),
+			IppOperation.CreateJob when this.behaviour.SupportsMultipleDocuments => this.AnswerPrintJob(request, response, now, awaitsDocuments: true),
+			IppOperation.SendDocument when this.behaviour.SupportsMultipleDocuments => this.AnswerSendDocument(request, response, now),
+			IppOperation.CloseJob when this.behaviour.SupportsMultipleDocuments => this.AnswerCloseJob(request, response, now),
 			IppOperation.ValidateJob => this.Validate(request, response),
 			IppOperation.GetJobAttributes => this.AnswerGetJobAttributes(request, response, now),
 			IppOperation.GetJobs => this.AnswerGetJobs(request, response, now),
@@ -169,13 +178,23 @@ internal sealed partial class IppResponder
 
 		attributes.Add(new IppAttribute(Tag.Uri, "printer-uri-supported", this.PrinterUri.AbsoluteUri));
 		attributes.Add(new IppAttribute(Tag.Keyword, "uri-security-supported", this.usesTls ? "tls" : "none"));
-		attributes.Add(new IppAttribute(Tag.Keyword, "uri-authentication-supported", this.requiresPassword ? "basic" : "none"));
+		attributes.Add(new IppAttribute(Tag.Keyword, "uri-authentication-supported", this.requiresKerberos ? "negotiate" : this.requiresPassword ? "basic" : "none"));
 		attributes.Add(new IppAttribute(Tag.Enum, "printer-state", state));
 		attributes.Add(new IppAttribute(Tag.Keyword, "printer-state-reasons", reason));
 		attributes.Add(new IppAttribute(Tag.Boolean, "printer-is-accepting-jobs", true));
 		attributes.Add(new IppAttribute(Tag.Integer, "queued-job-count", activeJobs));
 		attributes.Add(new IppAttribute(Tag.Integer, "printer-up-time", this.GetUpTime(now)));
 		attributes.AddRange(IppValues.SupportedOperations.Select(operation => new IppAttribute(Tag.Enum, "operations-supported", operation)));
+		attributes.Add(new IppAttribute(Tag.Boolean, "multiple-document-jobs-supported", this.behaviour.SupportsMultipleDocuments));
+
+		if (this.behaviour.SupportsMultipleDocuments)
+		{
+			attributes.Add(new IppAttribute(Tag.Enum, "operations-supported", (int)IppOperation.CreateJob));
+			attributes.Add(new IppAttribute(Tag.Enum, "operations-supported", (int)IppOperation.SendDocument));
+			attributes.Add(new IppAttribute(Tag.Enum, "operations-supported", (int)IppOperation.CloseJob));
+			attributes.Add(new IppAttribute(Tag.Integer, "multiple-operation-time-out", (int)Math.Ceiling(this.behaviour.MultipleOperationTimeOut.TotalSeconds)));
+			attributes.Add(new IppAttribute(Tag.Keyword, "multiple-operation-time-out-action", "abort-job"));
+		}
 
 		if (this.behaviour.SupportsJobControl)
 		{
@@ -232,8 +251,9 @@ internal sealed partial class IppResponder
 	/// <param name="request">The request.</param>
 	/// <param name="response">The response to fill.</param>
 	/// <param name="now">The time now.</param>
+	/// <param name="awaitsDocuments">Whether it is Create-Job, whose job waits for its documents.</param>
 	/// <returns>The status.</returns>
-	private IppStatusCode AnswerPrintJob(IIppRequestMessage request, IppResponseMessage response, DateTimeOffset now)
+	private IppStatusCode AnswerPrintJob(IIppRequestMessage request, IppResponseMessage response, DateTimeOffset now, bool awaitsDocuments = false)
 	{
 		if (this.behaviour.BusyPrintJobs > 0)
 		{
@@ -261,7 +281,9 @@ internal sealed partial class IppResponder
 
 		FakeJob job = new FakeJob(this.nextJobId++, jobName, userName, now)
 		{
-			IsHeld = isHoldListed && holdUntil == "indefinite"
+			IsHeld              = isHoldListed && holdUntil == "indefinite",
+			IsAwaitingDocuments = awaitsDocuments,
+			DocumentCount       = awaitsDocuments ? 0 : 1
 		};
 
 		if (IppResponder.FindValue(request.JobAttributes, "job-priority") is string priorityText && int.TryParse(priorityText, out int priority))
@@ -282,6 +304,70 @@ internal sealed partial class IppResponder
 
 			return IppStatusCode.SuccessfulOkIgnoredOrSubstitutedAttributes;
 		}
+
+		return IppStatusCode.SuccessfulOk;
+	}
+
+	/// <summary>
+	/// Answers Send-Document: adds a document to a job made by Create-Job, which prints once its last has come.
+	/// </summary>
+	/// <param name="request">The request.</param>
+	/// <param name="response">The response to fill.</param>
+	/// <param name="now">The time now.</param>
+	/// <returns>The status: not found for a job it doesn't know, and not possible for one not waiting for documents.</returns>
+	private IppStatusCode AnswerSendDocument(IIppRequestMessage request, IppResponseMessage response, DateTimeOffset now)
+	{
+		FakeJob? job = this.FindJob(request);
+
+		if (job is null)
+		{
+			return IppStatusCode.ClientErrorNotFound;
+		}
+
+		if (job.IsTerminal || !job.IsAwaitingDocuments)
+		{
+			return IppStatusCode.ClientErrorNotPossible;
+		}
+
+		job.DocumentCount++;
+		job.LastDocumentAt = now;
+		job.IsAwaitingDocuments = IppResponder.FindValue(request.OperationAttributes, "last-document") != "true";
+		this.Advance(now);
+
+		// Answered as Print-Job is (RFC 8011 section 4.3.1.2)
+		string[] answered = ["job-uri", "job-id", "job-state", "job-state-reasons", "job-state-message"];
+		response.JobAttributes.Add(IppResponder.Select(this.DescribeJob(job, now), answered, defaultGroup: null));
+
+		return IppStatusCode.SuccessfulOk;
+	}
+
+	/// <summary>
+	/// Answers Close-Job: a job made by Create-Job has had all its documents, and prints (PWG 5100.5 section 5.1). A job
+	/// that has had them already is left as it is.
+	/// </summary>
+	/// <param name="request">The request.</param>
+	/// <param name="response">The response to fill.</param>
+	/// <param name="now">The time now.</param>
+	/// <returns>The status: not found for a job it doesn't know, and not possible for one that has ended.</returns>
+	private IppStatusCode AnswerCloseJob(IIppRequestMessage request, IppResponseMessage response, DateTimeOffset now)
+	{
+		FakeJob? job = this.FindJob(request);
+
+		if (job is null)
+		{
+			return IppStatusCode.ClientErrorNotFound;
+		}
+
+		if (job.IsTerminal)
+		{
+			return IppStatusCode.ClientErrorNotPossible;
+		}
+
+		job.IsAwaitingDocuments = false;
+		this.Advance(now);
+
+		string[] answered = ["job-uri", "job-id", "job-state", "job-state-reasons", "job-state-message"];
+		response.JobAttributes.Add(IppResponder.Select(this.DescribeJob(job, now), answered, defaultGroup: null));
 
 		return IppStatusCode.SuccessfulOk;
 	}
@@ -578,13 +664,26 @@ internal sealed partial class IppResponder
 	}
 
 	/// <summary>
-	/// Moves the jobs on, one at a time as a printer prints them: held jobs wait to be released, and every job waits
-	/// while the printer is stopped. Otherwise the job printing goes on for the behaviour's processing time, then ends
+	/// Moves the jobs on, one at a time as a printer prints them: a job left waiting for its next document past the time
+	/// out is aborted, held jobs wait to be released, and every job waits while the printer is stopped. Otherwise the job printing goes on for the behaviour's processing time, then ends
 	/// as the behaviour says, and the waiting job with the highest priority starts next, the earliest of those first.
 	/// </summary>
 	/// <param name="now">The time now.</param>
 	private void Advance(DateTimeOffset now)
 	{
+		// A job left waiting for its next document past the time out is given up on, as abort-job says
+		foreach (FakeJob job in this.jobs.Where(job => !job.IsTerminal && job.IsAwaitingDocuments))
+		{
+			if (now - (job.LastDocumentAt ?? job.CreatedAt) > this.behaviour.MultipleOperationTimeOut)
+			{
+				job.IsAwaitingDocuments = false;
+				job.State = IppValues.JobAborted;
+				job.StateReason = "aborted-by-system";
+				job.StateMessage = "Timed out waiting for the next document.";
+				job.CompletedAt = now;
+			}
+		}
+
 		foreach (FakeJob job in this.jobs.Where(job => !job.IsTerminal && job.IsHeld))
 		{
 			IppResponder.Hold(job);
@@ -623,7 +722,7 @@ internal sealed partial class IppResponder
 			else
 			{
 				job.State = IppValues.JobPending;
-				job.StateReason = "none";
+				job.StateReason = job.IsAwaitingDocuments ? "job-incoming" : "none";
 			}
 		}
 	}
@@ -638,14 +737,14 @@ internal sealed partial class IppResponder
 	}
 
 	/// <summary>
-	/// Finds the job to print next: of those waiting and not held, the one with the highest priority, the earliest
+	/// Finds the job to print next: of those waiting, with all their documents, and not held, the one with the highest priority, the earliest
 	/// of those (RFC 8011 section 5.2.1).
 	/// </summary>
 	/// <returns>The job, or <see langword="null"/> if none waits.</returns>
 	private FakeJob? FindNext()
 	{
 		return this.jobs
-				   .Where(job => !job.IsTerminal && !job.IsHeld && job.ProcessingStartedAt is null)
+				   .Where(job => !job.IsTerminal && !job.IsHeld && !job.IsAwaitingDocuments && job.ProcessingStartedAt is null)
 				   .OrderByDescending(job => job.Priority)
 				   .ThenBy(job => job.Id)
 				   .FirstOrDefault();

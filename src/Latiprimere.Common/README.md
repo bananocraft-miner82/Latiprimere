@@ -24,6 +24,7 @@ exist, or if a library adds a `ProjectReference` to this project.
 | `Checks` | Argument checks, as extension members on .NET's exception types: `ThrowIfUndefined`, `ThrowIfNotFinite`, `ThrowIfAnyNotFinite`, `ThrowIfNotPositive`, `ThrowIfNotComponent` and `ThrowIfControlCharacter` | Abstractions, Ipp (and so Cups, Windows and Preview), Documents (and so the designer), Documents.Commands |
 | `Connections` | Opening a TCP connection, IPv6 and IPv4 together, to an address a printer can have | Ipp (and so Cups and Windows), AppSocket |
 | `Images` | Reading PNG and EXIF, with their messages | Ipp, Documents, Documents.Commands |
+| `Jobs` | `DocumentListChecks`, the checks of a job's documents every print system makes, with their messages | Abstractions, Latiprimere |
 | `Pdf` | The PDF writer and what it embeds: JPEGs, decoded PNGs and the standard fonts, with its messages. Needs `Images` | Ipp (and so Cups, Windows and Preview), Documents |
 | `PrinterIds` | `PrinterIdRedaction`, leaving credentials out of printer IDs | Abstractions, Latiprimere |
 | `Status` | `StatusChanges.HasChanged`, whether a job's or printer's status has changed enough to report | Abstractions, Ipp (and so Windows) |

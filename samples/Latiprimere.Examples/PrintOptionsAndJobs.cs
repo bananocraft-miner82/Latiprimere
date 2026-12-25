@@ -123,6 +123,32 @@ internal static class PrintOptionsAndJobs
 	}
 
 	/// <summary>
+	/// Prints a cover sheet and a PDF as one job, each starting on a new sheet, where the printer can (ADR 0087).
+	/// </summary>
+	/// <param name="printer">The printer.</param>
+	/// <param name="pdfPath">The PDF to print after the cover sheet.</param>
+	/// <returns>A task that completes when the job has been sent.</returns>
+	public static async Task PrintWithCoverSheetAsync(IPrinter printer, string pdfPath)
+	{
+		PrinterCapabilities capabilities = await printer.GetCapabilitiesAsync();
+
+		if (capabilities.SupportsMultipleDocuments != true)
+		{
+			Console.WriteLine($"{printer.Info.Name} can't print several documents in one job.");
+
+			return;
+		}
+
+		// A cover sheet, then the report: one job, so they come out together, and two copies are two whole sets
+		PrintContent cover = PrintContent.FromText($"Report for the board{Environment.NewLine}{DateTime.Now:D}");
+
+		using FileStream report = File.OpenRead(pdfPath);
+		IPrintJob job = await printer.SubmitAsync([cover, PrintContent.FromPdf(report)], new PrintOptions { Copies = 2, Duplex = DuplexMode.LongEdge }, CancellationToken.None);
+
+		Console.WriteLine($"Printing the cover sheet and report as job {job.Id}");
+	}
+
+	/// <summary>
 	/// Prints a job charged to an account, held at the printer until a PIN is entered there where the printer takes
 	/// one, and reports what it used when it's done (ADR 0084).
 	/// </summary>

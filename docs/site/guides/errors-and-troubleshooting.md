@@ -12,7 +12,7 @@ Every Latiprimere exception derives from `PrintException`, so one `catch` handle
 | Exception                         | Thrown when                                                                  | What to do                                       |
 | --------------------------------- | ---------------------------------------------------------------------------- | ------------------------------------------------ |
 | `PrinterNotFoundException`        | No print system knows the printer ID. `PrinterId` holds the ID.              | Let the user choose another printer.             |
-| `PrintAuthenticationException`    | A CUPS server or network printer needs a user name and password, or refused the ones given; or a network printer asks for one over plain IPP, where it's never sent. | Ask for credentials and create the print system again; for a network printer, use its `ipps://` address. |
+| `PrintAuthenticationException`    | A CUPS server or network printer needs a user name and password or a Kerberos ticket, or refused the ones given; or a network printer asks for one over plain IPP, where it's never sent. | Ask for credentials, or turn Kerberos on, and create the print system again; for a network printer, use its `ipps://` address. |
 | `PrintCertificateException`       | A network printer's `ipps://` address presented a certificate that isn't trusted. `CertificateFingerprint` and `PrinterUri` say which. | Check the fingerprint against the printer's web page, then pin it. |
 | `PrintSystemUnavailableException` | No registered print system works on this machine, or its service isn't running. | Register the right print system, or start its service. |
 | `PrintException`                  | Anything else the print system reports: a rejected job, a printer that can't be reached, a timeout. | Show the message; `NativeErrorCode` helps diagnose it. |
@@ -118,6 +118,18 @@ Discovery only sees printers on the same part of the network, and needs multicas
 
 **A network printer's `ipps://` address "presented a certificate that isn't trusted".**
 Printers make their own certificates, which no computer trusts. Check the fingerprint, in the message and in the `PrintCertificateException`'s `CertificateFingerprint`, against the printer's web page, then pin it: see [Secure network printers](/docs/print-systems/secure-printers/).
+
+**"Asks for a Kerberos ticket, and none was sent."**
+The CUPS server or printer wants Kerberos, which is off: set `CupsOptions.Kerberos`, or `IppNetworkOptions.Kerberos` or `PrinterKerberos`. See [A server that asks for Kerberos](/docs/print-systems/cups-and-windows/#a-server-that-asks-for-kerberos) and [Secure network printers](/docs/print-systems/secure-printers/#kerberos).
+
+**"There is no Kerberos ticket", "no service principal" or "has expired".**
+On Windows, sign in to the domain. On Linux and macOS, run `kinit`, or check that `KRB5CCNAME` names the cache the ticket is in. For "no service principal", name the one the realm knows the server by in `ServicePrincipalName`: a server reached by IP address or by another name has a different one. A clock more than a few minutes out from the realm's fails too.
+
+**"No Kerberos token could be made".**
+The system's Kerberos failed for another reason, given in brackets. Check that the realm has the principal named in the message, that its KDC can be reached, and that the clock is within a few minutes of the realm's. On .NET 10 on Linux, a principal the realm doesn't have is reported this way, rather than as "no service principal".
+
+**"Kerberos needs the system's GSSAPI library".**
+Install it: `libgssapi-krb5-2` on Debian and Ubuntu, `krb5-libs` on Fedora and RHEL. Containers based on them often leave it out.
 
 **A network printer "stopped taking the document" or "did not answer".**
 The printer took no more of the job, or didn't answer once it had been sent it all, for `UploadStallTimeout`, five minutes by default: it may have jammed, run out of paper with nowhere to keep the job, or dropped off the network. Check the printer. If it "did not answer", it may still print the job, so look before printing it again. A printer that reads slowly but steadily is never cut short; raise the limit only for one that pauses longer between pages: see [Network printers over IPP](/docs/print-systems/network-printers/).

@@ -135,6 +135,31 @@ public static class OutputScenarios
 	};
 
 	/// <summary>
+	/// Two PDFs in one job to CUPS-PDF, two-sided: combined into one, with a blank page so the second starts on a new
+	/// sheet (ADR 0087).
+	/// </summary>
+	public static readonly Scenario CupsSeveralDocuments = new Scenario
+	{
+		Id = "cups.output.several-documents",
+		Area = ScenarioArea.Rendering,
+		Title = "A one-page PDF and a three-page PDF in one two-sided job to CUPS-PDF come out as one file of five pages, the second blank so the three-page PDF starts on a new sheet",
+		Needs = TargetNeeds.CupsServer | TargetNeeds.CupsOutput | TargetNeeds.CupsContainer,
+		RunAsync = OutputScenarios.CupsSeveralDocumentsAsync
+	};
+
+	/// <summary>
+	/// A text cover sheet and a PDF in one job to Microsoft Print to PDF: one job in the queue, one file (ADR 0087).
+	/// </summary>
+	public static readonly Scenario WindowsSeveralDocuments = new Scenario
+	{
+		Id = "windows.output.several-documents",
+		Area = ScenarioArea.Rendering,
+		Title = "A text cover sheet and a three-page PDF in one job to Microsoft Print to PDF come out as one file of four pages, the cover first",
+		Needs = TargetNeeds.MicrosoftPrintToPdf,
+		RunAsync = OutputScenarios.WindowsSeveralDocumentsAsync
+	};
+
+	/// <summary>
 	/// Microsoft Print to PDF prints in grey when monochrome is chosen, and in colour when colour is.
 	/// </summary>
 	public static readonly Scenario WindowsColourMode = new Scenario
@@ -249,6 +274,29 @@ public static class OutputScenarios
 		for (int index = 0; index < summary.PageCount; index++)
 		{
 			context.Check($"page {index + 1} has text on it", summary.Pages[index].Ink > OutputScenarios.NotBlank, summary.Pages[index].ToString());
+		}
+	}
+
+	/// <summary>
+	/// Runs <see cref="CupsSeveralDocuments"/>.
+	/// </summary>
+	/// <param name="context">The scenario's context.</param>
+	/// <returns>A task that completes when the scenario has run.</returns>
+	private static async Task CupsSeveralDocumentsAsync(ScenarioContext context)
+	{
+		await using CatalogFixture fixture = context.CreateCatalog();
+		IPrinter printer = await fixture.Catalog.GetPrinterAsync(TestPrinters.CupsPdf, context.CancellationToken);
+		using FileStream cover = TestDocuments.Open(TestDocuments.MixedOnePage);
+		using FileStream body = TestDocuments.Open(TestDocuments.ThreePages);
+		PrintOptions options = new PrintOptions { Duplex = DuplexMode.LongEdge };
+
+		(PdfSummary summary, _) = await PdfPrinters.PrintToCupsPdfWithStatusAsync(context, [PrintContent.FromPdf(cover), PrintContent.FromPdf(body)], printer, options, "several-documents");
+		context.CheckEqual("the two documents come out as five pages in one file", 5, summary.PageCount);
+
+		for (int index = 0; index < summary.PageCount; index++)
+		{
+			bool isBlank = summary.Pages[index].Ink <= OutputScenarios.NotBlank;
+			context.Check(index == 1 ? "page 2 is blank, so the second document starts on a new sheet" : $"page {index + 1} has ink on it", index == 1 ? isBlank : !isBlank, summary.Pages[index].ToString());
 		}
 	}
 
@@ -399,6 +447,30 @@ public static class OutputScenarios
 			PdfPage sheet = summary.Pages[0];
 			context.Check("the sheet is portrait, the paper's own shape", sheet.Size.HeightPoints > sheet.Size.WidthPoints, sheet.ToString());
 			context.Check("and has text on it", sheet.Ink > OutputScenarios.NotBlank, sheet.ToString());
+		}
+	}
+
+	/// <summary>
+	/// Runs <see cref="WindowsSeveralDocuments"/>.
+	/// </summary>
+	/// <param name="context">The scenario's context.</param>
+	/// <returns>A task that completes when the scenario has run.</returns>
+	private static async Task WindowsSeveralDocumentsAsync(ScenarioContext context)
+	{
+		await using CatalogFixture fixture = context.CreateCatalog();
+		IPrinter printer = await fixture.Catalog.GetPrinterAsync(TestPrinters.MicrosoftPrintToPdf, context.CancellationToken);
+		using FileStream body = TestDocuments.Open(TestDocuments.ThreePages);
+		PrintContent cover = PrintContent.FromText("Latiprimere end-to-end: a cover sheet, then a three-page PDF, in one job");
+		PrintOptions options = new PrintOptions { MediaSize = MediaSize.A4 };
+
+		PdfSummary summary = await PdfPrinters.PrintToMicrosoftPdfAsync(context, [cover, PrintContent.FromPdf(body)], printer, options, "several-documents");
+		context.CheckEqual("the cover sheet and the PDF come out as four pages in one file", 4, summary.PageCount);
+
+		// The cover is one line of text, a few thousandths of the page
+		for (int index = 0; index < summary.PageCount; index++)
+		{
+			double least = index == 0 ? 0 : OutputScenarios.NotBlank;
+			context.Check(index == 0 ? "the cover sheet comes first, with its line of text" : $"page {index + 1} has ink on it", summary.Pages[index].Ink > least, summary.Pages[index].ToString());
 		}
 	}
 

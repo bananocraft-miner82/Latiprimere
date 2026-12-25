@@ -44,6 +44,21 @@ internal sealed record IppPrintContext
 	/// refuse such jobs (ADR 0035).</summary>
 	public IPdfRasterizer? PdfRasterizer { get; init; }
 
+	/// <summary>Gets what combines a job's documents into one PDF where <see cref="PdfRasterizer"/> doesn't, as for CUPS,
+	/// which renders for itself and so has no rasteriser, or <see langword="null"/> to use the rasteriser's, if it has
+	/// one (ADR 0087).</summary>
+	public IPdfCombiner? PdfCombiner { get; init; }
+
+	/// <summary>Gets what combines a job's documents into one PDF: <see cref="PdfCombiner"/>, or the rasteriser where
+	/// it combines too, or <see langword="null"/> if neither does.</summary>
+	internal IPdfCombiner? Combiner
+	{
+		get
+		{
+			return this.PdfCombiner ?? this.PdfRasterizer as IPdfCombiner;
+		}
+	}
+
 	/// <summary>Gets the highest resolution a PDF is rendered at for a raster job, or <see langword="null"/> for no
 	/// limit.</summary>
 	public int? MaxRenderDpi { get; init; }
@@ -69,6 +84,14 @@ internal sealed record IppPrintContext
 	/// <summary>Gets a value indicating whether the printers are CUPS queues, which name their banner pages
 	/// (ADR 0084).</summary>
 	public bool IsCups { get; init; }
+
+	/// <summary>
+	/// Gets how requests are protected, so a refusal's hint can say whether Kerberos is on for the printer, and a
+	/// printer's queue of jobs can count a job's owner given as the whole principal, <c>name@REALM</c>, as CUPS gives
+	/// it, as the user's own; or <see langword="null"/> where Kerberos can't be turned on, as for the Windows route
+	/// (ADR 0086).
+	/// </summary>
+	public Connections.IppConnectionSecurity? Security { get; init; }
 
 	/// <summary>Gets where to log what the caller isn't told, such as vendor options that couldn't be read.</summary>
 	public ILogger Logger { get; init; } = NullLogger.Instance;

@@ -96,6 +96,18 @@ internal sealed record PrintArguments
 	/// <summary>Gets the path of the file to print.</summary>
 	public required string FilePath { get; init; }
 
+	/// <summary>Gets the paths of the files after the first, printed with it in one job, or none (ADR 0087).</summary>
+	public IReadOnlyList<string> MoreFilePaths { get; init; } = [];
+
+	/// <summary>Gets the paths of every file to print, the first one first.</summary>
+	public IReadOnlyList<string> FilePaths
+	{
+		get
+		{
+			return [this.FilePath, .. this.MoreFilePaths];
+		}
+	}
+
 	/// <summary>Gets a value indicating whether to send the file as raw printer data.</summary>
 	public bool IsRaw { get; init; }
 
@@ -119,8 +131,10 @@ internal sealed record PrintArguments
 	/// </summary>
 	/// <param name="arguments">The arguments.</param>
 	/// <param name="error">Describes the problem when parsing fails.</param>
+	/// <param name="takesMoreFiles">Whether more files may follow the first, before the options, to print in one job, as
+	/// <c>print</c> takes.</param>
 	/// <returns>The parsed arguments, or <see langword="null"/> if they are invalid.</returns>
-	internal static PrintArguments? Parse(string[] arguments, out string? error)
+	internal static PrintArguments? Parse(string[] arguments, out string? error, bool takesMoreFiles = false)
 	{
 		error = null;
 
@@ -131,8 +145,16 @@ internal sealed record PrintArguments
 			return null;
 		}
 
-		PrintArguments? parsed = new PrintArguments { PrinterId = arguments[0], FilePath = arguments[1] };
 		int index = 2;
+		List<string> moreFiles = [];
+
+		while (takesMoreFiles && index < arguments.Length && !arguments[index].StartsWith("--", StringComparison.Ordinal))
+		{
+			moreFiles.Add(arguments[index]);
+			index++;
+		}
+
+		PrintArguments? parsed = new PrintArguments { PrinterId = arguments[0], FilePath = arguments[1], MoreFilePaths = moreFiles };
 
 		while (parsed is not null && index < arguments.Length)
 		{

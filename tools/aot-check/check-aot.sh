@@ -48,7 +48,14 @@
 #     connection, shut down and drained as it closes, against the scripted socket printer, so on every runner
 #     (ADR 0073);
 #   - preview.pages.match-the-printout: a PDF, text and a PNG previewed with Latiprimere.Preview and compared pixel for
-#     pixel with the PWG raster the scripted printer receives, so on every runner (ADR 0074).
+#     pixel with the PWG raster the scripted printer receives, so on every runner (ADR 0074);
+#   - ipp.security.kerberos-not-on: a printer that asks only for Kerberos, told apart by its WWW-Authenticate,
+#     against the scripted printer, so on every runner (ADR 0086);
+#   - ipp.security.kerberos-over-ipps: a Kerberos token from the test container's realm, made through the system's
+#     GSSAPI library, with every request to the scripted printer over IPPS, on Linux, where CI sets the realm up
+#     (ADR 0086);
+#   - cups.security.kerberos-queue: the same through the test container's CUPS, to its queue that takes only
+#     Kerberos, and the message naming CupsOptions.Kerberos without it, on Linux (ADR 0086).
 #
 # A scenario whose test printers this machine doesn't have is skipped; one that runs must pass. The first four are
 # the checks this script made with the CLI sample before the harness existed: CI runs only these (ADR 0029). Run every scenario
@@ -87,6 +94,9 @@ scenarios=(
 	ipp.submission.built-document
 	appsocket.submission.built-label-and-receipt
 	preview.pages.match-the-printout
+	ipp.security.kerberos-not-on
+	ipp.security.kerberos-over-ipps
+	cups.security.kerberos-queue
 )
 
 # The ILCompiler finds the Windows linker through vswhere, which Git Bash may not have on its path

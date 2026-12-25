@@ -1220,7 +1220,8 @@ internal sealed class FakeIppTransport : IIppTransport
   |---|---|---|
   | `LATIPRIMERE_TEST_CUPS_SERVER` | The CUPS test container, `127.0.0.1:631`, or a Mac's own CUPS through its socket, `/private/var/run/cupsd` (cupsd exits when idle, and only the socket starts it again) | CUPS queues |
   | `LATIPRIMERE_TEST_CUPS_OUTPUT` | The container's `/output` on the host, or the Mac's capture folder | Byte-for-byte checks of raw jobs |
-  | `LATIPRIMERE_TEST_CUPS_SETUP` | `container` (the default) or `macos` | On `macos`, skips the CUPS-PDF and Secure tests |
+  | `LATIPRIMERE_TEST_CUPS_SETUP` | `container` (the default) or `macos` | On `macos`, skips the CUPS-PDF, Secure and Kerberos tests |
+  | `LATIPRIMERE_TEST_KERBEROS_REALM` | The container's realm, `LATIPRIMERE.TEST`, once `KRB5_CONFIG` points at `tools/virtual-printers/krb5.client.conf` | The Kerberos queue, on Linux only; with `KRB5CCNAME` and `kinit latiprimere`, also printing with the process's own ticket |
   | `LATIPRIMERE_TEST_IPP_PRINTER` | `ippeveprinter` in the container or on the Mac, `ipp://127.0.0.1:8631/ipp/print` | Direct IPP |
   | `LATIPRIMERE_TEST_WINDOWS_OUTPUT` | The output directory given to `Install-TestPrinters.ps1` | The Windows spooler test printers |
   | `LATIPRIMERE_TEST_E2E` | `1` | The end-to-end scenarios under xUnit (`tests/Latiprimere.EndToEnd.Tests`); CI leaves it unset |
@@ -1237,7 +1238,16 @@ internal sealed class FakeIppTransport : IIppTransport
   dotnet test
   ```
 
-- On a Mac, which has no Docker in CI, the same queues except CUPS-PDF and Secure can be set up on the Mac's own CUPS
+  For the Kerberos tests, on Linux, set `KRB5_CONFIG` before the tests start, as the system's Kerberos reads it, and
+  get a ticket (the password is `test-password`):
+
+  ```bash
+  export KRB5_CONFIG="$PWD/tools/virtual-printers/krb5.client.conf" KRB5CCNAME="FILE:$PWD/out/krb5cc"
+  kinit latiprimere@LATIPRIMERE.TEST
+  export LATIPRIMERE_TEST_KERBEROS_REALM=LATIPRIMERE.TEST
+  ```
+
+- On a Mac, which has no Docker in CI, the same queues except CUPS-PDF, Secure and Kerberos can be set up on the Mac's own CUPS
   instead; see `tools/macos-test-printers/README.md`.
 - Checks that span several packages, through the public API only, are **end-to-end scenarios** in
   `tests/Latiprimere.EndToEnd`, not integration tests. They run from `tools/test-harness/run.ps1` or `run.sh`, which

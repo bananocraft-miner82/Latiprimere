@@ -91,6 +91,27 @@ internal interface IIppClient
 	Task<PrintJobResponse> PrintJobAsync(PrintJobRequest request, IppVendorAttributes vendorAttributes, CancellationToken cancellationToken);
 
 	/// <summary>
+	/// Sends a Create-Job request: a job with its attributes and no document yet, for its documents to follow by
+	/// <see cref="SendDocumentAsync"/> (ADR 0087).
+	/// </summary>
+	/// <param name="request">The request.</param>
+	/// <param name="vendorAttributes">Attributes to send beside the request's own, from
+	/// <see cref="PrintOptions.VendorOptions"/>.</param>
+	/// <param name="cancellationToken">A token to cancel the operation.</param>
+	/// <returns>The response, with the job's ID.</returns>
+	/// <exception cref="PrintException">The request failed or was rejected.</exception>
+	Task<CreateJobResponse> CreateJobAsync(CreateJobRequest request, IppVendorAttributes vendorAttributes, CancellationToken cancellationToken);
+
+	/// <summary>
+	/// Sends a Send-Document request: one of a created job's documents, the last saying so (ADR 0087).
+	/// </summary>
+	/// <param name="request">The request, including the document.</param>
+	/// <param name="cancellationToken">A token to cancel the operation.</param>
+	/// <returns>The response.</returns>
+	/// <exception cref="PrintException">The request failed or was rejected.</exception>
+	Task<SendDocumentResponse> SendDocumentAsync(SendDocumentRequest request, CancellationToken cancellationToken);
+
+	/// <summary>
 	/// Sends a Get-Job-Attributes request.
 	/// </summary>
 	/// <param name="request">The request.</param>

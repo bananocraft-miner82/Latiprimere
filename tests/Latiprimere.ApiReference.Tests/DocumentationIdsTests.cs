@@ -28,7 +28,7 @@ public sealed class DocumentationIdsTests
 	public void GivenAMethodWithGenericNullableAndDefaultParametersWhenItsIdIsMadeThenItIsTheCompilers()
 	{
 		// Arrange
-		MethodInfo method = typeof(IPrinter).GetMethod(nameof(IPrinter.SubmitAsync))!;
+		MethodInfo method = typeof(IPrinter).GetMethod(nameof(IPrinter.SubmitAsync), [typeof(PrintContent), typeof(PrintOptions), typeof(CancellationToken)])!;
 
 		// Act
 		string id = DocumentationIds.ForMember(method);

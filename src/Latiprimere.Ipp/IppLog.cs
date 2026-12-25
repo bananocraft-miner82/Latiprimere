@@ -124,6 +124,35 @@ internal static partial class IppLog
 	internal static partial void PrintingConvertedAsPdf(ILogger logger, Uri printerUri, DocumentFormat format, bool landscape);
 
 	/// <summary>
+	/// Logs that a job's documents were combined into one PDF, to be sent as one document (ADR 0087).
+	/// </summary>
+	/// <param name="logger">The logger.</param>
+	/// <param name="printerUri">The printer.</param>
+	/// <param name="count">The number of documents.</param>
+	[LoggerMessage(Level = LogLevel.Debug, Message = "The job's {Count} documents for {PrinterUri} were combined into one PDF, so the printer copies and finishes them as one set.")]
+	internal static partial void PrintingDocumentsCombined(ILogger logger, Uri printerUri, int count);
+
+	/// <summary>
+	/// Logs that a job's documents of raw data were sent one by one, by Create-Job and Send-Document (ADR 0087).
+	/// </summary>
+	/// <param name="logger">The logger.</param>
+	/// <param name="printerUri">The printer.</param>
+	/// <param name="count">The number of documents.</param>
+	[LoggerMessage(Level = LogLevel.Debug, Message = "The job's {Count} documents of raw data for {PrinterUri} were sent by Create-Job and a Send-Document for each.")]
+	internal static partial void PrintingDocumentsSentSeparately(ILogger logger, Uri printerUri, int count);
+
+	/// <summary>
+	/// Logs that a job left part-sent couldn't be cancelled, so it may print what it was sent, or wait for the printer to
+	/// give up on it (ADR 0087).
+	/// </summary>
+	/// <param name="logger">The logger.</param>
+	/// <param name="exception">Why it couldn't be cancelled.</param>
+	/// <param name="printerUri">The printer.</param>
+	/// <param name="jobNumber">The job.</param>
+	[LoggerMessage(Level = LogLevel.Warning, Message = "Job {JobNumber} on {PrinterUri} was left part-sent and couldn't be cancelled.")]
+	internal static partial void PartSentJobNotCancelled(ILogger logger, Exception exception, Uri printerUri, int jobNumber);
+
+	/// <summary>
 	/// Logs that a printer couldn't be asked for an attribute a job's option is sent by, so the option goes as it is
 	/// and the printer decides (ADR 0067).
 	/// </summary>
@@ -198,4 +227,24 @@ internal static partial class IppLog
 	/// <param name="exception">Why.</param>
 	[LoggerMessage(Level = LogLevel.Warning, Message = "The address store at {Path} couldn't be written; the next change tries again.")]
 	internal static partial void AddressStoreNotSaved(ILogger logger, string path, Exception exception);
+
+	/// <summary>
+	/// Logs that requests to a server carry a Kerberos token, and for which principal (ADR 0086). The token itself is
+	/// never logged.
+	/// </summary>
+	/// <param name="logger">The logger.</param>
+	/// <param name="serverUri">The server.</param>
+	/// <param name="servicePrincipalName">The server's principal the tokens are for.</param>
+	[LoggerMessage(Level = LogLevel.Debug, Message = "Requests to {ServerUri} carry a Kerberos token for {ServicePrincipalName}.")]
+	internal static partial void KerberosOn(ILogger logger, Uri serverUri, string servicePrincipalName);
+
+	/// <summary>
+	/// Logs that requests over IPPS to every printer shared Kerberos can name carry a token, and for which principal
+	/// (ADR 0086). The token itself is never logged.
+	/// </summary>
+	/// <param name="logger">The logger.</param>
+	/// <param name="printers">Which printers: those in <c>PrinterUris</c>, or every one with a host name.</param>
+	/// <param name="servicePrincipalName">The principal the tokens are for, or how it's named.</param>
+	[LoggerMessage(Level = LogLevel.Debug, Message = "Requests over IPPS to {Printers} carry a Kerberos token for {ServicePrincipalName}.")]
+	internal static partial void KerberosOnForPrinters(ILogger logger, string printers, string servicePrincipalName);
 }

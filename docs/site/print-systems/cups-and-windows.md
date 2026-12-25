@@ -53,6 +53,38 @@ openssl s_client -connect printserver.example.com:631 </dev/null 2>/dev/null | o
 A callback that accepts every certificate gives up what encryption is for: anyone who can intercept the connection could read the password.
 :::
 
+### A server that asks for Kerberos
+
+A CUPS server in a domain or a Kerberos realm can ask for a ticket instead of a password. Set `Kerberos`, and a fresh token goes with every request:
+
+```csharp
+ServiceCollection services = new ServiceCollection();
+
+services.AddLatiprimere();
+services.AddLatiprimereCups(options =>
+{
+	options.Server = "printserver.example.com:631";
+
+	// The process's own ticket, from a domain logon or kinit, with every request, over TLS
+	options.Kerberos = new KerberosOptions();
+
+	// Trust this server's own certificate, and no other
+	options.ServerCertificateValidationCallback = (_, certificate, _, _) =>
+		certificate is not null
+		&& string.Equals(certificate.GetCertHashString(HashAlgorithmName.SHA256), serverThumbprint, StringComparison.OrdinalIgnoreCase);
+});
+```
+
+- **Whose ticket:** the process's own. On Windows, that's the domain logon. On Linux and macOS, it's the ticket from `kinit` or a keytab, in the cache that `KRB5CCNAME` names. To sign in as someone else, set `Credentials` too. They then get the ticket, and are never sent over TCP; through the local socket, where no token goes, they're sent as without Kerberos. Their `Domain` is the realm, or empty for the system's default realm. A password costs more than a ticket the system keeps: each token made with it gets a new ticket from the realm, two round trips to its KDC with every request, and on Active Directory a sign-in event on the domain controller for each. For a service that prints often, or follows its jobs, use `kinit` or a keytab instead.
+- **The principal** is `HTTP/` and the server's name, here `HTTP/printserver.example.com`. A server reached by IP address, or by a `.local` name, has none of its own: name the one the realm knows it by, as in `new KerberosOptions { ServicePrincipalName = "HTTP/printserver.example.com" }`. Without one, `AddLatiprimereCups` throws `ArgumentException`.
+- **TLS:** `Encryption` on `Automatic` turns it on, as for a password, with the same check of the server's certificate. A token can't give away a password, but anyone who sees it could use it once to print as the user. `Never` sends it in the clear.
+- **Only over TCP.** Through the local scheduler's socket, cupsd asks for no authentication, and no token is sent.
+- **On Linux,** the system's GSSAPI library must be installed: `libgssapi-krb5-2` on Debian and Ubuntu, `krb5-libs` on Fedora and RHEL. Without it, each request throws a `PrintAuthenticationException` naming the package.
+- **The server** must ask for Kerberos where the queue is: `DefaultAuthType Negotiate` in `cupsd.conf`, or `AuthType Negotiate` in the queue's own `<Location>`. An `AuthType` in a `<Policy>` alone isn't enough. It also needs a keytab with the principal. CUPS then records each job's owner as the whole principal, such as `ann@EXAMPLE.COM`, and a printer's list of the user's own jobs counts those too.
+- **When it fails,** the `PrintAuthenticationException` says why. It may be that there's no ticket, that the realm has no such principal, or that the ticket has expired. A server that asks for Kerberos while it's off is reported as such, with the option to set.
+
+Only Kerberos is sent, not NTLM. A Windows queue's printer that asks for Kerberos prints through the driver, which signs in as the user through the spooler.
+
 ### Other CUPS settings
 
 | Setting          | Default                     | What it does                                                         |

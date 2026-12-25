@@ -1,6 +1,7 @@
 using System.Net;
 using Latiprimere.EndToEnd.Support;
 using Latiprimere.FakeIppPrinter;
+using Latiprimere.Ipp;
 using Latiprimere.Testing.Fixtures;
 
 namespace Latiprimere.EndToEnd.Scenarios;
@@ -44,6 +45,42 @@ public static class IppSecurityScenarios
 		Title = "An ipps printer whose self-signed certificate's fingerprint is in TrustedCertificateFingerprints prints a PDF over the encrypted connection, and the job completes",
 		Needs = TargetNeeds.None,
 		RunAsync = IppSecurityScenarios.PinnedCertificateAsync
+	};
+
+	/// <summary>
+	/// A printer that asks for Kerberos, when it isn't on, is refused with the option to set (ADR 0086).
+	/// </summary>
+	public static readonly Scenario KerberosNotOn = new Scenario
+	{
+		Id = "ipp.security.kerberos-not-on",
+		Area = ScenarioArea.Security,
+		Title = "A printer that asks for Kerberos, when it isn't turned on, is reported with a PrintAuthenticationException, HTTP 401, naming IppNetworkOptions.Kerberos",
+		Needs = TargetNeeds.None,
+		RunAsync = IppSecurityScenarios.KerberosNotOnAsync
+	};
+
+	/// <summary>
+	/// A printer Kerberos is on for, at its plain address, is sent no token (ADR 0086).
+	/// </summary>
+	public static readonly Scenario KerberosNotSentInClear = new Scenario
+	{
+		Id = "ipp.security.kerberos-not-sent-in-clear",
+		Area = ScenarioArea.Security,
+		Title = "A plain ipp printer that asks for Kerberos, with PrinterKerberos set for it, is sent no token and no password, and the PrintAuthenticationException says to use its ipps address",
+		Needs = TargetNeeds.None,
+		RunAsync = IppSecurityScenarios.KerberosNotSentInClearAsync
+	};
+
+	/// <summary>
+	/// A printer that asks for Kerberos gets a token over IPPS with every request (ADR 0086).
+	/// </summary>
+	public static readonly Scenario KerberosOverIpps = new Scenario
+	{
+		Id = "ipp.security.kerberos-over-ipps",
+		Area = ScenarioArea.Security,
+		Title = "An ipps printer that asks for Kerberos, its certificate pinned and PrinterKerberos set for it, gets a Negotiate token from the test realm with every request, and the job completes",
+		Needs = TargetNeeds.KerberosRealm,
+		RunAsync = IppSecurityScenarios.KerberosOverIppsAsync
 	};
 
 	/// <summary>
@@ -168,6 +205,115 @@ public static class IppSecurityScenarios
 
 		await IppSecurityScenarios.PrintAndCheckAsync(context, fake, fixture);
 		context.Check("every request carried the credentials", fake.Requests.Count > 0 && fake.Requests.All(request => request.HasAuthorization));
+	}
+
+	/// <summary>
+	/// Runs <see cref="KerberosNotOn"/>.
+	/// </summary>
+	/// <param name="context">The scenario's context.</param>
+	/// <returns>A task that completes when the scenario has run.</returns>
+	private static async Task KerberosNotOnAsync(ScenarioContext context)
+	{
+		await using FakePrinter fake = await FakePrinters.StartAsync(context, new FakePrinterOptions { RequiresKerberos = true });
+		await using CatalogFixture fixture = FakePrinters.CreateCatalog(fake.PrinterUri);
+
+		PrintException? exception = await IppSecurityScenarios.LookUpExpectingFailureAsync(context, fake, fixture);
+
+		context.Require("looking it up throws", exception is not null);
+		context.Note($"{exception!.GetType().Name}: {exception.Message}");
+		context.Check("it is a PrintAuthenticationException", exception is PrintAuthenticationException, exception.GetType().Name);
+		context.CheckEqual("its status is HTTP 401", 401, exception.NativeErrorCode);
+		context.Check("it names the option to set", exception.Message.Contains("IppNetworkOptions.Kerberos", StringComparison.Ordinal), exception.Message);
+		context.Check("it doesn't ask for a password", !exception.Message.Contains("user name and password", StringComparison.Ordinal), exception.Message);
+		context.Check("nothing was sent to authenticate", fake.Requests.Count > 0 && fake.Requests.All(request => !request.HasAuthorization));
+	}
+
+	/// <summary>
+	/// Runs <see cref="KerberosNotSentInClear"/>.
+	/// </summary>
+	/// <param name="context">The scenario's context.</param>
+	/// <returns>A task that completes when the scenario has run.</returns>
+	private static async Task KerberosNotSentInClearAsync(ScenarioContext context)
+	{
+		await using FakePrinter fake = await FakePrinters.StartAsync(context, new FakePrinterOptions { RequiresKerberos = true });
+
+		// With a shared password too, which must not go in the token's place
+		await using CatalogFixture fixture = FakePrinters.CreateCatalog
+		(
+			fake.PrinterUri,
+			options =>
+			{
+				options.Credentials = new NetworkCredential("latiprimere", "test-password");
+				options.PrinterKerberos[fake.PrinterUri] = new KerberosOptions { ServicePrincipalName = "HTTP/printer.example.com" };
+			}
+		);
+
+		context.CheckEqual("the printer's URI is plain ipp", "ipp", fake.PrinterUri.Scheme);
+
+		PrintException? exception = await IppSecurityScenarios.LookUpExpectingFailureAsync(context, fake, fixture);
+
+		context.Require("looking it up throws", exception is not null);
+		context.Note($"{exception!.GetType().Name}: {exception.Message}");
+		context.Check("it is a PrintAuthenticationException", exception is PrintAuthenticationException, exception.GetType().Name);
+		context.Check("it says to use the ipps address", exception.Message.Contains("ipps://", StringComparison.Ordinal), exception.Message);
+		context.Check("no token or password left in clear text", fake.Requests.Count > 0 && fake.Requests.All(request => !request.HasAuthorization));
+	}
+
+	/// <summary>
+	/// Runs <see cref="KerberosOverIpps"/>.
+	/// </summary>
+	/// <param name="context">The scenario's context.</param>
+	/// <returns>A task that completes when the scenario has run.</returns>
+	private static async Task KerberosOverIppsAsync(ScenarioContext context)
+	{
+		// The container's realm and CUPS's principal: the fake can't check a token, but the realm must issue one
+		string realm = IntegrationEnvironment.KerberosRealm!;
+		NetworkCredential credentials = new NetworkCredential("latiprimere", "test-password", realm);
+		await using FakePrinter fake = await FakePrinters.StartAsync(context, new FakePrinterOptions { UseTls = true, RequiresKerberos = true });
+
+		await using CatalogFixture fixture = FakePrinters.CreateCatalog
+		(
+			fake.PrinterUri,
+			options =>
+			{
+				options.TrustedCertificateFingerprints.Add(fake.CertificateFingerprint!);
+				options.PrinterCredentials[fake.PrinterUri] = credentials;
+				options.PrinterKerberos[fake.PrinterUri] = new KerberosOptions { ServicePrincipalName = "HTTP/cups.latiprimere.test" };
+			}
+		);
+
+		await IppSecurityScenarios.PrintAndCheckAsync(context, fake, fixture);
+		context.Check
+		(
+			"every request carried a Kerberos token, and never a password",
+			fake.Requests.Count > 0 && fake.Requests.All(request => request.AuthorizationScheme == "Negotiate"),
+			string.Join(", ", fake.Requests.Select(request => request.AuthorizationScheme ?? "none").Distinct())
+		);
+	}
+
+	/// <summary>
+	/// Looks the fake printer up, expecting it to fail, and saves its requests.
+	/// </summary>
+	/// <param name="context">The scenario's context.</param>
+	/// <param name="fake">The fake printer.</param>
+	/// <param name="fixture">The catalog.</param>
+	/// <returns>The failure, or <see langword="null"/> if it was found.</returns>
+	private static async Task<PrintException?> LookUpExpectingFailureAsync(ScenarioContext context, FakePrinter fake, CatalogFixture fixture)
+	{
+		PrintException? exception = null;
+
+		try
+		{
+			await fixture.Catalog.GetPrinterAsync(FakePrinters.GetPrinterId(fake), context.CancellationToken);
+		}
+		catch (PrintException caught)
+		{
+			exception = caught;
+		}
+
+		await FakePrinters.SaveRequestsAsync(context, fake);
+
+		return exception;
 	}
 
 	/// <summary>

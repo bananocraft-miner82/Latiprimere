@@ -90,24 +90,36 @@ jobs:
           cache-from: ${{ inputs.ref == '' && 'type=gha,scope=virtual-printers' || '' }}
           cache-to: ${{ inputs.ref == '' && 'type=gha,scope=virtual-printers,mode=max' || '' }}
 
-      # Ubuntu: the CUPS test container, with its five queues and ippeveprinter. Addresses are 127.0.0.1, not
-      # localhost, because the container publishes on IPv4 only.
+      # Ubuntu: the CUPS test container, with its six queues, ippeveprinter and a Kerberos KDC. Addresses are
+      # 127.0.0.1, not localhost, because the container publishes on IPv4 only. The Kerberos tests reach the
+      # container's realm through KRB5_CONFIG, which the system's Kerberos reads, so it's set for the whole job; kinit
+      # puts the test principal's ticket in a cache of the job's own, for the tests that print with the process's
+      # identity (ADR 0086).
       - name: Start virtual printers
         if: runner.os == 'Linux'
         env:
           LATIPRIMERE_TEST_CUPS_OUTPUT: ${{ runner.temp }}/cups-output
+          KRB5_CONFIG: ${{ github.workspace }}/tools/virtual-printers/krb5.client.conf
+          KRB5CCNAME: FILE:${{ runner.temp }}/krb5cc_latiprimere
         run: |
           mkdir -p "$LATIPRIMERE_TEST_CUPS_OUTPUT"
           docker compose -f tools/virtual-printers/compose.yaml up -d --no-build --wait
+          # Each download retried, as in the container's Dockerfile: a slow or failing mirror otherwise fails the job
+          sudo apt-get -o Acquire::Retries=5 update -qq
+          sudo DEBIAN_FRONTEND=noninteractive apt-get -o Acquire::Retries=5 install -y -qq --no-install-recommends krb5-user > /dev/null
+          echo test-password | kinit latiprimere@LATIPRIMERE.TEST > /dev/null
           {
             echo "LATIPRIMERE_TEST_CUPS_SERVER=127.0.0.1:631"
             echo "LATIPRIMERE_TEST_CUPS_OUTPUT=$LATIPRIMERE_TEST_CUPS_OUTPUT"
             echo "LATIPRIMERE_TEST_IPP_PRINTER=ipp://127.0.0.1:8631/ipp/print"
+            echo "LATIPRIMERE_TEST_KERBEROS_REALM=LATIPRIMERE.TEST"
+            echo "KRB5_CONFIG=$KRB5_CONFIG"
+            echo "KRB5CCNAME=$KRB5CCNAME"
           } >> "$GITHUB_ENV"
 
       # macOS: no Docker on these runners, so the runner's own CUPS gets the container's Raw, Paused and Virtual-IPP
       # queues, and ippeveprinter on 8631. Raw sends its jobs to a capture server, since Apple's CUPS can't take an
-      # extra backend. The tests of CUPS-PDF and Secure, which only the container has, skip. The tests reach CUPS
+      # extra backend. The tests of CUPS-PDF, Secure and Kerberos, which only the container has, skip. The tests reach CUPS
       # through its socket, as Mac applications do: cupsd exits after a minute with nothing to do, and launchd starts
       # it again for the socket but not for 127.0.0.1:631, which a build can easily outlast.
       - name: Set up macOS test printers

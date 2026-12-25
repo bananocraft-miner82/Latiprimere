@@ -46,6 +46,23 @@ internal static class ConsoleOutput
 		{
 			ConsoleOutput.WriteError(CliMessages.TrustCertificateHint, Program.IppFingerprintsVariable, fingerprint);
 		}
+		else
+		{
+			ConsoleOutput.WriteCupsCertificateHint(exception);
+		}
+	}
+
+	/// <summary>
+	/// Writes how to trust the CUPS server's certificate, when a failure was its refusal. The library's message names
+	/// a callback, which the CLI sets itself from the environment.
+	/// </summary>
+	/// <param name="exception">The failure.</param>
+	internal static void WriteCupsCertificateHint(Exception exception)
+	{
+		if (Program.CupsTrust?.TakeRefusedThumbprint(exception) is { } thumbprint)
+		{
+			ConsoleOutput.WriteError(CliMessages.TrustCupsCertificateHint, Program.CupsFingerprintsVariable, thumbprint);
+		}
 	}
 
 	/// <summary>

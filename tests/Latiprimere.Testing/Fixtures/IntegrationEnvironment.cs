@@ -38,6 +38,13 @@ public static class IntegrationEnvironment
 	public const string WindowsOutputVariable = "LATIPRIMERE_TEST_WINDOWS_OUTPUT";
 
 	/// <summary>
+	/// The Kerberos realm of the CUPS test container, <c>LATIPRIMERE.TEST</c>. Setting it says <c>KRB5_CONFIG</c>
+	/// points the test process at the container's KDC (<c>tools/virtual-printers/krb5.client.conf</c>), which must be
+	/// set before the process starts, as the system's Kerberos reads it (ADR 0086).
+	/// </summary>
+	public const string KerberosRealmVariable = "LATIPRIMERE_TEST_KERBEROS_REALM";
+
+	/// <summary>
 	/// Gets the CUPS server of the test container, or <see langword="null"/> when CUPS tests are switched off.
 	/// </summary>
 	public static string? CupsServer
@@ -118,6 +125,17 @@ public static class IntegrationEnvironment
 		get
 		{
 			return IntegrationEnvironment.Read(IntegrationEnvironment.WindowsOutputVariable);
+		}
+	}
+
+	/// <summary>
+	/// Gets the Kerberos realm of the CUPS test container, or <see langword="null"/> when the tests can't reach it.
+	/// </summary>
+	public static string? KerberosRealm
+	{
+		get
+		{
+			return IntegrationEnvironment.Read(IntegrationEnvironment.KerberosRealmVariable);
 		}
 	}
 

@@ -38,6 +38,12 @@ public sealed class RecordedRequest
 	public bool HasAuthorization { get; init; }
 
 	/// <summary>
+	/// Gets the scheme of the request's HTTP <c>Authorization</c> header, such as <c>Basic</c> or <c>Negotiate</c>, or
+	/// <see langword="null"/> without one.
+	/// </summary>
+	public string? AuthorizationScheme { get; init; }
+
+	/// <summary>
 	/// Gets the HTTP status of the answer: 200 for an IPP answer, 401 for a request without the right credentials,
 	/// or 0 when the connection was dropped without an answer.
 	/// </summary>

@@ -1472,6 +1472,19 @@
 	<data name="OptCupsSignInHint" xml:space="preserve">
 		<value>Credentials, for a server that asks for a password.</value>
 	</data>
+	<data name="OptCupsKerberos" xml:space="preserve">
+		<value>Sign in with Kerberos</value>
+	</data>
+	<data name="OptCupsKerberosHint" xml:space="preserve">
+		<value>A ticket with every request, for this computer's domain logon or kinit, or for the sign-in above, which is then never sent. Blank for the principal HTTP/ and the server's name; give one for a server reached by IP address. Encryption on Automatic turns TLS on.</value>
+	</data>
+	<data name="OptKerberosPrincipalName" xml:space="preserve">
+		<value>Kerberos principal</value>
+		<comment>The principal box's accessible name, read by screen readers, as its placeholder goes once text is typed.</comment>
+	</data>
+	<data name="OptKerberosPrincipalPlaceholder" xml:space="preserve">
+		<value>Principal, such as HTTP/print.example.com</value>
+	</data>
 	<data name="OptCupsEncryption" xml:space="preserve">
 		<value>Encryption</value>
 	</data>
@@ -1672,6 +1685,12 @@
 	</data>
 	<data name="OptIppSignInHint" xml:space="preserve">
 		<value>Credentials, sent only over IPPS.</value>
+	</data>
+	<data name="OptIppKerberos" xml:space="preserve">
+		<value>Sign in to every printer with Kerberos</value>
+	</data>
+	<data name="OptIppKerberosHint" xml:space="preserve">
+		<value>A ticket with every request over IPPS, for this computer's domain logon or kinit, or for the sign-in above, which is then never sent. Blank for HTTP/ and each printer's name, which printers found by address or .local name don't have; a principal given goes only to the printers listed above.</value>
 	</data>
 	<data name="OptIppSignInPrinters" xml:space="preserve">
 		<value>Sign in to particular printers</value>
@@ -2223,5 +2242,33 @@
 	</data>
 	<data name="CapabilityMediaTracking" xml:space="preserve">
 		<value>Label tracking</value>
+	</data>
+	<data name="JobDocumentsHeading" xml:space="preserve">
+		<value>Documents in this job</value>
+		<comment>Heads the documents added to the job on the Print tab (ADR 0087).</comment>
+	</data>
+	<data name="JobDocumentsHelp" xml:space="preserve">
+		<value>Add each document as you set it up above. Print then sends them as one job, in this order, each starting on a new sheet; the preview shows the document above.</value>
+		<comment>Says how documents are added to one job.</comment>
+	</data>
+	<data name="AddToJobButton" xml:space="preserve">
+		<value>Add to job</value>
+		<comment>Adds the document set up above to the job.</comment>
+	</data>
+	<data name="RemoveFromJobButton" xml:space="preserve">
+		<value>Remove</value>
+		<comment>Takes a document out of the job.</comment>
+	</data>
+	<data name="ClearJobButton" xml:space="preserve">
+		<value>Clear the job</value>
+		<comment>Takes every document out of the job, so the one set up above prints alone.</comment>
+	</data>
+	<data name="JobDocumentsName" xml:space="preserve">
+		<value>{0} documents</value>
+		<comment>A job of several documents, as its name. {0} is how many.</comment>
+	</data>
+	<data name="JobDocumentsNotSupported" xml:space="preserve">
+		<value>This printer takes one document a job, so documents can't be added to one.</value>
+		<comment>Shown where the printer's capabilities say it can't print several documents in one job.</comment>
 	</data>
 </root>

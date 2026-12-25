@@ -21,6 +21,18 @@ internal static class Program
 	/// <summary>The environment variable listing the SHA-256 fingerprints of printer certificates to trust over IPPS.</summary>
 	internal const string IppFingerprintsVariable = "LATIPRIMERE_IPP_FINGERPRINTS";
 
+	/// <summary>The environment variable that turns Kerberos on: 1, or the server's principal (ADR 0086).</summary>
+	private const string KerberosVariable = "LATIPRIMERE_KERBEROS";
+
+	/// <summary>The environment variable listing the SHA-256 thumbprints of CUPS server certificates to trust.</summary>
+	internal const string CupsFingerprintsVariable = "LATIPRIMERE_CUPS_FINGERPRINTS";
+
+	/// <summary>
+	/// Gets the check of the CUPS server's certificate, once the settings are read, so a failure can give the
+	/// thumbprint of one it refused.
+	/// </summary>
+	internal static CupsServerTrust? CupsTrust { get; private set; }
+
 	/// <summary>
 	/// Runs the command named on the command line.
 	/// </summary>
@@ -32,7 +44,6 @@ internal static class Program
 		ServiceCollection services = new ServiceCollection();
 
 		services.AddLatiprimere();
-		services.AddLatiprimereCups();
 		services.AddLatiprimereWindows();
 		services.AddLatiprimerePdfium();
 		services.AddLatiprimerePreview();
@@ -40,7 +51,18 @@ internal static class Program
 		// The settings are checked as they are registered, so a bad printer address in the environment fails here
 		try
 		{
-			services.AddLatiprimereIpp(Program.ConfigureIpp);
+			KerberosOptions? kerberos = Program.ReadKerberos();
+			CupsServerTrust cupsTrust = new CupsServerTrust(Program.CupsFingerprintsVariable, Environment.GetEnvironmentVariable(Program.CupsFingerprintsVariable));
+
+			Program.CupsTrust = cupsTrust;
+
+			// A server's own certificate, which CUPS makes unless given another, is trusted once its thumbprint is listed
+			services.AddLatiprimereCups(options =>
+			{
+				options.Kerberos                            = kerberos;
+				options.ServerCertificateValidationCallback = cupsTrust.Validate;
+			});
+			services.AddLatiprimereIpp(options => Program.ConfigureIpp(options, kerberos));
 			services.AddLatiprimereAppSocket(Program.ConfigureAppSocket);
 		}
 		catch (ArgumentException exception)
@@ -100,10 +122,14 @@ internal static class Program
 	/// by SHA-256 fingerprint in <c>LATIPRIMERE_IPP_FINGERPRINTS</c>.
 	/// </summary>
 	/// <param name="options">The options to configure.</param>
+	/// <param name="kerberos">Kerberos for every printer, from <c>LATIPRIMERE_KERBEROS</c>, or <see langword="null"/>.</param>
 	/// <exception cref="ArgumentException">A value in the first variable isn't an absolute <c>ipp</c> or <c>ipps</c>
 	/// URI. A fingerprint that isn't one is refused as the options are registered.</exception>
-	private static void ConfigureIpp(IppNetworkOptions options)
+	private static void ConfigureIpp(IppNetworkOptions options, KerberosOptions? kerberos)
 	{
+		// With a principal named, its tokens go only to the printers listed below
+		options.Kerberos = kerberos;
+
 		// Printers present certificates they made themselves, so one is trusted only once its fingerprint is listed,
 		// checked against the printer's own web page
 		string fingerprints = Environment.GetEnvironmentVariable(Program.IppFingerprintsVariable) ?? string.Empty;
@@ -124,6 +150,37 @@ internal static class Program
 			}
 
 			options.PrinterUris.Add(uri);
+		}
+	}
+
+	/// <summary>
+	/// Reads <c>LATIPRIMERE_KERBEROS</c>: unset, empty or 0 for no Kerberos; 1 to send the process's ticket, for a
+	/// principal named from each server's host; or the principal itself, such as <c>HTTP/print.example.com</c>, for a
+	/// server reached by IP address. It goes to the CUPS server and to network printers, over IPPS only for those.
+	/// </summary>
+	/// <returns>The Kerberos options, or <see langword="null"/> for none.</returns>
+	/// <exception cref="ArgumentException">The value is neither 0, 1 nor a principal.</exception>
+	private static KerberosOptions? ReadKerberos()
+	{
+		string value = Environment.GetEnvironmentVariable(Program.KerberosVariable)?.Trim() ?? string.Empty;
+
+		if (value is "" or "0")
+		{
+			return null;
+		}
+
+		if (value == "1")
+		{
+			return new KerberosOptions();
+		}
+
+		try
+		{
+			return new KerberosOptions { ServicePrincipalName = value };
+		}
+		catch (ArgumentException exception)
+		{
+			throw new ArgumentException(CliMessages.FormatKerberosValueInvalid(Program.KerberosVariable, value), exception);
 		}
 	}
 
