@@ -39,6 +39,11 @@
 		<PackageReference Include="Latiprimere.Windows" />
 	</ItemGroup>
 
+	<!-- The samples' fonts, for the embedded fonts' scenario, in Data/Fonts -->
+	<ItemGroup>
+		<None Include="..\..\samples\Fonts\*.ttf;..\..\samples\Fonts\*.otf" Link="Data\Fonts\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+	</ItemGroup>
+
 	<ItemGroup>
 		<ProjectReference Include="..\Latiprimere.FakeIppPrinter\Latiprimere.FakeIppPrinter.csproj" />
 		<ProjectReference Include="..\Latiprimere.Testing\Latiprimere.Testing.csproj" />

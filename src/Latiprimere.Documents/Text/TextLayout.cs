@@ -1,11 +1,13 @@
+using System.Text;
 using Latiprimere.Documents.Fonts;
 
 namespace Latiprimere.Documents.Text;
 
 /// <summary>
 /// Breaks text into lines for a width (ADR 0078, D4): at spaces, after hyphens and dashes, at soft hyphens, which then
-/// show as hyphens, and at line breaks; a word wider than the line breaks between characters. Spaces at the end of a
-/// line hang past it, unmeasured. No hyphenation dictionaries.
+/// show as hyphens, at line breaks, and between ideographs and kana as <see cref="LineBreaking"/> allows (ADR 0089,
+/// D7); a word wider than the line breaks between characters. Spaces at the end of a line hang past it, unmeasured.
+/// No hyphenation dictionaries.
 /// </summary>
 internal static class TextLayout
 {
@@ -58,8 +60,8 @@ internal static class TextLayout
 	}
 
 	/// <summary>
-	/// Ends a line with an ellipsis, in its last fragment's style, dropping characters from its end until both fit the
-	/// width, and any spaces left before the ellipsis. A font without an ellipsis shows three full stops.
+	/// Ends a line with an ellipsis, in its last fragment's style and font, dropping characters from its end until both
+	/// fit the width, and any spaces left before the ellipsis. A font without an ellipsis shows three full stops.
 	/// </summary>
 	/// <param name="line">The line.</param>
 	/// <param name="maxWidth">The width, in points.</param>
@@ -72,12 +74,14 @@ internal static class TextLayout
 		}
 
 		TextFragment last = line.Fragments[^1];
-		ushort[] ellipsis = last.Font.TryEncode('\u2026', out ushort code) ? [code]
-			: last.Font.TryEncode('.', out ushort dot) ? [dot, dot, dot]
+		Rune ellipsisCharacter = new Rune('\u2026');
+		Rune dotCharacter = new Rune('.');
+		(ushort Code, Rune Character)[] ellipsis = last.Font.TryEncode(ellipsisCharacter, out ushort code) ? [(code, ellipsisCharacter)]
+			: last.Font.TryEncode(dotCharacter, out ushort dot) ? [(dot, dotCharacter), (dot, dotCharacter), (dot, dotCharacter)]
 			: [];
-		double ellipsisWidth = ellipsis.Sum(value => TextLayout.Advance(last, value));
-		List<(TextFragment Fragment, List<ushort> Codes, List<double> Kerning)> parts = line.Fragments
-			.Select(fragment => (fragment, fragment.Codes.ToList(), fragment.KerningUnits.ToList()))
+		double ellipsisWidth = ellipsis.Sum(value => TextLayout.Advance(last, value.Code));
+		List<EllipsisPart> parts = line.Fragments
+			.Select(fragment => new EllipsisPart(fragment, fragment.Codes.ToList(), fragment.Characters.ToList(), fragment.KerningUnits.ToList()))
 			.ToList();
 
 		// Drop characters from the end until the ellipsis fits after them, then spaces it would follow
@@ -86,28 +90,31 @@ internal static class TextLayout
 			TextLayout.DropLast(parts);
 		}
 
-		while (parts.Count > 0 && parts[^1].Codes[^1] == ' ')
+		while (parts.Count > 0 && parts[^1].Characters[^1].Value == ' ')
 		{
 			TextLayout.DropLast(parts);
 		}
 
-		if (parts.Count > 0 && Equals(parts[^1].Fragment.Style, last.Style))
+		// The ellipsis's codes are the last fragment's font's, so it joins only a part in that font and style: with
+		// fallbacks, the parts left may all be in another font
+		if (parts.Count == 0 || !Equals(parts[^1].Fragment.Style, last.Style) || !ReferenceEquals(parts[^1].Fragment.Font, last.Font))
 		{
-			parts[^1].Codes.AddRange(ellipsis);
-			parts[^1].Kerning.AddRange(ellipsis.Select(_ => 0.0));
-		}
-		else if (ellipsis.Length > 0)
-		{
-			parts.Add((last, ellipsis.ToList(), ellipsis.Select(_ => 0.0).ToList()));
+			parts.Add(new EllipsisPart(last, [], [], []));
 		}
 
+		parts[^1].Codes.AddRange(ellipsis.Select(value => value.Code));
+		parts[^1].Characters.AddRange(ellipsis.Select(value => value.Character));
+		parts[^1].Kerning.AddRange(ellipsis.Select(_ => 0.0));
+
 		List<TextFragment> fragments = parts
+			.Where(part => part.Codes.Count > 0)
 			.Select(part => part.Fragment with
 			{
 				Codes = part.Codes,
+				Characters = part.Characters,
 				KerningUnits = part.Kerning,
 				Width = TextLayout.Measure(part.Fragment, part.Codes, part.Kerning),
-				SpaceCount = part.Codes.Count(value => value == ' '),
+				SpaceCount = part.Characters.Count(value => value.Value == ' ')
 			})
 			.ToList();
 
@@ -118,13 +125,14 @@ internal static class TextLayout
 	/// Drops the last code of a line's parts, and the part with it once it is empty.
 	/// </summary>
 	/// <param name="parts">The parts.</param>
-	private static void DropLast(List<(TextFragment Fragment, List<ushort> Codes, List<double> Kerning)> parts)
+	private static void DropLast(List<EllipsisPart> parts)
 	{
-		(TextFragment _, List<ushort> codes, List<double> kerning) = parts[^1];
-		codes.RemoveAt(codes.Count - 1);
-		kerning.RemoveAt(kerning.Count - 1);
+		EllipsisPart last = parts[^1];
+		last.Codes.RemoveAt(last.Codes.Count - 1);
+		last.Characters.RemoveAt(last.Characters.Count - 1);
+		last.Kerning.RemoveAt(last.Kerning.Count - 1);
 
-		if (codes.Count == 0)
+		if (last.Codes.Count == 0)
 		{
 			parts.RemoveAt(parts.Count - 1);
 		}
@@ -199,6 +207,12 @@ internal static class TextLayout
 
 			double advance = (index > start ? character.Kerning : 0) + character.Advance;
 
+			// Between ideographs and kana, a line may break with no space
+			if (index > start && characters[index - 1].Kind is CharacterKind.Word or CharacterKind.BreakAfter && LineBreaking.CanBreakBetween(characters[index - 1].Character, character.Character))
+			{
+				breakAt = index;
+			}
+
 			if (width + advance > maxWidth + TextLayout.Tolerance && index > start)
 			{
 				return breakAt > start ? (breakAt, breakAt, false) : (index, index, false);
@@ -252,8 +266,8 @@ internal static class TextLayout
 			int last = first;
 
 			// Runs in equal styles are one fragment, whether they share a style or each has its own, so a document
-			// loaded from a template lays out as the one saved
-			while (last + 1 < shown.Count && Equals(shown[last + 1].Style, shown[first].Style))
+			// loaded from a template lays out as the one saved; a character from a fallback's font starts another
+			while (last + 1 < shown.Count && Equals(shown[last + 1].Style, shown[first].Style) && shown[last + 1].Font == shown[first].Font)
 			{
 				last++;
 			}
@@ -292,6 +306,7 @@ internal static class TextLayout
 	private static TextFragment BuildFragment(List<ShapedCharacter> shown, int first, int last)
 	{
 		ushort[] codes = new ushort[last - first + 1];
+		Rune[] characters = new Rune[codes.Length];
 		double[] kerning = new double[codes.Length];
 		double width = 0;
 		int spaces = 0;
@@ -300,11 +315,21 @@ internal static class TextLayout
 		{
 			ShapedCharacter character = shown[index];
 			codes[index - first] = character.Code;
+			characters[index - first] = character.Character;
 			kerning[index - first] = index > first ? character.KerningUnits : 0;
 			width += (index > first ? character.Kerning : 0) + character.Advance;
-			spaces += character.Character == ' ' ? 1 : 0;
+			spaces += character.Character.Value == ' ' ? 1 : 0;
 		}
 
-		return new TextFragment(shown[first].Style, shown[first].Font, codes, kerning, width, spaces);
+		return new TextFragment(shown[first].Style, shown[first].Font, codes, characters, kerning, width, spaces);
 	}
+
+	/// <summary>
+	/// A fragment of a line being ended with an ellipsis, with its codes, characters and kerning as lists to drop from.
+	/// </summary>
+	/// <param name="Fragment">The fragment.</param>
+	/// <param name="Codes">Its codes.</param>
+	/// <param name="Characters">Their characters.</param>
+	/// <param name="Kerning">The kerning before each, in thousandths of the size.</param>
+	private sealed record EllipsisPart(TextFragment Fragment, List<ushort> Codes, List<Rune> Characters, List<double> Kerning);
 }

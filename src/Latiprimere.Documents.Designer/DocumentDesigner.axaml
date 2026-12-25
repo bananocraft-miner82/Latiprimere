@@ -214,7 +214,7 @@
 			</StackPanel>
 		</DataTemplate>
 
-		<!-- A font family, each named in its own face -->
+		<!-- A font family, each named in its own face; one whose licence forbids embedding greyed, with why -->
 		<DataTemplate DataType="vm:FontPropertyEditorViewModel">
 			<StackPanel Spacing="2" Margin="0,0,0,8">
 				<TextBlock Text="{Binding Name}" FontWeight="SemiBold" />
@@ -222,6 +222,13 @@
 				          SelectedIndex="{Binding SelectedIndex}"
 				          HorizontalAlignment="Stretch"
 				          AutomationProperties.Name="{Binding Name}">
+					<ComboBox.ItemContainerTheme>
+						<ControlTheme TargetType="ComboBoxItem" BasedOn="{StaticResource {x:Type ComboBoxItem}}" x:DataType="vm:FontChoice">
+							<Setter Property="IsEnabled" Value="{Binding IsAvailable}" />
+							<Setter Property="ToolTip.Tip" Value="{Binding Reason}" />
+							<Setter Property="ToolTip.ShowOnDisabled" Value="True" />
+						</ControlTheme>
+					</ComboBox.ItemContainerTheme>
 					<ComboBox.ItemTemplate>
 						<DataTemplate DataType="vm:FontChoice">
 							<StackPanel Orientation="Horizontal" Spacing="8">
@@ -231,6 +238,11 @@
 						</DataTemplate>
 					</ComboBox.ItemTemplate>
 				</ComboBox>
+				<Button Content="{x:Static res:DesignerStrings.FontAddFromFile}"
+				        Command="{Binding AddFromFileCommand}"
+				        IsVisible="{Binding CanAddFromFile}"
+				        HorizontalAlignment="Stretch"
+				        HorizontalContentAlignment="Center" />
 				<TextBlock Text="{Binding Error}" Classes="error" IsVisible="{Binding HasError}" AutomationProperties.LiveSetting="Polite" />
 			</StackPanel>
 		</DataTemplate>

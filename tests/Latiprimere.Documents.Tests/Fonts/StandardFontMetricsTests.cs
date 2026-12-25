@@ -1,3 +1,4 @@
+using System.Text;
 using Latiprimere.Documents.Fonts;
 using Xunit;
 
@@ -24,7 +25,7 @@ public sealed class StandardFontMetricsTests
 		StandardFontMetrics font = StandardFontData.Helvetica;
 
 		// Act
-		bool encoded = font.TryEncode(character, out ushort code);
+		bool encoded = font.TryEncode(new Rune(character), out ushort code);
 
 		// Assert
 		Assert.True(encoded);
@@ -42,8 +43,8 @@ public sealed class StandardFontMetricsTests
 	{
 		// Arrange (provided by InlineData above)
 		StandardFontMetrics font = StandardFontMetricsTests.FindFont(fontName);
-		Assert.True(font.TryEncode(first, out ushort firstCode));
-		Assert.True(font.TryEncode(second, out ushort secondCode));
+		Assert.True(font.TryEncode(new Rune(first), out ushort firstCode));
+		Assert.True(font.TryEncode(new Rune(second), out ushort secondCode));
 
 		// Act
 		double adjustment = font.GetKerning(firstCode, secondCode);
@@ -60,8 +61,8 @@ public sealed class StandardFontMetricsTests
 
 		// Act
 		List<double> widths = Enumerable.Range(0x20, 0xFF - 0x20).Select(value => (char)value)
-			.Where(character => font.TryEncode(character, out _))
-			.Select(character => { font.TryEncode(character, out ushort code); return font.GetAdvance(code); })
+			.Where(character => font.TryEncode(new Rune(character), out _))
+			.Select(character => { font.TryEncode(new Rune(character), out ushort code); return font.GetAdvance(code); })
 			.Distinct().ToList();
 
 		// Assert
@@ -84,7 +85,7 @@ public sealed class StandardFontMetricsTests
 		Assert.Equal(95 + 96 + 27, characters.Count);
 		Assert.All(fonts, font => Assert.All(characters, character =>
 		{
-			Assert.True(font.TryEncode(character, out ushort code));
+			Assert.True(font.TryEncode(new Rune(character), out ushort code));
 			Assert.True(font.GetAdvance(code) > 0, $"{font.Name} has no width for U+{(int)character:X4}");
 		}));
 	}
@@ -100,7 +101,7 @@ public sealed class StandardFontMetricsTests
 		StandardFontMetrics font = StandardFontMetricsTests.FindFont(fontName);
 
 		// Act
-		bool encoded = font.TryEncode(character, out ushort code);
+		bool encoded = font.TryEncode(new Rune(character), out ushort code);
 
 		// Assert
 		Assert.True(encoded);
@@ -119,7 +120,7 @@ public sealed class StandardFontMetricsTests
 		StandardFontMetrics font = StandardFontMetricsTests.FindFont(fontName);
 
 		// Act
-		bool encoded = font.TryEncode(character, out _);
+		bool encoded = font.TryEncode(new Rune(character), out _);
 
 		// Assert
 		Assert.False(encoded);

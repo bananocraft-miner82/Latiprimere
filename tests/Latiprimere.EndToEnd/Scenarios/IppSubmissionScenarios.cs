@@ -109,6 +109,19 @@ public static class IppSubmissionScenarios
 	};
 
 	/// <summary>
+	/// A document in embedded TrueType and CFF fonts reaches the printer as it was written, and as a template carrying
+	/// its fonts (ADR 0089).
+	/// </summary>
+	public static readonly Scenario EmbeddedFonts = new Scenario
+	{
+		Id = "ipp.submission.embedded-fonts",
+		Area = ScenarioArea.Submission,
+		Title = "A document in Greek, Russian and Chinese, set in Noto Sans, TrueType, falling back to a subset of Noto Sans SC, CID-keyed CFF, with a bold face, a bold and an italic made, and kerning, embeds a subset of each and reaches the printer byte for byte as application/pdf; saved as an .lpdt template carrying its fonts and loaded again it writes the same PDF",
+		Needs = TargetNeeds.None,
+		RunAsync = IppSubmissionScenarios.EmbeddedFontsAsync
+	};
+
+	/// <summary>
 	/// A value the printer doesn't support is refused with the printer's own status.
 	/// </summary>
 	public static readonly Scenario UnsupportedValueRefused = new Scenario
@@ -465,6 +478,60 @@ public static class IppSubmissionScenarios
 		context.CheckEqual("the label is sent as application/octet-stream", "application/octet-stream", printJobs[0].Find("document-format")?.Value);
 		context.Check("the printer received the label byte for byte", printJobs[0].Document.AsSpan().SequenceEqual(labelBytes), $"{printJobs[0].Document.Length} bytes received, {labelBytes.Length} sent");
 		context.Check("the printer received the receipt byte for byte", printJobs[1].Document.AsSpan().SequenceEqual(receiptBytes), $"{printJobs[1].Document.Length} bytes received, {receiptBytes.Length} sent");
+	}
+
+	/// <summary>
+	/// Runs <see cref="EmbeddedFonts"/>.
+	/// </summary>
+	/// <param name="context">The scenario's context.</param>
+	/// <returns>A task that completes when the scenario has run.</returns>
+	private static async Task EmbeddedFontsAsync(ScenarioContext context)
+	{
+		await using FakePrinter fake = await FakePrinters.StartAsync(context);
+		await using CatalogFixture fixture = FakePrinters.CreateCatalog(fake.PrinterUri);
+		IPrinter printer = await fixture.Catalog.GetPrinterAsync(FakePrinters.GetPrinterId(fake), context.CancellationToken);
+		PrinterCapabilities capabilities = await printer.GetCapabilitiesAsync(context.CancellationToken);
+
+		string fonts = Path.Combine(AppContext.BaseDirectory, "Data", "Fonts");
+		FontFamily chinese = FontFamily.Create("Noto Sans SC", FontFace.FromFile(Path.Combine(fonts, "NotoSansSC-Subset.otf")));
+		FontFamily notoSans = FontFamily.Create("Noto Sans", FontFace.FromFile(Path.Combine(fonts, "NotoSans-Regular.ttf")), bold: FontFace.FromFile(Path.Combine(fonts, "NotoSans-Bold.ttf"))).WithFallbacks(chinese);
+		TextStyle text = TextStyle.Default.WithFamily(notoSans).WithSize(12);
+
+		Document document = Document.Create(PageSettings.ForPrinter(capabilities, MediaSize.A4), builder =>
+		{
+			builder.Information(title: "Embedded fonts");
+			builder.DefaultTextStyle(text);
+			builder.Content(content =>
+			{
+				content.Text("Thank you from WAVE Traders", text.WithSize(18).Bold());
+				content.Text("Ευχαριστούμε για την παραγγελία σας");
+				content.Text("Спасибо за ваш заказ", text.Italic());
+				content.Text("感谢您的订购", text.Bold());
+				content.Text("如有任何问题，请随时联系我们，我们会尽快回复。", text.Italic());
+			});
+		});
+
+		byte[] pdf = document.ToPdf();
+		string written = System.Text.Encoding.Latin1.GetString(pdf);
+		context.Check("the PDF embeds a TrueType subset", written.Contains("/FontFile2", StringComparison.Ordinal));
+		context.Check("the PDF embeds a CFF subset", written.Contains("/FontFile3", StringComparison.Ordinal));
+		context.Check("each face has a ToUnicode map, for its text to copy", written.Contains("/ToUnicode", StringComparison.Ordinal));
+
+		IPrintJob job = await printer.SubmitAsync(document.ToPrintContent(), PrintOptions.Default, context.CancellationToken);
+		PrintJobStatus status = await JobFollower.WaitUntilFinishedAsync(context, job);
+		await FakePrinters.SaveRequestsAsync(context, fake);
+		context.CheckEqual("the job completes", PrintJobState.Completed, status.State);
+
+		RecordedRequest printJob = fake.GetRequests(IppOperation.PrintJob).Single();
+		context.CheckEqual("the document is sent as application/pdf", "application/pdf", printJob.Find("document-format")?.Value);
+		context.Check("the printer received the PDF byte for byte", printJob.Document.AsSpan().SequenceEqual(pdf), $"{printJob.Document.Length} bytes received, {pdf.Length} written");
+
+		// Saved as a template, its fonts go with it, and loaded again it writes the same PDF (ADR 0089, D9)
+		using MemoryStream saved = new MemoryStream();
+		DocumentTemplate.FromDocument(document).Save(saved);
+		saved.Position = 0;
+		byte[] reloaded = DocumentTemplate.Load(saved).Build(DocumentModel.FromDictionary(new Dictionary<string, object?>())).ToPdf();
+		context.Check("the document saved as a template and loaded again writes the same PDF", reloaded.AsSpan().SequenceEqual(pdf), $"{saved.Length} bytes saved, {reloaded.Length} written from them, {pdf.Length} at first");
 	}
 
 	/// <summary>

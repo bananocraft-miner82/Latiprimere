@@ -9,7 +9,8 @@ namespace Latiprimere.Demo.ViewModels.Printing;
 
 /// <summary>
 /// The documents the demo offers, laid out with Latiprimere.Documents (ADR 0078, D13, and ADR 0079, T10): a packing
-/// slip, made from a template filled from JSON, and an invoice and a shipping label laid out in code.
+/// slip, made from a template filled from JSON, and an invoice, a shipping label and a thank-you note in Greek, Russian
+/// and Chinese, in embedded fonts (ADR 0089, D14), laid out in code.
 /// </summary>
 internal static class DocumentSamples
 {
@@ -21,6 +22,12 @@ internal static class DocumentSamples
 
 	/// <summary>The shipping label's name.</summary>
 	public const string ShippingLabel = "shipping-label";
+
+	/// <summary>The thank-you note's name.</summary>
+	public const string ThankYouNote = "thank-you-note";
+
+	/// <summary>Noto Sans, with Noto Sans SC for Chinese, loaded from the executable's resources when first used.</summary>
+	private static readonly Lazy<FontFamily> NotoSans = new Lazy<FontFamily>(DocumentSamples.LoadNotoSans);
 
 	/// <summary>
 	/// The order the samples are made for, as JSON, which also fills a template file opened without data of its own.
@@ -45,6 +52,7 @@ internal static class DocumentSamples
 		new OptionChoice(DemoStrings.DocumentSamplePackingSlip, DocumentSamples.PackingSlip),
 		new OptionChoice(DemoStrings.DocumentSampleInvoice, DocumentSamples.Invoice),
 		new OptionChoice(DemoStrings.DocumentSampleShippingLabel, DocumentSamples.ShippingLabel),
+		new OptionChoice(DemoStrings.DocumentSampleThankYouNote, DocumentSamples.ThankYouNote)
 	];
 
 	/// <summary>
@@ -60,7 +68,8 @@ internal static class DocumentSamples
 			DocumentSamples.PackingSlip   => DocumentSamples.Fill(DocumentSamples.CreateTemplate(), DocumentSamples.SampleJson),
 			DocumentSamples.Invoice       => DocumentSamples.BuildInvoice(),
 			DocumentSamples.ShippingLabel => DocumentSamples.BuildShippingLabel(),
-			_                             => throw new ArgumentOutOfRangeException(nameof(name), name, null),
+			DocumentSamples.ThankYouNote  => DocumentSamples.BuildThankYouNote(),
+			_                             => throw new ArgumentOutOfRangeException(nameof(name), name, null)
 		};
 	}
 
@@ -215,6 +224,68 @@ internal static class DocumentSamples
 				row.RelativeItem(1).AlignMiddle().Text("Order DEMO-1042, 6 items");
 			}, spacing: Length.FromMillimeters(4));
 		}));
+	}
+
+	/// <summary>
+	/// Builds the thank-you note, A5: thanks in English, Greek, Russian and Chinese, in Noto Sans, which falls back to
+	/// Noto Sans SC for the Chinese, each embedded.
+	/// </summary>
+	/// <returns>The note.</returns>
+	private static Document BuildThankYouNote()
+	{
+		(string Thanks, string Help)[] languages =
+		[
+			("Thank you for your order", "If you have any questions, write to us and we'll answer as soon as we can."),
+			("Ευχαριστούμε για την παραγγελία σας", "Αν έχετε απορίες, γράψτε μας και θα σας απαντήσουμε το συντομότερο."),
+			("Спасибо за ваш заказ", "Если у вас есть вопросы, напишите нам, и мы ответим как можно скорее."),
+			("感谢您的订购", "如有任何问题，请随时联系我们，我们会尽快回复。")
+		];
+
+		TextStyle text = TextStyle.Default.WithFamily(DocumentSamples.NotoSans.Value).WithSize(11);
+
+		return Document.Create(PageSettings.For(MediaSize.A5), document =>
+		{
+			document.Information(title: "Thank you", author: "Latiprimere Demo");
+			document.DefaultTextStyle(text);
+			document.Content(content =>
+			{
+				content.Text("Latiprimere Demo", text.WithSize(18).Bold());
+				content.Spacing(Length.FromMillimeters(6));
+
+				foreach ((string thanks, string help) in languages)
+				{
+					content.Text(thanks, text.WithSize(14).Bold());
+					content.Text(help);
+					content.Spacing(Length.FromMillimeters(4));
+				}
+
+				content.Text("Order DEMO-1042", text.Italic());
+			});
+		});
+	}
+
+	/// <summary>
+	/// Loads Noto Sans, regular and bold, with Noto Sans SC for the Chinese it hasn't, from the executable's resources,
+	/// where the project puts samples/Fonts.
+	/// </summary>
+	/// <returns>The family.</returns>
+	private static FontFamily LoadNotoSans()
+	{
+		FontFamily chinese = FontFamily.Create("Noto Sans SC", DocumentSamples.Face("NotoSansSC-Subset.otf"));
+
+		return FontFamily.Create("Noto Sans", DocumentSamples.Face("NotoSans-Regular.ttf"), bold: DocumentSamples.Face("NotoSans-Bold.ttf")).WithFallbacks(chinese);
+	}
+
+	/// <summary>
+	/// Loads a face from the executable's resources.
+	/// </summary>
+	/// <param name="file">The font's file name.</param>
+	/// <returns>The face.</returns>
+	private static FontFace Face(string file)
+	{
+		using Stream stream = typeof(DocumentSamples).Assembly.GetManifestResourceStream("Fonts." + file) ?? throw new InvalidOperationException("The demo is built without its font " + file + ".");
+
+		return FontFace.FromStream(stream);
 	}
 
 	/// <summary>

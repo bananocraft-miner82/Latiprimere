@@ -20,6 +20,13 @@
       "type": "string",
       "description": "The PDF's subject."
     },
+    "fonts": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/fontFamily"
+      },
+      "description": "The font families embedded in the template, which text styles name as standard ones are (ADR 0089)."
+    },
     "defaultTextStyle": {
       "$ref": "#/definitions/textStyle",
       "description": "The style every element starts from."
@@ -1142,14 +1149,7 @@
       "properties": {
         "family": {
           "type": "string",
-          "enum": [
-            "Helvetica",
-            "Times",
-            "Courier",
-            "Symbol",
-            "ZapfDingbats"
-          ],
-          "description": "One of PDF's standard fonts."
+          "description": "One of PDF's standard fonts, Helvetica, Times, Courier, Symbol or ZapfDingbats, or a family in the fonts list. Where the list has a standard family, with its fallbacks, the name means that."
         },
         "size": {
           "type": "number",
@@ -1274,6 +1274,75 @@
       "type": "string",
       "minLength": 1,
       "description": "A path into the model, such as Customer.Name; $root. reaches the model from inside a repetition, and $index is the item's number."
+    },
+    "fontFamily": {
+      "type": "object",
+      "description": "A font family: its faces, the bold and italic ones made from the regular face where they're left out, and the families it falls back to for characters it hasn't. A standard family is listed with its fallbacks only.",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The name styles give it, unique in the list."
+        },
+        "regular": {
+          "$ref": "#/definitions/fontFace",
+          "description": "The regular face; needed unless the family is a standard one."
+        },
+        "bold": {
+          "$ref": "#/definitions/fontFace",
+          "description": "The bold face."
+        },
+        "italic": {
+          "$ref": "#/definitions/fontFace",
+          "description": "The italic face."
+        },
+        "boldItalic": {
+          "$ref": "#/definitions/fontFace",
+          "description": "The bold italic face."
+        },
+        "fallbacks": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 32,
+          "description": "The families tried, in order, for a character the family hasn't: standard ones or others in the list. At most 32, whose own fallbacks, and theirs in turn, go at most 8 families deep."
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "additionalProperties": false
+    },
+    "fontFace": {
+      "description": "A face of a font file in the assets: its name, or its name and its number in a collection.",
+      "oneOf": [
+        {
+          "$ref": "#/definitions/fontAsset"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "file": {
+              "$ref": "#/definitions/fontAsset"
+            },
+            "index": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "The face's number in the collection, from 0."
+            }
+          },
+          "required": [
+            "file"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "fontAsset": {
+      "type": "string",
+      "pattern": "^assets/[0-9a-f]{64}\\.(ttf|otf|ttc)$",
+      "description": "A font file in the assets, named by its SHA-256: .ttf for TrueType outlines, .otf for CFF, .ttc for a collection."
     }
   }
 }

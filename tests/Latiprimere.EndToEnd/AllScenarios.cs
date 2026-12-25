@@ -50,6 +50,7 @@ public static class AllScenarios
 		IppSubmissionScenarios.CloseJob,
 		IppSubmissionScenarios.BuiltLabelAndReceipt,
 		IppSubmissionScenarios.BuiltDocument,
+		IppSubmissionScenarios.EmbeddedFonts,
 		AppSocketScenarios.BuiltLabelAndReceipt,
 		AppSocketScenarios.BusyPrinter,
 		AppSocketScenarios.OneJobAtATime,

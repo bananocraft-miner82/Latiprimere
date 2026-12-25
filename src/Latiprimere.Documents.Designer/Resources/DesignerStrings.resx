@@ -1351,4 +1351,30 @@
 	<data name="MakeTableNoValues" xml:space="preserve">
 		<value>A table needs a column: tick a value.</value>
 	</data>
+	<data name="PropertyFallbackFont" xml:space="preserve">
+		<value>Fallback font</value>
+	</data>
+	<data name="FontNone" xml:space="preserve">
+		<value>None</value>
+	</data>
+	<data name="FontAddFromFile" xml:space="preserve">
+		<value>Add font from file…</value>
+	</data>
+	<data name="FontPickerTitle" xml:space="preserve">
+		<value>Choose a font</value>
+	</data>
+	<data name="FontFileTypes" xml:space="preserve">
+		<value>TrueType and OpenType fonts</value>
+	</data>
+	<data name="FontUnreadable" xml:space="preserve">
+		<value>That font can't be used: {0}</value>
+		<comment>{0} is why, from the library.</comment>
+	</data>
+	<data name="FontTooLarge" xml:space="preserve">
+		<value>That font's file is larger than 64 MB, the most a document can embed.</value>
+	</data>
+	<data name="FontNotEmbeddable" xml:space="preserve">
+		<value>Can't be embedded: {0}</value>
+		<comment>{0} is why, the font's licence.</comment>
+	</data>
 </root>

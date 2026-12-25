@@ -94,6 +94,7 @@ Statuses: **Proposed** → **Accepted** / **Rejected**, or later **Superseded by
 | [0086](0086-kerberos-authentication.md) | Kerberos authentication | Accepted |
 | [0087](0087-several-documents-in-one-job.md) | Several documents in one job | Accepted |
 | [0088](0088-durable-outbox.md) | A durable outbox | Accepted |
+| [0089](0089-embedded-truetype-and-opentype-fonts.md) | Documents stage 2b: embedded TrueType and OpenType fonts | Accepted |
 
 ## Template
 

@@ -9,7 +9,8 @@ namespace Latiprimere.Documents.Templates;
 /// </summary>
 /// <param name="writer">Where the JSON goes.</param>
 /// <param name="assetName">Gives an image's name in the ZIP, such as <c>assets/….png</c>.</param>
-internal sealed class TemplateJsonWriter(Utf8JsonWriter writer, Func<DocumentImage, string> assetName)
+/// <param name="fonts">The template's font families, which styles name and the document lists.</param>
+internal sealed class TemplateJsonWriter(Utf8JsonWriter writer, Func<DocumentImage, string> assetName, TemplateFonts fonts)
 {
 	/// <summary>The JSON Schema of <c>document.json</c>'s first format version, which editors check it against.</summary>
 	public const string SchemaUrl = "https://latiprimere.com/schemas/document-template-1.json";
@@ -25,6 +26,7 @@ internal sealed class TemplateJsonWriter(Utf8JsonWriter writer, Func<DocumentIma
 		this.Information("title", template.Title);
 		this.Information("author", template.Author);
 		this.Information("subject", template.Subject);
+		fonts.Write(writer);
 
 		if (template.DefaultTextStyle != TextStyle.Default)
 		{
@@ -447,7 +449,7 @@ internal sealed class TemplateJsonWriter(Utf8JsonWriter writer, Func<DocumentIma
 
 		if (style.Family != basis.Family)
 		{
-			writer.WriteString("family", TemplateNames.Of(TemplateNames.Families, style.Family));
+			writer.WriteString("family", fonts.Name(style.Family));
 		}
 
 		if (style.Size != basis.Size)

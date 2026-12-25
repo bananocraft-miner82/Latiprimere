@@ -234,6 +234,7 @@ public sealed class ContentViewModelTests
 	[InlineData("packing-slip")]
 	[InlineData("invoice")]
 	[InlineData("shipping-label")]
+	[InlineData("thank-you-note")]
 	public void GivenADocumentSampleWhenChosenThenItIsBuiltAsPdf(string sample)
 	{
 		// Arrange — sample is one of the demo's documents

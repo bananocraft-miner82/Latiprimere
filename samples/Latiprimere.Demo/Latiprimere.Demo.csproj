@@ -47,6 +47,12 @@
 		<AvaloniaResource Include="Assets\**" />
 	</ItemGroup>
 
+	<!-- The fonts the thank-you note sample is set in, inside the executable (ADR 0089, D14), with their licences in the
+	     third-party notices: see samples/Fonts/README.md -->
+	<ItemGroup>
+		<EmbeddedResource Include="..\Fonts\*.ttf;..\Fonts\*.otf" LogicalName="Fonts.%(Filename)%(Extension)" />
+	</ItemGroup>
+
 	<!-- Publishing (ADR 0068, "DA-7 in detail"): Native AOT, so a published build carries the .NET runtime built in, and
 	     its build analyses the code for trimming and AOT as it compiles. Published with a runtime identifier, such as
 	     dotnet publish samples/Latiprimere.Demo -f net10.0 -r linux-x64; CI publishes each target with

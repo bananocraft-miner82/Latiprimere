@@ -44,6 +44,9 @@
 #   - ipp.submission.built-document: a document of several pages laid out with Latiprimere.Documents, with a header,
 #     a PNG and a JPEG, barcodes, a table, a box, a line and page numbers, sent as PDF to the scripted printer, so on
 #     every runner (ADR 0078);
+#   - ipp.submission.embedded-fonts: a document in Greek, Russian and Chinese in embedded TrueType and CFF fonts,
+#     read, subset and written natively, and saved as a template carrying them, against the scripted printer, so on
+#     every runner (ADR 0089);
 #   - appsocket.submission.built-label-and-receipt: the same label and receipt sent over AppSocket's raw TCP
 #     connection, shut down and drained as it closes, against the scripted socket printer, so on every runner
 #     (ADR 0073);
@@ -95,6 +98,7 @@ scenarios=(
 	windows.pdf.password
 	ipp.submission.built-label-and-receipt
 	ipp.submission.built-document
+	ipp.submission.embedded-fonts
 	appsocket.submission.built-label-and-receipt
 	preview.pages.match-the-printout
 	ipp.security.kerberos-not-on

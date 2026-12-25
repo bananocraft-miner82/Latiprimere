@@ -3,7 +3,7 @@ using Latiprimere.Documents.Designer.Resources;
 namespace Latiprimere.Documents.Designer.Editing;
 
 /// <summary>
-/// The properties of a text style: its font, size, weight, slant, lines and colour. Used for a text element, whose
+/// The properties of a text style: its font and the font it falls back to, size, weight, slant, lines and colour. Used for a text element, whose
 /// style is set on every run; a default text style decoration; and the document's default.
 /// </summary>
 internal static class TextStyleProperties
@@ -20,16 +20,20 @@ internal static class TextStyleProperties
 		ArgumentNullException.ThrowIfNull(read);
 		ArgumentNullException.ThrowIfNull(write);
 
-		FontFamily[] families = [FontFamily.Helvetica, FontFamily.Times, FontFamily.Courier, FontFamily.Symbol, FontFamily.ZapfDingbats];
+		FontFamily family(DesignDocument document)
+		{
+			return read(document).Family;
+		}
+
+		DesignDocument withFamily(DesignDocument document, FontFamily chosen)
+		{
+			return write(document, style => style.WithFamily(chosen));
+		}
 
 		return
 		[
-			new ChoiceDesignProperty(
-				group,
-				DesignerStrings.PropertyFont,
-				families.Select(family => family.Name).ToArray(),
-				document => Array.IndexOf(families, read(document).Family),
-				(document, index) => write(document, style => style.WithFamily(families[index]))) { ShowsFonts = true },
+			new FontDesignProperty(group, DesignerStrings.PropertyFont, family, withFamily, isFallback: false),
+			new FontDesignProperty(group, DesignerStrings.PropertyFallbackFont, family, withFamily, isFallback: true),
 			new TextDesignProperty(
 				group,
 				DesignerStrings.PropertySize,

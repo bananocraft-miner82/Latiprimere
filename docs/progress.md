@@ -9,8 +9,82 @@ Newest entries first. Each entry records what was done, what was learned, and wh
 | Phase | 4: PCLm, images and text, and events, before 1.0 ([phase-4-plan.md](phase-4-plan.md), accepted 2026-11-20). P4-1 to P4-6 and P4-8 to P4-10 done ([ADR 0045](decisions/0045-pdf-writer.md) to [ADR 0049](decisions/0049-following-printers-and-jobs.md), [ADR 0054](decisions/0054-rasteriser-options.md) to [ADR 0057](decisions/0057-api-review-phase-4.md)), with printable area and borderless printing brought into 1.0 ([ADR 0061](decisions/0061-printable-area-and-borderless-printing.md), [ADR 0062](decisions/0062-api-review-printable-area.md)). P4-7, the sign-off's additions, to come. Phase 3 ([phase-3-plan.md](phase-3-plan.md)) is done but for its checks on the HP, the Mac (P3-8) and the stable switch, which wait for the sign-off |
 | Released | `11.0.15-preview`, tagged 2026-12-17, with everything merged since `11.0.14-preview`: the visual designer, VD-1 to VD-6 and VD-7a's right-click menu (#78, #81, #82), the designer's Add Image fix (#80) and the pen test review's high and medium points (#79). The next release is a preview, or the first stable one, 1.0, after the sign-off ([releasing.md](releasing.md#the-first-stable-release-10)) |
 | State | Merged into `main` since `11.0.15-preview`, not yet released: resolution and pages per sheet, tier 2's item 6 ([ADR 0083](decisions/0083-resolution-and-pages-per-sheet.md), #84, 2026-12-18); the designer's rework, VD-7b to VD-7h, P1, VD-8, and table lines, column alignment and `PrintAsync` (#87, 2026-12-23); and P2, a panel's flow modes (#88, 2026-12-23). Unmerged: `feature/code-deduplication-and-tidy`, committed, with office and label settings and job accounting, OL-1 to OL-6 ([ADR 0084](decisions/0084-office-and-label-settings-and-job-accounting.md)), and shared source in `Latiprimere.Common`, CO-1 to CO-6 ([ADR 0085](decisions/0085-shared-source-in-latiprimere-common.md)); and `feature/kerberos-authentication`, cut from it, with nothing on it yet. The builders and AppSocket are not yet tried on paper. |
-| Next step | The owner's review of `feature/code-deduplication-and-tidy`: OL-2 to OL-6 ([ADR 0084](decisions/0084-office-and-label-settings-and-job-accounting.md)) and CO-1 to CO-6 ([ADR 0085](decisions/0085-shared-source-in-latiprimere-common.md)). Then ADR 0084's CUPS scenarios and the PIN and account through a Windows queue's IPP route, with the virtual printers' container, which needs Docker. Kerberos authentication, tier 2's item 8 ([ADR 0086](decisions/0086-kerberos-authentication.md), accepted), on `feature/kerberos-authentication`: KB-1, the spike, KB-2, the realm in the virtual printers' container, KB-1 to KB-5 done: item 8 is built, waiting on the owner's review |
+| Next step | The owner's review of `feature/code-deduplication-and-tidy`: OL-2 to OL-6 ([ADR 0084](decisions/0084-office-and-label-settings-and-job-accounting.md)) and CO-1 to CO-6 ([ADR 0085](decisions/0085-shared-source-in-latiprimere-common.md)). Then ADR 0084's CUPS scenarios and the PIN and account through a Windows queue's IPP route, with the virtual printers' container, which needs Docker. Kerberos authentication, tier 2's item 8 ([ADR 0086](decisions/0086-kerberos-authentication.md), accepted), on `feature/kerberos-authentication`: KB-1, the spike, KB-2, the realm in the virtual printers' container, KB-1 to KB-5 done: item 8 is built, waiting on the owner's review. Documents stage 2b ([ADR 0089](decisions/0089-embedded-truetype-and-opentype-fonts.md), accepted 2026-12-25), on `feature/embedded-truetype-opentype-fonts`: EF-1 to EF-6 built: stage 2b is built, waiting on the owner's review |
 | Blockers | The sign-off waits on the HP being on and on access to a Mac; 1.0 also waits on the completed licence, whose Cover Page needs the KvK number once the business is registered. Owner: delete the leftover branches `post-release/v11.0.4-preview` and `post-release/v11.0.6-preview`, and reserve the `Latiprimere.` ID prefix on nuget.org ([releasing.md](releasing.md#one-time-setup-owner)). |
+---
+
+## 2026-12-25: Documents stage 2b proposed and accepted (ADR 0089)
+
+**Drafted** (owner: "Put together a plan for implementing the next item in the list: Documents: stage 2b"), on `feature/embedded-truetype-opentype-fonts`: [ADR 0089](decisions/0089-embedded-truetype-and-opentype-fonts.md), embedded TrueType and OpenType fonts:
+- **TrueType, OpenType CFF and collections,** read in `Latiprimere.Documents` with no new dependencies, as untrusted input with limits; WOFF, CFF2 and Type 1 refused. Each font's `fsType` honoured.
+- **Subset and embedded as Type0 fonts,** `Identity-H`, with `W`, a descriptor and `ToUnicode`; codes handed out in the order glyphs are first used, so pages still stream. Type0 fonts in the shared PDF writer, `Latiprimere.Ipp`'s output unchanged.
+- **Kerning from GPOS and kern; no GSUB or shaping.** Code points rather than `char`s, NFC, CJK line breaking with its punctuation rules, and justified text through `TJ`.
+- **`FontFace` and `FontFamily.Create`,** compared by contents; bold and italic made from the regular face where missing; `WithFallback`.
+- **Fonts as template assets,** a `fonts` list in `document.json`, format version 1 kept; the system's fonts in the designer, found by the designer itself.
+- **Six work packages,** EF-1 to EF-6, each shown before the next, in one PR.
+
+**Found,** from the code: `IDocumentFont.TryEncode` takes a `char` and the shaper replaces every surrogate pair; `TextDrawer` throws for any font but the standard 14; justified text uses `Tw`, which does nothing for two-byte codes; lines break only at spaces and hyphens; `FontFamily` is compared by name; and the PDF writer already writes its fonts at the document's end, which suits subsetting.
+
+**Accepted,** with the five questions as recommended (owner: "Accept all five"): Noto fonts under the OFL in the tests, the samples and the demo; missing faces made by stroking and slanting; fallback families; the designer's system fonts in this stage; `PrintContent.FromText` in other scripts left for its own decision. Open, for EF-6: the CJK face the samples and the demo ship with their Chinese text. The questions for the lawyer are on the owner's private list.
+
+**EF-1, reading fonts, built** ([ADR 0089's "What building found"](decisions/0089-embedded-truetype-and-opentype-fonts.md#what-building-found-ef-1-reading-fonts-2026-12-25)), owner: "Start EF-1":
+- **`OpenTypeFont`,** internal: the table directory and collections, character maps of formats 4 and 12, metrics from `head`, `hhea`, `hmtx`, OS/2 and `post`, names, the `fsType` licence, and kerning from GPOS's pair adjustments and the `kern` table; every read checked against its table's bounds.
+- **`IDocumentFont` on `Rune`s,** and the shaper by code point; the standard fonts' output unchanged.
+- **Tested** with fonts the tests build, cut short at every length and changed at random; 517 Documents tests pass on .NET 10 and 11, and the designer's 388.
+
+**Found,** trying Windows's fonts: 378 faces read, and only the 11 symbol fonts refused; 13 faces gave the same glyphs, widths, heights and licences as WPF's `GlyphTypeface`, and the same kerning as WPF's shaping for every Latin pair of Arial and Segoe UI, whose old `kern` table differs from its GPOS in 225 pairs. `TextLayout.Ellipsize` compares codes with a space, right only for the standard fonts: for EF-4.
+
+**EF-2, TrueType in the PDF, built** ([ADR 0089's "What building found"](decisions/0089-embedded-truetype-and-opentype-fonts.md#what-building-found-ef-2-truetype-in-the-pdf-2026-12-25)), owner: "Start EF-2":
+- **The TrueType subsetter:** the glyphs used and their composites' components, renumbered, with the hints kept and every checksum worked out again; a font whose licence forbids subsetting embedded whole.
+- **Type0 fonts in the shared PDF writer:** `IPdfEmbeddedFont`, the `W` array, the descriptor, the subset tag and `ToUnicode`; the writer hands out each glyph's code, so one face can be in several documents at once.
+- **The text drawer** sets embedded fonts, justified text widening its spaces through `TJ`; fragments carry their characters, so the ellipsis drops spaces by character.
+- **Composite glyphs checked:** at most 16 deep, no cycles; a damaged glyph's character is missing, not a failed PDF.
+- **Noto Sans Regular and Bold** in the tests, under the OFL, unchanged.
+- **Tested** through PDFium: text read back, positions, justification, kerning, letter spacing, a character beyond the BMP, whole fonts. 544 Documents tests on .NET 10 and 11, the designer's 388, and Ipp's 304 PDF tests pass.
+
+**Found:** the standard fonts' PDFs are the same bytes as the last commit's, checked by writing four documents with both. Subsets keep an empty `cmap`, which D4 left out, so strict readers and the reader itself can read them. PDFium leaves a line with no area out of its text.
+
+**EF-3, CFF, built** ([ADR 0089's "What building found"](decisions/0089-embedded-truetype-and-opentype-fonts.md#what-building-found-ef-3-cff-2026-12-25)), owner: "Start EF-3":
+- **The CFF reader:** the INDEXes and DICTs, name-keyed and CID-keyed fonts, FDSelect, and each glyph's Type 2 charstring run to check it and find its bounds, at most 10 subroutines deep, 48 operands and 100,000 steps.
+- **The CFF subsetter:** CID-keyed `Adobe-Identity-0` subsets, each glyph's CID its code, with the font dictionaries used and the subroutines called; the others left as a lone `return`, so the charstrings are copied unchanged. A font whose licence forbids subsetting written whole.
+- **CFF fonts in the PDF** as `CIDFontType0` with `FontFile3`.
+- **A subset of Noto Sans SC** in the tests, made by `tools/test-fonts` with fontTools; 151,796 bytes.
+- **Tested** with CFF fonts the tests write, and through PDFium with Chinese and Japanese text. 583 Documents tests on .NET 10 and 11, the designer's 388, and Ipp's 304 PDF tests pass.
+
+**Found:** fontTools reads the subsets and draws every glyph as the original font does. `seac` accented characters and `random` are refused, so a glyph using them is missing. Subroutines are emptied rather than renumbered, which D4 had. The standard fonts' PDFs are still the same bytes.
+
+**EF-4, the public API and layout, built** ([ADR 0089's "What building found"](decisions/0089-embedded-truetype-and-opentype-fonts.md#what-building-found-ef-4-the-public-api-and-layout-2026-12-25)), owner: "Start EF-4":
+- **`FontFace`** from a file, a stream or bytes, refused if its licence forbids embedding; **`FontFamily.Create`**, with `Regular`, `Bold`, `Italic`, `BoldItalic`, `IsEmbedded` and `Fallbacks`.
+- **Made faces:** bold stroked a thirtieth of the size and widened by it, italic slanted 12°, checked against Noto Sans Bold through PDFium.
+- **`WithFallback`:** each character in the first font that has it, in the same bold and italic; no kerning across fonts.
+- **Composition** of letters with combining marks only; **CJK line breaks** between ideographs and kana, never before closing punctuation and small kana nor after opening punctuation.
+- **The changelog entry, the PublicAPI file, and the [API review](api-review-embedded-fonts.md),** with its questions for the owner.
+- **Tested:** 653 Documents tests on .NET 10 and 11, the designer's 388, and Ipp's 304 PDF tests pass; the standard fonts' PDFs are the same bytes.
+
+**Found:** justified Chinese and Japanese lines don't fill the width, as only spaces widen. `FontFamily` gives its faces as four properties rather than D8's list. Form C is applied only to letters with combining marks, so CJK compatibility ideographs print as written.
+
+**The API review decided** (owner: "Accept all five"): faces stay four properties; `WithFallback` renamed `WithFallbacks`; `FontFace.FromStreamAsync` added; `FontFamily.Create` refuses the standard families' names; what a face says about itself waits for EF-5. 661 Documents tests on .NET 10 and 11, the designer's 388, and Ipp's 304 PDF tests pass.
+
+**EF-5, templates and the designer, built** ([ADR 0089's "What building found"](decisions/0089-embedded-truetype-and-opentype-fonts.md#what-building-found-ef-5-templates-and-the-designer-2026-12-25)), owner: "Start EF-5":
+- **Templates:** fonts as compressed assets named by their hash; a `fonts` list with faces, collections' numbers and fallbacks; a standard family with fallbacks listed by its name; every problem refused when loaded; two families of one name refused when saved; the schema updated.
+- **The designer:** the computer's fonts found in the background and listed after the standard ones, greyed where their licence forbids embedding; chosen ones embedded; **Add font from file…**; **Fallback font**; a family changed everywhere it's used.
+- **Tested:** 685 Documents tests on .NET 10 and 11, the designer's 406, the generator's 48, and Ipp's 304 PDF tests pass; the standard fonts' PDFs are the same bytes.
+
+**Found:** the computer's faces are grouped by their family name, not the typographic one, so each weight can be chosen. No public API was needed for the designer.
+
+**EF-6, the guides, the samples and the demo, built** ([ADR 0089's "What building found"](decisions/0089-embedded-truetype-and-opentype-fonts.md#what-building-found-ef-6-docs-and-samples-2026-12-25)), owner: "Start EF-6":
+- **Samples:** a thank-you note in English, Greek, Russian and Chinese, in the Examples sample and as the demo's fourth document, in Noto Sans and the Noto Sans SC subset from `samples/Fonts`; the OFL in the demo's notices.
+- **Guides:** fonts in "Making documents", the template format, the templates guide and "Designing documents"; the API reference generated again.
+- **The Native AOT check:** a new scenario, `ipp.submission.embedded-fonts`.
+- **Tested:** every suite passes, the samples' included, and the new scenario on .NET 10 and 11.
+
+**Next:** the owner's review of `feature/embedded-truetype-opentype-fonts`: stage 2b, EF-1 to EF-6, is built.
+
+**The review's six findings fixed** ([ADR 0089's "What the review found"](decisions/0089-embedded-truetype-and-opentype-fonts.md#what-the-review-found-2026-12-25)), owner: "Fix all six":
+- **Untrusted fonts and templates:** kerning read within limits, CFF ranges out of order refused, fallbacks at most 32 and 8 families deep, a template's families counted with its elements, and a new `DocumentTemplateLimits.MaxFontFaces`.
+- **Layout and the designer:** an ellipsis stays in its own font, and **Fallback font** doesn't offer a family that falls back to the one being edited.
+- **Tested:** every suite passes; one placing test in the designer, which the change doesn't touch, fails now and then on .NET 10.
+
 ---
 
 ## 2026-12-24: A durable outbox proposed and accepted (ADR 0088)

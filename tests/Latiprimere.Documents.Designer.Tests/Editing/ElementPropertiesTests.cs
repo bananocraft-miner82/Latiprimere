@@ -189,7 +189,8 @@ public sealed class ElementPropertiesTests : IDisposable
 					TextDesignProperty text       => text.Read(document),
 					BooleanDesignProperty boolean => boolean.Read(document),
 					ChoiceDesignProperty choice   => choice.Read(document),
-					_                             => throw new InvalidOperationException(),
+					FontDesignProperty font       => font.Family(document),
+					_                             => throw new InvalidOperationException()
 				};
 
 				Assert.NotNull(value);

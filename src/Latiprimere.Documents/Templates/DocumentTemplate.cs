@@ -533,6 +533,8 @@ public class DocumentTemplate
 	/// </summary>
 	/// <param name="output">Where it goes. It isn't disposed.</param>
 	/// <exception cref="ArgumentNullException"><paramref name="output"/> is <see langword="null"/>.</exception>
+	/// <exception cref="InvalidOperationException">Two different font families have the same name, which a template
+	/// can't tell apart, as it names a family by its name.</exception>
 	public void Save(Stream output)
 	{
 		ArgumentNullException.ThrowIfNull(output);
