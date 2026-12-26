@@ -95,6 +95,7 @@ Statuses: **Proposed** → **Accepted** / **Rejected**, or later **Superseded by
 | [0087](0087-several-documents-in-one-job.md) | Several documents in one job | Accepted |
 | [0088](0088-durable-outbox.md) | A durable outbox | Accepted |
 | [0089](0089-embedded-truetype-and-opentype-fonts.md) | Documents stage 2b: embedded TrueType and OpenType fonts | Accepted |
+| [0090](0090-documents-as-zpl-and-esc-pos.md) | Documents stage 3: documents as ZPL and ESC/POS | Accepted |
 
 ## Template
 

@@ -2,6 +2,8 @@ using System.Text;
 using Latiprimere.Demo.Tests.Fakes;
 using Latiprimere.Demo.Tests.Fixtures;
 using Latiprimere.Demo.ViewModels.Printing;
+using Latiprimere.Rendering;
+using Latiprimere.Rendering.Pdfium;
 using Xunit;
 
 namespace Latiprimere.Demo.Tests.ViewModels.Printing;
@@ -17,7 +19,7 @@ public sealed class ContentViewModelTests
 	public void GivenAFileWhenChosenThenItsKindComesFromItsExtension(string name, string kind)
 	{
 		// Arrange — name is a file with one of the extensions the demo knows
-		ContentViewModel content = new ContentViewModel(new FakeViewServices());
+		ContentViewModel content = new ContentViewModel(new FakeViewServices(), () => null);
 
 		// Act
 		content.SetFile(Path.Combine(Path.GetTempPath(), name));
@@ -32,7 +34,7 @@ public sealed class ContentViewModelTests
 	public void GivenAFileWithAnExtensionTheDemoDoesNotKnowWhenChosenThenTheKindIsKept()
 	{
 		// Arrange
-		ContentViewModel content = new ContentViewModel(new FakeViewServices());
+		ContentViewModel content = new ContentViewModel(new FakeViewServices(), () => null);
 
 		content.SelectedKind = content.Kinds.Single(choice => (ContentKind)choice.Value! == ContentKind.Png);
 
@@ -48,7 +50,7 @@ public sealed class ContentViewModelTests
 	{
 		// Arrange
 		FakeViewServices dialogs = new FakeViewServices { FileToPrint = Path.Combine(Path.GetTempPath(), "invoice.pdf") };
-		ContentViewModel content = new ContentViewModel(dialogs);
+		ContentViewModel content = new ContentViewModel(dialogs, () => null);
 
 		// Act
 		await content.PickFileCommand.ExecuteAsync(null);
@@ -81,7 +83,7 @@ public sealed class ContentViewModelTests
 		// Arrange
 		using TemporaryDirectory folder = new TemporaryDirectory();
 		string path = Path.Combine(folder.FullPath, "notes.txt");
-		ContentViewModel content = new ContentViewModel(new FakeViewServices());
+		ContentViewModel content = new ContentViewModel(new FakeViewServices(), () => null);
 
 		File.WriteAllText(path, "Café");
 		content.SetFile(path);
@@ -100,7 +102,7 @@ public sealed class ContentViewModelTests
 		// Arrange
 		using TemporaryDirectory folder = new TemporaryDirectory();
 		string path = Path.Combine(folder.FullPath, "secret.pdf");
-		ContentViewModel content = new ContentViewModel(new FakeViewServices());
+		ContentViewModel content = new ContentViewModel(new FakeViewServices(), () => null);
 
 		File.WriteAllText(path, "%PDF-1.7");
 		content.SetFile(path);
@@ -118,7 +120,7 @@ public sealed class ContentViewModelTests
 	public void GivenTheReceiptSampleWhenOpenedThenItIsRawEscPos()
 	{
 		// Arrange
-		ContentViewModel content = new ContentViewModel(new FakeViewServices());
+		ContentViewModel content = new ContentViewModel(new FakeViewServices(), () => null);
 
 		content.SelectedKind = content.Kinds.Single(choice => (ContentKind)choice.Value! == ContentKind.Raw);
 		content.SelectedRawSource = content.RawSources[2];
@@ -141,7 +143,7 @@ public sealed class ContentViewModelTests
 	public void GivenTheLabelSampleWhenOpenedThenItIsZplBuiltWithItsBarcodeAndQrCode()
 	{
 		// Arrange
-		ContentViewModel content = new ContentViewModel(new FakeViewServices());
+		ContentViewModel content = new ContentViewModel(new FakeViewServices(), () => null);
 
 		content.SelectedKind = content.Kinds.Single(choice => (ContentKind)choice.Value! == ContentKind.Raw);
 		content.SelectedRawSource = content.RawSources[1];
@@ -168,7 +170,7 @@ public sealed class ContentViewModelTests
 		// Arrange
 		using TemporaryDirectory folder = new TemporaryDirectory();
 		string path = Path.Combine(folder.FullPath, "photo.png");
-		ContentViewModel content = new ContentViewModel(new FakeViewServices());
+		ContentViewModel content = new ContentViewModel(new FakeViewServices(), () => null);
 
 		File.WriteAllBytes(path, [0x89, 0x50]);
 		content.SetFile(path);
@@ -187,7 +189,7 @@ public sealed class ContentViewModelTests
 	public void GivenNothingChosenWhenOpenedThenThrowsInvalidOperationException()
 	{
 		// Arrange
-		ContentViewModel content = new ContentViewModel(new FakeViewServices());
+		ContentViewModel content = new ContentViewModel(new FakeViewServices(), () => null);
 
 		// Act
 		Exception? exception = Record.Exception(() => content.Open());
@@ -201,7 +203,7 @@ public sealed class ContentViewModelTests
 	public void GivenRawDataWhenItsFormatIsCheckedThenWarnsItGoesAsItIs()
 	{
 		// Arrange
-		ContentViewModel content = new ContentViewModel(new FakeViewServices());
+		ContentViewModel content = new ContentViewModel(new FakeViewServices(), () => null);
 
 		content.SetFile(Path.Combine(Path.GetTempPath(), "label.zpl"));
 
@@ -219,7 +221,7 @@ public sealed class ContentViewModelTests
 	public void GivenAnImageWhenItsFormatIsCheckedThenWarnsOnlyWhenThePrinterListsOthers(DocumentFormat[] listed, bool warns)
 	{
 		// Arrange — listed is what the printer lists: JPEG among others, other formats only, or nothing reported
-		ContentViewModel content = new ContentViewModel(new FakeViewServices());
+		ContentViewModel content = new ContentViewModel(new FakeViewServices(), () => null);
 
 		content.SetFile(Path.Combine(Path.GetTempPath(), "photo.jpg"));
 
@@ -234,6 +236,7 @@ public sealed class ContentViewModelTests
 	[InlineData("packing-slip")]
 	[InlineData("invoice")]
 	[InlineData("shipping-label")]
+	[InlineData("receipt")]
 	[InlineData("thank-you-note")]
 	public void GivenADocumentSampleWhenChosenThenItIsBuiltAsPdf(string sample)
 	{
@@ -248,6 +251,70 @@ public sealed class ContentViewModelTests
 		Assert.Null(content.DocumentProblem);
 		Assert.Equal(DocumentFormat.Pdf, content.Format);
 		Assert.Equal("%PDF-"u8.ToArray(), content.BuildDocument()[..5]);
+	}
+
+	[Theory]
+	[InlineData("shipping-label", 1, "^XA", 102)]
+	[InlineData("receipt", 3, "\u001B@", 80)]
+	public void GivenADocumentSentInThePrintersLanguageWhenOpenedThenItIsRawAndPreviewedAsPdfOnItsOwnPaper(string sample, int output, string start, double width)
+	{
+		// Arrange
+		PdfiumRasterizer rasterizer = new PdfiumRasterizer();
+		ContentViewModel content = ContentViewModelTests.Document(rasterizer: () => rasterizer);
+		content.SelectedDocumentSource = content.DocumentSources.Single(choice => (string?)choice.Value == sample);
+
+		// Act
+		content.SelectedDocumentOutput = content.DocumentOutputs[output];
+
+		// Assert
+		using OpenedContent opened = content.Open();
+		using MemoryStream sent = new MemoryStream();
+		opened.Content.Content.CopyTo(sent);
+		Assert.Null(content.DocumentProblem);
+		Assert.True(content.IsDocumentSentRaw);
+		Assert.Equal(DocumentFormat.Raw, content.Format);
+		Assert.Equal(DocumentFormat.Raw, opened.Content.Format);
+		Assert.StartsWith(start, Encoding.Latin1.GetString(sent.ToArray()), StringComparison.Ordinal);
+		Assert.Equal("%PDF-"u8.ToArray(), content.BuildDocument()[..5]);
+		Assert.NotNull(content.FormatWarning([DocumentFormat.Pdf]));
+		Assert.Equal(width, content.RawPaper!.WidthMillimeters);
+
+		content.SelectedDocumentOutput = content.DocumentOutputs[0];
+		Assert.Null(content.RawPaper);
+	}
+
+	[Fact]
+	public void GivenAReceiptWiderThanThePaperWhenSentAsEscPosThenItSaysSoUntilItIsSentAsPdf()
+	{
+		// Arrange: 80 mm paper's receipt, on a printer for 58 mm
+		PdfiumRasterizer rasterizer = new PdfiumRasterizer();
+		ContentViewModel content = ContentViewModelTests.Document(rasterizer: () => rasterizer);
+		content.SelectedDocumentSource = content.DocumentSources.Single(choice => (string?)choice.Value == "receipt");
+
+		// Act
+		content.SelectedDocumentOutput = content.DocumentOutputs[4];
+
+		// Assert
+		Assert.NotNull(content.DocumentProblem);
+		Assert.False(content.IsReady);
+
+		content.SelectedDocumentOutput = content.DocumentOutputs[0];
+		Assert.Null(content.DocumentProblem);
+		Assert.True(content.IsReady);
+	}
+
+	[Fact]
+	public void GivenNoPdfiumWhenADocumentIsSentAsZplThenItSaysItNeedsIt()
+	{
+		// Arrange
+		ContentViewModel content = ContentViewModelTests.Document();
+
+		// Act
+		content.SelectedDocumentOutput = content.DocumentOutputs[1];
+
+		// Assert
+		Assert.Contains("PDFium", content.DocumentProblem, StringComparison.Ordinal);
+		Assert.False(content.IsReady);
 	}
 
 	[Fact]
@@ -314,7 +381,7 @@ public sealed class ContentViewModelTests
 	public void GivenATemplateFileWhenChosenThenTheKindIsDocument()
 	{
 		// Arrange
-		ContentViewModel content = new ContentViewModel(new FakeViewServices());
+		ContentViewModel content = new ContentViewModel(new FakeViewServices(), () => null);
 
 		// Act — a file that doesn't exist, so it can't be read
 		content.SetFile(Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".LPDT"));
@@ -326,9 +393,9 @@ public sealed class ContentViewModelTests
 		Assert.False(content.IsReady);
 	}
 
-	private static ContentViewModel Document(FakeViewServices? dialogs = null)
+	private static ContentViewModel Document(FakeViewServices? dialogs = null, Func<IPdfRasterizer?>? rasterizer = null)
 	{
-		ContentViewModel content = new ContentViewModel(dialogs ?? new FakeViewServices());
+		ContentViewModel content = new ContentViewModel(dialogs ?? new FakeViewServices(), rasterizer ?? (() => null));
 
 		content.SelectedKind = content.Kinds.Single(choice => (ContentKind)choice.Value! == ContentKind.Document);
 
@@ -337,7 +404,7 @@ public sealed class ContentViewModelTests
 
 	private static ContentViewModel Text()
 	{
-		ContentViewModel content = new ContentViewModel(new FakeViewServices());
+		ContentViewModel content = new ContentViewModel(new FakeViewServices(), () => null);
 
 		content.SelectedKind = content.Kinds.Single(choice => (ContentKind)choice.Value! == ContentKind.Text);
 

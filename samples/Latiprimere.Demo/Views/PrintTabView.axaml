@@ -86,6 +86,15 @@
 									</ComboBox.ItemTemplate>
 								</ComboBox>
 
+								<ComboBox ItemsSource="{Binding DocumentOutputs}" SelectedItem="{Binding SelectedDocumentOutput}" IsVisible="{Binding IsDocument}" HorizontalAlignment="Stretch">
+									<ComboBox.ItemTemplate>
+										<DataTemplate DataType="pg:OptionChoice">
+											<TextBlock Text="{Binding Label}" TextWrapping="Wrap" />
+										</DataTemplate>
+									</ComboBox.ItemTemplate>
+								</ComboBox>
+								<TextBlock Classes="hint" Text="{x:Static res:DemoStrings.DocumentOutputHint}" TextWrapping="Wrap" IsVisible="{Binding IsDocumentSentRaw}" />
+
 								<StackPanel Spacing="4" IsVisible="{Binding NeedsFile}">
 									<Button Content="{x:Static res:DemoStrings.ChooseFile}" Command="{Binding PickFileCommand}" />
 									<TextBlock Text="{Binding FileName}" TextWrapping="Wrap" FontWeight="SemiBold" />

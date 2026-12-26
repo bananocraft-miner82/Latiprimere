@@ -185,6 +185,26 @@ The job's content.
 
 - [ArgumentNullException](https://learn.microsoft.com/dotnet/api/system.argumentnullexception): `labels` or one of them is `null`.
 
+```csharp
+public static PrintContent Combine(IEnumerable<ZplLabel> labels, int copies)
+```
+
+Puts several labels in one job, each printed several times (`^PQ`): every copy of the first, then every copy of the second, and so on. For whole sets, one after another, give the labels again for each set.
+
+**Parameters**
+
+- `labels`: The labels.
+- `copies`: How many of each to print, 1 to 99,999,999.
+
+**Returns**
+
+The job's content.
+
+**Exceptions**
+
+- [ArgumentNullException](https://learn.microsoft.com/dotnet/api/system.argumentnullexception): `labels` or one of them is `null`.
+- [ArgumentOutOfRangeException](https://learn.microsoft.com/dotnet/api/system.argumentoutofrangeexception): `copies` is out of range.
+
 ### DataMatrix
 
 ```csharp
@@ -313,7 +333,7 @@ The label.
 public ZplLabel Image(int x, int y, MonochromeImage image)
 ```
 
-Adds an image, a dot for each pixel (`^GFA`), compressed as [ZplLabelSettings.ImageEncoding](/docs/reference/latiprimere-documents-commands/zpllabelsettings/#imageencoding) says.
+Adds an image, a dot for each pixel (`^GFA`), compressed as [ZplLabelSettings.ImageEncoding](/docs/reference/latiprimere-documents-commands/zpllabelsettings/#imageencoding) says. One of more than 99,999 bytes, eight dots a byte, is more than the command takes, so it is added as several, each right under the last.
 
 **Parameters**
 
@@ -328,6 +348,7 @@ The label.
 **Exceptions**
 
 - [ArgumentNullException](https://learn.microsoft.com/dotnet/api/system.argumentnullexception): `image` is `null`.
+- [ArgumentException](https://learn.microsoft.com/dotnet/api/system.argumentexception): One row of `image` has more than 99,999 bytes.
 - [ArgumentOutOfRangeException](https://learn.microsoft.com/dotnet/api/system.argumentoutofrangeexception): The position is off the label.
 
 ### Interleaved2Of5

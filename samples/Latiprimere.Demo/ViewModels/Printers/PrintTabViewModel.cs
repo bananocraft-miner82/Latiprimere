@@ -42,7 +42,7 @@ internal sealed partial class PrintTabViewModel : PrinterTabViewModel
 
 		this.printer = printer;
 		this.services = services;
-		this.Content = new ContentViewModel(services.FileDialogs);
+		this.Content = new ContentViewModel(services.FileDialogs, () => services.PrintServices.Rasterizer);
 		this.Preview = new PreviewViewModel(() => services.PrintServices.Rasterizer);
 		this.Content.Changed += this.OnFormChanged;
 		this.JobDocuments.CollectionChanged += this.OnJobDocumentsChanged;
@@ -471,7 +471,7 @@ internal sealed partial class PrintTabViewModel : PrinterTabViewModel
 			return;
 		}
 
-		this.Options.IsRaw = this.Content.IsRaw;
+		this.Options.IsRaw = this.Content.Format == DocumentFormat.Raw;
 		this.Options.IsImage = this.Content.IsImage;
 		this.FormatWarning = this.Content.FormatWarning(this.capabilities!.DocumentFormats);
 
@@ -571,8 +571,8 @@ internal sealed partial class PrintTabViewModel : PrinterTabViewModel
 					Text = content.IsText && content.UseTypedText ? content.TypedText : null,
 					Encoding = (System.Text.Encoding)content.SelectedEncoding.Value!,
 					Password = content.Password,
-					Paper = options.EffectivePaperSize,
-					Capabilities = options.PreviewCapabilities,
+					Paper = content.RawPaper ?? options.EffectivePaperSize,
+					Capabilities = content.RawPaper == null ? options.PreviewCapabilities : null,
 					Orientation = options.SelectedOrientation,
 					ColorMode = options.SelectedColorMode,
 					Scaling = options.SelectedScaling,

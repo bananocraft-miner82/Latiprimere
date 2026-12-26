@@ -6,6 +6,7 @@ using Latiprimere.Demo.Presentation;
 using Latiprimere.Demo.Resources;
 using Latiprimere.Documents;
 using Latiprimere.Documents.Templates;
+using Latiprimere.Rendering;
 
 namespace Latiprimere.Demo.ViewModels.Printing;
 
@@ -14,19 +15,25 @@ namespace Latiprimere.Demo.ViewModels.Printing;
 /// </summary>
 internal sealed partial class ContentViewModel : ObservableObject
 {
-	private readonly IFileDialogs dialogs; // Asks for a file
+	private readonly IFileDialogs dialogs;             // Asks for a file
+	private readonly Func<IPdfRasterizer?> rasterizer; // Renders documents sent as ZPL or ESC/POS, or null without PDFium
 
 	private byte[]? documentPdf; // The document built, as PDF, or null until it is built or after it changes
+	private byte[]? documentRaw; // The same as ZPL or ESC/POS, or null when it is sent as PDF
 
 	/// <summary>
 	/// Initialises a new instance of the <see cref="ContentViewModel"/> class, with nothing chosen yet.
 	/// </summary>
 	/// <param name="dialogs">Asks for a file.</param>
-	public ContentViewModel(IFileDialogs dialogs)
+	/// <param name="rasterizer">Gives Latiprimere's rasteriser, or null without PDFium.</param>
+	public ContentViewModel(IFileDialogs dialogs, Func<IPdfRasterizer?> rasterizer)
 	{
 		ArgumentNullException.ThrowIfNull(dialogs);
+		ArgumentNullException.ThrowIfNull(rasterizer);
 
 		this.dialogs = dialogs;
+		this.rasterizer = rasterizer;
+
 		this.Kinds =
 		[
 			new OptionChoice(DisplayNames.For(DocumentFormat.Pdf), ContentKind.Pdf),
@@ -34,12 +41,14 @@ internal sealed partial class ContentViewModel : ObservableObject
 			new OptionChoice(DisplayNames.For(DocumentFormat.Png), ContentKind.Png),
 			new OptionChoice(DisplayNames.For(DocumentFormat.Text), ContentKind.Text),
 			new OptionChoice(DisplayNames.For(DocumentFormat.Raw), ContentKind.Raw),
-			new OptionChoice(DemoStrings.ContentKindDocument, ContentKind.Document),
+			new OptionChoice(DemoStrings.ContentKindDocument, ContentKind.Document)
 		];
+
 		this.SelectedKind = this.Kinds[0];
 		this.SelectedEncoding = TextEncodings.Choices[0];
 		this.SelectedRawSource = RawSamples.Choices[0];
 		this.SelectedDocumentSource = DocumentSamples.Choices[1];
+		this.SelectedDocumentOutput = DocumentOutputChoices.All[0];
 		this.TypedText = string.Empty;
 		this.Password = string.Empty;
 	}
@@ -59,9 +68,12 @@ internal sealed partial class ContentViewModel : ObservableObject
 	/// <summary>Gets where a document comes from: a template file, or one of the samples.</summary>
 	public IReadOnlyList<OptionChoice> DocumentSources { get; } = DocumentSamples.Choices;
 
+	/// <summary>Gets what a document can be sent as: PDF, ZPL or ESC/POS.</summary>
+	public IReadOnlyList<OptionChoice> DocumentOutputs { get; } = DocumentOutputChoices.All;
+
 	/// <summary>Gets or sets the kind of document chosen.</summary>
 	[ObservableProperty]
-	[NotifyPropertyChangedFor(nameof(Kind), nameof(IsPdf), nameof(IsText), nameof(IsRaw), nameof(IsImage), nameof(IsDocument), nameof(IsTemplateFile), nameof(NeedsFile), nameof(IsReady), nameof(ContentName))]
+	[NotifyPropertyChangedFor(nameof(Kind), nameof(IsPdf), nameof(IsText), nameof(IsRaw), nameof(IsImage), nameof(IsDocument), nameof(IsDocumentSentRaw), nameof(IsTemplateFile), nameof(NeedsFile), nameof(IsReady), nameof(ContentName))]
 	public partial OptionChoice SelectedKind { get; set; }
 
 	/// <summary>Gets or sets the file chosen, or null.</summary>
@@ -73,6 +85,11 @@ internal sealed partial class ContentViewModel : ObservableObject
 	[ObservableProperty]
 	[NotifyPropertyChangedFor(nameof(IsTemplateFile), nameof(NeedsFile), nameof(IsReady), nameof(ContentName))]
 	public partial OptionChoice SelectedDocumentSource { get; set; }
+
+	/// <summary>Gets or sets what a document is sent as.</summary>
+	[ObservableProperty]
+	[NotifyPropertyChangedFor(nameof(IsDocumentSentRaw), nameof(IsReady))]
+	public partial OptionChoice SelectedDocumentOutput { get; set; }
 
 	/// <summary>Gets or sets the JSON file a template is filled from, or null for the sample order.</summary>
 	[ObservableProperty]
@@ -156,6 +173,19 @@ internal sealed partial class ContentViewModel : ObservableObject
 		}
 	}
 
+	/// <summary>Gets a value indicating whether a document is chosen and sent as ZPL or ESC/POS, not as PDF.</summary>
+	public bool IsDocumentSentRaw
+	{
+		get
+		{
+			return this.IsDocument && this.SelectedDocumentOutput.Value != null;
+		}
+	}
+
+	/// <summary>Gets the paper a document sent as ZPL or ESC/POS was laid out on, as the paper chosen for the job doesn't
+	/// apply to it, or null for anything else.</summary>
+	public MediaSize? RawPaper { get; private set; }
+
 	/// <summary>Gets a value indicating whether the document is a template file of the user's own.</summary>
 	public bool IsTemplateFile
 	{
@@ -194,8 +224,8 @@ internal sealed partial class ContentViewModel : ObservableObject
 				ContentKind.Jpeg => DocumentFormat.Jpeg,
 				ContentKind.Png => DocumentFormat.Png,
 				ContentKind.Text => DocumentFormat.Text,
-				ContentKind.Document => DocumentFormat.Pdf,
-				_ => DocumentFormat.Raw,
+				ContentKind.Document => this.IsDocumentSentRaw ? DocumentFormat.Raw : DocumentFormat.Pdf,
+				_ => DocumentFormat.Raw
 			};
 		}
 	}
@@ -210,7 +240,7 @@ internal sealed partial class ContentViewModel : ObservableObject
 				ContentKind.Text => !this.UseTypedText,
 				ContentKind.Raw => this.SelectedRawSource.Value == null,
 				ContentKind.Document => this.SelectedDocumentSource.Value == null,
-				_ => true,
+				_ => true
 			};
 		}
 	}
@@ -269,7 +299,7 @@ internal sealed partial class ContentViewModel : ObservableObject
 			".TXT" or ".TEXT" or ".LOG" or ".CSV" => ContentKind.Text,
 			".ZPL" or ".PRN" or ".PCL" or ".ESCPOS" or ".BIN" => ContentKind.Raw,
 			".LPDT" => ContentKind.Document,
-			_ => null,
+			_ => null
 		};
 	}
 
@@ -305,7 +335,7 @@ internal sealed partial class ContentViewModel : ObservableObject
 	{
 		ArgumentNullException.ThrowIfNull(listedFormats);
 
-		if (this.IsRaw)
+		if (this.Format == DocumentFormat.Raw)
 		{
 			return DemoStrings.RawWarning;
 		}
@@ -323,7 +353,9 @@ internal sealed partial class ContentViewModel : ObservableObject
 	/// <exception cref="IOException">The file can't be read.</exception>
 	public OpenedContent Open()
 	{
-		return this.CaptureOpener()();
+		Func<OpenedContent> open = this.CaptureOpener();
+
+		return open();
 	}
 
 	/// <summary>
@@ -357,10 +389,15 @@ internal sealed partial class ContentViewModel : ObservableObject
 			return () => new OpenedContent(PrintContent.FromText(text), null);
 		}
 
-		// A document is built, and printed as the PDF it writes
+		// A document is built, and printed as the PDF it writes or in the printer's own language
 		if (this.IsDocument)
 		{
 			byte[] built = this.BuildDocument();
+
+			if (this.documentRaw is byte[] commands)
+			{
+				return () => ContentViewModel.OpenRaw(commands);
+			}
 
 			return () =>
 			{
@@ -374,12 +411,7 @@ internal sealed partial class ContentViewModel : ObservableObject
 		{
 			byte[] raw = RawSamples.Read(sample);
 
-			return () =>
-			{
-				MemoryStream stream = new MemoryStream(raw, writable: false);
-
-				return new OpenedContent(PrintContent.FromRaw(stream), stream);
-			};
+			return () => ContentViewModel.OpenRaw(raw);
 		}
 
 		string path = this.FilePath!;
@@ -388,6 +420,18 @@ internal sealed partial class ContentViewModel : ObservableObject
 		Encoding encoding = (Encoding)this.SelectedEncoding.Value!;
 
 		return () => ContentViewModel.OpenFile(path, kind, password, encoding);
+	}
+
+	/// <summary>
+	/// Opens commands in the printer's own language.
+	/// </summary>
+	/// <param name="commands">The commands.</param>
+	/// <returns>The raw data, open.</returns>
+	private static OpenedContent OpenRaw(byte[] commands)
+	{
+		MemoryStream stream = new MemoryStream(commands, writable: false);
+
+		return new OpenedContent(PrintContent.FromRaw(stream), stream);
 	}
 
 	/// <summary>
@@ -446,7 +490,7 @@ internal sealed partial class ContentViewModel : ObservableObject
 
 		base.OnPropertyChanged(e);
 
-		if (e.PropertyName is nameof(this.SelectedKind) or nameof(this.SelectedDocumentSource) or nameof(this.FilePath) or nameof(this.DataPath))
+		if (e.PropertyName is nameof(this.SelectedKind) or nameof(this.SelectedDocumentSource) or nameof(this.SelectedDocumentOutput) or nameof(this.FilePath) or nameof(this.DataPath))
 		{
 			this.RebuildDocument();
 		}
@@ -458,11 +502,14 @@ internal sealed partial class ContentViewModel : ObservableObject
 	}
 
 	/// <summary>
-	/// Builds the document again, keeping the PDF, the template's placeholders and why it can't be made.
+	/// Builds the document again, keeping the PDF, its ZPL or ESC/POS when it is sent as that, the template's
+	/// placeholders and why it can't be made.
 	/// </summary>
 	private void RebuildDocument()
 	{
 		this.documentPdf = null;
+		this.documentRaw = null;
+		this.RawPaper = null;
 		string? placeholders = null;
 		string? problem = null;
 
@@ -475,7 +522,7 @@ internal sealed partial class ContentViewModel : ObservableObject
 
 			if (this.SelectedDocumentSource.Value is string sample)
 			{
-				this.documentPdf = DocumentSamples.Build(sample).ToPdf();
+				this.Keep(DocumentSamples.Build(sample));
 
 				return;
 			}
@@ -494,13 +541,13 @@ internal sealed partial class ContentViewModel : ObservableObject
 
 			placeholders = string.Join(Environment.NewLine, template.Paths);
 			string json = this.DataPath == null ? DocumentSamples.SampleJson : File.ReadAllText(this.DataPath);
-			this.documentPdf = DocumentSamples.Fill(template, json).ToPdf();
+			this.Keep(DocumentSamples.Fill(template, json));
 		}
 		catch (DocumentTemplateException exception)
 		{
 			problem = string.Join(Environment.NewLine, exception.Problems.Select(item => $"{item.Location}: {item.Message}"));
 		}
-		catch (Exception exception) when (exception is JsonException or IOException or UnauthorizedAccessException or ArgumentException or DocumentLayoutException)
+		catch (Exception exception) when (exception is JsonException or IOException or UnauthorizedAccessException or ArgumentException or DocumentLayoutException or PrintException)
 		{
 			problem = exception.Message;
 		}
@@ -509,6 +556,27 @@ internal sealed partial class ContentViewModel : ObservableObject
 			this.Placeholders = placeholders;
 			this.DocumentProblem = problem;
 		}
+	}
+
+	/// <summary>
+	/// Keeps a document as PDF, for the preview, and in the printer's own language when it is sent as that.
+	/// </summary>
+	/// <param name="document">The document.</param>
+	/// <exception cref="PrintException">It is sent as ZPL or ESC/POS, which needs PDFium, and there is none.</exception>
+	private void Keep(Document document)
+	{
+		byte[] pdf = document.ToPdf();
+
+		if (this.SelectedDocumentOutput.Value is object settings)
+		{
+			IPdfRasterizer renderer = this.rasterizer() ?? throw new PrintException(DemoStrings.DocumentOutputNeedsPdfium);
+
+			this.documentRaw = DocumentOutputChoices.Write(document, settings, renderer);
+			this.RawPaper = document.GetPaper();
+		}
+
+		// Kept last, so a document that can't be sent isn't previewed as though it could
+		this.documentPdf = pdf;
 	}
 
 	/// <summary>

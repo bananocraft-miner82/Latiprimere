@@ -34,7 +34,7 @@ internal static class Outline
 			}
 		}
 
-		return new OutlineItem(DesignerStrings.OutlineDocument, document.Page.Size.DisplayName, OutlineTarget.Document, parts);
+		return new OutlineItem(DesignerStrings.OutlineDocument, DocumentProperties.PaperName(document.Page), OutlineTarget.Document, parts);
 	}
 
 	/// <summary>

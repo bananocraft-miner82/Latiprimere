@@ -3,10 +3,13 @@ using System.Text.Json;
 using Latiprimere.Documents;
 using Latiprimere.Documents.Commands;
 using Latiprimere.Documents.Elements;
+using Latiprimere.Documents.Rendering;
 using Latiprimere.Documents.Templates;
 using Latiprimere.EndToEnd.Scenarios.Models;
 using Latiprimere.EndToEnd.Support;
 using Latiprimere.FakeIppPrinter;
+using Latiprimere.Rendering;
+using Latiprimere.Rendering.Pdfium;
 using Latiprimere.Testing.Fixtures;
 using SharpIpp;
 using SharpIpp.Models.Requests;
@@ -106,6 +109,19 @@ public static class IppSubmissionScenarios
 		Title = "A document laid out with Latiprimere.Documents for the printer's A4, with a header holding a PNG and a JPEG, a row of barcodes in every 2D symbology and two linear ones, a table flowing over several pages with its header repeated, a rounded box, a line and page numbers, reaches the printer byte for byte as application/pdf; saved as an .lpdt template and loaded again it writes the same PDF, and a template filled from JSON, or from a model the source generator describes, writes the PDF built in code",
 		Needs = TargetNeeds.None,
 		RunAsync = IppSubmissionScenarios.BuiltDocumentAsync
+	};
+
+	/// <summary>
+	/// A receipt laid out on a roll reaches the printer as a PDF on paper as long as its page, and as ESC/POS in the
+	/// printer's dots (ADR 0090).
+	/// </summary>
+	public static readonly Scenario DocumentOnARoll = new Scenario
+	{
+		Id = "ipp.submission.document-on-a-roll",
+		Area = ScenarioArea.Submission,
+		Title = "A receipt laid out with Latiprimere.Documents on an 80 mm roll, with a header, a table, a QR code and a footer, is one page as long as what is on it: it reaches the printer as a PDF, on paper of that length, and, made into an ESC/POS receipt by Latiprimere.Documents.Rendering and PDFium, then cut, byte for byte as application/octet-stream",
+		Needs = TargetNeeds.None,
+		RunAsync = IppSubmissionScenarios.DocumentOnARollAsync
 	};
 
 	/// <summary>
@@ -477,6 +493,73 @@ public static class IppSubmissionScenarios
 		byte[] receiptBytes = receipt.ToArray();
 		context.CheckEqual("the label is sent as application/octet-stream", "application/octet-stream", printJobs[0].Find("document-format")?.Value);
 		context.Check("the printer received the label byte for byte", printJobs[0].Document.AsSpan().SequenceEqual(labelBytes), $"{printJobs[0].Document.Length} bytes received, {labelBytes.Length} sent");
+		context.Check("the printer received the receipt byte for byte", printJobs[1].Document.AsSpan().SequenceEqual(receiptBytes), $"{printJobs[1].Document.Length} bytes received, {receiptBytes.Length} sent");
+	}
+
+	/// <summary>
+	/// Runs <see cref="DocumentOnARoll"/>.
+	/// </summary>
+	/// <param name="context">The scenario's context.</param>
+	/// <returns>A task that completes when the scenario has run.</returns>
+	private static async Task DocumentOnARollAsync(ScenarioContext context)
+	{
+		await using FakePrinter fake = await FakePrinters.StartAsync(context);
+		await using CatalogFixture fixture = FakePrinters.CreateCatalog(fake.PrinterUri);
+		IPrinter printer = await fixture.Catalog.GetPrinterAsync(FakePrinters.GetPrinterId(fake), context.CancellationToken);
+
+		Document document = Document.Create(PageSettings.ForRoll(Length.FromMillimeters(80)), builder =>
+		{
+			builder.Header(header => header.Text("Corner Café", TextStyle.Default.WithSize(16).Bold(), TextAlignment.Center));
+
+			builder.Content(content =>
+			{
+				content.Table(table =>
+				{
+					table.Columns(columns =>
+					{
+						columns.Relative(3);
+						columns.Relative(1);
+					});
+					table.Row("Flat white", "€3.20");
+					table.Row("Banana bread", "€2.80");
+				});
+				content.QrCode("https://example.com/receipts/1042", moduleWidth: Length.FromMillimeters(0.8));
+			});
+			builder.Footer(footer => footer.Text("Thank you", TextStyle.Default, TextAlignment.Center));
+		});
+
+		PdfiumRasterizer rasterizer = new PdfiumRasterizer();
+		byte[] pdf = document.ToPdf();
+		PageSize page;
+
+		using (IRasterDocument opened = rasterizer.Open(new MemoryStream(pdf)))
+		{
+			context.CheckEqual("the receipt is one page", 1, opened.PageCount);
+			page = opened.GetPageSize(0);
+		}
+
+		int length = (int)Math.Round(page.HeightPoints / 72 * 2540);
+		context.Check("the page is only as long as what is on it", length is > 5000 and < 12000, $"{length / 100.0} mm");
+
+		EscPosReceipt receipt = document.ToEscPosReceipt(rasterizer).Cut();
+		IPrintJob pdfJob = await printer.PrintAsync(document, PrintOptions.Default, context.CancellationToken);
+		PrintJobStatus pdfStatus = await JobFollower.WaitUntilFinishedAsync(context, pdfJob);
+		IPrintJob receiptJob = await printer.SubmitAsync(receipt.ToPrintContent(), PrintOptions.Default, context.CancellationToken);
+		PrintJobStatus receiptStatus = await JobFollower.WaitUntilFinishedAsync(context, receiptJob);
+		await FakePrinters.SaveRequestsAsync(context, fake);
+
+		context.CheckEqual("the PDF's job completes", PrintJobState.Completed, pdfStatus.State);
+		context.CheckEqual("the receipt's job completes", PrintJobState.Completed, receiptStatus.State);
+
+		RecordedRequest[] printJobs = [.. fake.GetRequests(IppOperation.PrintJob)];
+		context.Require("the printer received two jobs", printJobs.Length == 2);
+		context.Check("the printer received the PDF byte for byte", printJobs[0].Document.AsSpan().SequenceEqual(pdf), $"{printJobs[0].Document.Length} bytes received, {pdf.Length} sent");
+
+		string paper = printJobs[0].Find("media-col")?.Value ?? string.Empty;
+		context.Check("the PDF's paper is 80 mm by the page's length", paper.Contains("x-dimension=8000", StringComparison.Ordinal) && paper.Contains($"y-dimension={length}", StringComparison.Ordinal), paper);
+
+		byte[] receiptBytes = receipt.ToArray();
+		context.CheckEqual("the receipt is sent as application/octet-stream", "application/octet-stream", printJobs[1].Find("document-format")?.Value);
 		context.Check("the printer received the receipt byte for byte", printJobs[1].Document.AsSpan().SequenceEqual(receiptBytes), $"{printJobs[1].Document.Length} bytes received, {receiptBytes.Length} sent");
 	}
 

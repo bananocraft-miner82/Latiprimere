@@ -13,6 +13,9 @@ namespace Latiprimere.Documents.Designer.Canvas;
 /// <param name="Pdf">The pages as PDF.</param>
 internal sealed record CanvasLayout(IReadOnlyList<CanvasPage> Pages, byte[] Pdf)
 {
+	/// <summary>How tall the content of a roll with nothing in it is shown, so there's room to drop into.</summary>
+	private static readonly Length EmptyRollHeight = Length.FromMillimeters(40);
+
 	/// <summary>
 	/// Lays a design out.
 	/// </summary>
@@ -67,9 +70,13 @@ internal sealed record CanvasLayout(IReadOnlyList<CanvasPage> Pages, byte[] Pdf)
 			_                                          => DesignView.Build(design),
 		};
 
+		if (design.Page.IsRoll && ElementTree.Children(design.Content).Count == 0)
+		{
+			document = CanvasLayout.WithRoom(document);
+		}
+
 		IReadOnlyList<PageLayout> laidOut = DocumentPaginator.Paginate(document, marksElements: true);
 		double width = document.Page.Width.Points;
-		double height = document.Page.Height.Points;
 		List<CanvasPage> pages = new List<CanvasPage>(laidOut.Count);
 
 		foreach (PageLayout page in laidOut)
@@ -90,13 +97,31 @@ internal sealed record CanvasLayout(IReadOnlyList<CanvasPage> Pages, byte[] Pdf)
 				}
 			}
 
-			pages.Add(new CanvasPage(width, height, CanvasLayout.FillContent(boxes, document.Page)) { Cells = cells });
+			pages.Add(new CanvasPage(width, page.Height, CanvasLayout.FillContent(boxes, document.Page, page.Height)) { Cells = cells });
 		}
 
 		using MemoryStream pdf = new MemoryStream();
 		DocumentRenderer.Write(document, laidOut, pdf);
 
 		return new CanvasLayout(pages, pdf.ToArray());
+	}
+
+	/// <summary>
+	/// Gives an empty roll's content room on the canvas. Printed, its page is only its margins, header and footer.
+	/// </summary>
+	/// <param name="document">The document.</param>
+	/// <returns>It, with its content at least <see cref="EmptyRollHeight"/> tall.</returns>
+	private static Document WithRoom(Document document)
+	{
+		return new Document(document.Page, new SizeElement { MinHeight = CanvasLayout.EmptyRollHeight, Content = document.Content })
+		{
+			Header           = document.Header,
+			Footer           = document.Footer,
+			DefaultTextStyle = document.DefaultTextStyle,
+			Title            = document.Title,
+			Author           = document.Author,
+			Subject          = document.Subject
+		};
 	}
 
 	/// <summary>
@@ -107,14 +132,15 @@ internal sealed record CanvasLayout(IReadOnlyList<CanvasPage> Pages, byte[] Pdf)
 	/// </summary>
 	/// <param name="boxes">The page's boxes, as laid out.</param>
 	/// <param name="page">The page's settings.</param>
+	/// <param name="height">The page's height, in points.</param>
 	/// <returns>The boxes, with the content's filling its space, first so its elements stay innermost.</returns>
-	private static List<ElementBox> FillContent(List<ElementBox> boxes, PageSettings page)
+	private static List<ElementBox> FillContent(List<ElementBox> boxes, PageSettings page, double height)
 	{
 		ElementPath content = ElementPath.Root(DesignPart.Content);
 		ElementBox? header = boxes.FirstOrDefault(box => box.Path.Equals(ElementPath.Root(DesignPart.Header)));
 		ElementBox? footer = boxes.FirstOrDefault(box => box.Path.Equals(ElementPath.Root(DesignPart.Footer)));
 		double top = header is null ? page.Margins.Top.Points : header.Y + header.Height;
-		double bottom = footer?.Y ?? page.Margins.Top.Points + page.ContentHeight.Points;
+		double bottom = footer?.Y ?? height - page.Margins.Bottom.Points;
 
 		List<ElementBox> filled = new List<ElementBox>(boxes.Count + 1)
 		{

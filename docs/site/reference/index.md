@@ -259,6 +259,13 @@ Building labels in ZPL and receipts in ESC/POS, with text, barcodes, QR codes an
 - [ZplRotation](/docs/reference/latiprimere-documents-commands/zplrotation/): How far a [ZplLabel](/docs/reference/latiprimere-documents-commands/zpllabel/)'s text or barcode is turned, clockwise.
 - [ZplTextAlignment](/docs/reference/latiprimere-documents-commands/zpltextalignment/): How the lines of a [ZplLabel.TextBlock](/docs/reference/latiprimere-documents-commands/zpllabel/#textblock) line up in its width.
 
+## Latiprimere.Documents.Rendering
+
+Printing documents and templates on label and receipt printers: each page rendered in the printer's own dots, its barcodes exact to the dot, as ZPL or ESC/POS.
+
+- [DocumentRasterOptions](/docs/reference/latiprimere-documents-rendering/documentrasteroptions/): How a document is made into black dots for a label or receipt printer. Text, lines, areas of colour and barcodes are always plain black or white, so only its images have a choice.
+- [DocumentRenderingExtensions](/docs/reference/latiprimere-documents-rendering/documentrenderingextensions/): Makes documents into what label and receipt printers print, rendered in the printer's own dots.
+
 ## Latiprimere.Documents.Designer
 
 A visual designer for document templates, as an Avalonia control to host in your own app: the pages as they print, an outline and properties to edit, and a model's properties to place as placeholders.

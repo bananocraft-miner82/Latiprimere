@@ -14,6 +14,20 @@ internal sealed class CatalogPrinting(IPrinterCatalog catalog) : IPrinting
 		MediaSize.Photo5x7,
 	];
 
+	/// <summary>
+	/// Gets the paper to offer for a printer.
+	/// </summary>
+	/// <param name="capabilities">What the printer says it can do.</param>
+	/// <param name="designedOn">The document's paper.</param>
+	/// <returns>The sizes, the document's own first where only a range has it.</returns>
+	public static IReadOnlyList<MediaSize> PaperOf(PrinterCapabilities capabilities, MediaSize designedOn)
+	{
+		IReadOnlyList<MediaSize> listed = capabilities.MediaSizes.Count > 0 ? capabilities.MediaSizes : CatalogPrinting.CommonSizes;
+		bool isCustom = !listed.Any(size => size.Name == designedOn.Name) && capabilities.CustomMediaSizes.Any(range => range.Contains(designedOn));
+
+		return isCustom ? [designedOn, .. listed] : listed;
+	}
+
 	/// <inheritdoc/>
 	public async Task<IReadOnlyList<PrinterInfo>> GetPrintersAsync(CancellationToken cancellationToken)
 	{
@@ -23,14 +37,14 @@ internal sealed class CatalogPrinting(IPrinterCatalog catalog) : IPrinting
 	}
 
 	/// <inheritdoc/>
-	public async Task<IReadOnlyList<MediaSize>> GetPaperAsync(string printerId, CancellationToken cancellationToken)
+	public async Task<IReadOnlyList<MediaSize>> GetPaperAsync(string printerId, MediaSize designedOn, CancellationToken cancellationToken)
 	{
 		try
 		{
 			IPrinter printer = await catalog.GetPrinterAsync(printerId, cancellationToken);
 			PrinterCapabilities capabilities = await printer.GetCapabilitiesAsync(cancellationToken);
 
-			return capabilities.MediaSizes.Count > 0 ? capabilities.MediaSizes : CatalogPrinting.CommonSizes;
+			return CatalogPrinting.PaperOf(capabilities, designedOn);
 		}
 		catch (PrintException)
 		{

@@ -250,3 +250,6 @@ static Latiprimere.Documents.FontFamily.Create(string! name, Latiprimere.Documen
 static Latiprimere.Documents.FontFace.FromStreamAsync(System.IO.Stream! stream, int index = 0, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Latiprimere.Documents.FontFace!>!
 Latiprimere.Documents.Templates.DocumentTemplateLimits.MaxFontFaces.get -> int
 Latiprimere.Documents.Templates.DocumentTemplateLimits.MaxFontFaces.init -> void
+Latiprimere.Documents.PageSettings.IsRoll.get -> bool
+static Latiprimere.Documents.PageSettings.ForRoll(Latiprimere.Documents.Length width) -> Latiprimere.Documents.PageSettings!
+Latiprimere.Documents.Document.GetPaper() -> Latiprimere.MediaSize!

@@ -2019,6 +2019,29 @@
 		<value>Sample: a shipping label, 102 × 152 mm</value>
 		<comment>A built-in document sample.</comment>
 	</data>
+	<data name="DocumentSampleReceipt" xml:space="preserve">
+		<value>Sample: a receipt, on 80 mm paper on a roll</value>
+		<comment>A built-in document sample.</comment>
+	</data>
+	<data name="DocumentOutputPdf" xml:space="preserve">
+		<value>Sent as PDF, for any printer</value>
+		<comment>What a document is sent to the printer as.</comment>
+	</data>
+	<data name="DocumentOutputZpl" xml:space="preserve">
+		<value>Sent as ZPL labels, at {0} dpi</value>
+		<comment>What a document is sent to the printer as. {0} is the label printer's resolution.</comment>
+	</data>
+	<data name="DocumentOutputEscPos" xml:space="preserve">
+		<value>Sent as an ESC/POS receipt, on {0} mm paper</value>
+		<comment>What a document is sent to the printer as. {0} is the paper's width.</comment>
+	</data>
+	<data name="DocumentOutputHint" xml:space="preserve">
+		<value>Each page is sent as black dots, in the printer's own language. The preview shows the page before that, so greys and colours in it print black or not at all.</value>
+		<comment>Below what a document is sent as, when that is ZPL or ESC/POS.</comment>
+	</data>
+	<data name="DocumentOutputNeedsPdfium" xml:space="preserve">
+		<value>Sending a document as ZPL or ESC/POS needs PDFium, which renders its pages: turn it on in Settings, or send it as PDF.</value>
+	</data>
 	<data name="DocumentSampleThankYouNote" xml:space="preserve">
 		<value>Sample: a thank-you note in Greek, Russian and Chinese, in embedded fonts</value>
 		<comment>A built-in document sample.</comment>

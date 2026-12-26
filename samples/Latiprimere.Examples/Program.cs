@@ -5,6 +5,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Latiprimere;
 using Latiprimere.Preview;
+using Latiprimere.Rendering.Pdfium;
 using Microsoft.Extensions.DependencyInjection;
 
 // The examples use this namespace rather than Latiprimere.Examples, so each file needs "using Latiprimere;"
@@ -89,6 +90,7 @@ internal static class Program
 				File.WriteAllBytes(Path.Combine(arguments[0], "packing-slip.pdf"), MakingDocuments.PackingSlip(Latiprimere.Documents.PageSettings.For(MediaSize.A4), MakingDocuments.SampleOrder).ToPdf());
 				MakingDocuments.SaveInvoice(MakingDocuments.SampleOrder, Path.Combine(arguments[0], "invoice.pdf"));
 				File.WriteAllBytes(Path.Combine(arguments[0], "shipping-label.pdf"), MakingDocuments.ShippingLabel(MakingDocuments.SampleOrder, "1Z999AA10123456784").ToPdf());
+				File.WriteAllBytes(Path.Combine(arguments[0], "receipt.pdf"), MakingDocuments.Receipt(MakingDocuments.SampleOrder).ToPdf());
 				File.WriteAllBytes(Path.Combine(arguments[0], "thank-you-note.pdf"), MakingDocuments.ThankYouNote(MakingDocuments.NotoSans(Path.Combine(AppContext.BaseDirectory, "Fonts")), MakingDocuments.SampleOrder).ToPdf());
 				return 0;
 
@@ -241,6 +243,14 @@ internal static class Program
 				await LabelsAndReceipts.PrintReceiptAsync(await catalog.GetPrinterAsync(arguments[0]));
 				return 0;
 
+			case "document-label" when arguments.Length == 2:
+				await LabelsAndReceipts.PrintDocumentLabelsAsync(await catalog.GetPrinterAsync(arguments[0]), new PdfiumRasterizer(), MakingDocuments.ShippingLabel(MakingDocuments.SampleOrder, arguments[1]));
+				return 0;
+
+			case "document-receipt" when arguments.Length == 1:
+				await LabelsAndReceipts.PrintDocumentReceiptAsync(await catalog.GetPrinterAsync(arguments[0]), new PdfiumRasterizer(), MakingDocuments.Receipt(MakingDocuments.SampleOrder));
+				return 0;
+
 			case "logo-receipt" when arguments.Length == 2:
 				using (FileStream logo = File.OpenRead(arguments[1]))
 				{
@@ -309,6 +319,9 @@ internal static class Program
 		Console.WriteLine("  darker-label <printer-id> <pdf>    Labels and receipts: a PDF label darker, slower, found by gaps");
 		Console.WriteLine("  receipt <printer-id>               Labels and receipts: an ESC/POS receipt");
 		Console.WriteLine("  logo-receipt <printer-id> <png>    Labels and receipts: an ESC/POS receipt with a logo");
+		Console.WriteLine("  document-label <printer-id> <tracking-number>");
+		Console.WriteLine("                                     Labels and receipts: a document as a ZPL label");
+		Console.WriteLine("  document-receipt <printer-id>      Labels and receipts: a document as an ESC/POS receipt");
 		Console.WriteLine("  hand-label <printer-id> <order>    Labels and receipts: a ZPL label written by hand");
 		Console.WriteLine("  hand-receipt <printer-id>          Labels and receipts: an ESC/POS receipt written by hand");
 		Console.WriteLine("  socket-label <label-address> <receipt-address> <order>");
@@ -318,7 +331,7 @@ internal static class Program
 		Console.WriteLine("  packing-slip <printer-id>          Making documents: a packing slip on A4");
 		Console.WriteLine("  shipping-label <printer-id> <tracking-number>");
 		Console.WriteLine("                                     Making documents: a shipping label, 102 x 152 mm");
-		Console.WriteLine("  documents <folder>                 Making documents: the slip, an invoice, the label and a thank-you note as PDFs");
+		Console.WriteLine("  documents <folder>                 Making documents: the slip, an invoice, the label, a receipt and a thank-you note as PDFs");
 		Console.WriteLine("  save-template <lpdt>               Document templates: the packing slip saved as a template");
 		Console.WriteLine("  invoice-sample <json>              Print an invoice: sample data for the designer");
 		Console.WriteLine("  invoice-pdf <lpdt> <pdf>           Print an invoice: the template filled from an invoice");

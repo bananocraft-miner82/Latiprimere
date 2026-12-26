@@ -33,6 +33,38 @@ public sealed class TemplateFileTests
 	}
 
 	[Fact]
+	public void GivenATemplateOnARollWhenSavedAndLoadedThenItIsStillOneAsLongAsWhatFillsIt()
+	{
+		// Arrange
+		PageSettings page = PageSettings.ForRoll(Length.FromMillimeters(58)).WithMargins(Length.FromMillimeters(4));
+		DocumentTemplate template = DocumentTemplate.Create(page, document => document.Content(content => content.Text(Placeholder.For("Lines"))));
+		byte[] saved = TemplateFileTests.Save(template);
+
+		// Act
+		DocumentTemplate loaded = DocumentTemplate.Load(new MemoryStream(saved));
+		Document shorter = loaded.Build(DocumentModel.FromDictionary(new Dictionary<string, object?> { ["Lines"] = "One" }));
+		Document longer = loaded.Build(DocumentModel.FromDictionary(new Dictionary<string, object?> { ["Lines"] = "One\nTwo\nThree" }));
+
+		// Assert
+		Assert.True(loaded.Page.IsRoll);
+		Assert.Equal(page.Margins, loaded.Page.Margins);
+		Assert.Equal(saved, TemplateFileTests.Save(loaded));
+		Assert.Equal(58, shorter.GetPaper().WidthMillimeters);
+		Assert.InRange(shorter.GetPaper().HeightMillimeters, 8, 20);
+		Assert.True(longer.GetPaper().HeightMillimeters > shorter.GetPaper().HeightMillimeters);
+	}
+
+	[Fact]
+	public void GivenATemplateOnASheetWhenSavedThenItsFileSaysNothingOfRolls()
+	{
+		// Act
+		Dictionary<string, byte[]> files = TemplateFileTests.Unpack(TemplateFileTests.Save(DocumentTemplate.FromDocument(TemplateFileTests.EveryElement())));
+
+		// Assert
+		Assert.DoesNotContain("roll", Encoding.UTF8.GetString(files["manifest.json"]), StringComparison.OrdinalIgnoreCase);
+	}
+
+	[Fact]
 	public void GivenATemplateWhenSavedTwiceAndAfterLoadingThenTheFilesAreTheSame()
 	{
 		// Arrange

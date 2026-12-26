@@ -11,7 +11,7 @@ using Latiprimere.Documents.Elements;
 namespace LatiprimereExamples;
 
 /// <summary>
-/// The examples from "Making documents": a packing slip, an invoice and a shipping label, laid out in code and printed
+/// The examples from "Making documents": a packing slip, an invoice, a shipping label and a receipt, laid out in code and printed
 /// or saved as PDF.
 /// </summary>
 internal static class MakingDocuments
@@ -272,6 +272,57 @@ internal static class MakingDocuments
 				row.RelativeItem(1).AlignMiddle().Text($"Order {order.Number}, {order.Lines.Sum(line => line.Quantity)} items");
 			}, spacing: Length.FromMillimeters(4));
 		}));
+	}
+
+	/// <summary>
+	/// Lays out a receipt for an order on 80 mm paper on a roll, as long as what is on it: the shop, the lines with their
+	/// amounts, a total and a QR code.
+	/// </summary>
+	/// <param name="order">The order.</param>
+	/// <returns>The receipt.</returns>
+	public static Document Receipt(Order order)
+	{
+		TextStyle bold = TextStyle.Default.WithSize(12).Bold();
+
+		return Document.Create(PageSettings.ForRoll(Length.FromMillimeters(80)), document =>
+		{
+			document.Information(title: "Receipt " + order.Number, author: "Corner Shop");
+			document.DefaultTextStyle(TextStyle.Default.WithSize(10));
+
+			document.Content(content =>
+			{
+				content.Text("Corner Shop", TextStyle.Default.WithSize(18).Bold(), TextAlignment.Center);
+				content.Text("12 Market Place, York YO1 8AA", alignment: TextAlignment.Center);
+				content.Spacing(Length.FromMillimeters(3));
+				content.HorizontalLine();
+				content.Spacing(Length.FromMillimeters(3));
+
+				content.Table(table =>
+				{
+					table.Columns(columns => columns.Relative().Auto());
+
+					foreach (OrderLine line in order.Lines)
+					{
+						table.Row(row =>
+						{
+							row.Cell().Text($"{line.Quantity} x {line.Product}");
+							row.Cell().Text(MakingDocuments.Money(line.Quantity * line.UnitPrice), alignment: TextAlignment.Right);
+						});
+					}
+
+					table.Footer(row =>
+					{
+						row.Cell().Text("Total", bold);
+						row.Cell().Text(MakingDocuments.Money(order.Lines.Sum(line => line.Quantity * line.UnitPrice)), bold, TextAlignment.Right);
+					});
+				});
+				content.Spacing(Length.FromMillimeters(5));
+
+				content.AlignCenter().Width(Length.FromMillimeters(25)).QrCode("https://example.com/orders/" + order.Number);
+				content.Spacing(Length.FromMillimeters(3));
+				content.Text("Thank you for visiting", alignment: TextAlignment.Center);
+			});
+		});
 	}
 
 	/// <summary>

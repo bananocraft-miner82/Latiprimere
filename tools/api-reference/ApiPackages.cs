@@ -83,6 +83,12 @@ internal static class ApiPackages
 		},
 		new ApiPackage
 		{
+			Name        = "Latiprimere.Documents.Rendering",
+			Assembly    = typeof(Latiprimere.Documents.Rendering.DocumentRenderingExtensions).Assembly,
+			Description = "Printing documents and templates on label and receipt printers: each page rendered in the printer's own dots, its barcodes exact to the dot, as ZPL or ESC/POS."
+		},
+		new ApiPackage
+		{
 			Name        = "Latiprimere.Documents.Designer",
 			Assembly    = typeof(Latiprimere.Documents.Designer.DocumentDesigner).Assembly,
 			Description = "A visual designer for document templates, as an Avalonia control to host in your own app: the pages as they print, an outline and properties to edit, and a model's properties to place as placeholders."

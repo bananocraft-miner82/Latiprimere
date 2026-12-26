@@ -230,6 +230,9 @@ internal sealed partial class MainWindowViewModel : ObservableObject
 		{
 			Document document = this.designer.ToDocument(this.designer.IsFilled);
 
+			// Laid out before the file is opened, which empties it, so one that can't be leaves the last export there
+			document.CountPages();
+
 			using (FileStream stream = File.Create(path))
 			{
 				document.WritePdf(stream);
@@ -237,7 +240,7 @@ internal sealed partial class MainWindowViewModel : ObservableObject
 
 			this.Error = null;
 		}
-		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or DocumentTemplateException or ArgumentException)
+		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or DocumentTemplateException or DocumentLayoutException or ArgumentException)
 		{
 			this.Error = string.Format(CultureInfo.CurrentCulture, AppStrings.ExportFailed, Path.GetFileName(path), exception.Message);
 		}
@@ -251,14 +254,15 @@ internal sealed partial class MainWindowViewModel : ObservableObject
 	private async Task PrintAsync()
 	{
 		byte[] pdf;
-		DocumentTemplate template;
+		MediaSize paper;
 
 		try
 		{
-			pdf = this.designer.ToDocument(this.designer.IsFilled).ToPdf();
-			template = this.designer.ToTemplate();
+			Document document = this.designer.ToDocument(this.designer.IsFilled);
+			pdf = document.ToPdf();
+			paper = document.GetPaper();
 		}
-		catch (Exception exception) when (exception is DocumentTemplateException or ArgumentException)
+		catch (Exception exception) when (exception is DocumentTemplateException or DocumentLayoutException or ArgumentException)
 		{
 			this.Error = string.Format(CultureInfo.CurrentCulture, AppStrings.PrintNotBuilt, exception.Message);
 
@@ -266,7 +270,7 @@ internal sealed partial class MainWindowViewModel : ObservableObject
 		}
 
 		this.Error = null;
-		await this.dialogs.ShowPrintAsync(new PrintDialogViewModel(this.printing!.Value, pdf, template.Page.Size, Path.GetFileNameWithoutExtension(this.DocumentName)));
+		await this.dialogs.ShowPrintAsync(new PrintDialogViewModel(this.printing!.Value, pdf, paper, Path.GetFileNameWithoutExtension(this.DocumentName)));
 	}
 
 	/// <summary>

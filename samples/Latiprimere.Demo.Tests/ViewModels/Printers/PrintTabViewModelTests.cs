@@ -4,6 +4,7 @@ using Latiprimere.Demo.Tests.Builders;
 using Latiprimere.Demo.Tests.Fakes;
 using Latiprimere.Demo.ViewModels.Printers;
 using Latiprimere.Demo.ViewModels.Printing;
+using Latiprimere.Rendering.Pdfium;
 using Xunit;
 
 namespace Latiprimere.Demo.Tests.ViewModels.Printers;
@@ -175,6 +176,31 @@ public sealed class PrintTabViewModelTests
 		// Assert
 		Assert.NotNull(tab.FormatWarning);
 		Assert.False(tab.Options!.PageRangesEnabled);
+	}
+
+	[Fact]
+	public async Task GivenADocumentSentAsZplWhenPrintedThenTheLabelGoesRawWithPagesOff()
+	{
+		// Arrange
+		FakePrinter printer = PrintTabViewModelTests.Printer();
+		FakePrintServices printServices = new FakePrintServices { Rasterizer = new PdfiumRasterizer() };
+		using PrintTabViewModel tab = new PrintTabViewModel(printer, TestPrinters.ViewServices(new FakeViewServices(), printServices: printServices));
+
+		tab.Activate();
+		await tab.ActivationTask;
+		tab.Content.SelectedKind = tab.Content.Kinds.Single(choice => (ContentKind)choice.Value! == ContentKind.Document);
+		tab.Content.SelectedDocumentSource = tab.Content.DocumentSources.Single(choice => (string?)choice.Value == DocumentSamples.ShippingLabel);
+
+		// Act
+		tab.Content.SelectedDocumentOutput = tab.Content.DocumentOutputs[1];
+		await tab.PrintCommand.ExecuteAsync(null);
+
+		// Assert
+		SubmittedJob job = Assert.Single(printer.Submitted);
+		Assert.Null(tab.PrintError);
+		Assert.False(tab.Options!.PageRangesEnabled);
+		Assert.Equal(DocumentFormat.Raw, job.Format);
+		Assert.Equal("^XA"u8.ToArray(), job.Document[..3]);
 	}
 
 	[Fact]

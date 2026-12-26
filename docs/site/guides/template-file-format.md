@@ -44,7 +44,7 @@ Both JSON files are UTF-8. Their names are fixed in the format, not taken from t
 - **`model`:** the name of the model type the template is for, as its `DocumentModelContext` names it. Left out for a template with no model. A template loaded for a model checks this name against it.
 - **`culture`:** the culture values are formatted in, such as `en-GB`; an empty string is the invariant culture.
 - **`savedBy`:** what saved the file, for information only.
-- **`page`:** the paper, by its IPP name, with its width and height in millimetres; whether it's landscape and borderless; the margins, and the printer's margins they were kept outside, as edges (below); and whether the printer could print borderless.
+- **`page`:** the paper, by its IPP name, with its width and height in millimetres; whether it's landscape and borderless; the margins, and the printer's margins they were kept outside, as edges (below); and whether the printer could print borderless. With `"roll": true` the paper is a roll, whose pages are as long as what is on them: `height` is left out, or is 5080, the most a page may be in millimetres, and `landscape` can't be `true`. `roll` is left out for other paper.
 
 ## document.json
 

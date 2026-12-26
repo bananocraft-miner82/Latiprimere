@@ -1,6 +1,6 @@
 ---
 title: Making documents
-description: Lay out packing slips, invoices and shipping labels in code, with text, tables, images and barcodes, and print them or save them as PDF.
+description: Lay out packing slips, invoices, shipping labels and receipts in code, with text, tables, images and barcodes, and print them or save them as PDF.
 sidebar:
   order: 6
 ---
@@ -273,7 +273,66 @@ public static Document ShippingLabel(Order order, string trackingNumber)
 }
 ```
 
-For a label printer you'd rather send its own language, [Labels and receipts](/docs/guides/labels-and-receipts/) builds ZPL instead.
+For a label printer you'd rather send its own language, the same document can be sent as ZPL, in the printer's own dots: see [Print a document on a label or receipt printer](/docs/guides/labels-and-receipts/#print-a-document-on-a-label-or-receipt-printer).
+
+## A receipt on a roll
+
+A receipt is as long as what is on it. `PageSettings.ForRoll(width)` is a page on paper from a roll: it has a width, and ends after its content:
+
+```csharp
+public static Document Receipt(Order order)
+{
+	TextStyle bold = TextStyle.Default.WithSize(12).Bold();
+
+	return Document.Create(PageSettings.ForRoll(Length.FromMillimeters(80)), document =>
+	{
+		document.Information(title: "Receipt " + order.Number, author: "Corner Shop");
+		document.DefaultTextStyle(TextStyle.Default.WithSize(10));
+
+		document.Content(content =>
+		{
+			content.Text("Corner Shop", TextStyle.Default.WithSize(18).Bold(), TextAlignment.Center);
+			content.Text("12 Market Place, York YO1 8AA", alignment: TextAlignment.Center);
+			content.Spacing(Length.FromMillimeters(3));
+			content.HorizontalLine();
+			content.Spacing(Length.FromMillimeters(3));
+
+			content.Table(table =>
+			{
+				table.Columns(columns => columns.Relative().Auto());
+
+				foreach (OrderLine line in order.Lines)
+				{
+					table.Row(row =>
+					{
+						row.Cell().Text($"{line.Quantity} x {line.Product}");
+						row.Cell().Text(MakingDocuments.Money(line.Quantity * line.UnitPrice), alignment: TextAlignment.Right);
+					});
+				}
+
+				table.Footer(row =>
+				{
+					row.Cell().Text("Total", bold);
+					row.Cell().Text(MakingDocuments.Money(order.Lines.Sum(line => line.Quantity * line.UnitPrice)), bold, TextAlignment.Right);
+				});
+			});
+			content.Spacing(Length.FromMillimeters(5));
+
+			content.AlignCenter().Width(Length.FromMillimeters(25)).QrCode("https://example.com/orders/" + order.Number);
+			content.Spacing(Length.FromMillimeters(3));
+			content.Text("Thank you for visiting", alignment: TextAlignment.Center);
+		});
+	});
+}
+```
+
+Give the roll the paper's full width, such as 80 or 58 mm. Its margins are 5 mm unless you choose others with `WithMargins`; a receipt printer usually can't print the outer few millimetres of its paper, 4 mm at each side of an 80 mm roll.
+
+- **A document on a roll is one page,** its header at the top and its footer after the content. It starts another page only at a page break, or past 5,080 mm, the most the printers' paper settings allow for.
+- **A roll can't be landscape,** and `FlowVertically` without a height makes one column, as there is no bottom of the page to turn at.
+- **`document.GetPaper()`** gives the paper to print on, with the length the document came to. `PrintAsync` prints on that paper, so give another `MediaSize` for a printer that doesn't take custom sizes. `Page.Size` has the greatest length a page can be, not this one's.
+
+To print it on an ESC/POS receipt printer, which takes no PDF, see [Print a document on a label or receipt printer](/docs/guides/labels-and-receipts/#print-a-document-on-a-label-or-receipt-printer).
 
 ## A page of cards
 

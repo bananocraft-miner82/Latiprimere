@@ -57,6 +57,45 @@ public sealed class TemplateValueTests
 		Assert.Contains("100000", exception.Message, StringComparison.Ordinal);
 	}
 
+	[Theory]
+	[InlineData("\"width\": 80, \"height\": 5080")]
+	[InlineData("\"width\": 80")]
+	public void GivenARollWrittenByHandWhenLoadedThenItsHeightMayBeLeftOut(string size)
+	{
+		// Act
+		DocumentTemplate template = DocumentTemplate.Load(new MemoryStream(TemplateValueTests.Roll(size, string.Empty)));
+
+		// Assert
+		Assert.True(template.Page.IsRoll);
+		Assert.Equal(80, template.Page.Width.Millimeters, 6);
+		Assert.Equal(5080, template.Page.Height.Millimeters, 6);
+	}
+
+	[Theory]
+	[InlineData("\"width\": 80, \"height\": 200", "", "5080")]
+	[InlineData("\"width\": 80", ", \"landscape\": true", "landscape")]
+	[InlineData("\"height\": 5080", "", "width")]
+	[InlineData("\"width\": 8", "", "margins")]
+	public void GivenARollThatCannotBeWhenLoadedThenTheProblemIsReportedWhereItIs(string size, string more, string expected)
+	{
+		// Act
+		DocumentTemplateException exception = Assert.Throws<DocumentTemplateException>(() => DocumentTemplate.Load(new MemoryStream(TemplateValueTests.Roll(size, more))));
+
+		// Assert
+		Assert.Contains("manifest.json: (manifest).page", exception.Problems[0].Location, StringComparison.Ordinal);
+		Assert.Contains(expected, exception.Message, StringComparison.OrdinalIgnoreCase);
+	}
+
+	/// <summary>
+	/// Packs a template on a roll.
+	/// </summary>
+	private static byte[] Roll(string size, string more)
+	{
+		string manifest = "{ \"formatVersion\": 1, \"page\": { \"size\": { \"name\": \"custom_80x5080mm_80x5080mm\", " + size + " }, \"roll\": true, \"margins\": \"5mm\"" + more + " } }";
+
+		return TemplateValueTests.Pack(manifest, "{ \"content\": " + TemplateValueTests.Text + " }");
+	}
+
 	/// <summary>
 	/// Packs a template's two files.
 	/// </summary>

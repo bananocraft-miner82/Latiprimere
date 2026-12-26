@@ -1081,6 +1081,9 @@ internal sealed partial class CanvasViewModel : ObservableObject
 			return (this.Pages.Max(page => page.Width), this.Pages.Max(page => page.Height));
 		}
 
-		return (this.view.Design.Page.Width.Points, this.view.Design.Page.Height.Points);
+		PageSettings page = this.view.Design.Page;
+
+		// How long a roll's page is isn't known until it's laid out, so it's square until then
+		return (page.Width.Points, page.IsRoll ? page.Width.Points : page.Height.Points);
 	}
 }

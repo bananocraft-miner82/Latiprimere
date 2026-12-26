@@ -464,6 +464,10 @@ listed in LATIPRIMERE_IPP_PRINTERS.</value>
 		<value>  {0}: {1}</value>
 		<comment>{0} is where in the template the problem is, such as document.json: content.children[2]; {1} is what is wrong.</comment>
 	</data>
+	<data name="TemplateNotLaidOut" xml:space="preserve">
+		<value>{0} can't be laid out with this data: {1}</value>
+		<comment>{0} is the template's file name, {1} says what doesn't fit.</comment>
+	</data>
 	<data name="TemplateDataInvalid" xml:space="preserve">
 		<value>{0} isn't JSON: {1}</value>
 		<comment>{0} is the data file's name, {1} the parser's message.</comment>

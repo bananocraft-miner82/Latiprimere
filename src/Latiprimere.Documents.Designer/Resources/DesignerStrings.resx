@@ -336,6 +336,14 @@
 	<data name="PropertyPaper" xml:space="preserve">
 		<value>Paper</value>
 	</data>
+	<data name="PaperRoll" xml:space="preserve">
+		<value>Roll, {0} mm wide</value>
+		<comment>Paper on a roll, whose pages are as long as what is on them. {0} is its width.</comment>
+	</data>
+	<data name="PropertyRollWidth" xml:space="preserve">
+		<value>Roll width</value>
+		<comment>The width of paper on a roll.</comment>
+	</data>
 	<data name="PropertyLandscape" xml:space="preserve">
 		<value>Landscape</value>
 	</data>

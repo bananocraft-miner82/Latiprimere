@@ -108,7 +108,8 @@ public sealed class ElementLayoutTests
 		Assert.Equal(new FillCommand(2, 2, 196, 22, ElementLayoutTests.Red), fills[0]);
 		Assert.Equal(
 			[new FillCommand(0, 0, 200, 2, ElementLayoutTests.Blue), new FillCommand(0, 24, 200, 2, ElementLayoutTests.Blue), new FillCommand(0, 2, 2, 22, ElementLayoutTests.Blue), new FillCommand(198, 2, 2, 22, ElementLayoutTests.Blue)],
-			fills.Skip(1));
+			fills.Skip(1).Select(side => side with { IsLine = false }));
+		Assert.Equal([false, true, true, true, true], fills.Select(fill => fill.IsLine));
 		Assert.Equal((7.0, 7.0), (lines[0].Left, lines[0].Top));
 		Assert.Equal(26, lines[1].Top, 9);
 	}

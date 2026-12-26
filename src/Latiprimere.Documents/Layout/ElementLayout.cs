@@ -640,13 +640,13 @@ internal static class ElementLayout
 	}
 
 	/// <summary>
-	/// Adds a filled rectangle, if it has any size.
+	/// Adds a side of a border, if it has any size.
 	/// </summary>
 	private static void Fill(LayoutContext context, double x, double y, double width, double height, Color color)
 	{
 		if (width > 0 && height > 0)
 		{
-			context.Commands.Add(new FillCommand(x, y, width, height, color));
+			context.Commands.Add(new FillCommand(x, y, width, height, color) { IsLine = true });
 		}
 	}
 

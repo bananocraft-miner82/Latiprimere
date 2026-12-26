@@ -20,8 +20,18 @@ internal static class DocumentRenderer
 	/// <param name="output">Where the PDF goes; it needn't seek, and isn't disposed.</param>
 	internal static void Write(Document document, IReadOnlyList<PageLayout> pages, Stream output)
 	{
-		double width = document.Page.Width.Points;
-		double height = document.Page.Height.Points;
+		DocumentRenderer.Write(document, pages, document.Page.Width.Points, output);
+	}
+
+	/// <summary>
+	/// Writes a document's pages at a width of their own, such as a whole number of a printer's dots (ADR 0090, D3).
+	/// </summary>
+	/// <param name="document">The document, for its information.</param>
+	/// <param name="pages">Its pages, laid out.</param>
+	/// <param name="width">Each page's width, in points.</param>
+	/// <param name="output">Where the PDF goes; it needn't seek, and isn't disposed.</param>
+	internal static void Write(Document document, IReadOnlyList<PageLayout> pages, double width, Stream output)
+	{
 		Dictionary<DocumentImage, PdfImageObject> images = new Dictionary<DocumentImage, PdfImageObject>(ReferenceEqualityComparer.Instance);
 
 		using PdfDocumentWriter writer = new PdfDocumentWriter(output)
@@ -33,6 +43,7 @@ internal static class DocumentRenderer
 
 		foreach (PageLayout page in pages)
 		{
+			double height = page.Height;
 			writer.BeginPage(width, height);
 
 			foreach (DrawCommand command in page.Commands)
@@ -44,7 +55,15 @@ internal static class DocumentRenderer
 						break;
 
 					case FillCommand fill:
-						writer.FillRectangle(fill.X, height - fill.Y - fill.Height, fill.Width, fill.Height, fill.Color.Red / 255.0, fill.Color.Green / 255.0, fill.Color.Blue / 255.0);
+						DocumentRenderer.DrawFill(writer, height, fill);
+						break;
+
+					case BarcodeCommand barcode:
+						foreach (FillCommand bar in barcode.ToFills())
+						{
+							DocumentRenderer.DrawFill(writer, height, bar);
+						}
+
 						break;
 
 					case ImageCommand image:
@@ -65,6 +84,14 @@ internal static class DocumentRenderer
 		}
 
 		writer.Complete();
+	}
+
+	/// <summary>
+	/// Draws a filled rectangle.
+	/// </summary>
+	private static void DrawFill(PdfDocumentWriter writer, double pageHeight, FillCommand fill)
+	{
+		writer.FillRectangle(fill.X, pageHeight - fill.Y - fill.Height, fill.Width, fill.Height, fill.Color.Red / 255.0, fill.Color.Green / 255.0, fill.Color.Blue / 255.0);
 	}
 
 	/// <summary>
