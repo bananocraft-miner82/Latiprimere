@@ -216,7 +216,7 @@ internal static class PanelModes
 	/// <param name="document">The document.</param>
 	/// <param name="path">The item.</param>
 	/// <returns>Whether it is.</returns>
-	private static bool Stretches(DesignDocument document, ElementPath path)
+	public static bool Stretches(DesignDocument document, ElementPath path)
 	{
 		DecorationRun run = Decorations.Read(document, path);
 

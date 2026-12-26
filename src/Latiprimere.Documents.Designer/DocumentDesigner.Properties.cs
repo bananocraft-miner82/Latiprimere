@@ -20,8 +20,8 @@ public sealed partial class DocumentDesigner
 	/// <summary>
 	/// Watches the keys, the pointer and the focus in the properties panel.
 	/// </summary>
-	/// <param name="list">The panel's list.</param>
-	private void WireProperties(ItemsControl list)
+	/// <param name="list">The panel's list, or the bar over a text being typed in.</param>
+	private void WireProperties(Control list)
 	{
 		// Before the boxes' own handling, as a text box uses up, down and Esc itself
 		list.AddHandler(InputElement.KeyDownEvent, this.OnPropertyKeyDown, RoutingStrategies.Tunnel);
@@ -73,6 +73,12 @@ public sealed partial class DocumentDesigner
 
 			case Key.Escape when box.CanRevert:
 				box.Revert();
+				e.Handled = true;
+
+				break;
+
+			// Several values, emptied to take them away
+			case Key.Delete or Key.Back when !control && !alt && box.Clear():
 				e.Handled = true;
 
 				break;
@@ -206,9 +212,10 @@ public sealed partial class DocumentDesigner
 	/// <param name="e">Nothing.</param>
 	private void OnColorPickerClosed(object? sender, EventArgs e)
 	{
-		if (sender is Flyout { Target.DataContext: ColorPropertyEditorViewModel color })
+		if (sender is Flyout { Target: Control { DataContext: ColorPropertyEditorViewModel color } button })
 		{
 			color.Commit();
+			this.ReturnToWords(button);
 		}
 	}
 

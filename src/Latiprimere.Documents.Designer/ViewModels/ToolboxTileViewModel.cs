@@ -4,7 +4,7 @@ using Latiprimere.Documents.Designer.Editing;
 namespace Latiprimere.Documents.Designer.ViewModels;
 
 /// <summary>
-/// A tile of the toolbox (ADR 0081, D7 as amended on 2026-12-18): a kind of element, with its icon, its name and
+/// A tile of the toolbox (ADR 0081, D7 as amended on 2026-12-18): a kind of element or a ready-made block, with its icon, its name and
 /// what it is, in its group.
 /// </summary>
 internal sealed partial class ToolboxTileViewModel : ObservableObject
@@ -12,15 +12,15 @@ internal sealed partial class ToolboxTileViewModel : ObservableObject
 	/// <summary>
 	/// Initialises a new instance of the <see cref="ToolboxTileViewModel"/> class.
 	/// </summary>
-	/// <param name="kind">The kind of element it inserts.</param>
+	/// <param name="source">What it inserts: a kind of element, or a saved block.</param>
 	/// <param name="name">Its name.</param>
 	/// <param name="description">What it is, in a few words.</param>
 	/// <param name="group">The name of its group.</param>
 	/// <param name="iconData">Its icon, as path data on a 24 by 24 grid.</param>
 	/// <param name="keys">What the keys and the pointer do with it, for screen readers and its tooltip.</param>
-	public ToolboxTileViewModel(NewElementKind kind, string name, string description, string group, string iconData, string keys)
+	public ToolboxTileViewModel(NewElementSource source, string name, string description, string group, string iconData, string keys)
 	{
-		this.Kind = kind;
+		this.Source = source;
 		this.Name = name;
 		this.Description = description;
 		this.Group = group;
@@ -29,8 +29,26 @@ internal sealed partial class ToolboxTileViewModel : ObservableObject
 		this.ToolTip = name + "\n" + description + "\n" + keys;
 	}
 
-	/// <summary>Gets the kind of element it inserts.</summary>
-	public NewElementKind Kind { get; }
+	/// <summary>Gets what it inserts: a kind of element, or a saved block.</summary>
+	public NewElementSource Source { get; }
+
+	/// <summary>Gets the kind of element it inserts, or <see langword="null"/> for a saved block.</summary>
+	public NewElementKind? Kind
+	{
+		get
+		{
+			return this.Source.Kind;
+		}
+	}
+
+	/// <summary>Gets the saved block it inserts, or <see langword="null"/> for a kind of element.</summary>
+	public SavedBlock? Saved
+	{
+		get
+		{
+			return this.Source.Saved;
+		}
+	}
 
 	/// <summary>Gets its name.</summary>
 	public string Name { get; }

@@ -21,8 +21,9 @@ internal static class PropertyFactory
 	/// <param name="write">Makes the element with the value changed, or <see langword="null"/> if it can't be
 	/// changed here.</param>
 	/// <param name="input">What sort of value it takes, or <see langword="null"/> for any text.</param>
+	/// <param name="isContent">Whether it's what the element says, which isn't offered for several at once.</param>
 	/// <returns>The property.</returns>
-	public static TextDesignProperty Text<T>(ElementPath path, string group, string name, string? hint, Func<T, string> read, Func<T, string, T>? write, PropertyInput? input = null)
+	public static TextDesignProperty Text<T>(ElementPath path, string group, string name, string? hint, Func<T, string> read, Func<T, string, T>? write, PropertyInput? input = null, bool isContent = false)
 		where T : DocumentElement
 	{
 		return new TextDesignProperty(
@@ -30,7 +31,7 @@ internal static class PropertyFactory
 			name,
 			hint,
 			document => read((T)document.Get(path)),
-			write is null ? null : (document, text) => document.With(path, write((T)document.Get(path), text))) { Input = input };
+			write is null ? null : (document, text) => document.With(path, write((T)document.Get(path), text))) { Input = input, IsContent = isContent };
 	}
 
 	/// <summary>

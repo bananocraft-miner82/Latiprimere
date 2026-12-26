@@ -79,4 +79,10 @@ internal sealed class ChoiceDesignProperty : DesignProperty
 
 		return this.write(document, index);
 	}
+
+	/// <inheritdoc/>
+	private protected override object? ValueIn(DesignDocument document)
+	{
+		return this.Read(document);
+	}
 }

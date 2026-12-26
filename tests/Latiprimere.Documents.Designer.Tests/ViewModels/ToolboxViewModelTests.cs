@@ -6,7 +6,7 @@ namespace Latiprimere.Documents.Designer.Tests.ViewModels;
 
 /// <summary>
 /// The toolbox's view model (ADR 0081, D7 as amended on 2026-12-18): a tile for every kind of element, in four
-/// groups, filtered as the user types or shown as icons only, found by a letter, and inserting its element.
+/// groups with the blocks in a fifth, filtered as the user types or shown as icons only, found by a letter, and inserting its element.
 /// </summary>
 public sealed class ToolboxViewModelTests
 {
@@ -17,9 +17,9 @@ public sealed class ToolboxViewModelTests
 		ToolboxViewModel toolbox = new ToolboxViewModel(_ => true);
 
 		// Assert
-		Assert.Equal(Enum.GetValues<NewElementKind>().Order(), toolbox.Tiles.Select(tile => tile.Kind).Order());
-		Assert.Equal(["Content", "Shapes", "Layout", "Flow"], toolbox.Tiles.Select(tile => tile.Group).Distinct());
-		Assert.Equal(["Text", "Line", "Panel", "Spacer"], toolbox.Tiles.Where(tile => tile.IsFirstInGroup).Select(tile => tile.Kind.ToString()));
+		Assert.Equal(Enum.GetValues<NewElementKind>().Order(), toolbox.Tiles.Select(tile => tile.Kind!.Value).Order());
+		Assert.Equal(["Content", "Shapes", "Layout", "Flow", "Blocks"], toolbox.Tiles.Select(tile => tile.Group).Distinct());
+		Assert.Equal(["Text", "Line", "Panel", "Spacer", "Heading"], toolbox.Tiles.Where(tile => tile.IsFirstInGroup).Select(tile => tile.Kind.ToString()));
 		Assert.True(toolbox.Tiles[0].IsFirst);
 		Assert.All(toolbox.Tiles, tile =>
 		{
@@ -35,7 +35,8 @@ public sealed class ToolboxViewModelTests
 	[InlineData("bar", new[] { "Barcode" })]
 	[InlineData("SHAPES", new[] { "Line", "Box", "Ellipse" })]
 	[InlineData("side by side", new[] { "Panel" })]
-	[InlineData("  page ", new[] { "PageNumber", "PageBreak" })]
+	[InlineData("  page ", new[] { "PageNumber", "PageBreak", "Signature" })]
+	[InlineData("logo", new[] { "Letterhead" })]
 	[InlineData("zzz", new string[0])]
 	public void GivenAFilterWhenTypedThenOnlyTheTilesItMatchesAreShown(string filter, string[] expected)
 	{
@@ -64,7 +65,7 @@ public sealed class ToolboxViewModelTests
 		toolbox.Filter = "line";
 
 		// Assert
-		Assert.Same(toolbox.AllTiles[2], kept);
+		Assert.Same(toolbox.AllTiles.ElementAt(2), kept);
 		Assert.Null(toolbox.SelectedTile);
 	}
 
@@ -80,9 +81,9 @@ public sealed class ToolboxViewModelTests
 
 		// Assert
 		Assert.Equal(string.Empty, toolbox.Filter);
-		Assert.Equal(11, toolbox.Tiles.Count);
+		Assert.Equal(18, toolbox.Tiles.Count);
 		Assert.All(toolbox.Tiles, tile => Assert.False(tile.ShowsName || tile.ShowsGroupName));
-		Assert.Equal(3, toolbox.Tiles.Count(tile => tile.ShowsGroupRule));
+		Assert.Equal(4, toolbox.Tiles.Count(tile => tile.ShowsGroupRule));
 	}
 
 	[Fact]
@@ -111,11 +112,11 @@ public sealed class ToolboxViewModelTests
 	{
 		// Arrange
 		List<NewElementKind> inserted = new List<NewElementKind>();
-		ToolboxViewModel toolbox = new ToolboxViewModel(kind =>
+		ToolboxViewModel toolbox = new ToolboxViewModel(source =>
 		{
-			inserted.Add(kind);
+			inserted.Add(source.Kind!.Value);
 
-			return kind != NewElementKind.PageBreak;
+			return source.Kind != NewElementKind.PageBreak;
 		});
 
 		// Act

@@ -48,12 +48,12 @@ internal sealed partial class PathPropertyEditorViewModel : TextPropertyEditorVi
 		}
 	}
 
-	/// <summary>Gets what the path is for.</summary>
-	private PathInput Input
+	/// <summary>Gets what the path is for, in each element it's shared by.</summary>
+	private IEnumerable<PathInput> Inputs
 	{
 		get
 		{
-			return (PathInput)this.TextProperty.Input!;
+			return this.Property.Parts.DefaultIfEmpty(this.Property).Select(part => (PathInput)((TextDesignProperty)part).Input!);
 		}
 	}
 
@@ -61,7 +61,11 @@ internal sealed partial class PathPropertyEditorViewModel : TextPropertyEditorVi
 	private protected override void Show(DesignDocument document)
 	{
 		DesignModel now = this.model();
-		IReadOnlyList<PathOption> options = ModelPaths.For(document, now, this.Input);
+
+		// Those that fit every element
+		IReadOnlyList<PathOption> options = this.Inputs
+			.Select(input => ModelPaths.For(document, now, input))
+			.Aggregate((all, those) => all.Where(those.Contains).ToList());
 
 		// A new list would clear the box for a moment, so it's only given when it differs
 		if (!options.SequenceEqual(this.Options))
@@ -70,6 +74,8 @@ internal sealed partial class PathPropertyEditorViewModel : TextPropertyEditorVi
 		}
 
 		base.Show(document);
-		this.Warning = this.Input.Read(this.Shown) is string path ? ModelPaths.Problem(document, now, this.Input, path) : null;
+		this.Warning = this.Inputs
+			.Select(input => input.Read(this.Shown) is string path ? ModelPaths.Problem(document, now, input, path) : null)
+			.FirstOrDefault(problem => problem is not null);
 	}
 }

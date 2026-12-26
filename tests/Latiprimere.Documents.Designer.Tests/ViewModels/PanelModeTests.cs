@@ -334,7 +334,7 @@ public sealed class PanelModeTests
 		DocumentDesignerViewModel designer = await PanelModeTests.Show(PanelModeTests.Absolute(PanelModeTests.At("A", 1, 1, 30)));
 
 		// Act
-		designer.InsertCommand.Execute(NewElementKind.Image);
+		designer.InsertCommand.Execute(new NewElementSource(NewElementKind.Image));
 		PanelItem item = PanelModeTests.PanelOf(designer).Items[1];
 
 		// Assert

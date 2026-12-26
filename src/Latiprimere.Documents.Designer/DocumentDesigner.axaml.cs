@@ -41,6 +41,9 @@ public sealed partial class DocumentDesigner : UserControl
 	/// <summary>Whether an item is being dragged in the outline.</summary>
 	private bool isDragging;
 
+	/// <summary>Whether the outline's last press became a drag, for what a click would have chosen.</summary>
+	private bool wasDragged;
+
 	/// <summary>The model panel's property pressed on, which may be dragged onto an element.</summary>
 	private ModelFieldViewModel? pressedField;
 
@@ -91,6 +94,9 @@ public sealed partial class DocumentDesigner : UserControl
 		// The menu on the chosen element, from a right-click on the canvas or the outline (ADR 0081, D7 as amended)
 		this.elementMenu = ElementMenu.Make(this.ViewModel);
 		outline.AddHandler(InputElement.PointerPressedEvent, this.OnOutlineRightPressed, RoutingStrategies.Tunnel, handledEventsToo: true);
+
+		// Several items chosen in the outline (ADR 0081 as amended on 2026-12-26)
+		this.WireChoosing(outline);
 		this.AddHandler(Control.ContextRequestedEvent, this.OnContextRequested);
 
 		// The toolbox (ADR 0081, D7 as amended on 2026-12-18)
@@ -100,6 +106,12 @@ public sealed partial class DocumentDesigner : UserControl
 
 		// The properties panel's editors (ADR 0081, VD-8 step 2)
 		this.WireProperties(this.FindControl<ItemsControl>("PropertiesList")!);
+
+		// Typing on the pages (ADR 0081, VD-9 step 5)
+		this.WireTyping();
+
+		// The user's own blocks (step 7)
+		this.WireBlocks();
 	}
 
 	/// <summary>
@@ -270,8 +282,9 @@ public sealed partial class DocumentDesigner : UserControl
 			return;
 		}
 
-		// A text box or a list keeps its own keys, such as Delete and Ctrl+Z
-		if (e.Handled || e.Source is TextBox or ComboBox)
+		// A text box or a list keeps its own keys, such as Delete and Ctrl+Z, and so does the bar over a text being typed
+		// in, where Delete isn't for the whole element
+		if (e.Handled || e.Source is TextBox or ComboBox || this.TypingOver.Holds(e.Source))
 		{
 			return;
 		}
@@ -284,7 +297,7 @@ public sealed partial class DocumentDesigner : UserControl
 		// Shift+F10 opens the menu at the chosen element (ADR 0081, D12); the Menu key does when it's let go
 		if (e.Key == Key.F10 && shift && !control && !alt)
 		{
-			e.Handled = this.OpenElementMenu(e.Source as Visual, null);
+			e.Handled = this.OpenBlockMenu(e.Source as Visual) || this.OpenElementMenu(e.Source as Visual, null);
 
 			return;
 		}
@@ -306,6 +319,8 @@ public sealed partial class DocumentDesigner : UserControl
 			Key.Delete when alt && shift               => designer.DeleteRowCommand,
 			Key.Delete                                 => designer.DeleteCommand,
 			Key.M when control                         => designer.MoveToCommand,
+			Key.F2 when !control && !shift && !alt     => designer.OpenChosenCommand,
+			Key.A when control                         => designer.ChooseAllCommand,
 			Key.OemCloseBrackets when control && shift => designer.BringToFrontCommand,
 			Key.OemCloseBrackets when control          => designer.BringForwardCommand,
 			Key.OemOpenBrackets when control && shift  => designer.SendToBackCommand,
@@ -313,7 +328,7 @@ public sealed partial class DocumentDesigner : UserControl
 			Key.Up when alt                            => designer.MoveUpCommand,
 			Key.Down when alt                          => designer.MoveDownCommand,
 			Key.Escape when !control && !shift && !alt => designer.ChooseParentCommand,
-			_                                          => null,
+			_                                          => null
 		};
 
 		if (command is not null)
@@ -368,7 +383,15 @@ public sealed partial class DocumentDesigner : UserControl
 	{
 		if (sender is TreeView outline && e.GetCurrentPoint(outline).Properties.IsRightButtonPressed && DocumentDesigner.ItemOf(e.Source as Visual) is (_, OutlineNodeViewModel node))
 		{
-			this.ViewModel.SelectedNode = node;
+			// On one of several chosen, the menu is for them all, so the outline mustn't choose it alone
+			if (this.IsOneOfSeveral(node))
+			{
+				e.Handled = true;
+			}
+			else
+			{
+				this.ViewModel.SelectedNode = node;
+			}
 		}
 	}
 
@@ -385,6 +408,14 @@ public sealed partial class DocumentDesigner : UserControl
 		}
 
 		Visual? source = e.Source as Visual;
+
+		if (this.OpenBlockMenu(source))
+		{
+			e.Handled = true;
+
+			return;
+		}
+
 		Control? over = DocumentDesigner.MenuOwner(source);
 		e.Handled = over is not null && this.OpenElementMenu(source, e.TryGetPosition(over, out Point point) ? point : null);
 	}
@@ -407,6 +438,7 @@ public sealed partial class DocumentDesigner : UserControl
 
 		Control target = owner;
 		Rect? place = null;
+		this.isMenuAtPointer = pointer is not null;
 
 		if (pointer is Point at)
 		{
@@ -466,6 +498,7 @@ public sealed partial class DocumentDesigner : UserControl
 		this.pressed = DocumentDesigner.ItemOf(e.Source as Visual)?.Node;
 		this.pressedAt = e.GetPosition(outline);
 		this.isDragging = false;
+		this.wasDragged = false;
 	}
 
 	/// <summary>
@@ -490,6 +523,7 @@ public sealed partial class DocumentDesigner : UserControl
 			}
 
 			this.isDragging = true;
+			this.wasDragged = true;
 			e.Pointer.Capture(outline);
 		}
 

@@ -68,7 +68,7 @@ internal sealed partial class DocumentDesignerViewModel
 	/// <returns>The place, or <see langword="null"/> when it isn't in one.</returns>
 	private TablePlace? ChosenPlace()
 	{
-		return TablePlace.Of(this.Document, this.ChosenTarget);
+		return this.AreSeveralChosen ? null : TablePlace.Of(this.Document, this.ChosenTarget);
 	}
 
 	/// <summary>
@@ -79,7 +79,17 @@ internal sealed partial class DocumentDesignerViewModel
 	{
 		this.root.Reveal(target);
 
-		if (this.root.Find(target) is OutlineNodeViewModel node)
+		if (this.root.Find(target) is not OutlineNodeViewModel node)
+		{
+			return;
+		}
+
+		if (this.AreSeveralChosen && ReferenceEquals(node, this.SelectedNode))
+		{
+			// The one chosen last already: only the others are let go
+			this.ChooseSeveral([target.Path!], target.Path!);
+		}
+		else
 		{
 			this.SelectedNode = node;
 		}

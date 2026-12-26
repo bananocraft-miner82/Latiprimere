@@ -2,6 +2,8 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.VisualTree;
+using Latiprimere.Demo.Settings;
+using Latiprimere.Designer.Resources;
 using Latiprimere.Designer.Settings;
 using Latiprimere.Documents.Designer;
 
@@ -12,6 +14,9 @@ namespace Latiprimere.Designer;
 /// </summary>
 public sealed partial class MainWindow : Window
 {
+	/// <summary>The folder of the user's saved blocks, beside the settings file.</summary>
+	private const string BlocksFolderName = "Blocks";
+
 	/// <summary>Whether the user has already been asked about changes not saved, so the window may close.</summary>
 	private bool closeConfirmed;
 
@@ -39,7 +44,7 @@ public sealed partial class MainWindow : Window
 
 	/// <summary>
 	/// Shows the designer as the settings in a file say, such as the toolbox as icons only, and writes them there
-	/// again when the window closes.
+	/// again when the window closes. The user's saved blocks are kept in a folder beside it, as they're changed.
 	/// </summary>
 	/// <param name="path">The settings file.</param>
 	internal void RememberSettingsIn(string path)
@@ -48,6 +53,34 @@ public sealed partial class MainWindow : Window
 
 		this.settingsPath = path;
 		this.DesignerControl.IsToolboxCompact = AppSettings.Load(path).IsToolboxCompact;
+
+		BlockFolder blocks = new BlockFolder(Path.Combine(Path.GetDirectoryName(Path.GetFullPath(path))!, MainWindow.BlocksFolderName));
+		this.DesignerControl.SavedBlocks = blocks.Load();
+		this.DesignerControl.SavedBlocksChanged += (sender, e) => this.KeepBlock(blocks, e);
+	}
+
+	/// <summary>
+	/// Keeps what the user changed in the saved blocks, or says why it can't.
+	/// </summary>
+	/// <param name="blocks">The folder they're kept in.</param>
+	/// <param name="change">The change.</param>
+	private void KeepBlock(BlockFolder blocks, SavedBlocksChangedEventArgs change)
+	{
+		string? error = null;
+
+		try
+		{
+			blocks.Keep(change);
+		}
+		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+		{
+			error = AppStrings.FormatBlockFailed((change.Added ?? change.Removed)!.Name, exception.Message);
+		}
+
+		if (this.DataContext is MainWindowViewModel viewModel)
+		{
+			viewModel.Error = error;
+		}
 	}
 
 	/// <inheritdoc/>

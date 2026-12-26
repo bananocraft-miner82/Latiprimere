@@ -30,8 +30,8 @@ public sealed class DropFinderTests
 		ElementBox column = DropFinderTests.Box(pages, DropFinderTests.Content);
 
 		// Act
-		CanvasDropTarget? before = DropFinder.Find(design, pages, 0, text.X + 5, text.Y + (text.Height * 0.3), null, copying: false, edge: 1);
-		CanvasDropTarget? after = DropFinder.Find(design, pages, 0, text.X + 5, text.Y + (text.Height * 0.7), null, copying: false, edge: 1);
+		CanvasDropTarget? before = DropFinder.Find(design, pages, 0, text.X + 5, text.Y + (text.Height * 0.3), [], copying: false, edge: 1);
+		CanvasDropTarget? after = DropFinder.Find(design, pages, 0, text.X + 5, text.Y + (text.Height * 0.7), [], copying: false, edge: 1);
 
 		// Assert
 		Assert.Equal((DropFinderTests.Content, 0), (before!.Into, before.Index));
@@ -57,9 +57,9 @@ public sealed class DropFinderTests
 		double middle = row.Y + (row.Height / 2);
 
 		// Act
-		CanvasDropTarget? first = DropFinder.Find(design, pages, 0, left.X + (left.Width * 0.2), middle, null, copying: false, edge: 1);
-		CanvasDropTarget? between = DropFinder.Find(design, pages, 0, left.X + (left.Width * 0.8), middle, null, copying: false, edge: 1);
-		CanvasDropTarget? last = DropFinder.Find(design, pages, 0, right.X + (right.Width * 0.8), middle, null, copying: false, edge: 1);
+		CanvasDropTarget? first = DropFinder.Find(design, pages, 0, left.X + (left.Width * 0.2), middle, [], copying: false, edge: 1);
+		CanvasDropTarget? between = DropFinder.Find(design, pages, 0, left.X + (left.Width * 0.8), middle, [], copying: false, edge: 1);
+		CanvasDropTarget? last = DropFinder.Find(design, pages, 0, right.X + (right.Width * 0.8), middle, [], copying: false, edge: 1);
 
 		// Assert
 		Assert.Equal((rowPath, 0), (first!.Into, first.Index));
@@ -82,9 +82,9 @@ public sealed class DropFinderTests
 		double x = left.X + (left.Width * 0.8);
 
 		// Act
-		CanvasDropTarget? above = DropFinder.Find(design, pages, 0, x, row.Y + 1, null, copying: false, edge: 3);
-		CanvasDropTarget? below = DropFinder.Find(design, pages, 0, x, row.Y + row.Height - 1, null, copying: false, edge: 3);
-		CanvasDropTarget? beside = DropFinder.Find(design, pages, 0, x, row.Y + (row.Height / 2), null, copying: false, edge: 3);
+		CanvasDropTarget? above = DropFinder.Find(design, pages, 0, x, row.Y + 1, [], copying: false, edge: 3);
+		CanvasDropTarget? below = DropFinder.Find(design, pages, 0, x, row.Y + row.Height - 1, [], copying: false, edge: 3);
+		CanvasDropTarget? beside = DropFinder.Find(design, pages, 0, x, row.Y + (row.Height / 2), [], copying: false, edge: 3);
 
 		// Assert
 		Assert.Equal((DropFinderTests.Content, 1), (above!.Into, above.Index));
@@ -102,9 +102,9 @@ public sealed class DropFinderTests
 		ElementBox table = DropFinderTests.Box(pages, DropFinderTests.Content.Child(3));
 
 		// Act
-		CanvasDropTarget? onPlaced = DropFinder.Find(design, pages, 0, placed.X + 2, placed.Y + 2, null, copying: false, edge: 1);
-		CanvasDropTarget? onCell = DropFinder.Find(design, pages, 0, table.X + 5, table.Y + (table.Height * 0.8), null, copying: false, edge: 1);
-		CanvasDropTarget? belowTable = DropFinder.Find(design, pages, 0, table.X + 5, table.Y + table.Height - 0.5, null, copying: false, edge: 1);
+		CanvasDropTarget? onPlaced = DropFinder.Find(design, pages, 0, placed.X + 2, placed.Y + 2, [], copying: false, edge: 1);
+		CanvasDropTarget? onCell = DropFinder.Find(design, pages, 0, table.X + 5, table.Y + (table.Height * 0.8), [], copying: false, edge: 1);
+		CanvasDropTarget? belowTable = DropFinder.Find(design, pages, 0, table.X + 5, table.Y + table.Height - 0.5, [], copying: false, edge: 1);
 
 		// Assert
 		Assert.Equal(DropFinderTests.Content, onPlaced!.Into);
@@ -124,9 +124,9 @@ public sealed class DropFinderTests
 		double y = rowBox.Y + (rowBox.Height * 0.7);
 
 		// Act
-		CanvasDropTarget? moved = DropFinder.Find(design, pages, 0, left.X + (left.Width * 0.8), y, row, copying: false, edge: 1);
-		CanvasDropTarget? copied = DropFinder.Find(design, pages, 0, left.X + (left.Width * 0.8), y, row, copying: true, edge: 1);
-		CanvasDropTarget? elsewhere = DropFinder.Find(design, pages, 0, left.X + (left.Width * 0.8), y, DropFinderTests.Content.Child(0), copying: false, edge: 1);
+		CanvasDropTarget? moved = DropFinder.Find(design, pages, 0, left.X + (left.Width * 0.8), y, [row], copying: false, edge: 1);
+		CanvasDropTarget? copied = DropFinder.Find(design, pages, 0, left.X + (left.Width * 0.8), y, [row], copying: true, edge: 1);
+		CanvasDropTarget? elsewhere = DropFinder.Find(design, pages, 0, left.X + (left.Width * 0.8), y, [DropFinderTests.Content.Child(0)], copying: false, edge: 1);
 
 		// Assert — moving it into its own row, or next to itself, isn't a drop
 		Assert.Null(moved);
@@ -143,7 +143,7 @@ public sealed class DropFinderTests
 		ElementBox column = DropFinderTests.Box(pages, DropFinderTests.Content);
 
 		// Act
-		CanvasDropTarget? target = DropFinder.Find(design, pages, 0, column.X + 10, column.Y + 5, null, copying: false, edge: 1);
+		CanvasDropTarget? target = DropFinder.Find(design, pages, 0, column.X + 10, column.Y + 5, [], copying: false, edge: 1);
 
 		// Assert
 		Assert.Equal((DropFinderTests.Content, 0), (target!.Into, target.Index));
@@ -165,8 +165,8 @@ public sealed class DropFinderTests
 			.First();
 
 		// Act
-		CanvasDropTarget? target = DropFinder.Find(design, pages, 1, first.X + 5, first.Y + (first.Height * 0.7), null, copying: false, edge: 1);
-		CanvasDropTarget? offPage = DropFinder.Find(design, pages, 7, first.X + 5, first.Y, null, copying: false, edge: 1);
+		CanvasDropTarget? target = DropFinder.Find(design, pages, 1, first.X + 5, first.Y + (first.Height * 0.7), [], copying: false, edge: 1);
+		CanvasDropTarget? offPage = DropFinder.Find(design, pages, 7, first.X + 5, first.Y, [], copying: false, edge: 1);
 
 		// Assert
 		Assert.True(first.Path.Indexes[0] > 0);
@@ -183,7 +183,7 @@ public sealed class DropFinderTests
 		IReadOnlyList<CanvasPage> pages = CanvasLayout.LayOut(design).Pages;
 
 		// Act
-		CanvasDropTarget? target = DropFinder.Find(design, pages, 0, 1, 1, null, copying: false, edge: 1);
+		CanvasDropTarget? target = DropFinder.Find(design, pages, 0, 1, 1, [], copying: false, edge: 1);
 
 		// Assert
 		Assert.Null(target);
@@ -260,7 +260,7 @@ public sealed class DropFinderTests
 		{
 			ElementBox first = cards[0];
 
-			return DropFinder.Find(design, pages, 0, first.X + ((across ? along : beside) * mm), first.Y + ((across ? beside : along) * mm), null, copying: false, edge: 1)!;
+			return DropFinder.Find(design, pages, 0, first.X + ((across ? along : beside) * mm), first.Y + ((across ? beside : along) * mm), [], copying: false, edge: 1)!;
 		}
 
 		// Act — left half of the second card; right half of the first line's last; right half of the second line's first; and

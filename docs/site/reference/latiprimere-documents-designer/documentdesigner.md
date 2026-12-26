@@ -50,6 +50,18 @@ public bool IsToolboxCompact { get; set; }
 
 Gets or sets a value indicating whether the toolbox shows its tiles as icons only, with no names, to leave more room for the pages. An app may remember it between sessions, as Latiprimere Designer does.
 
+### SavedBlocks
+
+```csharp
+public IReadOnlyList<SavedBlock>? SavedBlocks { get; set; }
+```
+
+Gets or sets the blocks in the toolbox under **Your blocks**, or `null`, as it is at first, to offer none, and no saving of them. The application gives those it keeps, or an empty list when there are none yet, and keeps what the user changes when [DocumentDesigner.SavedBlocksChanged](/docs/reference/latiprimere-documents-designer/documentdesigner/#savedblockschanged) is raised. The list is copied, so later changes to it aren't seen.
+
+**Exceptions**
+
+- [ArgumentException](https://learn.microsoft.com/dotnet/api/system.argumentexception): A block is `null`, or two have the same name, whatever its case.
+
 ## Methods
 
 ### ClearModel
@@ -178,3 +190,11 @@ public event EventHandler? DocumentChanged
 ```
 
 Raised when the document changes: when the user changes it, or another is opened.
+
+### SavedBlocksChanged
+
+```csharp
+public event EventHandler<SavedBlocksChangedEventArgs>? SavedBlocksChanged
+```
+
+Raised when the user saves, renames, replaces or deletes a block, for the application to keep the change. [DocumentDesigner.SavedBlocks](/docs/reference/latiprimere-documents-designer/documentdesigner/#savedblocks) has it already. Setting that doesn't raise this.

@@ -7,8 +7,8 @@ namespace Latiprimere.Documents.Designer.Canvas;
 /// <summary>
 /// Finds where a drop on the canvas would put an element in the tree (ADR 0081, D7 as amended on 2026-12-18): before
 /// or after an element of a stacked or a flowing panel, or into an empty one, with the line to draw. Only places the
-/// layout keeps are offered, so nothing is dropped where the flow would put it back; placed items aren't offered, as
-/// moving an element into or out of them is left for later.
+/// layout keeps are offered, so nothing is dropped where the flow would put it back. Over a panel with absolute
+/// positioning it goes where it's dropped (ADR 0081 as amended on 2026-12-26, step 4).
 /// </summary>
 /// <remarks>
 /// The point is first taken to be in the innermost column or row there. Near the edge of that column or row, along
@@ -19,6 +19,12 @@ internal static class DropFinder
 {
 	/// <summary>The most of an element's size, along its list, that counts as its edge.</summary>
 	private const double EdgeShare = 0.25;
+
+	/// <summary>
+	/// How far below a panel that's only as tall as its items one of them can be dragged and stay in it, in points, so
+	/// the panel can be made taller: 20 mm.
+	/// </summary>
+	private static readonly double RoomBelow = Length.FromMillimeters(20).Points;
 
 	/// <summary>
 	/// Finds where a new element dropped at a point on a page would go: as <see cref="Find"/> does, except that over
@@ -42,25 +48,122 @@ internal static class DropFinder
 			return null;
 		}
 
-		CanvasPage page = pages[pageIndex];
+		return DropFinder.InPlaced(design, pages[pageIndex], pageIndex, deepest, x, y, [], edge)
+			?? DropFinder.Find(design, pages, pageIndex, x, y, [], copying: false, edge);
+	}
 
-		ElementPath? holder = DropFinder.Get(design, deepest) is not DocumentElement under ? null
-			: Panels.IsPlaced(under) ? deepest
-										: Panels.HoldsPlaced(design, deepest) ? EditCommands.Wrapped(design, deepest).Parent()
-																				: null;
+	/// <summary>
+	/// Finds where elements dragged to a point on a page would go: into a panel with absolute positioning there, where
+	/// they're dropped, or else as <see cref="Find"/> does.
+	/// </summary>
+	/// <param name="design">The design the pages were laid out from.</param>
+	/// <param name="pages">The pages.</param>
+	/// <param name="pageIndex">The page the point is on, from 0.</param>
+	/// <param name="x">The point's distance from the page's left, in points.</param>
+	/// <param name="y">Its distance from the top.</param>
+	/// <param name="dragged">The elements dragged, with their decorations.</param>
+	/// <param name="copying">Whether they're copied.</param>
+	/// <param name="edge">How near an element's edge counts as beside it, in points.</param>
+	/// <returns>Where they would go, or <see langword="null"/> where they can't.</returns>
+	public static CanvasDropTarget? FindMoved(DesignDocument design, IReadOnlyList<CanvasPage> pages, int pageIndex, double x, double y, IReadOnlyList<ElementPath> dragged, bool copying, double edge)
+	{
+		ArgumentNullException.ThrowIfNull(design);
+		ArgumentNullException.ThrowIfNull(pages);
+		ArgumentNullException.ThrowIfNull(dragged);
 
-		// Near the edge of a panel placing its items, in a stacked one, the element goes beside it
-		bool beside = holder is { IsRoot: false } && DropFinder.IsFlow(design, holder.Parent())
-			&& DropFinder.NearEdge(design, page, (holder.Parent(), holder), x, y, edge);
-
-		if (holder is not null && !beside && DropFinder.BoxOf(page, holder, x, y) is ElementBox box && box.Contains(x, y))
+		if (pageIndex < 0 || pageIndex >= pages.Count || DropFinder.DeepestAt(pages[pageIndex], x, y) is not ElementPath deepest)
 		{
-			int count = ElementTree.Children(design.Get(holder)).Count;
-
-			return new CanvasDropTarget(pageIndex, holder, count, box, x, y, x, y, CanvasDropKind.At);
+			return null;
 		}
 
-		return DropFinder.Find(design, pages, pageIndex, x, y, null, copying: false, edge);
+		if (DropFinder.InPlaced(design, pages[pageIndex], pageIndex, DropFinder.OutOf(deepest, dragged), x, y, dragged, edge) is CanvasDropTarget placed)
+		{
+			// What fills the panel it's in has nowhere to go there
+			return !copying && dragged.All(element => DropFinder.IsIn(element, placed.Into)) ? null : placed;
+		}
+
+		return DropFinder.Find(design, pages, pageIndex, x, y, dragged, copying, edge);
+	}
+
+	/// <summary>
+	/// Gets a value indicating whether a placed item dragged to a point stays in its panel, moving freely: anywhere over
+	/// the panel; a little below one only as tall as its items, where nothing else is, which makes it taller; and off
+	/// every element, as in the page's margins.
+	/// </summary>
+	/// <param name="design">The design the pages were laid out from.</param>
+	/// <param name="pages">The pages.</param>
+	/// <param name="pageIndex">The page the point is on, from 0.</param>
+	/// <param name="x">The point's distance from the page's left, in points.</param>
+	/// <param name="y">Its distance from the top.</param>
+	/// <param name="item">The item dragged.</param>
+	/// <returns>Whether it stays.</returns>
+	public static bool Stays(DesignDocument design, IReadOnlyList<CanvasPage> pages, int pageIndex, double x, double y, ElementPath item)
+	{
+		ArgumentNullException.ThrowIfNull(design);
+		ArgumentNullException.ThrowIfNull(pages);
+		ArgumentNullException.ThrowIfNull(item);
+
+		if (pageIndex < 0 || pageIndex >= pages.Count || DropFinder.DeepestAt(pages[pageIndex], x, y) is not ElementPath deepest)
+		{
+			return true;
+		}
+
+		ElementPath panel = EditCommands.Wrapped(design, item).Parent();
+
+		return DropFinder.BoxOf(pages[pageIndex], panel, x, y) is ElementBox box
+			&& (box.Contains(x, y)
+				|| (y > box.Y + box.Height && y <= box.Y + box.Height + DropFinder.RoomBelow && x >= box.X && x <= box.X + box.Width
+					&& EditCommands.IsWithin(panel, deepest)
+					&& PlacedPanel.Of(design, panel, pages).Height is null));
+	}
+
+	/// <summary>
+	/// Finds where a drop goes in a panel with absolute positioning, when the point is on one, or on one of its items.
+	/// </summary>
+	/// <param name="design">The design.</param>
+	/// <param name="page">The page.</param>
+	/// <param name="pageIndex">Its index.</param>
+	/// <param name="deepest">The innermost element at the point, or the dragged one it's in.</param>
+	/// <param name="x">The point's distance from the page's left, in points.</param>
+	/// <param name="y">Its distance from the top.</param>
+	/// <param name="dragged">The elements dragged; none for a new one.</param>
+	/// <param name="edge">How near the panel's edge counts as beside it, in points.</param>
+	/// <returns>The target, or <see langword="null"/> when there's no such panel, or it goes beside it.</returns>
+	private static CanvasDropTarget? InPlaced(DesignDocument design, CanvasPage page, int pageIndex, ElementPath deepest, double x, double y, IReadOnlyList<ElementPath> dragged, double edge)
+	{
+		if (DropFinder.Get(design, deepest) is not DocumentElement under)
+		{
+			return null;
+		}
+
+		ElementPath? holder = Panels.IsPlaced(under) && !DropFinder.IsWithinAny(deepest, dragged) ? deepest
+			: Panels.HoldsPlaced(design, deepest) ? EditCommands.Wrapped(design, deepest).Parent()
+			: null;
+
+		if (holder is null || DropFinder.IsWithinAny(holder, dragged) || DropFinder.BoxOf(page, holder, x, y) is not ElementBox box || !box.Contains(x, y))
+		{
+			return null;
+		}
+
+		// Near the panel's edge, in a stacked one, an element from elsewhere goes beside it
+		if (!holder.IsRoot && !dragged.Any(element => DropFinder.IsIn(element, holder)) && DropFinder.IsFlow(design, holder.Parent())
+			&& DropFinder.NearEdge(design, page, (holder.Parent(), holder), x, y, edge))
+		{
+			return null;
+		}
+
+		return new CanvasDropTarget(pageIndex, holder, ElementTree.Children(design.Get(holder)).Count, box, x, y, x, y, CanvasDropKind.At);
+	}
+
+	/// <summary>
+	/// Gets a value indicating whether an element is directly in a panel.
+	/// </summary>
+	/// <param name="element">The element, with its decorations.</param>
+	/// <param name="panel">The panel.</param>
+	/// <returns>Whether it is.</returns>
+	private static bool IsIn(ElementPath element, ElementPath panel)
+	{
+		return !element.IsRoot && element.Parent().Equals(panel);
 	}
 
 	/// <summary>
@@ -135,28 +238,29 @@ internal static class DropFinder
 	/// <param name="pageIndex">The page the point is on, from 0.</param>
 	/// <param name="x">The point's distance from the page's left, in points.</param>
 	/// <param name="y">Its distance from the top.</param>
-	/// <param name="dragged">The element dragged, or <see langword="null"/> for a new one.</param>
+	/// <param name="dragged">The elements dragged, with their decorations; none for a new one.</param>
 	/// <returns>Why, or <see langword="null"/> off every element, where there's nothing to say.</returns>
-	public static string? Refusal(DesignDocument design, IReadOnlyList<CanvasPage> pages, int pageIndex, double x, double y, ElementPath? dragged)
+	public static string? Refusal(DesignDocument design, IReadOnlyList<CanvasPage> pages, int pageIndex, double x, double y, IReadOnlyList<ElementPath> dragged)
 	{
 		ArgumentNullException.ThrowIfNull(design);
 		ArgumentNullException.ThrowIfNull(pages);
+		ArgumentNullException.ThrowIfNull(dragged);
 
 		if (pageIndex < 0 || pageIndex >= pages.Count || DropFinder.DeepestAt(pages[pageIndex], x, y) is not ElementPath deepest)
 		{
 			return null;
 		}
 
-		if (dragged is not null && EditCommands.IsWithin(deepest, dragged))
-		{
-			deepest = dragged;
-		}
+		deepest = DropFinder.InCell(pages[pageIndex], DropFinder.OutOf(deepest, dragged), x, y);
 
-		deepest = DropFinder.InCell(pages[pageIndex], deepest, x, y);
-
-		if (DropFinder.Levels(design, deepest, dragged).Count > 0)
+		if (DropFinder.Levels(design, deepest, dragged).Count > 0 || dragged.Any(element => Panels.HoldsPlaced(design, element) && EditCommands.IsWithin(deepest, element.Parent())))
 		{
-			return dragged is null ? DesignerStrings.DropNotHere : DesignerStrings.DropAlreadyThere;
+			return dragged.Count switch
+			{
+				0 => DesignerStrings.DropNotHere,
+				1 => DesignerStrings.DropAlreadyThere,
+				_ => DesignerStrings.DropAlreadyThereSeveral
+			};
 		}
 
 		return DesignerStrings.FormatDropOneElement(DropPlaces.PartName(deepest.Part));
@@ -249,16 +353,18 @@ internal static class DropFinder
 	/// <param name="pageIndex">The page the point is on, from 0.</param>
 	/// <param name="x">The point's distance from the page's left, in points.</param>
 	/// <param name="y">Its distance from the top.</param>
-	/// <param name="dragged">The element dragged, which can't go into itself; <see langword="null"/> for a new one.</param>
-	/// <param name="copying">Whether it's copied, so its own place counts; otherwise a move to where it is now is no
-	/// drop.</param>
+	/// <param name="dragged">The elements dragged, with their decorations, which can't go into themselves; none for a
+	/// new one.</param>
+	/// <param name="copying">Whether they're copied, so their own place counts; otherwise a move to where they are now
+	/// is no drop.</param>
 	/// <param name="edge">How near an element's edge the point must be, in points, to go beside it in the list that
 	/// holds it rather than inside it.</param>
 	/// <returns>Where it would go, or <see langword="null"/> where it can't go.</returns>
-	public static CanvasDropTarget? Find(DesignDocument design, IReadOnlyList<CanvasPage> pages, int pageIndex, double x, double y, ElementPath? dragged, bool copying, double edge)
+	public static CanvasDropTarget? Find(DesignDocument design, IReadOnlyList<CanvasPage> pages, int pageIndex, double x, double y, IReadOnlyList<ElementPath> dragged, bool copying, double edge)
 	{
 		ArgumentNullException.ThrowIfNull(design);
 		ArgumentNullException.ThrowIfNull(pages);
+		ArgumentNullException.ThrowIfNull(dragged);
 
 		if (pageIndex < 0 || pageIndex >= pages.Count)
 		{
@@ -273,13 +379,8 @@ internal static class DropFinder
 			return null;
 		}
 
-		// Over the dragged element itself, it can only go beside it
-		if (dragged is not null && EditCommands.IsWithin(deepest, dragged))
-		{
-			deepest = dragged;
-		}
-
-		deepest = DropFinder.InCell(page, deepest, x, y);
+		// Over a dragged element itself, it can only go beside it
+		deepest = DropFinder.InCell(page, DropFinder.OutOf(deepest, dragged), x, y);
 		List<(ElementPath List, ElementPath? Child)> levels = DropFinder.Levels(design, deepest, dragged);
 
 		if (levels.Count == 0)
@@ -298,18 +399,40 @@ internal static class DropFinder
 	}
 
 	/// <summary>
+	/// Takes a point in a dragged element as being on the element.
+	/// </summary>
+	/// <param name="deepest">The innermost element at the point.</param>
+	/// <param name="dragged">The elements dragged.</param>
+	/// <returns>The dragged element it's in, or the innermost one.</returns>
+	private static ElementPath OutOf(ElementPath deepest, IReadOnlyList<ElementPath> dragged)
+	{
+		return dragged.FirstOrDefault(element => EditCommands.IsWithin(deepest, element)) ?? deepest;
+	}
+
+	/// <summary>
+	/// Gets a value indicating whether an element is one of those dragged, or inside one.
+	/// </summary>
+	/// <param name="path">The element.</param>
+	/// <param name="dragged">The elements dragged.</param>
+	/// <returns>Whether it is.</returns>
+	private static bool IsWithinAny(ElementPath path, IReadOnlyList<ElementPath> dragged)
+	{
+		return dragged.Any(element => EditCommands.IsWithin(path, element));
+	}
+
+	/// <summary>
 	/// Gets the columns and rows a point could drop into, innermost first, each with its element the point is in.
 	/// </summary>
 	/// <param name="design">The design.</param>
 	/// <param name="deepest">The innermost element at the point.</param>
-	/// <param name="dragged">The element dragged, whose own lists are left out, or <see langword="null"/>.</param>
+	/// <param name="dragged">The elements dragged, whose own lists are left out.</param>
 	/// <returns>Each column or row, and its element on the way to the innermost; <see langword="null"/> when the
 	/// point is on the column or row itself, between its elements or in an empty one.</returns>
-	private static List<(ElementPath List, ElementPath? Child)> Levels(DesignDocument design, ElementPath deepest, ElementPath? dragged)
+	private static List<(ElementPath List, ElementPath? Child)> Levels(DesignDocument design, ElementPath deepest, IReadOnlyList<ElementPath> dragged)
 	{
 		List<(ElementPath List, ElementPath? Child)> levels = new List<(ElementPath List, ElementPath? Child)>();
 
-		if (DropFinder.IsFlow(design, deepest) && (dragged is null || !EditCommands.IsWithin(deepest, dragged)))
+		if (DropFinder.IsFlow(design, deepest) && !DropFinder.IsWithinAny(deepest, dragged))
 		{
 			levels.Add((deepest, null));
 		}
@@ -321,12 +444,13 @@ internal static class DropFinder
 			// A table's cell takes it, unless something in the cell does; not the cell it's alone in, nor one of its own
 			if (DropFinder.Get(design, parent) is TableElement
 				&& (levels.Count == 0 || DropFinder.Get(design, levels[^1].List) is TableElement)
-				&& (dragged is null || (!dragged.Equals(node) && !EditCommands.IsWithin(parent, dragged))))
+				&& !dragged.Contains(node)
+				&& !DropFinder.IsWithinAny(parent, dragged))
 			{
 				levels.Add((parent, node));
 			}
 
-			if (DropFinder.IsFlow(design, parent) && (dragged is null || !EditCommands.IsWithin(parent, dragged)))
+			if (DropFinder.IsFlow(design, parent) && !DropFinder.IsWithinAny(parent, dragged))
 			{
 				levels.Add((parent, node));
 			}
@@ -371,11 +495,11 @@ internal static class DropFinder
 	/// <param name="level">The column or row, and its element the point is in, if any.</param>
 	/// <param name="x">The point's distance from the page's left, in points.</param>
 	/// <param name="y">Its distance from the top.</param>
-	/// <param name="dragged">The element dragged, or <see langword="null"/>.</param>
-	/// <param name="copying">Whether it's copied.</param>
-	/// <returns>The place, or <see langword="null"/> when it's where a moved element already is, or the column or
+	/// <param name="dragged">The elements dragged.</param>
+	/// <param name="copying">Whether they're copied.</param>
+	/// <returns>The place, or <see langword="null"/> when it's where the moved elements already are, or the column or
 	/// row isn't on the page.</returns>
-	private static CanvasDropTarget? At(DesignDocument design, CanvasPage page, int pageIndex, (ElementPath List, ElementPath? Child) level, double x, double y, ElementPath? dragged, bool copying)
+	private static CanvasDropTarget? At(DesignDocument design, CanvasPage page, int pageIndex, (ElementPath List, ElementPath? Child) level, double x, double y, IReadOnlyList<ElementPath> dragged, bool copying)
 	{
 		if (DropFinder.BoxOf(page, level.List, x, y) is not ElementBox container)
 		{
@@ -432,7 +556,7 @@ internal static class DropFinder
 		}
 
 		// Moving an element to just before or after itself leaves it where it is
-		if (!copying && dragged is { IsRoot: false } && dragged.Parent().Equals(level.List) && (place == dragged.Indexes[^1] || place == dragged.Indexes[^1] + 1))
+		if (!copying && DropPlaces.IsOwn(dragged, level.List, place))
 		{
 			return null;
 		}

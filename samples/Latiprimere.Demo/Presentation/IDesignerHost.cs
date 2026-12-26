@@ -1,3 +1,4 @@
+using Latiprimere.Documents.Designer;
 using Latiprimere.Documents.Templates;
 
 namespace Latiprimere.Demo.Presentation;
@@ -26,4 +27,11 @@ internal interface IDesignerHost
 	/// </summary>
 	/// <returns>The template.</returns>
 	DocumentTemplate ToTemplate();
+
+	/// <summary>
+	/// Shows the user's saved blocks, and offers saving more.
+	/// </summary>
+	/// <param name="blocks">The blocks kept.</param>
+	/// <param name="keep">Keeps what the user changes in them.</param>
+	void UseBlocks(IReadOnlyList<SavedBlock> blocks, Action<SavedBlocksChangedEventArgs> keep);
 }

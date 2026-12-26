@@ -112,9 +112,9 @@ public sealed class NewDropTests
 
 		// Act
 		CanvasDropTarget? none = DropFinder.FindNew(design, pages, 0, header.X + 2, header.Y + 2, edge: 1);
-		string? onlyElement = DropFinder.Refusal(design, pages, 0, header.X + 2, header.Y + 2, null);
-		string? itself = DropFinder.Refusal(design, pages, 0, text.X + 2, text.Y + 2, NewDropTests.Content.Child(0));
-		string? offTheElements = DropFinder.Refusal(design, pages, 0, -50, -50, null);
+		string? onlyElement = DropFinder.Refusal(design, pages, 0, header.X + 2, header.Y + 2, []);
+		string? itself = DropFinder.Refusal(design, pages, 0, text.X + 2, text.Y + 2, [NewDropTests.Content.Child(0)]);
+		string? offTheElements = DropFinder.Refusal(design, pages, 0, -50, -50, []);
 
 		// Assert
 		Assert.Null(none);
@@ -153,7 +153,7 @@ public sealed class NewDropTests
 
 		// Act
 		CanvasDropTarget? added = DropFinder.FindNew(design, pages, 0, table.X + 20, below, edge: 1);
-		CanvasDropTarget? moved = DropFinder.Find(design, pages, 0, table.X + 20, below, NewDropTests.Content.Child(0), copying: false, edge: 1);
+		CanvasDropTarget? moved = DropFinder.Find(design, pages, 0, table.X + 20, below, [NewDropTests.Content.Child(0)], copying: false, edge: 1);
 
 		// Assert
 		Assert.Equal((NewDropTests.Content, 4), (added!.Into, added.Index));

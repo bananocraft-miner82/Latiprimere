@@ -50,6 +50,11 @@
 		<Compile Include="..\..\src\Latiprimere.Documents.Designer\ToolbarNavigation.cs" Link="ToolbarNavigation.cs" />
 	</ItemGroup>
 
+	<!-- The folder the user's saved blocks are kept in, the same as the demo's, where it's an example for other apps -->
+	<ItemGroup>
+		<Compile Include="..\..\samples\Latiprimere.Demo\Settings\BlockFolder.cs" Link="Settings\BlockFolder.cs" />
+	</ItemGroup>
+
 	<ItemGroup>
 		<AvaloniaResource Include="Assets\**" />
 	</ItemGroup>

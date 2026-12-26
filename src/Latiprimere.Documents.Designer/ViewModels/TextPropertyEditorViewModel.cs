@@ -1,6 +1,7 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Latiprimere.Documents.Designer.Editing;
+using Latiprimere.Documents.Designer.Resources;
 
 namespace Latiprimere.Documents.Designer.ViewModels;
 
@@ -35,12 +36,21 @@ internal partial class TextPropertyEditorViewModel : PropertyEditorViewModel, IV
 	[ObservableProperty]
 	public partial string Text { get; set; }
 
-	/// <summary>Gets how to give the value, with its limits.</summary>
+	/// <inheritdoc/>
+	public override string? Placeholder
+	{
+		get
+		{
+			return this.IsCleared ? null : base.Placeholder;
+		}
+	}
+
+	/// <summary>Gets how to give the value, with its limits, and that there are several.</summary>
 	public string? Help
 	{
 		get
 		{
-			string help = string.Join("; ", new[] { this.Hint, this.TextProperty.Input?.Limits }.Where(part => !string.IsNullOrEmpty(part)));
+			string help = string.Join("; ", new[] { this.IsMixed ? DesignerStrings.SeveralValues : null, this.Hint, this.TextProperty.Input?.Limits }.Where(part => !string.IsNullOrEmpty(part)));
 
 			return help.Length == 0 ? null : help;
 		}
@@ -51,7 +61,7 @@ internal partial class TextPropertyEditorViewModel : PropertyEditorViewModel, IV
 	{
 		get
 		{
-			return !this.IsReadOnly && (this.HasError || this.Text != this.Shown);
+			return !this.IsReadOnly && (this.HasError || this.IsCleared || this.Text != this.Shown);
 		}
 	}
 
@@ -64,14 +74,26 @@ internal partial class TextPropertyEditorViewModel : PropertyEditorViewModel, IV
 		}
 	}
 
-	/// <summary>Gets the text the document has, which nothing needs changing for.</summary>
+	/// <summary>Gets the text the document has, which nothing needs changing for; empty for several values.</summary>
 	private protected string Shown { get; private set; } = string.Empty;
+
+	/// <summary>Gets a value indicating whether several values were emptied, to be taken away.</summary>
+	private protected bool IsCleared { get; private set; }
+
+	/// <summary>Gets a value indicating whether the box shows several values, with nothing typed over them.</summary>
+	private protected bool ShowsSeveral
+	{
+		get
+		{
+			return this.IsMixed && !this.IsCleared && this.Text.Length == 0;
+		}
+	}
 
 	/// <inheritdoc/>
 	[RelayCommand]
 	public void Commit()
 	{
-		if (this.IsReadOnly || this.Text == this.Shown)
+		if (this.IsReadOnly || (this.Text == this.Shown && !this.IsCleared))
 		{
 			return;
 		}
@@ -91,8 +113,22 @@ internal partial class TextPropertyEditorViewModel : PropertyEditorViewModel, IV
 	/// <inheritdoc/>
 	public virtual void Revert()
 	{
+		this.SetCleared(false);
 		this.Text = this.Shown;
 		this.Error = null;
+	}
+
+	/// <inheritdoc/>
+	public bool Clear()
+	{
+		if (!this.ShowsSeveral || this.Check(string.Empty) is not null)
+		{
+			return false;
+		}
+
+		this.SetCleared(true);
+
+		return true;
 	}
 
 	/// <summary>
@@ -108,8 +144,10 @@ internal partial class TextPropertyEditorViewModel : PropertyEditorViewModel, IV
 	/// <inheritdoc/>
 	private protected override void Show(DesignDocument document)
 	{
-		this.Shown = this.TextProperty.Read(document);
+		this.SetCleared(false);
+		this.Shown = this.IsMixed ? string.Empty : this.TextProperty.Read(document);
 		this.Text = this.Shown;
+		this.OnPropertyChanged(nameof(this.Help));
 	}
 
 	/// <summary>
@@ -118,6 +156,16 @@ internal partial class TextPropertyEditorViewModel : PropertyEditorViewModel, IV
 	/// <param name="value">The new text.</param>
 	private protected virtual void OnTextShown(string value)
 	{
+	}
+
+	/// <summary>
+	/// Records whether several values were emptied, which shows as no value.
+	/// </summary>
+	/// <param name="cleared">Whether they were.</param>
+	private void SetCleared(bool cleared)
+	{
+		this.IsCleared = cleared;
+		this.OnPropertyChanged(nameof(this.Placeholder));
 	}
 
 	/// <summary>

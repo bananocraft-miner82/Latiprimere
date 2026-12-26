@@ -17,4 +17,11 @@ internal interface IValueBox
 
 	/// <summary>Puts back what the document has.</summary>
 	void Revert();
+
+	/// <summary>
+	/// Empties a box that shows several values, as Delete does, so committing it takes the value away from every
+	/// element. A box that's only looked at has nothing in it either, and changes nothing.
+	/// </summary>
+	/// <returns>Whether it was emptied; not when it shows one value, or can't be empty.</returns>
+	bool Clear();
 }

@@ -12,6 +12,9 @@ namespace Latiprimere.Documents.Designer.Canvas;
 /// <param name="Filled">Whether it's filled with the model's data, rather than shown with its placeholders.</param>
 internal sealed record CanvasView(DesignDocument Design, DesignModel? Model, bool Filled)
 {
+	/// <summary>Gets the text being typed in, or <see langword="null"/>.</summary>
+	public TypedCopy? Typing { get; init; }
+
 	/// <summary>
 	/// Gets a value indicating whether another view holds the same objects, so its layout can be kept.
 	/// </summary>
@@ -19,6 +22,10 @@ internal sealed record CanvasView(DesignDocument Design, DesignModel? Model, boo
 	/// <returns>Whether it does.</returns>
 	public bool IsSameAs(CanvasView? other)
 	{
-		return other is not null && ReferenceEquals(this.Design, other.Design) && ReferenceEquals(this.Model, other.Model) && this.Filled == other.Filled;
+		return other is not null
+			&& ReferenceEquals(this.Design, other.Design)
+			&& ReferenceEquals(this.Model, other.Model)
+			&& this.Filled == other.Filled
+			&& Equals(this.Typing, other.Typing);
 	}
 }

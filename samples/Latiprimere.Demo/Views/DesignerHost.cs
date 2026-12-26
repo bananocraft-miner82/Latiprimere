@@ -29,4 +29,11 @@ internal sealed class DesignerHost(DocumentDesigner designer) : IDesignerHost
 	{
 		return designer.ToTemplate();
 	}
+
+	/// <inheritdoc/>
+	public void UseBlocks(IReadOnlyList<SavedBlock> blocks, Action<SavedBlocksChangedEventArgs> keep)
+	{
+		designer.SavedBlocks = blocks;
+		designer.SavedBlocksChanged += (sender, e) => keep(e);
+	}
 }

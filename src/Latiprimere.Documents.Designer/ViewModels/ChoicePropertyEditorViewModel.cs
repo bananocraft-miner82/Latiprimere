@@ -53,7 +53,7 @@ internal partial class ChoicePropertyEditorViewModel : PropertyEditorViewModel
 	/// <inheritdoc/>
 	private protected override void Show(DesignDocument document)
 	{
-		this.SelectedIndex = this.ChoiceProperty.Read(document);
+		this.SelectedIndex = this.IsMixed ? -1 : this.ChoiceProperty.Read(document);
 	}
 
 	/// <summary>

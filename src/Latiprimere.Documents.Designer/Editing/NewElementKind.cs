@@ -37,4 +37,25 @@ internal enum NewElementKind
 
 	/// <summary>Text with the page's number and how many there are.</summary>
 	PageNumber = 10,
+
+	/// <summary>A block: a heading, in bold and larger than the text under it.</summary>
+	Heading = 11,
+
+	/// <summary>A block: a label with its value beside it.</summary>
+	LabelValue = 12,
+
+	/// <summary>A block: the lines of an address.</summary>
+	Address = 13,
+
+	/// <summary>A block: a total, on the right under a line.</summary>
+	Total = 14,
+
+	/// <summary>A block: a logo beside the sender's details.</summary>
+	Letterhead = 15,
+
+	/// <summary>A block: two panels beside each other.</summary>
+	TwoColumns = 16,
+
+	/// <summary>A block: a line to sign on.</summary>
+	Signature = 17
 }
