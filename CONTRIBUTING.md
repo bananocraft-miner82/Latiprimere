@@ -74,6 +74,13 @@ behaviour has to be implemented once per platform.
    dotnet test
    ```
    The build treats warnings as errors, and `.editorconfig` plus the .NET analyzers enforce much of this guide.
+
+   On Windows, also run the unit tests on Linux, through WSL, since CI runs them there too:
+   ```powershell
+   ./tools/wsl-tests/run.ps1
+   ```
+   It takes about a minute once built; `./tools/wsl-tests/run.ps1 AppSocket` runs one project. WSL needs the .NET 10
+   and .NET 11 runtimes, with ASP.NET Core. What fails only on macOS still shows only in CI.
 4. **Include tests.** See [Unit Tests](#unit-tests). Tests are part of the definition of done.
 5. **Update the docs** when behaviour, scope or plans change: [docs/progress.md](docs/progress.md) for progress,
    [docs/plan.md](docs/plan.md) for milestones.
@@ -894,7 +901,7 @@ Latiprimere is split into packages with a strict, one-way dependency hierarchy. 
   text and the placing of pages on paper, so a preview is laid out by the code that prints it and can't differ from
   the printout ([ADR 0074](docs/decisions/0074-preview-without-a-ui-framework.md)). It renders through
   `IPdfRasterizer`, so it carries no renderer: the application registers one, such as `Latiprimere.Rendering.Pdfium`.
-- **Extensions** such as `Latiprimere.HealthChecks` reference `Latiprimere.Abstractions` and the Microsoft.Extensions
+- **Extensions** such as `Latiprimere.HealthChecks` and `Latiprimere.Outbox` reference `Latiprimere.Abstractions` and the Microsoft.Extensions
   packages they extend, and use only its public API, as an application would.
 - **Document builders** such as `Latiprimere.Documents.Commands` and `Latiprimere.Documents` reference only
   `Latiprimere.Abstractions`, and make `PrintContent` from its public API. Code they share with an adapter, such as the
@@ -1035,6 +1042,7 @@ Each source project has a matching test project, and the folder structure inside
 | `src/Latiprimere.Documents.Commands` | `tests/Latiprimere.Documents.Commands.Tests` |
 | `src/Latiprimere.AppSocket` | `tests/Latiprimere.AppSocket.Tests` |
 | `src/Latiprimere.Preview` | `tests/Latiprimere.Preview.Tests` |
+| `src/Latiprimere.Outbox` | `tests/Latiprimere.Outbox.Tests` |
 
 ```
 src/Latiprimere.Cups/

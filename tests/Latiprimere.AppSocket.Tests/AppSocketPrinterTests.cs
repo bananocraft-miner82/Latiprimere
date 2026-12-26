@@ -208,7 +208,7 @@ public sealed class AppSocketPrinterTests
 	}
 
 	[Fact]
-	public async Task GivenNothingListeningWhenAJobIsSentWithoutRetriesThenItFailsSayingTheConnectionWasRefused()
+	public async Task GivenNothingListeningWhenAJobIsSentWithoutRetriesThenItFailsAsUnreachableSayingTheConnectionWasRefused()
 	{
 		// Arrange — a port held but never listened on, so nothing else can take it
 		await using FakeSocketPrinter refusing = FakeSocketPrinter.StartRefusing();
@@ -216,7 +216,7 @@ public sealed class AppSocketPrinterTests
 		IPrinter printer = (await printSystem.FindPrinterAsync(refusing.PrinterId, TestContext.Current.CancellationToken))!;
 
 		// Act
-		PrintException exception = await Assert.ThrowsAsync<PrintException>(() => printer.SubmitAsync(TestPrintSystems.Raw([1]), PrintOptions.Default, TestContext.Current.CancellationToken));
+		PrinterUnreachableException exception = await Assert.ThrowsAsync<PrinterUnreachableException>(() => printer.SubmitAsync(TestPrintSystems.Raw([1]), PrintOptions.Default, TestContext.Current.CancellationToken));
 
 		// Assert
 		Assert.Contains("refused the connection", exception.Message, StringComparison.Ordinal);
@@ -449,7 +449,7 @@ public sealed class AppSocketPrinterTests
 	}
 
 	[Fact]
-	public async Task GivenAPrinterThatDoesntAnswerWhenTheStatusIsReadThenItThrows()
+	public async Task GivenAPrinterThatDoesntAnswerWhenTheStatusIsReadThenItThrowsPrinterUnreachableException()
 	{
 		// Arrange — 192.0.2.1 is kept for documentation, so nothing answers there
 		using IPrintSystem printSystem = TestPrintSystems.Create(options =>
@@ -461,7 +461,7 @@ public sealed class AppSocketPrinterTests
 		IPrinter printer = (await printSystem.FindPrinterAsync("socket://192.0.2.1:9100", TestContext.Current.CancellationToken))!;
 
 		// Act and assert
-		await Assert.ThrowsAsync<PrintException>(() => printer.GetStatusAsync(TestContext.Current.CancellationToken));
+		await Assert.ThrowsAsync<PrinterUnreachableException>(() => printer.GetStatusAsync(TestContext.Current.CancellationToken));
 	}
 
 	[Fact]

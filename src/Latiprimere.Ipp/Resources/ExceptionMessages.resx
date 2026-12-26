@@ -80,6 +80,10 @@
 		<value>The printer at '{0}' refused document {1} of {2} because the job had already ended. Most likely the printer stopped waiting for it: a printer gives up on a job whose next document takes longer to arrive than its multiple-operation-time-out allows, as one read from a slow stream can. Latiprimere asked the printer to cancel what it had of the job.</value>
 		<comment>{0} is the printer URI; {1} is the document's number in the job, counted from 1; {2} is how many documents the job has. multiple-operation-time-out is an IPP attribute name, not translated.</comment>
 	</data>
+	<data name="SendDocumentUnreachable" xml:space="preserve">
+		<value>The printer at '{0}' couldn't be reached for document {1} of {2}, after it had taken the ones before it, so part of the job may be on the printer. Latiprimere asked the printer to cancel what it had of the job. Check what it printed before sending the job again.</value>
+		<comment>{0} is the printer URI; {1} is the document's number in the job, counted from 1; {2} is how many documents the job has.</comment>
+	</data>
 	<data name="IppResponseMissingJob" xml:space="preserve">
 		<value>The print system at '{0}' accepted the job but did not return its job ID.</value>
 		<comment>{0} is the printer URI.</comment>

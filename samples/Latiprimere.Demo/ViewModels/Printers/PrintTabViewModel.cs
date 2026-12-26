@@ -6,6 +6,7 @@ using Latiprimere.Demo.Presentation;
 using Latiprimere.Demo.Printing;
 using Latiprimere.Demo.Resources;
 using Latiprimere.Demo.ViewModels.Printing;
+using Latiprimere.Outbox;
 
 namespace Latiprimere.Demo.ViewModels.Printers;
 
@@ -102,6 +103,23 @@ internal sealed partial class PrintTabViewModel : PrinterTabViewModel
 	[ObservableProperty]
 	public partial LastJobViewModel? LastJob { get; set; }
 
+	/// <summary>Gets whether jobs can be queued in the outbox, for a printer that is off (ADR 0088).</summary>
+	public bool HasOutbox
+	{
+		get
+		{
+			return this.services.Outbox != null;
+		}
+	}
+
+	/// <summary>Gets or sets whether Print queues the job in the outbox, rather than sending it now.</summary>
+	[ObservableProperty]
+	public partial bool UseOutbox { get; set; }
+
+	/// <summary>Gets or sets what queueing the last job in the outbox did, or null.</summary>
+	[ObservableProperty]
+	public partial string? OutboxResult { get; set; }
+
 	/// <inheritdoc/>
 	protected override async Task OnActivatedAsync(CancellationToken cancellationToken)
 	{
@@ -172,6 +190,13 @@ internal sealed partial class PrintTabViewModel : PrinterTabViewModel
 	[RelayCommand(CanExecute = nameof(CanPrint))]
 	private Task PrintAsync()
 	{
+		if (this.UseOutbox && this.services.Outbox is IDemoOutbox outbox)
+		{
+			return this.HasJobDocuments
+				? this.QueueAsync(outbox, this.JobDocumentsName(), [.. this.JobDocuments.Select(document => (Func<OpenedContent>)document.Open)])
+				: this.QueueAsync(outbox, this.Content.ContentName, [this.Content.Open]);
+		}
+
 		if (this.HasJobDocuments)
 		{
 			return this.PrintJobDocumentsAsync();
@@ -195,7 +220,7 @@ internal sealed partial class PrintTabViewModel : PrinterTabViewModel
 	private Task PrintJobDocumentsAsync()
 	{
 		JobDocumentViewModel[] documents = [.. this.JobDocuments];
-		string name = documents.Length == 1 ? documents[0].Name : DemoStrings.FormatJobDocumentsName(documents.Length);
+		string name = this.JobDocumentsName();
 
 		return this.SubmitAsync(
 			name,
@@ -228,6 +253,80 @@ internal sealed partial class PrintTabViewModel : PrinterTabViewModel
 	/// <summary>
 	/// Adds the Content column's document, as it is now, to the job.
 	/// </summary>
+	/// <summary>
+	/// Names a job of the documents added to it: the document's name, for one.
+	/// </summary>
+	/// <returns>The name.</returns>
+	private string JobDocumentsName()
+	{
+		return this.JobDocuments.Count == 1 ? this.JobDocuments[0].Name : DemoStrings.FormatJobDocumentsName(this.JobDocuments.Count);
+	}
+
+	/// <summary>
+	/// Builds the options and queues a job in the outbox, which sends it when the printer can be reached.
+	/// </summary>
+	/// <param name="outbox">The outbox.</param>
+	/// <param name="contentName">What is printed.</param>
+	/// <param name="openers">Open each document, which the outbox copies to its folder before it returns.</param>
+	/// <returns>A task that completes once the job is queued, or has failed.</returns>
+	private async Task QueueAsync(IDemoOutbox outbox, string contentName, IReadOnlyList<Func<OpenedContent>> openers)
+	{
+		this.PrintError = null;
+		this.OutboxResult = null;
+
+		OptionsBuildResult built = this.Options!.Build(contentName);
+
+		if (built.Options is not PrintOptions options)
+		{
+			this.PrintError = new ErrorInfo(DemoStrings.OptionsInvalidTitle, built.Error ?? string.Empty);
+
+			return;
+		}
+
+		this.IsPrinting = true;
+		List<OpenedContent> opened = [];
+
+		try
+		{
+			try
+			{
+				foreach (Func<OpenedContent> open in openers)
+				{
+					opened.Add(open());
+				}
+			}
+			catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+			{
+				// The file was moved, deleted or locked since it was chosen
+				this.PrintError = new ErrorInfo(DemoStrings.FileUnreadableTitle, exception.Message);
+
+				return;
+			}
+
+			OutboxJob job = await outbox.EnqueueAsync(this.printer.Info.Id, [.. opened.Select(content => content.Content)], options, CancellationToken.None);
+			this.OutboxResult = DemoStrings.FormatOutboxQueued(job.Id);
+		}
+		catch (Exception exception) when (exception is NotSupportedException or ArgumentException)
+		{
+			// A secret the outbox won't keep on disk, such as a PDF's password, or an option it can't save
+			this.PrintError = ErrorPresenter.Describe(exception, this.printer.Info.PrintSystemName);
+		}
+		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+		{
+			// The folder can't be written, or another copy of the demo has it
+			this.PrintError = new ErrorInfo(DemoStrings.OutboxUnavailableTitle, exception.Message);
+		}
+		finally
+		{
+			foreach (OpenedContent content in opened)
+			{
+				content.Dispose();
+			}
+
+			this.IsPrinting = false;
+		}
+	}
+
 	[RelayCommand(CanExecute = nameof(CanAddToJob))]
 	private void AddToJob()
 	{
@@ -310,6 +409,7 @@ internal sealed partial class PrintTabViewModel : PrinterTabViewModel
 	private async Task SubmitAsync(string contentName, Func<PrintOptions, Task<IPrintJob>> submit)
 	{
 		this.PrintError = null;
+		this.OutboxResult = null;
 
 		OptionsBuildResult built = this.Options!.Build(contentName);
 
@@ -334,6 +434,11 @@ internal sealed partial class PrintTabViewModel : PrinterTabViewModel
 			{
 				this.LastJob.Activate();
 			}
+		}
+		catch (PrinterUnreachableException exception) when (this.HasOutbox)
+		{
+			// Nothing reached the printer, so the job can wait in the outbox until it is back
+			this.PrintError = new ErrorInfo(DemoStrings.ErrorUnreachableTitle, DemoStrings.FormatErrorUnreachableOutboxHint(exception.Message));
 		}
 		catch (Exception exception) when (exception is PrintException or NotSupportedException or ArgumentException)
 		{

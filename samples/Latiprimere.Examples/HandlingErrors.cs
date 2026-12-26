@@ -36,6 +36,10 @@ internal static class HandlingErrors
 		{
 			Console.WriteLine("The print server needs a user name and password.");
 		}
+		catch (PrinterUnreachableException exception)
+		{
+			Console.WriteLine($"The printer couldn't be reached, so nothing was sent: {exception.Message}");
+		}
 		catch (PrintSystemUnavailableException exception)
 		{
 			Console.WriteLine($"Printing isn't available: {exception.Message}");

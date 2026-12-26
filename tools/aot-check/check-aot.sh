@@ -55,7 +55,10 @@
 #     GSSAPI library, with every request to the scripted printer over IPPS, on Linux, where CI sets the realm up
 #     (ADR 0086);
 #   - cups.security.kerberos-queue: the same through the test container's CUPS, to its queue that takes only
-#     Kerberos, and the message naming CupsOptions.Kerberos without it, on Linux (ADR 0086).
+#     Kerberos, and the message naming CupsOptions.Kerberos without it, on Linux (ADR 0086);
+#   - outbox.printer-off-then-on: a job queued in Latiprimere.Outbox for a printer that is off, its job file written
+#     and read back by hand-written JSON, kept over a restart and sent once the scripted printer is back, so on every
+#     runner (ADR 0088).
 #
 # A scenario whose test printers this machine doesn't have is skipped; one that runs must pass. The first four are
 # the checks this script made with the CLI sample before the harness existed: CI runs only these (ADR 0029). Run every scenario
@@ -97,6 +100,7 @@ scenarios=(
 	ipp.security.kerberos-not-on
 	ipp.security.kerberos-over-ipps
 	cups.security.kerberos-queue
+	outbox.printer-off-then-on
 )
 
 # The ILCompiler finds the Windows linker through vswhere, which Git Bash may not have on its path

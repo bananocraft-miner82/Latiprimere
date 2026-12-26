@@ -2,9 +2,11 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Text;
 using Latiprimere.EndToEnd.Support;
+using Latiprimere.FakeIppPrinter;
 using Latiprimere.Testing.Fakes;
 using Latiprimere.Testing.Fixtures;
 using Microsoft.Extensions.DependencyInjection;
+using SharpIpp.Protocol.Models;
 
 namespace Latiprimere.EndToEnd.Scenarios;
 
@@ -126,6 +128,18 @@ public static class ExampleScenarios
 		Title = "The port 9100 example checks a scripted socket printer, sends it a ZPL label, and reports the job sent",
 		Needs = TargetNeeds.None,
 		RunAsync = ExampleScenarios.PrintersOnPort9100Async
+	};
+
+	/// <summary>
+	/// "Jobs for printers that are off" (ADR 0088, DO-6).
+	/// </summary>
+	public static readonly Scenario JobsForPrintersThatAreOff = new Scenario
+	{
+		Id = "samples.examples.outbox",
+		Area = ScenarioArea.Samples,
+		Title = "The outbox example queues a PDF for the scripted printer in a host, follows it to sent, and finds it on the printer by the job ID the outbox gives, the printer getting it once",
+		Needs = TargetNeeds.None,
+		RunAsync = ExampleScenarios.JobsForPrintersThatAreOffAsync
 	};
 
 	/// <summary>
@@ -606,6 +620,27 @@ public static class ExampleScenarios
 		byte[] expected = Encoding.ASCII.GetBytes($"^FDOrder {orderNumber}^FS");
 		context.Check("the label printer received the ZPL label, with the order number", connections.Any(connection => connection.Data.AsSpan().IndexOf(expected) >= 0));
 		context.CheckEqual("the receipt printer was not used", 0, receiptPrinter.Connections.Count);
+	}
+
+	/// <summary>
+	/// Runs <see cref="JobsForPrintersThatAreOff"/>.
+	/// </summary>
+	/// <param name="context">The scenario's context.</param>
+	/// <returns>A task that completes when the scenario has run.</returns>
+	private static async Task JobsForPrintersThatAreOffAsync(ScenarioContext context)
+	{
+		await using FakePrinter printer = await FakePrinters.StartAsync(context);
+		string document = Samples.GetDocumentPath(TestDocuments.ThreePages);
+		string folder = Path.Combine(context.EvidenceDirectory, "outbox");
+
+		SampleRun run = await Samples.RunAsync(context, Samples.Examples, ["outbox", printer.PrinterUri.AbsoluteUri, folder, document]);
+		await FakePrinters.SaveRequestsAsync(context, printer);
+
+		context.CheckEqual("the outbox example exits with 0", 0, run.ExitCode);
+		context.Check("it queues the job", run.Output.Contains("Queued job ", StringComparison.Ordinal), run.Output);
+		context.Check("follows it to sent, with the printer's job ID", run.Output.Contains("Sent as the printer's job ", StringComparison.Ordinal), run.Output);
+		context.Check("and finds it on the printer", run.Output.Contains("On the printer: ", StringComparison.Ordinal), run.Output);
+		context.CheckEqual("the printer gets the job once", 1, printer.GetRequests(IppOperation.PrintJob).Count);
 	}
 
 	/// <summary>

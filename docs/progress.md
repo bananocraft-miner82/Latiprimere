@@ -13,6 +13,76 @@ Newest entries first. Each entry records what was done, what was learned, and wh
 | Blockers | The sign-off waits on the HP being on and on access to a Mac; 1.0 also waits on the completed licence, whose Cover Page needs the KvK number once the business is registered. Owner: delete the leftover branches `post-release/v11.0.4-preview` and `post-release/v11.0.6-preview`, and reserve the `Latiprimere.` ID prefix on nuget.org ([releasing.md](releasing.md#one-time-setup-owner)). |
 ---
 
+## 2026-12-24: A durable outbox proposed and accepted (ADR 0088)
+
+**Drafted** (owner: "Put together a plan for the item below, asking any questions needed"), on `feature/durable-outbox-package`: [ADR 0088](decisions/0088-durable-outbox.md), for [plan.md](plan.md)'s tier 2, item 10:
+- **A new package, `Latiprimere.Outbox`,** over the catalog, for any printer, with jobs queued by printer ID, as a printer that is off can't be looked up.
+- **On disk before anything is sent,** one folder per job, written atomically, in a versioned format of its own; one process per folder, held by a lock file.
+- **One job at a time per printer, in order,** retried for 24 hours, with waits from 30 seconds to 5 minutes.
+- **Only failures where nothing reached the printer are retried,** told apart by a new public `PrinterUnreachableException`. A job interrupted mid-send is marked `Unknown`, not sent again.
+- **Jobs with secrets refused for now:** a PDF's password, a release PIN and account codes.
+- **Six work packages,** DO-1 to DO-6, test first, starting with a spike.
+
+**Found,** from the code: direct IPP reads a printer's attributes when it is looked up, so one that is off can't be looked up; and telling a failure to connect from others is internal to `Latiprimere.Ipp` (`IppConnectionErrors`).
+
+Nine questions for the owner: which printers, what is retried, how failures are told apart, the timing, secrets, a crash mid-send, several processes, keeping files, and test first.
+
+**Accepted,** every decision as recommended (owner: "Accept all").
+
+**DO-1, the spike, done** ([ADR 0088's "What the spike found"](decisions/0088-durable-outbox.md#what-the-spike-found-do-1-2026-12-24)), with a throwaway console app on Windows against the virtual printers' container (owner: "Start DO-1"):
+- **An off printer isn't "not found"** for direct IPP by URI, CUPS, AppSocket or Windows: the lookup or the submit throws a connect failure, and `PrinterNotFoundException` means the ID is wrong. Only DNS-SD names give "not found" for an off printer.
+- **The catalog passes connect failures through unchanged,** in a catalog of one print system or of all four.
+- **Direct IPP and CUPS fail in the shapes `IppConnectionErrors` knows; AppSocket in shapes of its own,** which DO-2's `PrinterUnreachableException` covers too.
+- **The Windows IPP route falls back to the spooler** for an off printer whenever the stream can seek, as the outbox's files can, so the spooler holds Windows jobs.
+- **The same `IPrinter` prints again** once its printer is back.
+
+**Not tried:** busy and not-accepting-jobs answers, a real Windows queue whose printer is off, Linux and macOS clients, and a lost upload.
+
+Q10 for the owner: fail at once on `PrinterNotFoundException`, except for DNS-SD names (recommended).
+
+**Q10 answered** (owner: "Yes, as recommended"): a job whose printer isn't found fails at once, except for a DNS-SD name, which is retried until `RetryFor` runs out.
+
+**DO-2 built** (owner: "Start DO-2"), test first ([ADR 0088's "What building found (DO-2)"](decisions/0088-durable-outbox.md#what-building-found-do-2-2026-12-24)):
+- **`PrinterUnreachableException`,** a sealed `PrintException`, in `Latiprimere.Abstractions`.
+- **Thrown by direct IPP and CUPS** for a connection that never opened or the connect timeout, and **by AppSocket** for refused, unresolved and timed-out connections, when sending or reading the status. A response timeout, a lost connection, a TLS failure and an AppSocket reset once connected stay `PrintException`.
+- **Windows** falls back to the spooler for it, as for the shapes it knew, and passes it through for a stream that can't seek.
+- **Documented** on `SubmitAsync`, `FindPrinterAsync` and `GetPrinterAsync`, in the errors guide, its example and the changelog; the API reference regenerated.
+- **17 tests,** red first. Every suite of the five projects passes on .NET 10 and .NET 11, with the other unit suites and the IPP, CUPS and Windows integration tests against the container.
+
+**DO-3 built** (owner: "Start DO-3"), test first ([ADR 0088's "What building found (DO-3)"](decisions/0088-durable-outbox.md#what-building-found-do-3-2026-12-24)):
+- **`Latiprimere.Outbox`** and `Latiprimere.Outbox.Tests` added to the solution and to CONTRIBUTING; not packed until DO-5 gives it a public API.
+- **The store,** internal: one folder for each job, written into a `.partial` folder and renamed, states replaced through a temporary file, a lock file for one outbox per folder, a new folder readable by the current user only, and what a crash leaves removed when it opens.
+- **The job file,** in a versioned format of its own written by hand for Native AOT: later versions and unknown options refused, damaged jobs logged and left.
+- **Secrets refused by the store,** naming the setting, as it is what writes to the disk; finished jobs' documents deleted, and their records purged after the time kept.
+- **28 tests,** red first; all pass on .NET 10 and .NET 11, and the solution builds.
+
+**DO-4 built** (owner: "Start DO-4"), test first ([ADR 0088's "What building found (DO-4)"](decisions/0088-durable-outbox.md#what-building-found-do-4-2026-12-24)):
+- **The sender,** internal: a loop for each printer with jobs waiting, one job at a time and in order, other printers not held up.
+- **Retried** only when nothing reached the printer: unreachable, busy or not accepting jobs, or a DNS-SD name not found; waits from 30 seconds doubling to 5 minutes, with jitter, the last at the deadline, then expiry.
+- **Saved as `Sending` before anything is sent,** so a restart leaves it `Unknown`, or sends it again with `ResendUnknown`; stopping lets a send finish, or, cancelled, leaves it `Unknown`, or `Waiting` if nothing was sent.
+- **Cancelling, `RetryNowAsync`, a change event** for DO-5, and old records deleted as jobs finish.
+- **48 tests,** red first; the package's 76 pass on .NET 10 and .NET 11, repeatedly and under load, and the solution builds. Two faults found while building, each fixed with a test: a job seen finished before its documents were deleted, and a print system's own timeout leaving a job `Sending`.
+
+**DO-5 built** (owner: "Start DO-5"), test first ([ADR 0088's "What building found (DO-5)"](decisions/0088-durable-outbox.md#what-building-found-do-5-2026-12-24) and its API review):
+- **The public API:** `PrintOutbox`, `PrintOutboxOptions`, `OutboxJob`, `OutboxJobStatus` and `OutboxJobState`, and `AddLatiprimereOutbox`, with a hosted service that starts and stops the outbox with the host.
+- **`WatchStatusAsync`** follows a job by the sender's changes, which the sender now reports inside its gate, so in order.
+- **Telemetry:** a span for each attempt and four metrics, by printer.
+- **Packed:** in the package lists, the notices, the installation page and the API reference; a new dependency on `Microsoft.Extensions.Hosting.Abstractions`, MIT.
+- **API review** against the sketch: options as a settable class, as the other options are; no default token on the list overload; `QueuedAt` on the job; `Canceled` spelled as `PrintJobState`'s; `IDisposable` too, which a container disposed without `await` needs.
+- **21 tests,** red first; the package's 97 pass on .NET 10 and .NET 11, repeatedly and under load; it packs, and the solution builds.
+
+**DO-6 built** (owner: "Start DO-6"; [ADR 0088's "What building found (DO-6)"](decisions/0088-durable-outbox.md#what-building-found-do-6-2026-12-24)):
+- **A fix found by the CLI:** looking jobs up before the outbox started showed none, and didn't meet another process's lock. Opening the folder now loads its jobs, and every use opens it; an outbox never started counts its jobs out again as it is disposed. Three tests, red first; the package's 100 pass on .NET 10 and .NET 11, ten times on each and 20 more as four copies at once.
+- **The harness:** `outbox.printer-off-then-on`, also run natively by `tools/aot-check`, `samples.cli.outbox` and `samples.examples.outbox`, all passing.
+- **The CLI:** `outbox print`, `run`, `list` and `cancel`, the folder in `LATIPRIMERE_OUTBOX`.
+- **The demo:** **Through the outbox** on the Print tab, a hint when a printer can't be reached, and the outbox's jobs on the Jobs page, with **Cancel** and **Try now**; ten tests, and the demo's 389 pass.
+- **The example and the guide:** `JobsForPrintersThatAreOff.cs` and "Jobs for printers that are off", linked from the installation page, the errors guide and the port 9100 guide.
+- **Native AOT:** the CLI and the harness publish with no trimming or AOT warning, and the outbox scenario passes natively.
+
+**Fixed after review** (owner: "Fix them here"; [ADR 0088's "Fixed after review"](decisions/0088-durable-outbox.md#fixed-after-review-2026-12-24)), each test first: a job of several documents no longer reported as sent nothing once the printer has taken one of them; vendor options carrying a PIN or an account refused; busy codes retried only for IPP and CUPS printers; and the tests' clock firing timers on the thread pool, which ends an intermittent hang. The IPP, CUPS, outbox and demo suites pass, and the outbox, CLI, example and several-document harness scenarios.
+
+**Item 10 is built,** waiting on the owner's review, nothing committed.
+
 ## 2026-12-24: Kerberos in the CLI, demo, guides and changelog (ADR 0086, KB-5)
 
 **Built** (owner: "Start KB-5"), on `feature/kerberos-authentication` ([ADR 0086's "What building found (KB-5)"](decisions/0086-kerberos-authentication.md#what-building-found-kb-5-2026-12-24)):

@@ -231,6 +231,7 @@ internal static class Program
 										  => JobCommand.RunAsync(catalog, command, commandArguments),
 			JobCommand.PriorityName       => JobCommand.RunPriorityAsync(catalog, commandArguments),
 			PrintCapabilitiesCommand.Name => PrintCapabilitiesCommand.RunAsync(catalog, commandArguments),
+			OutboxCommand.Name            => OutboxCommand.RunAsync(catalog, commandArguments),
 			_                             => Task.FromResult(ConsoleOutput.WriteUsage()),
 		};
 	}

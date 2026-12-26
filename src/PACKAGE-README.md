@@ -15,6 +15,7 @@ A cross-platform printing library for .NET: find printers, read their capabiliti
 | `Latiprimere.Rendering.Pdfium` | Renders PDFs with PDFium, which the Windows spooler needs to print them |
 | `Latiprimere.Ipp` | Prints straight to IPP network printers, found by mDNS or given by URI |
 | `Latiprimere.HealthChecks` | Optional: a health check that a printer is ready, for ASP.NET Core and worker services |
+| `Latiprimere.Outbox` | Optional: jobs for a network printer that is off wait on disk and are sent when it is back, for hours |
 | `Latiprimere.Documents.Commands` | Optional: builds labels in ZPL and receipts in ESC/POS, to print as raw data |
 | `Latiprimere.AppSocket` | Optional: prints raw data to label, receipt and other printers on port 9100, with no print queue |
 | `Latiprimere.Preview` | Optional: shows each page of a PDF, image or text as it would print, as pixels or PNG, with no UI framework |

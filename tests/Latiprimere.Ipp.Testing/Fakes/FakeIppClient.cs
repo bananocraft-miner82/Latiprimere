@@ -264,7 +264,7 @@ internal sealed class FakeIppClient : IIppClient, IDisposable
 
 		if (this.unreachableUris.Contains(printerUri))
 		{
-			throw new PrintException("Could not connect.", new HttpRequestException(HttpRequestError.ConnectionError, "Connection refused."));
+			throw new PrinterUnreachableException("Could not connect.", new HttpRequestException(HttpRequestError.ConnectionError, "Connection refused."));
 		}
 
 		if (this.untrustedUris.Contains(printerUri))
@@ -392,7 +392,7 @@ internal sealed class FakeIppClient : IIppClient, IDisposable
 
 		if (this.unreachableUris.Contains(printerUri))
 		{
-			throw new PrintException("Could not connect.", new HttpRequestException(HttpRequestError.ConnectionError, "Connection refused."));
+			throw new PrinterUnreachableException("Could not connect.", new HttpRequestException(HttpRequestError.ConnectionError, "Connection refused."));
 		}
 
 		if (!this.printersByUri.ContainsKey(printerUri))

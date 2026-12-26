@@ -36,6 +36,7 @@ internal static class ErrorPresenter
 				exception.Message,
 				new ErrorFix(ErrorFixKind.SignIn, printSystemName)),
 			PrinterNotFoundException => new ErrorInfo(DemoStrings.ErrorPrinterGoneTitle, exception.Message),
+			PrinterUnreachableException => new ErrorInfo(DemoStrings.ErrorUnreachableTitle, exception.Message),
 			PrintSystemUnavailableException => new ErrorInfo(DemoStrings.ErrorNoPrintSystemTitle, DemoStrings.ErrorNoPrintSystemMessage),
 			NotSupportedException => new ErrorInfo(DemoStrings.ErrorNotSupportedTitle, exception.Message),
 			PrintException when printSystemName == ErrorPresenter.CupsPrintSystemName && ErrorPresenter.IsSecureConnectionFailure(exception) => new ErrorInfo(

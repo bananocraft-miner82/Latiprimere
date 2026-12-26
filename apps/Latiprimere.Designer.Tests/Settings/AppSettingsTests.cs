@@ -92,6 +92,29 @@ public sealed class AppSettingsTests : IDisposable
 		Assert.False(AppSettings.Load(path).IsToolboxCompact);
 	}
 
+	[Fact]
+	public void GivenALinuxUserWithNoConfigFolderYetWhenThePathIsReadThenItIsStillInIt()
+	{
+		Assert.SkipUnless(OperatingSystem.IsLinux(), "Only Linux takes the folder from XDG_CONFIG_HOME.");
+
+		// Arrange: as for a new user, whose ~/.config nothing has made yet
+		string? previous = Environment.GetEnvironmentVariable("XDG_CONFIG_HOME");
+		Environment.SetEnvironmentVariable("XDG_CONFIG_HOME", this.folder);
+
+		try
+		{
+			// Act
+			string path = AppSettings.PathForCurrentUser();
+
+			// Assert
+			Assert.Equal(Path.Combine(this.folder, "Latiprimere Designer", "settings.txt"), path);
+		}
+		finally
+		{
+			Environment.SetEnvironmentVariable("XDG_CONFIG_HOME", previous);
+		}
+	}
+
 	/// <summary>
 	/// Writes a settings file.
 	/// </summary>
