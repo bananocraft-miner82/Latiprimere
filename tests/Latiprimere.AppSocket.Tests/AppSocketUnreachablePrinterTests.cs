@@ -34,9 +34,11 @@ public sealed class AppSocketUnreachablePrinterTests
 		// Act
 		Func<Task> submit = () => printer.SubmitAsync(TestPrintSystems.Raw([1]), PrintOptions.Default, TestContext.Current.CancellationToken);
 
-		// Assert
+		// Assert — the native code is the system's own, so its number is SocketError's only on Windows
 		PrinterUnreachableException exception = await Assert.ThrowsAsync<PrinterUnreachableException>(submit);
-		Assert.Equal((int)SocketError.HostNotFound, exception.NativeErrorCode);
+		SocketException cause = Assert.IsType<SocketException>(exception.InnerException);
+		Assert.Equal(SocketError.HostNotFound, cause.SocketErrorCode);
+		Assert.Equal(cause.ErrorCode, exception.NativeErrorCode);
 	}
 
 	[Fact]

@@ -100,9 +100,16 @@ internal static class OutboxCommand
 	{
 		string? configured = Environment.GetEnvironmentVariable(OutboxCommand.FolderVariable);
 
-		return string.IsNullOrWhiteSpace(configured)
-			? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Latiprimere", "Outbox")
-			: Path.GetFullPath(configured);
+		if (!string.IsNullOrWhiteSpace(configured))
+		{
+			return Path.GetFullPath(configured);
+		}
+
+		// Not verified, as .NET otherwise gives an empty path for a folder that doesn't exist, such as a new Linux
+		// user's ~/.local/share, and each folder the CLI is run from would have an outbox of its own
+		string applicationData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData, Environment.SpecialFolderOption.DoNotVerify);
+
+		return Path.Combine(applicationData, "Latiprimere", "Outbox");
 	}
 
 	/// <summary>

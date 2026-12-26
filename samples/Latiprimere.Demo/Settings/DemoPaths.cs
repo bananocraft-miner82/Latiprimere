@@ -44,6 +44,10 @@ internal sealed class DemoPaths : IDemoPaths
 			? Environment.SpecialFolder.LocalApplicationData
 			: Environment.SpecialFolder.ApplicationData;
 
-		return new DemoPaths(Path.Combine(Environment.GetFolderPath(folder), DemoPaths.FolderName));
+		// Not verified, as .NET otherwise gives an empty path for a folder that doesn't exist, such as a new Linux
+		// user's ~/.config, and the demo's files would go in whichever folder it was started from
+		string applicationData = Environment.GetFolderPath(folder, Environment.SpecialFolderOption.DoNotVerify);
+
+		return new DemoPaths(Path.Combine(applicationData, DemoPaths.FolderName));
 	}
 }

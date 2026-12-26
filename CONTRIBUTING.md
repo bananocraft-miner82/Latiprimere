@@ -74,6 +74,13 @@ behaviour has to be implemented once per platform.
    dotnet test
    ```
    The build treats warnings as errors, and `.editorconfig` plus the .NET analyzers enforce much of this guide.
+
+   On Windows, also run the unit tests on Linux, through WSL, since CI runs them there too:
+   ```powershell
+   ./tools/wsl-tests/run.ps1
+   ```
+   It takes about a minute once built; `./tools/wsl-tests/run.ps1 AppSocket` runs one project. WSL needs the .NET 10
+   and .NET 11 runtimes, with ASP.NET Core. What fails only on macOS still shows only in CI.
 4. **Include tests.** See [Unit Tests](#unit-tests). Tests are part of the definition of done.
 5. **Update the docs** when behaviour, scope or plans change: [docs/progress.md](docs/progress.md) for progress,
    [docs/plan.md](docs/plan.md) for milestones.

@@ -115,6 +115,7 @@ Each release is a heading in the form `## <version> - <yyyy-mm-dd>`, with `###` 
 - **The build check refuses a template larger than `Load` would open,** more than 64 MiB unpacked, with LPDT011, rather than reading it and reporting on it as though it could be used.
 - **Latiprimere Designer saves through a file of its own each time,** flushed to the disk before it replaces the template, so a file left by an earlier save, or another copy of the app saving the same template, no longer makes the save fail.
 - **The arrows in the designer's outline and model panel** open and close their items when clicked, and a text of several lines takes one line of the outline.
+- **The demo and Latiprimere Designer keep their settings in `~/.config` on Linux when that folder doesn't exist yet,** and make it, as the CLI's `outbox` does `~/.local/share` for its jobs. They went in a folder wherever the app or command was started from, so jobs left waiting weren't found from another folder.
 
 ## 11.0.15-preview - 2026-12-17
 

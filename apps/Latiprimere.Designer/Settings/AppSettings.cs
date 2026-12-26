@@ -42,7 +42,11 @@ internal sealed class AppSettings
 			? Environment.SpecialFolder.LocalApplicationData
 			: Environment.SpecialFolder.ApplicationData;
 
-		return Path.Combine(Environment.GetFolderPath(folder), AppSettings.FolderName, AppSettings.FileName);
+		// Not verified, as .NET otherwise gives an empty path for a folder that doesn't exist, such as a new Linux
+		// user's ~/.config, and the settings would go in whichever folder the app was started from
+		string applicationData = Environment.GetFolderPath(folder, Environment.SpecialFolderOption.DoNotVerify);
+
+		return Path.Combine(applicationData, AppSettings.FolderName, AppSettings.FileName);
 	}
 
 	/// <summary>
