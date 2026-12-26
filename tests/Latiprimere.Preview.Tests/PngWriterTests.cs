@@ -1,7 +1,6 @@
 using System.Buffers.Binary;
 using System.IO.Compression;
 using System.Text;
-using Latiprimere.Ipp.Documents;
 using Latiprimere.Preview.Tests.Fakes;
 using Latiprimere.Rendering;
 using Xunit;

@@ -37,27 +37,28 @@ internal static class VendorOptions
 	}
 
 	/// <summary>
-	/// Asks the printer to optimise its output for text, through its vendor options, when it offers that. Pages per
-	/// sheet and resolution, once set this way, are typed options now (ADR 0083).
+	/// Asks the printer to render colours perceptually, keeping how a photo's colours look to the eye, through its
+	/// vendor options, when it offers that. Settings once set this way, such as pages per sheet and what the pages
+	/// hold, are typed options now (ADRs 0083 and 0084).
 	/// </summary>
 	/// <param name="printer">The printer.</param>
 	/// <returns>The options; the defaults if the printer doesn't offer it.</returns>
-	public static async Task<PrintOptions> ChooseTextOptimisedAsync(IPrinter printer)
+	public static async Task<PrintOptions> ChoosePerceptualColorAsync(IPrinter printer)
 	{
 		PrinterCapabilities capabilities = await printer.GetCapabilitiesAsync();
 
-		// IPP printers and CUPS list it, with the kinds of content they optimise for
-		VendorOption? optimise = capabilities.VendorOptions.FirstOrDefault(option => option.Key == "ipp:print-content-optimize");
-		VendorOptionChoice? text = optimise?.Choices.FirstOrDefault(choice => choice.Value == "text");
+		// IPP printers list it, with the ways they render colour
+		VendorOption? intent = capabilities.VendorOptions.FirstOrDefault(option => option.Key == "ipp:print-rendering-intent");
+		VendorOptionChoice? perceptual = intent?.Choices.FirstOrDefault(choice => choice.Value == "perceptual");
 
-		if (optimise is null || text is null)
+		if (intent is null || perceptual is null)
 		{
 			return PrintOptions.Default;
 		}
 
 		return new PrintOptions
 		{
-			VendorOptions = new Dictionary<string, string> { [optimise.Key] = text.Value }
+			VendorOptions = new Dictionary<string, string> { [intent.Key] = perceptual.Value }
 		};
 	}
 

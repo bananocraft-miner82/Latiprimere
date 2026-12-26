@@ -47,8 +47,10 @@ internal sealed class AppSocketTransport
 	/// <param name="cancellationToken">A token to stop sending, which resets the connection.</param>
 	/// <returns>How many bytes were sent, and whether the printer closed the connection rather than the wait running
 	/// out.</returns>
-	/// <exception cref="PrintException">The printer couldn't be reached, kept refusing the connection, stopped taking
-	/// data, or the connection failed.</exception>
+	/// <exception cref="PrinterUnreachableException">The printer couldn't be reached, or kept refusing the connection,
+	/// so nothing was sent.</exception>
+	/// <exception cref="PrintException">The printer stopped taking data, or the connection failed once it was
+	/// open.</exception>
 	/// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> was cancelled.</exception>
 	public async Task<AppSocketSendResult> SendAsync(AppSocketAddress address, Stream content, CancellationToken cancellationToken)
 	{
@@ -103,7 +105,7 @@ internal sealed class AppSocketTransport
 	/// <param name="cancellationToken">A token to stop waiting.</param>
 	/// <returns>Whether the printer took the connection; false if it refused it, as one busy with another computer
 	/// does.</returns>
-	/// <exception cref="PrintException">The printer couldn't be reached, or didn't answer.</exception>
+	/// <exception cref="PrinterUnreachableException">The printer couldn't be reached, or didn't answer.</exception>
 	/// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> was cancelled.</exception>
 	public async Task<bool> ProbeAsync(AppSocketAddress address, CancellationToken cancellationToken)
 	{
@@ -169,18 +171,18 @@ internal sealed class AppSocketTransport
 	}
 
 	/// <summary>
-	/// Makes the exception for a connection that couldn't be opened.
+	/// Makes the exception for a connection that couldn't be opened, so nothing was sent (ADR 0088).
 	/// </summary>
 	/// <param name="address">The printer's address.</param>
 	/// <param name="exception">Why.</param>
 	/// <returns>The exception.</returns>
-	private static PrintException CreateConnectFailure(AppSocketAddress address, SocketException exception)
+	private static PrinterUnreachableException CreateConnectFailure(AppSocketAddress address, SocketException exception)
 	{
 		string message = exception.SocketErrorCode == SocketError.ConnectionRefused
 						? ExceptionMessages.FormatConnectionRefused(address.DisplayName, address.Port)
 						: ExceptionMessages.FormatConnectFailed(address.DisplayName, exception.Message);
 
-		return new PrintException(message, exception) { NativeErrorCode = exception.ErrorCode };
+		return new PrinterUnreachableException(message, exception) { NativeErrorCode = exception.ErrorCode };
 	}
 
 	/// <summary>
@@ -201,7 +203,10 @@ internal sealed class AppSocketTransport
 	/// <param name="first">The first part of the job; may be empty.</param>
 	/// <param name="cancellationToken">A token to stop.</param>
 	/// <returns>The connection, with the first part sent.</returns>
-	/// <exception cref="PrintException">The printer couldn't be reached, or kept turning the connection away.</exception>
+	/// <exception cref="PrinterUnreachableException">The printer couldn't be reached, or kept refusing the
+	/// connection.</exception>
+	/// <exception cref="PrintException">The connection opened, then failed before the printer took any of the
+	/// job.</exception>
 	private async Task<Stream> ConnectAndSendFirstAsync(AppSocketAddress address, ReadOnlyMemory<byte> first, CancellationToken cancellationToken)
 	{
 		long started = this.context.TimeProvider.GetTimestamp();
@@ -233,14 +238,19 @@ internal sealed class AppSocketTransport
 				AppSocketLog.ConnectionRetried(this.context.Logger, address.Id, this.context.RetryInterval, exception);
 				await Task.Delay(this.context.RetryInterval, this.context.TimeProvider, cancellationToken).ConfigureAwait(false);
 			}
+			catch (SocketException exception) when (connection is null)
+			{
+				// No connection opened, so nothing was sent
+				throw AppSocketTransport.CreateConnectFailure(address, exception);
+			}
 			catch (SocketException exception)
 			{
-				if (connection is not null)
-				{
-					await connection.DisposeAsync().ConfigureAwait(false);
-				}
+				// The connection opened, then failed before the printer took any of the job: some may have reached it
+				await connection!.DisposeAsync().ConfigureAwait(false);
 
-				throw AppSocketTransport.CreateConnectFailure(address, exception);
+				string message = ExceptionMessages.FormatSendFailed(address.DisplayName, "0", exception.Message);
+
+				throw new PrintException(message, exception) { NativeErrorCode = exception.ErrorCode };
 			}
 			catch (IOException exception)
 			{
@@ -274,7 +284,7 @@ internal sealed class AppSocketTransport
 	/// <param name="cancellationToken">A token to stop waiting.</param>
 	/// <returns>The connection.</returns>
 	/// <exception cref="SocketException">The connection failed.</exception>
-	/// <exception cref="PrintException">The printer didn't answer within the connect timeout.</exception>
+	/// <exception cref="PrinterUnreachableException">The printer didn't answer within the connect timeout.</exception>
 	private async Task<Stream> ConnectOnceAsync(AppSocketAddress address, CancellationToken cancellationToken)
 	{
 		using CancellationTokenSource timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
@@ -286,9 +296,10 @@ internal sealed class AppSocketTransport
 		}
 		catch (OperationCanceledException exception) when (!cancellationToken.IsCancellationRequested)
 		{
+			// No connection opened, so nothing was sent (ADR 0088)
 			string message = ExceptionMessages.FormatConnectTimedOut(address.DisplayName, AppSocketTransport.ToSeconds(this.context.ConnectTimeout));
 
-			throw new PrintException(message, exception);
+			throw new PrinterUnreachableException(message, exception);
 		}
 	}
 

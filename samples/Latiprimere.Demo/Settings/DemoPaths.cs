@@ -7,6 +7,7 @@ internal sealed class DemoPaths : IDemoPaths
 {
 	private const string FolderName = "Latiprimere.Demo";       // The demo's folder in the application data folder
 	private const string SettingsFileName = "settings.json";    // The settings file in it
+	private const string BlocksFolderName = "Blocks";            // The designer's saved blocks' folder in it
 
 	/// <summary>
 	/// Initialises a new instance of the <see cref="DemoPaths"/> class.
@@ -31,6 +32,15 @@ internal sealed class DemoPaths : IDemoPaths
 		}
 	}
 
+	/// <inheritdoc/>
+	public string BlocksDirectory
+	{
+		get
+		{
+			return Path.Combine(this.DataDirectory, DemoPaths.BlocksFolderName);
+		}
+	}
+
 	/// <summary>
 	/// Gives the paths in the current user's application data folder: <c>%APPDATA%</c> on Windows,
 	/// <c>~/.config</c> on Linux and <c>~/Library/Application Support</c> on macOS.
@@ -44,6 +54,10 @@ internal sealed class DemoPaths : IDemoPaths
 			? Environment.SpecialFolder.LocalApplicationData
 			: Environment.SpecialFolder.ApplicationData;
 
-		return new DemoPaths(Path.Combine(Environment.GetFolderPath(folder), DemoPaths.FolderName));
+		// Not verified, as .NET otherwise gives an empty path for a folder that doesn't exist, such as a new Linux
+		// user's ~/.config, and the demo's files would go in whichever folder it was started from
+		string applicationData = Environment.GetFolderPath(folder, Environment.SpecialFolderOption.DoNotVerify);
+
+		return new DemoPaths(Path.Combine(applicationData, DemoPaths.FolderName));
 	}
 }

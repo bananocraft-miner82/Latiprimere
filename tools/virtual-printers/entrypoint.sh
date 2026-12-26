@@ -15,6 +15,11 @@ if [ -n "$LATIPRIMERE_CUPS_LISTEN" ]; then
 	sed -i -E "s|^Listen [^/][^ ]*:631\$|Listen $LATIPRIMERE_CUPS_LISTEN|" /etc/cups/cupsd.conf
 fi
 
+# The same for the KDC, which would otherwise take port 88 of every interface of the host
+if [ -n "$LATIPRIMERE_KDC_LISTEN" ]; then
+	sed -i -E "s|^(\s*kdc_(tcp_)?listen) = .*\$|\1 = $LATIPRIMERE_KDC_LISTEN|" /etc/krb5kdc/kdc.conf
+fi
+
 # Files left by the previous run when the container restarts, as it does after the host restarts: a stale CUPS
 # socket would make the wait below pass before cupsd is listening, and lpadmin would then fail
 rm -f /run/dbus/pid /run/avahi-daemon/pid /run/cups/cups.sock
@@ -35,6 +40,9 @@ setpriv --reuid=ippeve --regid=ippeve --init-groups env HOME=/var/spool/ippeve i
 	-f application/pdf,image/pwg-raster,image/jpeg \
 	-M Latiprimere -m "Virtual IPP Printer" \
 	"Virtual IPP Printer" &
+
+# The KDC for the Kerberos queue's realm, made when the image was built. It forks into the background itself
+krb5kdc
 
 # CUPS scheduler in the foreground of a background job, so this script can configure it and then wait
 cupsd -f &
@@ -57,6 +65,10 @@ cupsdisable -r "Paused for testing" Paused
 # Secure: a raw queue that needs a user name and password over an encrypted connection to print (see cupsd.conf)
 lpadmin -p Secure -E -v capture:/ -D "Needs a user name and password" -L "Test container" \
 	-o printer-op-policy=authenticated
+
+# Kerberos: a raw queue that needs a Kerberos ticket to print, sent with HTTP Negotiate (see cupsd.conf, ADR 0086)
+lpadmin -p Kerberos -E -v capture:/ -D "Needs a Kerberos ticket" -L "Test container" \
+	-o printer-op-policy=kerberos
 
 # Virtual-IPP: driverless IPP Everywhere queue pointing at the virtual printer
 lpadmin -p Virtual-IPP -E -v ipp://localhost:8631/ipp/print -m everywhere -D "Virtual IPP Everywhere printer" -L "Test container"

@@ -20,7 +20,7 @@ internal static class TemplatePackage
 	/// <summary>The manifest's name.</summary>
 	public const string Manifest = "manifest.json";
 
-	/// <summary>The folder images are in.</summary>
+	/// <summary>The folder images and fonts are in.</summary>
 	public const string Assets = "assets/";
 
 	/// <summary>What packed files expand to beyond which the compression ratio is checked: a mebibyte.</summary>
@@ -55,18 +55,36 @@ internal static class TemplatePackage
 			return name;
 		}
 
-		byte[] document = TemplatePackage.Json(writer => new TemplateJsonWriter(writer, assetName).WriteDocument(template));
-		byte[] manifest = TemplatePackage.Json(writer => new TemplateJsonWriter(writer, assetName).WriteManifest(template, TemplatePackage.SavedBy()));
+		Dictionary<FontFace, string> faceNames = new Dictionary<FontFace, string>(ReferenceEqualityComparer.Instance);
+
+		string faceName(FontFace face)
+		{
+			if (!faceNames.TryGetValue(face, out string? name))
+			{
+				name = TemplatePackage.Assets + Convert.ToHexStringLower(SHA256.HashData(face.Data)) + face.Extension;
+				faceNames.Add(face, name);
+				assets.TryAdd(name, face.Data);
+			}
+
+			return name;
+		}
+
+		// The document is written twice: first to find the families its styles use, then with them listed before
+		// the styles that name them
+		TemplateFonts fonts = new TemplateFonts(faceName);
+		TemplatePackage.Json(writer => new TemplateJsonWriter(writer, assetName, fonts).WriteDocument(template));
+		byte[] document = TemplatePackage.Json(writer => new TemplateJsonWriter(writer, assetName, fonts).WriteDocument(template));
+		byte[] manifest = TemplatePackage.Json(writer => new TemplateJsonWriter(writer, assetName, fonts).WriteManifest(template, TemplatePackage.SavedBy()));
 
 		using ZipArchive zip = new ZipArchive(output, ZipArchiveMode.Create, leaveOpen: true);
 
 		TemplatePackage.Entry(zip, TemplatePackage.Manifest, manifest, CompressionLevel.Optimal);
 		TemplatePackage.Entry(zip, TemplateJsonReader.File, document, CompressionLevel.Optimal);
 
-		// Images are compressed already
+		// Images are compressed already; fonts aren't
 		foreach ((string name, byte[] data) in assets)
 		{
-			TemplatePackage.Entry(zip, name, data, CompressionLevel.NoCompression);
+			TemplatePackage.Entry(zip, name, data, TemplatePackage.IsFont(name) ? CompressionLevel.Optimal : CompressionLevel.NoCompression);
 		}
 	}
 
@@ -146,7 +164,7 @@ internal static class TemplatePackage
 				return image;
 			}
 
-			if (!files.TryGetValue(name, out byte[]? data) || !name.StartsWith(TemplatePackage.Assets, StringComparison.Ordinal))
+			if (!files.TryGetValue(name, out byte[]? data) || !name.StartsWith(TemplatePackage.Assets, StringComparison.Ordinal) || TemplatePackage.IsFont(name))
 			{
 				return null;
 			}
@@ -165,8 +183,44 @@ internal static class TemplatePackage
 			return image;
 		}
 
+		Dictionary<(string, int), FontFace> faces = new Dictionary<(string, int), FontFace>();
+
+		FontFace? face(string name, int index, string location)
+		{
+			if (faces.TryGetValue((name, index), out FontFace? face))
+			{
+				return face;
+			}
+
+			if (!files.TryGetValue(name, out byte[]? data) || !TemplatePackage.IsFont(name))
+			{
+				return null;
+			}
+
+			// Each face is read and checked on its own, so a collection listing thousands could be read thousands of
+			// times
+			if (faces.Count >= limits.MaxFontFaces)
+			{
+				throw Values.Problem(TemplateJsonReader.File, location, ExceptionMessages.FormatTemplateTooManyFontFaces(limits.MaxFontFaces));
+			}
+
+			try
+			{
+				// The asset's name is its bytes' SHA-256, checked when it was unpacked, so it isn't worked out again
+				face = FontFace.Create(data, index, name, Convert.FromHexString(name.AsSpan(TemplatePackage.Assets.Length, 64)));
+			}
+			catch (ArgumentException exception)
+			{
+				throw Values.Problem(TemplateJsonReader.File, location, exception.Message, exception);
+			}
+
+			faces.Add((name, index), face);
+
+			return face;
+		}
+
 		using JsonDocument document = TemplatePackage.Parse(documentBytes, TemplateJsonReader.File, limits);
-		TemplateParts parts = new TemplateJsonReader(asset, limits.MaxElements).ReadDocument(document.RootElement);
+		TemplateParts parts = new TemplateJsonReader(asset, face, limits.MaxElements).ReadDocument(document.RootElement);
 
 		return (model, culture, page, parts);
 	}
@@ -222,20 +276,32 @@ internal static class TemplatePackage
 			return;
 		}
 
+		ushort disk = BinaryPrimitives.ReadUInt16LittleEndian(data[(end + 4)..]);
+		ulong declared = BinaryPrimitives.ReadUInt16LittleEndian(data[(end + 10)..]);
 		long start = BinaryPrimitives.ReadUInt32LittleEndian(data[(end + 16)..]);
 
-		if (start == uint.MaxValue && end >= 20 && BinaryPrimitives.ReadUInt32LittleEndian(data[(end - 20)..]) == zip64LocatorSignature)
+		// ZipArchive reads the Zip64 record when any of these is at its most, not only the offset, and then takes the
+		// directory's start and the count from it; so does this, or a file could send the two to different places
+		if ((disk == ushort.MaxValue || declared == ushort.MaxValue || start == uint.MaxValue)
+			&& end >= 20
+			&& BinaryPrimitives.ReadUInt32LittleEndian(data[(end - 20)..]) == zip64LocatorSignature)
 		{
-			long zip64End = (long)BinaryPrimitives.ReadUInt64LittleEndian(data[(end - 12)..]);
+			ulong zip64End = BinaryPrimitives.ReadUInt64LittleEndian(data[(end - 12)..]);
 
-			if (zip64End < 0 || zip64End > data.Length - 56 || BinaryPrimitives.ReadUInt32LittleEndian(data[(int)zip64End..]) != zip64EndSignature)
+			if (zip64End <= (ulong)(data.Length - 56) && BinaryPrimitives.ReadUInt32LittleEndian(data[(int)zip64End..]) == zip64EndSignature)
 			{
-				return;
+				declared = Math.Max(BinaryPrimitives.ReadUInt64LittleEndian(data[((int)zip64End + 24)..]), BinaryPrimitives.ReadUInt64LittleEndian(data[((int)zip64End + 32)..]));
+				start = (long)Math.Min(BinaryPrimitives.ReadUInt64LittleEndian(data[((int)zip64End + 48)..]), long.MaxValue);
 			}
-
-			start = (long)BinaryPrimitives.ReadUInt64LittleEndian(data[((int)zip64End + 48)..]);
 		}
 
+		// The count the records give, refused without reading a header
+		if (declared > (ulong)maxEntries)
+		{
+			throw DocumentTemplateException.One("(file)", null, ExceptionMessages.FormatTemplateMoreEntriesThan(maxEntries));
+		}
+
+		// And the headers there are, in case the records understate them
 		long count = 0;
 
 		for (long position = start; position >= 0 && position <= data.Length - headerLength; )
@@ -281,9 +347,22 @@ internal static class TemplatePackage
 
 		using (zip)
 		{
-			if (zip.Entries.Count > limits.MaxEntries)
+			int entries;
+
+			// ZipArchive reads its central directory when the entries are first asked for, and refuses one whose
+			// records don't match it then
+			try
 			{
-				throw DocumentTemplateException.One("(file)", null, ExceptionMessages.FormatTemplateTooManyEntries(zip.Entries.Count, limits.MaxEntries));
+				entries = zip.Entries.Count;
+			}
+			catch (InvalidDataException exception)
+			{
+				throw DocumentTemplateException.One("(file)", null, ExceptionMessages.TemplateNotZip, exception);
+			}
+
+			if (entries > limits.MaxEntries)
+			{
+				throw DocumentTemplateException.One("(file)", null, ExceptionMessages.FormatTemplateTooManyEntries(entries, limits.MaxEntries));
 			}
 
 			Dictionary<string, byte[]> files = new Dictionary<string, byte[]>(StringComparer.Ordinal);
@@ -357,8 +436,16 @@ internal static class TemplatePackage
 	}
 
 	/// <summary>
-	/// Gets whether a name is one a template's files have: the manifest, the document, or an image named by its
-	/// SHA-256.
+	/// Gets whether an asset's name says it's a font.
+	/// </summary>
+	private static bool IsFont(string name)
+	{
+		return name.EndsWith(".ttf", StringComparison.Ordinal) || name.EndsWith(".otf", StringComparison.Ordinal) || name.EndsWith(".ttc", StringComparison.Ordinal);
+	}
+
+	/// <summary>
+	/// Gets whether a name is one a template's files have: the manifest, the document, or an image or font named by
+	/// its SHA-256.
 	/// </summary>
 	private static bool IsKnownName(string name)
 	{
@@ -375,7 +462,7 @@ internal static class TemplatePackage
 		string hash = name.Substring(TemplatePackage.Assets.Length, 64);
 		string extension = name[^4..];
 
-		return hash.All(character => char.IsAsciiDigit(character) || character is >= 'a' and <= 'f') && extension is ".png" or ".jpg";
+		return hash.All(character => char.IsAsciiDigit(character) || character is >= 'a' and <= 'f') && extension is ".png" or ".jpg" or ".ttf" or ".otf" or ".ttc";
 	}
 
 	/// <summary>
@@ -428,7 +515,7 @@ internal static class TemplatePackage
 	{
 		const string file = TemplatePackage.Manifest;
 
-		Values.Allowed(file, json, location, "size", "landscape", "borderless", "margins", "printerMargins", "canPrintBorderless");
+		Values.Allowed(file, json, location, "size", "roll", "landscape", "borderless", "margins", "printerMargins", "canPrintBorderless");
 
 		if (!json.TryGetProperty("size", out JsonElement size))
 		{
@@ -436,18 +523,19 @@ internal static class TemplatePackage
 		}
 
 		string sizeLocation = location + ".size";
+		bool isRoll = Values.Flag(file, json, "roll", location) ?? false;
 		Values.Allowed(file, size, sizeLocation, "name", "displayName", "width", "height");
 
 		string name = Values.String(file, size, "name", sizeLocation) ?? throw Values.Problem(file, sizeLocation, ExceptionMessages.FormatTemplatePropertyMissing("name"));
 		double width = Values.Number(file, size, "width", sizeLocation) ?? throw Values.Problem(file, sizeLocation, ExceptionMessages.FormatTemplatePropertyMissing("width"));
-		double height = Values.Number(file, size, "height", sizeLocation) ?? throw Values.Problem(file, sizeLocation, ExceptionMessages.FormatTemplatePropertyMissing("height"));
+		double height = Values.Number(file, size, "height", sizeLocation) ?? (isRoll ? PageSettings.LongestRollPage : (double?)null) ?? throw Values.Problem(file, sizeLocation, ExceptionMessages.FormatTemplatePropertyMissing("height"));
 
 		if (!double.IsFinite(width) || !double.IsFinite(height) || width <= 0 || height <= 0)
 		{
 			throw Values.Problem(file, sizeLocation, ExceptionMessages.FormatTemplateValueKind("a paper size more than 0 by 0 mm"));
 		}
 
-		MediaSize paper = new MediaSize { Name = name, DisplayName = Values.String(file, size, "displayName", sizeLocation) ?? MediaSize.FromPwgName(name)?.DisplayName ?? name, WidthMillimeters = width, HeightMillimeters = height };
+		string displayName = Values.String(file, size, "displayName", sizeLocation) ?? MediaSize.FromPwgName(name)?.DisplayName ?? name;
 
 		Edges edgesOf(string property)
 		{
@@ -456,13 +544,17 @@ internal static class TemplatePackage
 
 		try
 		{
+			// Made here, as a paper size refuses sides beyond any paper's
+			MediaSize paper = new MediaSize { Name = name, DisplayName = displayName, WidthMillimeters = width, HeightMillimeters = height };
+
 			return PageSettings.Restore(
 				paper,
 				Values.Flag(file, json, "landscape", location) ?? false,
 				json.TryGetProperty("margins", out JsonElement margins) ? Values.Edges(file, margins, location + ".margins") : throw Values.Problem(file, location, ExceptionMessages.FormatTemplatePropertyMissing("margins")),
 				edgesOf("printerMargins"),
 				Values.Flag(file, json, "canPrintBorderless", location) ?? false,
-				Values.Flag(file, json, "borderless", location) ?? false);
+				Values.Flag(file, json, "borderless", location) ?? false,
+				isRoll);
 		}
 		catch (ArgumentException exception)
 		{

@@ -1,6 +1,6 @@
 ---
 title: "ElementSlot"
-description: "A place for one element: a row's item, a layer, or what a decoration wraps. Add one element, or decorate it further first; for several, add a ContainerBuilder.Column."
+description: "A place for one element: a panel's item, a table's cell, or what a decoration wraps. Add one element, or decorate it further first; for several, add a ContainerBuilder.StackVertically."
 editUrl: false
 ---
 
@@ -12,4 +12,4 @@ editUrl: false
 public sealed class ElementSlot : ContainerBuilder
 ```
 
-A place for one element: a row's item, a layer, or what a decoration wraps. Add one element, or decorate it further first; for several, add a [ContainerBuilder.Column](/docs/reference/latiprimere-documents/containerbuilder/#column).
+A place for one element: a panel's item, a table's cell, or what a decoration wraps. Add one element, or decorate it further first; for several, add a [ContainerBuilder.StackVertically](/docs/reference/latiprimere-documents/containerbuilder/#stackvertically).

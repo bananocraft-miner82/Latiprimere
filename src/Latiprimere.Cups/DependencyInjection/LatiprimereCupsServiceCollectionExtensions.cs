@@ -1,5 +1,6 @@
 using Latiprimere;
 using Latiprimere.Cups;
+using Latiprimere.Rendering;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
 
@@ -18,7 +19,14 @@ public static class LatiprimereCupsServiceCollectionExtensions
 	/// <returns>The same service collection, for chaining.</returns>
 	/// <exception cref="ArgumentNullException"><paramref name="services"/> is <see langword="null"/>.</exception>
 	/// <exception cref="ArgumentException"><see cref="CupsOptions.Server"/> isn't a socket path or host[:port], or
-	/// <see cref="CupsOptions.Credentials"/> has no user name, or one containing a colon.</exception>
+	/// <see cref="CupsOptions.Credentials"/> has no user name, or one containing a colon, or
+	/// <see cref="CupsOptions.Kerberos"/> is set without a principal for a server given by IP address or <c>.local</c>
+	/// name in <see cref="CupsOptions.Server"/>. One in <c>CUPS_SERVER</c> instead fails each request, saying
+	/// why.</exception>
+	/// <remarks>
+	/// A PDF rasteriser registered too, such as the Latiprimere.Rendering.Pdfium package's, combines a job's documents
+	/// into one PDF, so several print as one set (ADR 0087). CUPS renders the pages itself, rasteriser or not.
+	/// </remarks>
 	public static IServiceCollection AddLatiprimereCups(this IServiceCollection services, Action<CupsOptions>? configure = null)
 	{
 		ArgumentNullException.ThrowIfNull(services);
@@ -37,7 +45,8 @@ public static class LatiprimereCupsServiceCollectionExtensions
 			(
 				options,
 				Environment.GetEnvironmentVariable(CupsEndpoint.ServerEnvironmentVariable),
-				serviceProvider.GetService<ILoggerFactory>()
+				serviceProvider.GetService<ILoggerFactory>(),
+				serviceProvider.GetService<IPdfRasterizer>() as IPdfCombiner
 			))
 		);
 

@@ -54,5 +54,12 @@ public enum TargetNeeds
 	/// An IPP printer announcing itself over mDNS on this network, by the name in <c>LATIPRIMERE_TEST_MDNS_NAME</c>,
 	/// such as the test container's <c>Virtual IPP Printer</c> when it runs on the host network.
 	/// </summary>
-	MdnsPrinter = 128
+	MdnsPrinter = 128,
+
+	/// <summary>
+	/// A Kerberos realm this machine can get tickets from, such as the test container's
+	/// (<c>LATIPRIMERE_TEST_KERBEROS_REALM</c>, with <c>KRB5_CONFIG</c> pointing at its settings); not on Windows,
+	/// which takes tickets only from a domain.
+	/// </summary>
+	KerberosRealm = 256
 }

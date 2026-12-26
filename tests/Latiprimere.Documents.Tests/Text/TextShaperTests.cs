@@ -99,6 +99,48 @@ public sealed class TextShaperTests
 	}
 
 	[Fact]
+	public void GivenASurrogateWithoutItsOtherHalfWhenShapedThenThrowsArgumentExceptionNamingIt()
+	{
+		// Arrange — a high surrogate followed by a letter, not a low surrogate (ADR 0089, D6)
+		StyledText text = new StyledText("a\uD83Db", TextStyle.Default);
+
+		// Act
+		Action shape = () => TextShaper.Shape([text]);
+
+		// Assert
+		ArgumentException exception = Assert.Throws<ArgumentException>(shape);
+		Assert.Contains("U+D83D", exception.Message, StringComparison.Ordinal);
+		Assert.Contains("position 1", exception.Message, StringComparison.Ordinal);
+	}
+
+	[Fact]
+	public void GivenASurrogateWithoutItsOtherHalfAndAMissingCharacterWhenShapedThenOneStandsInForIt()
+	{
+		// Arrange — a low surrogate alone, then one at the very end
+		StyledText text = new StyledText("a\uDE00b\uD83D", TextStyle.Default.WithMissingCharacter('?'));
+
+		// Act
+		List<ShapedCharacter> shaped = TextShaper.Shape([text]);
+
+		// Assert
+		Assert.Equal("a?b?", string.Concat(shaped.Select(character => character.Character)));
+	}
+
+	[Fact]
+	public void GivenASurrogateAsTheMissingCharacterWhenShapedThenThrowsArgumentExceptionNamingIt()
+	{
+		// Arrange — half a character can't be printed in place of another
+		StyledText text = new StyledText("A\u0100", TextStyle.Default.WithMissingCharacter('\uD83D'));
+
+		// Act
+		Action shape = () => TextShaper.Shape([text]);
+
+		// Assert
+		ArgumentException exception = Assert.Throws<ArgumentException>(shape);
+		Assert.Contains("U+D83D", exception.Message, StringComparison.Ordinal);
+	}
+
+	[Fact]
 	public void GivenTextLongerThanTheMessageQuotesWhenRefusedThenItIsShortened()
 	{
 		// Arrange

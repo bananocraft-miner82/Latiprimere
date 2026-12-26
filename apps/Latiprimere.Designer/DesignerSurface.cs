@@ -72,6 +72,12 @@ internal sealed class DesignerSurface(DocumentDesigner designer) : IDesignerSurf
 	}
 
 	/// <inheritdoc/>
+	public void ClearModel()
+	{
+		designer.ClearModel();
+	}
+
+	/// <inheritdoc/>
 	public void OpenSampleData(Stream stream, string fileName)
 	{
 		designer.OpenSampleData(stream, fileName);

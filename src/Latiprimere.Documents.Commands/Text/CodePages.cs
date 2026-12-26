@@ -1,4 +1,5 @@
 using System.Text;
+using Latiprimere.Documents.Commands.Resources;
 
 namespace Latiprimere.Documents.Commands;
 
@@ -16,6 +17,16 @@ internal static class CodePages
 	internal static string Describe(char character)
 	{
 		return CharacterNames.Describe(character);
+	}
+
+	/// <summary>
+	/// Makes the message for a control character refused in text, which would print as nothing or as something else.
+	/// </summary>
+	/// <param name="character">The character.</param>
+	/// <returns>The message, naming the character by its code.</returns>
+	internal static string ControlCharacterMessage(char character)
+	{
+		return ExceptionMessages.FormatTextControlCharacter(CodePages.Describe(character));
 	}
 
 	/// <summary>

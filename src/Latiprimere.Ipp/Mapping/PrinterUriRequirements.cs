@@ -9,6 +9,9 @@ internal sealed record PrinterUriRequirements
 	/// <summary>The keyword for HTTP Basic authentication, the only kind Latiprimere sends.</summary>
 	internal const string Basic = "basic";
 
+	/// <summary>The <c>uri-authentication-supported</c> keyword for Kerberos, through HTTP Negotiate.</summary>
+	internal const string Negotiate = "negotiate";
+
 	/// <summary>
 	/// Gets the authentication the printer asks for at the address used, as its keyword, such as <c>none</c>,
 	/// <c>requesting-user-name</c> or <c>basic</c>.
@@ -43,6 +46,18 @@ internal sealed record PrinterUriRequirements
 		get
 		{
 			return this.Authentication is not ("none" or "requesting-user-name" or PrinterUriRequirements.Basic);
+		}
+	}
+
+	/// <summary>
+	/// Gets a value indicating whether the printer asks for <c>negotiate</c>: Kerberos, which direct IPP and CUPS can
+	/// send once it is turned on (ADR 0086), and the Windows route can't.
+	/// </summary>
+	public bool AsksForKerberos
+	{
+		get
+		{
+			return this.Authentication == PrinterUriRequirements.Negotiate;
 		}
 	}
 }

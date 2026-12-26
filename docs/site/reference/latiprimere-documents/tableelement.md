@@ -43,10 +43,10 @@ Gets the space inside every cell, around what it holds: none unless given.
 ### Columns
 
 ```csharp
-public IReadOnlyList<ItemWidth> Columns { get; init; }
+public IReadOnlyList<TableColumn> Columns { get; init; }
 ```
 
-Gets the columns' widths.
+Gets the columns: their widths, and how their cells' content is placed across them.
 
 ### Footer
 
@@ -64,6 +64,14 @@ public IReadOnlyList<TableRow> Header { get; init; }
 
 Gets the header rows, at the top of the table and of each page it continues on.
 
+### HeaderBackground
+
+```csharp
+public Color? HeaderBackground { get; init; }
+```
+
+Gets the colour behind the header rows, or `null` for none.
+
 ### HeaderStyle
 
 ```csharp
@@ -71,6 +79,14 @@ public TextStyle? HeaderStyle { get; init; }
 ```
 
 Gets the text style of the header rows' text that gives none, or `null` to inherit it.
+
+### Lines
+
+```csharp
+public TableLines? Lines { get; init; }
+```
+
+Gets the lines drawn on the cells' edges, or `null` for none.
 
 ### Rows
 

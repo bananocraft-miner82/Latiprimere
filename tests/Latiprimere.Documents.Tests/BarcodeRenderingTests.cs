@@ -157,7 +157,7 @@ public sealed class BarcodeRenderingTests
 	/// <summary>
 	/// Renders a one-page document with a barcode and scans it.
 	/// </summary>
-	private static Result Scan(Action<ColumnBuilder> build, BarcodeFormat format, double size = 400)
+	private static Result Scan(Action<VerticalStackBuilder> build, BarcodeFormat format, double size = 400)
 	{
 		Document document = Document.Create(LaidOut.Page(size, size), builder => builder.Content(build));
 		RenderedPage page = RenderedPage.FromPdf(document.ToPdf(), 0, size, size, BarcodeRenderingTests.Scale);

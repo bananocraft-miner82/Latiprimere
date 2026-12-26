@@ -9,7 +9,7 @@ namespace Latiprimere.Ipp.Tests.Mapping;
 public sealed class IppVendorOptionMapperTests
 {
 	[Fact]
-	public async Task GivenHpEnvyAttributesWhenToVendorOptionsThenListsNeitherQualityNorResolution()
+	public async Task GivenHpEnvyAttributesWhenToVendorOptionsThenListsNoneOfQualityResolutionAndOptimisation()
 	{
 		// Arrange — a real printer's response
 		IReadOnlyList<IppAttribute> attributes = await IppVendorOptionMapperTests.LoadAsync("hp-envy-5640");
@@ -18,13 +18,11 @@ public sealed class IppVendorOptionMapperTests
 		IReadOnlyList<VendorOption> options = IppVendorOptionMapper.ToVendorOptions(attributes);
 
 		// Assert
-		// print-quality and printer-resolution have typed options, PrintOptions.Quality (ADR 0057) and
-		// PrintOptions.Resolution (ADR 0083), so they aren't listed
+		// print-quality, printer-resolution and print-content-optimize have typed options, PrintOptions.Quality
+		// (ADR 0057), PrintOptions.Resolution (ADR 0083) and PrintOptions.OptimizeFor (ADR 0084), so they aren't listed
 		Assert.DoesNotContain(options, option => option.Key == "ipp:print-quality");
 		Assert.DoesNotContain(options, option => option.Key == "ipp:printer-resolution");
-
-		VendorOption optimise = Assert.Single(options, option => option.Key == "ipp:print-content-optimize");
-		Assert.Contains(optimise.Choices, choice => choice is { Value: "text-and-graphics", DisplayName: "Text and graphics" });
+		Assert.DoesNotContain(options, option => option.Key == "ipp:print-content-optimize");
 	}
 
 	[Theory]

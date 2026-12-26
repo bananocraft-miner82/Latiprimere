@@ -28,7 +28,7 @@ Gets the settings of [PrintOptions](/docs/reference/latiprimere-abstractions/pri
 
 A printer from [IPrinterCatalog](/docs/reference/latiprimere-abstractions/iprintercatalog/) refuses a job that sets anything else to other than its default, with [NotSupportedException](https://learn.microsoft.com/dotnet/api/system.notsupportedexception), before anything is sent, rather than printing as if it weren't set. That matters for settings a later version of Latiprimere adds, which a print system written for this one wouldn't know to apply. A setting the printer applies may still be refused for a job, as when the printer lacks the paper size asked for.
 
-The default implementation gives every setting [PrintOptions](/docs/reference/latiprimere-abstractions/printoptions/) had before [PrintOptions.Hold](/docs/reference/latiprimere-abstractions/printoptions/#hold), [PrintOptions.Priority](/docs/reference/latiprimere-abstractions/printoptions/#priority), [PrintOptions.Resolution](/docs/reference/latiprimere-abstractions/printoptions/#resolution) and [PrintOptions.PagesPerSheet](/docs/reference/latiprimere-abstractions/printoptions/#pagespersheet), which a printer written without them wouldn't apply. A print system that applies a setting added later says so by overriding this.
+The default implementation gives every setting [PrintOptions](/docs/reference/latiprimere-abstractions/printoptions/) had before [PrintOptions.Hold](/docs/reference/latiprimere-abstractions/printoptions/#hold), [PrintOptions.Priority](/docs/reference/latiprimere-abstractions/printoptions/#priority), [PrintOptions.Resolution](/docs/reference/latiprimere-abstractions/printoptions/#resolution), [PrintOptions.PagesPerSheet](/docs/reference/latiprimere-abstractions/printoptions/#pagespersheet), [PrintOptions.ReleasePin](/docs/reference/latiprimere-abstractions/printoptions/#releasepin), [PrintOptions.AccountId](/docs/reference/latiprimere-abstractions/printoptions/#accountid), [PrintOptions.AccountingUserId](/docs/reference/latiprimere-abstractions/printoptions/#accountinguserid), [PrintOptions.BannerPages](/docs/reference/latiprimere-abstractions/printoptions/#bannerpages), [PrintOptions.OptimizeFor](/docs/reference/latiprimere-abstractions/printoptions/#optimizefor), [PrintOptions.Booklet](/docs/reference/latiprimere-abstractions/printoptions/#booklet), [PrintOptions.Darkness](/docs/reference/latiprimere-abstractions/printoptions/#darkness), [PrintOptions.PrintSpeed](/docs/reference/latiprimere-abstractions/printoptions/#printspeed) and [PrintOptions.MediaTracking](/docs/reference/latiprimere-abstractions/printoptions/#mediatracking), which a printer written without them wouldn't apply. A print system that applies a setting added later says so by overriding this.
 
 ### Info
 
@@ -272,6 +272,33 @@ The submitted job, which can be used to follow its progress.
 
 - [ArgumentNullException](https://learn.microsoft.com/dotnet/api/system.argumentnullexception): `content` or `options` is `null`.
 - [NotSupportedException](https://learn.microsoft.com/dotnet/api/system.notsupportedexception): The printer can't print the content as asked: it can't accept documents in the content's format, or can't apply a setting of `options`, such as [PrintOptions.Borderless](/docs/reference/latiprimere-abstractions/printoptions/#borderless) on a size it can't print to the edge.
+- [PrinterUnreachableException](/docs/reference/latiprimere-abstractions/printerunreachableexception/): The printer, or the print server in front of it, couldn't be reached, so nothing was sent. Print systems that hold jobs themselves, such as the Windows spooler, take the job instead.
+- [PrintException](/docs/reference/latiprimere-abstractions/printexception/): The print system rejected or failed to accept the job.
+
+```csharp
+Task<IPrintJob> SubmitAsync(IReadOnlyList<PrintContent> documents, PrintOptions options, CancellationToken cancellationToken)
+```
+
+Submits several documents to the printer as one job, such as a cover sheet and a PDF to be stapled together.
+
+One document is submitted as [IPrinter.SubmitAsync](/docs/reference/latiprimere-abstractions/iprinter/#submitasync) would. A printer of your own that doesn't implement this member refuses more than one with [NotSupportedException](https://learn.microsoft.com/dotnet/api/system.notsupportedexception).
+
+**Parameters**
+
+- `documents`: The documents, printed in this order. Each starts on a new sheet.
+- `options`: How to print the job, for every document in it. Copies are copies of the whole set.
+- `cancellationToken`: A token to cancel the submission. Cancelling does not cancel a job once it has been accepted.
+
+**Returns**
+
+The submitted job.
+
+**Exceptions**
+
+- [ArgumentNullException](https://learn.microsoft.com/dotnet/api/system.argumentnullexception): `documents` or `options` is `null`.
+- [ArgumentException](https://learn.microsoft.com/dotnet/api/system.argumentexception): `documents` is empty, holds `null`, or holds the same document or stream twice.
+- [NotSupportedException](https://learn.microsoft.com/dotnet/api/system.notsupportedexception): The printer can't print these documents in one job, or can't print them as asked.
+- [PrinterUnreachableException](/docs/reference/latiprimere-abstractions/printerunreachableexception/): The printer, or the print server in front of it, couldn't be reached, so nothing was sent. Print systems that hold jobs themselves, such as the Windows spooler, take the job instead.
 - [PrintException](/docs/reference/latiprimere-abstractions/printexception/): The print system rejected or failed to accept the job.
 
 ### WatchStatusAsync

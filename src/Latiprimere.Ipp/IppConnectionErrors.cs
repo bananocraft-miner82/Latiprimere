@@ -10,12 +10,18 @@ internal static class IppConnectionErrors
 	/// </summary>
 	/// <param name="exception">The failure, as <see cref="SharpIppClientAdapter"/> reports it.</param>
 	/// <returns>
-	/// Whether the name didn't resolve, the connection was refused or failed to open, or the connect timeout ran out.
-	/// A connection lost during an upload, a TLS failure or a rejection by the printer returns <see langword="false"/>.
+	/// Whether it is a <see cref="PrinterUnreachableException"/>, or the name didn't resolve, the connection was refused
+	/// or failed to open, or the connect timeout ran out. A connection lost during an upload, a TLS failure or a
+	/// rejection by the printer returns <see langword="false"/>.
 	/// </returns>
 	internal static bool IsConnectFailure(PrintException exception)
 	{
 		ArgumentNullException.ThrowIfNull(exception);
+
+		if (exception is PrinterUnreachableException)
+		{
+			return true;
+		}
 
 		return exception.InnerException switch
 		{

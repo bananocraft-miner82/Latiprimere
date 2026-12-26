@@ -406,6 +406,14 @@ public sealed class IppNetworkOptions
 	/// too and <see cref="RequireEncryption"/> isn't set. To keep a password to one printer, use
 	/// <see cref="PrinterCredentials"/>.
 	/// </para>
+	/// <para>
+	/// When <see cref="Kerberos"/> is set, they are used instead to get Kerberos tickets, and are never sent. They
+	/// also get the ticket for a printer in <see cref="PrinterKerberos"/> that has no credentials of its own, and are
+	/// never sent to it. For a ticket, the <see cref="NetworkCredential.Domain"/> is the realm, or empty for the
+	/// system's default realm. Each token made with them gets a new ticket from the realm, two round trips to its KDC
+	/// with every request: for a service that prints often, a ticket from <c>kinit</c> or a keytab, which the system's
+	/// Kerberos keeps, costs none after the first.
+	/// </para>
 	/// </remarks>
 	public NetworkCredential? Credentials { get; set; }
 
@@ -415,6 +423,40 @@ public sealed class IppNetworkOptions
 	/// <see cref="Credentials"/> are.
 	/// </summary>
 	public IDictionary<Uri, NetworkCredential> PrinterCredentials { get; } = new Dictionary<Uri, NetworkCredential>();
+
+	/// <summary>
+	/// Gets or sets Kerberos authentication for every printer that can have a principal, or <see langword="null"/>,
+	/// the default, to send no Kerberos token. <see cref="PrinterKerberos"/> and <see cref="PrinterCredentials"/>
+	/// override it for particular printers.
+	/// </summary>
+	/// <remarks>
+	/// <para>
+	/// When set, a fresh Kerberos token goes with every request to a printer over IPPS, for the process's own identity
+	/// (a domain logon, or the ticket from <c>kinit</c> or a keytab), or for <see cref="Credentials"/> when they are
+	/// set. No password is sent, and nothing goes over plain IPP: a printer that asks for Kerberos there is refused
+	/// with a <see cref="PrintAuthenticationException"/> saying to use its <c>ipps://</c> address.
+	/// </para>
+	/// <para>
+	/// Each printer's principal is <c>HTTP/</c> and the host name in its address, so a printer at an IP address or a
+	/// <c>.local</c> name, as printers found on the network are, gets no token: name its principal in
+	/// <see cref="PrinterKerberos"/>. When <see cref="KerberosOptions.ServicePrincipalName"/> is set here, every token
+	/// is for that one principal, so it goes only to the printers in <see cref="PrinterUris"/>: one announced on the
+	/// network could otherwise be sent a token it could use once to print as the user.
+	/// </para>
+	/// </remarks>
+	public KerberosOptions? Kerberos { get; set; }
+
+	/// <summary>
+	/// Gets Kerberos authentication for particular printers, by printer URI, such as
+	/// <c>ipps://print.example.com/printers/Office</c>. They are matched by host and port, and sent only over IPPS,
+	/// as <see cref="Kerberos"/> is.
+	/// </summary>
+	/// <remarks>
+	/// A printer here gets a token for the identity in its <see cref="PrinterCredentials"/> entry, if it has one,
+	/// otherwise for <see cref="Credentials"/>, otherwise the process's own. A printer at an IP address or a
+	/// <c>.local</c> name needs its <see cref="KerberosOptions.ServicePrincipalName"/> set.
+	/// </remarks>
+	public IDictionary<Uri, KerberosOptions> PrinterKerberos { get; } = new Dictionary<Uri, KerberosOptions>();
 
 	/// <summary>
 	/// Gets or sets a file in which to remember where each printer found on the network was last seen, so it is

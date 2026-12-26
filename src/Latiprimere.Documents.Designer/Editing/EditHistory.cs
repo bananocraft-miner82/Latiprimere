@@ -88,6 +88,19 @@ internal sealed class EditHistory
 	}
 
 	/// <summary>
+	/// Takes back the last step recorded, as when what was typed was undone again as it was typed.
+	/// </summary>
+	/// <returns>The state before it.</returns>
+	/// <exception cref="InvalidOperationException">There's no step.</exception>
+	public EditResult TakeBack()
+	{
+		EditResult before = this.undo.Last?.Value ?? throw new InvalidOperationException("There's nothing to take back.");
+		this.undo.RemoveLast();
+
+		return before;
+	}
+
+	/// <summary>
 	/// Forgets every step, as when another document is opened.
 	/// </summary>
 	public void Clear()

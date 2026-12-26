@@ -59,7 +59,8 @@ The printer.
 **Exceptions**
 
 - [ArgumentException](https://learn.microsoft.com/dotnet/api/system.argumentexception): `printerId` is `null`, empty or whitespace.
-- [PrinterNotFoundException](/docs/reference/latiprimere-abstractions/printernotfoundexception/): No printer has the given identifier.
+- [PrinterNotFoundException](/docs/reference/latiprimere-abstractions/printernotfoundexception/): No printer has the given identifier: the print system that owns it answered without it, or it isn't configured.
+- [PrinterUnreachableException](/docs/reference/latiprimere-abstractions/printerunreachableexception/): The printer, or the print server in front of it, had to be asked and couldn't be reached, as one that is off can't.
 - [PrintSystemUnavailableException](/docs/reference/latiprimere-abstractions/printsystemunavailableexception/): No supported print system is available.
 - [PrintException](/docs/reference/latiprimere-abstractions/printexception/): The print system that owns the identifier failed while looking it up.
 

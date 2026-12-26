@@ -11,6 +11,11 @@ namespace Latiprimere.Ipp.Connections;
 internal static class BasicAuthentication
 {
 	/// <summary>
+	/// The HTTP authentication scheme (RFC 7617).
+	/// </summary>
+	internal const string Scheme = "Basic";
+
+	/// <summary>
 	/// Checks credentials can be sent with HTTP Basic authentication: they have a user name, without a colon.
 	/// </summary>
 	/// <param name="credentials">The credentials.</param>
@@ -49,6 +54,6 @@ internal static class BasicAuthentication
 		// RFC 7617: user-id ":" password, in UTF-8, base64-encoded
 		byte[] userPass = Encoding.UTF8.GetBytes(credentials.UserName + ":" + credentials.Password);
 
-		return new AuthenticationHeaderValue("Basic", Convert.ToBase64String(userPass));
+		return new AuthenticationHeaderValue(BasicAuthentication.Scheme, Convert.ToBase64String(userPass));
 	}
 }

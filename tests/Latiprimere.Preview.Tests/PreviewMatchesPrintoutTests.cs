@@ -59,6 +59,18 @@ public sealed class PreviewMatchesPrintoutTests
 		await PreviewMatchesPrintoutTests.AssertPreviewIsPrintoutAsync(fileName, options);
 	}
 
+	[Theory]
+	[InlineData(TestDocuments.ThreePages)]
+	[InlineData(TestDocuments.TwoPagesText)]
+	public async Task GivenABookletWhenPreviewedAtThePrintersResolutionThenEveryPixelIsThePrintout(string fileName)
+	{
+		// Arrange — the sides as Latiprimere lays them out for raster (ADR 0084) (provided by InlineData above)
+		PrintOptions options = new PrintOptions { MediaSize = PreviewTestData.A4, ColorMode = ColorMode.Monochrome, Booklet = true };
+
+		// Act and assert
+		await PreviewMatchesPrintoutTests.AssertPreviewIsPrintoutAsync(fileName, options);
+	}
+
 	/// <summary>
 	/// Previews a job, and checks each page against its printout as PWG raster, pixel for pixel.
 	/// </summary>
@@ -118,7 +130,8 @@ public sealed class PreviewMatchesPrintoutTests
 				Dpi         = PreviewMatchesPrintoutTests.Dpi,
 				Media       = PreviewTestData.A4,
 				Orientation = isPdf ? options.Orientation : laidOut,
-				PagesPerSheet = options.PagesPerSheet
+				PagesPerSheet = options.PagesPerSheet,
+				Booklet       = options.Booklet
 			};
 
 			RasterDocumentEncoder.Encode(document, settings, output, TestContext.Current.CancellationToken);

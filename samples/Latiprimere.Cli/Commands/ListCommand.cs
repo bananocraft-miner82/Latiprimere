@@ -24,6 +24,7 @@ internal static class ListCommand
 		foreach (SkippedPrintSystem skipped in listing.SkippedPrintSystems)
 		{
 			ConsoleOutput.WriteError(CliMessages.PrintSystemSkipped, skipped.PrintSystemName, skipped.Exception.Message);
+			ConsoleOutput.WriteCupsCertificateHint(skipped.Exception);
 		}
 
 		// Say so plainly when there is nothing to list, failing if a print system that might have had printers failed

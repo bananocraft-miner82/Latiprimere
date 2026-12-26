@@ -120,7 +120,7 @@ public sealed class DocumentRenderingTests
 	{
 		return Document.Create(PageSettings.For(MediaSize.A5), builder =>
 		{
-			builder.Header(header => header.Background(DocumentRenderingTests.HeaderColor).Padding(Length.FromMillimeters(2)).Row(row =>
+			builder.Header(header => header.Background(DocumentRenderingTests.HeaderColor).Padding(Length.FromMillimeters(2)).StackHorizontally(row =>
 			{
 				row.Item().Text("Latiprimere Ltd", TextStyle.Default.WithColor(Color.White));
 				row.AutoItem().Text("Packing slip", TextStyle.Default.WithSize(16).Bold().WithColor(Color.White));
@@ -131,7 +131,7 @@ public sealed class DocumentRenderingTests
 
 				for (int number = 1; number <= lines; number++)
 				{
-					content.Row(row =>
+					content.StackHorizontally(row =>
 					{
 						row.Item().Text("Item " + number);
 						row.Item(Length.FromMillimeters(20)).AlignRight().Text(number.ToString(System.Globalization.CultureInfo.InvariantCulture));

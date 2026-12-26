@@ -19,8 +19,10 @@
 		<ProjectReference Include="..\..\src\Latiprimere.Documents\Latiprimere.Documents.csproj" />
 		<ProjectReference Include="..\..\src\Latiprimere.Documents.Commands\Latiprimere.Documents.Commands.csproj" />
 		<ProjectReference Include="..\..\src\Latiprimere.Documents.Designer\Latiprimere.Documents.Designer.csproj" />
+		<ProjectReference Include="..\..\src\Latiprimere.Documents.Rendering\Latiprimere.Documents.Rendering.csproj" />
 		<ProjectReference Include="..\..\src\Latiprimere.HealthChecks\Latiprimere.HealthChecks.csproj" />
 		<ProjectReference Include="..\..\src\Latiprimere.Ipp\Latiprimere.Ipp.csproj" />
+		<ProjectReference Include="..\..\src\Latiprimere.Outbox\Latiprimere.Outbox.csproj" />
 		<ProjectReference Include="..\..\src\Latiprimere.Preview\Latiprimere.Preview.csproj" />
 		<ProjectReference Include="..\..\src\Latiprimere.Rendering.Pdfium\Latiprimere.Rendering.Pdfium.csproj" />
 		<ProjectReference Include="..\..\src\Latiprimere.Windows\Latiprimere.Windows.csproj" />
@@ -44,6 +46,12 @@
 
 	<ItemGroup>
 		<AvaloniaResource Include="Assets\**" />
+	</ItemGroup>
+
+	<!-- The fonts the thank-you note sample is set in, inside the executable (ADR 0089, D14), with their licences in the
+	     third-party notices: see samples/Fonts/README.md -->
+	<ItemGroup>
+		<EmbeddedResource Include="..\Fonts\*.ttf;..\Fonts\*.otf" LogicalName="Fonts.%(Filename)%(Extension)" />
 	</ItemGroup>
 
 	<!-- Publishing (ADR 0068, "DA-7 in detail"): Native AOT, so a published build carries the .NET runtime built in, and

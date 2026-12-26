@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+	<!-- Source that more than one library compiles into itself (ADR 0085). It builds, and is tested, on its own, but no
+	     library references it: a library names the areas it uses in its LatiprimereCommon property, and
+	     src/Directory.Build.targets compiles their files into it, internal. README.md says what belongs here and which
+	     libraries may link it. -->
+	<PropertyGroup>
+		<!-- Written out, as the release scripts skip a project by finding this line (generate-sboms.sh,
+		     wait-for-packages.sh) -->
+		<IsPackable>false</IsPackable>
+		<EnablePackageValidation>false</EnablePackageValidation>
+		<IncludeSymbols>false</IncludeSymbols>
+	</PropertyGroup>
+
+	<!-- Its code may use Abstractions' public types, which every library that links it references already -->
+	<ItemGroup>
+		<ProjectReference Include="..\Latiprimere.Abstractions\Latiprimere.Abstractions.csproj" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<InternalsVisibleTo Include="Latiprimere.Common.Tests" />
+	</ItemGroup>
+
+	<!-- An area's messages under the names the libraries that link it embed them with, such as
+	     Latiprimere.Common.Pdf.PdfMessages (src/Directory.Build.targets), rather than the name of the class beside them,
+	     which the SDK would give them, so the tests read them as the libraries do -->
+	<ItemGroup>
+		<EmbeddedResource Update="**\*.resx" LogicalName="Latiprimere.Common.$([System.String]::Copy('%(RelativeDir)').Replace('\', '.').Replace('/', '.'))%(Filename).resources" WithCulture="false" />
+	</ItemGroup>
+
+</Project>

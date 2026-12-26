@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
@@ -10,7 +11,7 @@ using Latiprimere.Documents.Elements;
 namespace LatiprimereExamples;
 
 /// <summary>
-/// The examples from "Making documents": a packing slip, an invoice and a shipping label, laid out in code and printed
+/// The examples from "Making documents": a packing slip, an invoice, a shipping label and a receipt, laid out in code and printed
 /// or saved as PDF.
 /// </summary>
 internal static class MakingDocuments
@@ -41,7 +42,7 @@ internal static class MakingDocuments
 		PageSettings page = PageSettings.ForPrinter(capabilities, MediaSize.A4);
 		Document slip = MakingDocuments.PackingSlip(page, order);
 
-		IPrintJob job = await printer.SubmitAsync(slip.ToPrintContent(), new PrintOptions { MediaSize = MediaSize.A4 });
+		IPrintJob job = await printer.PrintAsync(slip);
 
 		Console.WriteLine($"Sent the packing slip for {order.Number}, {slip.CountPages()} page(s), as job {job.Id}");
 	}
@@ -62,7 +63,7 @@ internal static class MakingDocuments
 
 			document.Header(header =>
 			{
-				header.Row(row =>
+				header.StackHorizontally(row =>
 				{
 					row.RelativeItem(1).AlignMiddle().Text("Corner Shop", TextStyle.Default.WithSize(18).Bold());
 					row.Item(Length.FromMillimeters(60)).Barcode(BarcodeKind.Code128, order.Number, Length.FromMillimeters(12));
@@ -100,7 +101,7 @@ internal static class MakingDocuments
 
 				if (order.Note is not null)
 				{
-					content.Column(note =>
+					content.StackVertically(note =>
 					{
 						note.Spacing(Length.FromMillimeters(6));
 						note.Border(Length.FromPoints(0.5)).Padding(Length.FromMillimeters(3)).Text(order.Note, TextStyle.Default.Italic());
@@ -146,15 +147,15 @@ internal static class MakingDocuments
 
 			document.Content(content =>
 			{
-				content.Row(row =>
+				content.StackHorizontally(row =>
 				{
-					row.RelativeItem(1).Column(from =>
+					row.RelativeItem(1).StackVertically(from =>
 					{
 						from.Text("Corner Shop", TextStyle.Default.WithSize(16).Bold());
 						from.Text("12 Market Place");
 						from.Text("York YO1 8AA");
 					});
-					row.RelativeItem(1).Column(heading =>
+					row.RelativeItem(1).StackVertically(heading =>
 					{
 						heading.Text("Invoice", TextStyle.Default.WithSize(20).Bold(), TextAlignment.Right);
 						heading.Text(invoiceNumber, alignment: TextAlignment.Right);
@@ -200,7 +201,7 @@ internal static class MakingDocuments
 				});
 				content.Spacing(Length.FromMillimeters(10));
 
-				content.Row(row =>
+				content.StackHorizontally(row =>
 				{
 					row.RelativeItem(1).AlignMiddle().Text("Please pay within 30 days, quoting " + invoiceNumber + ", or scan the code to pay online.");
 					row.Item(Length.FromMillimeters(25)).QrCode("https://example.com/pay/" + invoiceNumber);
@@ -222,7 +223,7 @@ internal static class MakingDocuments
 	{
 		Document label = MakingDocuments.ShippingLabel(order, trackingNumber);
 
-		IPrintJob job = await printer.SubmitAsync(label.ToPrintContent(), new PrintOptions { MediaSize = label.Page.Size });
+		IPrintJob job = await printer.PrintAsync(label);
 
 		Console.WriteLine($"Sent the shipping label for {order.Number} as job {job.Id}");
 	}
@@ -240,9 +241,9 @@ internal static class MakingDocuments
 
 		return Document.Create(page, document => document.Content(content =>
 		{
-			content.Row(row =>
+			content.StackHorizontally(row =>
 			{
-				row.RelativeItem(1).Column(from =>
+				row.RelativeItem(1).StackVertically(from =>
 				{
 					from.Text("From", TextStyle.Default.WithSize(7));
 					from.Text("Corner Shop, 12 Market Place, York YO1 8AA", TextStyle.Default.WithSize(8));
@@ -265,12 +266,143 @@ internal static class MakingDocuments
 			content.AlignCenter().Barcode(BarcodeKind.Code128, trackingNumber, Length.FromMillimeters(22));
 			content.Spacing(Length.FromMillimeters(5));
 
-			content.Row(row =>
+			content.StackHorizontally(row =>
 			{
 				row.Item(Length.FromMillimeters(18)).DataMatrix(order.Number);
 				row.RelativeItem(1).AlignMiddle().Text($"Order {order.Number}, {order.Lines.Sum(line => line.Quantity)} items");
 			}, spacing: Length.FromMillimeters(4));
 		}));
+	}
+
+	/// <summary>
+	/// Lays out a receipt for an order on 80 mm paper on a roll, as long as what is on it: the shop, the lines with their
+	/// amounts, a total and a QR code.
+	/// </summary>
+	/// <param name="order">The order.</param>
+	/// <returns>The receipt.</returns>
+	public static Document Receipt(Order order)
+	{
+		TextStyle bold = TextStyle.Default.WithSize(12).Bold();
+
+		return Document.Create(PageSettings.ForRoll(Length.FromMillimeters(80)), document =>
+		{
+			document.Information(title: "Receipt " + order.Number, author: "Corner Shop");
+			document.DefaultTextStyle(TextStyle.Default.WithSize(10));
+
+			document.Content(content =>
+			{
+				content.Text("Corner Shop", TextStyle.Default.WithSize(18).Bold(), TextAlignment.Center);
+				content.Text("12 Market Place, York YO1 8AA", alignment: TextAlignment.Center);
+				content.Spacing(Length.FromMillimeters(3));
+				content.HorizontalLine();
+				content.Spacing(Length.FromMillimeters(3));
+
+				content.Table(table =>
+				{
+					table.Columns(columns => columns.Relative().Auto());
+
+					foreach (OrderLine line in order.Lines)
+					{
+						table.Row(row =>
+						{
+							row.Cell().Text($"{line.Quantity} x {line.Product}");
+							row.Cell().Text(MakingDocuments.Money(line.Quantity * line.UnitPrice), alignment: TextAlignment.Right);
+						});
+					}
+
+					table.Footer(row =>
+					{
+						row.Cell().Text("Total", bold);
+						row.Cell().Text(MakingDocuments.Money(order.Lines.Sum(line => line.Quantity * line.UnitPrice)), bold, TextAlignment.Right);
+					});
+				});
+				content.Spacing(Length.FromMillimeters(5));
+
+				content.AlignCenter().Width(Length.FromMillimeters(25)).QrCode("https://example.com/orders/" + order.Number);
+				content.Spacing(Length.FromMillimeters(3));
+				content.Text("Thank you for visiting", alignment: TextAlignment.Center);
+			});
+		});
+	}
+
+	/// <summary>
+	/// Lays out cards for a shop's shelves, as many across the page as fit, each with a product's name, price and barcode.
+	/// A card is never split between two pages.
+	/// </summary>
+	/// <param name="page">The paper and margins.</param>
+	/// <param name="products">The products.</param>
+	/// <returns>The cards.</returns>
+	public static Document ShelfCards(PageSettings page, IReadOnlyList<OrderLine> products)
+	{
+		return Document.Create(page, document => document.Content(content => content.FlowHorizontally(flow =>
+		{
+			foreach (OrderLine product in products)
+			{
+				flow.Item(Length.FromMillimeters(55)).Border(Length.FromPoints(0.5)).Padding(Length.FromMillimeters(3)).StackVertically(card =>
+				{
+					card.Text(product.Product, TextStyle.Default.WithSize(12).Bold());
+					card.Text(MakingDocuments.Money(product.UnitPrice), TextStyle.Default.WithSize(18));
+					card.Barcode(BarcodeKind.Code128, product.Sku, Length.FromMillimeters(10));
+				}, spacing: Length.FromMillimeters(2));
+			}
+		}, spacing: Length.FromMillimeters(5), lineSpacing: Length.FromMillimeters(5))));
+	}
+
+	/// <summary>
+	/// Loads Noto Sans, which has Latin, Greek and Cyrillic, with Noto Sans SC for the Chinese it hasn't, from the
+	/// folder the font files are in.
+	/// </summary>
+	/// <param name="folder">The folder.</param>
+	/// <returns>The family.</returns>
+	public static FontFamily NotoSans(string folder)
+	{
+		FontFamily chinese = FontFamily.Create("Noto Sans SC", FontFace.FromFile(Path.Combine(folder, "NotoSansSC-Subset.otf")));
+
+		return FontFamily.Create(
+			"Noto Sans",
+			FontFace.FromFile(Path.Combine(folder, "NotoSans-Regular.ttf")),
+			bold: FontFace.FromFile(Path.Combine(folder, "NotoSans-Bold.ttf")))
+			.WithFallbacks(chinese);
+	}
+
+	/// <summary>
+	/// Lays out a thank-you note to go in the parcel, in English, Greek, Russian and Chinese, in a family of embedded
+	/// fonts.
+	/// </summary>
+	/// <param name="family">The family, such as <see cref="NotoSans"/>'s.</param>
+	/// <param name="order">The order.</param>
+	/// <returns>The note.</returns>
+	public static Document ThankYouNote(FontFamily family, Order order)
+	{
+		(string Thanks, string Help)[] languages =
+		[
+			("Thank you for your order", "If you have any questions, write to us and we'll answer as soon as we can."),
+			("Ευχαριστούμε για την παραγγελία σας", "Αν έχετε απορίες, γράψτε μας και θα σας απαντήσουμε το συντομότερο."),
+			("Спасибо за ваш заказ", "Если у вас есть вопросы, напишите нам, и мы ответим как можно скорее."),
+			("感谢您的订购", "如有任何问题，请随时联系我们，我们会尽快回复。")
+		];
+
+		TextStyle text = TextStyle.Default.WithFamily(family).WithSize(11);
+
+		return Document.Create(PageSettings.For(MediaSize.A5), document =>
+		{
+			document.Information(title: "Thank you", author: "Corner Shop");
+			document.DefaultTextStyle(text);
+			document.Content(content =>
+			{
+				content.Text("Corner Shop", text.WithSize(18).Bold());
+				content.Spacing(Length.FromMillimeters(6));
+
+				foreach ((string thanks, string help) in languages)
+				{
+					content.Text(thanks, text.WithSize(14).Bold());
+					content.Text(help);
+					content.Spacing(Length.FromMillimeters(4));
+				}
+
+				content.Text("Order " + order.Number, text.Italic());
+			});
+		});
 	}
 
 	/// <summary>

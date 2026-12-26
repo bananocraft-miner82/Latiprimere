@@ -75,6 +75,17 @@ internal sealed class SheetLayout
 	}
 
 	/// <summary>
+	/// Lays out a booklet's side: two pages side by side, on the sheet read in landscape, turned a quarter where the
+	/// paper is portrait (ADR 0084).
+	/// </summary>
+	/// <param name="sheet">The paper, as it is fed.</param>
+	/// <returns>The layout.</returns>
+	internal static SheetLayout ForBooklet(PageSize sheet)
+	{
+		return new SheetLayout(sheet, pagesPerSheet: 2, columns: 2, rows: 1, isTurned: !sheet.IsLandscape);
+	}
+
+	/// <summary>
 	/// Chooses the grid for a job.
 	/// </summary>
 	/// <param name="sheet">The sheet's size.</param>

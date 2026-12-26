@@ -54,6 +54,11 @@ internal interface IDesignerSurface
 	void OpenModelDescription(Stream stream, string fileName);
 
 	/// <summary>
+	/// Goes back to the model the template's placeholders suggest, without sample data.
+	/// </summary>
+	void ClearModel();
+
+	/// <summary>
 	/// Fills the template with sample data.
 	/// </summary>
 	/// <param name="stream">The JSON file.</param>

@@ -65,6 +65,16 @@ internal static class IppVendorOptionMapper
 		"job-k-octets",
 		"job-impressions",
 		"job-media-sheets",
+		"job-password",
+		"job-password-encryption",
+		"job-account-id",
+		"job-accounting-user-id",
+		"job-sheets",
+		"print-content-optimize",
+		"imposition-template",
+		"print-darkness",
+		"print-speed",
+		"media-tracking",
 	};
 
 	/// <summary>Set attributes a job may give several values of, separated by commas.</summary>
@@ -77,10 +87,8 @@ internal static class IppVendorOptionMapper
 	private static readonly Dictionary<string, string> AttributeNames = new Dictionary<string, string>(StringComparer.Ordinal)
 	{
 		["finishings"] = "Finishing",
-		["job-sheets"] = "Banner pages",
 		["number-up"] = "Pages per sheet",
 		["printer-resolution"] = "Resolution",
-		["print-content-optimize"] = "Optimise for",
 		["job-hold-until"] = "Hold until",
 	};
 

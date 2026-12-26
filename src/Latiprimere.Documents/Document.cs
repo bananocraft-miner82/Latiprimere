@@ -49,7 +49,7 @@ public sealed class Document
 	/// Initialises a new instance of the <see cref="Document"/> class from elements.
 	/// </summary>
 	/// <param name="page">The page size and margins.</param>
-	/// <param name="content">The content, which flows from page to page: usually a <see cref="ColumnElement"/>.</param>
+	/// <param name="content">The content, which flows from page to page: usually a <see cref="PanelElement"/> stacked vertically.</param>
 	/// <exception cref="ArgumentNullException"><paramref name="page"/> or <paramref name="content"/> is
 	/// <see langword="null"/>.</exception>
 	public Document(PageSettings page, DocumentElement content)
@@ -135,6 +135,24 @@ public sealed class Document
 		document.Validate();
 
 		return document;
+	}
+
+	/// <summary>
+	/// Gets the paper to print the document on: its page's or, for a roll, paper as wide as the roll and as long as the
+	/// longest page, which lays the document out, if it hasn't been.
+	/// </summary>
+	/// <remarks>
+	/// <see cref="DocumentPrinting.PrintAsync(IPrinter, Document, PrintOptions?, CancellationToken)"/> asks for it. Give it as
+	/// <see cref="PrintOptions.MediaSize"/> when submitting the PDF yourself.
+	/// </remarks>
+	/// <returns>The paper.</returns>
+	/// <exception cref="ArgumentException">An element is out of range, or text can't be printed.</exception>
+	/// <exception cref="DocumentLayoutException">It is a roll, and its pages can't be laid out.</exception>
+	public MediaSize GetPaper()
+	{
+		return this.Page.IsRoll
+			? MediaSize.Custom(this.Page.Size.WidthMillimeters, Length.FromPoints(this.Pages.Max(page => page.Height)).Millimeters)
+			: this.Page.Size;
 	}
 
 	/// <summary>

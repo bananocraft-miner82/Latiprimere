@@ -141,6 +141,68 @@ internal static class DisplayNames
 		};
 	}
 
+	/// <summary>Names a choice of banner pages.</summary>
+	/// <param name="banner">The banner pages.</param>
+	/// <returns>Its name.</returns>
+	public static string For(BannerPages banner)
+	{
+		return banner switch
+		{
+			BannerPages.PrinterDefault => DemoStrings.PrinterDefault,
+			BannerPages.None => DemoStrings.BannerNone,
+			BannerPages.Start => DemoStrings.BannerStart,
+			BannerPages.End => DemoStrings.BannerEnd,
+			BannerPages.Both => DemoStrings.BannerBoth,
+			_ => banner.ToString(),
+		};
+	}
+
+	/// <summary>Names what a job's pages hold.</summary>
+	/// <param name="optimization">The content.</param>
+	/// <returns>Its name.</returns>
+	public static string For(ContentOptimization optimization)
+	{
+		return optimization switch
+		{
+			ContentOptimization.PrinterDefault => DemoStrings.PrinterDefault,
+			ContentOptimization.Auto => DemoStrings.OptimizeAuto,
+			ContentOptimization.Text => DemoStrings.OptimizeText,
+			ContentOptimization.Graphics => DemoStrings.OptimizeGraphics,
+			ContentOptimization.TextAndGraphics => DemoStrings.OptimizeTextAndGraphics,
+			ContentOptimization.Photo => DemoStrings.OptimizePhoto,
+			_ => optimization.ToString(),
+		};
+	}
+
+	/// <summary>Names how a label printer finds each label.</summary>
+	/// <param name="tracking">The tracking.</param>
+	/// <returns>Its name.</returns>
+	public static string For(MediaTracking tracking)
+	{
+		return tracking switch
+		{
+			MediaTracking.PrinterDefault => DemoStrings.PrinterDefault,
+			MediaTracking.Continuous => DemoStrings.TrackingContinuous,
+			MediaTracking.Gap => DemoStrings.TrackingGap,
+			MediaTracking.Mark => DemoStrings.TrackingMark,
+			MediaTracking.Web => DemoStrings.TrackingWeb,
+			_ => tracking.ToString(),
+		};
+	}
+
+	/// <summary>Names a range of print speeds, or one speed.</summary>
+	/// <param name="range">The range.</param>
+	/// <returns>Its name, in millimetres per second.</returns>
+	public static string For(PrintSpeedRange range)
+	{
+		ArgumentNullException.ThrowIfNull(range);
+
+		string slowest = range.MinMillimetersPerSecond.ToString("0.##", CultureInfo.CurrentCulture);
+		string fastest = range.MaxMillimetersPerSecond.ToString("0.##", CultureInfo.CurrentCulture);
+
+		return slowest == fastest ? DemoStrings.FormatPrintSpeed(slowest) : DemoStrings.FormatPrintSpeedRange(slowest, fastest);
+	}
+
 	/// <summary>Names a job's state.</summary>
 	/// <param name="state">The state.</param>
 	/// <returns>Its name.</returns>

@@ -13,9 +13,6 @@ namespace Latiprimere.Documents;
 /// </remarks>
 public readonly struct Length : IEquatable<Length>, IComparable<Length>
 {
-	/// <summary>Points in a millimetre.</summary>
-	private const double PointsPerMillimeter = 72 / 25.4;
-
 	/// <summary>
 	/// Initialises a new instance of the <see cref="Length"/> struct.
 	/// </summary>
@@ -49,7 +46,7 @@ public readonly struct Length : IEquatable<Length>, IComparable<Length>
 	{
 		get
 		{
-			return this.Points / Length.PointsPerMillimeter;
+			return Units.PointsToMillimetres(this.Points);
 		}
 	}
 
@@ -71,7 +68,7 @@ public readonly struct Length : IEquatable<Length>, IComparable<Length>
 	{
 		get
 		{
-			return this.Points / 72;
+			return this.Points / Units.PointsPerInch;
 		}
 	}
 
@@ -94,7 +91,7 @@ public readonly struct Length : IEquatable<Length>, IComparable<Length>
 	/// <exception cref="ArgumentOutOfRangeException"><paramref name="millimeters"/> isn't finite.</exception>
 	public static Length FromMillimeters(double millimeters)
 	{
-		return new Length(Length.ThrowIfNotFinite(millimeters) * Length.PointsPerMillimeter);
+		return new Length(Units.MillimetresToPoints(Length.ThrowIfNotFinite(millimeters)));
 	}
 
 	/// <summary>
@@ -105,7 +102,7 @@ public readonly struct Length : IEquatable<Length>, IComparable<Length>
 	/// <exception cref="ArgumentOutOfRangeException"><paramref name="centimeters"/> isn't finite.</exception>
 	public static Length FromCentimeters(double centimeters)
 	{
-		return new Length(Length.ThrowIfNotFinite(centimeters) * 10 * Length.PointsPerMillimeter);
+		return new Length(Units.MillimetresToPoints(Length.ThrowIfNotFinite(centimeters) * 10));
 	}
 
 	/// <summary>
@@ -116,7 +113,7 @@ public readonly struct Length : IEquatable<Length>, IComparable<Length>
 	/// <exception cref="ArgumentOutOfRangeException"><paramref name="inches"/> isn't finite.</exception>
 	public static Length FromInches(double inches)
 	{
-		return new Length(Length.ThrowIfNotFinite(inches) * 72);
+		return new Length(Length.ThrowIfNotFinite(inches) * Units.PointsPerInch);
 	}
 
 	/// <summary>

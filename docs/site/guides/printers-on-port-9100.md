@@ -13,7 +13,7 @@ dotnet add package Latiprimere.AppSocket --prerelease
 
 ## When to use it
 
-Where a printer already has a Windows or CUPS queue, print through the queue: it reports more, such as whether the printer is out of paper, and holds jobs while the printer is off. Use port 9100 when there is no queue and you would rather not set one up, or for a printer that speaks [IPP](/docs/print-systems/network-printers/) badly or not at all, as many label printers do.
+Where a printer already has a Windows or CUPS queue, print through the queue: it reports more, such as whether the printer is out of paper, and holds jobs while the printer is off; without one, [the outbox](/docs/guides/jobs-for-printers-that-are-off/) can. Use port 9100 when there is no queue and you would rather not set one up, or for a printer that speaks [IPP](/docs/print-systems/network-printers/) badly or not at all, as many label printers do.
 
 ## Set it up
 

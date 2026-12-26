@@ -1,19 +1,19 @@
 namespace Latiprimere.Documents;
 
 /// <summary>
-/// Describes a document for <see cref="Document.Create"/>: its header, content and footer, each a column of elements,
-/// its default text style and its information.
+/// Describes a document for <see cref="Document.Create"/>: its header, content and footer, each elements stacked
+/// vertically, its default text style and its information.
 /// </summary>
 public sealed class DocumentBuilder
 {
 	/// <summary>The header's elements.</summary>
-	private readonly ColumnBuilder header = new ColumnBuilder();
+	private readonly VerticalStackBuilder header = new VerticalStackBuilder();
 
 	/// <summary>The content's elements.</summary>
-	private readonly ColumnBuilder content = new ColumnBuilder();
+	private readonly VerticalStackBuilder content = new VerticalStackBuilder();
 
 	/// <summary>The footer's elements.</summary>
-	private readonly ColumnBuilder footer = new ColumnBuilder();
+	private readonly VerticalStackBuilder footer = new VerticalStackBuilder();
 
 	/// <summary>The default text style.</summary>
 	private TextStyle defaultTextStyle = TextStyle.Default;
@@ -35,7 +35,7 @@ public sealed class DocumentBuilder
 	/// </summary>
 	/// <param name="build">Adds the header's elements, one under another.</param>
 	/// <exception cref="ArgumentNullException"><paramref name="build"/> is <see langword="null"/>.</exception>
-	public void Header(Action<ColumnBuilder> build)
+	public void Header(Action<VerticalStackBuilder> build)
 	{
 		ArgumentNullException.ThrowIfNull(build);
 		build(this.header);
@@ -46,7 +46,7 @@ public sealed class DocumentBuilder
 	/// </summary>
 	/// <param name="build">Adds the content's elements, one under another.</param>
 	/// <exception cref="ArgumentNullException"><paramref name="build"/> is <see langword="null"/>.</exception>
-	public void Content(Action<ColumnBuilder> build)
+	public void Content(Action<VerticalStackBuilder> build)
 	{
 		ArgumentNullException.ThrowIfNull(build);
 		build(this.content);
@@ -57,7 +57,7 @@ public sealed class DocumentBuilder
 	/// </summary>
 	/// <param name="build">Adds the footer's elements, one under another.</param>
 	/// <exception cref="ArgumentNullException"><paramref name="build"/> is <see langword="null"/>.</exception>
-	public void Footer(Action<ColumnBuilder> build)
+	public void Footer(Action<VerticalStackBuilder> build)
 	{
 		ArgumentNullException.ThrowIfNull(build);
 		build(this.footer);

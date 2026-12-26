@@ -7,6 +7,7 @@ using Latiprimere.Demo.Printing;
 using Latiprimere.Demo.Resources;
 using Latiprimere.Demo.Settings;
 using Latiprimere.Demo.ViewModels.Jobs;
+using Latiprimere.Outbox;
 
 namespace Latiprimere.Demo.ViewModels;
 
@@ -28,6 +29,8 @@ internal sealed partial class JobsPageViewModel : PageViewModel
 	private readonly IPrintServices printServices;              // Latiprimere, built from the settings
 	private readonly ICurrentSettings settings;                  // Where the jobs are remembered
 	private readonly ISessionJobs sessionJobs;                   // The jobs printed in this session
+	private readonly IDemoOutbox? outbox;                        // Jobs waiting for printers that are off, or null
+	private bool outboxIsListed;                                 // Whether the outbox's jobs are listed
 	private bool printersAreStale = true;                        // Whether Find's printers must be read when the page opens
 	private bool rememberedAreListed;                            // Whether the jobs from the run before are listed
 	private CancellationTokenSource? reconnectCancellation;      // Cancelled when the print systems are rebuilt again
@@ -38,7 +41,8 @@ internal sealed partial class JobsPageViewModel : PageViewModel
 	/// <param name="printServices">Latiprimere, built from the settings.</param>
 	/// <param name="settings">The settings, where the jobs are remembered.</param>
 	/// <param name="sessionJobs">The jobs printed in this session.</param>
-	public JobsPageViewModel(IPrintServices printServices, ICurrentSettings settings, ISessionJobs sessionJobs)
+	/// <param name="outbox">The outbox, whose jobs are listed too; <see langword="null"/> without one.</param>
+	public JobsPageViewModel(IPrintServices printServices, ICurrentSettings settings, ISessionJobs sessionJobs, IDemoOutbox? outbox = null)
 		: base(DemoStrings.JobsPageTitle, DemoStrings.JobsPageDescription)
 	{
 		ArgumentNullException.ThrowIfNull(printServices);
@@ -54,7 +58,41 @@ internal sealed partial class JobsPageViewModel : PageViewModel
 		this.AddSessionJobs(this.sessionJobs.Jobs);
 		((INotifyCollectionChanged)this.sessionJobs.Jobs).CollectionChanged += this.OnSessionJobsChanged;
 		this.printServices.Changed += this.OnPrintServicesChanged;
+		this.outbox = outbox;
+
+		if (this.outbox != null)
+		{
+			this.outbox.JobQueued += this.OnOutboxJobQueued;
+		}
 	}
+
+	/// <summary>Gets the outbox's jobs, newest first (ADR 0088).</summary>
+	public ObservableCollection<OutboxJobRow> OutboxJobs { get; } = [];
+
+	/// <summary>Gets whether there is an outbox.</summary>
+	public bool HasOutbox
+	{
+		get
+		{
+			return this.outbox != null;
+		}
+	}
+
+	/// <summary>Gets what the outbox is and where its jobs wait, or null without one.</summary>
+	public string? OutboxSummary
+	{
+		get
+		{
+			return this.outbox is null ? null : DemoStrings.FormatOutboxSummary(this.outbox.Folder);
+		}
+	}
+
+	/// <summary>Gets the outbox's listing or addition last started, which the tests wait for.</summary>
+	public Task OutboxTask { get; private set; } = Task.CompletedTask;
+
+	/// <summary>Gets or sets why the outbox couldn't be listed or changed, or null.</summary>
+	[ObservableProperty]
+	public partial ErrorInfo? OutboxMessage { get; set; }
 
 	/// <summary>Gets the jobs, newest first.</summary>
 	public ObservableCollection<JobEntryViewModel> Entries { get; } = [];
@@ -142,7 +180,17 @@ internal sealed partial class JobsPageViewModel : PageViewModel
 			this.FindPrintersTask = this.ReloadFindPrintersAsync(cancellationToken);
 		}
 
-		return this.FindPrintersTask;
+		foreach (OutboxJobRow row in this.OutboxJobs)
+		{
+			row.Follow(cancellationToken);
+		}
+
+		if (this.outbox != null && !this.outboxIsListed)
+		{
+			this.OutboxTask = this.ListOutboxAsync(this.outbox, cancellationToken);
+		}
+
+		return Task.WhenAll(this.FindPrintersTask, this.OutboxTask);
 	}
 
 	/// <inheritdoc/>
@@ -152,6 +200,11 @@ internal sealed partial class JobsPageViewModel : PageViewModel
 		{
 			this.printServices.Changed -= this.OnPrintServicesChanged;
 			((INotifyCollectionChanged)this.sessionJobs.Jobs).CollectionChanged -= this.OnSessionJobsChanged;
+
+			if (this.outbox != null)
+			{
+				this.outbox.JobQueued -= this.OnOutboxJobQueued;
+			}
 			this.CancelReconnect();
 
 			foreach (JobEntryViewModel entry in this.Entries)
@@ -516,6 +569,113 @@ internal sealed partial class JobsPageViewModel : PageViewModel
 			this.AddSessionJobs(e.NewItems.Cast<SessionJob>().ToList());
 			this.SaveTask = this.SaveRememberedAsync();
 		}
+	}
+
+	/// <summary>
+	/// Lists the outbox's jobs, once, following those not settled while the page is open. The outbox starts, if it
+	/// hasn't: another copy of the demo may have its folder, which is said.
+	/// </summary>
+	/// <param name="outbox">The outbox.</param>
+	/// <param name="cancellationToken">Cancelled when the page closes.</param>
+	/// <returns>A task that completes once they are listed, or couldn't be.</returns>
+	private async Task ListOutboxAsync(IDemoOutbox outbox, CancellationToken cancellationToken)
+	{
+		this.OutboxMessage = null;
+
+		try
+		{
+			foreach (OutboxJob job in await outbox.GetJobsAsync(cancellationToken))
+			{
+				await this.AddOutboxJobAsync(job);
+			}
+
+			this.outboxIsListed = true;
+		}
+		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+		{
+			this.OutboxMessage = new ErrorInfo(DemoStrings.OutboxUnavailableTitle, exception.Message);
+		}
+		catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+		{
+			// The page closed first: listed when it opens again
+		}
+	}
+
+	/// <summary>
+	/// Lists a job queued on a Print tab.
+	/// </summary>
+	/// <param name="sender">The outbox.</param>
+	/// <param name="job">The job.</param>
+	private void OnOutboxJobQueued(object? sender, OutboxJob job)
+	{
+		this.OutboxTask = this.AddOutboxJobAsync(job);
+	}
+
+	/// <summary>
+	/// Lists an outbox job at the top, unless it is listed, following it while the page is open.
+	/// </summary>
+	/// <param name="job">The job.</param>
+	/// <returns>A task that completes once it is listed.</returns>
+	private async Task AddOutboxJobAsync(OutboxJob job)
+	{
+		if (this.OutboxJobs.Any(row => row.Job.Id == job.Id))
+		{
+			return;
+		}
+
+		OutboxJobStatus status = await job.GetStatusAsync(CancellationToken.None);
+
+		if (this.OutboxJobs.Any(row => row.Job.Id == job.Id))
+		{
+			return;
+		}
+
+		OutboxJobRow added = new OutboxJobRow(job, status);
+		this.OutboxJobs.Insert(0, added);
+
+		if (this.IsActive)
+		{
+			added.Follow(this.ActiveToken);
+		}
+	}
+
+	/// <summary>
+	/// Cancels an outbox job that is waiting or unknown.
+	/// </summary>
+	/// <param name="row">The job.</param>
+	/// <returns>A task that completes once it is canceled, or couldn't be.</returns>
+	[RelayCommand]
+	private async Task CancelOutboxJobAsync(OutboxJobRow? row)
+	{
+		if (row is null)
+		{
+			return;
+		}
+
+		this.OutboxMessage = null;
+
+		try
+		{
+			await row.Job.CancelAsync(CancellationToken.None);
+		}
+		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+		{
+			// The job's record couldn't be saved, so it isn't canceled
+			this.OutboxMessage = new ErrorInfo(DemoStrings.OutboxUnavailableTitle, exception.Message);
+		}
+
+		row.Show(await row.Job.GetStatusAsync(CancellationToken.None));
+	}
+
+	/// <summary>
+	/// Tries the printer of an outbox job now, without waiting for its next attempt.
+	/// </summary>
+	/// <param name="row">The job.</param>
+	/// <returns>A task that completes once the printer's jobs have been told.</returns>
+	[RelayCommand]
+	private Task RetryOutboxJobAsync(OutboxJobRow? row)
+	{
+		return row is null || this.outbox is null ? Task.CompletedTask : this.outbox.RetryNowAsync(row.Job.PrinterId, CancellationToken.None);
 	}
 
 	/// <summary>

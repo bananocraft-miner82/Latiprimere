@@ -36,6 +36,12 @@ internal sealed class LayoutContext
 	public bool MarksElements { get; init; }
 
 	/// <summary>
+	/// Gets the size of a dot, in points, of the printer the document is laid out for, whose barcodes then have
+	/// modules of whole dots (ADR 0090, D2), or <see langword="null"/> for a PDF, which has no dots.
+	/// </summary>
+	public double? Dot { get; init; }
+
+	/// <summary>
 	/// Gets or sets how many elements have been laid out, counting every page and every round of pagination, so a
 	/// document can't take unbounded work: see <see cref="CountStep"/>.
 	/// </summary>

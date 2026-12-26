@@ -1,1 +1,2 @@
 #nullable enable
+Latiprimere.Rendering.Pdfium.PdfiumRasterizer.Combine(System.Collections.Generic.IReadOnlyList<Latiprimere.PrintContent!>! documents, System.IO.Stream! destination, Latiprimere.Rendering.PdfCombineOptions? options = null) -> int

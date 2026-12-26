@@ -1,5 +1,10 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
+	<PropertyGroup>
+		<!-- For PDFium's text API, read through LibraryImport, which reads text back from the PDFs (ADR 0089, D13) -->
+		<AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+	</PropertyGroup>
+
 	<ItemGroup>
 		<ProjectReference Include="..\..\src\Latiprimere.Documents\Latiprimere.Documents.csproj" />
 		<!-- PDFium, to open and render the PDFs the documents make, so PDF's own reader checks them (ADR 0078, D12) -->
@@ -25,6 +30,12 @@
 		<ProjectReference Include="..\..\src\Latiprimere.Documents.Generators\Latiprimere.Documents.Generators.csproj" GlobalPropertiesToRemove="PublishAot;RuntimeIdentifier;SelfContained;PublishTrimmed" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
 		<AdditionalFiles Include="Templates\Files\*.lpdt" />
 		<None Update="Templates\Files\*.lpdt" CopyToOutputDirectory="PreserveNewest" />
+	</ItemGroup>
+
+	<!-- Real fonts, under the SIL Open Font License, for the embedded fonts' tests (ADR 0089, D13); never shipped -->
+	<ItemGroup>
+		<None Update="Fonts\Files\*.ttf" CopyToOutputDirectory="PreserveNewest" />
+		<None Update="Fonts\Files\*.otf" CopyToOutputDirectory="PreserveNewest" />
 	</ItemGroup>
 
 	<Import Project="..\..\src\Latiprimere.Documents\buildTransitive\Latiprimere.Documents.targets" />

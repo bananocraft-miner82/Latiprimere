@@ -5,6 +5,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Latiprimere;
 using Latiprimere.Preview;
+using Latiprimere.Rendering.Pdfium;
 using Microsoft.Extensions.DependencyInjection;
 
 // The examples use this namespace rather than Latiprimere.Examples, so each file needs "using Latiprimere;"
@@ -36,6 +37,10 @@ internal static class Program
 
 			case "without-di":
 				await Installation.ListWithoutDependencyInjectionAsync();
+				return 0;
+
+			case "outbox" when arguments.Length == 3:
+				await JobsForPrintersThatAreOff.RunAsync(new Uri(arguments[0]), arguments[1], arguments[2]);
 				return 0;
 
 			case "socket-label" when arguments.Length == 3:
@@ -85,10 +90,24 @@ internal static class Program
 				File.WriteAllBytes(Path.Combine(arguments[0], "packing-slip.pdf"), MakingDocuments.PackingSlip(Latiprimere.Documents.PageSettings.For(MediaSize.A4), MakingDocuments.SampleOrder).ToPdf());
 				MakingDocuments.SaveInvoice(MakingDocuments.SampleOrder, Path.Combine(arguments[0], "invoice.pdf"));
 				File.WriteAllBytes(Path.Combine(arguments[0], "shipping-label.pdf"), MakingDocuments.ShippingLabel(MakingDocuments.SampleOrder, "1Z999AA10123456784").ToPdf());
+				File.WriteAllBytes(Path.Combine(arguments[0], "receipt.pdf"), MakingDocuments.Receipt(MakingDocuments.SampleOrder).ToPdf());
+				File.WriteAllBytes(Path.Combine(arguments[0], "thank-you-note.pdf"), MakingDocuments.ThankYouNote(MakingDocuments.NotoSans(Path.Combine(AppContext.BaseDirectory, "Fonts")), MakingDocuments.SampleOrder).ToPdf());
 				return 0;
 
 			case "save-template" when arguments.Length == 1:
 				DocumentTemplates.SavePackingSlipTemplate(arguments[0]);
+				return 0;
+
+			case "invoice-sample" when arguments.Length == 1:
+				PrintingInvoices.SaveSampleData(StarterTemplates.SampleInvoice, arguments[0]);
+				return 0;
+
+			case "invoice-pdf" when arguments.Length == 2:
+				PrintingInvoices.SavePdf(arguments[0], StarterTemplates.SampleInvoice, arguments[1]);
+				return 0;
+
+			case "save-starters" when arguments.Length == 1:
+				await StarterTemplates.SaveAllAsync(arguments[0]);
 				return 0;
 
 			case "fill-template" when arguments.Length == 2:
@@ -135,8 +154,8 @@ internal static class Program
 			case "vendor-options" when arguments.Length == 1:
 				IPrinter printer = await catalog.GetPrinterAsync(arguments[0]);
 				await VendorOptions.ShowVendorOptionsAsync(printer);
-				PrintOptions textOptimised = await VendorOptions.ChooseTextOptimisedAsync(printer);
-				Console.WriteLine($"Optimised for text: {string.Join(", ", textOptimised.VendorOptions.Select(option => $"{option.Key}={option.Value}"))}");
+				PrintOptions perceptual = await VendorOptions.ChoosePerceptualColorAsync(printer);
+				Console.WriteLine($"Perceptual colour: {string.Join(", ", perceptual.VendorOptions.Select(option => $"{option.Key}={option.Value}"))}");
 				return 0;
 
 			case "options" when arguments.Length == 2:
@@ -149,6 +168,19 @@ internal static class Program
 
 			case "pages" when arguments.Length == 2:
 				await PrintOptionsAndJobs.PrintPagesAsync(await catalog.GetPrinterAsync(arguments[0]), arguments[1]);
+				return 0;
+
+			case "booklet" when arguments.Length == 2:
+				await PrintOptionsAndJobs.PrintBookletAsync(await catalog.GetPrinterAsync(arguments[0]), arguments[1]);
+				return 0;
+
+			case "cover" when arguments.Length == 2:
+				await PrintOptionsAndJobs.PrintWithCoverSheetAsync(await catalog.GetPrinterAsync(arguments[0]), arguments[1]);
+				return 0;
+
+			case "charged" when arguments.Length == 3:
+				string? pin = Environment.GetEnvironmentVariable("LATIPRIMERE_RELEASE_PIN");
+				await PrintOptionsAndJobs.PrintChargedAsync(await catalog.GetPrinterAsync(arguments[0]), arguments[1], arguments[2], string.IsNullOrEmpty(pin) ? null : pin);
 				return 0;
 
 			case "handout" when arguments.Length == 2:
@@ -179,12 +211,24 @@ internal static class Program
 
 				return 0;
 
+			case "darker-label" when arguments.Length == 2:
+				using (FileStream label = File.OpenRead(arguments[1]))
+				{
+					await LabelsAndReceipts.PrintDarkerLabelAsync(await catalog.GetPrinterAsync(arguments[0]), label);
+				}
+
+				return 0;
+
 			case "packing-slip" when arguments.Length == 1:
 				await MakingDocuments.PrintPackingSlipAsync(await catalog.GetPrinterAsync(arguments[0]), MakingDocuments.SampleOrder);
 				return 0;
 
 			case "shipping-label" when arguments.Length == 2:
 				await MakingDocuments.PrintShippingLabelAsync(await catalog.GetPrinterAsync(arguments[0]), MakingDocuments.SampleOrder, arguments[1]);
+				return 0;
+
+			case "print-invoice" when arguments.Length == 2:
+				await PrintingInvoices.PrintAsync(await catalog.GetPrinterAsync(arguments[0]), arguments[1], StarterTemplates.SampleInvoice);
 				return 0;
 
 			case "print-template" when arguments.Length == 2:
@@ -197,6 +241,14 @@ internal static class Program
 
 			case "receipt" when arguments.Length == 1:
 				await LabelsAndReceipts.PrintReceiptAsync(await catalog.GetPrinterAsync(arguments[0]));
+				return 0;
+
+			case "document-label" when arguments.Length == 2:
+				await LabelsAndReceipts.PrintDocumentLabelsAsync(await catalog.GetPrinterAsync(arguments[0]), new PdfiumRasterizer(), MakingDocuments.ShippingLabel(MakingDocuments.SampleOrder, arguments[1]));
+				return 0;
+
+			case "document-receipt" when arguments.Length == 1:
+				await LabelsAndReceipts.PrintDocumentReceiptAsync(await catalog.GetPrinterAsync(arguments[0]), new PdfiumRasterizer(), MakingDocuments.Receipt(MakingDocuments.SampleOrder));
 				return 0;
 
 			case "logo-receipt" when arguments.Length == 2:
@@ -256,22 +308,35 @@ internal static class Program
 		Console.WriteLine("  pages <printer-id> <pdf>           Print options: pages 2 and 3, collated, at draft quality");
 		Console.WriteLine("  handout <printer-id> <pdf>         Print options: four pages a sheet, at 600 dpi if offered");
 		Console.WriteLine("  held <printer-id> <pdf>            Print options: a job printed held, then released");
+		Console.WriteLine("  booklet <printer-id> <pdf>         Print options: a booklet");
+		Console.WriteLine("  charged <printer-id> <pdf> <acct>  Print options: charged to an account, with what it used;");
+		Console.WriteLine("                                     released with the PIN in LATIPRIMERE_RELEASE_PIN, if set");
 		Console.WriteLine("  printer-status <printer-id>        Print options: following a printer for three seconds");
 		Console.WriteLine("  supplies <printer-id>              Print options: a printer's supplies and alerts");
 		Console.WriteLine("  queue <printer-id>                 Print options: a printer's queue of jobs");
 		Console.WriteLine("  label <printer-id> <order>         Labels and receipts: a ZPL label");
 		Console.WriteLine("  pdf-label <printer-id> <pdf>       Labels and receipts: a PDF on 102 x 152 mm labels");
+		Console.WriteLine("  darker-label <printer-id> <pdf>    Labels and receipts: a PDF label darker, slower, found by gaps");
 		Console.WriteLine("  receipt <printer-id>               Labels and receipts: an ESC/POS receipt");
 		Console.WriteLine("  logo-receipt <printer-id> <png>    Labels and receipts: an ESC/POS receipt with a logo");
+		Console.WriteLine("  document-label <printer-id> <tracking-number>");
+		Console.WriteLine("                                     Labels and receipts: a document as a ZPL label");
+		Console.WriteLine("  document-receipt <printer-id>      Labels and receipts: a document as an ESC/POS receipt");
 		Console.WriteLine("  hand-label <printer-id> <order>    Labels and receipts: a ZPL label written by hand");
 		Console.WriteLine("  hand-receipt <printer-id>          Labels and receipts: an ESC/POS receipt written by hand");
 		Console.WriteLine("  socket-label <label-address> <receipt-address> <order>");
 		Console.WriteLine("                                     Printers on port 9100: a ZPL label sent over AppSocket");
+		Console.WriteLine("  outbox <printer-uri> <folder> <pdf>");
+		Console.WriteLine("                                     Jobs for printers that are off: queued, then sent when back");
 		Console.WriteLine("  packing-slip <printer-id>          Making documents: a packing slip on A4");
 		Console.WriteLine("  shipping-label <printer-id> <tracking-number>");
 		Console.WriteLine("                                     Making documents: a shipping label, 102 x 152 mm");
-		Console.WriteLine("  documents <folder>                 Making documents: the slip, an invoice and the label as PDFs");
+		Console.WriteLine("  documents <folder>                 Making documents: the slip, an invoice, the label, a receipt and a thank-you note as PDFs");
 		Console.WriteLine("  save-template <lpdt>               Document templates: the packing slip saved as a template");
+		Console.WriteLine("  invoice-sample <json>              Print an invoice: sample data for the designer");
+		Console.WriteLine("  invoice-pdf <lpdt> <pdf>           Print an invoice: the template filled from an invoice");
+		Console.WriteLine("  print-invoice <printer-id> <lpdt>  Print an invoice: the invoice printed through its template");
+		Console.WriteLine("  save-starters <folder>             Designing documents: the templates the designer starts from");
 		Console.WriteLine("  fill-template <lpdt> <pdf>         Document templates: the template filled from an order");
 		Console.WriteLine("  fill-template-json <lpdt> <json> <pdf>");
 		Console.WriteLine("                                     Document templates: the template filled from JSON");

@@ -77,6 +77,7 @@ The printer, or `null` if this print system has no printer with that identifier.
 
 **Exceptions**
 
+- [PrinterUnreachableException](/docs/reference/latiprimere-abstractions/printerunreachableexception/): The printer, or the print server in front of it, had to be asked and couldn't be reached. It is not `null`: the printer may be there, but off.
 - [PrintException](/docs/reference/latiprimere-abstractions/printexception/): The print system failed while looking up the printer.
 
 ### GetPrintersAsync

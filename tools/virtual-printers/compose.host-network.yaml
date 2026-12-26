@@ -1,7 +1,8 @@
 # Runs the test container on the host's network instead of publishing ports, so the Avahi announcement of its
 # ippeveprinter ("Virtual IPP Printer") reaches programs on the host, for the end-to-end harness's mDNS discovery
 # scenario. Linux only: Docker Desktop doesn't pass multicast through to Windows or macOS. CUPS and ippeveprinter then
-# take the host's ports 631 and 8631 directly, so a host that runs its own CUPS can't use it.
+# take the host's ports 631 and 8631 directly, so a host that runs its own CUPS can't use it, and the KDC takes the
+# host's port 88.
 #
 #   docker compose -f tools/virtual-printers/compose.yaml -f tools/virtual-printers/compose.host-network.yaml up -d --build --wait
 services:
@@ -11,3 +12,5 @@ services:
     environment:
       # CUPS on the host's loopback interface only; ippeveprinter's 8631 stays on every interface, for mDNS
       LATIPRIMERE_CUPS_LISTEN: "127.0.0.1:631"
+      # The KDC on the host's loopback interface only, as its realm's password is public
+      LATIPRIMERE_KDC_LISTEN: "127.0.0.1:88"

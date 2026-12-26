@@ -14,6 +14,7 @@
 		<PackageVersion Include="Microsoft.Extensions.DependencyInjection" Version="10.0.16" />
 		<PackageVersion Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="10.0.16" />
 		<PackageVersion Include="Microsoft.Extensions.Diagnostics.HealthChecks" Version="10.0.16" />
+		<PackageVersion Include="Microsoft.Extensions.Hosting.Abstractions" Version="10.0.16" />
 		<PackageVersion Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.16" />
 		<PackageVersion Include="SharpIppNext" Version="5.0.3" />
 		<PackageVersion Include="Tmds.MDns" Version="0.10.1" />
@@ -24,11 +25,11 @@
 		<PackageVersion Include="NuSeal" Version="0.8.0" />
 		<!-- What Latiprimere.Documents' source generator is built against (ADR 0079, T4 and T7): the oldest compiler it
 		     needs, so it loads in every host that has incremental generators' ForAttributeWithMetadataName -->
-		<PackageVersion Include="Microsoft.CodeAnalysis.CSharp" Version="5.13.0" />
-		<PackageVersion Include="Microsoft.CodeAnalysis.Analyzers" Version="5.13.0" />
-		<PackageVersion Include="bblanchon.PDFium.Win32" Version="161.0.8206" />
-		<PackageVersion Include="bblanchon.PDFium.Linux" Version="161.0.8206" />
-		<PackageVersion Include="bblanchon.PDFium.macOS" Version="161.0.8206" />
+		<PackageVersion Include="Microsoft.CodeAnalysis.CSharp" Version="4.5.0" />
+		<PackageVersion Include="Microsoft.CodeAnalysis.Analyzers" Version="3.3.4" />
+		<PackageVersion Include="bblanchon.PDFium.Win32" Version="162.0.8230" />
+		<PackageVersion Include="bblanchon.PDFium.Linux" Version="162.0.8230" />
+		<PackageVersion Include="bblanchon.PDFium.macOS" Version="162.0.8230" />
 	</ItemGroup>
 
 	<!-- The demo app's dependencies (samples/Latiprimere.Demo, ADR 0068). Nothing in src/ uses them.
@@ -37,6 +38,7 @@
 	<ItemGroup>
 		<PackageVersion Include="Avalonia" Version="12.2.2" />
 		<PackageVersion Include="Avalonia.BuildServices" Version="12.0.0" />
+		<PackageVersion Include="Avalonia.Controls.ColorPicker" Version="12.2.2" />
 		<PackageVersion Include="Avalonia.Desktop" Version="12.2.2" />
 		<PackageVersion Include="Avalonia.Fonts.Inter" Version="12.2.2" />
 		<PackageVersion Include="Avalonia.Headless" Version="12.2.2" />
@@ -77,6 +79,8 @@
 		<PackageVersion Include="Latiprimere.Documents.Commands" Version="$(LatiprimerePackageVersion)" />
 		<PackageVersion Include="Latiprimere.HealthChecks" Version="$(LatiprimerePackageVersion)" />
 		<PackageVersion Include="Latiprimere.Ipp" Version="$(LatiprimerePackageVersion)" />
+		<PackageVersion Include="Latiprimere.Documents.Rendering" Version="$(LatiprimerePackageVersion)" />
+		<PackageVersion Include="Latiprimere.Outbox" Version="$(LatiprimerePackageVersion)" />
 		<PackageVersion Include="Latiprimere.Preview" Version="$(LatiprimerePackageVersion)" />
 		<PackageVersion Include="Latiprimere.Rendering.Pdfium" Version="$(LatiprimerePackageVersion)" />
 		<PackageVersion Include="Latiprimere.Windows" Version="$(LatiprimerePackageVersion)" />

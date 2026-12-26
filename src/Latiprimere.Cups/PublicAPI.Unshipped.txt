@@ -1,1 +1,4 @@
 #nullable enable
+Latiprimere.Cups.CupsOptions.Kerberos.get -> Latiprimere.Ipp.KerberosOptions?
+Latiprimere.Cups.CupsOptions.Kerberos.set -> void
+static Latiprimere.Cups.CupsPrintSystemFactory.Create(Latiprimere.Cups.CupsOptions? options, Latiprimere.Rendering.IPdfCombiner? pdfCombiner, Microsoft.Extensions.Logging.ILoggerFactory? loggerFactory) -> Latiprimere.IPrintSystem!

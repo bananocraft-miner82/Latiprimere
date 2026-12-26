@@ -21,6 +21,8 @@
 
 	<ItemGroup>
 		<InternalsVisibleTo Include="Latiprimere.Rendering.Pdfium.Tests" />
+		<!-- PDFium's lock, for the documents' tests that read text back through its text API (ADR 0089, D13) -->
+		<InternalsVisibleTo Include="Latiprimere.Documents.Tests" />
 	</ItemGroup>
 
 	<!-- Exception messages; the source generator gives them strongly typed classes the editor sees without a build -->

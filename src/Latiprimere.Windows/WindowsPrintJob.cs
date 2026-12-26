@@ -1,4 +1,5 @@
 using System.Globalization;
+using Latiprimere.Ipp;
 using Latiprimere.Windows.Mapping;
 using Latiprimere.Windows.Spooler;
 
@@ -13,8 +14,10 @@ internal sealed class WindowsPrintJob : IPrintJob
 	private readonly string printerName;           // The spooler's name for the printer
 	private readonly int jobNumber;                // The spooler's job ID
 	private readonly TimeProvider timeProvider;    // Clock for status timestamps
+	private readonly bool countsSides;             // Whether the spooler's pages are sides, as on Latiprimere's GDI path
 	private int cancelMark;                        // Non-zero once Latiprimere cancelled the job: which cancel did
 	private int lastCancelMark;                    // The mark the latest cancel took
+	private readonly KeptJobRead kept = new KeptJobRead(); // The status read while queued, whose counts stay if it was final (ADR 0084)
 
 	/// <summary>
 	/// Initialises a new instance of the <see cref="WindowsPrintJob"/> class.
@@ -24,9 +27,12 @@ internal sealed class WindowsPrintJob : IPrintJob
 	/// <param name="printerId">The Latiprimere identifier of the printer.</param>
 	/// <param name="jobNumber">The spooler's job ID.</param>
 	/// <param name="timeProvider">The clock for status timestamps.</param>
-	public WindowsPrintJob(IWinSpool spool, string printerName, string printerId, int jobNumber, TimeProvider timeProvider)
+	/// <param name="countsSides">Whether Latiprimere printed the job through its GDI path, so the spooler's pages
+	/// are sides of paper; not for raw data, nor for a job found by its number.</param>
+	public WindowsPrintJob(IWinSpool spool, string printerName, string printerId, int jobNumber, TimeProvider timeProvider, bool countsSides = false)
 	{
 		this.spool = spool;
+		this.countsSides = countsSides;
 		this.printerName = printerName;
 		this.PrinterId = printerId;
 		this.jobNumber = jobNumber;
@@ -48,17 +54,34 @@ internal sealed class WindowsPrintJob : IPrintJob
 	/// <inheritdoc/>
 	public async Task<PrintJobStatus> GetStatusAsync(CancellationToken cancellationToken = default)
 	{
-		// Spooler calls block, so run them off the caller's thread
+		// Spooler calls block, so run them off the caller's thread. A restart while this is answered makes the answer the
+		// run before's
+		int run = this.kept.Run;
+
 		WindowsJobRecord? job = await Task.Run(() => this.spool.GetJob(this.printerName, this.jobNumber), cancellationToken)
 										  .ConfigureAwait(false);
 
-		return WindowsJobStatusMapper.ToPrintJobStatus
+		PrintJobStatus status = WindowsJobStatusMapper.ToPrintJobStatus
 		(
 			job,
 			this.Id,
 			Volatile.Read(ref this.cancelMark) != 0,
-			this.timeProvider.GetUtcNow()
+			this.timeProvider.GetUtcNow(),
+			this.countsSides
 		);
+
+		// The spooler removes a job once it prints, so the pages counted once it had printed stay with it. Pages counted
+		// before then were part of the job's, and would undercount it, so it is then not known what it used
+		if (job is not null)
+		{
+			this.kept.Keep(status, run);
+
+			return status;
+		}
+
+		return this.kept.Status is { IsTerminal: true } counted
+			? status with { PagesCompleted = counted.PagesCompleted, ImpressionsCompleted = counted.ImpressionsCompleted }
+			: status;
 	}
 
 	/// <inheritdoc/>
@@ -115,10 +138,12 @@ internal sealed class WindowsPrintJob : IPrintJob
 			cancellationToken
 		).ConfigureAwait(false);
 
-		// Printing again, so a job that then leaves the queue wasn't cancelled by the cancel before it
+		// Printing again, so a job that then leaves the queue wasn't cancelled by the cancel before it, and the pages
+		// of the run before aren't this run's
 		if (isRestarted)
 		{
 			Interlocked.CompareExchange(ref this.cancelMark, 0, cancelSeen);
+			this.kept.StartNewRun();
 		}
 
 		return isRestarted;
@@ -168,7 +193,7 @@ internal sealed class WindowsPrintJob : IPrintJob
 		(
 			() => this.spool.OpenChangeNotification(this.printerName, WindowsChanges.Jobs),
 			this.GetStatusAsync,
-			WindowsStatusWatch.HasChanged,
+			StatusChanges.HasChanged,
 			status => status.IsTerminal,
 			pollInterval,
 			onFailure: null,

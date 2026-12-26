@@ -72,6 +72,19 @@ internal sealed class JsonModelNode(JsonElement json) : ModelNode
 				return json.GetBoolean().ToString(culture);
 
 			case JsonValueKind.Number:
+				// A whole number is formatted as one, as the same number from typed data or a dictionary would be, so
+				// formats for whole numbers alone, such as D6 and X, work for it too; TryGetInt64 refuses a literal with a
+				// fraction or exponent, so 42.50 keeps its digits as a decimal
+				if (json.TryGetInt64(out long whole))
+				{
+					return format is null ? whole.ToString(culture) : whole.ToString(format, culture);
+				}
+
+				if (json.TryGetUInt64(out ulong large))
+				{
+					return format is null ? large.ToString(culture) : large.ToString(format, culture);
+				}
+
 				if (json.TryGetDecimal(out decimal number))
 				{
 					return format is null ? number.ToString(culture) : number.ToString(format, culture);

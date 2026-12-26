@@ -10,7 +10,7 @@ public readonly record struct PageSize(double WidthPoints, double HeightPoints)
 	/// <summary>
 	/// The number of points in an inch.
 	/// </summary>
-	public static readonly double PointsPerInch = 72.0;
+	public static readonly double PointsPerInch = Units.PointsPerInch;
 
 	/// <summary>
 	/// Gets a value indicating whether the page is wider than it is tall.

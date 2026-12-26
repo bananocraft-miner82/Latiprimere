@@ -1,5 +1,4 @@
 using System.Text;
-using Latiprimere.Ipp.Documents;
 using Latiprimere.Ipp.Raster;
 using Latiprimere.Rendering;
 using Latiprimere.Rendering.Pdfium;

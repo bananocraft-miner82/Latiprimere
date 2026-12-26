@@ -254,6 +254,25 @@ public sealed class IppCapabilitiesMapperTests
 	}
 
 	/// <summary>
+	/// Proves the office settings are read from a printer's own answer, as the IPP client decodes it, and not only from
+	/// attributes a test builds (ADR 0084).
+	/// </summary>
+	/// <returns>A task that completes when the test has run.</returns>
+	[Fact]
+	public async Task GivenTheIppeveprinterCaptureWhenOfficeSettingsAreReadThenItsBannerPagesAndOptimisationAreListed()
+	{
+		// Arrange
+		PrinterDescriptionAttributes attributes = await IppCapabilitiesMapperTests.LoadAsync("ippeveprinter");
+
+		// Act
+		IppOfficeSettings office = IppOfficeSettings.FromAttributes(attributes, isCups: false);
+
+		// Assert: it lists job-sheets none and print-content-optimize auto
+		Assert.Equal(new[] { BannerPages.None }, office.ListBannerPages());
+		Assert.Equal(new[] { ContentOptimization.Auto }, office.ListContentOptimizations());
+	}
+
+	/// <summary>
 	/// Decodes a captured Get-Printer-Attributes response through the real IPP client.
 	/// </summary>
 	/// <param name="name">The capture's name, without <c>-printer-attributes.ipp</c>.</param>

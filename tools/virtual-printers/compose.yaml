@@ -8,6 +8,9 @@ services:
       # Published on the loopback interface only
       - "127.0.0.1:631:631"
       - "127.0.0.1:8631:8631"
+      # The KDC of the Kerberos queue's realm, over TCP and UDP (README.md, Kerberos)
+      - "127.0.0.1:88:88/tcp"
+      - "127.0.0.1:88:88/udp"
     # Least privilege for a container whose entrypoint starts as root (see the Dockerfile): no process may gain
     # privileges, and only the capabilities cupsd and the daemons need to drop to their accounts are kept
     security_opt:
@@ -27,8 +30,9 @@ services:
       # files from the host, as the integration tests do
       - "${LATIPRIMERE_TEST_CUPS_OUTPUT:-latiprimere-output}:/output"
     healthcheck:
-      # Healthy once the entrypoint has created the queues and made CUPS-PDF the default, so "up --wait" can wait
-      test: ["CMD-SHELL", "lpstat -d | grep -q CUPS-PDF && ipptool -q ipp://localhost:8631/ipp/print get-printer-attributes.test"]
+      # Healthy once the entrypoint has created the queues and made CUPS-PDF the default, and the KDC is running, so
+      # "up --wait" can wait
+      test: ["CMD-SHELL", "lpstat -d | grep -q CUPS-PDF && ipptool -q ipp://localhost:8631/ipp/print get-printer-attributes.test && pidof krb5kdc >/dev/null"]
       interval: 2s
       timeout: 5s
       retries: 60

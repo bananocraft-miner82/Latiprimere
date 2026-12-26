@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+	<!-- Latiprimere.Common's source, tested once here rather than through each library that compiles it (ADR 0085, D7) -->
+	<ItemGroup>
+		<ProjectReference Include="..\..\src\Latiprimere.Common\Latiprimere.Common.csproj" />
+	</ItemGroup>
+
+</Project>

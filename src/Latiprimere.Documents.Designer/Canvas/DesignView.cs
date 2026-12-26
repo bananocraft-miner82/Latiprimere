@@ -132,6 +132,22 @@ internal static class DesignView
 	}
 
 	/// <summary>
+	/// Shows a text's placeholders as themselves in a design about to be filled, as while it's typed in.
+	/// </summary>
+	/// <param name="design">The design.</param>
+	/// <param name="path">The text's path.</param>
+	/// <returns>The design, with no placeholders in that text.</returns>
+	public static DesignDocument WithTyped(DesignDocument design, ElementPath path)
+	{
+		ArgumentNullException.ThrowIfNull(design);
+
+		TextElement text = (TextElement)design.Get(path);
+		TextStyle inherited = design.StyleAround(path);
+
+		return design.With(path, text with { Runs = text.Runs.Select(run => DesignView.Shown(run, isUnknown: false, inherited)).ToList() });
+	}
+
+	/// <summary>
 	/// Shows a placeholder as itself.
 	/// </summary>
 	/// <param name="run">A run of text.</param>

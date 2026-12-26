@@ -154,6 +154,12 @@
 							<TextBlock Classes="hint" Text="{x:Static res:DemoStrings.OptCupsSignInHint}" />
 						</StackPanel>
 						<StackPanel Classes="field">
+							<CheckBox IsChecked="{Binding UseKerberos}" Content="{x:Static res:DemoStrings.OptCupsKerberos}" />
+							<TextBox Text="{Binding KerberosPrincipal.Text}" Width="386" HorizontalAlignment="Left" IsEnabled="{Binding UseKerberos}" PlaceholderText="{x:Static res:DemoStrings.OptKerberosPrincipalPlaceholder}" AutomationProperties.Name="{x:Static res:DemoStrings.OptKerberosPrincipalName}" AutomationProperties.HelpText="{x:Static res:DemoStrings.OptKerberosPrincipalPlaceholder}" />
+							<TextBlock Classes="fieldError" Text="{Binding KerberosPrincipal.Error}" IsVisible="{Binding KerberosPrincipal.Error, Converter={x:Static ObjectConverters.IsNotNull}}" />
+							<TextBlock Classes="hint" Text="{x:Static res:DemoStrings.OptCupsKerberosHint}" />
+						</StackPanel>
+						<StackPanel Classes="field">
 							<TextBlock Classes="label" Text="{x:Static res:DemoStrings.OptCupsEncryption}" />
 							<ComboBox ItemsSource="{x:Static opt:CupsSectionViewModel.Encryptions}" SelectedItem="{Binding Encryption}" MinWidth="220" />
 							<TextBlock Classes="hint" Text="{x:Static res:DemoStrings.OptCupsEncryptionHint}" />
@@ -490,6 +496,12 @@
 							<TextBlock Classes="hint" IsVisible="{Binding SignIn.PasswordGiven}" Text="{x:Static res:DemoStrings.OptPasswordGiven}" />
 							<TextBlock Classes="hint" IsVisible="{Binding !SignIn.PasswordGiven}" Text="{x:Static res:DemoStrings.OptPasswordNotGiven}" />
 							<TextBlock Classes="hint" Text="{x:Static res:DemoStrings.OptIppSignInHint}" />
+						</StackPanel>
+						<StackPanel Classes="field">
+							<CheckBox IsChecked="{Binding UseKerberos}" Content="{x:Static res:DemoStrings.OptIppKerberos}" />
+							<TextBox Text="{Binding KerberosPrincipal.Text}" Width="386" HorizontalAlignment="Left" IsEnabled="{Binding UseKerberos}" PlaceholderText="{x:Static res:DemoStrings.OptKerberosPrincipalPlaceholder}" AutomationProperties.Name="{x:Static res:DemoStrings.OptKerberosPrincipalName}" AutomationProperties.HelpText="{x:Static res:DemoStrings.OptKerberosPrincipalPlaceholder}" />
+							<TextBlock Classes="fieldError" Text="{Binding KerberosPrincipal.Error}" IsVisible="{Binding KerberosPrincipal.Error, Converter={x:Static ObjectConverters.IsNotNull}}" />
+							<TextBlock Classes="hint" Text="{x:Static res:DemoStrings.OptIppKerberosHint}" />
 						</StackPanel>
 						<StackPanel Classes="field">
 							<TextBlock Classes="label" Text="{x:Static res:DemoStrings.OptIppSignInPrinters}" />

@@ -12,6 +12,10 @@ namespace Latiprimere.Documents.Designer.Canvas;
 /// <param name="Height">The height it took on the page.</param>
 internal sealed record ElementBox(ElementPath Path, double X, double Y, double Width, double Height)
 {
+	/// <summary>Gets which of the element's copies this is, from 0: a filled list has one for each of its items. The
+	/// parts of one split over pages are the same copy.</summary>
+	public int Copy { get; init; }
+
 	/// <summary>
 	/// Gets a value indicating whether a point is in the box.
 	/// </summary>

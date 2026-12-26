@@ -1,0 +1,16 @@
+#nullable enable
+Latiprimere.Documents.Rendering.DocumentRasterOptions
+Latiprimere.Documents.Rendering.DocumentRasterOptions.<Clone>$() -> Latiprimere.Documents.Rendering.DocumentRasterOptions!
+Latiprimere.Documents.Rendering.DocumentRasterOptions.DocumentRasterOptions() -> void
+Latiprimere.Documents.Rendering.DocumentRasterOptions.Equals(Latiprimere.Documents.Rendering.DocumentRasterOptions? other) -> bool
+Latiprimere.Documents.Rendering.DocumentRasterOptions.ImageConversion.get -> Latiprimere.Documents.Commands.MonochromeConversion
+Latiprimere.Documents.Rendering.DocumentRasterOptions.ImageConversion.init -> void
+Latiprimere.Documents.Rendering.DocumentRenderingExtensions
+override Latiprimere.Documents.Rendering.DocumentRasterOptions.Equals(object? obj) -> bool
+override Latiprimere.Documents.Rendering.DocumentRasterOptions.GetHashCode() -> int
+override Latiprimere.Documents.Rendering.DocumentRasterOptions.ToString() -> string!
+static Latiprimere.Documents.Rendering.DocumentRasterOptions.Default.get -> Latiprimere.Documents.Rendering.DocumentRasterOptions!
+static Latiprimere.Documents.Rendering.DocumentRasterOptions.operator !=(Latiprimere.Documents.Rendering.DocumentRasterOptions? left, Latiprimere.Documents.Rendering.DocumentRasterOptions? right) -> bool
+static Latiprimere.Documents.Rendering.DocumentRasterOptions.operator ==(Latiprimere.Documents.Rendering.DocumentRasterOptions? left, Latiprimere.Documents.Rendering.DocumentRasterOptions? right) -> bool
+static Latiprimere.Documents.Rendering.DocumentRenderingExtensions.ToEscPosReceipt(this Latiprimere.Documents.Document! document, Latiprimere.Rendering.IPdfRasterizer! rasterizer, Latiprimere.Documents.Commands.EscPosSettings? settings = null, Latiprimere.Documents.Rendering.DocumentRasterOptions? options = null) -> Latiprimere.Documents.Commands.EscPosReceipt!
+static Latiprimere.Documents.Rendering.DocumentRenderingExtensions.ToZplLabels(this Latiprimere.Documents.Document! document, Latiprimere.Rendering.IPdfRasterizer! rasterizer, Latiprimere.Documents.Commands.ZplLabelSettings? settings = null, Latiprimere.Documents.Rendering.DocumentRasterOptions? options = null) -> System.Collections.Generic.IReadOnlyList<Latiprimere.Documents.Commands.ZplLabel!>!

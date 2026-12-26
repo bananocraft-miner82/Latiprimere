@@ -272,6 +272,52 @@ public sealed class IppPrinterJobListingTests
 		Assert.True(request.OperationAttributes?.MyJobs?.Value);
 	}
 
+	[Theory]
+	[InlineData(true, null, new[] { "1", "2", "3", "7" })]
+	[InlineData(true, "EXAMPLE.COM", new[] { "1", "2", "3" })]
+	[InlineData(false, null, new[] { "1" })]
+	public async Task GivenOwnersWithRealmWhenOwnJobsListedThenKeepsTheUsersOnlyWithKerberos(bool kerberos, string? realm, string[] expected)
+	{
+		// Arrange — kerberos is whether requests carry a token, realm the credentials' domain, null for the process's
+		// own ticket, and expected the jobs kept (provided by InlineData above). CUPS records a Kerberos job's owner
+		// as the whole principal (ADR 0086); with the realm known, only that realm's are the user's
+		FakeIppClient client = new FakeIppClient
+		{
+			UnfinishedJobs =
+			[
+				IppPrinterJobListingTests.Job(1, JobState.Pending, "Plain", "tester", submitted: null),
+				IppPrinterJobListingTests.Job(2, JobState.Pending, "Realm", "tester@EXAMPLE.COM", submitted: null),
+				IppPrinterJobListingTests.Job(3, JobState.Pending, "Case", "Tester@example.com", submitted: null),
+				IppPrinterJobListingTests.Job(4, JobState.Pending, "Longer", "testers@EXAMPLE.COM", submitted: null),
+				IppPrinterJobListingTests.Job(5, JobState.Pending, "Bare", "tester@", submitted: null),
+				IppPrinterJobListingTests.Job(6, JobState.Pending, "Theirs", "alice@EXAMPLE.COM", submitted: null),
+				IppPrinterJobListingTests.Job(7, JobState.Pending, "Other realm", "tester@OTHER.TEST", submitted: null)
+			]
+		};
+
+		System.Net.NetworkCredential? credentials = realm is null ? null : new System.Net.NetworkCredential("tester", "secret", realm);
+
+		Latiprimere.Ipp.Connections.IppConnectionSecurity? security = kerberos
+			? new Latiprimere.Ipp.Connections.IppConnectionSecurity
+			{
+				Kerberos = new Latiprimere.Ipp.Connections.KerberosAuthentication(servicePrincipalName: null, credentials, new Latiprimere.Ipp.Tests.Fakes.FakeKerberosTokenMaker())
+			}
+			: null;
+
+		IppPrintContext context = new IppPrintContextBuilder().WithClient(client).Build() with { Security = security };
+		IppPrinter printer = new IppPrinter(context, IppPrinterJobListingTests.PrinterUri, new PrinterInfo { Id = "cups:Office", Name = "Office" });
+
+		// Act
+		IReadOnlyList<PrintJobInfo> jobs = await printer.GetJobsAsync
+		(
+			new PrintJobQuery { OnlyOwnJobs = true },
+			TestContext.Current.CancellationToken
+		);
+
+		// Assert
+		Assert.Equal(expected, jobs.Select(job => job.JobId));
+	}
+
 	[Fact]
 	public async Task GivenPrinterRefusesMyJobsWhenGetJobsThenFiltersEveryUsersJobsByTheUserName()
 	{

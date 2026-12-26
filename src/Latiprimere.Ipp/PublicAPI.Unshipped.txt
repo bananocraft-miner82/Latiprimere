@@ -1,1 +1,8 @@
 #nullable enable
+Latiprimere.Ipp.KerberosOptions
+Latiprimere.Ipp.KerberosOptions.KerberosOptions() -> void
+Latiprimere.Ipp.KerberosOptions.ServicePrincipalName.get -> string?
+Latiprimere.Ipp.KerberosOptions.ServicePrincipalName.set -> void
+Latiprimere.Ipp.IppNetworkOptions.Kerberos.get -> Latiprimere.Ipp.KerberosOptions?
+Latiprimere.Ipp.IppNetworkOptions.Kerberos.set -> void
+Latiprimere.Ipp.IppNetworkOptions.PrinterKerberos.get -> System.Collections.Generic.IDictionary<System.Uri!, Latiprimere.Ipp.KerberosOptions!>!

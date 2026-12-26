@@ -41,8 +41,8 @@ internal static class TextDocumentConverter
 			throw new ArgumentException(null, nameof(content));
 		}
 
-		double shortSide = Math.Min(paper.WidthMillimeters, paper.HeightMillimeters) * 72 / 25.4;
-		double longSide = Math.Max(paper.WidthMillimeters, paper.HeightMillimeters) * 72 / 25.4;
+		double shortSide = Units.MillimetresToPoints(Math.Min(paper.WidthMillimeters, paper.HeightMillimeters));
+		double longSide = Units.MillimetresToPoints(Math.Max(paper.WidthMillimeters, paper.HeightMillimeters));
 		bool landscape = PageTurns.ToForward(options.Orientation) == PageOrientation.Landscape;
 		int rotation = PageTurns.ToPdfRotation(options.Orientation);
 		MemoryStream pdf = new MemoryStream();

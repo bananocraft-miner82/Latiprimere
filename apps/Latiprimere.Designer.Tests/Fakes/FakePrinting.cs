@@ -36,7 +36,7 @@ internal sealed class FakePrinting : IPrinting
 	}
 
 	/// <inheritdoc/>
-	public Task<IReadOnlyList<MediaSize>> GetPaperAsync(string printerId, CancellationToken cancellationToken)
+	public Task<IReadOnlyList<MediaSize>> GetPaperAsync(string printerId, MediaSize designedOn, CancellationToken cancellationToken)
 	{
 		return Task.FromResult(this.Paper.TryGetValue(printerId, out IReadOnlyList<MediaSize>? sizes) ? sizes : (IReadOnlyList<MediaSize>)[]);
 	}

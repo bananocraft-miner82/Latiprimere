@@ -47,7 +47,7 @@ Licence of an earlier version.
 
 | Variable | Value |
 | --- | --- |
-| **Provider** | Jonathan Price, trading as Prodigy Software Solutions, a sole proprietorship (*eenmanszaak*) registered with the Netherlands Chamber of Commerce (KvK) under number [number], at Jeroen Boschstraat 11, 4715 BL Rucphen, the Netherlands. |
+| **Provider** | Jonathan Price, trading as Prodigy Software Solutions, a sole proprietorship (*eenmanszaak*) registered with the Netherlands Chamber of Commerce (KvK) under number 42255782, at Jeroen Boschstraat 11, 4715 BL Rucphen, the Netherlands. |
 | **Customer** | The legal entity or individual named at checkout. |
 | **Software** | Latiprimere: the software libraries Provider publishes under that name, including the `Latiprimere` packages on nuget.org, with their Updates. It doesn't include Third-Party Components, which have their own licences. See change 24. |
 | **Documentation** | The documentation at [latiprimere.com](https://latiprimere.com), and the documentation that comes with the Software. |

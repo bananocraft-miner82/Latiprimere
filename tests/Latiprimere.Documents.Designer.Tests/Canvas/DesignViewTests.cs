@@ -22,10 +22,10 @@ public sealed class DesignViewTests
 		(Document document, IReadOnlyDictionary<DocumentElement, ElementPath> paths) = DesignView.Build(design);
 
 		// Assert
-		ColumnElement content = (ColumnElement)document.Content;
-		TextElement hello = (TextElement)content.Children[0];
+		PanelElement content = (PanelElement)document.Content;
+		TextElement hello = (TextElement)content.Children()[0];
 		Assert.Equal(["Hello ", "{{Name}}"], hello.Runs.Cast<PlainTextRun>().Select(run => run.Text));
-		TableElement table = (TableElement)content.Children[3];
+		TableElement table = (TableElement)content.Children()[3];
 		Assert.Null(table.Rows[0].Repeat);
 		Assert.Equal("{{Description}}", ((PlainTextRun)((TextElement)table.Rows[0].Cells[0].Content).Runs[0]).Text);
 		Assert.Equal(new ElementPath(DesignPart.Content, [3, 2]), paths[table.Rows[0].Cells[0].Content]);
@@ -38,15 +38,15 @@ public sealed class DesignViewTests
 	{
 		// Arrange
 		TextElement shared = SampleDocuments.Text("Twice");
-		DesignDocument design = SampleDocuments.Containers() with { Content = new ColumnElement { Children = [shared, shared] } };
+		DesignDocument design = SampleDocuments.Containers() with { Content = PanelElement.Stacked([shared, shared]) };
 
 		// Act
 		(Document document, IReadOnlyDictionary<DocumentElement, ElementPath> paths) = DesignView.Build(design);
 
 		// Assert
-		ColumnElement content = (ColumnElement)document.Content;
-		Assert.NotSame(content.Children[0], content.Children[1]);
-		Assert.Equal(new ElementPath(DesignPart.Content, [1]), paths[content.Children[1]]);
+		PanelElement content = (PanelElement)document.Content;
+		Assert.NotSame(content.Children()[0], content.Children()[1]);
+		Assert.Equal(new ElementPath(DesignPart.Content, [1]), paths[content.Children()[1]]);
 	}
 
 	[Fact]
@@ -55,14 +55,14 @@ public sealed class DesignViewTests
 		// Arrange
 		DesignDocument design = SampleDocuments.Containers() with
 		{
-			Content = new ColumnElement { Children = [SampleDocuments.Text("A") with { When = "IsPaid" }, SampleDocuments.Text("B") with { Repeat = "Lines", Unless = "IsPaid" }] },
+			Content = PanelElement.Stacked([SampleDocuments.Text("A") with { When = "IsPaid" }, SampleDocuments.Text("B") with { Repeat = "Lines", Unless = "IsPaid" }]),
 		};
 
 		// Act
 		(Document document, _) = DesignView.Build(design);
 
 		// Assert
-		Assert.All(((ColumnElement)document.Content).Children, child => Assert.True(child.When is null && child.Unless is null && child.Repeat is null));
+		Assert.All(((PanelElement)document.Content).Children(), child => Assert.True(child.When is null && child.Unless is null && child.Repeat is null));
 	}
 
 	[Fact]
@@ -71,22 +71,19 @@ public sealed class DesignViewTests
 		// Arrange
 		DesignDocument design = SampleDocuments.Containers() with
 		{
-			Content = new ColumnElement
-			{
-				Children =
-				[
-					new BarcodeElement { Kind = BarcodeKind.Ean13, DataPlaceholder = Placeholder.For("Code") },
-					new BarcodeElement { Kind = BarcodeKind.Ean13, DataPlaceholder = Placeholder.For("Code", null, "400638133393") },
-					new BarcodeElement { Kind = BarcodeKind.QrCode, DataPlaceholder = Placeholder.For("Link") },
-				],
-			},
+			Content = PanelElement.Stacked(
+			[
+				new BarcodeElement { Kind = BarcodeKind.Ean13, DataPlaceholder = Placeholder.For("Code") },
+				new BarcodeElement { Kind = BarcodeKind.Ean13, DataPlaceholder = Placeholder.For("Code", null, "400638133393") },
+				new BarcodeElement { Kind = BarcodeKind.QrCode, DataPlaceholder = Placeholder.For("Link") },
+			]),
 		};
 
 		// Act
 		(Document document, _) = DesignView.Build(design);
 
 		// Assert
-		IReadOnlyList<DocumentElement> barcodes = ((ColumnElement)document.Content).Children;
+		IReadOnlyList<DocumentElement> barcodes = ((PanelElement)document.Content).Children();
 		Assert.Equal(["590123412345", "400638133393", "{{Link}}"], barcodes.Cast<BarcodeElement>().Select(barcode => barcode.Data));
 		Assert.All(barcodes.Cast<BarcodeElement>(), barcode => Assert.Null(barcode.DataPlaceholder));
 		Assert.Equal(1, document.CountPages());

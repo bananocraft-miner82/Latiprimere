@@ -88,6 +88,12 @@ internal sealed partial class OptionsViewModel : ObservableObject
 			OptionsViewModel.PagesPerSheetCounts(capabilities).Select(count => new OptionChoice(count.ToString(CultureInfo.CurrentCulture), count)),
 			this.Applies(PrintOptionKinds.PagesPerSheet));
 		this.Scaling = OptionsViewModel.EnumOption(DemoStrings.OptionScaling, [], ScalingMode.PrinterDefault, DisplayNames.For, this.Applies(PrintOptionKinds.Scaling), markUnlisted: false);
+		this.BannerPages = OptionsViewModel.EnumOption(DemoStrings.OptionBannerPages, capabilities.BannerPages, Latiprimere.BannerPages.PrinterDefault, DisplayNames.For, this.Applies(PrintOptionKinds.BannerPages));
+		this.OptimizeFor = OptionsViewModel.EnumOption(DemoStrings.OptionOptimizeFor, capabilities.ContentOptimizations, ContentOptimization.PrinterDefault, DisplayNames.For, this.Applies(PrintOptionKinds.OptimizeFor));
+		this.MediaTracking = OptionsViewModel.EnumOption(DemoStrings.OptionMediaTracking, capabilities.MediaTrackings, Latiprimere.MediaTracking.PrinterDefault, DisplayNames.For, this.Applies(PrintOptionKinds.MediaTracking));
+		this.AccountId = string.Empty;
+		this.AccountingUserId = string.Empty;
+		this.ReleasePin = string.Empty;
 		this.Collate = new ChoiceOptionViewModel(
 			DemoStrings.OptionCollate,
 			[new OptionChoice(DemoStrings.CollateOn, true), new OptionChoice(DemoStrings.CollateOff, false)],
@@ -134,6 +140,106 @@ internal sealed partial class OptionsViewModel : ObservableObject
 
 	/// <summary>Gets the quality.</summary>
 	public ChoiceOptionViewModel Quality { get; }
+
+	/// <summary>Gets the banner pages (ADR 0084).</summary>
+	public ChoiceOptionViewModel BannerPages { get; }
+
+	/// <summary>Gets what the pages hold, for the printer to render them to suit (ADR 0084).</summary>
+	public ChoiceOptionViewModel OptimizeFor { get; }
+
+	/// <summary>Gets how a label printer finds each label (ADR 0084).</summary>
+	public ChoiceOptionViewModel MediaTracking { get; }
+
+	/// <summary>Gets a value indicating whether the job can be charged to an account: the print system applies it, and
+	/// the printer doesn't say it can't (ADR 0084).</summary>
+	public bool AccountIdAllowed
+	{
+		get
+		{
+			return this.Applies(PrintOptionKinds.AccountId) && this.capabilities.SupportsAccountId != false;
+		}
+	}
+
+	/// <summary>Gets or sets the account to charge, or empty for none.</summary>
+	[ObservableProperty]
+	public partial string AccountId { get; set; }
+
+	/// <summary>Gets a value indicating whether the job can name the person charged (ADR 0084).</summary>
+	public bool AccountingUserIdAllowed
+	{
+		get
+		{
+			return this.Applies(PrintOptionKinds.AccountingUserId) && this.capabilities.SupportsAccountingUserId != false;
+		}
+	}
+
+	/// <summary>Gets or sets the person charged, or empty for the one signed in.</summary>
+	[ObservableProperty]
+	public partial string AccountingUserId { get; set; }
+
+	/// <summary>Gets a value indicating whether the job can wait at the printer for a PIN (ADR 0084).</summary>
+	public bool ReleasePinAllowed
+	{
+		get
+		{
+			return this.Applies(PrintOptionKinds.ReleasePin) && this.capabilities.MaxReleasePinLength != 0;
+		}
+	}
+
+	/// <summary>Gets or sets the PIN to enter at the printer, or empty to print at once.</summary>
+	[ObservableProperty]
+	public partial string ReleasePin { get; set; }
+
+	/// <summary>Gets a value indicating whether the job can be printed as a booklet: the print system applies it, and
+	/// the printer doesn't say it can't (ADR 0084).</summary>
+	public bool BookletAllowed
+	{
+		get
+		{
+			return this.Applies(PrintOptionKinds.Booklet) && this.capabilities.SupportsBooklet != false;
+		}
+	}
+
+	/// <summary>Gets or sets a value indicating whether to print a booklet.</summary>
+	[ObservableProperty]
+	public partial bool Booklet { get; set; }
+
+	/// <summary>Gets a value indicating whether a label printer's darkness can be set (ADR 0084).</summary>
+	public bool DarknessAllowed
+	{
+		get
+		{
+			return this.Applies(PrintOptionKinds.Darkness);
+		}
+	}
+
+	/// <summary>Gets or sets the darkness, from -100 to 100, or null for the printer's own.</summary>
+	[ObservableProperty]
+	public partial decimal? Darkness { get; set; }
+
+	/// <summary>Gets a value indicating whether a label printer's speed can be set (ADR 0084).</summary>
+	public bool PrintSpeedAllowed
+	{
+		get
+		{
+			return this.Applies(PrintOptionKinds.PrintSpeed);
+		}
+	}
+
+	/// <summary>Gets or sets the speed in millimetres per second, or null for the printer's own.</summary>
+	[ObservableProperty]
+	public partial decimal? PrintSpeed { get; set; }
+
+	/// <summary>Gets the speeds the printer lists, to show beside the speed, or null when it lists none.</summary>
+	public string? PrintSpeedsText
+	{
+		get
+		{
+			return this.capabilities.PrintSpeeds.Count == 0
+				? null
+				: string.Join(", ", this.capabilities.PrintSpeeds.Select(DisplayNames.For));
+		}
+	}
 
 	/// <summary>Gets the resolution (ADR 0083).</summary>
 	public ChoiceOptionViewModel Resolution { get; }
@@ -505,6 +611,15 @@ internal sealed partial class OptionsViewModel : ObservableObject
 					: [],
 				Borderless = this.BorderlessAllowed && this.Borderless,
 				Hold = this.HoldAllowed && this.Hold,
+				AccountId = this.AccountIdAllowed && this.AccountId.Length > 0 ? this.AccountId : null,
+				AccountingUserId = this.AccountingUserIdAllowed && this.AccountingUserId.Length > 0 ? this.AccountingUserId : null,
+				ReleasePin = this.ReleasePinAllowed && this.ReleasePin.Length > 0 ? this.ReleasePin : null,
+				BannerPages = this.BannerPages.Value as BannerPages? ?? Latiprimere.BannerPages.PrinterDefault,
+				OptimizeFor = this.OptimizeFor.Value as ContentOptimization? ?? ContentOptimization.PrinterDefault,
+				Booklet = this.BookletAllowed && this.Booklet,
+				Darkness = this.DarknessAllowed && this.Darkness is decimal darkness ? WholeNumbers.ToWhole(darkness) : null,
+				PrintSpeed = this.PrintSpeedAllowed && this.PrintSpeed is decimal speed ? (double)speed : null,
+				MediaTracking = this.MediaTracking.Value as MediaTracking? ?? Latiprimere.MediaTracking.PrinterDefault,
 				Priority = this.PriorityAllowed && this.Priority is decimal priority ? WholeNumbers.ToWhole(priority) : null,
 				VendorOptions = vendor,
 				OutputFile = this.OutputFileApplied ? this.OutputFile : null,
@@ -658,7 +773,8 @@ internal sealed partial class OptionsViewModel : ObservableObject
 		return
 		[
 			this.PaperSize, this.MediaType, this.InputTray, this.OutputBin, this.Duplex, this.Orientation, this.ColorMode,
-			this.Quality, this.Resolution, this.PagesPerSheet, this.Scaling, this.Collate, .. this.Finishings, .. this.VendorOptions,
+			this.Quality, this.Resolution, this.PagesPerSheet, this.Scaling, this.Collate, this.BannerPages, this.OptimizeFor,
+			this.MediaTracking, .. this.Finishings, .. this.VendorOptions,
 		];
 	}
 

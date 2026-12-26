@@ -8,6 +8,7 @@ using Latiprimere.Ipp.Raster;
 using Latiprimere.Rendering;
 using Latiprimere.Windows.DirectIpp;
 using Latiprimere.Windows.Gdi;
+using Latiprimere.Windows.Interop;
 using Latiprimere.Windows.Mapping;
 using Latiprimere.Windows.PrintTickets;
 using Latiprimere.Windows.Resources;
@@ -106,7 +107,8 @@ internal sealed class WindowsPrinter : IWindowsPrinter
 					| PrintOptionKinds.Hold
 					| PrintOptionKinds.Priority
 					| PrintOptionKinds.Resolution
-					| PrintOptionKinds.PagesPerSheet;
+					| PrintOptionKinds.PagesPerSheet
+					| IppOfficeSettings.AppliedOptions;
 		}
 	}
 
@@ -161,6 +163,11 @@ internal sealed class WindowsPrinter : IWindowsPrinter
 		ArgumentNullException.ThrowIfNull(content);
 		ArgumentNullException.ThrowIfNull(options);
 
+		// A booklet is two-sided on the short edge, its copies whole booklets, laid out here on every queue unless its
+		// IPP printer makes them; what would undo it is refused first (ADR 0084)
+		BookletRules.Check(options, content.Format);
+		options = BookletRules.WithBookletSides(options);
+
 		// The spooler finishes writing a file before the job's last call returns, which a held job never does, so the
 		// submission would wait for a release the caller couldn't yet ask for (ADR 0077's spike)
 		if (options.Hold && options.OutputFile is not null)
@@ -183,9 +190,11 @@ internal sealed class WindowsPrinter : IWindowsPrinter
 
 		// A PDF, image or text for a queue in front of an IPP printer may go straight to it (ADR 0027, ADR 0047,
 		// ADR 0048)
+		string? offIppPrinter = null; // Why the job didn't go to the queue's IPP printer, where that is known
+
 		if (content.Format is DocumentFormat.Pdf || DocumentConverter.CanConvert(content.Format))
 		{
-			IPrintJob? ippJob = await this.TrySubmitOverIppAsync(content, options, cancellationToken).ConfigureAwait(false);
+			(IPrintJob? ippJob, offIppPrinter) = await this.TrySubmitOverIppAsync(content, options, cancellationToken).ConfigureAwait(false);
 
 			if (ippJob is not null)
 			{
@@ -196,10 +205,36 @@ internal sealed class WindowsPrinter : IWindowsPrinter
 		}
 
 		// The queue ignores ipp: keys, so a job meant to wait for its PIN at the printer would print at once, for
-		// anyone to collect: refused instead
-		if (IppVendorAttributeMapper.FindOption(options.VendorOptions, IppVendorAttributeMapper.NetworkPrefixes, IppVendorAttributeMapper.JobPassword) is { } jobPassword)
+		// anyone to collect: refused instead, whether the PIN is PrintOptions.ReleasePin or the vendor option
+		string? pinSetting = IppOfficeSettings.FindPinSetting(options, IppVendorAttributeMapper.NetworkPrefixes);
+
+		// Nor can a queue apply an account, banner pages, what the pages hold or a label printer's settings: only its
+		// IPP printer can (D1 of ADR 0084). Where there is one, the refusal says what kept the job off it, as the
+		// capabilities said yes (S-01 of the ADR 0084 audit)
+		string? setting = WindowsPrinter.FindQueueCantApply(options);
+
+		if (pinSetting is not null || setting is not null)
 		{
-			throw new PrintException(ExceptionMessages.FormatJobPasswordNeedsIppPrinter(this.printerName, jobPassword.Key));
+			string? reason = offIppPrinter ?? await this.ExplainOffIppPrinterAsync(content, options, cancellationToken).ConfigureAwait(false);
+
+			if (pinSetting is not null)
+			{
+				throw new PrintException(reason is null
+					? ExceptionMessages.FormatJobPasswordNeedsIppPrinter(this.printerName, pinSetting)
+					: ExceptionMessages.FormatJobPasswordNeedsIppPrinterBecause(this.printerName, pinSetting, reason));
+			}
+
+			throw new NotSupportedException(reason is null
+				? ExceptionMessages.FormatOfficeSettingNeedsIppPrinter(this.printerName, setting!)
+				: ExceptionMessages.FormatOfficeSettingNeedsIppPrinterBecause(this.printerName, setting!, reason));
+		}
+
+		// A booklet's sides are printed back to back, so a queue whose driver prints one side would put each on a sheet
+		// of its own, which can't be folded. A file holds the sides, to be printed two-sided later, as Microsoft Print
+		// to PDF writes them; a queue whose capabilities can't be read fails as it is printed to
+		if (options.Booklet && options.OutputFile is null && !await this.CanPrintBookletSidesAsync(cancellationToken).ConfigureAwait(false))
+		{
+			throw new NotSupportedException(ExceptionMessages.FormatBookletNeedsTwoSidedQueue(this.printerName));
 		}
 
 		// A queue that prints directly writes each job to its port as it is submitted, so a held job's last call never
@@ -232,14 +267,101 @@ internal sealed class WindowsPrinter : IWindowsPrinter
 			_ => throw WindowsPrinter.CreateFormatNotSupportedException(content.Format),
 		};
 
+		// Everything but raw data goes through Latiprimere's GDI path, whose pages are sides (ADR 0084)
 		return new WindowsPrintJob
 		(
 			this.context.Spool,
 			this.printerName,
 			this.Info.Id,
 			jobNumber,
-			this.context.TimeProvider
+			this.context.TimeProvider,
+			countsSides: content.Format is not DocumentFormat.Raw
 		);
+	}
+
+	/// <inheritdoc/>
+	/// <remarks>
+	/// Documents other than raw data are combined into one PDF, with blank pages so each starts on a new sheet, and
+	/// printed as that PDF is: one GDI document, so one job in the queue, or one job to the queue's IPP printer. Raw data
+	/// goes to the spooler as one raw job (ADR 0087).
+	/// </remarks>
+	public async Task<IPrintJob> SubmitAsync(IReadOnlyList<PrintContent> documents, PrintOptions options, CancellationToken cancellationToken)
+	{
+		MultipleDocumentJob.Check(documents, options);
+
+		if (documents.Count == 1)
+		{
+			return await this.SubmitAsync(documents[0], options, cancellationToken).ConfigureAwait(false);
+		}
+
+		if (MultipleDocumentJob.IsRawData(documents))
+		{
+			return await this.SubmitRawDocumentsAsync(documents, options, cancellationToken).ConfigureAwait(false);
+		}
+
+		IPdfCombiner combiner = MultipleDocumentJob.FindCombiner(this.context.PdfRasterizer as IPdfCombiner, this.Info.Id);
+
+		// The driver's capabilities block, so are read off the caller's thread, once, for its sides, paper and margins
+		WindowsCapabilitiesRecord? record = await Task.Run(() => this.context.Spool.GetCapabilities(this.printerName, includePrintSchema: false), cancellationToken)
+													  .ConfigureAwait(false);
+
+		bool isTwoSided = options.Duplex == DuplexMode.PrinterDefault
+			? record?.DefaultDuplex is DevModeConstants.DuplexVertical or DevModeConstants.DuplexHorizontal
+			: options.Duplex is DuplexMode.LongEdge or DuplexMode.ShortEdge;
+
+		using MemoryStream combined = await MultipleDocumentJob
+			.CombineAsync(documents, combiner, MultipleDocumentJob.ToPageMultiple(options, isTwoSided), (document, token) => this.LayOutAsPdfAsync(document, options, record, token), cancellationToken)
+			.ConfigureAwait(false);
+
+		return await this.SubmitAsync(PrintContent.FromPdf(combined), options, cancellationToken).ConfigureAwait(false);
+	}
+
+	/// <summary>
+	/// Lays an image or text out as a PDF on the paper it would be printed on alone, for a job of several documents: by its
+	/// own shape, as the job's orientation applies to every page of the combined PDF alike (ADR 0087).
+	/// </summary>
+	/// <param name="document">The image or text.</param>
+	/// <param name="options">The job's options.</param>
+	/// <param name="record">The driver's capabilities, or <see langword="null"/> if the queue has gone.</param>
+	/// <param name="cancellationToken">A token to cancel it.</param>
+	/// <returns>The PDF.</returns>
+	private Task<MemoryStream> LayOutAsPdfAsync(PrintContent document, PrintOptions options, WindowsCapabilitiesRecord? record, CancellationToken cancellationToken)
+	{
+		// Refused as a PDF would be, before anything is laid out
+		if (DriverQuirks.PrintsTextOnly(this.driverName))
+		{
+			throw new NotSupportedException(ExceptionMessages.FormatDriverPrintsTextOnly(this.printerName, this.driverName));
+		}
+
+		return Task.Run
+		(
+			() =>
+			{
+				MediaSize paper = options.MediaSize ?? this.FindDefaultPaper(record);
+				(MemoryStream pdf, _) = DocumentConverter.ToPdf(document, paper, options with { Orientation = PageOrientation.PrinterDefault }, this.ReadLayoutMargins(record, paper));
+
+				return pdf;
+			},
+			cancellationToken
+		);
+	}
+
+	/// <summary>
+	/// Submits several documents of raw data as one raw job, one after another; each copy reads them all again, so
+	/// copies are whole sets (ADR 0087).
+	/// </summary>
+	/// <param name="documents">The documents, every one raw data.</param>
+	/// <param name="options">The job's options.</param>
+	/// <param name="cancellationToken">A token to cancel the submission.</param>
+	/// <returns>The job.</returns>
+	private async Task<IPrintJob> SubmitRawDocumentsAsync(IReadOnlyList<PrintContent> documents, PrintOptions options, CancellationToken cancellationToken)
+	{
+		ConcatenatedStream joined = new ConcatenatedStream(documents.Select(document => document.Content).ToList());
+
+		await using (joined.ConfigureAwait(false))
+		{
+			return await this.SubmitAsync(PrintContent.FromRaw(joined), options, cancellationToken).ConfigureAwait(false);
+		}
 	}
 
 	/// <inheritdoc/>
@@ -383,7 +505,7 @@ internal sealed class WindowsPrinter : IWindowsPrinter
 		(
 			() => this.context.Spool.OpenChangeNotification(this.printerName, WindowsChanges.Printer),
 			this.GetStatusAsync,
-			WindowsStatusWatch.HasChanged,
+			StatusChanges.HasChanged,
 			static status => false,
 			pollInterval,
 			exception => PrinterStatusFailure.Create(this.Info.Id, exception, this.context.TimeProvider.GetUtcNow()),
@@ -427,11 +549,22 @@ internal sealed class WindowsPrinter : IWindowsPrinter
 		// A queue that prints directly can't hold a job as it is submitted (ADR 0077)
 		bool printsDirectly = await this.PrintsDirectlyAsync(cancellationToken).ConfigureAwait(false);
 
-		return WindowsCapabilitiesMapper.ToCapabilities(record) with
+		// A PIN, accounts, banner pages and what the pages hold only the IPP printer applies, to a job that goes to it
+		// (D1 of ADR 0084); without one, none of them. Read raw, from the answer its jobs are checked against: the
+		// route's query, of typed attributes, can't carry a label printer's settings, nor the printer-type that tells a
+		// CUPS server's queue, whose banners are CUPS's (S-03 of the ADR 0084 audit). A printer that can't be asked now
+		// gives what the route's query found, and no label settings
+		IppOfficeSettings? office = match is null
+			? null
+			: await match.Printer.TryReadOfficeSettingsAsync(cancellationToken).ConfigureAwait(false) ?? match.Office;
+
+		return IppOfficeSettings.CopyTo(WindowsCapabilitiesMapper.ToCapabilities(record), office) with
 		{
-			DocumentFormats     = formats,
-			VendorOptions       = this.ReadVendorOptions(record),
-			SupportsHoldingJobs = !printsDirectly
+			DocumentFormats          = formats,
+			VendorOptions            = this.ReadVendorOptions(record),
+			SupportsHoldingJobs      = !printsDirectly,
+			SupportsBooklet          = record.CanDuplex || match is { TakesPdf: true, MakesBooklets: true },
+			SupportsMultipleDocuments = this.context.PdfRasterizer is IPdfCombiner
 		};
 	}
 
@@ -628,21 +761,119 @@ internal sealed class WindowsPrinter : IWindowsPrinter
 	}
 
 	/// <summary>
+	/// Tells whether the queue's driver can print a booklet's sides back to back, or its capabilities can't be read.
+	/// </summary>
+	/// <param name="cancellationToken">A token to cancel the request.</param>
+	/// <returns>Whether the booklet can go to the driver.</returns>
+	private async Task<bool> CanPrintBookletSidesAsync(CancellationToken cancellationToken)
+	{
+		// DeviceCapabilities blocks, so it runs off the caller's thread
+		WindowsCapabilitiesRecord? record = await Task.Run(() => this.context.Spool.GetCapabilities(this.printerName, includePrintSchema: false), cancellationToken)
+													  .ConfigureAwait(false);
+
+		return record is not { CanDuplex: false };
+	}
+
+	/// <summary>
+	/// Finds a setting that only the spooler applies, so a job with it never goes to the queue's IPP printer: printing
+	/// to a file, a Windows tray number and a driver's DEVMODE.
+	/// </summary>
+	/// <param name="options">The job's options.</param>
+	/// <returns>The setting, such as <c>PrintOptions.OutputFile</c> or a <c>windows:</c> key, or
+	/// <see langword="null"/> if none is set.</returns>
+	private static string? FindSpoolerSetting(PrintOptions options)
+	{
+		return options switch
+		{
+			{ OutputFile: not null } => $"{nameof(PrintOptions)}.{nameof(PrintOptions.OutputFile)}",
+			{ InputTray: not null }  => $"{nameof(PrintOptions)}.{nameof(PrintOptions.InputTray)}",
+			_                        => options.VendorOptions.Keys.FirstOrDefault(key => key.StartsWith(WindowsVendorOptions.Prefix, StringComparison.Ordinal)),
+		};
+	}
+
+	/// <summary>
+	/// Names what <see cref="WindowsIppMatch.FindUnsupported"/> found, as the setting a caller would change.
+	/// </summary>
+	/// <param name="options">The job's options.</param>
+	/// <param name="unsupported">What it found: a property's name, or an orientation's or colour mode's value.</param>
+	/// <returns>The setting, such as <c>PrintOptions.Hold</c> or <c>PrintOptions.ColorMode = Auto</c>.</returns>
+	private static string DescribeUnsupported(PrintOptions options, string unsupported)
+	{
+		return unsupported switch
+		{
+			nameof(PrintOptions.Hold) or nameof(PrintOptions.Priority) or nameof(PrintOptions.Booklet)
+				or nameof(PrintOptions.PagesPerSheet) or nameof(PrintOptions.Resolution) => $"{nameof(PrintOptions)}.{unsupported}",
+			_ when unsupported == options.ColorMode.ToString() => $"{nameof(PrintOptions)}.{nameof(PrintOptions.ColorMode)} = {unsupported}",
+			_                                                  => $"{nameof(PrintOptions)}.{nameof(PrintOptions.Orientation)} = {unsupported}",
+		};
+	}
+
+	/// <summary>
+	/// Says why a job that only the queue's IPP printer could apply didn't go to it, where that is the job's own data or
+	/// settings, and there is such a printer. Asked only as the job is refused, so jobs the spooler prints don't wait
+	/// for the printer to be found.
+	/// </summary>
+	/// <param name="content">The job's data.</param>
+	/// <param name="options">The job's options.</param>
+	/// <param name="cancellationToken">A token to cancel finding the printer.</param>
+	/// <returns>A sentence for the refusal, or <see langword="null"/> where there is no IPP printer, or nothing in the
+	/// job kept it off one.</returns>
+	private async Task<string?> ExplainOffIppPrinterAsync(PrintContent content, PrintOptions options, CancellationToken cancellationToken)
+	{
+		string? reason = content.Format is not DocumentFormat.Pdf && !DocumentConverter.CanConvert(content.Format)
+			? ExceptionMessages.FormatIppRouteFormatNeedsQueue(content.Format)
+			: WindowsPrinter.FindSpoolerSetting(options) is { } setting
+				? ExceptionMessages.FormatIppRouteSettingNeedsQueue(setting)
+				: null;
+
+		if (reason is null || this.context.IppRoute is null)
+		{
+			return null;
+		}
+
+		return await this.FindIppPrinterAsync(PrintOptions.Default, cancellationToken).ConfigureAwait(false) is null ? null : reason;
+	}
+
+	/// <summary>
+	/// Finds a setting of ADR 0084 that only an IPP printer applies, other than the PIN, which has its own message.
+	/// </summary>
+	/// <param name="options">The job's options.</param>
+	/// <returns>The setting's name, such as <c>PrintOptions.AccountId</c>, or <see langword="null"/> if none is set.</returns>
+	private static string? FindQueueCantApply(PrintOptions options)
+	{
+		string? name = options switch
+		{
+			{ AccountId: not null }                                    => nameof(PrintOptions.AccountId),
+			{ AccountingUserId: not null }                             => nameof(PrintOptions.AccountingUserId),
+			{ BannerPages: not BannerPages.PrinterDefault }            => nameof(PrintOptions.BannerPages),
+			{ OptimizeFor: not ContentOptimization.PrinterDefault }    => nameof(PrintOptions.OptimizeFor),
+			{ Darkness: not null }                                     => nameof(PrintOptions.Darkness),
+			{ PrintSpeed: not null }                                   => nameof(PrintOptions.PrintSpeed),
+			{ MediaTracking: not MediaTracking.PrinterDefault }        => nameof(PrintOptions.MediaTracking),
+			_                                                          => null,
+		};
+
+		return name is null ? null : $"{nameof(PrintOptions)}.{name}";
+	}
+
+	/// <summary>
 	/// Sends a PDF straight to the queue's IPP printer, when that is on, known, and suits the job.
 	/// </summary>
 	/// <param name="content">The PDF.</param>
 	/// <param name="options">How to print it.</param>
 	/// <param name="cancellationToken">A token to cancel the submission.</param>
-	/// <returns>The printer's job, or <see langword="null"/> to print through the spooler instead: the job can't
-	/// go over IPP, or the printer couldn't be reached before anything was sent.</returns>
+	/// <returns>The printer's job, or no job to print through the spooler instead: the job can't go over IPP, or the
+	/// printer couldn't be reached before anything was sent. Without a job, why it didn't go, where that was a setting
+	/// the printer can't do or a raster job it can't take, as a sentence for a refusal; otherwise
+	/// <see langword="null"/>.</returns>
 	/// <exception cref="PrintException">The printer refused the job, or the connection failed after it opened.</exception>
-	private async Task<IPrintJob?> TrySubmitOverIppAsync(PrintContent content, PrintOptions options, CancellationToken cancellationToken)
+	private async Task<(IPrintJob? Job, string? Reason)> TrySubmitOverIppAsync(PrintContent content, PrintOptions options, CancellationToken cancellationToken)
 	{
 		WindowsIppMatch? match = await this.FindIppPrinterAsync(options, cancellationToken).ConfigureAwait(false);
 
 		if (match is null)
 		{
-			return null;
+			return (null, null);
 		}
 
 		// The queue turns pages, makes them black and white and checks their colour whatever the driver does; a
@@ -651,7 +882,7 @@ internal sealed class WindowsPrinter : IWindowsPrinter
 		{
 			WindowsLog.IppPrinterLacksOption(this.context.Logger, this.printerName, match.Printer.PrinterUri, unsupported);
 
-			return null;
+			return (null, ExceptionMessages.FormatIppRouteSettingUnsupported(WindowsPrinter.DescribeUnsupported(options, unsupported)));
 		}
 
 		Stream document = content.Content;
@@ -659,7 +890,7 @@ internal sealed class WindowsPrinter : IWindowsPrinter
 
 		try
 		{
-			return await match.Printer.SubmitAsync(content, options, cancellationToken).ConfigureAwait(false);
+			return (await match.Printer.SubmitAsync(content, options, cancellationToken).ConfigureAwait(false), null);
 		}
 		catch (PrintException exception)
 			when (IppConnectionErrors.IsConnectFailure(exception) || IppConnectionErrors.IsSecureConnectionFailure(exception))
@@ -678,20 +909,22 @@ internal sealed class WindowsPrinter : IWindowsPrinter
 			WindowsTelemetry.RecordIppFallback(exception);
 			document.Position = documentStart.Value;
 
-			return null;
+			return (null, null);
 		}
 		catch (NotSupportedException exception)
-			when (documentStart is not null && exception is not (TextCharacterNotSupportedException or VendorHoldNotSupportedException))
+			when (documentStart is not null
+				  && exception is not (TextCharacterNotSupportedException or VendorHoldNotSupportedException or OfficeSettingNotSupportedException))
 		{
 			// A raster job the printer's attributes don't allow, such as no paper size: nothing was sent, and the
 			// driver may still print it (ADR 0036). Text with a character no layout can show isn't one: the driver
 			// would refuse it too, so that refusal is the caller's (ADR 0048). Nor is an ipp:job-hold-until the
-			// printer can't hold and release: the queue ignores ipp: keys, so it would print the job at once (ADR 0077)
+			// printer can't hold and release: the queue ignores ipp: keys, so it would print the job at once (ADR 0077).
+			// Nor a PIN, account or banner the printer won't take, which the queue can't apply either (ADR 0084)
 			WindowsLog.RasterNotPossible(this.context.Logger, this.printerName, exception);
 			WindowsTelemetry.RecordIppFallback(exception);
 			document.Position = documentStart.Value;
 
-			return null;
+			return (null, exception.Message);
 		}
 	}
 
@@ -706,12 +939,10 @@ internal sealed class WindowsPrinter : IWindowsPrinter
 	{
 		WindowsIppRoute? route = this.context.IppRoute;
 
-		// Printing to a file, a Windows tray number and a driver's DEVMODE all need the spooler
-		bool needsSpooler = options.OutputFile is not null
-							|| options.InputTray is not null
-							|| options.VendorOptions.Keys.Any(key => key.StartsWith(WindowsVendorOptions.Prefix, StringComparison.Ordinal));
-
-		if (route is null || needsSpooler || this.ippPrinterRefusesPdf || this.ippPrinterNeedsAuthentication)
+		if (route is null
+			|| WindowsPrinter.FindSpoolerSetting(options) is not null
+			|| this.ippPrinterRefusesPdf
+			|| this.ippPrinterNeedsAuthentication)
 		{
 			return null;
 		}
@@ -835,7 +1066,9 @@ internal sealed class WindowsPrinter : IWindowsPrinter
 			Orientations = attributes is null ? [] : IppCapabilitiesMapper.ToCapabilities(attributes).Orientations,
 			ColorModes   = colorModes,
 			CanHoldJobs  = attributes is not null && IppCapabilitiesMapper.CanHoldJobs(attributes, operations ?? [], needsHoldJob: false),
-			HasPriorities = attributes is not null && IppCapabilitiesMapper.HasJobPriorities(attributes)
+			HasPriorities = attributes is not null && IppCapabilitiesMapper.HasJobPriorities(attributes),
+			Office        = attributes is null ? null : IppOfficeSettings.FromAttributes(attributes, isCups: false),
+			MakesBooklets = IppPrinter.ChooseBookletImposition(attributes) is not null
 		};
 
 		// The route's own question listed what it holds and orders, so a held or prioritised job asks no more (ADR 0077)
@@ -991,7 +1224,13 @@ internal sealed class WindowsPrinter : IWindowsPrinter
 				IppRequestedAttributes.JobHoldUntilSupported,
 				IppRequestedAttributes.JobPrioritySupported,
 				IppRequestedAttributes.PrinterResolutionSupported,
-				IppRequestedAttributes.NumberUpSupported
+				IppRequestedAttributes.NumberUpSupported,
+				IppOfficeSettings.JobPasswordSupported,
+				IppOfficeSettings.JobAccountIdSupported,
+				IppOfficeSettings.JobAccountingUserIdSupported,
+				IppOfficeSettings.JobSheetsSupported,
+				IppOfficeSettings.PrintContentOptimizeSupported,
+				IppRequestedAttributes.ImpositionTemplateSupported
 			],
 			cancellationToken
 		);
@@ -1130,6 +1369,13 @@ internal sealed class WindowsPrinter : IWindowsPrinter
 
 		IPdfRasterizer rasterizer = this.context.PdfRasterizer
 										?? throw new NotSupportedException(ExceptionMessages.PdfNeedsRasterizer);
+
+		// A booklet's sides are the paper as it is fed, its pages turned on it as the spread is read, so neither the
+		// driver's page nor a side is turned again, as on IPP and in the preview (ADR 0084)
+		if (options.Booklet)
+		{
+			options = options with { Orientation = PageOrientation.PrinterDefault };
+		}
 
 		return Task.Run
 		(

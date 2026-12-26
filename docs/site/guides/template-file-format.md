@@ -15,7 +15,7 @@ A ZIP holding:
 | --------------- | ------------- |
 | `manifest.json` | The format's version, the model it's for, its culture and its page. |
 | `document.json` | The document: its elements, styles, placeholders, repetitions and conditions. |
-| `assets/`       | Its images, each named by the SHA-256 of its contents in lowercase hexadecimal, with `.png` or `.jpg`, so an image used many times is stored once. |
+| `assets/`       | Its images and fonts, each named by the SHA-256 of its contents in lowercase hexadecimal, with `.png` or `.jpg` for an image and `.ttf`, `.otf` or `.ttc` for a font, so a file used many times is stored once. |
 
 Nothing else may be in the ZIP. Its media type is `application/vnd.latiprimere.document-template+zip`.
 
@@ -44,7 +44,7 @@ Both JSON files are UTF-8. Their names are fixed in the format, not taken from t
 - **`model`:** the name of the model type the template is for, as its `DocumentModelContext` names it. Left out for a template with no model. A template loaded for a model checks this name against it.
 - **`culture`:** the culture values are formatted in, such as `en-GB`; an empty string is the invariant culture.
 - **`savedBy`:** what saved the file, for information only.
-- **`page`:** the paper, by its IPP name, with its width and height in millimetres; whether it's landscape and borderless; the margins, and the printer's margins they were kept outside, as edges (below); and whether the printer could print borderless.
+- **`page`:** the paper, by its IPP name, with its width and height in millimetres; whether it's landscape and borderless; the margins, and the printer's margins they were kept outside, as edges (below); and whether the printer could print borderless. With `"roll": true` the paper is a roll, whose pages are as long as what is on them: `height` is left out, or is 5080, the most a page may be in millimetres, and `landscape` can't be `true`. `roll` is left out for other paper.
 
 ## document.json
 
@@ -56,24 +56,26 @@ Both JSON files are UTF-8. Their names are fixed in the format, not taken from t
   "defaultTextStyle": { "size": 10 },
   "header": { "type": "text", "text": "Corner Shop" },
   "content": {
-    "type": "column",
+    "type": "panel",
     "spacing": "6mm",
-    "children": [
-      { "type": "text", "runs": [ { "text": "Packing slip " }, { "text": "{{Number}}", "style": { "bold": true } } ] },
+    "items": [
+      { "content": { "type": "text", "runs": [ { "text": "Packing slip " }, { "text": "{{Number}}", "style": { "bold": true } } ] } },
       {
-        "type": "table",
-        "columns": [ { "fixed": "30mm" }, { "relative": 1 }, "auto" ],
-        "header": [ { "cells": [ { "content": { "type": "text", "text": "Item" } }, { "content": { "type": "text", "text": "Description" } }, { "content": { "type": "text", "text": "Quantity" } } ] } ],
-        "rows": [ { "repeat": "Lines", "cells": [ { "content": { "type": "text", "text": "{{Sku}}" } }, { "content": { "type": "text", "text": "{{Product}}" } }, { "content": { "type": "text", "text": "{{Quantity}}" } } ] } ]
+        "content": {
+          "type": "table",
+          "columns": [ { "fixed": "30mm" }, { "relative": 1 }, "auto" ],
+          "header": [ { "cells": [ { "content": { "type": "text", "text": "Item" } }, { "content": { "type": "text", "text": "Description" } }, { "content": { "type": "text", "text": "Quantity" } } ] } ],
+          "rows": [ { "repeat": "Lines", "cells": [ { "content": { "type": "text", "text": "{{Sku}}" } }, { "content": { "type": "text", "text": "{{Product}}" } }, { "content": { "type": "text", "text": "{{Quantity}}" } } ] } ]
+        }
       },
-      { "type": "border", "when": "Note", "thickness": 0.5, "content": { "type": "text", "text": "{{Note}}", "style": { "italic": true } } }
+      { "content": { "type": "border", "when": "Note", "thickness": 0.5, "content": { "type": "text", "text": "{{Note}}", "style": { "italic": true } } } }
     ]
   },
   "footer": { "type": "text", "pageNumber": "Page {0} of {1}", "alignment": "center" }
 }
 ```
 
-`content` is required; `header` and `footer`, which go on every page, aren't. `title`, `author` and `subject` become the PDF's. `defaultTextStyle` is what every element's style starts from.
+`content` is required; `header` and `footer`, which go on every page, aren't. `title`, `author` and `subject` become the PDF's. `defaultTextStyle` is what every element's style starts from. `fonts`, below, lists the template's own fonts.
 
 [`document-template-1.json`](https://latiprimere.com/schemas/document-template-1.json) is the JSON Schema for `document.json`, which the `$schema` property names, so an editor completes and checks the file as you type. The library's tests check every file it saves against it.
 
@@ -82,10 +84,35 @@ Both JSON files are UTF-8. Their names are fixed in the format, not taken from t
 - **Lengths** are points, 1/72 inch, as a number, or text with a unit: `"15mm"`, `"1.5cm"`, `"0.5in"`, `"12pt"`.
 - **Edges,** such as margins, padding and borders, are one length for all four sides, or an object of `left`, `top`, `right` and `bottom`, each 0 when left out.
 - **Colours** are hexadecimal, `"#1F4E79"`, or three digits, `"#F80"`.
-- **Widths** of a row's items and a table's columns are `"auto"`, as wide as the content; `{ "fixed": length }`; or `{ "relative": share }`, a share of what the others leave. A row item's width is `{ "relative": 1 }` when left out.
-- **Text styles** list only what they change: `family` (`Helvetica`, `Times`, `Courier`, `Symbol` or `ZapfDingbats`), `size` in points, `bold`, `italic`, `color`, `underline`, `strikethrough`, `lineHeight` as a multiple of the size, `letterSpacing`, `kerning`, and `missingCharacter`, one character printed for those the font can't show.
+- **Widths** of a panel's items and a table's columns, as a column's `width`, are `"auto"`, as wide as the content; `{ "fixed": length }`; or `{ "relative": share }`, a share of what the others leave, only for a panel stacked horizontally, where an item's width is `{ "relative": 1 }` when left out. In a panel that flows, it's `"auto"` when left out.
+- **Text styles** list only what they change: `family`, a standard font (`Helvetica`, `Times`, `Courier`, `Symbol` or `ZapfDingbats`) or a family in `fonts`, `size` in points, `bold`, `italic`, `color`, `underline`, `strikethrough`, `lineHeight` as a multiple of the size, `letterSpacing`, `kerning`, and `missingCharacter`, one character printed for those the font can't show.
 
 Properties left out take their defaults, given in the schema, and the library leaves out every property at its default when it saves.
+
+### Fonts
+
+A template carries the fonts it's set in, other than the standard ones. `fonts` lists them, each family once, by the name styles give it:
+
+```json
+"fonts": [
+  {
+    "name": "Noto Sans",
+    "regular": "assets/478c558ea716033cd60c03438f628dfa75694dcf6b5f6d505a2f05fd2b4f3823.ttf",
+    "bold": "assets/1df075a380fc7cb898acf64c1f7b3b4dd780de3caa860178bf929de35817a913.ttf",
+    "fallbacks": [ "Noto Sans SC" ]
+  },
+  { "name": "Noto Sans SC", "regular": "assets/1a4288e6dff9d6bca7900b55a5aa7ca4f56630092fe49817c59516e108c5b283.otf" },
+  { "name": "Helvetica", "fallbacks": [ "Noto Sans SC" ] }
+]
+```
+
+- **`name`:** the family's name, which a style's `family` and another family's `fallbacks` give.
+- **`regular`,** required, and **`bold`, `italic` and `boldItalic`:** each face, as its font file in `assets/`, or, for a face of a collection other than its first, an object of the file and the face's number from 0, such as `{ "file": "assets/….ttc", "index": 2 }`. A face left out is made from the regular one: bold drawn thicker, italic slanted 12°.
+- **`fallbacks`:** the families, by name, that the family takes the characters it hasn't from, in order. They're in `fonts` too, or standard, and don't come round to the family again. A family can have 32, and their own fallbacks, and theirs in turn, can go 8 families deep.
+
+A standard family with fallbacks is listed by its standard name, with its `fallbacks` and no faces; a style naming it has it with them. A style that names no family has the default, Helvetica as it is.
+
+The fonts are read when the template is loaded, as untrusted, by the same checks as fonts loaded in code: one that's damaged, or whose licence doesn't allow embedding, is refused, saying where. `11.0.15-preview` and earlier can't read a template with fonts.
 
 ### Elements
 
@@ -93,17 +120,14 @@ Every element has a `type`, and may have `repeat`, `when` and `unless` (below).
 
 | `type`             | Holds |
 | ------------------ | ----- |
-| `column`           | `children`, one under another, with `spacing` between them. |
-| `row`              | `items`, side by side, each with a `width` and its `content`, with `spacing` between them. |
-| `layers`           | `layers`, drawn over one another, the first underneath. |
-| `absolute`         | `items` at positions of their own, each with `x`, `y`, an optional `width` and `height`, and its `content`, in an area of an optional `width` and `height`. |
+| `panel`            | `items`, each with its `content`, placed as `mode` says: `stackVertically`, the default, one under another; `stackHorizontally`, side by side, each with an optional `width`; `flowHorizontally`, along lines that wrap, or `flowVertically`, down columns, each with an optional `width`; or `absolute`, each at `x` and `y` with an optional `width` and `height`, or with `fill` over the whole panel, the last drawn on top. `spacing` is the space between items when stacked or flowing, and `lineSpacing` the space between a flow's lines or columns. A placement the mode doesn't use is refused. A size around the panel gives it a size. |
 | `text`             | `runs`, each with `text` or `pageNumber` and an optional `style`; or one run's properties on the element itself. Also `alignment` (`left`, `center`, `right` or `justify`), `maxLines`, `ellipsis`, and `minimumLinesAtPageBreak`, 2 by default. |
 | `spacer`           | Empty space of a `width` and `height`. |
 | `pageBreak`        | Nothing: the next element starts a new page. |
 | `image`            | `image`: an asset, `"assets/<sha-256>.png"`, or a placeholder naming bytes or a stream in the model, `"{{Logo}}"`; and `fit`: `contain`, `cover` or `stretch`. |
 | `line`             | A line across its space: `direction` (`horizontal` or `vertical`), `thickness`, `color`, `style` (`solid`, `dashed` or `dotted`) and `cap` (`butt`, `round` or `square`). |
 | `box`, `ellipse`   | A shape filling its space: `fill`, `stroke`, `strokeThickness` and `strokeStyle`; a box also has a `cornerRadius`. |
-| `table`            | `columns`, their widths; `header`, `rows` and `footer`, each a list of rows; `cellPadding`; `alternateRowBackground`; and `headerStyle`. A row has `cells`, each with its `content` and an optional `columnSpan` and `rowSpan`, and may have `repeat`, `when` and `unless`. |
+| `table`            | `columns`, each with a `width` and an optional `alignment` (`left`, `center` or `right`); `header`, `rows` and `footer`, each a list of rows; `cellPadding`; `alternateRowBackground`; `headerStyle` and `headerBackground`; and `lines`, with `outer`, `betweenRows`, `betweenColumns` and `underHeader`, each `true` or `false`, and the lines' `thickness` (0.5 points by default), `color` and `style`. A row has `cells`, each with its `content` and an optional `columnSpan` and `rowSpan`, and may have `repeat`, `when` and `unless`. |
 | `barcode`          | `kind` (`code128`, `code39`, `ean13`, `ean8`, `upcA`, `interleaved2of5`, `qrCode`, `dataMatrix` or `pdf417`), `data`, and optionally `moduleWidth`, `height`, `showText`, `qrErrorCorrection` (`low`, `medium`, `quartile` or `high`), `pdf417ErrorCorrectionLevel` and `pdf417Columns`. |
 | `padding`          | Space, `padding`, around its `content`. |
 | `border`           | A border of a `thickness` on each side, and a `color`, around its `content`. |
@@ -134,7 +158,7 @@ There are no comparisons, arithmetic or functions.
 
 ## Limits
 
-A file is refused, saying why, beyond the limits the loader is given: by default 1,000 entries, 64 MiB unpacked, a file over 1 MiB expanding more than 1,000 times, JSON nested more than 64 deep, or 100,000 elements, runs, rows and cells. Entry names that would leave the archive are refused whatever the limits. [Templates from others](/docs/guides/document-templates/#templates-from-others) says how to change them.
+A file is refused, saying why, beyond the limits the loader is given: by default 1,000 entries, 64 MiB unpacked, a file over 1 MiB expanding more than 1,000 times, JSON nested more than 64 deep, 100,000 elements, runs, rows, cells and font families, or 256 font faces. Entry names that would leave the archive are refused whatever the limits. [Templates from others](/docs/guides/document-templates/#templates-from-others) says how to change them.
 
 ## Model descriptions
 

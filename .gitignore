@@ -62,3 +62,6 @@ nunit-*.xml
 
 # Notes kept out of the public repository, such as the legal review list
 /private/
+
+# The test fonts script's Python environment (tools/test-fonts)
+.venv-test-fonts/

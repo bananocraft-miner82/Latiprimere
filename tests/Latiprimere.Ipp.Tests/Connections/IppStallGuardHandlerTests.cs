@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Headers;
 using Latiprimere.Ipp.Connections;
+using Latiprimere.Ipp.Testing.Fakes;
 using Latiprimere.Ipp.Tests.Fakes;
 using Xunit;
 
@@ -75,11 +76,12 @@ public sealed class IppStallGuardHandlerTests
 	[Fact]
 	public async Task GivenAnAnswerTrickledInWithinTheStallTimeoutWhenReadThenThrowsOnceTheResponseDeadlinePasses()
 	{
-		// Arrange — a printer that answers at once, then sends its body a byte every 50 ms, without end. The stall
-		// timeout is forty times that gap, so a busy CI machine that runs a 50 ms delay late can't make it the one that
-		// runs out; the deadline is longer, as the guard never lets it be shorter than the stall timeout.
+		// Arrange — a printer that answers at once, then sends its body a byte every 100 ms, without end, on a clock
+		// that moves only as it sends: however late a busy machine runs a read, no read takes the stall timeout, and
+		// only the deadline, longer, as the guard never lets it be shorter than the stall timeout, can run out
 		TimeSpan stallTimeout = TimeSpan.FromSeconds(2);
 		TimeSpan deadline = TimeSpan.FromSeconds(3);
+		ManualClock clock = new ManualClock();
 		using HttpMessageInvoker invoker = new HttpMessageInvoker
 		(
 			new IppStallGuardHandler
@@ -89,9 +91,10 @@ public sealed class IppStallGuardHandlerTests
 				{
 					await request.Content!.CopyToAsync(Stream.Null, token);
 
-					return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StreamContent(new TrickleStream()) };
+					return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StreamContent(new TrickleStream(clock)) };
 				}),
-				deadline
+				deadline,
+				clock
 			),
 			disposeHandler: true
 		);
@@ -303,10 +306,21 @@ public sealed class IppStallGuardHandlerTests
 	}
 
 	/// <summary>
-	/// A body that never ends, giving one byte every 50 ms.
+	/// A body that never ends, giving one byte every 100 ms of a clock it moves itself.
 	/// </summary>
 	private sealed class TrickleStream : Stream
 	{
+		private readonly ManualClock clock; // Moved on by each read
+
+		/// <summary>
+		/// Initialises a new instance of the <see cref="TrickleStream"/> class.
+		/// </summary>
+		/// <param name="clock">The clock each read moves on.</param>
+		public TrickleStream(ManualClock clock)
+		{
+			this.clock = clock;
+		}
+
 		/// <inheritdoc/>
 		public override bool CanRead
 		{
@@ -370,7 +384,10 @@ public sealed class IppStallGuardHandlerTests
 		/// <inheritdoc/>
 		public override async ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken = default)
 		{
-			await Task.Delay(50, cancellationToken);
+			// The time a byte takes to come, which fires the deadline once it is due
+			await Task.Yield();
+			this.clock.Advance(TimeSpan.FromMilliseconds(100));
+			cancellationToken.ThrowIfCancellationRequested();
 			buffer.Span[0] = (byte)'x';
 
 			return 1;

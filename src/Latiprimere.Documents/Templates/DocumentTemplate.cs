@@ -533,6 +533,8 @@ public class DocumentTemplate
 	/// </summary>
 	/// <param name="output">Where it goes. It isn't disposed.</param>
 	/// <exception cref="ArgumentNullException"><paramref name="output"/> is <see langword="null"/>.</exception>
+	/// <exception cref="InvalidOperationException">Two different font families have the same name, which a template
+	/// can't tell apart, as it names a family by its name.</exception>
 	public void Save(Stream output)
 	{
 		ArgumentNullException.ThrowIfNull(output);
@@ -628,7 +630,22 @@ public class DocumentTemplate
 		ArgumentNullException.ThrowIfNull(limits);
 
 		using MemoryStream copy = TemplatePackage.Copy(stream, limits);
-		(string? modelName, CultureInfo culture, PageSettings page, TemplateParts parts) = TemplatePackage.Read(copy, limits);
+		string? modelName;
+		CultureInfo culture;
+		PageSettings page;
+		TemplateParts parts;
+
+		// The reader reports each problem where it is; a value whose own checks it doesn't yet turn into one is still
+		// reported as a problem with the file, as Load promises, never as the value's own exception. The JSON reader's own
+		// for text that isn't UTF-8 is an InvalidOperationException
+		try
+		{
+			(modelName, culture, page, parts) = TemplatePackage.Read(copy, limits);
+		}
+		catch (Exception exception) when (exception is ArgumentException or FormatException or OverflowException or InvalidOperationException)
+		{
+			throw DocumentTemplateException.One("(file)", null, exception.Message, exception);
+		}
 
 		try
 		{

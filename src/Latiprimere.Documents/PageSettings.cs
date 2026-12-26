@@ -10,7 +10,8 @@ namespace Latiprimere.Documents;
 /// <para>
 /// <see cref="ForPrinter"/> takes the margins the printer can't print in from its capabilities, and keeps the
 /// document's margins at least that wide, so nothing falls where the printer can't reach. <see cref="For"/> is for a
-/// document not made for one printer, such as a PDF to e-mail.
+/// document not made for one printer, such as a PDF to e-mail. <see cref="ForRoll"/> is for a receipt or a label on a
+/// roll, whose pages are as long as what is on them.
 /// </para>
 /// <para>
 /// Settings are immutable: each <c>With…</c> method gives new settings.
@@ -23,6 +24,12 @@ public sealed class PageSettings
 
 	/// <summary>The margins assumed where the printer doesn't say: 5 mm, as most printers manage.</summary>
 	private static readonly Length UnknownPrinterMargin = Length.FromMillimeters(5);
+
+	/// <summary>The longest page of a roll, in millimetres: 200 inches, the longest page PDF readers commonly take.</summary>
+	internal const double LongestRollPage = 5080;
+
+	/// <summary>The margins a page of a roll has unless it asks for others: 5 mm.</summary>
+	private static readonly Length DefaultRollMargin = Length.FromMillimeters(5);
 
 	/// <summary>The printer's margins, in portrait, before the page is turned.</summary>
 	private readonly Edges printerMargins;
@@ -50,9 +57,15 @@ public sealed class PageSettings
 	}
 
 	/// <summary>
-	/// Gets the paper.
+	/// Gets the paper. For a roll, it is as long as a page may be, 5,080 mm; each page is only as long as what is on it.
 	/// </summary>
 	public MediaSize Size { get; }
+
+	/// <summary>
+	/// Gets whether the paper is a roll, as <see cref="ForRoll"/> makes it: each page as long as its header, content,
+	/// footer and margins.
+	/// </summary>
+	public bool IsRoll { get; private init; }
 
 	/// <summary>
 	/// Gets the printer's margins, in portrait, before the page is turned, which a template saves.
@@ -129,7 +142,7 @@ public sealed class PageSettings
 	}
 
 	/// <summary>
-	/// Gets the page's height, as it is read.
+	/// Gets the page's height, as it is read, or for a roll the longest a page may be.
 	/// </summary>
 	public Length Height
 	{
@@ -151,7 +164,7 @@ public sealed class PageSettings
 	}
 
 	/// <summary>
-	/// Gets the height between the margins.
+	/// Gets the height between the margins, or for a roll the most there may be.
 	/// </summary>
 	public Length ContentHeight
 	{
@@ -205,6 +218,31 @@ public sealed class PageSettings
 	}
 
 	/// <summary>
+	/// Makes settings for paper on a roll, such as a receipt printer's: each page as long as its header, content, footer
+	/// and margins, with 5 mm margins, and any margins allowed. The document is one page, unless it has a page break or
+	/// is longer than 5,080 mm, when it goes on on another.
+	/// </summary>
+	/// <remarks>
+	/// A receipt printer prints less than its paper's width: often 72 mm of 80 mm paper, and 48 mm of 58 mm. Keep the
+	/// side margins at least as wide as what it leaves, 4 or 5 mm on each side for those.
+	/// </remarks>
+	/// <param name="width">The paper's width, such as 80 mm.</param>
+	/// <returns>The settings.</returns>
+	/// <exception cref="ArgumentOutOfRangeException"><paramref name="width"/> leaves no room between the
+	/// margins.</exception>
+	public static PageSettings ForRoll(Length width)
+	{
+		if (width.Points <= PageSettings.DefaultRollMargin.Points * 2)
+		{
+			throw new ArgumentOutOfRangeException(nameof(width), width, ExceptionMessages.FormatPageRollTooNarrow(width, PageSettings.DefaultRollMargin * 2));
+		}
+
+		MediaSize size = MediaSize.Custom(width.Millimeters, PageSettings.LongestRollPage);
+
+		return PageSettings.Checked(new PageSettings(size, false, Edges.All(PageSettings.DefaultRollMargin), Edges.Zero, true, false) { IsRoll = true });
+	}
+
+	/// <summary>
 	/// Gives settings with other margins.
 	/// </summary>
 	/// <param name="margins">The margins, as the page is read.</param>
@@ -213,7 +251,7 @@ public sealed class PageSettings
 	/// margins leave no room on the page.</exception>
 	public PageSettings WithMargins(Edges margins)
 	{
-		return PageSettings.Checked(new PageSettings(this.Size, this.IsLandscape, margins, this.printerMargins, this.canPrintBorderless, this.IsBorderless));
+		return PageSettings.Checked(new PageSettings(this.Size, this.IsLandscape, margins, this.printerMargins, this.canPrintBorderless, this.IsBorderless) { IsRoll = this.IsRoll });
 	}
 
 	/// <summary>
@@ -233,8 +271,14 @@ public sealed class PageSettings
 	/// them.
 	/// </summary>
 	/// <returns>The settings.</returns>
+	/// <exception cref="InvalidOperationException">The paper is a roll, whose pages can't be turned.</exception>
 	public PageSettings Landscape()
 	{
+		if (this.IsRoll)
+		{
+			throw new InvalidOperationException(ExceptionMessages.PageRollLandscape);
+		}
+
 		return this.Turned(true);
 	}
 
@@ -263,7 +307,7 @@ public sealed class PageSettings
 			throw new InvalidOperationException(ExceptionMessages.FormatPageBorderlessUnsupported(this.Size.DisplayName));
 		}
 
-		return new PageSettings(this.Size, this.IsLandscape, Edges.Zero, this.printerMargins, true, true);
+		return new PageSettings(this.Size, this.IsLandscape, Edges.Zero, this.printerMargins, true, true) { IsRoll = this.IsRoll };
 	}
 
 	/// <summary>
@@ -283,7 +327,7 @@ public sealed class PageSettings
 			Length.Max(this.Margins.Bottom, minimum.Bottom)
 		);
 
-		return PageSettings.Checked(new PageSettings(this.Size, isLandscape, margins, this.printerMargins, this.canPrintBorderless, this.IsBorderless));
+		return PageSettings.Checked(new PageSettings(this.Size, isLandscape, margins, this.printerMargins, this.canPrintBorderless, this.IsBorderless) { IsRoll = this.IsRoll });
 	}
 
 	/// <summary>
@@ -295,12 +339,23 @@ public sealed class PageSettings
 	/// <param name="printerMargins">The printer's margins, in portrait.</param>
 	/// <param name="canPrintBorderless">Whether the printer can print to the edge.</param>
 	/// <param name="isBorderless">Whether the page is printed to the edge, which only a printer that can may be.</param>
+	/// <param name="isRoll">Whether the paper is a roll.</param>
 	/// <returns>The settings.</returns>
 	/// <exception cref="ArgumentOutOfRangeException">A margin is narrower than the printer's, or the margins leave
 	/// no room.</exception>
-	internal static PageSettings Restore(MediaSize size, bool isLandscape, Edges margins, Edges printerMargins, bool canPrintBorderless, bool isBorderless)
+	internal static PageSettings Restore(MediaSize size, bool isLandscape, Edges margins, Edges printerMargins, bool canPrintBorderless, bool isBorderless, bool isRoll)
 	{
-		return PageSettings.Checked(new PageSettings(size, isLandscape, margins, printerMargins, canPrintBorderless, isBorderless && canPrintBorderless));
+		if (isRoll && isLandscape)
+		{
+			throw new ArgumentException(ExceptionMessages.PageRollLandscape, nameof(isLandscape));
+		}
+
+		if (isRoll && Math.Abs(size.HeightMillimeters - PageSettings.LongestRollPage) > 0.005)
+		{
+			throw new ArgumentException(ExceptionMessages.FormatPageRollHeight(size.HeightMillimeters, PageSettings.LongestRollPage), nameof(size));
+		}
+
+		return PageSettings.Checked(new PageSettings(size, isLandscape, margins, printerMargins, canPrintBorderless, isBorderless && canPrintBorderless) { IsRoll = isRoll });
 	}
 
 	/// <summary>

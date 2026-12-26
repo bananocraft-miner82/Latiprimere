@@ -16,7 +16,9 @@
 		<ProjectReference Include="..\..\src\Latiprimere.Cups\Latiprimere.Cups.csproj" />
 		<ProjectReference Include="..\..\src\Latiprimere.Documents\Latiprimere.Documents.csproj" />
 		<ProjectReference Include="..\..\src\Latiprimere.Documents.Commands\Latiprimere.Documents.Commands.csproj" />
+		<ProjectReference Include="..\..\src\Latiprimere.Documents.Rendering\Latiprimere.Documents.Rendering.csproj" />
 		<ProjectReference Include="..\..\src\Latiprimere.Ipp\Latiprimere.Ipp.csproj" />
+		<ProjectReference Include="..\..\src\Latiprimere.Outbox\Latiprimere.Outbox.csproj" />
 		<ProjectReference Include="..\..\src\Latiprimere.Preview\Latiprimere.Preview.csproj" />
 		<ProjectReference Include="..\..\src\Latiprimere.Rendering.Pdfium\Latiprimere.Rendering.Pdfium.csproj" />
 		<ProjectReference Include="..\..\src\Latiprimere.Windows\Latiprimere.Windows.csproj" />
@@ -32,10 +34,17 @@
 		<PackageReference Include="Latiprimere.Cups" />
 		<PackageReference Include="Latiprimere.Documents" />
 		<PackageReference Include="Latiprimere.Documents.Commands" />
+		<PackageReference Include="Latiprimere.Documents.Rendering" />
 		<PackageReference Include="Latiprimere.Ipp" />
+		<PackageReference Include="Latiprimere.Outbox" />
 		<PackageReference Include="Latiprimere.Preview" />
 		<PackageReference Include="Latiprimere.Rendering.Pdfium" />
 		<PackageReference Include="Latiprimere.Windows" />
+	</ItemGroup>
+
+	<!-- The samples' fonts, for the embedded fonts' scenario, in Data/Fonts -->
+	<ItemGroup>
+		<None Include="..\..\samples\Fonts\*.ttf;..\..\samples\Fonts\*.otf" Link="Data\Fonts\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
 	</ItemGroup>
 
 	<ItemGroup>

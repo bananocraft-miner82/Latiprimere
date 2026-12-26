@@ -9,7 +9,8 @@ namespace Latiprimere.Demo.ViewModels.Printing;
 
 /// <summary>
 /// The documents the demo offers, laid out with Latiprimere.Documents (ADR 0078, D13, and ADR 0079, T10): a packing
-/// slip, made from a template filled from JSON, and an invoice and a shipping label laid out in code.
+/// slip, made from a template filled from JSON, and an invoice, a shipping label, a receipt on a roll (ADR 0090) and a
+/// thank-you note in Greek, Russian and Chinese, in embedded fonts (ADR 0089, D14), laid out in code.
 /// </summary>
 internal static class DocumentSamples
 {
@@ -21,6 +22,15 @@ internal static class DocumentSamples
 
 	/// <summary>The shipping label's name.</summary>
 	public const string ShippingLabel = "shipping-label";
+
+	/// <summary>The receipt's name.</summary>
+	public const string Receipt = "receipt";
+
+	/// <summary>The thank-you note's name.</summary>
+	public const string ThankYouNote = "thank-you-note";
+
+	/// <summary>Noto Sans, with Noto Sans SC for Chinese, loaded from the executable's resources when first used.</summary>
+	private static readonly Lazy<FontFamily> NotoSans = new Lazy<FontFamily>(DocumentSamples.LoadNotoSans);
 
 	/// <summary>
 	/// The order the samples are made for, as JSON, which also fills a template file opened without data of its own.
@@ -38,6 +48,9 @@ internal static class DocumentSamples
 		}
 		""";
 
+	/// <summary>What the invoice and the receipt are for.</summary>
+	private static readonly (string Product, int Quantity, decimal Price)[] Lines = [("Paper roll, 80 mm", 4, 1.00m), ("Label stock, 102 x 152 mm", 2, 2.50m)];
+
 	/// <summary>Gets the choices: a template file of the user's own, or one of the samples.</summary>
 	public static IReadOnlyList<OptionChoice> Choices { get; } =
 	[
@@ -45,6 +58,8 @@ internal static class DocumentSamples
 		new OptionChoice(DemoStrings.DocumentSamplePackingSlip, DocumentSamples.PackingSlip),
 		new OptionChoice(DemoStrings.DocumentSampleInvoice, DocumentSamples.Invoice),
 		new OptionChoice(DemoStrings.DocumentSampleShippingLabel, DocumentSamples.ShippingLabel),
+		new OptionChoice(DemoStrings.DocumentSampleReceipt, DocumentSamples.Receipt),
+		new OptionChoice(DemoStrings.DocumentSampleThankYouNote, DocumentSamples.ThankYouNote)
 	];
 
 	/// <summary>
@@ -60,7 +75,9 @@ internal static class DocumentSamples
 			DocumentSamples.PackingSlip   => DocumentSamples.Fill(DocumentSamples.CreateTemplate(), DocumentSamples.SampleJson),
 			DocumentSamples.Invoice       => DocumentSamples.BuildInvoice(),
 			DocumentSamples.ShippingLabel => DocumentSamples.BuildShippingLabel(),
-			_                             => throw new ArgumentOutOfRangeException(nameof(name), name, null),
+			DocumentSamples.Receipt       => DocumentSamples.BuildReceipt(),
+			DocumentSamples.ThankYouNote  => DocumentSamples.BuildThankYouNote(),
+			_                             => throw new ArgumentOutOfRangeException(nameof(name), name, null)
 		};
 	}
 
@@ -76,7 +93,7 @@ internal static class DocumentSamples
 			document.DefaultTextStyle(TextStyle.Default.WithSize(10));
 			document.Header(header =>
 			{
-				header.Row(row =>
+				header.StackHorizontally(row =>
 				{
 					row.RelativeItem(1).AlignMiddle().Text("Latiprimere Demo", TextStyle.Default.WithSize(18).Bold());
 					row.Item(Length.FromMillimeters(60)).Barcode(BarcodeKind.Code128, Placeholder.For("Number"), Length.FromMillimeters(12));
@@ -104,7 +121,7 @@ internal static class DocumentSamples
 					table.Header("Item", "Description", "Quantity");
 					table.RowsFor("Lines", row => row.Cells(Placeholder.For("Sku"), Placeholder.For("Product"), Placeholder.For("Quantity")));
 				});
-				content.When("Note").Column(note =>
+				content.When("Note").StackVertically(note =>
 				{
 					note.Spacing(Length.FromMillimeters(6));
 					note.Border(Length.FromPoints(0.5)).Padding(Length.FromMillimeters(3)).Text(Placeholder.For("Note"), TextStyle.Default.Italic());
@@ -135,7 +152,7 @@ internal static class DocumentSamples
 	/// <returns>The invoice.</returns>
 	private static Document BuildInvoice()
 	{
-		(string Product, int Quantity, decimal Price)[] lines = [("Paper roll, 80 mm", 4, 1.00m), ("Label stock, 102 x 152 mm", 2, 2.50m)];
+		(string Product, int Quantity, decimal Price)[] lines = DocumentSamples.Lines;
 		TextStyle bold = TextStyle.Default.Bold();
 
 		return Document.Create(PageSettings.For(MediaSize.A4).WithMargins(Length.FromMillimeters(20)), document =>
@@ -144,7 +161,7 @@ internal static class DocumentSamples
 			document.DefaultTextStyle(TextStyle.Default.WithSize(10));
 			document.Content(content =>
 			{
-				content.Row(row =>
+				content.StackHorizontally(row =>
 				{
 					row.RelativeItem(1).Text("Latiprimere Demo", TextStyle.Default.WithSize(16).Bold());
 					row.RelativeItem(1).Text("Invoice INV-1042", TextStyle.Default.WithSize(16).Bold(), TextAlignment.Right);
@@ -178,7 +195,7 @@ internal static class DocumentSamples
 					});
 				});
 				content.Spacing(Length.FromMillimeters(10));
-				content.Row(row =>
+				content.StackHorizontally(row =>
 				{
 					row.RelativeItem(1).AlignMiddle().Text("Scan the code to pay online.");
 					row.Item(Length.FromMillimeters(25)).QrCode("https://example.com/pay/INV-1042");
@@ -209,12 +226,120 @@ internal static class DocumentSamples
 			content.Spacing(Length.FromMillimeters(5));
 			content.AlignCenter().Barcode(BarcodeKind.Code128, "1Z999AA10123456784", Length.FromMillimeters(22));
 			content.Spacing(Length.FromMillimeters(5));
-			content.Row(row =>
+			content.StackHorizontally(row =>
 			{
 				row.Item(Length.FromMillimeters(18)).DataMatrix("DEMO-1042");
 				row.RelativeItem(1).AlignMiddle().Text("Order DEMO-1042, 6 items");
 			}, spacing: Length.FromMillimeters(4));
 		}));
+	}
+
+	/// <summary>
+	/// Builds the receipt, on 80 mm paper on a roll, as long as what is on it: the lines with their amounts, a total and
+	/// a QR code.
+	/// </summary>
+	/// <returns>The receipt.</returns>
+	private static Document BuildReceipt()
+	{
+		TextStyle bold = TextStyle.Default.WithSize(12).Bold();
+
+		return Document.Create(PageSettings.ForRoll(Length.FromMillimeters(80)), document =>
+		{
+			document.Information(title: "Receipt DEMO-1042", author: "Latiprimere Demo");
+			document.DefaultTextStyle(TextStyle.Default.WithSize(10));
+			document.Content(content =>
+			{
+				content.Text("Latiprimere Demo", TextStyle.Default.WithSize(18).Bold(), TextAlignment.Center);
+				content.Spacing(Length.FromMillimeters(3));
+				content.HorizontalLine();
+				content.Spacing(Length.FromMillimeters(3));
+				content.Table(table =>
+				{
+					table.Columns(columns => columns.Relative().Auto());
+
+					foreach ((string product, int quantity, decimal price) in DocumentSamples.Lines)
+					{
+						table.Row(row =>
+						{
+							row.Cell().Text($"{quantity} x {product}");
+							row.Cell().Text(DocumentSamples.Money(quantity * price), alignment: TextAlignment.Right);
+						});
+					}
+
+					table.Footer(row =>
+					{
+						row.Cell().Text("Total", bold);
+						row.Cell().Text(DocumentSamples.Money(DocumentSamples.Lines.Sum(line => line.Quantity * line.Price)), bold, TextAlignment.Right);
+					});
+				});
+				content.Spacing(Length.FromMillimeters(5));
+				content.AlignCenter().Width(Length.FromMillimeters(25)).QrCode("https://example.com/orders/DEMO-1042");
+				content.Spacing(Length.FromMillimeters(3));
+				content.Text("Thank you for visiting", alignment: TextAlignment.Center);
+			});
+		});
+	}
+
+	/// <summary>
+	/// Builds the thank-you note, A5: thanks in English, Greek, Russian and Chinese, in Noto Sans, which falls back to
+	/// Noto Sans SC for the Chinese, each embedded.
+	/// </summary>
+	/// <returns>The note.</returns>
+	private static Document BuildThankYouNote()
+	{
+		(string Thanks, string Help)[] languages =
+		[
+			("Thank you for your order", "If you have any questions, write to us and we'll answer as soon as we can."),
+			("Ευχαριστούμε για την παραγγελία σας", "Αν έχετε απορίες, γράψτε μας και θα σας απαντήσουμε το συντομότερο."),
+			("Спасибо за ваш заказ", "Если у вас есть вопросы, напишите нам, и мы ответим как можно скорее."),
+			("感谢您的订购", "如有任何问题，请随时联系我们，我们会尽快回复。")
+		];
+
+		TextStyle text = TextStyle.Default.WithFamily(DocumentSamples.NotoSans.Value).WithSize(11);
+
+		return Document.Create(PageSettings.For(MediaSize.A5), document =>
+		{
+			document.Information(title: "Thank you", author: "Latiprimere Demo");
+			document.DefaultTextStyle(text);
+			document.Content(content =>
+			{
+				content.Text("Latiprimere Demo", text.WithSize(18).Bold());
+				content.Spacing(Length.FromMillimeters(6));
+
+				foreach ((string thanks, string help) in languages)
+				{
+					content.Text(thanks, text.WithSize(14).Bold());
+					content.Text(help);
+					content.Spacing(Length.FromMillimeters(4));
+				}
+
+				content.Text("Order DEMO-1042", text.Italic());
+			});
+		});
+	}
+
+	/// <summary>
+	/// Loads Noto Sans, regular and bold, with Noto Sans SC for the Chinese it hasn't, from the executable's resources,
+	/// where the project puts samples/Fonts.
+	/// </summary>
+	/// <returns>The family.</returns>
+	private static FontFamily LoadNotoSans()
+	{
+		FontFamily chinese = FontFamily.Create("Noto Sans SC", DocumentSamples.Face("NotoSansSC-Subset.otf"));
+
+		return FontFamily.Create("Noto Sans", DocumentSamples.Face("NotoSans-Regular.ttf"), bold: DocumentSamples.Face("NotoSans-Bold.ttf")).WithFallbacks(chinese);
+	}
+
+	/// <summary>
+	/// Loads a face from the executable's resources.
+	/// </summary>
+	/// <param name="file">The font's file name.</param>
+	/// <returns>The face.</returns>
+	private static FontFace Face(string file)
+	{
+		using Stream stream = typeof(DocumentSamples).Assembly.GetManifestResourceStream("Fonts." + file) ?? throw new InvalidOperationException("The demo is built without its font " + file + ".");
+
+		return FontFace.FromStream(stream);
 	}
 
 	/// <summary>

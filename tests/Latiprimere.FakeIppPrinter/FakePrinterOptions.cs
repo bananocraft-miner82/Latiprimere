@@ -45,6 +45,13 @@ public sealed class FakePrinterOptions
 	public NetworkCredential? RequiredCredentials { get; init; }
 
 	/// <summary>
+	/// Gets a value indicating whether the printer asks for Kerberos, with HTTP Negotiate, and says
+	/// <c>negotiate</c> in <c>uri-authentication-supported</c>. Any token is accepted: the fake can't check one, so
+	/// scenarios check that one came. Takes the place of <see cref="RequiredCredentials"/>.
+	/// </summary>
+	public bool RequiresKerberos { get; init; }
+
+	/// <summary>
 	/// Gets a value indicating whether <see cref="RequiredCredentials"/> are asked for only to print, with Print-Job
 	/// and Validate-Job, as most printers that ask for a password do; anyone may ask what the printer takes. Defaults to
 	/// <see langword="false"/>: every request needs them.

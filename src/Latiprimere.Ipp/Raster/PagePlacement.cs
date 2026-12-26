@@ -63,8 +63,8 @@ internal static class PagePlacement
 		double heightPoints = turns ? page.WidthPoints : page.HeightPoints;
 
 		// The page's size at the resolution, shrunk to fit the paper, never enlarged, and centred
-		double width = widthPoints / PageSize.PointsPerInch * dpiAcross;
-		double height = heightPoints / PageSize.PointsPerInch * dpiDown;
+		double width = Units.PointsToDots(widthPoints, dpiAcross);
+		double height = Units.PointsToDots(heightPoints, dpiDown);
 		double scale = Math.Min(1.0, Math.Min(mediaWidth / width, mediaHeight / height));
 		int fittedWidth = Math.Clamp((int)Math.Round(width * scale), 1, mediaWidth);
 		int fittedHeight = Math.Clamp((int)Math.Round(height * scale), 1, mediaHeight);

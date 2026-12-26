@@ -52,7 +52,7 @@ if [[ "$use_xunit" == true && ( "$use_packages" == true || "$use_aot" == true ) 
 fi
 
 export LATIPRIMERE_TEST_E2E=1
-unset LATIPRIMERE_TEST_CUPS_SERVER LATIPRIMERE_TEST_CUPS_OUTPUT LATIPRIMERE_TEST_CUPS_SETUP LATIPRIMERE_TEST_IPP_PRINTER
+unset LATIPRIMERE_TEST_CUPS_SERVER LATIPRIMERE_TEST_CUPS_OUTPUT LATIPRIMERE_TEST_CUPS_SETUP LATIPRIMERE_TEST_IPP_PRINTER LATIPRIMERE_TEST_KERBEROS_REALM
 started_container=false
 
 if [[ "$(uname)" == "Darwin" ]] && lpstat -p Raw > /dev/null 2>&1 && lpstat -p Virtual-IPP > /dev/null 2>&1; then
@@ -83,6 +83,13 @@ elif [[ "$use_container" == true ]] && command -v docker > /dev/null && docker i
 	started_container=true
 	export LATIPRIMERE_TEST_CUPS_SERVER=127.0.0.1:631
 	export LATIPRIMERE_TEST_IPP_PRINTER=ipp://127.0.0.1:8631/ipp/print
+
+	# The container's Kerberos realm, for the Kerberos scenarios, on Linux: they get tickets with the test password,
+	# so no kinit is needed. Tried on Linux only (ADR 0086)
+	if [[ "$(uname)" == "Linux" ]]; then
+		export KRB5_CONFIG="$repository/tools/virtual-printers/krb5.client.conf"
+		export LATIPRIMERE_TEST_KERBEROS_REALM=LATIPRIMERE.TEST
+	fi
 elif [[ "$use_container" == true ]]; then
 	echo "Docker is not running and no Mac test queues are installed, so the CUPS and direct IPP scenarios will skip." >&2
 fi

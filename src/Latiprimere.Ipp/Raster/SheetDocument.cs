@@ -14,7 +14,7 @@ namespace Latiprimere.Ipp.Raster;
 /// </remarks>
 internal class SheetDocument : IRasterDocument
 {
-	private readonly IReadOnlyList<int> pages; // The document's pages chosen, zero-based, in the order placed
+	private readonly IReadOnlyList<int> pages; // The document's pages chosen, zero-based, in the order placed; -1 is blank
 	private byte[] cellBand = [];              // A cell's rows, rendered before they are copied to the sheet
 
 	/// <summary>
@@ -81,6 +81,70 @@ internal class SheetDocument : IRasterDocument
 		}
 
 		return SheetDocument.Create(document, pages, pagesPerSheet, SheetLayout.GetSheetSize(paper, orientation));
+	}
+
+	/// <summary>
+	/// Lays out a document's pages as a booklet: two on each side of a sheet, in the order that reads right when the
+	/// sheets are printed two-sided on the short edge, folded and stacked (ADR 0084).
+	/// </summary>
+	/// <param name="document">The document.</param>
+	/// <param name="pageRanges">The pages to print, before they are laid out; empty for all of them.</param>
+	/// <param name="paper">The paper, as it is fed.</param>
+	/// <returns>The sides, one page each; the document itself when it has no pages to print.</returns>
+	internal static IRasterDocument CreateBooklet(IRasterDocument document, IReadOnlyList<PageRange> pageRanges, PageSize paper)
+	{
+		ArgumentNullException.ThrowIfNull(document);
+
+		return SheetDocument.CreateBookletOfPages(document, PageSelection.Select(pageRanges, document.PageCount), paper);
+	}
+
+	/// <summary>
+	/// Lays out chosen pages of a document as a booklet.
+	/// </summary>
+	/// <param name="document">The document.</param>
+	/// <param name="pages">The pages, zero-based, in reading order.</param>
+	/// <param name="paper">The paper, as it is fed.</param>
+	/// <returns>The sides; the document itself when there are no pages.</returns>
+	internal static IRasterDocument CreateBookletOfPages(IRasterDocument document, IReadOnlyList<int> pages, PageSize paper)
+	{
+		ArgumentNullException.ThrowIfNull(document);
+		ArgumentNullException.ThrowIfNull(pages);
+
+		if (pages.Count == 0)
+		{
+			return document;
+		}
+
+		int[] placed = SheetDocument.BookletOrder(pages.Count).Select(slot => slot < 0 ? -1 : pages[slot]).ToArray();
+		SheetLayout layout = SheetLayout.ForBooklet(paper);
+
+		return document is IPdfPageDrawer
+			? new DrawingSheetDocument(document, placed, layout)
+			: new SheetDocument(document, placed, layout);
+	}
+
+	/// <summary>
+	/// Orders a booklet's pages: each sheet's front holds the last page not yet placed and the first, and its back the
+	/// second and the second to last, so the folded sheets, stacked, read in order.
+	/// </summary>
+	/// <param name="count">The pages, padded to a multiple of four with blank pages.</param>
+	/// <returns>For each side, its left page then its right, as read; -1 for a blank page.</returns>
+	internal static int[] BookletOrder(int count)
+	{
+		ArgumentOutOfRangeException.ThrowIfNegative(count);
+
+		int padded = (count + 3) / 4 * 4;
+		int[] order = new int[padded];
+
+		for (int sheet = 0; sheet < padded / 4; sheet++)
+		{
+			order[(sheet * 4) + 0] = padded - 1 - (sheet * 2);
+			order[(sheet * 4) + 1] = sheet * 2;
+			order[(sheet * 4) + 2] = (sheet * 2) + 1;
+			order[(sheet * 4) + 3] = padded - 2 - (sheet * 2);
+		}
+
+		return order.Select(page => page < count ? page : -1).ToArray();
 	}
 
 	/// <summary>
@@ -198,6 +262,13 @@ internal class SheetDocument : IRasterDocument
 		for (int slot = 0; slot < count; slot++)
 		{
 			int pageIndex = this.pages[first + slot];
+
+			// A booklet's blank page: the sheet is white there
+			if (pageIndex < 0)
+			{
+				continue;
+			}
+
 			(double x, double y, double w, double h, RasterRotation turn) = this.Layout.Place(slot, this.Document.GetPageSize(pageIndex));
 
 			// Whole pixels, edges rounded so neighbouring cells meet

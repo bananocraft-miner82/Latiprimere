@@ -216,8 +216,9 @@ internal static class TemplateJsonValues
 		{
 			return Documents.Color.FromHex(hex);
 		}
-		catch (ArgumentException exception)
+		catch (Exception exception) when (exception is FormatException or ArgumentException)
 		{
+			// FromHex throws FormatException for text that isn't a colour
 			throw TemplateJsonValues.Problem(file, $"{location}.{name}", exception.Message, exception);
 		}
 	}

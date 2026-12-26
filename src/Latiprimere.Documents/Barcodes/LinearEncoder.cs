@@ -268,7 +268,7 @@ internal static class LinearEncoder
 	/// </summary>
 	private static char CheckDigit(string digits)
 	{
-		return (char)('0' + Latiprimere.Documents.Commands.BarcodeData.CheckDigit(digits));
+		return (char)('0' + BarcodeData.CheckDigit(digits));
 	}
 
 	/// <summary>

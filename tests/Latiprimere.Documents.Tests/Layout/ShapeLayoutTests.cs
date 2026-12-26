@@ -187,7 +187,7 @@ public sealed class ShapeLayoutTests
 	public void GivenAVerticalLineInARowWhenLaidOutThenItIsAsTallAsTheRow()
 	{
 		// Act
-		PageLayout page = ShapeLayoutTests.LayOut(content => content.Row(row =>
+		PageLayout page = ShapeLayoutTests.LayOut(content => content.StackHorizontally(row =>
 		{
 			row.Item().Text(LaidOut.NumberedLines(3));
 			row.AutoItem().VerticalLine();
@@ -277,7 +277,7 @@ public sealed class ShapeLayoutTests
 	/// <summary>
 	/// Lays a one-page document out.
 	/// </summary>
-	private static PageLayout LayOut(Action<ColumnBuilder> build)
+	private static PageLayout LayOut(Action<VerticalStackBuilder> build)
 	{
 		Document document = Document.Create(LaidOut.Page(ShapeLayoutTests.Width, ShapeLayoutTests.Height), builder => builder.Content(build));
 

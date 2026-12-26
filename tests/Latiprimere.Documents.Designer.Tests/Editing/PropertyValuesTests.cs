@@ -1,6 +1,5 @@
 using System.Globalization;
 using Latiprimere.Documents.Designer.Editing;
-using Latiprimere.Documents.Elements;
 using Xunit;
 
 namespace Latiprimere.Documents.Designer.Tests.Editing;
@@ -67,17 +66,6 @@ public sealed class PropertyValuesTests : IDisposable
 		Assert.Equal("5", PropertyValues.FormatEdges(all));
 		Assert.Equal("1 2 3 4", PropertyValues.FormatEdges(each));
 		Assert.Throws<FormatException>(() => PropertyValues.ParseEdges("1 2 3"));
-	}
-
-	[Fact]
-	public void GivenWidthsOfEachKindWhenReadAndWrittenThenTheyComeBackTheSame()
-	{
-		// Act
-		ItemWidth[] widths = PropertyValues.ParseItemWidths("3*; *; auto; 25");
-
-		// Assert
-		Assert.Equal([ItemWidth.Relative(3), ItemWidth.Relative(1), ItemWidth.Auto(), ItemWidth.Fixed(Length.FromMillimeters(25))], widths);
-		Assert.Equal("3*; 1*; auto; 25", PropertyValues.FormatItemWidths(widths));
 	}
 
 	[Fact]

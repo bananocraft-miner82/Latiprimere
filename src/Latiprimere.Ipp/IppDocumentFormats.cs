@@ -57,7 +57,7 @@ internal sealed record IppDocumentFormats
 	/// <param name="format">The document format.</param>
 	/// <returns>The MIME type to send as <c>document-format</c>.</returns>
 	/// <exception cref="NotSupportedException"><paramref name="format"/> is one IPP printing doesn't know, as
-	/// <see cref="IPrinter.SubmitAsync"/> documents for a format a printer can't accept (ADR 0044).</exception>
+	/// <see cref="IPrinter.SubmitAsync(PrintContent, PrintOptions, CancellationToken)"/> documents for a format a printer can't accept (ADR 0044).</exception>
 	public string GetMimeType(DocumentFormat format)
 	{
 		return format switch

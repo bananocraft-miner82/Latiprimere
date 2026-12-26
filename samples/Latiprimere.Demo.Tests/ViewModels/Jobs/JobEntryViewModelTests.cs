@@ -62,6 +62,43 @@ public sealed class JobEntryViewModelTests
 		Assert.Equal("Not reported", entry.PagesText);
 	}
 
+	[Fact]
+	public async Task GivenAStatusWithCountsWhenShownThenSaysTheSidesSheetsAndColourUsed()
+	{
+		// Arrange (ADR 0084)
+		FakePrintJob job = new FakePrintJob("42");
+		using JobEntryViewModel entry = JobEntryViewModelTests.Entry(job);
+
+		job.StatusAnswer = job.Status(PrintJobState.Completed, pages: 4) with
+		{
+			ImpressionsCompleted = 4,
+			SheetsCompleted = 2,
+			ColorImpressionsCompleted = 1,
+			MonochromeImpressionsCompleted = 3,
+		};
+
+		// Act
+		await entry.ReadAgainCommand.ExecuteAsync(null);
+
+		// Assert
+		Assert.Equal("4 sides printed, 2 sheets, 1 in colour and 3 in black", entry.UsedText);
+	}
+
+	[Fact]
+	public async Task GivenAStatusWithoutCountsWhenShownThenSaysTheyArentReported()
+	{
+		// Arrange
+		FakePrintJob job = new FakePrintJob("42");
+		using JobEntryViewModel entry = JobEntryViewModelTests.Entry(job);
+		job.StatusAnswer = job.Status(PrintJobState.Completed, pages: 4);
+
+		// Act
+		await entry.ReadAgainCommand.ExecuteAsync(null);
+
+		// Assert
+		Assert.Equal("Not reported", entry.UsedText);
+	}
+
 	[Theory]
 	[InlineData("Windows", "None: the Windows spooler gives no reasons for jobs")]
 	[InlineData("CUPS", "None")]

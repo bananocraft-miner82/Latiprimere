@@ -1,6 +1,6 @@
 ---
 title: "AbsoluteBuilder"
-description: "Places elements in an area at positions from its top left."
+description: "Places elements in a panel at positions from its top left, later ones drawn over earlier ones."
 editUrl: false
 ---
 
@@ -12,7 +12,7 @@ editUrl: false
 public sealed class AbsoluteBuilder
 ```
 
-Places elements in an area at positions from its top left.
+Places elements in a panel at positions from its top left, later ones drawn over earlier ones.
 
 ## Methods
 
@@ -22,12 +22,12 @@ Places elements in an area at positions from its top left.
 public ElementSlot At(Length x, Length y)
 ```
 
-Places an element with its top left at a point, as wide as the rest of the area and as tall as it is.
+Places an element with its top left at a point, as wide as the rest of the panel and as tall as it is.
 
 **Parameters**
 
-- `x`: Its left, from the area's left.
-- `y`: Its top, from the area's top.
+- `x`: Its left, from the panel's left.
+- `y`: Its top, from the panel's top.
 
 **Returns**
 
@@ -37,14 +37,26 @@ The place for the element.
 public ElementSlot At(Length x, Length y, Length width, Length height)
 ```
 
-Places an element in a box. Text taller than the box is cut at its last whole line.
+Places an element in a box, from the panel's top left. Text taller than the box is cut at its last whole line.
 
 **Parameters**
 
-- `x`: Its left, from the area's left.
-- `y`: Its top, from the area's top.
+- `x`: Its left, from the panel's left.
+- `y`: Its top, from the panel's top.
 - `width`: Its width.
 - `height`: Its height.
+
+**Returns**
+
+The place for the element.
+
+### Fill
+
+```csharp
+public ElementSlot Fill()
+```
+
+Places an element over the whole panel, such as a background behind what's placed after it, or a watermark over what's placed before. The panel is at least as tall as the element.
 
 **Returns**
 

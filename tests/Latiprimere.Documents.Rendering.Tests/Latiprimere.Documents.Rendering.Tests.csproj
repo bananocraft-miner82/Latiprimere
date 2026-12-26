@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\src\Latiprimere.Documents.Rendering\Latiprimere.Documents.Rendering.csproj" />
+		<!-- PDFium, which the package is given to render with (ADR 0090, D4) -->
+		<ProjectReference Include="..\..\src\Latiprimere.Rendering.Pdfium\Latiprimere.Rendering.Pdfium.csproj" />
+		<!-- A barcode reader, to scan the barcodes as printed (ADR 0090, D8); for these tests only -->
+		<PackageReference Include="ZXing.Net" />
+	</ItemGroup>
+
+	<!-- The PNG writer the decoder's own tests use, for the images documents draw, readers of ZPL and
+	     ESC/POS written apart from the builders, and a font to embed -->
+	<ItemGroup>
+		<Compile Include="..\Latiprimere.Ipp.Tests\Documents\PngTestEncoder.cs" Link="Shared\PngTestEncoder.cs" />
+		<Compile Include="..\Latiprimere.Documents.Commands.Tests\ZplGraphics.cs" Link="Shared\ZplGraphics.cs" />
+		<Compile Include="..\Latiprimere.Documents.Commands.Tests\EscPosGraphics.cs" Link="Shared\EscPosGraphics.cs" />
+		<None Include="..\Latiprimere.Documents.Tests\Fonts\Files\NotoSans-Regular.ttf" Link="Fonts\NotoSans-Regular.ttf" CopyToOutputDirectory="PreserveNewest" />
+	</ItemGroup>
+
+</Project>

@@ -47,10 +47,10 @@ internal static class PrintTemplateCommand
 			return ExitCodes.InvalidArguments;
 		}
 
-		// The template's paper, unless --paper chose another
+		// The template's paper, as long as what is on it for a roll, unless --paper chose another
 		if (resolved.PaperName is null)
 		{
-			resolved = resolved with { Options = resolved.Options with { MediaSize = document.Page.Size } };
+			resolved = resolved with { Options = resolved.Options with { MediaSize = document.GetPaper() } };
 		}
 
 		ConsoleOutput.Write(CliMessages.TemplateFilled, Path.GetFileName(printArguments.FilePath), document.CountPages());
@@ -77,7 +77,12 @@ internal static class PrintTemplateCommand
 
 			using JsonDocument data = JsonDocument.Parse(File.ReadAllText(dataPath));
 
-			return template.Build(DocumentModel.FromJson(data.RootElement));
+			Document document = template.Build(DocumentModel.FromJson(data.RootElement));
+
+			// Laid out here, so what fits on no page is reported before anything is asked of the printer
+			document.CountPages();
+
+			return document;
 		}
 		catch (DocumentTemplateException exception)
 		{
@@ -87,6 +92,10 @@ internal static class PrintTemplateCommand
 			{
 				ConsoleOutput.WriteError(CliMessages.TemplateProblem, problem.Location, problem.Message);
 			}
+		}
+		catch (DocumentLayoutException exception)
+		{
+			ConsoleOutput.WriteError(CliMessages.TemplateNotLaidOut, Path.GetFileName(templatePath), exception.Message);
 		}
 		catch (JsonException exception)
 		{

@@ -1,6 +1,6 @@
 ---
 title: "FontFamily"
-description: "A family of fonts text is set in. For now the standard ones every PDF reader has, which are never embedded: Helvetica, Times and Courier, each in regular, bold, italic and bold italic, for the Windows-1252 characters of Western European languages; and Symbol and ZapfDingbats, for Greek letters, mathematical signs, ornaments and arrows."
+description: "A family of fonts text is set in, in regular, bold, italic and bold italic faces. Either one of the standard ones every PDF reader has, which are never embedded: Helvetica, Times and Courier, for the Windows-1252 characters of Western European languages, and Symbol and ZapfDingbats, for Greek letters, mathematical signs, ornaments and arrows; or one made by FontFamily.Create from TrueType or OpenType fonts, which is embedded, for Latin, Greek, Cyrillic, Chinese, Japanese and Korean text."
 editUrl: false
 ---
 
@@ -12,11 +12,31 @@ editUrl: false
 public sealed class FontFamily : IEquatable<FontFamily>
 ```
 
-A family of fonts text is set in. For now the standard ones every PDF reader has, which are never embedded: Helvetica, Times and Courier, each in regular, bold, italic and bold italic, for the Windows-1252 characters of Western European languages; and Symbol and ZapfDingbats, for Greek letters, mathematical signs, ornaments and arrows.
+A family of fonts text is set in, in regular, bold, italic and bold italic faces. Either one of the standard ones every PDF reader has, which are never embedded: Helvetica, Times and Courier, for the Windows-1252 characters of Western European languages, and Symbol and ZapfDingbats, for Greek letters, mathematical signs, ornaments and arrows; or one made by [FontFamily.Create](/docs/reference/latiprimere-documents/fontfamily/#create) from TrueType or OpenType fonts, which is embedded, for Latin, Greek, Cyrillic, Chinese, Japanese and Korean text.
 
-A family is chosen in a [TextStyle](/docs/reference/latiprimere-documents/textstyle/), with whether the text is bold and italic. Stage 2b adds families loaded from TrueType and OpenType fonts, which are embedded, for other scripts.
+A family is chosen in a [TextStyle](/docs/reference/latiprimere-documents/textstyle/), with whether the text is bold and italic. A character the family hasn't got is taken from the first of its [FontFamily.Fallbacks](/docs/reference/latiprimere-documents/fontfamily/#fallbacks) that has it, so a Latin font can fall back to a Chinese one.
+
+Families are immutable and safe to share between threads. Two are equal when they have the same name, faces whose files have the same contents, and equal fallbacks in the same order.
+
+A family can have at most 32 fallbacks, and fallbacks whose own fallbacks go at most 8 families deep, so a chain of families from a template can't make comparing or saving them recurse without end.
 
 ## Properties
+
+### Bold
+
+```csharp
+public FontFace? Bold { get; }
+```
+
+Gets an embedded family's bold face, or `null` for a standard family or one that makes it from its regular face.
+
+### BoldItalic
+
+```csharp
+public FontFace? BoldItalic { get; }
+```
+
+Gets an embedded family's bold italic face, or `null` for a standard family or one that makes it from another.
 
 ### Courier
 
@@ -26,13 +46,21 @@ public static FontFamily Courier { get; }
 
 Gets Courier, whose characters are all the same width, for columns of figures and codes.
 
+### Fallbacks
+
+```csharp
+public IReadOnlyList<FontFamily> Fallbacks { get; }
+```
+
+Gets the families a character this one hasn't got is taken from, the first that has it, in the face for the same bold and italic; empty if none. Their own fallbacks aren't followed.
+
 ### HasStyles
 
 ```csharp
 public bool HasStyles { get; }
 ```
 
-Gets a value indicating whether the family has bold and italic faces.
+Gets a value indicating whether the family has bold and italic faces. Every family has but Symbol and ZapfDingbats, for which asking for them makes no difference; a family made by [FontFamily.Create](/docs/reference/latiprimere-documents/fontfamily/#create) makes those it wasn't given.
 
 ### Helvetica
 
@@ -42,6 +70,22 @@ public static FontFamily Helvetica { get; }
 
 Gets Helvetica, a sans serif: clear at small sizes, for labels, slips and most documents. Its bold, italic faces are Helvetica-Bold and Helvetica-Oblique.
 
+### IsEmbedded
+
+```csharp
+public bool IsEmbedded { get; }
+```
+
+Gets a value indicating whether the family was made by [FontFamily.Create](/docs/reference/latiprimere-documents/fontfamily/#create) from fonts that are embedded, rather than being one of the standard ones.
+
+### Italic
+
+```csharp
+public FontFace? Italic { get; }
+```
+
+Gets an embedded family's italic face, or `null` for a standard family or one that makes it from its regular face.
+
 ### Name
 
 ```csharp
@@ -49,6 +93,14 @@ public string Name { get; }
 ```
 
 Gets the family's name, such as `Helvetica`.
+
+### Regular
+
+```csharp
+public FontFace? Regular { get; }
+```
+
+Gets an embedded family's regular face, or `null` for a standard family.
 
 ### Symbol
 
@@ -75,6 +127,31 @@ public static FontFamily ZapfDingbats { get; }
 Gets ZapfDingbats: ticks, crosses, stars, numbers in circles and arrows, by their Unicode characters, such as ✓ (U+2713) and ✈ (U+2708). It has no bold or italic faces; asking for them makes no difference.
 
 ## Methods
+
+### Create
+
+```csharp
+public static FontFamily Create(string name, FontFace regular, FontFace? bold = null, FontFace? italic = null, FontFace? boldItalic = null)
+```
+
+Makes a family from TrueType or OpenType faces, which are embedded in the PDFs it's used in.
+
+**Parameters**
+
+- `name`: The family's name, such as `Noto Sans`, which identifies it in a template and in messages.
+- `regular`: Its regular face.
+- `bold`: Its bold face, or `null` to make one from the regular face by stroking each glyph's outline as well as filling it.
+- `italic`: Its italic face, or `null` to make one by slanting the regular face 12°.
+- `boldItalic`: Its bold italic face, or `null` to make one: the bold face slanted, or, without a bold face, the italic face emboldened, or the regular face both.
+
+**Returns**
+
+The family, with no fallbacks.
+
+**Exceptions**
+
+- [ArgumentNullException](https://learn.microsoft.com/dotnet/api/system.argumentnullexception): `name` or `regular` is `null`.
+- [ArgumentException](https://learn.microsoft.com/dotnet/api/system.argumentexception): `name` is empty or white space, or a standard family's, in any case, as a template names a family by its name.
 
 ### Equals
 
@@ -111,3 +188,24 @@ Gets the family's name.
 **Returns**
 
 Its name.
+
+### WithFallbacks
+
+```csharp
+public FontFamily WithFallbacks(params FontFamily[] fallbacks)
+```
+
+Gets this family with fallbacks, in place of any it has: a character it hasn't got is taken from the first of them that has it, in the face for the same bold and italic.
+
+**Parameters**
+
+- `fallbacks`: The fallbacks, in the order they're tried, standard families among them if wanted. Their own fallbacks aren't followed.
+
+**Returns**
+
+The family with its fallbacks; its name and faces are this family's.
+
+**Exceptions**
+
+- [ArgumentNullException](https://learn.microsoft.com/dotnet/api/system.argumentnullexception): `fallbacks`, or one of them, is `null`.
+- [ArgumentException](https://learn.microsoft.com/dotnet/api/system.argumentexception): There are more than 32 fallbacks, or their own fallbacks, and theirs in turn, go more than 8 families deep.

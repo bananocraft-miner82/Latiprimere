@@ -279,7 +279,6 @@ public sealed class WindowsOptions
 		{
 			return this.maxRenderDpi;
 		}
-
 		set
 		{
 			// A page needs at least one dot per inch to be rendered at all
@@ -331,13 +330,9 @@ public sealed class WindowsOptions
 		{
 			return this.pdfRendering;
 		}
-
 		set
 		{
-			if (!Enum.IsDefined(value))
-			{
-				throw new ArgumentOutOfRangeException(nameof(WindowsOptions.PdfRendering), value, null);
-			}
+			ArgumentOutOfRangeException.ThrowIfUndefined(value, nameof(WindowsOptions.PdfRendering));
 
 			this.pdfRendering = value;
 		}
@@ -361,13 +356,9 @@ public sealed class WindowsOptions
 		{
 			return this.qualityWithResolution;
 		}
-
 		set
 		{
-			if (!Enum.IsDefined(value))
-			{
-				throw new ArgumentOutOfRangeException(nameof(WindowsOptions.QualityWithResolution), value, null);
-			}
+			ArgumentOutOfRangeException.ThrowIfUndefined(value, nameof(WindowsOptions.QualityWithResolution));
 
 			this.qualityWithResolution = value;
 		}
