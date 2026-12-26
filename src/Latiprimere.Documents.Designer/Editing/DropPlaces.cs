@@ -16,15 +16,16 @@ internal static class DropPlaces
 
 	/// <summary>
 	/// Lists the places, in the order they read: a container's first place, then the places inside its first element,
-	/// its second place, and so on. A new element goes into columns, rows, layers and placed items; a moved one goes
-	/// into columns and rows, never into itself, and not to where it already is.
+	/// its second place, and so on. A new element goes into columns, rows, layers and placed items; so does a
+	/// moved one, never into itself, and not to where it already is, or to another place in its own placed items.
 	/// </summary>
 	/// <param name="design">The design.</param>
-	/// <param name="moving">The element moved, or <see langword="null"/> for a new one.</param>
+	/// <param name="moving">The elements moved, with their decorations; none for a new one.</param>
 	/// <returns>The places: each a container and an index in its list.</returns>
-	public static IReadOnlyList<(ElementPath Into, int Index)> All(DesignDocument design, ElementPath? moving)
+	public static IReadOnlyList<(ElementPath Into, int Index)> All(DesignDocument design, IReadOnlyList<ElementPath> moving)
 	{
 		ArgumentNullException.ThrowIfNull(design);
+		ArgumentNullException.ThrowIfNull(moving);
 
 		List<(ElementPath Into, int Index)> places = new List<(ElementPath Into, int Index)>();
 
@@ -64,8 +65,9 @@ internal static class DropPlaces
 		if (moving)
 		{
 			// The places that would leave it where it is aren't listed: start at the first one that comes after it
-			IReadOnlyList<(ElementPath Into, int Index)> every = DropPlaces.All(design, null);
-			int own = run.IsRoot ? -1 : DropPlaces.IndexOf(every, run.Parent(), run.Indexes[^1] + 1);
+			IReadOnlyList<(ElementPath Into, int Index)> every = DropPlaces.All(design, []);
+			int after = run.IsRoot ? 0 : Panels.HoldsPlaced(design, run) ? ElementTree.Children(design.Get(run.Parent())).Count : run.Indexes[^1] + 1;
+			int own = run.IsRoot ? -1 : DropPlaces.IndexOf(every, run.Parent(), after);
 
 			for (int index = own + 1; own >= 0 && index < every.Count; index++)
 			{
@@ -187,27 +189,51 @@ internal static class DropPlaces
 	}
 
 	/// <summary>
+	/// Gets a value indicating whether moving elements to a place would leave them where they are: beside one of them,
+	/// when they're all next to each other there.
+	/// </summary>
+	/// <param name="moving">The elements moved, with their decorations.</param>
+	/// <param name="into">The container of the place.</param>
+	/// <param name="index">Where in its list.</param>
+	/// <returns>Whether they're there already.</returns>
+	public static bool IsOwn(IReadOnlyList<ElementPath> moving, ElementPath into, int index)
+	{
+		ArgumentNullException.ThrowIfNull(moving);
+		ArgumentNullException.ThrowIfNull(into);
+
+		if (moving.Count == 0 || moving.Any(path => path.IsRoot || !path.Parent().Equals(into)))
+		{
+			return false;
+		}
+
+		int first = moving.Min(path => path.Indexes[^1]);
+		int last = moving.Max(path => path.Indexes[^1]);
+
+		return last - first == moving.Count - 1 && index >= first && index <= last + 1;
+	}
+
+	/// <summary>
 	/// Lists an element's places, and its elements', in order.
 	/// </summary>
 	/// <param name="element">The element.</param>
 	/// <param name="path">Its path.</param>
-	/// <param name="moving">The element moved, whose own places aren't listed, or <see langword="null"/>.</param>
+	/// <param name="moving">The elements moved, whose own places aren't listed.</param>
 	/// <param name="places">The list to add to.</param>
-	private static void Walk(DocumentElement element, ElementPath path, ElementPath? moving, List<(ElementPath Into, int Index)> places)
+	private static void Walk(DocumentElement element, ElementPath path, IReadOnlyList<ElementPath> moving, List<(ElementPath Into, int Index)> places)
 	{
-		if (moving is not null && EditCommands.IsWithin(path, moving))
+		if (moving.Any(moved => EditCommands.IsWithin(path, moved)))
 		{
 			return;
 		}
 
 		IReadOnlyList<DocumentElement> children = ElementTree.Children(element);
-		bool takes = moving is null ? EditCommands.IsList(element) : Panels.IsStack(element) || Panels.IsRow(element) || Panels.IsFlowing(element);
+		bool takes = EditCommands.IsList(element) && !(Panels.IsPlaced(element) && moving.Any(moved => !moved.IsRoot && moved.Parent().Equals(path)));
 
 		for (int index = 0; index <= children.Count; index++)
 		{
-			bool own = moving is { IsRoot: false } && moving.Parent().Equals(path) && (index == moving.Indexes[^1] || index == moving.Indexes[^1] + 1);
+			bool own = DropPlaces.IsOwn(moving, path, index);
 
-			// A panel placing its items takes a new element in one place: at its top left
+			// A panel placing its items takes an element in one place: at its top left
 			bool once = Panels.IsPlaced(element) && index < children.Count;
 
 			if (takes && !own && !once)
@@ -216,7 +242,7 @@ internal static class DropPlaces
 			}
 
 			// A table's cell takes one, unless what's in it is a panel, which has places of its own
-			if (element is TableElement && index < children.Count && children[index] is not PanelElement && moving?.Equals(path.Child(index)) != true)
+			if (element is TableElement && index < children.Count && children[index] is not PanelElement && !moving.Contains(path.Child(index)))
 			{
 				places.Add((path, index));
 			}

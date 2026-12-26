@@ -10,6 +10,9 @@ namespace Latiprimere.Demo.Views;
 /// </summary>
 public sealed partial class DesignerPageView : UserControl
 {
+	/// <summary>The control, as the view model uses it: one for as long as the view lives.</summary>
+	private DesignerHost? host;
+
 	/// <summary>
 	/// Initialises a new instance of the <see cref="DesignerPageView"/> class.
 	/// </summary>
@@ -25,7 +28,8 @@ public sealed partial class DesignerPageView : UserControl
 
 		if (this.DataContext is DesignerPageViewModel viewModel)
 		{
-			viewModel.Designer = new DesignerHost(this.FindControl<DocumentDesigner>("Designer")!);
+			this.host ??= new DesignerHost(this.FindControl<DocumentDesigner>("Designer")!);
+			viewModel.Designer = this.host;
 			viewModel.OnDesignerShown();
 		}
 	}

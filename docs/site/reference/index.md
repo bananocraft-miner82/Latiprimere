@@ -271,6 +271,8 @@ Printing documents and templates on label and receipt printers: each page render
 A visual designer for document templates, as an Avalonia control to host in your own app: the pages as they print, an outline and properties to edit, and a model's properties to place as placeholders.
 
 - [DocumentDesigner](/docs/reference/latiprimere-documents-designer/documentdesigner/): A visual designer for documents and templates, as an Avalonia control: the pages as they print, the outline of a document's elements, a panel to change the chosen one's properties, and a model's properties to place. Open a template in it, let the user change it, then save what [DocumentDesigner.ToTemplate](/docs/reference/latiprimere-documents-designer/documentdesigner/#totemplate) gives, or print what [DocumentDesigner.ToDocument](/docs/reference/latiprimere-documents-designer/documentdesigner/#todocument) gives. Changes the user makes that couldn't print are refused as they're made.
+- [SavedBlock](/docs/reference/latiprimere-documents-designer/savedblock/): A block in the designer's toolbox under **Your blocks**: elements to put in any document, saved by the user, or given by the application that hosts the designer.
+- [SavedBlocksChangedEventArgs](/docs/reference/latiprimere-documents-designer/savedblockschangedeventargs/): What the user changed in the designer's saved blocks: one saved, renamed, replaced or deleted. For a new block [SavedBlocksChangedEventArgs.Removed](/docs/reference/latiprimere-documents-designer/savedblockschangedeventargs/#removed) is `null`, and for a deleted one [SavedBlocksChangedEventArgs.Added](/docs/reference/latiprimere-documents-designer/savedblockschangedeventargs/#added) is; renaming and replacing give both.
 
 ## Latiprimere.AppSocket
 

@@ -1,3 +1,4 @@
+using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Headless;
@@ -8,6 +9,7 @@ using Latiprimere.Documents.Designer.Editing;
 using Latiprimere.Documents.Designer.Resources;
 using Latiprimere.Documents.Designer.Tests.Builders;
 using Latiprimere.Documents.Designer.Tests.Fixtures;
+using Latiprimere.Documents.Elements;
 using Xunit;
 
 namespace Latiprimere.Documents.Designer.Tests;
@@ -47,6 +49,8 @@ public sealed class DesignerToolbarTests(HeadlessSessionFixture headless)
 				DesignerStrings.ToolCut, DesignerStrings.ToolCopy, DesignerStrings.ToolPaste, DesignerStrings.ToolDuplicate, DesignerStrings.ToolDelete,
 				DesignerStrings.ToolMoveUp, DesignerStrings.ToolMoveDown,
 				DesignerStrings.ToolParts, DesignerStrings.ViewDesign, DesignerStrings.ViewFilled, DesignerStrings.ToolTable,
+				DesignerStrings.ArrangeLeft, DesignerStrings.ArrangeCentre, DesignerStrings.ArrangeRight, DesignerStrings.ArrangeTop, DesignerStrings.ArrangeMiddle, DesignerStrings.ArrangeBottom,
+				DesignerStrings.ArrangeSpaceAcross, DesignerStrings.ArrangeSpaceDown, DesignerStrings.ArrangeSameWidth, DesignerStrings.ArrangeSameHeight
 			],
 			names);
 		Assert.True(tips);
@@ -84,7 +88,7 @@ public sealed class DesignerToolbarTests(HeadlessSessionFixture headless)
 		// Assert: nothing's been done, so Undo and Redo are passed over, and so is Paste
 		Assert.Equal(DesignerStrings.ToolCut, first);
 		Assert.Equal(DesignerStrings.ToolCopy, right);
-		Assert.Equal(DesignerStrings.ViewFilled, end);
+		Assert.Equal(DesignerStrings.ArrangeBottom, end);
 		Assert.Equal(DesignerStrings.ToolCut, round);
 		Assert.Equal(DesignerStrings.ToolCopy, again);
 		Assert.True(back);
@@ -147,6 +151,48 @@ public sealed class DesignerToolbarTests(HeadlessSessionFixture headless)
 		Assert.True(designAgain);
 		Assert.False(before);
 		Assert.True(inTable);
+	}
+
+	[Fact]
+	public async Task GivenPlacedItemsWhenChosenThenTheToolbarOffersToAlignAndSpaceThemAndDoes()
+	{
+		// Act
+		(bool none, bool one, bool spacingOne, bool spacingTwo, double[] lefts) = await headless.Session.Dispatch(
+			() =>
+			{
+				(Window window, DocumentDesigner designer, Panel toolbar) = DesignerToolbarTests.Show();
+				ElementPath panel = DesignerToolbarTests.Content.Child(2);
+				designer.ViewModel.SelectedNode = designer.ViewModel.Outline[0];
+				Dispatcher.UIThread.RunJobs();
+				Button left = button(DesignerStrings.ArrangeLeft);
+				Button width = button(DesignerStrings.ArrangeSameWidth);
+				bool whenNone = left.IsEffectivelyVisible;
+				designer.ViewModel.Choose(panel.Child(0));
+				designer.ViewModel.DuplicateCommand.Execute(null);
+				Dispatcher.UIThread.RunJobs();
+				(bool shown, bool spacing) = (left.IsEffectivelyVisible && left.IsEffectivelyEnabled, width.IsEffectivelyVisible);
+				designer.ViewModel.ChooseAll([panel.Child(0), panel.Child(1)], add: false);
+				Dispatcher.UIThread.RunJobs();
+				bool both = width.IsEffectivelyVisible && width.IsEffectivelyEnabled && !button(DesignerStrings.ArrangeSpaceAcross).IsEffectivelyEnabled;
+				Point at = left.TranslatePoint(new Point(left.Bounds.Width / 2, left.Bounds.Height / 2), window)!.Value;
+				window.MouseDown(at, MouseButton.Left);
+				window.MouseUp(at, MouseButton.Left);
+				Dispatcher.UIThread.RunJobs();
+				double[] places = ((PanelElement)designer.ViewModel.Document.Get(panel)).Items.Take(2).Select(item => item.X!.Value.Millimeters).ToArray();
+				window.Close();
+
+				return Task.FromResult((whenNone, shown, spacing, both, places));
+
+				Button button(string name)
+				{
+					return toolbar.GetVisualDescendants().OfType<Button>().Single(found => AutomationProperties.GetName(found) == name);
+				}
+			},
+			TestContext.Current.CancellationToken);
+
+		// Assert
+		Assert.Equal((false, true, false, true), (none, one, spacingOne, spacingTwo));
+		Assert.Equal(lefts[0], lefts[1], 6);
 	}
 
 	/// <summary>

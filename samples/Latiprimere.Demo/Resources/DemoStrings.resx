@@ -2114,6 +2114,10 @@
 		<value>Couldn't open {0}: {1}</value>
 		<comment>{0} is the file's name; {1} why.</comment>
 	</data>
+	<data name="DesignerBlockFailed" xml:space="preserve">
+		<value>Couldn't keep the change to the block {0}: {1}</value>
+		<comment>{0} is the block's name; {1} why.</comment>
+	</data>
 	<data name="DesignerSaveFailed" xml:space="preserve">
 		<value>Couldn't save the design to print it: {0}</value>
 		<comment>{0} is why.</comment>

@@ -60,6 +60,12 @@ internal sealed class PageCanvas : Control
 	/// <summary>Where a dragged element would go.</summary>
 	private static readonly IPen GhostPen = new Pen(new SolidColorBrush(Avalonia.Media.Color.FromRgb(0x1E, 0x88, 0xE5)), 1, new DashStyle([4, 2], 0));
 
+	/// <summary>The lines showing what a dragged item lines up with.</summary>
+	private static readonly IPen GuidePen = new Pen(new SolidColorBrush(Avalonia.Media.Color.FromRgb(0xD8, 0x1B, 0x60)), 1);
+
+	/// <summary>How far, in pixels, such a line goes past what's on it.</summary>
+	private const double GuideOverhang = 6;
+
 	/// <summary>The line where a dragged flowing element would go: thick, with marks at its ends, so it isn't shown by
 	/// colour alone.</summary>
 	private static readonly IPen DropPen = new Pen(new SolidColorBrush(Avalonia.Media.Color.FromRgb(0x0D, 0x47, 0xA1)), 3, lineCap: PenLineCap.Round);
@@ -96,6 +102,14 @@ internal sealed class PageCanvas : Control
 
 	/// <summary>The drag under way, or <see langword="null"/>.</summary>
 	private CanvasDrag? drag;
+
+	/// <summary>Where the pages were pressed with Ctrl or Shift, which adds what's there to what's chosen when it's let
+	/// go, unless it's dragged first.</summary>
+	private (Point At, bool Shift)? adding;
+
+	/// <summary>Where a double-click's second press was, which opens what's there when it's let go undragged: a text to
+	/// type in, a picture to choose or a barcode's data.</summary>
+	private (int Page, double X, double Y)? opening;
 
 	/// <summary>The pointer the drag has captured, to let it go when Esc cancels the drag.</summary>
 	private IPointer? dragPointer;
@@ -299,6 +313,10 @@ internal sealed class PageCanvas : Control
 		IReadOnlyList<Rect> places = PageCanvas.PlacePages(pages, canvas.Zoom, this.Bounds.Width);
 		double scale = canvas.Zoom * CanvasViewModel.PixelsPerPoint;
 
+		// A rectangle that chooses anew shows what it would choose in place of what's chosen
+		// Nor is anything shown as chosen while a text is typed in, which has a frame of its own
+		bool choosing = canvas.View.Typing is not null || (this.drag is { Kind: CanvasDragKind.Choose, Adds: false } rectangle && rectangle.HasMoved(PageCanvas.DragDistance));
+
 		for (int index = 0; index < pages.Count; index++)
 		{
 			Rect place = places[index];
@@ -311,7 +329,11 @@ internal sealed class PageCanvas : Control
 
 			foreach (ElementBox box in pages[index].Boxes)
 			{
-				if (canvas.Selected is ElementPath selected && box.Path.Equals(selected))
+				if (this.drag?.Inside.Contains(box.Path) == true || (!choosing && canvas.AlsoSelected.Contains(box.Path)))
+				{
+					context.DrawRectangle(PageCanvas.SelectedBrush, PageCanvas.SelectedPen, PageCanvas.Place(box, place, scale));
+				}
+				else if (!choosing && canvas.Selected is ElementPath selected && box.Path.Equals(selected))
 				{
 					// A row, column or cell chosen in a table is outlined itself, the table only lightly
 					bool whole = canvas.SelectedPart is null;
@@ -323,18 +345,34 @@ internal sealed class PageCanvas : Control
 				}
 			}
 
+			PageCanvas.DrawMarks(context, canvas, index, place, scale);
+
+			if (choosing)
+			{
+				continue;
+			}
+
 			foreach (ElementBox part in canvas.SelectedPartOn(index))
 			{
 				context.DrawRectangle(PageCanvas.SelectedBrush, PageCanvas.SelectedPen, PageCanvas.Place(part, place, scale));
 			}
 
-			PageCanvas.DrawMarks(context, canvas, index, place, scale);
 			PageCanvas.DrawHandles(context, canvas, index, place, scale);
 		}
 
-		if (this.drag is { } dragging && dragging.Ghost(this.Bounds) is Rect ghost)
+		if (this.drag is { } dragging && dragging.Target?.Landing is null && dragging.Ghost(this.Bounds) is Rect ghost)
 		{
-			context.DrawRectangle(null, PageCanvas.GhostPen, ghost);
+			context.DrawRectangle(dragging.Kind == CanvasDragKind.Choose ? PageCanvas.SelectedBrush : null, PageCanvas.GhostPen, ghost);
+
+			foreach (Rect other in dragging.OtherGhosts())
+			{
+				context.DrawRectangle(null, PageCanvas.GhostPen, other);
+			}
+
+			foreach ((Point from, Point to) in dragging.Guides())
+			{
+				PageCanvas.DrawGuide(context, from, to);
+			}
 
 			// A size being dragged says what it is beside the pointer, as the status line does
 			if (dragging.Size() is not null && canvas.Status is string size)
@@ -431,6 +469,9 @@ internal sealed class PageCanvas : Control
 
 		base.OnPointerPressed(e);
 
+		// Whatever an earlier press was to open, had it been let go, isn't opened by this one
+		this.opening = null;
+
 		if (this.ViewModel is not CanvasViewModel canvas)
 		{
 			return;
@@ -442,7 +483,8 @@ internal sealed class PageCanvas : Control
 			this.Focus();
 			canvas.PutDown();
 
-			if (this.Locate(e.GetPosition(this)) is (int at, double atX, double atY))
+			// On one of several chosen, the menu is for them all
+			if (this.Locate(e.GetPosition(this)) is (int at, double atX, double atY) && (canvas.AlsoSelected.Count == 0 || this.ChosenAt(canvas, e.GetPosition(this)) is null))
 			{
 				canvas.ChooseAt(at, atX, atY);
 			}
@@ -459,7 +501,7 @@ internal sealed class PageCanvas : Control
 		Point point = e.GetPosition(this);
 
 		// A tile picked up in the toolbox is put down where the click is, if it can go there (WCAG 2.5.7)
-		if (canvas.Held is NewElementKind held)
+		if (canvas.Held is NewElementSource held)
 		{
 			if (this.HeldDrop(canvas, held, point) is CanvasDropTarget place)
 			{
@@ -475,32 +517,32 @@ internal sealed class PageCanvas : Control
 		// the innermost element in; otherwise the element under the pointer is chosen, and can be dragged straight away
 		CanvasDrag? started = this.HandleAt(canvas, point);
 
-		// A double-click on a size handle takes that size away again
-		if (e.ClickCount >= 2 && started is { Kind: CanvasDragKind.Corner or CanvasDragKind.Right or CanvasDragKind.Bottom })
+		// A double-click on a size handle takes that size away again; with none to take, it's one on what's there, as on
+		// the first letter of a text
+		if (e.ClickCount >= 2 && started is { Kind: CanvasDragKind.Corner or CanvasDragKind.Right or CanvasDragKind.Bottom }
+			&& canvas.UnsizeSelected(width: started.Kind != CanvasDragKind.Bottom, height: started.Kind != CanvasDragKind.Right))
 		{
-			canvas.UnsizeSelected(width: started.Kind != CanvasDragKind.Bottom, height: started.Kind != CanvasDragKind.Right);
 			e.Handled = true;
 
 			return;
 		}
 
-		if (started is null && this.Locate(point) is (int page, double x, double y))
-		{
-			started = this.ReorderAt(canvas, point, (page, x, y));
+		// A double-click opens what's under the pointer once it's let go, as pressed again and dragged it's a drag
+		this.opening = e.ClickCount == 2 && e.KeyModifiers == KeyModifiers.None && started?.Kind != CanvasDragKind.Column ? this.Locate(point) : null;
 
-			if (started is null)
-			{
-				canvas.ChooseAt(page, x, y);
-				started = this.HandleAt(canvas, point, moveOnly: true) ?? this.ReorderAt(canvas, point, null);
-			}
-		}
-
-		if (started is not null)
+		// Ctrl or Shift adds what's here to what's chosen, once it's let go; dragged first, Ctrl copies what's here and
+		// Shift draws a rectangle, so a copy is never of more than was pressed on
+		if (started is null or { Kind: CanvasDragKind.Move } && (DocumentDesigner.IsCopying(e.KeyModifiers) || e.KeyModifiers.HasFlag(KeyModifiers.Shift)))
 		{
-			this.drag = started;
+			this.adding = (point, e.KeyModifiers.HasFlag(KeyModifiers.Shift));
 			this.dragPointer = e.Pointer;
 			e.Pointer.Capture(this);
+			e.Handled = true;
+
+			return;
 		}
+
+		this.StartDrag(started ?? this.PressedOn(canvas, point, adds: false), e.Pointer);
 
 		e.Handled = true;
 	}
@@ -519,20 +561,48 @@ internal sealed class PageCanvas : Control
 
 		Point point = e.GetPosition(this);
 
+		if (this.adding is (Point pressed, bool shift))
+		{
+			if (Math.Abs(point.X - pressed.X) < PageCanvas.DragDistance && Math.Abs(point.Y - pressed.Y) < PageCanvas.DragDistance)
+			{
+				return;
+			}
+
+			this.adding = null;
+			this.StartDrag(shift ? PageCanvas.RectangleFrom(pressed, adds: true) : this.HandleAt(canvas, pressed, moveOnly: true) ?? this.PressedOn(canvas, pressed, adds: true), e.Pointer);
+		}
+
 		if (this.drag is CanvasDrag dragging)
 		{
 			dragging.Now = point;
 
-			if (dragging.Kind == CanvasDragKind.Reorder)
+			if (dragging.Kind == CanvasDragKind.Choose)
+			{
+				this.FindInside(canvas, dragging);
+				this.ScrollNearEdge(e);
+				this.Cursor = dragging.HasMoved(PageCanvas.DragDistance) ? dragging.Cursor : Cursor.Default;
+			}
+			else if (dragging.Moves)
 			{
 				this.FindDrop(canvas, dragging, e.KeyModifiers);
 				this.ScrollNearEdge(e);
 				this.Cursor = dragging.HasMoved(PageCanvas.DragDistance) ? dragging.Cursor : Cursor.Default;
 			}
-			else if (dragging.Size() is { } size && dragging.HasMoved(PageCanvas.DragDistance))
+			else if (dragging.HasMoved(PageCanvas.DragDistance))
 			{
-				// The size it would have, on the status line and beside the pointer
-				canvas.Status = canvas.DescribeSize(size.Width, size.Height, snap: !e.KeyModifiers.HasFlag(KeyModifiers.Alt));
+				bool snap = !e.KeyModifiers.HasFlag(KeyModifiers.Alt);
+				dragging.FindPreview(canvas, snap);
+
+				if (dragging.SizeShown() is { } size)
+				{
+					// The size it would have, on the status line and beside the pointer; one snapped to something may not
+					// be whole millimetres
+					canvas.Status = canvas.DescribeSize(size.Width, size.Height, snap && dragging.Preview is null);
+				}
+			}
+			else
+			{
+				dragging.Preview = null;
 			}
 
 			this.InvalidateVisual();
@@ -540,7 +610,7 @@ internal sealed class PageCanvas : Control
 			return;
 		}
 
-		if (canvas.Held is NewElementKind held)
+		if (canvas.Held is NewElementSource held)
 		{
 			this.Cursor = new Cursor(this.HeldDrop(canvas, held, point) is null ? StandardCursorType.No : StandardCursorType.DragCopy);
 
@@ -558,6 +628,28 @@ internal sealed class PageCanvas : Control
 
 		base.OnPointerReleased(e);
 
+		if (this.adding is (Point pressed, _))
+		{
+			this.EndDrag();
+
+			if (this.ViewModel is CanvasViewModel adder && this.Locate(pressed) is (int at, double atX, double atY))
+			{
+				adder.ToggleAt(at, atX, atY);
+			}
+
+			e.Handled = true;
+
+			return;
+		}
+
+		if (this.opening is (int over, double overX, double overY) && this.drag?.HasMoved(PageCanvas.DragDistance) != true && this.ViewModel?.OpenAt(over, overX, overY) == true)
+		{
+			this.EndDrag();
+			e.Handled = true;
+
+			return;
+		}
+
 		if (this.drag is not CanvasDrag dragging || this.ViewModel is not CanvasViewModel canvas)
 		{
 			return;
@@ -572,9 +664,13 @@ internal sealed class PageCanvas : Control
 
 		if (dragging.HasMoved(PageCanvas.DragDistance))
 		{
-			if (dragging.Kind == CanvasDragKind.Reorder)
+			if (dragging.Moves)
 			{
 				this.FindDrop(canvas, dragging, e.KeyModifiers);
+			}
+			else if (dragging.Kind == CanvasDragKind.Choose)
+			{
+				this.FindInside(canvas, dragging);
 			}
 
 			canvas.Status = null;
@@ -594,7 +690,9 @@ internal sealed class PageCanvas : Control
 	{
 		base.OnPointerCaptureLost(e);
 
+		this.opening = null;
 		this.drag = null;
+		this.adding = null;
 		this.dragPointer = null;
 		this.scrollTimer?.Stop();
 		this.Cursor = Cursor.Default;
@@ -609,7 +707,7 @@ internal sealed class PageCanvas : Control
 		base.OnKeyDown(e);
 
 		// Esc stops a drag, leaving everything as it was
-		if (e.Key == Key.Escape && this.drag is not null)
+		if (e.Key == Key.Escape && (this.drag is not null || this.adding is not null))
 		{
 			this.EndDrag();
 
@@ -625,6 +723,13 @@ internal sealed class PageCanvas : Control
 
 		if (e.Handled || this.ViewModel is not CanvasViewModel canvas)
 		{
+			return;
+		}
+
+		if (e.Key == Key.Enter && e.KeyModifiers == KeyModifiers.None && canvas.OpenSelected())
+		{
+			e.Handled = true;
+
 			return;
 		}
 
@@ -839,14 +944,17 @@ internal sealed class PageCanvas : Control
 					}
 				}
 
-				if (handles.HasFlag(CanvasHandles.Move) && place.Contains(point))
-				{
-					return new CanvasDrag(CanvasDragKind.Move, point, place, scale);
-				}
 			}
 		}
 
-		return null;
+		return handles.HasFlag(CanvasHandles.Move) && this.ChosenAt(canvas, point) is Rect chosen
+			? new CanvasDrag(CanvasDragKind.Move, point, chosen, scale)
+			{
+				Others        = this.OtherBoxes(canvas, chosen),
+				From          = this.Locate(point) ?? default,
+				ChooseOnClick = canvas.AlsoSelected.Count > 0 ? this.Locate(point) : null
+			}
+			: null;
 	}
 
 	/// <summary>
@@ -860,48 +968,176 @@ internal sealed class PageCanvas : Control
 	/// <returns>The drag, or <see langword="null"/>.</returns>
 	private CanvasDrag? ReorderAt(CanvasViewModel canvas, Point point, (int Page, double X, double Y)? chooseOnClick)
 	{
-		if (!canvas.SelectedHandles().HasFlag(CanvasHandles.Reorder))
+		return canvas.SelectedHandles().HasFlag(CanvasHandles.Reorder) && this.ChosenAt(canvas, point) is Rect chosen
+			? new CanvasDrag(CanvasDragKind.Reorder, point, chosen, canvas.Zoom * CanvasViewModel.PixelsPerPoint)
+			{
+				ChooseOnClick = chooseOnClick,
+				From          = this.Locate(point) ?? default,
+				Others        = this.OtherBoxes(canvas, chosen)
+			}
+			: null;
+	}
+
+	/// <summary>
+	/// Starts a drag, taking the pointer.
+	/// </summary>
+	/// <param name="started">The drag, or <see langword="null"/> when there's nothing to drag.</param>
+	/// <param name="pointer">The pointer.</param>
+	private void StartDrag(CanvasDrag? started, IPointer pointer)
+	{
+		if (started is not null)
 		{
-			return null;
+			this.drag = started;
+			this.dragPointer = pointer;
+			pointer.Capture(this);
+		}
+	}
+
+	/// <summary>
+	/// Finds what a press on no handle starts: dragging what's chosen, when it's on that; a rectangle, on a page's blank
+	/// space or beside the pages; or else choosing the element there and dragging it straight away.
+	/// </summary>
+	/// <param name="canvas">The view model.</param>
+	/// <param name="point">Where the press is, in pixels.</param>
+	/// <param name="adds">Whether a rectangle adds to what's chosen, which a press on blank space then leaves.</param>
+	/// <returns>The drag, or <see langword="null"/> for none.</returns>
+	private CanvasDrag? PressedOn(CanvasViewModel canvas, Point point, bool adds)
+	{
+		if (this.Locate(point) is not (int page, double x, double y))
+		{
+			return PageCanvas.RectangleFrom(point, adds);
 		}
 
+		if (this.ReorderAt(canvas, point, (page, x, y)) is CanvasDrag reorder)
+		{
+			return reorder;
+		}
+
+		if (canvas.IsBlank(page, x, y))
+		{
+			// The blank space itself is chosen by a click, so what's chosen stays while a rectangle is drawn
+			return PageCanvas.RectangleFrom(point, adds, adds ? null : (page, x, y));
+		}
+
+		canvas.ChooseAt(page, x, y);
+
+		return this.HandleAt(canvas, point, moveOnly: true) ?? this.ReorderAt(canvas, point, null);
+	}
+
+	/// <summary>
+	/// Starts a rectangle round elements to choose.
+	/// </summary>
+	/// <param name="point">Its first corner, in pixels.</param>
+	/// <param name="adds">Whether they're added to those chosen.</param>
+	/// <param name="chooseOnClick">Where on its page it starts, for a click there or a rectangle round nothing to choose.</param>
+	/// <returns>The drag.</returns>
+	private static CanvasDrag RectangleFrom(Point point, bool adds, (int Page, double X, double Y)? chooseOnClick = null)
+	{
+		return new CanvasDrag(CanvasDragKind.Choose, point, new Rect(point, default(Size)), 1) { Adds = adds, ChooseOnClick = chooseOnClick };
+	}
+
+	/// <summary>
+	/// Finds the elements a rectangle is round, outlined while it's drawn, so it's seen what letting go will choose.
+	/// </summary>
+	/// <param name="canvas">The view model.</param>
+	/// <param name="dragging">The rectangle.</param>
+	private void FindInside(CanvasViewModel canvas, CanvasDrag dragging)
+	{
+		IReadOnlyList<Rect> pages = PageCanvas.PlacePages(canvas.Pages, canvas.Zoom, this.Bounds.Width);
+		double scale = canvas.Zoom * CanvasViewModel.PixelsPerPoint;
+		Rect area = dragging.Area;
+
+		dragging.Inside = canvas.ElementsIn(Enumerable.Range(0, pages.Count)
+			.Where(index => pages[index].Intersects(area))
+			.Select(index => (index, (area.X - pages[index].X) / scale, (area.Y - pages[index].Y) / scale, (area.Right - pages[index].X) / scale, (area.Bottom - pages[index].Y) / scale)));
+	}
+
+	/// <summary>
+	/// Finds the box of the chosen element under a point.
+	/// </summary>
+	/// <param name="canvas">The view model.</param>
+	/// <param name="point">The point, in pixels.</param>
+	/// <returns>Its box, or <see langword="null"/> when none is there.</returns>
+	private Rect? ChosenAt(CanvasViewModel canvas, Point point)
+	{
+		return this.ChosenBoxes(canvas).Where(box => box.Contains(point)).Select(box => (Rect?)box).FirstOrDefault();
+	}
+
+	/// <summary>
+	/// Gets the boxes of the other elements chosen, when several are, to show dragged with the one under the pointer.
+	/// </summary>
+	/// <param name="canvas">The view model.</param>
+	/// <param name="dragged">The box of the one under the pointer.</param>
+	/// <returns>The boxes.</returns>
+	private List<Rect> OtherBoxes(CanvasViewModel canvas, Rect dragged)
+	{
+		return canvas.AlsoSelected.Count == 0 ? [] : this.ChosenBoxes(canvas).Where(box => box != dragged).ToList();
+	}
+
+	/// <summary>
+	/// Gets the boxes of every chosen element, on every page.
+	/// </summary>
+	/// <param name="canvas">The view model.</param>
+	/// <returns>The boxes, in pixels.</returns>
+	private IEnumerable<Rect> ChosenBoxes(CanvasViewModel canvas)
+	{
+		HashSet<ElementPath> chosen = canvas.AllSelected().ToHashSet();
 		IReadOnlyList<Rect> pages = PageCanvas.PlacePages(canvas.Pages, canvas.Zoom, this.Bounds.Width);
 		double scale = canvas.Zoom * CanvasViewModel.PixelsPerPoint;
 
 		for (int index = 0; index < pages.Count; index++)
 		{
-			foreach (ElementBox box in canvas.Pages[index].Boxes.Where(box => box.Path.Equals(canvas.Selected)))
+			foreach (ElementBox box in canvas.Pages[index].Boxes.Where(box => chosen.Contains(box.Path)))
 			{
-				Rect place = PageCanvas.Place(box, pages[index], scale);
-
-				if (place.Contains(point))
-				{
-					return new CanvasDrag(CanvasDragKind.Reorder, point, place, scale) { ChooseOnClick = chooseOnClick };
-				}
+				yield return PageCanvas.Place(box, pages[index], scale);
 			}
 		}
-
-		return null;
 	}
 
+
 	/// <summary>
-	/// Finds where a dragged flowing element would go if let go now, once the pointer has moved far enough.
+	/// Finds where a dragged element would go if let go now, once the pointer has moved far enough. A placed item moves
+	/// freely in its panel until the pointer leaves it; copied, it always goes where it's let go.
 	/// </summary>
 	/// <param name="canvas">The canvas.</param>
 	/// <param name="dragging">The drag.</param>
-	/// <param name="keys">The keys held: Ctrl, or Cmd on macOS, copies.</param>
+	/// <param name="keys">The keys held: Ctrl, or Cmd on macOS, copies, and Alt turns snapping off.</param>
 	private void FindDrop(CanvasViewModel canvas, CanvasDrag dragging, KeyModifiers keys)
 	{
 		dragging.Copying = DocumentDesigner.IsCopying(keys);
 		double scale = canvas.Zoom * CanvasViewModel.PixelsPerPoint;
 
-		(int Page, double X, double Y)? at = dragging.HasMoved(PageCanvas.DragDistance) ? this.Locate(dragging.Now) : null;
+		bool snap = !keys.HasFlag(KeyModifiers.Alt);
+		bool moved = dragging.HasMoved(PageCanvas.DragDistance);
+		(int Page, double X, double Y)? at = moved ? this.Locate(dragging.Now) : null;
 
-		dragging.Target = at is (int page, double x, double y) ? canvas.DropAt(page, x, y, dragging.Copying, PageCanvas.DropEdge / scale) : null;
+		if (dragging.IsPlaced && (at is not (int overPage, double overX, double overY) || (!dragging.Copying && canvas.StaysInPanel(overPage, overX, overY))))
+		{
+			if (dragging.Kind == CanvasDragKind.Reorder)
+			{
+				// Back in its panel, what was said of the place it was over no longer holds
+				canvas.Status = null;
+			}
 
-		canvas.Status = dragging.Target is CanvasDropTarget target ? canvas.Describe(target)
-			: at is (int refusedPage, double refusedX, double refusedY) ? canvas.WhyNotAt(refusedPage, refusedX, refusedY)
-			: canvas.Status;
+			dragging.Kind = CanvasDragKind.Move;
+			dragging.Target = null;
+			dragging.FindPreview(canvas, snap && moved);
+
+			return;
+		}
+
+		dragging.Kind = CanvasDragKind.Reorder;
+		dragging.Preview = null;
+
+		if (at is not (int page, double x, double y))
+		{
+			dragging.Target = null;
+
+			return;
+		}
+
+		(dragging.Target, string? why) = canvas.DropAt(page, x, y, dragging.Copying, PageCanvas.DropEdge / scale, dragging.From, snap);
+		canvas.Status = dragging.Target is CanvasDropTarget target ? canvas.Describe(target) : why;
 	}
 
 	/// <summary>
@@ -909,12 +1145,12 @@ internal sealed class PageCanvas : Control
 	/// or why it can't go there.
 	/// </summary>
 	/// <param name="canvas">The canvas.</param>
-	/// <param name="kind">The kind of element.</param>
+	/// <param name="source">What it's made from: a kind of element, or a saved block.</param>
 	/// <param name="point">The point, on the canvas.</param>
 	/// <returns>Where it would go, or <see langword="null"/>.</returns>
-	private CanvasDropTarget? HeldDrop(CanvasViewModel canvas, NewElementKind kind, Point point)
+	private CanvasDropTarget? HeldDrop(CanvasViewModel canvas, NewElementSource source, Point point)
 	{
-		CanvasDropTarget? target = this.NewDropAt(canvas, kind, point);
+		CanvasDropTarget? target = this.NewDropAt(canvas, source, point);
 		canvas.PendingFromKeyboard = false;
 		canvas.Pending = target;
 
@@ -926,10 +1162,10 @@ internal sealed class PageCanvas : Control
 	/// there. A tile dragged from the toolbox, or picked up, uses it.
 	/// </summary>
 	/// <param name="canvas">The canvas.</param>
-	/// <param name="kind">The kind of element.</param>
+	/// <param name="source">What it's made from: a kind of element, or a saved block.</param>
 	/// <param name="point">The point, on the canvas.</param>
 	/// <returns>Where it would go, or <see langword="null"/>.</returns>
-	internal CanvasDropTarget? NewDropAt(CanvasViewModel canvas, NewElementKind kind, Point point)
+	internal CanvasDropTarget? NewDropAt(CanvasViewModel canvas, NewElementSource source, Point point)
 	{
 		ArgumentNullException.ThrowIfNull(canvas);
 
@@ -939,7 +1175,7 @@ internal sealed class PageCanvas : Control
 		}
 
 		double scale = canvas.Zoom * CanvasViewModel.PixelsPerPoint;
-		(CanvasDropTarget? target, string? why) = canvas.NewDropAt(kind, page, x, y, PageCanvas.DropEdge / scale);
+		(CanvasDropTarget? target, string? why) = canvas.NewDropAt(source, page, x, y, PageCanvas.DropEdge / scale);
 		canvas.Status = target is not null ? canvas.Describe(target) : why ?? canvas.Status;
 
 		return target;
@@ -1017,7 +1253,16 @@ internal sealed class PageCanvas : Control
 
 		// The pointer stays where it is in the space, so it's over another part of the pages
 		dragging.Now += moved;
-		this.FindDrop(canvas, dragging, keys);
+
+		if (dragging.Kind == CanvasDragKind.Choose)
+		{
+			this.FindInside(canvas, dragging);
+		}
+		else
+		{
+			this.FindDrop(canvas, dragging, keys);
+		}
+
 		this.InvalidateVisual();
 	}
 
@@ -1048,7 +1293,9 @@ internal sealed class PageCanvas : Control
 	private void EndDrag()
 	{
 		IPointer? pointer = this.dragPointer;
+		this.opening = null;
 		this.drag = null;
+		this.adding = null;
 		this.dragPointer = null;
 		this.scrollTimer?.Stop();
 		this.Cursor = Cursor.Default;
@@ -1057,7 +1304,22 @@ internal sealed class PageCanvas : Control
 	}
 
 	/// <summary>
-	/// Draws where a dragged flowing element would go: the column or row outlined, and a line between its elements,
+	/// Draws a line showing what an item lines up with, a little past what's on it.
+	/// </summary>
+	/// <param name="context">The drawing context.</param>
+	/// <param name="from">Where it starts, on the canvas.</param>
+	/// <param name="to">Where it ends.</param>
+	private static void DrawGuide(DrawingContext context, Point from, Point to)
+	{
+		// In the middle of a pixel, so it's sharp
+		bool upright = Math.Abs(from.X - to.X) < 0.001;
+		Vector past = upright ? new Vector(0, PageCanvas.GuideOverhang) : new Vector(PageCanvas.GuideOverhang, 0);
+		Vector sharp = upright ? new Vector(Math.Floor(from.X) + 0.5 - from.X, 0) : new Vector(0, Math.Floor(from.Y) + 0.5 - from.Y);
+		context.DrawLine(PageCanvas.GuidePen, from - past + sharp, to + past + sharp);
+	}
+
+	/// <summary>
+	/// Draws where a dragged element would go: the column or row outlined, and a line between its elements,
 	/// with a mark across each end.
 	/// </summary>
 	/// <param name="context">The drawing context.</param>
@@ -1071,6 +1333,21 @@ internal sealed class PageCanvas : Control
 
 		switch (target.Kind)
 		{
+			case CanvasDropKind.At when target.Landing is CanvasLanding landing:
+				foreach ((double x, double y, double width, double height) in landing.Boxes)
+				{
+					context.DrawRectangle(null, PageCanvas.GhostPen, new Rect(page.X + (x * scale), page.Y + (y * scale), width * scale, height * scale));
+				}
+
+				foreach (SnapGuide guide in landing.Guides)
+				{
+					Point start = guide.IsUpright ? new Point(guide.At, guide.From) : new Point(guide.From, guide.At);
+					Point end = guide.IsUpright ? new Point(guide.At, guide.To) : new Point(guide.To, guide.At);
+					PageCanvas.DrawGuide(context, page.TopLeft + (new Vector(start.X, start.Y) * scale), page.TopLeft + (new Vector(end.X, end.Y) * scale));
+				}
+
+				return;
+
 			case CanvasDropKind.At:
 				// A cross where the new item's top left goes, its arms marked at their ends
 				Point corner = new Point(page.X + (target.X1 * scale), page.Y + (target.Y1 * scale));

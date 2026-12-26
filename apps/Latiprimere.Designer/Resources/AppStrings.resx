@@ -110,6 +110,10 @@
 		<value>Couldn't open {0}: {1}</value>
 		<comment>{0} is the file's name; {1} why.</comment>
 	</data>
+	<data name="BlockFailed" xml:space="preserve">
+		<value>Couldn't keep the change to the block {0}: {1}</value>
+		<comment>{0} is the block's name; {1} why.</comment>
+	</data>
 	<data name="SaveFailed" xml:space="preserve">
 		<value>Couldn't save {0}: {1}</value>
 		<comment>{0} is the file's name; {1} why.</comment>

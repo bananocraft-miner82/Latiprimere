@@ -54,11 +54,13 @@ The app runs without your code, so it learns your model from a description your 
 
 File, Print… lists every printer Latiprimere finds: on Windows those Windows knows, on Linux and macOS those CUPS manages, and network printers that announce themselves over IPP. It offers the printer's paper, choosing the size the template was designed on where the printer has it, and the copies and pages. Without a printer, the [virtual printers](../../tools/virtual-printers/README.md) appear through CUPS on Linux and macOS.
 
-The app keeps no settings, and remembers no passwords.
+The app remembers no print settings, and no passwords.
 
 ## Settings
 
 The app remembers whether the toolbox shows icons only, in `settings.txt` in a `Latiprimere Designer` folder: in `%APPDATA%` on Windows, `~/.config` on Linux and `~/Library/Application Support` on macOS. Delete the file to go back to the defaults. The start-up check neither reads nor writes it.
+
+The blocks you save are beside it, in a `Blocks` folder, each as an `.lpdt` file. [Your own blocks](../../docs/site/guides/designing-documents.md#your-own-blocks) says how to share them.
 
 ## Avalonia's telemetry
 

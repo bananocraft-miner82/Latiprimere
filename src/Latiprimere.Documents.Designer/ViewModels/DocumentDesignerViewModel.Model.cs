@@ -358,7 +358,7 @@ internal sealed partial class DocumentDesignerViewModel
 		panel.CanOpenDescription = !this.model.NamesModel;
 		panel.CanOpenSample = this.model.Sample is null;
 		panel.ListsChanged();
-		this.Canvas.Show(new CanvasView(this.Document, this.model, this.IsFilled));
+		this.ShowOnCanvas();
 		this.UseFieldCommand.NotifyCanExecuteChanged();
 	}
 
@@ -407,14 +407,7 @@ internal sealed partial class DocumentDesignerViewModel
 				break;
 
 			case nameof(ModelPanelViewModel.SelectedProblem) when this.ModelPanel.SelectedProblem is ModelProblemViewModel problem:
-				OutlineTarget found = this.ElementTarget(problem.Target);
-				this.root.Reveal(found);
-
-				if (this.root.Find(found) is OutlineNodeViewModel node)
-				{
-					this.SelectedNode = node;
-				}
-
+				this.ChooseTarget(this.ElementTarget(problem.Target));
 				break;
 
 			case nameof(ModelPanelViewModel.SelectedField):
@@ -431,7 +424,8 @@ internal sealed partial class DocumentDesignerViewModel
 	/// <param name="value">Whether it's filled.</param>
 	partial void OnIsFilledChanged(bool value)
 	{
-		this.Canvas.Show(new CanvasView(this.Document, this.model, value));
+		this.FinishTyping();
+		this.ShowOnCanvas();
 	}
 
 	/// <summary>
@@ -452,6 +446,6 @@ internal sealed partial class DocumentDesignerViewModel
 	/// <returns>Whether they are.</returns>
 	private bool CanUseField()
 	{
-		return this.ModelPanel.SelectedField is not null && this.ChosenTarget.Kind != OutlineTargetKind.Document;
+		return this.ModelPanel.SelectedField is not null && !this.AreSeveralChosen && this.ChosenTarget.Kind != OutlineTargetKind.Document;
 	}
 }

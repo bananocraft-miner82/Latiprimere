@@ -101,4 +101,10 @@ internal sealed class FontDesignProperty : DesignProperty
 
 		return this.write(replaced is null ? document : DesignFonts.Replace(document, replaced, family), family);
 	}
+
+	/// <inheritdoc/>
+	private protected override object? ValueIn(DesignDocument document)
+	{
+		return this.Read(document)?.Name;
+	}
 }

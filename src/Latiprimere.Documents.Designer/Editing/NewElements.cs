@@ -5,7 +5,7 @@ namespace Latiprimere.Documents.Designer.Editing;
 
 /// <summary>
 /// The elements the toolbox inserts, each ready to see and change: text says "Text", a box has an outline and a size,
-/// a row has two items, a table a header and a row (ADR 0081, D7).
+/// a row has two items, a table a header and a row (ADR 0081, D7). The ready-made blocks are made by <see cref="Blocks"/>.
 /// </summary>
 internal static class NewElements
 {
@@ -44,7 +44,7 @@ internal static class NewElements
 		ArgumentNullException.ThrowIfNull(text);
 
 		return text.Runs.All(run => run is PlainTextRun { Text.Length: 0 })
-			|| (text.Runs is [PlainTextRun only] && (only.Text == "Text" || only.Text == DesignerStrings.PartHeader));
+			|| (text.Runs is [PlainTextRun only] && (only.Text is "Text" or "Cell" || only.Text == DesignerStrings.PartHeader || Blocks.IsSample(only.Text)));
 	}
 
 	/// <summary>
@@ -80,7 +80,7 @@ internal static class NewElements
 				HeaderStyle = (document?.DefaultTextStyle ?? TextStyle.Default) with { IsBold = true },
 				Lines       = new TableLines { Outer = true, UnderHeader = true },
 			},
-			_ => throw new ArgumentOutOfRangeException(nameof(kind), kind, null),
+			_                        => Blocks.Make(kind, document)
 		};
 	}
 

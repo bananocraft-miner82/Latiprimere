@@ -161,7 +161,7 @@ public sealed class ElementChoosingTests
 	{
 		// Arrange
 		DesignDocument document = ElementChoosingTests.Wrapped();
-		IReadOnlyList<(ElementPath Into, int Index)> places = DropPlaces.All(document, ElementChoosingTests.Text);
+		IReadOnlyList<(ElementPath Into, int Index)> places = DropPlaces.All(document, [ElementChoosingTests.Text]);
 
 		// Act
 		int start = DropPlaces.Start(document, places, ElementChoosingTests.Text, moving: true);

@@ -571,8 +571,8 @@
 	<data name="HintModel" xml:space="preserve">
 		<value>the model a template is designed for, named when it's saved; set by opening a model description</value>
 	</data>
-	<data name="TextStyledByRun" xml:space="preserve">
-		<value>Styled part by part, or with page numbers: edited on the canvas, from a later work package</value>
+	<data name="TextNumberFormatted" xml:space="preserve">
+		<value>Has a page number in a format of its own, set in code, so it can only be changed there</value>
 	</data>
 	<data name="LengthInvalid" xml:space="preserve">
 		<value>'{0}' isn't a length: give a number in millimetres, or with a unit, such as 12.5, 1 in or 10 pt.</value>
@@ -839,10 +839,29 @@
 		<comment>{0} says why, from the layout.</comment>
 	</data>
 	<data name="CanvasHint" xml:space="preserve">
-		<value>Click to choose; right-click for a menu; drag placed items, sizes and table columns. Alt turns snapping off. Ctrl and the mouse wheel zoom.</value>
+		<value>Click to choose, with Ctrl for several, or drag round them from blank space; double-click a text to type in it; right-click for a menu; drag placed items, sizes and table columns. Alt turns snapping off. Ctrl and the mouse wheel zoom.</value>
 	</data>
 	<data name="NoSelection" xml:space="preserve">
 		<value>Choose an item in the outline to see its properties.</value>
+	</data>
+	<data name="SeveralChosen" xml:space="preserve">
+		<value>{0} elements chosen</value>
+		<comment>{0} is how many, 2 or more.</comment>
+	</data>
+	<data name="SeveralName" xml:space="preserve">
+		<value>{0} elements</value>
+		<comment>{0} is how many, 2 or more; used where an element's name would be, as in "3 elements copied".</comment>
+	</data>
+	<data name="SeveralHint" xml:space="preserve">
+		<value>A change here is made to all of them. Drag, copy or delete them together too.</value>
+	</data>
+	<data name="SeveralValues" xml:space="preserve">
+		<value>Several values</value>
+		<comment>Shown in place of a property's value when the elements chosen have different ones.</comment>
+	</data>
+	<data name="SeveralShort" xml:space="preserve">
+		<value>Several</value>
+		<comment>The same, in a box too narrow for it.</comment>
 	</data>
 	<data name="ChangeRefused" xml:space="preserve">
 		<value>Not changed: {0}</value>
@@ -916,6 +935,9 @@
 	</data>
 	<data name="MenuChooseParent" xml:space="preserve">
 		<value>Choose what holds it</value>
+	</data>
+	<data name="MenuChooseAll" xml:space="preserve">
+		<value>Choose all in this panel</value>
 	</data>
 	<data name="PanelToolbox" xml:space="preserve">
 		<value>Toolbox</value>
@@ -1052,6 +1074,9 @@
 	<data name="DropAlreadyThere" xml:space="preserve">
 		<value>It's already there</value>
 	</data>
+	<data name="DropAlreadyThereSeveral" xml:space="preserve">
+		<value>They're already there</value>
+	</data>
 	<data name="DropOneElement" xml:space="preserve">
 		<value>Nothing can go beside the only element of {0}. Choose it and press Enter on a tile to stack the two in a panel</value>
 		<comment>{0} is the part, such as the header.</comment>
@@ -1133,6 +1158,95 @@
 	</data>
 	<data name="Enum_ElementAlignment_Fill" xml:space="preserve">
 		<value>Fill</value>
+	</data>
+	<data name="ArrangeLeft" xml:space="preserve">
+		<value>Align left</value>
+	</data>
+	<data name="ArrangeCentre" xml:space="preserve">
+		<value>Align centre</value>
+	</data>
+	<data name="ArrangeRight" xml:space="preserve">
+		<value>Align right</value>
+	</data>
+	<data name="ArrangeTop" xml:space="preserve">
+		<value>Align top</value>
+	</data>
+	<data name="ArrangeMiddle" xml:space="preserve">
+		<value>Align middle</value>
+	</data>
+	<data name="ArrangeBottom" xml:space="preserve">
+		<value>Align bottom</value>
+	</data>
+	<data name="ArrangeSpaceAcross" xml:space="preserve">
+		<value>Space evenly across</value>
+	</data>
+	<data name="ArrangeSpaceDown" xml:space="preserve">
+		<value>Space evenly down</value>
+	</data>
+	<data name="ArrangeSameWidth" xml:space="preserve">
+		<value>Same width</value>
+	</data>
+	<data name="ArrangeSameHeight" xml:space="preserve">
+		<value>Same height</value>
+	</data>
+	<data name="ArrangeSpaceAcrossHint" xml:space="preserve">
+		<value>Space evenly across, with three or more chosen</value>
+	</data>
+	<data name="ArrangeSpaceDownHint" xml:space="preserve">
+		<value>Space evenly down, with three or more chosen</value>
+	</data>
+	<data name="ArrangeSameWidthHint" xml:space="preserve">
+		<value>Same width, as the widest</value>
+	</data>
+	<data name="ArrangeSameHeightHint" xml:space="preserve">
+		<value>Same height, as the tallest</value>
+	</data>
+	<data name="ArrangedLeft" xml:space="preserve">
+		<value>{0} aligned left</value>
+		<comment>{0} is an element's name, or how many there are, as in "3 elements".</comment>
+	</data>
+	<data name="ArrangedCentre" xml:space="preserve">
+		<value>{0} aligned centre</value>
+		<comment>{0} is an element's name, or how many there are, as in "3 elements".</comment>
+	</data>
+	<data name="ArrangedRight" xml:space="preserve">
+		<value>{0} aligned right</value>
+		<comment>{0} is an element's name, or how many there are, as in "3 elements".</comment>
+	</data>
+	<data name="ArrangedFill" xml:space="preserve">
+		<value>{0} set to fill the space</value>
+		<comment>{0} is an element's name, or how many there are, as in "3 elements".</comment>
+	</data>
+	<data name="ArrangedTop" xml:space="preserve">
+		<value>{0} aligned top</value>
+		<comment>{0} is an element's name, or how many there are, as in "3 elements".</comment>
+	</data>
+	<data name="ArrangedMiddle" xml:space="preserve">
+		<value>{0} aligned middle</value>
+		<comment>{0} is an element's name, or how many there are, as in "3 elements".</comment>
+	</data>
+	<data name="ArrangedBottom" xml:space="preserve">
+		<value>{0} aligned bottom</value>
+		<comment>{0} is an element's name, or how many there are, as in "3 elements".</comment>
+	</data>
+	<data name="ArrangedSpaceAcross" xml:space="preserve">
+		<value>{0} spaced evenly across</value>
+		<comment>{0} is an element's name, or how many there are, as in "3 elements".</comment>
+	</data>
+	<data name="ArrangedSpaceDown" xml:space="preserve">
+		<value>{0} spaced evenly down</value>
+		<comment>{0} is an element's name, or how many there are, as in "3 elements".</comment>
+	</data>
+	<data name="ArrangedSameWidth" xml:space="preserve">
+		<value>{0} made the same width</value>
+		<comment>{0} is an element's name, or how many there are, as in "3 elements".</comment>
+	</data>
+	<data name="ArrangedSameHeight" xml:space="preserve">
+		<value>{0} made the same height</value>
+		<comment>{0} is an element's name, or how many there are, as in "3 elements".</comment>
+	</data>
+	<data name="EditNoPanelHeight" xml:space="preserve">
+		<value>The panel is only as tall as what's in it. Give it a height to align to its middle or bottom.</value>
 	</data>
 	<data name="MenuAlignment" xml:space="preserve">
 		<value>Alignment</value>
@@ -1384,5 +1498,220 @@
 	<data name="FontNotEmbeddable" xml:space="preserve">
 		<value>Can't be embedded: {0}</value>
 		<comment>{0} is why, the font's licence.</comment>
+	</data>
+	<data name="TypingStarted" xml:space="preserve">
+		<value>Typing in the text. {{ lists the model's properties; Tab goes to the next text; Esc finishes.</value>
+	</data>
+	<data name="TypingSuggestion" xml:space="preserve">
+		<value>{0}, {1} of {2}. Enter puts it in the text; Esc closes the list.</value>
+		<comment>{0} is the property chosen in the list, {1} its number in the list and {2} how many are listed.</comment>
+	</data>
+	<data name="TypingPasteMissed" xml:space="preserve">
+		<value>The paste wasn't put in, as typing had finished before the clipboard answered. Paste again to use it.</value>
+	</data>
+	<data name="TypingPageNumber" xml:space="preserve">
+		<value>$page (page number)</value>
+	</data>
+	<data name="TypingPageCount" xml:space="preserve">
+		<value>$pages (number of pages)</value>
+	</data>
+	<data name="TypingBox" xml:space="preserve">
+		<value>Text on the page</value>
+	</data>
+	<data name="TypingBar" xml:space="preserve">
+		<value>Text style</value>
+	</data>
+	<data name="TypingProperties" xml:space="preserve">
+		<value>The model's properties</value>
+	</data>
+	<data name="TypingBold" xml:space="preserve">
+		<value>Bold (Ctrl+B)</value>
+	</data>
+	<data name="TypingItalic" xml:space="preserve">
+		<value>Italic (Ctrl+I)</value>
+	</data>
+	<data name="TypingUnderline" xml:space="preserve">
+		<value>Underline (Ctrl+U)</value>
+	</data>
+	<data name="MenuOpen" xml:space="preserve">
+		<value>Edit</value>
+	</data>
+	<data name="ToolboxGroupBlocks" xml:space="preserve">
+		<value>Blocks</value>
+	</data>
+	<data name="BlockHeading" xml:space="preserve">
+		<value>Heading</value>
+	</data>
+	<data name="BlockLabelValue" xml:space="preserve">
+		<value>Label and value</value>
+	</data>
+	<data name="BlockAddress" xml:space="preserve">
+		<value>Address</value>
+	</data>
+	<data name="BlockTotal" xml:space="preserve">
+		<value>Total</value>
+	</data>
+	<data name="BlockLetterhead" xml:space="preserve">
+		<value>Letterhead</value>
+	</data>
+	<data name="BlockTwoColumns" xml:space="preserve">
+		<value>Two columns</value>
+	</data>
+	<data name="BlockSignature" xml:space="preserve">
+		<value>Signature</value>
+	</data>
+	<data name="ToolboxGroupSaved" xml:space="preserve">
+		<value>Your blocks</value>
+	</data>
+	<data name="ToolboxAboutSaved" xml:space="preserve">
+		<value>One of your blocks</value>
+	</data>
+	<data name="ToolboxAboutReadOnly" xml:space="preserve">
+		<value>A block you can place, but not rename or delete</value>
+	</data>
+	<data name="ToolboxKeysSaved" xml:space="preserve">
+		<value>F2 renames it, and Delete deletes it</value>
+	</data>
+	<data name="ToolboxSavedHint" xml:space="preserve">
+		<value>Your blocks: right-click what you've chosen, then Save as block…, to keep it here</value>
+	</data>
+	<data name="MenuSaveAsBlock" xml:space="preserve">
+		<value>Save as block…</value>
+	</data>
+	<data name="MenuRenameBlock" xml:space="preserve">
+		<value>Rename…</value>
+	</data>
+	<data name="MenuDeleteBlock" xml:space="preserve">
+		<value>Delete…</value>
+	</data>
+	<data name="BlockSaveTitle" xml:space="preserve">
+		<value>Save as block</value>
+	</data>
+	<data name="BlockRenameTitle" xml:space="preserve">
+		<value>Rename {0}</value>
+		<comment>{0} is the block's name.</comment>
+	</data>
+	<data name="BlockDeleteTitle" xml:space="preserve">
+		<value>Delete {0}?</value>
+		<comment>{0} is the block's name.</comment>
+	</data>
+	<data name="BlockDeleteHint" xml:space="preserve">
+		<value>This can't be undone. Documents you've used it in don't change.</value>
+	</data>
+	<data name="BlockName" xml:space="preserve">
+		<value>Block's name</value>
+	</data>
+	<data name="BlockSave" xml:space="preserve">
+		<value>Save</value>
+	</data>
+	<data name="BlockReplace" xml:space="preserve">
+		<value>Replace</value>
+	</data>
+	<data name="BlockRename" xml:space="preserve">
+		<value>Rename</value>
+	</data>
+	<data name="BlockDelete" xml:space="preserve">
+		<value>Delete</value>
+	</data>
+	<data name="BlockTaken" xml:space="preserve">
+		<value>There's already a block called {0}. This replaces it.</value>
+		<comment>{0} is the block's name.</comment>
+	</data>
+	<data name="BlockTakenByOther" xml:space="preserve">
+		<value>There's already a block called {0}.</value>
+		<comment>{0} is the block's name.</comment>
+	</data>
+	<data name="BlockTakenReadOnly" xml:space="preserve">
+		<value>There's already a block called {0}, and it can't be replaced.</value>
+		<comment>{0} is the block's name.</comment>
+	</data>
+	<data name="BlockSaved" xml:space="preserve">
+		<value>{0} saved in Your blocks</value>
+		<comment>{0} is the block's name.</comment>
+	</data>
+	<data name="BlockRenamed" xml:space="preserve">
+		<value>{0} is now {1}</value>
+		<comment>{0} is the block's old name and {1} its new one.</comment>
+	</data>
+	<data name="BlockDeleted" xml:space="preserve">
+		<value>{0} deleted from Your blocks</value>
+		<comment>{0} is the block's name.</comment>
+	</data>
+	<data name="BlockReadOnly" xml:space="preserve">
+		<value>{0} can't be renamed or deleted</value>
+		<comment>{0} is the block's name.</comment>
+	</data>
+	<data name="SavedBlockMissing" xml:space="preserve">
+		<value>A saved block is null.</value>
+	</data>
+	<data name="SavedBlockTwice" xml:space="preserve">
+		<value>Two saved blocks are called {0}. Their names must differ, whatever their case.</value>
+		<comment>{0} is the name.</comment>
+	</data>
+	<data name="ToolboxAboutHeading" xml:space="preserve">
+		<value>Larger, bold text</value>
+	</data>
+	<data name="ToolboxAboutLabelValue" xml:space="preserve">
+		<value>A label with its value beside it, such as Date: 21 December</value>
+	</data>
+	<data name="ToolboxAboutAddress" xml:space="preserve">
+		<value>Name, street, city and country, one under another</value>
+	</data>
+	<data name="ToolboxAboutTotal" xml:space="preserve">
+		<value>A label and an amount on the right, under a line</value>
+	</data>
+	<data name="ToolboxAboutLetterhead" xml:space="preserve">
+		<value>A logo with your company's details beside it</value>
+	</data>
+	<data name="ToolboxAboutTwoColumns" xml:space="preserve">
+		<value>Two panels beside each other, to put elements in</value>
+	</data>
+	<data name="ToolboxAboutSignature" xml:space="preserve">
+		<value>A line to sign on, kept on one page</value>
+	</data>
+	<data name="BlockTotalLabel" xml:space="preserve">
+		<value>Total</value>
+	</data>
+	<data name="SampleHeading" xml:space="preserve">
+		<value>Heading</value>
+	</data>
+	<data name="SampleLabel" xml:space="preserve">
+		<value>Label:</value>
+	</data>
+	<data name="SampleValue" xml:space="preserve">
+		<value>Value</value>
+	</data>
+	<data name="SampleName" xml:space="preserve">
+		<value>Name or company</value>
+	</data>
+	<data name="SampleStreet" xml:space="preserve">
+		<value>Street and number</value>
+	</data>
+	<data name="SampleCity" xml:space="preserve">
+		<value>Postcode and city</value>
+	</data>
+	<data name="SampleCountry" xml:space="preserve">
+		<value>Country</value>
+	</data>
+	<data name="SampleAmount" xml:space="preserve">
+		<value>0.00</value>
+	</data>
+	<data name="SampleCompany" xml:space="preserve">
+		<value>Company name</value>
+	</data>
+	<data name="SampleCompanyAddress" xml:space="preserve">
+		<value>Street, postcode and city</value>
+	</data>
+	<data name="SampleCompanyContact" xml:space="preserve">
+		<value>Phone, email or website</value>
+	</data>
+	<data name="SampleLeft" xml:space="preserve">
+		<value>Left side</value>
+	</data>
+	<data name="SampleRight" xml:space="preserve">
+		<value>Right side</value>
+	</data>
+	<data name="SampleSignature" xml:space="preserve">
+		<value>Name and date</value>
 	</data>
 </root>

@@ -25,9 +25,41 @@ internal sealed class FakeCanvasEditor : ICanvasEditor
 	}
 
 	/// <inheritdoc/>
+	public bool Open(ElementPath path, int copy, (int Page, double X, double Y)? at)
+	{
+		this.Calls.Add("Open " + path + " " + copy);
+
+		return true;
+	}
+
+	/// <inheritdoc/>
 	public void ChooseCell(ElementPath content)
 	{
 		this.Calls.Add("ChooseCell " + content);
+	}
+
+	/// <inheritdoc/>
+	public void Toggle(ElementPath path)
+	{
+		this.Calls.Add("Toggle " + path);
+	}
+
+	/// <inheritdoc/>
+	public void ChooseAll(IReadOnlyList<ElementPath> paths, bool add)
+	{
+		this.Calls.Add(FormattableString.Invariant($"ChooseAll {string.Join(" ", paths)} {add}"));
+	}
+
+	/// <inheritdoc/>
+	public ElementPath? ToAdd(ElementPath innermost)
+	{
+		return innermost;
+	}
+
+	/// <inheritdoc/>
+	public bool IsPart(ElementPath path)
+	{
+		return path.IsRoot;
 	}
 
 	/// <inheritdoc/>
@@ -40,6 +72,18 @@ internal sealed class FakeCanvasEditor : ICanvasEditor
 	public void Move(ElementPath path, double across, double down, bool snap)
 	{
 		this.Calls.Add(FormattableString.Invariant($"Move {path} {across:0.##} {down:0.##} {snap}"));
+	}
+
+	/// <inheritdoc/>
+	public CanvasPreview? PreviewMove(ElementPath path, double across, double down)
+	{
+		return null;
+	}
+
+	/// <inheritdoc/>
+	public CanvasPreview? PreviewSize(ElementPath path, double? width, double? height, double left, double top)
+	{
+		return null;
 	}
 
 	/// <inheritdoc/>
@@ -57,9 +101,11 @@ internal sealed class FakeCanvasEditor : ICanvasEditor
 	}
 
 	/// <inheritdoc/>
-	public void Unsize(ElementPath path, bool width, bool height)
+	public bool Unsize(ElementPath path, bool width, bool height)
 	{
 		this.Calls.Add(FormattableString.Invariant($"Unsize {path} {width} {height}"));
+
+		return true;
 	}
 
 	/// <inheritdoc/>
@@ -74,8 +120,20 @@ internal sealed class FakeCanvasEditor : ICanvasEditor
 		this.Calls.Add(FormattableString.Invariant($"Reorder {path} {into} {index} {copy}"));
 	}
 
+	/// <inheritdoc/>
+	public (CanvasLanding? Landing, string? Why) LandingAt(ElementPath path, CanvasDropTarget target, (int Page, double X, double Y) from, bool copying, bool snap)
+	{
+		return (null, this.Refusal);
+	}
+
+	/// <inheritdoc/>
+	public void Land(CanvasLanding landing)
+	{
+		this.Calls.Add("Land");
+	}
+
 	/// <summary>Gets or sets the kind of the tile picked up.</summary>
-	public NewElementKind? Held { get; set; }
+	public NewElementSource? Held { get; set; }
 
 	/// <summary>Gets or sets why a new element can't go anywhere, or <see langword="null"/>.</summary>
 	public string? Refusal { get; set; }
@@ -88,15 +146,15 @@ internal sealed class FakeCanvasEditor : ICanvasEditor
 	}
 
 	/// <inheritdoc/>
-	public string? WhyNotNew(NewElementKind kind, CanvasDropTarget target)
+	public string? WhyNotNew(NewElementSource source, CanvasDropTarget target)
 	{
 		return this.Refusal;
 	}
 
 	/// <inheritdoc/>
-	public bool PlaceNew(NewElementKind kind, CanvasDropTarget target, bool snap, DocumentImage? picture = null)
+	public bool PlaceNew(NewElementSource source, CanvasDropTarget target, bool snap, DocumentImage? picture = null)
 	{
-		this.Calls.Add(FormattableString.Invariant($"PlaceNew {kind} {target.Into} {target.Index} {target.Kind} {snap}{(picture is null ? string.Empty : " with a picture")}"));
+		this.Calls.Add(FormattableString.Invariant($"PlaceNew {source.Kind} {target.Into} {target.Index} {target.Kind} {snap}{(picture is null ? string.Empty : " with a picture")}"));
 
 		return true;
 	}

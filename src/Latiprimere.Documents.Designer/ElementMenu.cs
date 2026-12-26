@@ -29,7 +29,19 @@ internal static class ElementMenu
 		(NewElementKind.Spacer, DesignerStrings.ElementSpacer),
 		(NewElementKind.PageBreak, DesignerStrings.ElementPageBreak),
 		null,
-		(NewElementKind.Panel, DesignerStrings.ElementPanel),
+		(NewElementKind.Panel, DesignerStrings.ElementPanel)
+	];
+
+	/// <summary>The ready-made blocks offered to insert, in a menu of their own.</summary>
+	private static readonly (NewElementKind Kind, string Name)[] OfferedBlocks =
+	[
+		(NewElementKind.Heading, DesignerStrings.BlockHeading),
+		(NewElementKind.LabelValue, DesignerStrings.BlockLabelValue),
+		(NewElementKind.Address, DesignerStrings.BlockAddress),
+		(NewElementKind.Total, DesignerStrings.BlockTotal),
+		(NewElementKind.Letterhead, DesignerStrings.BlockLetterhead),
+		(NewElementKind.TwoColumns, DesignerStrings.BlockTwoColumns),
+		(NewElementKind.Signature, DesignerStrings.BlockSignature)
 	];
 
 	/// <summary>
@@ -55,20 +67,21 @@ internal static class ElementMenu
 		table.Items.Add(ElementMenu.Item(DesignerStrings.TableChooseRow, designer.ChooseRowCommand));
 		table.Items.Add(ElementMenu.Item(DesignerStrings.TableChooseTable, designer.ChooseTableCommand));
 
-		// The element's alignment in its space, across and then down
+		// Placed items to each other, or an element's alignment in its space: across, down, and then spacing and sizes
 		MenuItem align = ElementMenu.Item(DesignerStrings.MenuAlignment);
-
-		foreach (ElementAlignment across in EnumChoices.Values<ElementAlignment>())
-		{
-			align.Items.Add(ElementMenu.Item(EnumChoices.Name(across), designer.AlignAcrossCommand, across));
-		}
-
+		align.Items.Add(ElementMenu.Item(EnumChoices.Name(ElementAlignment.Left), designer.ArrangeCommand, Arrangement.Left));
+		align.Items.Add(ElementMenu.Item(EnumChoices.Name(ElementAlignment.Centre), designer.ArrangeCommand, Arrangement.Centre));
+		align.Items.Add(ElementMenu.Item(EnumChoices.Name(ElementAlignment.Right), designer.ArrangeCommand, Arrangement.Right));
+		align.Items.Add(ElementMenu.Item(EnumChoices.Name(ElementAlignment.Fill), designer.ArrangeCommand, Arrangement.Fill));
 		align.Items.Add(new Separator());
-
-		foreach (VerticalAlignment down in EnumChoices.Values<VerticalAlignment>())
-		{
-			align.Items.Add(ElementMenu.Item(EnumChoices.Name(down), designer.AlignDownCommand, down));
-		}
+		align.Items.Add(ElementMenu.Item(EnumChoices.Name(VerticalAlignment.Top), designer.ArrangeCommand, Arrangement.Top));
+		align.Items.Add(ElementMenu.Item(EnumChoices.Name(VerticalAlignment.Middle), designer.ArrangeCommand, Arrangement.Middle));
+		align.Items.Add(ElementMenu.Item(EnumChoices.Name(VerticalAlignment.Bottom), designer.ArrangeCommand, Arrangement.Bottom));
+		align.Items.Add(new Separator());
+		align.Items.Add(ElementMenu.Item(DesignerStrings.ArrangeSpaceAcross, designer.ArrangeCommand, Arrangement.SpaceAcross));
+		align.Items.Add(ElementMenu.Item(DesignerStrings.ArrangeSpaceDown, designer.ArrangeCommand, Arrangement.SpaceDown));
+		align.Items.Add(ElementMenu.Item(DesignerStrings.ArrangeSameWidth, designer.ArrangeCommand, Arrangement.SameWidth));
+		align.Items.Add(ElementMenu.Item(DesignerStrings.ArrangeSameHeight, designer.ArrangeCommand, Arrangement.SameHeight));
 
 		// Which of a panel's placed items are drawn over the others
 		KeyModifiers shifted = KeyModifiers.Control | KeyModifiers.Shift;
@@ -79,9 +92,11 @@ internal static class ElementMenu
 		order.Items.Add(ElementMenu.Item(DesignerStrings.MenuSendToBack, designer.SendToBackCommand, gesture: new KeyGesture(Key.OemOpenBrackets, shifted)));
 
 		ContextMenu menu = new ContextMenu();
-		menu.Items.Add(ElementMenu.Kinds(DesignerStrings.MenuInsertBefore, designer.InsertBeforeCommand));
-		menu.Items.Add(ElementMenu.Kinds(DesignerStrings.MenuInsertAfter, designer.InsertAfterCommand));
-		menu.Items.Add(ElementMenu.Kinds(DesignerStrings.MenuInsertInto, designer.InsertIntoCommand));
+		menu.Items.Add(ElementMenu.Item(DesignerStrings.MenuOpen, designer.OpenChosenCommand, gesture: new KeyGesture(Key.F2)));
+		menu.Items.Add(new Separator());
+		menu.Items.Add(ElementMenu.Kinds(designer, DesignerStrings.MenuInsertBefore, designer.InsertBeforeCommand));
+		menu.Items.Add(ElementMenu.Kinds(designer, DesignerStrings.MenuInsertAfter, designer.InsertAfterCommand));
+		menu.Items.Add(ElementMenu.Kinds(designer, DesignerStrings.MenuInsertInto, designer.InsertIntoCommand));
 		menu.Items.Add(new Separator());
 		menu.Items.Add(align);
 		menu.Items.Add(order);
@@ -95,26 +110,81 @@ internal static class ElementMenu
 		menu.Items.Add(ElementMenu.Item(DesignerStrings.MenuMoveDown, designer.MoveDownCommand, gesture: new KeyGesture(Key.Down, KeyModifiers.Alt)));
 		menu.Items.Add(ElementMenu.Item(DesignerStrings.MenuMoveTo, designer.MoveToCommand, gesture: new KeyGesture(Key.M, KeyModifiers.Control)));
 		menu.Items.Add(ElementMenu.Item(DesignerStrings.MenuChooseParent, designer.ChooseParentCommand, gesture: new KeyGesture(Key.Escape)));
+		menu.Items.Add(ElementMenu.Item(DesignerStrings.MenuChooseAll, designer.ChooseAllCommand, gesture: new KeyGesture(Key.A, KeyModifiers.Control)));
 		menu.Items.Add(new Separator());
 		menu.Items.Add(table);
+
+		// Only where the application keeps blocks
+		Separator before = new Separator();
+		MenuItem save = ElementMenu.Item(DesignerStrings.MenuSaveAsBlock, designer.SaveAsBlockCommand);
+		menu.Items.Add(before);
+		menu.Items.Add(save);
+
+		void show()
+		{
+			before.IsVisible = save.IsVisible = designer.SavedBlocks is not null;
+		}
+
+		show();
+		designer.PropertyChanged += (_, e) =>
+		{
+			if (e.PropertyName == nameof(designer.SavedBlocks))
+			{
+				show();
+			}
+		};
 
 		return menu;
 	}
 
 	/// <summary>
-	/// Makes an item of the kinds of element, each inserting one with a command.
+	/// Makes an item of the kinds of element and the blocks, each inserting one with a command.
 	/// </summary>
+	/// <param name="designer">The designer, whose user's blocks it offers as they change.</param>
 	/// <param name="name">The item's name.</param>
-	/// <param name="command">The command, given the kind.</param>
+	/// <param name="command">The command, given what to insert.</param>
 	/// <returns>The item.</returns>
-	private static MenuItem Kinds(string name, ICommand command)
+	private static MenuItem Kinds(DocumentDesignerViewModel designer, string name, ICommand command)
 	{
 		MenuItem item = ElementMenu.Item(name);
 
 		foreach ((NewElementKind Kind, string Name)? kind in ElementMenu.Offered)
 		{
-			item.Items.Add(kind is (NewElementKind value, string header) ? ElementMenu.Item(header, command, value) : new Separator());
+			item.Items.Add(kind is (NewElementKind value, string header) ? ElementMenu.Item(header, command, new NewElementSource(value)) : new Separator());
 		}
+
+		MenuItem blocks = ElementMenu.Item(DesignerStrings.ToolboxGroupBlocks);
+
+		foreach ((NewElementKind kind, string block) in ElementMenu.OfferedBlocks)
+		{
+			blocks.Items.Add(ElementMenu.Item(block, command, new NewElementSource(kind)));
+		}
+
+		item.Items.Add(blocks);
+
+		MenuItem saved = ElementMenu.Item(DesignerStrings.ToolboxGroupSaved);
+		item.Items.Add(saved);
+
+		void show()
+		{
+			saved.Items.Clear();
+
+			foreach (ToolboxTileViewModel tile in designer.Toolbox.AllTiles.Where(tile => tile.Saved is not null))
+			{
+				saved.Items.Add(ElementMenu.Item(tile.Name, command, tile.Source));
+			}
+
+			saved.IsVisible = saved.Items.Count > 0;
+		}
+
+		show();
+		designer.PropertyChanged += (_, e) =>
+		{
+			if (e.PropertyName == nameof(designer.SavedBlocks))
+			{
+				show();
+			}
+		};
 
 		return item;
 	}
@@ -127,9 +197,10 @@ internal static class ElementMenu
 	/// <param name="parameter">The command's parameter.</param>
 	/// <param name="gesture">The key that does the same, shown beside it, or <see langword="null"/>.</param>
 	/// <returns>The item.</returns>
-	private static MenuItem Item(string name, ICommand? command = null, object? parameter = null, KeyGesture? gesture = null)
+	internal static MenuItem Item(string name, ICommand? command = null, object? parameter = null, KeyGesture? gesture = null)
 	{
-		MenuItem item = new MenuItem { Header = name, Command = command, CommandParameter = parameter, InputGesture = gesture };
+		// A name the user gave may have an underscore, which a header would take for an access key
+		MenuItem item = new MenuItem { Header = name.Replace("_", "__", StringComparison.Ordinal), Command = command, CommandParameter = parameter, InputGesture = gesture };
 		Avalonia.Automation.AutomationProperties.SetName(item, name);
 
 		return item;
