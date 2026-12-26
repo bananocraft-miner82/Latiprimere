@@ -222,7 +222,7 @@ public sealed class DocumentDesignerViewModelTests : IDisposable
 		ElementPath inserted = new ElementPath(DesignPart.Content, [4]);
 
 		// Act
-		designer.InsertCommand.Execute(NewElementKind.Text);
+		designer.InsertCommand.Execute(new NewElementSource(NewElementKind.Text));
 		OutlineTarget? afterInsert = designer.SelectedNode?.Target;
 		designer.UndoCommand.Execute(null);
 		DesignDocument undone = designer.Document;
@@ -267,7 +267,7 @@ public sealed class DocumentDesignerViewModelTests : IDisposable
 		designer.SelectedNode = designer.Outline[0];
 
 		// Assert
-		Assert.True(designer.InsertCommand.CanExecute(NewElementKind.Text));
+		Assert.True(designer.InsertCommand.CanExecute(new NewElementSource(NewElementKind.Text)));
 		Assert.False(designer.AddHeaderCommand.CanExecute(null));
 		Assert.True(designer.AddFooterCommand.CanExecute(null));
 		Assert.False(designer.DeleteCommand.CanExecute(null));
@@ -308,18 +308,18 @@ public sealed class DocumentDesignerViewModelTests : IDisposable
 		designer.SelectedNode = DocumentDesignerViewModelTests.Node(designer, text);
 
 		// Act and assert — text isn't a list, so nothing goes into it
-		Assert.False(designer.InsertIntoCommand.CanExecute(NewElementKind.Box));
-		designer.InsertBeforeCommand.Execute(NewElementKind.Spacer);
+		Assert.False(designer.InsertIntoCommand.CanExecute(new NewElementSource(NewElementKind.Box)));
+		designer.InsertBeforeCommand.Execute(new NewElementSource(NewElementKind.Spacer));
 		Assert.IsType<SpacerElement>(designer.Document.Get(text));
 		Assert.Equal(OutlineTarget.Element(text), designer.SelectedNode?.Target);
 
 		designer.SelectedNode = DocumentDesignerViewModelTests.Node(designer, content);
-		Assert.True(designer.InsertIntoCommand.CanExecute(NewElementKind.Box));
-		designer.InsertIntoCommand.Execute(NewElementKind.Line);
+		Assert.True(designer.InsertIntoCommand.CanExecute(new NewElementSource(NewElementKind.Box)));
+		designer.InsertIntoCommand.Execute(new NewElementSource(NewElementKind.Line));
 		Assert.IsType<LineElement>(designer.Document.Get(content.Child(5)));
 
 		designer.SelectedNode = DocumentDesignerViewModelTests.Node(designer, content.Child(1));
-		designer.InsertAfterCommand.Execute(NewElementKind.PageBreak);
+		designer.InsertAfterCommand.Execute(new NewElementSource(NewElementKind.PageBreak));
 		Assert.IsType<PageBreakElement>(designer.Document.Get(content.Child(2)));
 
 		designer.UndoCommand.Execute(null);
@@ -411,7 +411,7 @@ public sealed class DocumentDesignerViewModelTests : IDisposable
 		Assert.Equal(Math.Round(before.X!.Value.Millimeters + 5.3), snapped.X!.Value.Millimeters, 6);
 		Assert.Equal(snapped.X!.Value.Millimeters + 0.3, free.X!.Value.Millimeters, 6);
 		Assert.Equal(Math.Round(free.X!.Value.Millimeters + 42.3) - free.X!.Value.Millimeters, sized.Width!.Value.FixedWidth.Millimeters, 6);
-		Assert.Equal(CanvasHandles.Move | CanvasHandles.Width | CanvasHandles.Height, designer.HandlesOf(box));
+		Assert.Equal(CanvasHandles.Move | CanvasHandles.Reorder | CanvasHandles.Width | CanvasHandles.Height, designer.HandlesOf(box));
 		Assert.Equal(CanvasHandles.Columns | CanvasHandles.Width | CanvasHandles.Height | CanvasHandles.Reorder, designer.HandlesOf(new ElementPath(DesignPart.Content, [3])));
 		Assert.Equal(CanvasHandles.Width | CanvasHandles.Height | CanvasHandles.Reorder, designer.HandlesOf(new ElementPath(DesignPart.Content, [0])));
 		Assert.Equal(CanvasHandles.None, designer.HandlesOf(ElementPath.Root(DesignPart.Content)));

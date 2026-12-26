@@ -47,7 +47,7 @@ public sealed class ToolboxTests(HeadlessSessionFixture headless)
 
 		// Assert
 		Assert.Equal(DesignerStrings.PanelToolbox, listName);
-		Assert.Equal(11, tiles.Count);
+		Assert.Equal(18, tiles.Count);
 		Assert.All(tiles, tile =>
 		{
 			Assert.False(string.IsNullOrWhiteSpace(tile.Name));
@@ -100,7 +100,7 @@ public sealed class ToolboxTests(HeadlessSessionFixture headless)
 			TestContext.Current.CancellationToken);
 
 		// Assert
-		Assert.Equal([NewElementKind.Text, NewElementKind.Image, NewElementKind.PageBreak, NewElementKind.Text, NewElementKind.Barcode], visited);
+		Assert.Equal([NewElementKind.Text, NewElementKind.Image, NewElementKind.Signature, NewElementKind.Text, NewElementKind.Barcode], visited);
 		Assert.True(tipOpen);
 		Assert.IsType<BarcodeElement>(inserted);
 		Assert.True(dataFocused);

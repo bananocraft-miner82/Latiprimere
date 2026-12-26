@@ -19,6 +19,10 @@ namespace Latiprimere.Documents.Designer.Canvas;
 /// <param name="Kind">How it goes in: between elements, at a point, or on top.</param>
 internal sealed record CanvasDropTarget(int Page, ElementPath Into, int Index, ElementBox Container, double X1, double Y1, double X2, double Y2, CanvasDropKind Kind = CanvasDropKind.Between)
 {
+	/// <summary>Gets where elements dragged into placed items would be, or <see langword="null"/> for a new one, or one
+	/// that goes elsewhere.</summary>
+	public CanvasLanding? Landing { get; init; }
+
 	/// <summary>Gets where in its container a new element dropped at a point goes, in points from its top left.</summary>
 	public (double X, double Y) InContainer
 	{

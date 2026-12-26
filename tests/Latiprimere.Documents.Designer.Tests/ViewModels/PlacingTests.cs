@@ -96,7 +96,7 @@ public sealed class PlacingTests
 	}
 
 	[Fact]
-	public void GivenElementsWhoseDecorationsReachAPartsTopOrAPlacedItemWhenAskedThenTheyCantBeDragged()
+	public void GivenElementsWhoseDecorationsReachAPartsTopOrAPlacedItemWhenAskedThenOnlyThePlacedCanGoElsewhere()
 	{
 		// Arrange: the header padded, and the placed box given a border
 		DesignDocument document = SampleDocuments.Containers() with { Header = new PaddingElement { Content = SampleDocuments.Text("Header") } };
@@ -109,7 +109,7 @@ public sealed class PlacingTests
 
 		// Assert
 		Assert.False(header.HasFlag(CanvasHandles.Reorder));
-		Assert.False(bordered.HasFlag(CanvasHandles.Reorder));
+		Assert.True(bordered.HasFlag(CanvasHandles.Move | CanvasHandles.Reorder));
 	}
 
 	[Fact]
@@ -285,14 +285,12 @@ public sealed class PlacingTests
 		Assert.False(designer.FinishPlacing());
 	}
 
-	[Theory]
-	[InlineData(null)]
-	[InlineData(new[] { 2, 0 })]
-	public void GivenAPartsTopElementOrAPlacedItemChosenWhenMovedByKeyboardThenItCant(int[]? indexes)
+	[Fact]
+	public void GivenAPartsTopElementChosenWhenMovedByKeyboardThenItCant()
 	{
 		// Arrange
 		DocumentDesignerViewModel designer = new DocumentDesignerViewModel(SampleDocuments.Containers());
-		designer.Choose(new ElementPath(DesignPart.Content, [.. indexes ?? []]));
+		designer.Choose(PlacingTests.Content);
 
 		// Act and assert
 		Assert.False(designer.MoveToCommand.CanExecute(null));
@@ -381,7 +379,7 @@ public sealed class PlacingTests
 
 		// Act
 		designer.PickUp(box);
-		(NewElementKind? held, bool marked, string? status) = (designer.Canvas.Held, box.IsHeld, designer.Canvas.Status);
+		(NewElementKind? held, bool marked, string? status) = (designer.Canvas.Held?.Kind, box.IsHeld, designer.Canvas.Status);
 		designer.Canvas.PutDown();
 
 		// Assert

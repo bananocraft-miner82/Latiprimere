@@ -9,19 +9,25 @@ namespace Latiprimere.Documents.Designer.ViewModels;
 
 /// <summary>
 /// The toolbox (ADR 0081, D7 as amended on 2026-12-18): a tile for each kind of element, with an icon and a name, in
-/// four groups, filtered as the user types, or shown as icons only; a tile inserts its element as the toolbar's Insert
-/// menu did, after the chosen element, or into it when it holds a list.
+/// four groups, the ready-made blocks in a fifth and the user's own in a sixth, filtered as the user types, or shown as
+/// icons only; a tile inserts its element after the chosen element, or into it when it holds a list.
 /// </summary>
 internal sealed partial class ToolboxViewModel : ObservableObject
 {
-	/// <summary>Inserts an element of a kind, and says whether it was inserted.</summary>
-	private readonly Func<NewElementKind, bool> insert;
+	/// <summary>Inserts a new element, and says whether it was inserted.</summary>
+	private readonly Func<NewElementSource, bool> insert;
+
+	/// <summary>The tiles that are always there.</summary>
+	private readonly IReadOnlyList<ToolboxTileViewModel> ownTiles;
+
+	/// <summary>The user's blocks' tiles, by name, or <see langword="null"/> while saving blocks isn't offered.</summary>
+	private IReadOnlyList<ToolboxTileViewModel>? savedTiles;
 
 	/// <summary>
 	/// Initialises a new instance of the <see cref="ToolboxViewModel"/> class.
 	/// </summary>
-	/// <param name="insert">Inserts an element of a kind, and says whether it was inserted.</param>
-	public ToolboxViewModel(Func<NewElementKind, bool> insert)
+	/// <param name="insert">Inserts a new element, and says whether it was inserted.</param>
+	public ToolboxViewModel(Func<NewElementSource, bool> insert)
 	{
 		ArgumentNullException.ThrowIfNull(insert);
 
@@ -31,8 +37,9 @@ internal sealed partial class ToolboxViewModel : ObservableObject
 		string shapes = DesignerStrings.ToolboxGroupShapes;
 		string layout = DesignerStrings.ToolboxGroupLayout;
 		string flow = DesignerStrings.ToolboxGroupFlow;
+		string blocks = DesignerStrings.ToolboxGroupBlocks;
 
-		this.AllTiles =
+		this.ownTiles =
 		[
 			new ToolboxTileViewModel(NewElementKind.Text, DesignerStrings.ElementText, DesignerStrings.ToolboxAboutText, content, ToolboxIcons.Text, keys),
 			new ToolboxTileViewModel(NewElementKind.Image, DesignerStrings.ElementImage, DesignerStrings.ToolboxAboutImage, content, ToolboxIcons.Image, keys),
@@ -45,13 +52,26 @@ internal sealed partial class ToolboxViewModel : ObservableObject
 			new ToolboxTileViewModel(NewElementKind.Panel, DesignerStrings.ElementPanel, DesignerStrings.ToolboxAboutPanel, layout, ToolboxIcons.Panel, keys),
 			new ToolboxTileViewModel(NewElementKind.Spacer, DesignerStrings.ElementSpacer, DesignerStrings.ToolboxAboutSpacer, flow, ToolboxIcons.Spacer, keys),
 			new ToolboxTileViewModel(NewElementKind.PageBreak, DesignerStrings.ElementPageBreak, DesignerStrings.ToolboxAboutPageBreak, flow, ToolboxIcons.PageBreak, keys),
+			new ToolboxTileViewModel(NewElementKind.Heading, DesignerStrings.BlockHeading, DesignerStrings.ToolboxAboutHeading, blocks, ToolboxIcons.Heading, keys),
+			new ToolboxTileViewModel(NewElementKind.LabelValue, DesignerStrings.BlockLabelValue, DesignerStrings.ToolboxAboutLabelValue, blocks, ToolboxIcons.LabelValue, keys),
+			new ToolboxTileViewModel(NewElementKind.Address, DesignerStrings.BlockAddress, DesignerStrings.ToolboxAboutAddress, blocks, ToolboxIcons.Address, keys),
+			new ToolboxTileViewModel(NewElementKind.Total, DesignerStrings.BlockTotal, DesignerStrings.ToolboxAboutTotal, blocks, ToolboxIcons.Total, keys),
+			new ToolboxTileViewModel(NewElementKind.Letterhead, DesignerStrings.BlockLetterhead, DesignerStrings.ToolboxAboutLetterhead, blocks, ToolboxIcons.Letterhead, keys),
+			new ToolboxTileViewModel(NewElementKind.TwoColumns, DesignerStrings.BlockTwoColumns, DesignerStrings.ToolboxAboutTwoColumns, blocks, ToolboxIcons.TwoColumns, keys),
+			new ToolboxTileViewModel(NewElementKind.Signature, DesignerStrings.BlockSignature, DesignerStrings.ToolboxAboutSignature, blocks, ToolboxIcons.Signature, keys)
 		];
 
 		this.Refresh();
 	}
 
-	/// <summary>Gets every tile, in their groups' order.</summary>
-	public IReadOnlyList<ToolboxTileViewModel> AllTiles { get; }
+	/// <summary>Gets every tile, in their groups' order, the user's blocks last.</summary>
+	public IEnumerable<ToolboxTileViewModel> AllTiles
+	{
+		get
+		{
+			return this.ownTiles.Concat(this.savedTiles ?? []);
+		}
+	}
 
 	/// <summary>Gets the tiles shown: those the filter matches.</summary>
 	public ObservableCollection<ToolboxTileViewModel> Tiles { get; } = new ObservableCollection<ToolboxTileViewModel>();
@@ -75,6 +95,16 @@ internal sealed partial class ToolboxViewModel : ObservableObject
 	[ObservableProperty]
 	public partial ToolboxTileViewModel? Held { get; set; }
 
+	/// <summary>Gets a value indicating whether to say how to save a block, where the user's will be, as there are none
+	/// yet.</summary>
+	public bool ShowsSavedHint
+	{
+		get
+		{
+			return this.savedTiles is { Count: 0 } && !this.IsCompact && this.Filter.Trim().Length == 0;
+		}
+	}
+
 	/// <summary>Gets a value indicating whether the filter matches no tile.</summary>
 	public bool HasNoMatch
 	{
@@ -82,6 +112,27 @@ internal sealed partial class ToolboxViewModel : ObservableObject
 		{
 			return this.Tiles.Count == 0;
 		}
+	}
+
+	/// <summary>
+	/// Shows the user's blocks, by name, in a group of their own. A tile whose block stays is kept, so it stays chosen.
+	/// </summary>
+	/// <param name="blocks">The blocks, or <see langword="null"/> when saving them isn't offered.</param>
+	public void ShowSaved(IReadOnlyList<SavedBlock>? blocks)
+	{
+		IReadOnlyList<ToolboxTileViewModel> before = this.savedTiles ?? [];
+
+		this.savedTiles = blocks?
+			.OrderBy(block => block.Name, StringComparer.CurrentCultureIgnoreCase)
+			.Select(block => before.FirstOrDefault(tile => ReferenceEquals(tile.Saved, block)) ?? this.TileOf(block))
+			.ToList();
+
+		if (this.Held is ToolboxTileViewModel held && !this.AllTiles.Contains(held))
+		{
+			this.Held = null;
+		}
+
+		this.Refresh();
 	}
 
 	/// <summary>
@@ -116,7 +167,7 @@ internal sealed partial class ToolboxViewModel : ObservableObject
 	{
 		ToolboxTileViewModel? inserted = tile ?? this.SelectedTile;
 
-		return inserted is not null && this.insert(inserted.Kind);
+		return inserted is not null && this.insert(inserted.Source);
 	}
 
 	/// <summary>
@@ -172,6 +223,8 @@ internal sealed partial class ToolboxViewModel : ObservableObject
 		{
 			this.Filter = string.Empty;
 		}
+
+		this.OnPropertyChanged(nameof(this.ShowsSavedHint));
 	}
 
 	/// <summary>
@@ -195,6 +248,28 @@ internal sealed partial class ToolboxViewModel : ObservableObject
 
 		this.SelectedTile = chosen is not null && this.Tiles.Contains(chosen) ? chosen : null;
 		this.OnPropertyChanged(nameof(this.HasNoMatch));
+		this.OnPropertyChanged(nameof(this.ShowsSavedHint));
+	}
+
+	/// <summary>
+	/// Makes a saved block's tile.
+	/// </summary>
+	/// <param name="block">The block.</param>
+	/// <returns>The tile.</returns>
+	private ToolboxTileViewModel TileOf(SavedBlock block)
+	{
+		return new ToolboxTileViewModel
+		(
+			new NewElementSource(block),
+			block.Name,
+			block.IsReadOnly ? DesignerStrings.ToolboxAboutReadOnly : DesignerStrings.ToolboxAboutSaved,
+			DesignerStrings.ToolboxGroupSaved,
+			ToolboxIcons.Saved,
+			block.IsReadOnly ? DesignerStrings.ToolboxKeys : DesignerStrings.ToolboxKeys + ". " + DesignerStrings.ToolboxKeysSaved
+		)
+		{
+			IsCompact = this.IsCompact
+		};
 	}
 
 	/// <summary>

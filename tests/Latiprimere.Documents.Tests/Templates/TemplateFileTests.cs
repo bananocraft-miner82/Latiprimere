@@ -55,6 +55,41 @@ public sealed class TemplateFileTests
 	}
 
 	[Fact]
+	public void GivenAFileWhoseTextIsNotUtf8WhenLoadedThenItIsRefusedAsATemplateAndNothingElse()
+	{
+		// Arrange: one byte of its words damaged, in every file that has them
+		TextElement words = new TextElement { Runs = [new PlainTextRun { Text = "WORDS-TO-DAMAGE" }] };
+		byte[] saved = TemplateFileTests.Save(DocumentTemplate.FromDocument(new Document(PageSettings.For(MediaSize.A4), words)));
+		using MemoryStream file = new MemoryStream();
+		file.Write(saved);
+
+		using (ZipArchive archive = new ZipArchive(file, ZipArchiveMode.Update, leaveOpen: true))
+		{
+			foreach (ZipArchiveEntry entry in archive.Entries)
+			{
+				using Stream stream = entry.Open();
+				using MemoryStream copy = new MemoryStream();
+				stream.CopyTo(copy);
+				byte[] bytes = copy.ToArray();
+				int at = bytes.AsSpan().IndexOf("WORDS-TO-DAMAGE"u8);
+
+				if (at >= 0)
+				{
+					bytes[at] = 0xFF;
+					stream.Position = 0;
+					stream.Write(bytes);
+				}
+			}
+		}
+
+		file.Position = 0;
+
+		// Act and assert
+		DocumentTemplateException refused = Assert.Throws<DocumentTemplateException>(() => DocumentTemplate.Load(file));
+		Assert.NotNull(refused.InnerException);
+	}
+
+	[Fact]
 	public void GivenATemplateOnASheetWhenSavedThenItsFileSaysNothingOfRolls()
 	{
 		// Act

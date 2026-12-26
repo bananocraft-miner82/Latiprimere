@@ -12,6 +12,9 @@ internal static class Panels
 	/// <summary>The width a new placed item is given.</summary>
 	public static readonly Length PlacedWidth = Length.FromMillimeters(30);
 
+	/// <summary>How wide a new placed item of elements beside each other is.</summary>
+	public static readonly Length PlacedWidthBeside = Length.FromMillimeters(80);
+
 	/// <summary>
 	/// Gets a value indicating whether an element is a panel stacked vertically.
 	/// </summary>
@@ -79,6 +82,37 @@ internal static class Panels
 	}
 
 	/// <summary>
+	/// Finds a placed item's panel, and the item's index in it: an item of a panel placing its items absolutely that
+	/// doesn't fill it.
+	/// </summary>
+	/// <param name="document">The document.</param>
+	/// <param name="path">The item's element.</param>
+	/// <returns>The panel and the index, or <see langword="null"/> if the element isn't placed.</returns>
+	public static (PanelElement Absolute, int Index)? PlacedItem(DesignDocument document, ElementPath path)
+	{
+		ArgumentNullException.ThrowIfNull(document);
+		ArgumentNullException.ThrowIfNull(path);
+
+		// An item holds an element with its decorations
+		ElementPath wrapped = EditCommands.Wrapped(document, path);
+
+		return !wrapped.IsRoot && document.Get(wrapped.Parent()) is PanelElement { Mode: PanelMode.Absolute } absolute && !absolute.Items[wrapped.Indexes[^1]].Fill
+			? (absolute, wrapped.Indexes[^1])
+			: null;
+	}
+
+	/// <summary>
+	/// Gets the proportions an element keeps when it's sized: a fit-inside image's with a picture (ADR 0081, D7 as
+	/// amended on 2026-12-20).
+	/// </summary>
+	/// <param name="element">The element.</param>
+	/// <returns>Its height over its width, or <see langword="null"/> when it keeps none.</returns>
+	public static double? ProportionsOf(DocumentElement element)
+	{
+		return element is ImageElement { Fit: ImageFit.Contain, Image: { PixelWidth: > 0, PixelHeight: > 0 } picture } ? (double)picture.PixelHeight / picture.PixelWidth : null;
+	}
+
+	/// <summary>
 	/// Gives a placed item the size its element comes in, in place of that size, so there's one width and one height to
 	/// set. A size with a least or most, one that's aligned in its item, and one of an item filling the panel are kept.
 	/// </summary>
@@ -118,13 +152,29 @@ internal static class Panels
 	}
 
 	/// <summary>
-	/// Gets how wide a new placed item is: as wide as the size its element comes in, or else 30 mm.
+	/// Gets how wide a new placed item is: as wide as the size its element comes in, or as its placed items reach, or
+	/// else 30 mm, or 80 mm for elements beside each other.
 	/// </summary>
 	/// <param name="element">The element.</param>
 	/// <returns>The width.</returns>
 	public static Length WidthPlaced(DocumentElement element)
 	{
-		return element is SizeElement { Width: Length width } ? width : Panels.PlacedWidth;
+		while (element is DecorationElement around)
+		{
+			if (around is SizeElement { Width: Length width })
+			{
+				return width;
+			}
+
+			element = around.Content;
+		}
+
+		if (element is PanelElement { Mode: PanelMode.Absolute } absolute && absolute.Items.Any(item => !item.Fill))
+		{
+			return absolute.Items.Where(item => !item.Fill).Max(item => (item.X ?? Length.Zero) + (Panels.PlacedWidthOf(item) ?? Panels.WidthPlaced(item.Content)));
+		}
+
+		return element is PanelElement { Mode: PanelMode.StackHorizontally } ? Panels.PlacedWidthBeside : Panels.PlacedWidth;
 	}
 
 	/// <summary>

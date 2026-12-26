@@ -13,6 +13,54 @@ Newest entries first. Each entry records what was done, what was learned, and wh
 | Blockers | The sign-off waits on the HP being on and on access to a Mac; 1.0 also waits on the completed licence, whose Cover Page needs the KvK number once the business is registered. Owner: delete the leftover branches `post-release/v11.0.4-preview` and `post-release/v11.0.6-preview`, and reserve the `Latiprimere.` ID prefix on nuget.org ([releasing.md](releasing.md#one-time-setup-owner)). |
 ---
 
+## 2026-12-26: designer extras, VD-9, planned, tried and started (ADR 0081)
+
+**Planned and accepted** (owner: "Go ahead"), on `feature/designer-extras`: [ADR 0081's amendment](decisions/0081-visual-document-designer.md#amendment-2026-12-26-typing-on-the-pages-choosing-several-aligning-and-blocks), in seven steps after a trial, each shown before the next.
+
+**Step 0, the trial, passed:** Avalonia's text box can show several styles and embedded fonts, through its public API. Input methods and Native AOT are still to be checked, in step 5.
+
+**Step 1, choosing several elements, built:** by Ctrl or Shift and a click, a rectangle, a range in the outline and Ctrl+A; and moved, copied, pasted, duplicated and deleted together, each one step to undo.
+- **Changed from the plan:** a rectangle chooses what it touches, and Shift and a click in the outline chooses a range. Pictures of the designer showed that the rectangle as planned missed texts, whose boxes are as wide as their panel.
+- **Tested:** the designer's 463 tests on .NET 10 and .NET 11, 48 of them new; and Latiprimere Designer's 69 and the demo's 397 on .NET 10. Not tried by hand in the app, or on macOS or Linux.
+
+**Step 2, the properties they share, built** (owner: "Start step 2"): the panel shows what all the chosen elements have, with **Several values** where they differ, and a change goes to all of them or none.
+- **Changed from the plan:** what each element says, such as a text's words, isn't among them.
+- **Added:** up and down step each element from its own number, and Delete in a box of several values takes them away.
+- **Tested:** the designer's 481 tests on .NET 10 and .NET 11, 18 of them new. Not tried by hand in the app, or on macOS or Linux.
+
+**Step 3, aligning and spacing, built** (owner: "Start step 3"): toolbar buttons and the right-click menu align placed items to each other or one to its panel, space them evenly and make them the same size, and set the alignment of elements that flow. Guide lines show what a dragged item lines up with, and its outline snaps as it will land.
+- **Decided while building:** the same size is the widest's or the tallest's, and the menu's **Alignment** does what the buttons do.
+- **Fixed:** dragging the side of a placed item with no height gave it one of a millimetre.
+- **Tested:** the designer's 510 tests on .NET 10 and .NET 11, 29 of them new. Not tried by hand in the app, or on macOS or Linux.
+
+**Step 4, dragging into and out of absolute positioning, built** (owner: "Start step 4"): an element dropped on such a panel lands where it's let go, with guide lines, and a placed item dragged off its panel goes where the drop line shows. Placed and stacked elements can be dragged together, and **Move to…** does it from the keyboard.
+- **Changed from the plan:** text with no width of its own becomes as wide as its words, and a panel only as tall as its items grows when one is dragged a little below it.
+- **Added:** Ctrl copies placed items.
+- **Tested:** the designer's 531 tests on .NET 10 and .NET 11, 21 of them new, and Latiprimere Designer's and the demo's on .NET 10. Not tried by hand in the app, or on macOS or Linux.
+
+**Step 5, typing on the pages, built** (owner: "Start step 5"): a double-click, Enter or F2 types in a text where it is, with a bar and the usual keys to style part of it, the model's properties after `{{`, and Tab to the next text or cell. Esc or a click elsewhere finishes, as one step to undo. An image or a barcode opens on a double-click too, and the properties panel edits text in several styles.
+- **Fixed on the way:** a double-click near an element's edge fell on its size handle and did nothing when there was no size to take away; now it opens the element.
+- **Known limit:** while typing, a line may break or sit slightly differently from the page, for the standard fonts and for lines in several sizes.
+- **Measured:** a letter takes about 11 ms with 20 texts in the document and 30 ms with 400, in a debug build.
+- **Tested:** the designer's 576 tests on .NET 10 and .NET 11, 45 of them new, and Latiprimere Designer's and the demo's on .NET 10. The app publishes with Native AOT for Windows with no warnings; that build wasn't run. Not tried by hand in the app, with a real input method, or on macOS or Linux.
+
+**Step 6, ready-made blocks, built** (owner: "Start step 6"): a **Blocks** group in the toolbox and the right-click menu, with a heading, a label and value, an address, a total, a letterhead, two columns and a signature line. Once one is placed, its first words are typed over on the page, with Tab to the next, and a value from the model dropped on sample text takes its place.
+- **Fixed on the way:** starting to type in right-aligned text on a page wider than the view scrolled to its box, but could leave its words out of sight.
+- **Tested:** the designer's 628 tests on .NET 10 and .NET 11, 52 of them new, and Latiprimere Designer's and the demo's on .NET 10. Each block fits on A4 and on rolls 80, 58 and 50 mm wide. Not tried by hand in the app, or on macOS or Linux.
+
+**Step 7, your own blocks, built** (owner: "Accept all recommendations except 5; let's add the read only mode now too. Proceed."), after its [API review](api-review-saved-blocks.md): **Save as block…** keeps what's chosen in the toolbox under **Your blocks**, where it's renamed and deleted. `DocumentDesigner` gains `SavedBlocks` and `SavedBlocksChanged`, with `SavedBlock` and its `IsReadOnly`. Latiprimere Designer and the demo keep them as `.lpdt` files in a `Blocks` folder.
+- **Tested:** the designer's 656 tests on .NET 10 and .NET 11, 28 of them new, and Latiprimere Designer's and the demo's on .NET 10, with files that can't be read, replaced or named. Not tried by hand in the app, or on macOS or Linux.
+
+**Reviewed** (owner: "Review the changes made…"), and the nine problems found fixed (owner: "Fix all 9"), each with a test that fails without its fix:
+- **A damaged template no longer stops Latiprimere Designer from starting:** `DocumentTemplate.Load` threw `InvalidOperationException` for text that isn't UTF-8.
+- **A block's old file that can't be deleted** after a rename is tried again with the next change, so the block doesn't come back.
+- **Typing on the pages:** undo and Delete in the bar, a brace before a placeholder, a slow paste, a text on a later page, the list after `{{` for screen readers, and a double-click interrupted, as [ADR 0081](decisions/0081-visual-document-designer.md#what-reviewing-found-typing-on-the-pages-2026-12-26) has them.
+- **Tested:** the designer's 676 tests on .NET 10 and .NET 11, 20 of them new; the Documents library's 734 on both; and Latiprimere Designer's 73 and the demo's 413 on .NET 10. A toolbox test failed once in a full run on .NET 11 and not in 80 repeats, nearly all on .NET 10; it now waits until the pages can take a drop. Not tried by hand in the app, with a real screen reader or input method, or on macOS or Linux.
+
+**Next:** VD-9's seven steps are all built. The owner tries them by hand in Latiprimere Designer, then commits.
+
+---
+
 ## 2026-12-25: Documents stage 3 proposed and accepted (ADR 0090)
 
 **Drafted** (owner: "Put together a plan for the change"), on `feature/docs-rendered-zpl-esc-pos`: [ADR 0090](decisions/0090-documents-as-zpl-and-esc-pos.md), documents as ZPL and ESC/POS, in a new package, `Latiprimere.Documents.Rendering`, in five work packages, RD-1 to RD-5.

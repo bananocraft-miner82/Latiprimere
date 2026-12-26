@@ -103,6 +103,16 @@ internal static class DesignFonts
 	}
 
 	/// <summary>
+	/// Gets whether a family is a standard one as it is, with no fallbacks.
+	/// </summary>
+	/// <param name="family">The family.</param>
+	/// <returns>Whether it is.</returns>
+	public static bool IsPlain(FontFamily family)
+	{
+		return DesignFonts.Standard.Contains(family);
+	}
+
+	/// <summary>
 	/// Finds whether a family falls back, through its fallbacks or theirs in turn, to a family of a name.
 	/// </summary>
 	/// <param name="family">The family.</param>

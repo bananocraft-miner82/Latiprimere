@@ -41,6 +41,20 @@ internal sealed class NumberPropertyEditorViewModel(TextDesignProperty property,
 	/// <inheritdoc/>
 	public void Step(bool up, bool fine)
 	{
+		// Several elements each step from their own, so those that differ keep their differences, and one with no size of
+		// its own starts from the one it has on the page
+		if (this.Property.Parts.Count > 0 && this.Text == this.Shown && this.Text.Length == 0 && !this.IsCleared)
+		{
+			this.Change(document => this.Property.Parts.Cast<TextDesignProperty>().Aggregate(document, (changed, part) =>
+			{
+				string now = part.Read(changed);
+
+				return ((NumberInput)part.Input!).Stepped(now, up, fine) is string stepped && stepped != now ? part.Write(changed, stepped) : changed;
+			}));
+
+			return;
+		}
+
 		if (this.Input.Stepped(this.Text, up, fine) is not string next)
 		{
 			return;

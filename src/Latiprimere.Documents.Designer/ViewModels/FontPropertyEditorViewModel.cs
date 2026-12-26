@@ -104,7 +104,7 @@ internal sealed partial class FontPropertyEditorViewModel : PropertyEditorViewMo
 
 		FontFamily? value = this.FontProperty.Read(document);
 		int index = value is null ? -1 : options.ToList().FindIndex(option => option.Name == value.Name);
-		this.SelectedIndex = this.FontProperty.IsFallback ? index + 1 : index;
+		this.SelectedIndex = this.IsMixed ? -1 : this.FontProperty.IsFallback ? index + 1 : index;
 	}
 
 	/// <summary>

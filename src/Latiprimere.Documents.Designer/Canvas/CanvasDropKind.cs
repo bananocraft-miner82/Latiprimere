@@ -8,7 +8,7 @@ internal enum CanvasDropKind
 	/// <summary>Between a column's or a row's elements, where the line is drawn.</summary>
 	Between = 0,
 
-	/// <summary>Into placed items, where the drop is: a new element only.</summary>
+	/// <summary>Into placed items, where the drop is.</summary>
 	At = 1,
 
 	/// <summary>In a table's cell, in place of empty text or below what's there.</summary>

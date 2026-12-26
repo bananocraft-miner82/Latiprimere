@@ -84,9 +84,9 @@ internal sealed partial class FormatPropertyEditorViewModel : TextPropertyEditor
 		base.Show(document);
 
 		int index = choices.ToList().FindIndex(choice => choice.Format == this.Shown);
-		this.IsShown = this.formats.HasFormats || this.Shown.Length > 0;
-		this.IsOwn = index < 0;
-		this.SelectedIndex = index < 0 ? choices.Count - 1 : index;
+		this.IsShown = this.formats.HasFormats || this.Shown.Length > 0 || this.IsMixed;
+		this.IsOwn = index < 0 && !this.IsMixed;
+		this.SelectedIndex = this.IsMixed ? -1 : index < 0 ? choices.Count - 1 : index;
 	}
 
 	/// <inheritdoc/>
@@ -116,6 +116,13 @@ internal sealed partial class FormatPropertyEditorViewModel : TextPropertyEditor
 
 		this.IsOwn = false;
 		this.Text = format;
+
+		if (format.Length == 0)
+		{
+			// None is a choice too where there are several
+			this.Clear();
+		}
+
 		this.Commit();
 	}
 }

@@ -45,4 +45,28 @@ internal static class ToolboxIcons
 	/// <summary>A page break: the foot of one page and the head of the next, with a dashed line between.</summary>
 	public const string PageBreak = "M5,2 H19 V9 H17 V4 H7 V9 H5 Z M5,15 H7 V20 H17 V15 H19 V22 H5 Z "
 		+ "M2,11 H5 V13 H2 Z M7,11 H10.5 V13 H7 Z M13.5,11 H17 V13 H13.5 Z M19,11 H22 V13 H19 Z";
+
+	/// <summary>A heading: a letter H.</summary>
+	public const string Heading = "M4,4 H7 V10.5 H17 V4 H20 V20 H17 V13.5 H7 V20 H4 Z";
+
+	/// <summary>A label and its value: a heavy bar with a longer, lighter one beside it, twice.</summary>
+	public const string LabelValue = "M3,7 H9 V10 H3 Z M11,7.75 H21 V9.25 H11 Z M3,14 H9 V17 H3 Z M11,14.75 H21 V16.25 H11 Z";
+
+	/// <summary>An address: an envelope.</summary>
+	public const string Address = "F0 M2,5 H22 V19 H2 Z M4,8.4 V17 H20 V8.4 L12,13.7 Z M4.9,7 L12,11.7 L19.1,7 Z";
+
+	/// <summary>A total: a sum sign.</summary>
+	public const string Total = "M5,4 H19 V8.5 H17 V6 H8.8 L14,12 L8.8,18 H17 V15.5 H19 V20 H5 V18.2 L10.6,12 L5,5.8 Z";
+
+	/// <summary>A letterhead: a page with a logo and lines beside it at its top.</summary>
+	public const string Letterhead = "F0 M4,2 H20 V22 H4 Z M6,4 V20 H18 V4 Z M7.5,5.5 H11.5 V9.5 H7.5 Z M12.75,5.75 H16.5 V7 H12.75 Z M12.75,8 H16.5 V9.25 H12.75 Z";
+
+	/// <summary>Two columns: two frames beside each other.</summary>
+	public const string TwoColumns = "F0 M3,4 H11 V20 H3 Z M5,6 V18 H9 V6 Z M13,4 H21 V20 H13 Z M15,6 V18 H19 V6 Z";
+
+	/// <summary>A block of the user's own: a frame with a bookmark in it.</summary>
+	public const string Saved = "F0 M3,3 H21 V21 H3 Z M5,5 V19 H19 V5 Z M8.5,7 H15.5 V17 L12,14.2 L8.5,17 Z";
+
+	/// <summary>A signature: a pen over a line.</summary>
+	public const string Signature = "M3,19 H21 V20.75 H3 Z M6,16.75 L7,12.5 L16.25,3.25 L19.75,6.75 L10.5,16 Z";
 }

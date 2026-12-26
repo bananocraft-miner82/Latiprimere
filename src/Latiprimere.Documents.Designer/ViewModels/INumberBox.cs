@@ -17,6 +17,10 @@ internal interface INumberBox : IValueBox
 	/// <summary>Gets how to give the number, with its limits.</summary>
 	string? Help { get; }
 
+	/// <summary>Gets what's shown while the box is empty, such as that there are several values, or
+	/// <see langword="null"/>.</summary>
+	string? Placeholder { get; }
+
 	/// <summary>Gets a value indicating whether what's typed isn't allowed.</summary>
 	bool HasError { get; }
 

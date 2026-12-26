@@ -96,6 +96,10 @@ internal sealed partial class CanvasViewModel : ObservableObject
 	[ObservableProperty]
 	public partial ElementPath? Selected { get; set; }
 
+	/// <summary>Gets or sets the elements chosen with <see cref="Selected"/>, when there are several.</summary>
+	[ObservableProperty]
+	public partial IReadOnlyList<ElementPath> AlsoSelected { get; set; } = [];
+
 	/// <summary>Gets or sets the row, column or cell chosen in the selected table, or <see langword="null"/> when the
 	/// element itself is chosen.</summary>
 	[ObservableProperty]
@@ -122,8 +126,8 @@ internal sealed partial class CanvasViewModel : ObservableObject
 	[ObservableProperty]
 	public partial string? Status { get; set; }
 
-	/// <summary>Gets the kind of element the toolbox's tile picked up would place, or <see langword="null"/>.</summary>
-	public NewElementKind? Held
+	/// <summary>Gets what the toolbox's tile picked up would place, or <see langword="null"/>.</summary>
+	public NewElementSource? Held
 	{
 		get
 		{
@@ -169,6 +173,10 @@ internal sealed partial class CanvasViewModel : ObservableObject
 		}
 	}
 
+	/// <summary>Gets the width the text being typed in can have, on the pages as last drawn, or <see langword="null"/>
+	/// before they're drawn for it.</summary>
+	public TypingRoom? TypingRoom { get; private set; }
+
 	/// <summary>Gets what's drawn: the design, its model, and whether it's filled.</summary>
 	public CanvasView View
 	{
@@ -202,9 +210,11 @@ internal sealed partial class CanvasViewModel : ObservableObject
 			return;
 		}
 
+		// At once as typing starts and ends, when the words go from the page to the text box or back
+		TimeSpan wait = Equals(changed.Typing, this.view.Typing) ? this.delay : TimeSpan.Zero;
 		this.view = changed;
 		this.OnPropertyChanged(nameof(this.View));
-		_ = this.RedrawAsync(this.delay);
+		_ = this.RedrawAsync(wait);
 	}
 
 	/// <summary>
@@ -278,6 +288,7 @@ internal sealed partial class CanvasViewModel : ObservableObject
 			double before = this.Zoom;
 			this.laidOut = (wanted, layout);
 			this.Error = null;
+			this.TypingRoom = layout.Room;
 			this.Pages = pages;
 
 			// A new largest page changes the zoom that fits it
@@ -298,7 +309,12 @@ internal sealed partial class CanvasViewModel : ObservableObject
 			if (!token.IsCancellationRequested)
 			{
 				this.Error = string.Format(CultureInfo.CurrentCulture, DesignerStrings.CanvasFailed, exception.Message);
-				this.Pages = [];
+
+				// What's being typed may not fit yet; the pages stay as they last did, with the text box on them
+				if (wanted.Typing is null)
+				{
+					this.Pages = [];
+				}
 			}
 		}
 	}
@@ -326,6 +342,39 @@ internal sealed partial class CanvasViewModel : ObservableObject
 	}
 
 	/// <summary>
+	/// Opens what's at a point on a page, as a double-click does: a text to type in, a picture to choose or a barcode's
+	/// data.
+	/// </summary>
+	/// <param name="pageIndex">The page, from 0.</param>
+	/// <param name="x">The point's distance from the page's left, in points.</param>
+	/// <param name="y">Its distance from the top.</param>
+	/// <returns>Whether there was something to open.</returns>
+	public bool OpenAt(int pageIndex, double x, double y)
+	{
+		return this.ElementAt(pageIndex, x, y) is ElementPath path
+			&& this.editor.Open(path, this.Pages[pageIndex].Boxes.First(box => box.Path.Equals(path) && box.Contains(x, y)).Copy, (pageIndex, x, y));
+	}
+
+	/// <summary>
+	/// Opens the chosen element, as Enter does.
+	/// </summary>
+	/// <returns>Whether there was something to open.</returns>
+	public bool OpenSelected()
+	{
+		return this.AlsoSelected.Count == 0 && this.Selected is ElementPath path && this.editor.Open(path, 0, null);
+	}
+
+	/// <summary>
+	/// Finds where the text being typed in is.
+	/// </summary>
+	/// <returns>The page it was opened on, or the first it's on, from 0, and its box there, or <see langword="null"/>
+	/// when it isn't on the pages as last drawn.</returns>
+	public (int Page, ElementBox Box)? TypingBox()
+	{
+		return this.view.Typing?.FindIn(this.Pages);
+	}
+
+	/// <summary>
 	/// Chooses the element at a point on a page, if there's one.
 	/// </summary>
 	/// <param name="pageIndex">The page, from 0.</param>
@@ -347,6 +396,92 @@ internal sealed partial class CanvasViewModel : ObservableObject
 		{
 			this.editor.Choose(path);
 		}
+	}
+
+	/// <summary>
+	/// Gets every chosen element.
+	/// </summary>
+	/// <returns>The one chosen last, then the others.</returns>
+	public IEnumerable<ElementPath> AllSelected()
+	{
+		return this.Selected is ElementPath path ? this.AlsoSelected.Prepend(path) : [];
+	}
+
+	/// <summary>
+	/// Adds what's at a point to what's chosen, or takes it out, as a click there with Ctrl or Shift does.
+	/// </summary>
+	/// <param name="pageIndex">The page, from 0.</param>
+	/// <param name="x">The point's distance from the page's left, in points.</param>
+	/// <param name="y">Its distance from the top.</param>
+	public void ToggleAt(int pageIndex, double x, double y)
+	{
+		if (this.ElementAt(pageIndex, x, y) is ElementPath innermost && this.editor.ToAdd(innermost) is ElementPath path)
+		{
+			this.editor.Toggle(path);
+		}
+	}
+
+	/// <summary>
+	/// Gets a value indicating whether a point is on blank space of a page: on no element, or only on a part's top
+	/// panel.
+	/// </summary>
+	/// <param name="pageIndex">The page, from 0.</param>
+	/// <param name="x">The point's distance from the page's left, in points.</param>
+	/// <param name="y">Its distance from the top.</param>
+	/// <returns>Whether it is.</returns>
+	public bool IsBlank(int pageIndex, double x, double y)
+	{
+		return this.ElementAt(pageIndex, x, y) is not ElementPath path || this.editor.IsPart(path);
+	}
+
+	/// <summary>
+	/// Finds the elements a rectangle over the pages chooses: a panel or a table that's wholly inside it, and anything
+	/// else it touches, as a text is as wide as its panel however short its words are. They're the outermost ones, never
+	/// a part's top panel, as everything on the page is in it.
+	/// </summary>
+	/// <param name="areas">The area, as its part of each page it's on, in points from the page's left and top.</param>
+	/// <returns>The elements, in the document's order.</returns>
+	public IReadOnlyList<ElementPath> ElementsIn(IEnumerable<(int Page, double Left, double Top, double Right, double Bottom)> areas)
+	{
+		ArgumentNullException.ThrowIfNull(areas);
+
+		// A sliver for boxes that rounding puts just past an edge
+		const double slack = 0.01;
+
+		List<ElementPath> found = [];
+
+		foreach ((int page, double left, double top, double right, double bottom) in areas)
+		{
+			foreach (ElementBox box in this.Pages[page].Boxes)
+			{
+				bool touched = box.X <= right && box.Y <= bottom && box.X + box.Width >= left && box.Y + box.Height >= top;
+
+				if (!touched || !OutlineTarget.Element(box.Path).Exists(this.view.Design))
+				{
+					continue;
+				}
+
+				ElementPath path = Decorations.ElementOf(this.view.Design, box.Path);
+				bool inside = box.X >= left - slack && box.Y >= top - slack && box.X + box.Width <= right + slack && box.Y + box.Height <= bottom + slack;
+
+				if (!this.editor.IsPart(path) && (inside || ElementTree.Children(this.view.Design.Get(path)).Count == 0))
+				{
+					found.Add(path);
+				}
+			}
+		}
+
+		return ManyElements.Independent(found.Distinct());
+	}
+
+	/// <summary>
+	/// Chooses elements together, as a rectangle dragged round them does.
+	/// </summary>
+	/// <param name="paths">The elements.</param>
+	/// <param name="add">Whether they're added to those chosen.</param>
+	public void ChooseAll(IReadOnlyList<ElementPath> paths, bool add)
+	{
+		this.editor.ChooseAll(paths, add);
 	}
 
 	/// <summary>
@@ -397,6 +532,13 @@ internal sealed partial class CanvasViewModel : ObservableObject
 	/// <returns>Its handles; none when nothing is chosen.</returns>
 	public CanvasHandles SelectedHandles()
 	{
+		// Several are only moved together: freely when they're all placed, and to another place whatever they are
+		if (this.AlsoSelected.Count > 0)
+		{
+			return this.HasError || this.view.Filled ? CanvasHandles.None
+				: this.AllSelected().Aggregate(CanvasHandles.Move | CanvasHandles.Reorder, (all, chosen) => all & this.editor.HandlesOf(chosen));
+		}
+
 		// Filled, an element may be shown many times, or not at all, so it's dragged in the design view
 		CanvasHandles handles = this.Selected is ElementPath path && !this.HasError && !this.view.Filled ? this.editor.HandlesOf(path) : CanvasHandles.None;
 
@@ -467,6 +609,37 @@ internal sealed partial class CanvasViewModel : ObservableObject
 	}
 
 	/// <summary>
+	/// Gets where the chosen placed item would snap to, moved by a distance.
+	/// </summary>
+	/// <param name="across">How far right, in points.</param>
+	/// <param name="down">How far down, in points.</param>
+	/// <returns>Where, and what it lines up with, or <see langword="null"/> when it isn't placed.</returns>
+	public CanvasPreview? PreviewMove(double across, double down)
+	{
+		return this.Selected is ElementPath path ? this.FromChosen(path, this.editor.PreviewMove(path, across, down)) : null;
+	}
+
+	/// <summary>
+	/// Gets what the chosen placed item would snap to, sized as <see cref="SizeSelected"/> does.
+	/// </summary>
+	/// <param name="width">Its new width, in points, or <see langword="null"/> to keep it.</param>
+	/// <param name="height">Its new height, in points, or <see langword="null"/> to keep it.</param>
+	/// <param name="left">How far its left edge moves, in points.</param>
+	/// <param name="top">How far its top edge moves, in points.</param>
+	/// <returns>Where, and what it lines up with, or <see langword="null"/> when it isn't placed.</returns>
+	public CanvasPreview? PreviewSize(double? width, double? height, double left, double top)
+	{
+		if (this.Selected is not ElementPath path)
+		{
+			return null;
+		}
+
+		(double wider, double taller) = this.AroundBy(path);
+
+		return this.FromChosen(path, this.editor.PreviewSize(path, width + wider, height + taller, left, top));
+	}
+
+	/// <summary>
 	/// Sizes the chosen placed item or size element as dragged.
 	/// </summary>
 	/// <param name="width">Its new width, in points, or <see langword="null"/> to keep it.</param>
@@ -481,17 +654,49 @@ internal sealed partial class CanvasViewModel : ObservableObject
 			return;
 		}
 
-		// The handles are on the chosen element's box; the size element around it may hold decorations as well, such
-		// as padding, so it changes by as much
+		(double wider, double taller) = this.AroundBy(path);
+
+		this.editor.Size(path, width + wider, height + taller, snap, left, top);
+	}
+
+	/// <summary>
+	/// Gets how much bigger what's sized is than the chosen element. The handles are on the element's box; the size
+	/// element around it may hold decorations as well, such as padding, so it changes by as much.
+	/// </summary>
+	/// <param name="path">The chosen element.</param>
+	/// <returns>How much wider and taller, in points.</returns>
+	private (double Wider, double Taller) AroundBy(ElementPath path)
+	{
 		ElementPath sized = this.editor.SizedBy(path);
 
-		if (!sized.Equals(path) && this.BoxesOf(path, sized) is (ElementBox chosen, ElementBox around))
+		return !sized.Equals(path) && this.BoxesOf(path, sized) is (ElementBox chosen, ElementBox around)
+			? (around.Width - chosen.Width, around.Height - chosen.Height)
+			: (0, 0);
+	}
+
+	/// <summary>
+	/// Counts a preview's lines from the chosen element's box, not the box of its decorations around it.
+	/// </summary>
+	/// <param name="path">The chosen element.</param>
+	/// <param name="preview">The preview, or <see langword="null"/>.</param>
+	/// <returns>It, with its lines moved.</returns>
+	private CanvasPreview? FromChosen(ElementPath path, CanvasPreview? preview)
+	{
+		ElementPath wrapped = EditCommands.Wrapped(this.view.Design, path);
+
+		if (preview is null || wrapped.Equals(path) || this.BoxesOf(path, wrapped) is not (ElementBox chosen, ElementBox around))
 		{
-			width += around.Width - chosen.Width;
-			height += around.Height - chosen.Height;
+			return preview;
 		}
 
-		this.editor.Size(path, width, height, snap, left, top);
+		(double x, double y) = (around.X - chosen.X, around.Y - chosen.Y);
+
+		return preview with
+		{
+			Guides = preview.Guides.Select(guide => guide.IsUpright
+				? guide with { At = guide.At + x, From = guide.From + y, To = guide.To + y }
+				: guide with { At = guide.At + y, From = guide.From + x, To = guide.To + x }).ToList(),
+		};
 	}
 
 	/// <summary>
@@ -512,12 +717,9 @@ internal sealed partial class CanvasViewModel : ObservableObject
 
 		DesignDocument design = this.view.Design;
 		ElementPath sized = this.editor.SizedBy(path);
-
-		if (!sized.Equals(path) && this.BoxesOf(path, sized) is (ElementBox chosen, ElementBox around))
-		{
-			width += around.Width - chosen.Width;
-			height += around.Height - chosen.Height;
-		}
+		(double wider, double taller) = this.AroundBy(path);
+		width += wider;
+		height += taller;
 
 		string label = DropPlaces.Label(design.Get(path));
 		bool own = design.Get(sized) is SizeElement || Panels.HoldsPlaced(design, path);
@@ -662,12 +864,11 @@ internal sealed partial class CanvasViewModel : ObservableObject
 	/// </summary>
 	/// <param name="width">Whether to take its width away.</param>
 	/// <param name="height">Whether to take its height away.</param>
-	public void UnsizeSelected(bool width, bool height)
+	/// <returns>Whether it had any of them.</returns>
+	public bool UnsizeSelected(bool width, bool height)
 	{
-		if (this.Selected is ElementPath path)
-		{
-			this.editor.Unsize(path, width, height);
-		}
+		return this.Selected is ElementPath path
+			&& this.editor.Unsize(path, width, height);
 	}
 
 	/// <summary>
@@ -875,52 +1076,80 @@ internal sealed partial class CanvasViewModel : ObservableObject
 	}
 
 	/// <summary>
-	/// Finds where the chosen element would go in the tree if dropped at a point, as dragging a flowing element on the
-	/// canvas does (ADR 0081, D7 as amended on 2026-12-18).
+	/// Finds where the chosen elements would go if dropped at a point: to a place in the tree (ADR 0081, D7 as amended
+	/// on 2026-12-18), or into a panel with absolute positioning, where they're let go (step 4 of 2026-12-26).
 	/// </summary>
 	/// <param name="pageIndex">The page, from 0.</param>
 	/// <param name="x">The point's distance from the page's left, in points.</param>
 	/// <param name="y">Its distance from the top.</param>
 	/// <param name="copying">Whether a copy would go there, so the element's own place counts.</param>
 	/// <param name="edge">How near an element's edge counts as beside it, in points.</param>
-	/// <returns>Where it would go, or <see langword="null"/> where it can't, when the chosen element doesn't flow,
-	/// or while the pages shown are of the design before an edit.</returns>
-	public CanvasDropTarget? DropAt(int pageIndex, double x, double y, bool copying, double edge)
+	/// <param name="from">Where the drag started: the page, and in points from its left and top.</param>
+	/// <param name="snap">Whether what goes into a panel with absolute positioning snaps.</param>
+	/// <returns>Where they would go, or <see langword="null"/> with why, if there's something to say; both
+	/// <see langword="null"/> when what's chosen can't be dragged elsewhere, or while the pages shown are of the design
+	/// before an edit.</returns>
+	public (CanvasDropTarget? Target, string? Why) DropAt(int pageIndex, double x, double y, bool copying, double edge, (int Page, double X, double Y) from = default, bool snap = true)
 	{
 		if (this.Selected is not ElementPath path || !this.SelectedHandles().HasFlag(CanvasHandles.Reorder)
 			|| this.laidOut is not { } laid || !laid.View.IsSameAs(this.view))
 		{
-			return null;
+			return (null, null);
 		}
 
-		return DropFinder.Find(this.view.Design, this.Pages, pageIndex, x, y, EditCommands.Wrapped(this.view.Design, path), copying, edge);
+		List<ElementPath> dragged = this.Dragged();
+
+		if (DropFinder.FindMoved(this.view.Design, this.Pages, pageIndex, x, y, dragged, copying, edge) is not CanvasDropTarget target)
+		{
+			return (null, DropFinder.Refusal(this.view.Design, this.Pages, pageIndex, x, y, dragged));
+		}
+
+		if (target.Kind != CanvasDropKind.At)
+		{
+			return (target, null);
+		}
+
+		(CanvasLanding? landing, string? why) = this.editor.LandingAt(path, target, from, copying, snap);
+
+		return landing is null ? (null, why) : (target with { Landing = landing }, null);
 	}
 
 	/// <summary>
-	/// Says why the chosen element can't be dropped at a point where <see cref="DropAt"/> found nowhere.
+	/// Gets a value indicating whether the chosen placed items, dragged to a point, stay in their panel, where they move
+	/// freely, rather than going somewhere else.
 	/// </summary>
 	/// <param name="pageIndex">The page the point is on, from 0.</param>
 	/// <param name="x">The point's distance from the page's left, in points.</param>
 	/// <param name="y">Its distance from the top.</param>
-	/// <returns>Why, or <see langword="null"/> when there's nothing to say.</returns>
-	public string? WhyNotAt(int pageIndex, double x, double y)
+	/// <returns>Whether they stay.</returns>
+	public bool StaysInPanel(int pageIndex, double x, double y)
 	{
-		return this.laidOut is { } laid && laid.View.IsSameAs(this.view) && this.Selected is ElementPath path
-			? DropFinder.Refusal(this.view.Design, this.Pages, pageIndex, x, y, EditCommands.Wrapped(this.view.Design, path))
-			: null;
+		// Of several in different panels, the pointer may be holding any one
+		return this.laidOut is not { } laid
+			|| !laid.View.IsSameAs(this.view)
+			|| this.AllSelected().Any(path => !Panels.HoldsPlaced(this.view.Design, path) || DropFinder.Stays(this.view.Design, this.Pages, pageIndex, x, y, path));
+	}
+
+	/// <summary>
+	/// Gets what a drag of the chosen elements moves.
+	/// </summary>
+	/// <returns>Them, with their decorations.</returns>
+	private List<ElementPath> Dragged()
+	{
+		return this.AllSelected().Select(path => EditCommands.Wrapped(this.view.Design, path)).ToList();
 	}
 
 	/// <summary>
 	/// Finds where a new element dropped at a point would go, or why it can't go there.
 	/// </summary>
-	/// <param name="kind">The kind of element.</param>
+	/// <param name="source">What it's made from: a kind of element, or a saved block.</param>
 	/// <param name="pageIndex">The page the point is on, from 0.</param>
 	/// <param name="x">The point's distance from the page's left, in points.</param>
 	/// <param name="y">Its distance from the top.</param>
 	/// <param name="edge">How near an element's edge counts as beside it, in points.</param>
 	/// <returns>Where, or <see langword="null"/> with why; both <see langword="null"/> off every element, and while the
 	/// pages shown are of the design before an edit.</returns>
-	public (CanvasDropTarget? Target, string? Why) NewDropAt(NewElementKind kind, int pageIndex, double x, double y, double edge)
+	public (CanvasDropTarget? Target, string? Why) NewDropAt(NewElementSource source, int pageIndex, double x, double y, double edge)
 	{
 		if (this.laidOut is not { } laid || !laid.View.IsSameAs(this.view))
 		{
@@ -929,10 +1158,10 @@ internal sealed partial class CanvasViewModel : ObservableObject
 
 		if (DropFinder.FindNew(this.view.Design, this.Pages, pageIndex, x, y, edge) is not CanvasDropTarget target)
 		{
-			return (null, DropFinder.Refusal(this.view.Design, this.Pages, pageIndex, x, y, null));
+			return (null, DropFinder.Refusal(this.view.Design, this.Pages, pageIndex, x, y, []));
 		}
 
-		return this.editor.WhyNotNew(kind, target) is string why ? (null, why) : (target, null);
+		return this.editor.WhyNotNew(source, target) is string why ? (null, why) : (target, null);
 	}
 
 	/// <summary>
@@ -961,16 +1190,16 @@ internal sealed partial class CanvasViewModel : ObservableObject
 	/// <summary>
 	/// Puts a new element where a drop goes, as a tile dragged from the toolbox, or picked up and clicked here, does.
 	/// </summary>
-	/// <param name="kind">The kind of element.</param>
+	/// <param name="source">What it's made from: a kind of element, or a saved block.</param>
 	/// <param name="target">Where.</param>
 	/// <param name="snap">Whether a placed item snaps.</param>
 	/// <param name="picture">A new image's picture, as a file dropped on the pages gives, or <see langword="null"/>.</param>
 	/// <returns>Whether it was put there.</returns>
-	public bool PlaceNew(NewElementKind kind, CanvasDropTarget target, bool snap, DocumentImage? picture = null)
+	public bool PlaceNew(NewElementSource source, CanvasDropTarget target, bool snap, DocumentImage? picture = null)
 	{
 		ArgumentNullException.ThrowIfNull(target);
 
-		return this.editor.PlaceNew(kind, target, snap, picture);
+		return this.editor.PlaceNew(source, target, snap, picture);
 	}
 
 	/// <summary>
@@ -990,7 +1219,11 @@ internal sealed partial class CanvasViewModel : ObservableObject
 	{
 		ArgumentNullException.ThrowIfNull(target);
 
-		if (this.Selected is ElementPath path)
+		if (target.Landing is CanvasLanding landing)
+		{
+			this.editor.Land(landing);
+		}
+		else if (this.Selected is ElementPath path)
 		{
 			this.editor.Reorder(path, target.Into, target.Index, copy);
 		}

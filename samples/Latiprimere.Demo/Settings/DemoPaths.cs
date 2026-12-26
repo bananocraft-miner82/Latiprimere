@@ -7,6 +7,7 @@ internal sealed class DemoPaths : IDemoPaths
 {
 	private const string FolderName = "Latiprimere.Demo";       // The demo's folder in the application data folder
 	private const string SettingsFileName = "settings.json";    // The settings file in it
+	private const string BlocksFolderName = "Blocks";            // The designer's saved blocks' folder in it
 
 	/// <summary>
 	/// Initialises a new instance of the <see cref="DemoPaths"/> class.
@@ -28,6 +29,15 @@ internal sealed class DemoPaths : IDemoPaths
 		get
 		{
 			return Path.Combine(this.DataDirectory, DemoPaths.SettingsFileName);
+		}
+	}
+
+	/// <inheritdoc/>
+	public string BlocksDirectory
+	{
+		get
+		{
+			return Path.Combine(this.DataDirectory, DemoPaths.BlocksFolderName);
 		}
 	}
 

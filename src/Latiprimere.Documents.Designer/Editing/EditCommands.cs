@@ -241,12 +241,16 @@ internal static class EditCommands
 	}
 
 	/// <summary>
-	/// Puts a copy of an element after it.
+	/// Puts a copy of an element after it. A copy of a placed item has its size, and its place moved a little, so both
+	/// can be seen.
 	/// </summary>
 	/// <param name="document">The document.</param>
 	/// <param name="path">The element.</param>
+	/// <param name="after">The index of the item to put it after, in the same panel; <see langword="null"/> for the
+	/// element's own.</param>
+	/// <param name="shift">How far right and down of the element a placed copy goes.</param>
 	/// <returns>The document with the copy, chosen.</returns>
-	public static EditResult Duplicate(DesignDocument document, ElementPath path)
+	public static EditResult Duplicate(DesignDocument document, ElementPath path, int? after = null, Length shift = default)
 	{
 		ArgumentNullException.ThrowIfNull(document);
 		ArgumentNullException.ThrowIfNull(path);
@@ -258,13 +262,16 @@ internal static class EditCommands
 		if (!path.IsRoot && EditCommands.IsList(document.Get(path.Parent())))
 		{
 			ElementPath parent = path.Parent();
+			int at = (after ?? path.Indexes[^1]) + 1;
 
 			DocumentElement list = document.Get(parent);
 			DocumentElement longer = list is PanelElement { Mode: PanelMode.StackHorizontally } row
-				? Panels.Arrive(row, path.Indexes[^1] + 1, copy, row.Items[path.Indexes[^1]])
+				? Panels.Arrive(row, at, copy, row.Items[path.Indexes[^1]])
+				: list is PanelElement { Mode: PanelMode.Absolute } placing
+				? placing with { Items = EditCommands.Inserted(placing.Items, at, EditCommands.Shifted(placing.Items[path.Indexes[^1]], shift) with { Content = copy }) }
 				: list is PanelElement flow && Panels.IsFlowing(flow)
-				? flow with { Items = EditCommands.Inserted(flow.Items, path.Indexes[^1] + 1, flow.Items[path.Indexes[^1]] with { Content = copy }) }
-				: EditCommands.InsertChild(list, path.Indexes[^1] + 1, copy);
+				? flow with { Items = EditCommands.Inserted(flow.Items, at, flow.Items[path.Indexes[^1]] with { Content = copy }) }
+				: EditCommands.InsertChild(list, at, copy);
 
 			return EditCommands.Placed(document.With(parent, longer), copy);
 		}
@@ -279,12 +286,13 @@ internal static class EditCommands
 	/// <param name="from">The element.</param>
 	/// <param name="into">The container of the list to move it into.</param>
 	/// <param name="index">Where in the list, counted before the element is taken from where it was.</param>
+	/// <param name="room">How wide the place is, or <see langword="null"/> where it isn't known.</param>
 	/// <returns>The document with the element moved, chosen.</returns>
 	/// <exception cref="InvalidOperationException">The element would go into itself, or the container holds no
 	/// list.</exception>
-	public static EditResult Move(DesignDocument document, ElementPath from, ElementPath into, int index)
+	public static EditResult Move(DesignDocument document, ElementPath from, ElementPath into, int index, Length? room = null)
 	{
-		return EditCommands.Carry(document, from, into, index, copy: false);
+		return EditCommands.Carry(document, from, into, index, copy: false, room);
 	}
 
 	/// <summary>
@@ -295,11 +303,12 @@ internal static class EditCommands
 	/// <param name="from">The element.</param>
 	/// <param name="into">The container of the list to put the copy into.</param>
 	/// <param name="index">Where in the list.</param>
+	/// <param name="room">How wide the place is, or <see langword="null"/> where it isn't known.</param>
 	/// <returns>The document with the copy, chosen.</returns>
 	/// <exception cref="InvalidOperationException">The container holds no list.</exception>
-	public static EditResult CopyTo(DesignDocument document, ElementPath from, ElementPath into, int index)
+	public static EditResult CopyTo(DesignDocument document, ElementPath from, ElementPath into, int index, Length? room = null)
 	{
-		return EditCommands.Carry(document, from, into, index, copy: true);
+		return EditCommands.Carry(document, from, into, index, copy: true, room);
 	}
 
 	/// <summary>
@@ -784,17 +793,19 @@ internal static class EditCommands
 	/// <summary>
 	/// Moves an element, or puts a copy of it, into a list at an index, with its decorations around it. An item moved
 	/// from one row to another keeps its width; one moved out of a row with a fixed width keeps that width in a size
-	/// element. The element itself stays chosen, inside its decorations.
+	/// element. A placed item keeps its size as well, unless it's as wide as the place it goes to, which it then fills. The
+	/// element itself stays chosen, inside its decorations.
 	/// </summary>
 	/// <param name="document">The document.</param>
 	/// <param name="from">The element.</param>
 	/// <param name="into">The container of the list.</param>
 	/// <param name="index">Where in the list, counted before a moved element is taken from where it was.</param>
 	/// <param name="copy">Whether to put a copy there, leaving the element where it is.</param>
+	/// <param name="room">How wide the place is, or <see langword="null"/> where it isn't known.</param>
 	/// <returns>The document with the element moved or copied.</returns>
 	/// <exception cref="InvalidOperationException">The element would go into itself, it's a part's top element, or the
 	/// container holds no list.</exception>
-	private static EditResult Carry(DesignDocument document, ElementPath from, ElementPath into, int index, bool copy)
+	private static EditResult Carry(DesignDocument document, ElementPath from, ElementPath into, int index, bool copy, Length? room)
 	{
 		ArgumentNullException.ThrowIfNull(document);
 		ArgumentNullException.ThrowIfNull(from);
@@ -835,6 +846,7 @@ internal static class EditCommands
 		DocumentElement carried = copy ? ElementTree.Copy(document.Get(unit)) : document.Get(unit) with { };
 		int depth = from.Indexes.Length - unit.Indexes.Length;
 		PanelItem? item = !unit.IsRoot && document.Get(unit.Parent()) is PanelElement holder && (Panels.IsRow(holder) || Panels.IsFlowing(holder)) ? holder.Items[unit.Indexes[^1]] : null;
+		PanelItem? placed = Panels.IsPlaced(container) ? null : EditCommands.Leaving(document, unit, room);
 
 		if (item is { Width: { Sizing: ItemSizing.Fixed } fixedWidth } && (Panels.IsStack(container) || Panels.IsFlowing(container) || container is TableElement)
 			&& (copy || !unit.Parent().Equals(into)))
@@ -855,7 +867,7 @@ internal static class EditCommands
 		{
 			return list is TableElement table ? EditCommands.InCell(table, index, carried)
 				: list is PanelElement { Mode: PanelMode.StackHorizontally } target
-				? Panels.Arrive(target, index, carried, item)
+				? Panels.Arrive(target, index, carried, item ?? placed)
 				: list is PanelElement { Mode: PanelMode.Absolute } placing && item is { Width: { Sizing: ItemSizing.Fixed } width }
 				? placing with { Items = EditCommands.Inserted(placing.Items, index, Panels.NewItem(placing, carried) with { Width = width }) }
 				: EditCommands.InsertChild(list, index, carried);
@@ -889,6 +901,18 @@ internal static class EditCommands
 
 		ElementPath chosen = done.Find(carried) ?? throw new InvalidOperationException("The element put in the document can't be found in it.");
 
+		Length? width = placed is null || Panels.IsRow(container) ? null : Panels.PlacedWidthOf(placed);
+
+		if (placed is not null && (width is not null || placed.Height is not null))
+		{
+			return Decorations.Set(done, chosen, DecorationSlot.Size, decoration =>
+			{
+				SizeElement own = decoration as SizeElement ?? new SizeElement { Content = Decorations.Nothing };
+
+				return own with { Width = own.Width ?? width, Height = own.Height ?? placed.Height };
+			});
+		}
+
 		DesignDocument sized = Panels.WithOneSize(done, chosen);
 
 		if (!ReferenceEquals(sized, done))
@@ -905,6 +929,26 @@ internal static class EditCommands
 	}
 
 	/// <summary>
+	/// Gets a placed item as it leaves its panel.
+	/// </summary>
+	/// <param name="document">The document.</param>
+	/// <param name="unit">The element, with its decorations.</param>
+	/// <param name="room">How wide the place it goes to is, or <see langword="null"/>.</param>
+	/// <returns>The item, without its width if it's as wide as that; or <see langword="null"/> when the element isn't
+	/// placed.</returns>
+	private static PanelItem? Leaving(DesignDocument document, ElementPath unit, Length? room)
+	{
+		if (Panels.PlacedItem(document, unit) is not (PanelElement panel, int index))
+		{
+			return null;
+		}
+
+		PanelItem item = panel.Items[index];
+
+		return Panels.PlacedWidthOf(item) is Length width && room is Length most && width.Millimeters > most.Millimeters - 0.2 ? item with { Width = null } : item;
+	}
+
+	/// <summary>
 	/// Chooses an element just put in a document, found by the object.
 	/// </summary>
 	/// <param name="document">The document.</param>
@@ -915,6 +959,33 @@ internal static class EditCommands
 		ElementPath path = document.Find(element) ?? throw new InvalidOperationException("The element put in the document can't be found in it.");
 
 		return new EditResult(Panels.WithOneSize(document, path), OutlineTarget.Element(path));
+	}
+
+	/// <summary>
+	/// Gives a placed item the place and the size another had, moved a little.
+	/// </summary>
+	/// <param name="document">The document.</param>
+	/// <param name="path">The item's content.</param>
+	/// <param name="like">The other item.</param>
+	/// <param name="shift">How far right and down of its place it goes.</param>
+	/// <returns>The document with the item changed, still chosen.</returns>
+	/// <exception cref="InvalidOperationException">The element isn't placed.</exception>
+	public static EditResult PlaceLike(DesignDocument document, ElementPath path, PanelItem like, Length shift)
+	{
+		ArgumentNullException.ThrowIfNull(like);
+
+		return EditCommands.WithItem(document, path, item => EditCommands.Shifted(like, shift) with { Content = item.Content });
+	}
+
+	/// <summary>
+	/// Moves a placed item right and down. One that fills its panel has no place to move.
+	/// </summary>
+	/// <param name="item">The item.</param>
+	/// <param name="shift">How far.</param>
+	/// <returns>The item there.</returns>
+	private static PanelItem Shifted(PanelItem item, Length shift)
+	{
+		return item.Fill ? item : item with { X = (item.X ?? Length.Zero) + shift, Y = (item.Y ?? Length.Zero) + shift };
 	}
 
 	/// <summary>

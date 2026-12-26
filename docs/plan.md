@@ -300,7 +300,15 @@ Stages, each useful alone (sizes rough, from ADR 0053):
     - [x] VD-7h: tables that hold columns and rows (ADR 0081's amendment of 2026-12-20, accepted), folded into VD-8 step 4 and merged as #87: columns and cells in the outline and chosen, their widths and spans, insert and delete columns and rows from anywhere inside, a drop replacing an empty cell's text, and column and row counts
   - [x] VD-8: a designer an invoice can be made in ([ADR 0081](decisions/0081-visual-document-designer.md)'s amendment of 2026-12-21, accepted), the content of the next update, in six steps, each shown before the next: widths in a row kept as they're seen; an editor for each kind of value (numbers, lengths, edges, colours, model paths, formats, fonts); toolbars with icons; tables an invoice is made of, with VD-7h folded in; examples to start from; and printing an object, with a guide tried by hand. All six built and merged as #87 on 2026-12-23, not yet released
   - [x] Table lines, column alignment and `PrintAsync` ([ADR 0078](decisions/0078-documents-page-model-and-pdf.md)'s amendment of 2026-12-21, accepted), built before VD-8 step 4 and merged as #87
-  - [ ] Later, for the designer (owner, 2026-12-16: "make a note of these for later"): typing text on the canvas; choosing several elements at once; choosing by dragging a rectangle; aligning elements to each other; dragging an element into or out of absolute placement. Ready-made blocks in the toolbox, such as a heading, a "Label: value" row, an address and a totals row (2026-12-18)
+  - [x] VD-9: typing on the pages, choosing several, aligning and blocks ([ADR 0081](decisions/0081-visual-document-designer.md)'s amendment of 2026-12-26, accepted), kept for later since 2026-12-16 and 2026-12-18, on `feature/designer-extras`, in seven steps after a trial, each shown before the next:
+    - [x] Step 0: a trial of several styles in one text box, which passed (2026-12-26)
+    - [x] Step 1: choosing several elements, by click, keyboard and rectangle, and editing them together (2026-12-26)
+    - [x] Step 2: the properties they share (2026-12-26)
+    - [x] Step 3: aligning and spacing, with guide lines (2026-12-26)
+    - [x] Step 4: dragging into and out of absolute positioning (2026-12-26)
+    - [x] Step 5: typing on the pages, and formatting parts of a text (2026-12-26)
+    - [x] Step 6: seven ready-made blocks (2026-12-26)
+    - [x] Step 7: your own blocks, after an [API review](api-review-saved-blocks.md) (2026-12-26)
 
 ## Risks
 

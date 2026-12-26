@@ -2,6 +2,8 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:Latiprimere.Documents.Designer.ViewModels"
              xmlns:res="using:Latiprimere.Documents.Designer.Resources"
+             xmlns:editing="using:Latiprimere.Documents.Designer.Editing"
+             xmlns:typing="using:Latiprimere.Documents.Designer.Typing"
              xmlns:local="using:Latiprimere.Documents.Designer"
              xmlns:models="using:Latiprimere.Documents.Designer.Models"
              x:Class="Latiprimere.Documents.Designer.DocumentDesigner"
@@ -19,6 +21,16 @@
 		<StreamGeometry x:Key="IconPaste">M9,2 H15 V4 H20 V22 H4 V4 H9 Z M6,6 V20 H18 V6 H16 V8 H8 V6 Z M8,11 H16 V13 H8 Z M8,15 H14 V17 H8 Z</StreamGeometry>
 		<StreamGeometry x:Key="IconDuplicate">M4,2 H16 V4 H6 V17 H4 Z M8,6 H20 V22 H8 Z M10,8 V20 H18 V8 Z M13,10 H15 V13 H17.5 V15 H15 V18 H13 V15 H10.5 V13 H13 Z</StreamGeometry>
 		<StreamGeometry x:Key="IconDelete">M9,2 H15 V4 H20 V6 H4 V4 H9 Z M5,8 H19 L18,22 H6 Z M7.2,10 L7.9,20 H16.1 L16.8,10 Z M9.5,11.5 H11 V18.5 H9.5 Z M13,11.5 H14.5 V18.5 H13 Z</StreamGeometry>
+		<StreamGeometry x:Key="IconAlignLeft">M3,2 H5 V22 H3 Z M7,6 H20 V10 H7 Z M7,14 H15 V18 H7 Z</StreamGeometry>
+		<StreamGeometry x:Key="IconAlignCentre">M11,2 H13 V6 H19 V10 H13 V14 H17 V18 H13 V22 H11 V18 H7 V14 H11 V10 H5 V6 H11 Z</StreamGeometry>
+		<StreamGeometry x:Key="IconAlignRight">M19,2 H21 V22 H19 Z M4,6 H17 V10 H4 Z M9,14 H17 V18 H9 Z</StreamGeometry>
+		<StreamGeometry x:Key="IconAlignTop">M2,3 H22 V5 H2 Z M6,7 H10 V20 H6 Z M14,7 H18 V15 H14 Z</StreamGeometry>
+		<StreamGeometry x:Key="IconAlignMiddle">M2,11 H6 V5 H10 V11 H14 V7 H18 V11 H22 V13 H18 V17 H14 V13 H10 V19 H6 V13 H2 Z</StreamGeometry>
+		<StreamGeometry x:Key="IconAlignBottom">M2,19 H22 V21 H2 Z M6,4 H10 V17 H6 Z M14,9 H18 V17 H14 Z</StreamGeometry>
+		<StreamGeometry x:Key="IconSpaceAcross">M2,3 H4 V21 H2 Z M20,3 H22 V21 H20 Z M10,6 H14 V18 H10 Z</StreamGeometry>
+		<StreamGeometry x:Key="IconSpaceDown">M3,2 H21 V4 H3 Z M3,20 H21 V22 H3 Z M6,10 H18 V14 H6 Z</StreamGeometry>
+		<StreamGeometry x:Key="IconSameWidth">M4,3 H20 V8 H4 Z M2,16 L7,12 V15 H17 V12 L22,16 L17,20 V17 H7 V20 Z</StreamGeometry>
+		<StreamGeometry x:Key="IconSameHeight">M3,4 H8 V20 H3 Z M16,2 L20,7 H17 V17 H20 L16,22 L12,17 H15 V7 H12 Z</StreamGeometry>
 		<StreamGeometry x:Key="IconMoveUp">M12,3 L19,10 H14 V21 H10 V10 H5 Z</StreamGeometry>
 		<StreamGeometry x:Key="IconMoveDown">M12,21 L5,14 H10 V3 H14 V14 H19 Z</StreamGeometry>
 		<StreamGeometry x:Key="IconParts">M4,2 H20 V22 H4 Z M6,8 V16 H18 V8 Z</StreamGeometry>
@@ -28,6 +40,7 @@
 		<DataTemplate x:Key="NumberBox" DataType="vm:INumberBox">
 			<ButtonSpinner Classes="number" Classes.invalid="{Binding HasError}" Spin="OnNumberSpin" ToolTip.Tip="{Binding Help}">
 				<TextBox Text="{Binding Text}"
+				         PlaceholderText="{Binding Placeholder}"
 				         AutomationProperties.Name="{Binding AccessibleName}"
 				         AutomationProperties.HelpText="{Binding Help}">
 					<TextBox.InnerRightContent>
@@ -35,6 +48,121 @@
 					</TextBox.InnerRightContent>
 				</TextBox>
 			</ButtonSpinner>
+		</DataTemplate>
+
+		<!-- A colour's swatch, which opens the picker -->
+		<DataTemplate x:Key="ColorSwatch" DataType="vm:ColorPropertyEditorViewModel">
+			<Button Padding="4" VerticalAlignment="Stretch" ToolTip.Tip="{Binding ChooseName}" AutomationProperties.Name="{Binding ChooseName}">
+				<Button.Flyout>
+					<Flyout Placement="LeftEdgeAlignedTop" Closed="OnColorPickerClosed">
+						<StackPanel Spacing="8" KeyDown="OnColorPickerKeyDown">
+							<ColorView Color="{Binding Picked}" IsAlphaEnabled="False" IsAlphaVisible="False" />
+							<StackPanel Spacing="4" IsVisible="{Binding Recent.Count}">
+								<TextBlock Text="{x:Static res:DesignerStrings.ColorRecent}" Classes="hint" />
+								<ItemsControl ItemsSource="{Binding Recent}" AutomationProperties.Name="{x:Static res:DesignerStrings.ColorRecent}">
+									<ItemsControl.ItemsPanel>
+										<ItemsPanelTemplate>
+											<WrapPanel />
+										</ItemsPanelTemplate>
+									</ItemsControl.ItemsPanel>
+									<ItemsControl.ItemTemplate>
+										<DataTemplate DataType="vm:RecentColor">
+											<Button Padding="3" Margin="0,0,4,4" Click="OnRecentColorClick" ToolTip.Tip="{Binding Hex}" AutomationProperties.Name="{Binding Hex}">
+												<Border Classes="swatch" Background="{Binding Brush}" />
+											</Button>
+										</DataTemplate>
+									</ItemsControl.ItemTemplate>
+								</ItemsControl>
+							</StackPanel>
+							<StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Right">
+								<Button Content="{x:Static res:DesignerStrings.ColorNone}" Click="OnNoColorClick" IsVisible="{Binding IsOptional}" />
+								<Button Content="{x:Static res:DesignerStrings.ColorUse}" Click="OnUseColorClick" Classes="accent" />
+							</StackPanel>
+						</StackPanel>
+					</Flyout>
+				</Button.Flyout>
+				<Panel>
+					<Border Classes="swatch" Background="{Binding Swatch}" />
+					<!-- None: crossed through, so it isn't taken for white -->
+					<Line StartPoint="1,19" EndPoint="19,1" Stroke="#E53935" StrokeThickness="2" IsVisible="{Binding HasNoColor}" />
+				</Panel>
+			</Button>
+		</DataTemplate>
+
+		<!-- The bar over a text being typed in: the style of what's selected, or of what's typed next -->
+		<DataTemplate x:Key="TypingBar" DataType="vm:TypingViewModel">
+			<Border Classes="typingBar" AutomationProperties.Name="{x:Static res:DesignerStrings.TypingBar}">
+				<StackPanel Orientation="Horizontal" Spacing="4">
+					<ComboBox DataContext="{Binding Font}"
+					          Width="150"
+					          ItemsSource="{Binding Fonts}"
+					          SelectedIndex="{Binding SelectedIndex}"
+					          PlaceholderText="{Binding Placeholder}"
+					          DropDownClosed="OnTypingListClosed"
+					          ToolTip.Tip="{Binding Name}"
+					          AutomationProperties.Name="{Binding Name}"
+					          AutomationProperties.HelpText="{Binding Placeholder}">
+						<ComboBox.ItemContainerTheme>
+							<ControlTheme TargetType="ComboBoxItem" BasedOn="{StaticResource {x:Type ComboBoxItem}}" x:DataType="vm:FontChoice">
+								<Setter Property="IsEnabled" Value="{Binding IsAvailable}" />
+								<Setter Property="ToolTip.Tip" Value="{Binding Reason}" />
+								<Setter Property="ToolTip.ShowOnDisabled" Value="True" />
+							</ControlTheme>
+						</ComboBox.ItemContainerTheme>
+						<ComboBox.ItemTemplate>
+							<DataTemplate DataType="vm:FontChoice">
+								<TextBlock Text="{Binding Name}" FontFamily="{Binding Face}" />
+							</DataTemplate>
+						</ComboBox.ItemTemplate>
+					</ComboBox>
+					<ContentControl Width="104" Content="{Binding Size}" ContentTemplate="{StaticResource NumberBox}" HorizontalContentAlignment="Stretch" />
+					<ToggleButton DataContext="{Binding Bold}" Classes="style" Focusable="False" IsChecked="{Binding Value}"
+					              ToolTip.Tip="{x:Static res:DesignerStrings.TypingBold}" AutomationProperties.Name="{Binding Name}">
+						<TextBlock Text="B" FontWeight="Bold" />
+					</ToggleButton>
+					<ToggleButton DataContext="{Binding Italic}" Classes="style" Focusable="False" IsChecked="{Binding Value}"
+					              ToolTip.Tip="{x:Static res:DesignerStrings.TypingItalic}" AutomationProperties.Name="{Binding Name}">
+						<TextBlock Text="I" FontStyle="Italic" />
+					</ToggleButton>
+					<ToggleButton DataContext="{Binding Underline}" Classes="style" Focusable="False" IsChecked="{Binding Value}"
+					              ToolTip.Tip="{x:Static res:DesignerStrings.TypingUnderline}" AutomationProperties.Name="{Binding Name}">
+						<TextBlock Text="U" TextDecorations="Underline" />
+					</ToggleButton>
+					<ContentControl Content="{Binding Color}">
+						<ContentControl.ContentTemplate>
+							<DataTemplate DataType="vm:ColorPropertyEditorViewModel">
+								<ContentControl Content="{Binding}" ContentTemplate="{StaticResource ColorSwatch}" />
+							</DataTemplate>
+						</ContentControl.ContentTemplate>
+					</ContentControl>
+				</StackPanel>
+			</Border>
+		</DataTemplate>
+
+		<!-- The model's properties offered after {{ -->
+		<DataTemplate x:Key="TypingList" DataType="vm:TypingViewModel">
+			<Border Classes="typingBar" Padding="2">
+				<ListBox ItemsSource="{Binding Suggestions}"
+				         SelectedIndex="{Binding SelectedSuggestion}"
+				         Focusable="False"
+				         MaxHeight="220"
+				         MinWidth="180"
+				         Background="Transparent"
+				         Tapped="OnSuggestionTapped"
+				         AutomationProperties.Name="{x:Static res:DesignerStrings.TypingProperties}">
+					<ListBox.ItemContainerTheme>
+						<ControlTheme TargetType="ListBoxItem" BasedOn="{StaticResource {x:Type ListBoxItem}}">
+							<Setter Property="Focusable" Value="False" />
+							<Setter Property="Padding" Value="8,4" />
+						</ControlTheme>
+					</ListBox.ItemContainerTheme>
+					<ListBox.ItemTemplate>
+						<DataTemplate DataType="models:PathOption">
+							<TextBlock Text="{Binding Description}" />
+						</DataTemplate>
+					</ListBox.ItemTemplate>
+				</ListBox>
+			</Border>
 		</DataTemplate>
 	</UserControl.Resources>
 
@@ -80,45 +208,11 @@
 			<StackPanel Spacing="2" Margin="0,0,0,8">
 				<TextBlock Text="{Binding Name}" FontWeight="SemiBold" />
 				<Grid ColumnDefinitions="Auto,*" ColumnSpacing="6">
-					<Button Grid.Column="0" Padding="4" VerticalAlignment="Stretch" ToolTip.Tip="{Binding ChooseName}" AutomationProperties.Name="{Binding ChooseName}">
-						<Button.Flyout>
-							<Flyout Placement="LeftEdgeAlignedTop" Closed="OnColorPickerClosed">
-								<StackPanel Spacing="8" KeyDown="OnColorPickerKeyDown">
-									<ColorView Color="{Binding Picked}" IsAlphaEnabled="False" IsAlphaVisible="False" />
-									<StackPanel Spacing="4" IsVisible="{Binding Recent.Count}">
-										<TextBlock Text="{x:Static res:DesignerStrings.ColorRecent}" Classes="hint" />
-										<ItemsControl ItemsSource="{Binding Recent}" AutomationProperties.Name="{x:Static res:DesignerStrings.ColorRecent}">
-											<ItemsControl.ItemsPanel>
-												<ItemsPanelTemplate>
-													<WrapPanel />
-												</ItemsPanelTemplate>
-											</ItemsControl.ItemsPanel>
-											<ItemsControl.ItemTemplate>
-												<DataTemplate DataType="vm:RecentColor">
-													<Button Padding="3" Margin="0,0,4,4" Click="OnRecentColorClick" ToolTip.Tip="{Binding Hex}" AutomationProperties.Name="{Binding Hex}">
-														<Border Classes="swatch" Background="{Binding Brush}" />
-													</Button>
-												</DataTemplate>
-											</ItemsControl.ItemTemplate>
-										</ItemsControl>
-									</StackPanel>
-									<StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Right">
-										<Button Content="{x:Static res:DesignerStrings.ColorNone}" Click="OnNoColorClick" IsVisible="{Binding IsOptional}" />
-										<Button Content="{x:Static res:DesignerStrings.ColorUse}" Click="OnUseColorClick" Classes="accent" />
-									</StackPanel>
-								</StackPanel>
-							</Flyout>
-						</Button.Flyout>
-						<Panel>
-							<Border Classes="swatch" Background="{Binding Swatch}" />
-							<!-- None: crossed through, so it isn't taken for white -->
-							<Line StartPoint="1,19" EndPoint="19,1" Stroke="#E53935" StrokeThickness="2" IsVisible="{Binding HasNoColor}" />
-						</Panel>
-					</Button>
+					<ContentControl Grid.Column="0" Content="{Binding}" ContentTemplate="{StaticResource ColorSwatch}" VerticalContentAlignment="Stretch" />
 					<TextBox Grid.Column="1"
 					         Text="{Binding Text}"
 					         Classes.invalid="{Binding HasError}"
-					         PlaceholderText="{x:Static res:DesignerStrings.ColorNone}"
+					         PlaceholderText="{Binding Placeholder}"
 					         ToolTip.Tip="{Binding Help}"
 					         AutomationProperties.Name="{Binding Name}"
 					         AutomationProperties.HelpText="{Binding Help}" />
@@ -134,6 +228,7 @@
 				<ComboBox ItemsSource="{Binding Options}"
 				          Text="{Binding Text}"
 				          IsEditable="True"
+				          PlaceholderText="{Binding Placeholder}"
 				          Classes="path"
 				          Classes.invalid="{Binding HasError}"
 				          HorizontalAlignment="Stretch"
@@ -158,8 +253,11 @@
 				<TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="Wrap" />
 				<ComboBox ItemsSource="{Binding Choices}"
 				          SelectedIndex="{Binding SelectedIndex}"
+				          PlaceholderText="{Binding Placeholder}"
+				          Classes.several="{Binding IsMixed}"
 				          HorizontalAlignment="Stretch"
-				          AutomationProperties.Name="{Binding Name}">
+				          AutomationProperties.Name="{Binding Name}"
+				          AutomationProperties.HelpText="{Binding Placeholder}">
 					<ComboBox.ItemTemplate>
 						<DataTemplate DataType="models:FormatChoice">
 							<TextBlock Text="{Binding Description}" />
@@ -184,6 +282,7 @@
 				<TextBlock Text="{Binding Name}" FontWeight="SemiBold" />
 				<TextBox Text="{Binding Text}"
 				         IsReadOnly="{Binding IsReadOnly}"
+				         PlaceholderText="{Binding Placeholder}"
 				         AcceptsReturn="{Binding IsMultiline}"
 				         TextWrapping="Wrap"
 				         Classes.invalid="{Binding HasError}"
@@ -197,7 +296,11 @@
 		<!-- A property that is on or off -->
 		<DataTemplate DataType="vm:BooleanPropertyEditorViewModel">
 			<StackPanel Spacing="2" Margin="0,0,0,8">
-				<CheckBox Content="{Binding Name}" IsChecked="{Binding Value}" AutomationProperties.Name="{Binding Name}" />
+				<CheckBox Content="{Binding Name}"
+				          IsChecked="{Binding Value}"
+				          ToolTip.Tip="{Binding Placeholder}"
+				          AutomationProperties.Name="{Binding Name}"
+				          AutomationProperties.HelpText="{Binding Placeholder}" />
 				<TextBlock Text="{Binding Error}" Classes="error" IsVisible="{Binding HasError}" />
 			</StackPanel>
 		</DataTemplate>
@@ -220,8 +323,11 @@
 				<TextBlock Text="{Binding Name}" FontWeight="SemiBold" />
 				<ComboBox ItemsSource="{Binding Fonts}"
 				          SelectedIndex="{Binding SelectedIndex}"
+				          PlaceholderText="{Binding Placeholder}"
+				          Classes.several="{Binding IsMixed}"
 				          HorizontalAlignment="Stretch"
-				          AutomationProperties.Name="{Binding Name}">
+				          AutomationProperties.Name="{Binding Name}"
+				          AutomationProperties.HelpText="{Binding Placeholder}">
 					<ComboBox.ItemContainerTheme>
 						<ControlTheme TargetType="ComboBoxItem" BasedOn="{StaticResource {x:Type ComboBoxItem}}" x:DataType="vm:FontChoice">
 							<Setter Property="IsEnabled" Value="{Binding IsAvailable}" />
@@ -253,14 +359,35 @@
 				<TextBlock Text="{Binding Name}" FontWeight="SemiBold" />
 				<ComboBox ItemsSource="{Binding Choices}"
 				          SelectedIndex="{Binding SelectedIndex}"
+				          PlaceholderText="{Binding Placeholder}"
+				          Classes.several="{Binding IsMixed}"
 				          HorizontalAlignment="Stretch"
-				          AutomationProperties.Name="{Binding Name}" />
+				          AutomationProperties.Name="{Binding Name}"
+				          AutomationProperties.HelpText="{Binding Placeholder}" />
 				<TextBlock Text="{Binding Error}" Classes="error" IsVisible="{Binding HasError}" />
 			</StackPanel>
 		</DataTemplate>
 	</UserControl.DataTemplates>
 
 	<UserControl.Styles>
+		<Style Selector="Border.typingBar">
+			<Setter Property="Background" Value="{DynamicResource SystemControlBackgroundChromeMediumLowBrush}" />
+			<Setter Property="BorderBrush" Value="#60808080" />
+			<Setter Property="BorderThickness" Value="1" />
+			<Setter Property="CornerRadius" Value="4" />
+			<Setter Property="Padding" Value="4" />
+			<Setter Property="BoxShadow" Value="0 2 8 0 #40000000" />
+		</Style>
+		<Style Selector="Border.typingBar ToggleButton.style">
+			<Setter Property="MinWidth" Value="32" />
+			<Setter Property="Padding" Value="8,4" />
+			<Setter Property="VerticalAlignment" Value="Stretch" />
+			<Setter Property="HorizontalContentAlignment" Value="Center" />
+			<Setter Property="VerticalContentAlignment" Value="Center" />
+		</Style>
+		<Style Selector="Border.typingBar ToggleButton.style:unchecked">
+			<Setter Property="Background" Value="Transparent" />
+		</Style>
 		<!-- The colour picker's look, included here so an application showing the designer needn't -->
 		<StyleInclude Source="avares://Avalonia.Controls.ColorPicker/Themes/Fluent/Fluent.xaml" />
 		<!-- Slim, as two of a margin's sides share the panel's width -->
@@ -278,6 +405,16 @@
 			<Setter Property="BorderThickness" Value="0" />
 			<Setter Property="MinWidth" Value="0" />
 			<Setter Property="MinHeight" Value="0" />
+		</Style>
+		<!-- "Several values" tells something, so it's darker than the theme's hints, and as easily read as other text -->
+		<Style Selector="ItemsControl#PropertiesList TextBox">
+			<Setter Property="PlaceholderForeground" Value="{DynamicResource TextControlForeground}" />
+		</Style>
+		<Style Selector="ItemsControl#PropertiesList TextBox:empty /template/ TextBlock#PART_Placeholder">
+			<Setter Property="Opacity" Value="0.65" />
+		</Style>
+		<Style Selector="ItemsControl#PropertiesList ComboBox.several /template/ TextBlock#PlaceholderTextBlock">
+			<Setter Property="Opacity" Value="0.65" />
 		</Style>
 		<Style Selector="TextBlock.unit">
 			<Setter Property="Opacity" Value="0.7" />
@@ -433,7 +570,7 @@
 					             IsChecked="{Binding IsFilled}"
 					             ToolTip.Tip="{x:Static res:DesignerStrings.ViewFilledHint}" />
 				</StackPanel>
-				<!-- Last, so nothing moves as it comes and goes -->
+				<!-- After the buttons that are always there, so they stay where they are as it comes and goes -->
 				<StackPanel Orientation="Horizontal" IsVisible="{Binding IsInTable}">
 					<Border Classes="separator" />
 					<DropDownButton ToolTip.Tip="{x:Static res:DesignerStrings.ToolTableHint}" AutomationProperties.Name="{x:Static res:DesignerStrings.ToolTable}">
@@ -455,6 +592,43 @@
 						<PathIcon Data="{StaticResource IconTable}" />
 					</DropDownButton>
 				</StackPanel>
+				<!-- Last of all, as it shows for most elements, so what's before it stays where it is -->
+				<StackPanel Orientation="Horizontal" IsVisible="{Binding CanBeAligned}">
+					<Border Classes="separator" />
+					<Button Command="{Binding ArrangeCommand}" CommandParameter="{x:Static editing:Arrangement.Left}" ToolTip.Tip="{x:Static res:DesignerStrings.ArrangeLeft}" AutomationProperties.Name="{x:Static res:DesignerStrings.ArrangeLeft}">
+						<PathIcon Data="{StaticResource IconAlignLeft}" />
+					</Button>
+					<Button Command="{Binding ArrangeCommand}" CommandParameter="{x:Static editing:Arrangement.Centre}" ToolTip.Tip="{x:Static res:DesignerStrings.ArrangeCentre}" AutomationProperties.Name="{x:Static res:DesignerStrings.ArrangeCentre}">
+						<PathIcon Data="{StaticResource IconAlignCentre}" />
+					</Button>
+					<Button Command="{Binding ArrangeCommand}" CommandParameter="{x:Static editing:Arrangement.Right}" ToolTip.Tip="{x:Static res:DesignerStrings.ArrangeRight}" AutomationProperties.Name="{x:Static res:DesignerStrings.ArrangeRight}">
+						<PathIcon Data="{StaticResource IconAlignRight}" />
+					</Button>
+					<Button Command="{Binding ArrangeCommand}" CommandParameter="{x:Static editing:Arrangement.Top}" ToolTip.Tip="{x:Static res:DesignerStrings.ArrangeTop}" AutomationProperties.Name="{x:Static res:DesignerStrings.ArrangeTop}">
+						<PathIcon Data="{StaticResource IconAlignTop}" />
+					</Button>
+					<Button Command="{Binding ArrangeCommand}" CommandParameter="{x:Static editing:Arrangement.Middle}" ToolTip.Tip="{x:Static res:DesignerStrings.ArrangeMiddle}" AutomationProperties.Name="{x:Static res:DesignerStrings.ArrangeMiddle}">
+						<PathIcon Data="{StaticResource IconAlignMiddle}" />
+					</Button>
+					<Button Command="{Binding ArrangeCommand}" CommandParameter="{x:Static editing:Arrangement.Bottom}" ToolTip.Tip="{x:Static res:DesignerStrings.ArrangeBottom}" AutomationProperties.Name="{x:Static res:DesignerStrings.ArrangeBottom}">
+						<PathIcon Data="{StaticResource IconAlignBottom}" />
+					</Button>
+				</StackPanel>
+				<StackPanel Orientation="Horizontal" IsVisible="{Binding CanBeSpaced}">
+					<Border Classes="separator" />
+					<Button Command="{Binding ArrangeCommand}" CommandParameter="{x:Static editing:Arrangement.SpaceAcross}" ToolTip.Tip="{x:Static res:DesignerStrings.ArrangeSpaceAcrossHint}" AutomationProperties.Name="{x:Static res:DesignerStrings.ArrangeSpaceAcross}">
+						<PathIcon Data="{StaticResource IconSpaceAcross}" />
+					</Button>
+					<Button Command="{Binding ArrangeCommand}" CommandParameter="{x:Static editing:Arrangement.SpaceDown}" ToolTip.Tip="{x:Static res:DesignerStrings.ArrangeSpaceDownHint}" AutomationProperties.Name="{x:Static res:DesignerStrings.ArrangeSpaceDown}">
+						<PathIcon Data="{StaticResource IconSpaceDown}" />
+					</Button>
+					<Button Command="{Binding ArrangeCommand}" CommandParameter="{x:Static editing:Arrangement.SameWidth}" ToolTip.Tip="{x:Static res:DesignerStrings.ArrangeSameWidthHint}" AutomationProperties.Name="{x:Static res:DesignerStrings.ArrangeSameWidth}">
+						<PathIcon Data="{StaticResource IconSameWidth}" />
+					</Button>
+					<Button Command="{Binding ArrangeCommand}" CommandParameter="{x:Static editing:Arrangement.SameHeight}" ToolTip.Tip="{x:Static res:DesignerStrings.ArrangeSameHeightHint}" AutomationProperties.Name="{x:Static res:DesignerStrings.ArrangeSameHeight}">
+						<PathIcon Data="{StaticResource IconSameHeight}" />
+					</Button>
+				</StackPanel>
 			</WrapPanel>
 		</Border>
 
@@ -474,7 +648,7 @@
 					<TextBlock DockPanel.Dock="Top" Classes="panel" Text="{x:Static res:DesignerStrings.PanelOutline}" />
 					<TreeView x:Name="OutlineTree"
 					          ItemsSource="{Binding Outline}"
-					          SelectedItem="{Binding SelectedNode}"
+					          SelectionMode="Multiple"
 					          AutomationProperties.Name="{x:Static res:DesignerStrings.PanelOutline}">
 						<TreeView.Styles>
 							<Style Selector="TreeViewItem" x:DataType="vm:OutlineNodeViewModel">
@@ -641,6 +815,8 @@
 						         PlaceholderText="{x:Static res:DesignerStrings.ToolboxFilter}"
 						         IsVisible="{Binding !Toolbox.IsCompact}"
 						         AutomationProperties.Name="{x:Static res:DesignerStrings.ToolboxFilter}" />
+						<!-- How to save a block, where they'll be, while there are none -->
+						<TextBlock DockPanel.Dock="Bottom" Classes="hint" Margin="8,4,8,8" MaxWidth="150" TextWrapping="Wrap" Text="{x:Static res:DesignerStrings.ToolboxSavedHint}" IsVisible="{Binding Toolbox.ShowsSavedHint}" />
 						<TextBlock DockPanel.Dock="Top" Classes="hint" Margin="8,4" Text="{x:Static res:DesignerStrings.ToolboxNone}" IsVisible="{Binding Toolbox.HasNoMatch}" />
 						<ListBox x:Name="ToolboxList"
 						         ItemsSource="{Binding Toolbox.Tiles}"
@@ -648,6 +824,36 @@
 						         Background="Transparent"
 						         ScrollViewer.HorizontalScrollBarVisibility="Disabled"
 						         AutomationProperties.Name="{x:Static res:DesignerStrings.PanelToolbox}">
+							<FlyoutBase.AttachedFlyout>
+								<!-- Asks for a saved block's name, or whether to delete it -->
+								<Flyout Opened="OnBlockPromptOpened" Closed="OnBlockPromptClosed">
+									<ContentControl Content="{Binding BlockPrompt}">
+										<ContentControl.ContentTemplate>
+											<DataTemplate DataType="vm:BlockPromptViewModel">
+												<StackPanel Width="260" Spacing="8">
+													<TextBlock FontWeight="SemiBold" TextWrapping="Wrap" Text="{Binding Title}" />
+													<TextBox Text="{Binding Name}"
+													         MaxLength="100"
+													         IsVisible="{Binding HasName}"
+													         AutomationProperties.Name="{x:Static res:DesignerStrings.BlockName}">
+														<TextBox.KeyBindings>
+															<KeyBinding Gesture="Enter" Command="{Binding ActCommand}" />
+														</TextBox.KeyBindings>
+													</TextBox>
+													<TextBlock TextWrapping="Wrap"
+													           Text="{Binding Message}"
+													           IsVisible="{Binding Message, Converter={x:Static ObjectConverters.IsNotNull}}"
+													           AutomationProperties.LiveSetting="Polite" />
+													<WrapPanel Orientation="Horizontal" ItemSpacing="6" LineSpacing="6">
+														<Button Classes="accent" Content="{Binding ActionText}" Command="{Binding ActCommand}" />
+														<Button Content="{x:Static res:DesignerStrings.MakeTableCancel}" Command="{Binding CancelCommand}" />
+													</WrapPanel>
+												</StackPanel>
+											</DataTemplate>
+										</ContentControl.ContentTemplate>
+									</ContentControl>
+								</Flyout>
+							</FlyoutBase.AttachedFlyout>
 							<ListBox.Styles>
 								<Style Selector="ListBoxItem" x:DataType="vm:ToolboxTileViewModel">
 									<Setter Property="Padding" Value="6,3" />
@@ -662,10 +868,11 @@
 										<TextBlock Classes="toolboxGroup" Text="{Binding Group}" IsVisible="{Binding ShowsGroupName}" />
 										<Border Height="1" Margin="0,2,0,4" Background="#40808080" IsVisible="{Binding ShowsGroupRule}" />
 										<Panel>
-											<StackPanel Orientation="Horizontal" Spacing="8">
-												<PathIcon Width="20" Height="20" Data="{Binding IconData, Converter={x:Static local:IconGeometry.Converter}}" />
-												<TextBlock Text="{Binding Name}" VerticalAlignment="Center" IsVisible="{Binding ShowsName}" />
-											</StackPanel>
+											<!-- A block's name may be long: it's cut short to fit, and the tooltip has it all -->
+											<DockPanel HorizontalSpacing="8">
+												<PathIcon DockPanel.Dock="Left" Width="20" Height="20" Data="{Binding IconData, Converter={x:Static local:IconGeometry.Converter}}" />
+												<TextBlock Text="{Binding Name}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" IsVisible="{Binding ShowsName}" />
+											</DockPanel>
 											<!-- A tile picked up, to put down on the pages: dashed, so it isn't shown by colour alone -->
 											<Rectangle Margin="-4,-2" Stroke="#0D47A1" StrokeThickness="2" StrokeDashArray="2,1" IsVisible="{Binding IsHeld}" />
 										</Panel>
@@ -676,37 +883,41 @@
 					</DockPanel>
 				</Border>
 				<ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
-					<local:PageCanvas x:Name="Pages" ViewModel="{Binding Canvas}" Focusable="True" AutomationProperties.Name="{x:Static res:DesignerStrings.PanelPages}">
-						<FlyoutBase.AttachedFlyout>
-							<!-- Asks for the columns of a table made from a list -->
-							<Flyout Opened="OnMakeTableOpened" Closed="OnMakeTableClosed">
-								<ContentControl Content="{Binding MakeTable}">
-									<ContentControl.ContentTemplate>
-										<DataTemplate DataType="vm:MakeTableViewModel">
-											<StackPanel MinWidth="240" MaxWidth="380" Spacing="8">
-												<TextBlock FontWeight="SemiBold" TextWrapping="Wrap" Text="{Binding Title}" />
-												<TextBlock Opacity="0.7" TextWrapping="Wrap" Text="{x:Static res:DesignerStrings.MakeTableHint}" />
-												<ScrollViewer MaxHeight="280">
-													<ItemsControl ItemsSource="{Binding Columns}" AutomationProperties.Name="{Binding Title}">
-														<ItemsControl.ItemTemplate>
-															<DataTemplate DataType="vm:MakeTableColumnViewModel">
-																<CheckBox IsChecked="{Binding IsChosen}" Content="{Binding Heading}" AutomationProperties.Name="{Binding Heading}" />
-															</DataTemplate>
-														</ItemsControl.ItemTemplate>
-													</ItemsControl>
-												</ScrollViewer>
-												<WrapPanel Orientation="Horizontal" ItemSpacing="6" LineSpacing="6">
-													<Button Classes="accent" Content="{x:Static res:DesignerStrings.MakeTableMake}" Command="{Binding MakeCommand}" />
-													<Button Content="{Binding RepeatText}" Command="{Binding RepeatCommand}" IsVisible="{Binding CanRepeat}" />
-													<Button Content="{x:Static res:DesignerStrings.MakeTableCancel}" Command="{Binding CancelCommand}" />
-												</WrapPanel>
-											</StackPanel>
-										</DataTemplate>
-									</ContentControl.ContentTemplate>
-								</ContentControl>
-							</Flyout>
-						</FlyoutBase.AttachedFlyout>
-					</local:PageCanvas>
+					<Panel>
+						<local:PageCanvas x:Name="Pages" ViewModel="{Binding Canvas}" Focusable="True" AutomationProperties.Name="{x:Static res:DesignerStrings.PanelPages}">
+							<FlyoutBase.AttachedFlyout>
+								<!-- Asks for the columns of a table made from a list -->
+								<Flyout Opened="OnMakeTableOpened" Closed="OnMakeTableClosed">
+									<ContentControl Content="{Binding MakeTable}">
+										<ContentControl.ContentTemplate>
+											<DataTemplate DataType="vm:MakeTableViewModel">
+												<StackPanel MinWidth="240" MaxWidth="380" Spacing="8">
+													<TextBlock FontWeight="SemiBold" TextWrapping="Wrap" Text="{Binding Title}" />
+													<TextBlock Opacity="0.7" TextWrapping="Wrap" Text="{x:Static res:DesignerStrings.MakeTableHint}" />
+													<ScrollViewer MaxHeight="280">
+														<ItemsControl ItemsSource="{Binding Columns}" AutomationProperties.Name="{Binding Title}">
+															<ItemsControl.ItemTemplate>
+																<DataTemplate DataType="vm:MakeTableColumnViewModel">
+																	<CheckBox IsChecked="{Binding IsChosen}" Content="{Binding Heading}" AutomationProperties.Name="{Binding Heading}" />
+																</DataTemplate>
+															</ItemsControl.ItemTemplate>
+														</ItemsControl>
+													</ScrollViewer>
+													<WrapPanel Orientation="Horizontal" ItemSpacing="6" LineSpacing="6">
+														<Button Classes="accent" Content="{x:Static res:DesignerStrings.MakeTableMake}" Command="{Binding MakeCommand}" />
+														<Button Content="{Binding RepeatText}" Command="{Binding RepeatCommand}" IsVisible="{Binding CanRepeat}" />
+														<Button Content="{x:Static res:DesignerStrings.MakeTableCancel}" Command="{Binding CancelCommand}" />
+													</WrapPanel>
+												</StackPanel>
+											</DataTemplate>
+										</ContentControl.ContentTemplate>
+									</ContentControl>
+								</Flyout>
+							</FlyoutBase.AttachedFlyout>
+						</local:PageCanvas>
+						<!-- A text typed in on the pages (ADR 0081, VD-9) -->
+						<typing:TypingLayer x:Name="TypingLayer" />
+					</Panel>
 				</ScrollViewer>
 			</DockPanel>
 
@@ -720,6 +931,11 @@
 				           Classes="hint"
 				           Text="{x:Static res:DesignerStrings.NoSelection}"
 				           IsVisible="{Binding !HasSelection}" />
+				<!-- With several chosen, how many, and what can be done with them (ADR 0081, VD-9) -->
+				<StackPanel DockPanel.Dock="Top" Margin="8" Spacing="4" IsVisible="{Binding AreSeveralChosen}">
+					<TextBlock Text="{Binding SeveralText}" />
+					<TextBlock Classes="hint" Text="{x:Static res:DesignerStrings.SeveralHint}" />
+				</StackPanel>
 				<ScrollViewer>
 					<ItemsControl x:Name="PropertiesList" ItemsSource="{Binding PropertyGroups}" Margin="8,0,12,8">
 						<ItemsControl.ItemTemplate>

@@ -9,6 +9,35 @@ namespace Latiprimere.Documents.Designer.Tests.Editing;
 /// </summary>
 public sealed class TextRunsTests
 {
+	[Theory]
+	[InlineData("{", "}")]
+	[InlineData("{{{", "}}")]
+	[InlineData("a {", "")]
+	public void GivenABraceBeforeAPlaceholderWhenWrittenAndReadThenThePlaceholderIsStillOne(string before, string after)
+	{
+		// Arrange
+		TextRun[] runs = [new PlainTextRun { Text = before }, new PlaceholderRun { Placeholder = Placeholder.For("Name", null, "nobody") }, new PlainTextRun { Text = after + "." }];
+
+		// Act
+		string text = TextRuns.Format(runs);
+
+		// Assert: as it was, typed on the pages or in the properties panel
+		Assert.Equal(runs, TypedText.Of(runs).ToRuns(runs));
+		Assert.Equal(runs, TextRuns.Parse(text, runs));
+	}
+
+	[Theory]
+	[InlineData("{{", 0)]
+	[InlineData("{{{", 1)]
+	[InlineData("{{{Na", 1)]
+	[InlineData("{{{{", null)]
+	[InlineData("{{{Name}}", null)]
+	public void GivenBracesBeingTypedWhenLookedForThenALiteralOneBeforeThemIsPassedOver(string text, int? open)
+	{
+		// Act and assert
+		Assert.Equal(open, TextRuns.OpenBraces(text));
+	}
+
 	[Fact]
 	public void GivenTextWithAPlaceholderWhenReadThenItsRunsKeepTheStyleAndThePlaceholdersDefault()
 	{
@@ -29,7 +58,7 @@ public sealed class TextRunsTests
 	}
 
 	[Fact]
-	public void GivenRunsStyledDifferentlyOrAPageNumberWithAFormatWhenCheckedThenTheyCantBeEditedAsOneString()
+	public void GivenAPageNumberWithAFormatOfItsOwnWhenCheckedThenTheTextCantBeEditedAsOneString()
 	{
 		// Arrange
 		TextRun[] styled = [new PlainTextRun { Text = "a" }, new PlainTextRun { Text = "b", Style = TextStyle.Default.Bold() }];
@@ -37,7 +66,7 @@ public sealed class TextRunsTests
 		TextRun[] plain = [new PlainTextRun { Text = "a" }, new PlaceholderRun { Placeholder = Placeholder.For("B") }];
 
 		// Act and assert
-		Assert.False(TextRuns.CanEdit(styled));
+		Assert.True(TextRuns.CanEdit(styled));
 		Assert.False(TextRuns.CanEdit(numbered));
 		Assert.True(TextRuns.CanEdit(plain));
 	}

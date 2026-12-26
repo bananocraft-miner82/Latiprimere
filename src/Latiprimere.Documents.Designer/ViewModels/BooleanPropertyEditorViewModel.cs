@@ -19,9 +19,9 @@ internal sealed partial class BooleanPropertyEditorViewModel : PropertyEditorVie
 	{
 	}
 
-	/// <summary>Gets or sets the value.</summary>
+	/// <summary>Gets or sets the value, or <see langword="null"/> when several elements have different ones.</summary>
 	[ObservableProperty]
-	public partial bool Value { get; set; }
+	public partial bool? Value { get; set; }
 
 	/// <summary>Gets the property.</summary>
 	private BooleanDesignProperty BooleanProperty
@@ -35,18 +35,20 @@ internal sealed partial class BooleanPropertyEditorViewModel : PropertyEditorVie
 	/// <inheritdoc/>
 	private protected override void Show(DesignDocument document)
 	{
-		this.Value = this.BooleanProperty.Read(document);
+		this.Value = this.IsMixed ? null : this.BooleanProperty.Read(document);
 	}
 
 	/// <summary>
-	/// Changes the document when the value is changed in the panel.
+	/// Changes the document when the value is changed in the panel. Different values are all turned on first, though the
+	/// box itself goes from neither to off.
 	/// </summary>
 	/// <param name="value">The new value.</param>
-	partial void OnValueChanged(bool value)
+	partial void OnValueChanged(bool? value)
 	{
 		if (!this.IsRefreshing)
 		{
-			this.Change(document => this.BooleanProperty.Write(document, value));
+			bool on = this.IsMixed || value == true;
+			this.Change(document => this.BooleanProperty.Write(document, on));
 		}
 	}
 }

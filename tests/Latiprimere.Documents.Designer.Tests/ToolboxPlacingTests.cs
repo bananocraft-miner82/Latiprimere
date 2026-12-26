@@ -71,7 +71,7 @@ public sealed class ToolboxPlacingTests(HeadlessSessionFixture headless)
 				window.MouseDown(tile, MouseButton.Left);
 				window.MouseUp(tile, MouseButton.Left);
 				Dispatcher.UIThread.RunJobs();
-				NewElementKind? picked = designer.ViewModel.Held;
+				NewElementKind? picked = designer.ViewModel.Held?.Kind;
 				window.MouseMove(belowTable);
 				window.MouseDown(belowTable, MouseButton.Left);
 				window.MouseUp(belowTable, MouseButton.Left);
@@ -157,6 +157,14 @@ public sealed class ToolboxPlacingTests(HeadlessSessionFixture headless)
 				window.MouseDown(barcode, MouseButton.Left);
 				window.MouseUp(barcode, MouseButton.Left);
 				Dispatcher.UIThread.RunJobs();
+
+				// That finished typing in the text, so the pages are drawn once more before they take a drop
+				for (int tries = 0; tries < 250 && canvas.NewDropAt(designer.ViewModel.Canvas, designer.ViewModel.Canvas.Held!.Value, new Point(page.Center.X, page.Center.Y + 60)) is null; tries++)
+				{
+					await Task.Delay(20).ConfigureAwait(true);
+					Dispatcher.UIThread.RunJobs();
+				}
+
 				window.MouseMove(low);
 				window.MouseDown(low, MouseButton.Left);
 				window.MouseUp(low, MouseButton.Left);
@@ -189,7 +197,7 @@ public sealed class ToolboxPlacingTests(HeadlessSessionFixture headless)
 				string? said = AutomationProperties.GetName(status);
 
 				ToolboxPlacingTests.Press(window, Key.Escape, PhysicalKey.Escape, RawInputModifiers.None);
-				(bool same, NewElementKind? kind) = (ReferenceEquals(before, designer.ViewModel.Document), designer.ViewModel.Held);
+				(bool same, NewElementKind? kind) = (ReferenceEquals(before, designer.ViewModel.Document), designer.ViewModel.Held?.Kind);
 				AutomationLiveSetting setting = AutomationProperties.GetLiveSetting(status);
 				window.Close();
 

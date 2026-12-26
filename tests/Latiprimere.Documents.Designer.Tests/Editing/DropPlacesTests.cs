@@ -22,7 +22,7 @@ public sealed class DropPlacesTests
 	public void GivenANewElementWhenThePlacesAreListedThenTheyReadInTheDocumentsOrder()
 	{
 		// Act
-		IReadOnlyList<(ElementPath Into, int Index)> places = DropPlaces.All(SampleDocuments.Containers(), null);
+		IReadOnlyList<(ElementPath Into, int Index)> places = DropPlaces.All(SampleDocuments.Containers(), []);
 
 		// Assert: the row's places come between the column's on either side of it, and the placed items' last
 		ElementPath row = DropPlacesTests.Content.Child(1);
@@ -45,12 +45,13 @@ public sealed class DropPlacesTests
 		ElementPath row = DropPlacesTests.Content.Child(1);
 
 		// Act
-		IReadOnlyList<(ElementPath Into, int Index)> places = DropPlaces.All(design, row);
+		IReadOnlyList<(ElementPath Into, int Index)> places = DropPlaces.All(design, [row]);
 		int start = DropPlaces.Start(design, places, row, moving: true);
 
-		// Assert: placed items take no moved element
+		// Assert
+		ElementPath items = DropPlacesTests.Content.Child(2);
 		ElementPath table = DropPlacesTests.Content.Child(3);
-		Assert.Equal([(DropPlacesTests.Content, 0), (DropPlacesTests.Content, 3), (table, 0), (table, 1), (table, 2), (table, 3), (DropPlacesTests.Content, 4)], places);
+		Assert.Equal([(DropPlacesTests.Content, 0), (items, 1), (DropPlacesTests.Content, 3), (table, 0), (table, 1), (table, 2), (table, 3), (DropPlacesTests.Content, 4)], places);
 		Assert.Equal(1, start);
 	}
 
@@ -59,7 +60,7 @@ public sealed class DropPlacesTests
 	{
 		// Arrange
 		DesignDocument design = SampleDocuments.Containers();
-		IReadOnlyList<(ElementPath Into, int Index)> places = DropPlaces.All(design, null);
+		IReadOnlyList<(ElementPath Into, int Index)> places = DropPlaces.All(design, []);
 
 		// Act
 		int afterText = DropPlaces.Start(design, places, DropPlacesTests.Content.Child(0), moving: false);

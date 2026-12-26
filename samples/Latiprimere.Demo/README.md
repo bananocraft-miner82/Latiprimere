@@ -54,7 +54,7 @@ On Linux and macOS, their CUPS queues appear through CUPS. On Windows, name the 
 | Linux | `~/.config/Latiprimere.Demo` |
 | macOS | `~/Library/Application Support/Latiprimere.Demo` |
 
-The settings are in `settings.json`, with the user names, printer URIs and certificate fingerprints given on the Settings page and in the prompts; network printers' remembered addresses are beside it, in `ipp-addresses.json`. A file the demo can't read is renamed `settings.json.bad`, and the defaults are used. Passwords are never saved: the demo asks for them when they're needed and forgets them when it closes. The Jobs page keeps the last 20 jobs' printer and job IDs there, with what was printed and when, to look them up again; never the documents. "Clear finished" forgets the jobs it clears.
+The settings are in `settings.json`, with the user names, printer URIs and certificate fingerprints given on the Settings page and in the prompts; network printers' remembered addresses are beside it, in `ipp-addresses.json`, and the blocks saved on the Designer page, in a `Blocks` folder. A file the demo can't read is renamed `settings.json.bad`, and the defaults are used. Passwords are never saved: the demo asks for them when they're needed and forgets them when it closes. The Jobs page keeps the last 20 jobs' printer and job IDs there, with what was printed and when, to look them up again; never the documents. "Clear finished" forgets the jobs it clears.
 
 ## Avalonia's telemetry
 

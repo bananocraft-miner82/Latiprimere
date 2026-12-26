@@ -63,4 +63,10 @@ internal sealed class ActionDesignProperty : DesignProperty
 
 		return this.canRun(document);
 	}
+
+	/// <inheritdoc/>
+	private protected override object? ValueIn(DesignDocument document)
+	{
+		return null;
+	}
 }

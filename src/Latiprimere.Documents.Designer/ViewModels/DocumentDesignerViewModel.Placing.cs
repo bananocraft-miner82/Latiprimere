@@ -17,13 +17,18 @@ internal sealed partial class DocumentDesignerViewModel
 	private KeyboardPlacing? placing;
 
 	/// <summary>The last answer to whether a new element can go somewhere, kept as a drag asks again at each move.</summary>
-	private (DesignDocument Document, NewElementKind Kind, ElementPath Into, int Index, CanvasDropKind DropKind, string? Why)? lastWhy;
+	private (DesignDocument Document, NewElementSource Source, ElementPath Into, int Index, CanvasDropKind DropKind, string? Why)? lastWhy;
 
 	/// <summary>
 	/// Raised when a new element is placed, from the toolbox, the pages, the outline or the keyboard, so the view can
 	/// put the focus on its main property.
 	/// </summary>
 	public event EventHandler? NewElementPlaced;
+
+	/// <summary>
+	/// Raised when a saved block is placed, so the view can put the focus on the pages, where it is.
+	/// </summary>
+	public event EventHandler? SavedBlockPlaced;
 
 	/// <summary>Gets a value indicating whether the keyboard is choosing where an element goes.</summary>
 	public bool IsPlacing
@@ -35,11 +40,11 @@ internal sealed partial class DocumentDesignerViewModel
 	}
 
 	/// <inheritdoc/>
-	public NewElementKind? Held
+	public NewElementSource? Held
 	{
 		get
 		{
-			return this.Toolbox.Held?.Kind;
+			return this.Toolbox.Held?.Source;
 		}
 	}
 
@@ -68,28 +73,28 @@ internal sealed partial class DocumentDesignerViewModel
 	}
 
 	/// <inheritdoc/>
-	public string? WhyNotNew(NewElementKind kind, CanvasDropTarget target)
+	public string? WhyNotNew(NewElementSource source, CanvasDropTarget target)
 	{
 		ArgumentNullException.ThrowIfNull(target);
 
-		if (this.lastWhy is { } last && ReferenceEquals(last.Document, this.Document) && last.Kind == kind
+		if (this.lastWhy is { } last && ReferenceEquals(last.Document, this.Document) && last.Source == source
 			&& last.Into.Equals(target.Into) && last.Index == target.Index && last.DropKind == target.Kind)
 		{
 			return last.Why;
 		}
 
-		string? why = DocumentDesignerViewModel.WhyNot(this.Document, document => DocumentDesignerViewModel.NewEdit(document, kind, target, snap: false));
-		this.lastWhy = (this.Document, kind, target.Into, target.Index, target.Kind, why);
+		string? why = DocumentDesignerViewModel.WhyNot(this.Document, document => DocumentDesignerViewModel.NewEdit(document, source, target, snap: false));
+		this.lastWhy = (this.Document, source, target.Into, target.Index, target.Kind, why);
 
 		return why;
 	}
 
 	/// <inheritdoc/>
-	public bool PlaceNew(NewElementKind kind, CanvasDropTarget target, bool snap, DocumentImage? picture = null)
+	public bool PlaceNew(NewElementSource source, CanvasDropTarget target, bool snap, DocumentImage? picture = null)
 	{
 		ArgumentNullException.ThrowIfNull(target);
 
-		return this.PlaceNew(kind, document => DocumentDesignerViewModel.NewEdit(document, kind, target, snap, picture));
+		return this.PlaceNew(source, document => DocumentDesignerViewModel.NewEdit(document, source, target, snap, picture));
 	}
 
 	/// <summary>
@@ -97,16 +102,16 @@ internal sealed partial class DocumentDesignerViewModel
 	/// after it, or into it, last. Against an element that isn't in a list, such as a table's cell's, the two are put in
 	/// a column.
 	/// </summary>
-	/// <param name="kind">The kind of element.</param>
+	/// <param name="source">What it's made from: a kind of element, or a saved block.</param>
 	/// <param name="target">The item.</param>
 	/// <param name="position">Where, against it.</param>
 	/// <returns>Whether it can go there, and where or why not; the words are <see langword="null"/> for an item that
 	/// takes no element, as the document's.</returns>
-	public (bool Can, string? Words) NewDropOnOutline(NewElementKind kind, OutlineNodeViewModel target, DropPosition position)
+	public (bool Can, string? Words) NewDropOnOutline(NewElementSource source, OutlineNodeViewModel target, DropPosition position)
 	{
 		ArgumentNullException.ThrowIfNull(target);
 
-		if (this.OutlineNewEdit(kind, target, position) is not (Func<DesignDocument, EditResult> edit, string words))
+		if (this.OutlineNewEdit(source, target, position) is not (Func<DesignDocument, EditResult> edit, string words))
 		{
 			return (false, null);
 		}
@@ -117,39 +122,39 @@ internal sealed partial class DocumentDesignerViewModel
 	/// <summary>
 	/// Puts a new element dragged onto an outline's item there.
 	/// </summary>
-	/// <param name="kind">The kind of element.</param>
+	/// <param name="source">What it's made from: a kind of element, or a saved block.</param>
 	/// <param name="target">The item.</param>
 	/// <param name="position">Where, against it.</param>
 	/// <returns>Whether it was put there.</returns>
-	public bool PlaceNewOnOutline(NewElementKind kind, OutlineNodeViewModel target, DropPosition position)
+	public bool PlaceNewOnOutline(NewElementSource source, OutlineNodeViewModel target, DropPosition position)
 	{
 		ArgumentNullException.ThrowIfNull(target);
 
-		return this.OutlineNewEdit(kind, target, position) is (Func<DesignDocument, EditResult> edit, _) && this.PlaceNew(kind, edit);
+		return this.OutlineNewEdit(source, target, position) is (Func<DesignDocument, EditResult> edit, _) && this.PlaceNew(source, edit);
 	}
 
 	/// <summary>
 	/// Starts choosing where an element goes from the keyboard: a new one, or the chosen element, moved. The places
 	/// are stepped through in the document's order, each drawn and said on the status line.
 	/// </summary>
-	/// <param name="kind">The kind of new element, or <see langword="null"/> to move the chosen one.</param>
+	/// <param name="source">What a new element is made from, or <see langword="null"/> to move the chosen one.</param>
 	/// <returns>Whether it started: not when the chosen element can't move, or there's nowhere to go.</returns>
-	public bool StartPlacing(NewElementKind? kind)
+	public bool StartPlacing(NewElementSource? source)
 	{
-		ElementPath? moving = null;
+		IReadOnlyList<ElementPath> moving = [];
 
-		if (kind is null)
+		if (source is null)
 		{
 			if (!this.CanMoveTo())
 			{
 				return false;
 			}
 
-			// It moves with its decorations, so those are what can't go into themselves
-			moving = EditCommands.Wrapped(this.Document, this.ChosenTarget.Path!);
+			// They move with their decorations, so those are what can't go into themselves
+			moving = this.Moving(this.ChosenTarget.Path!);
 		}
 
-		string name = kind is NewElementKind made ? this.KindName(made) : DropPlaces.Label(this.Document.Get(this.ChosenTarget.Path!));
+		string name = source is NewElementSource made ? this.KindName(made) : this.ChosenName();
 		IReadOnlyList<(ElementPath Into, int Index)> places = DropPlaces.All(this.Document, moving);
 
 		this.PutDown();
@@ -161,8 +166,8 @@ internal sealed partial class DocumentDesignerViewModel
 			return false;
 		}
 
-		int start = DropPlaces.Start(this.Document, places, moving ?? this.ChosenTarget.Path, moving is not null);
-		this.placing = new KeyboardPlacing(kind, moving is null ? null : this.ChosenTarget.Path, name, places, start);
+		int start = DropPlaces.Start(this.Document, places, source is null ? moving[^1] : this.ChosenTarget.Path, source is null);
+		this.placing = new KeyboardPlacing(source, source is null ? this.ChosenTarget.Path : null, name, places, start);
 		this.ShowPlacing(intro: true);
 
 		return true;
@@ -208,12 +213,12 @@ internal sealed partial class DocumentDesignerViewModel
 		this.EndPlacing();
 		(ElementPath into, int index) = placing.Places[placing.At];
 
-		if (placing.Kind is NewElementKind kind)
+		if (placing.Source is NewElementSource source)
 		{
-			return this.PlaceNew(kind, document => EditCommands.InsertInto(document, into, index, NewElements.Make(kind, document)));
+			return this.PlaceNew(source, document => EditCommands.InsertInto(document, into, index, source.Make(document)));
 		}
 
-		if (this.EditOnPages(document => EditCommands.Move(document, placing.Moving!, into, index)) is string error)
+		if (this.EditOnPages(this.Carrying(placing.Moving!, into, index, copy: false)) is string error)
 		{
 			this.Canvas.Status = error;
 
@@ -241,16 +246,16 @@ internal sealed partial class DocumentDesignerViewModel
 	/// Makes the edit that puts a new element where a drop on the canvas goes.
 	/// </summary>
 	/// <param name="document">The document.</param>
-	/// <param name="kind">The kind of element.</param>
+	/// <param name="source">What it's made from: a kind of element, or a saved block.</param>
 	/// <param name="target">Where.</param>
 	/// <param name="snap">Whether a placed item snaps to the grid and the other items' edges.</param>
 	/// <param name="picture">A new image's picture, or <see langword="null"/>.</param>
 	/// <returns>The document with the element, chosen.</returns>
-	private static EditResult NewEdit(DesignDocument document, NewElementKind kind, CanvasDropTarget target, bool snap, DocumentImage? picture = null)
+	private static EditResult NewEdit(DesignDocument document, NewElementSource source, CanvasDropTarget target, bool snap, DocumentImage? picture = null)
 	{
-		DocumentElement element = picture is not null ? NewElements.Image(picture) : NewElements.Make(kind, document);
+		DocumentElement element = picture is not null ? NewElements.Image(picture) : source.Make(document);
 
-		if (target.Kind != CanvasDropKind.At || document.Get(target.Into) is not PanelElement { Mode: PanelMode.Absolute } absolute)
+		if (target.Kind != CanvasDropKind.At || document.Get(target.Into) is not PanelElement { Mode: PanelMode.Absolute })
 		{
 			return EditCommands.InsertInto(document, target.Into, target.Index, element);
 		}
@@ -262,8 +267,9 @@ internal sealed partial class DocumentDesignerViewModel
 		if (snap)
 		{
 			// A new item is as wide as inserting makes it, and as tall as its content
-			x = Snapping.Start(x, Panels.WidthPlaced(element).Millimeters, DocumentDesignerViewModel.Edges(absolute, -1, horizontal: true));
-			y = Snapping.Start(y, 0, DocumentDesignerViewModel.Edges(absolute, -1, horizontal: false));
+			PlacedPanel panel = PlacedPanel.Of(document, target.Into, []);
+			x = Snapping.Start(x, Panels.WidthPlaced(element).Millimeters, panel.Edges([], across: true), panel.Centres([], across: true));
+			y = Snapping.Start(y, 0, panel.Edges([], across: false));
 		}
 		else
 		{
@@ -302,11 +308,11 @@ internal sealed partial class DocumentDesignerViewModel
 	/// <summary>
 	/// Makes the edit for a new element dropped on an outline's item, and the words for where it goes.
 	/// </summary>
-	/// <param name="kind">The kind of element.</param>
+	/// <param name="source">What it's made from: a kind of element, or a saved block.</param>
 	/// <param name="target">The item.</param>
 	/// <param name="position">Where, against it.</param>
 	/// <returns>The edit and the words, or <see langword="null"/> for an item that takes no element.</returns>
-	private (Func<DesignDocument, EditResult> Edit, string Words)? OutlineNewEdit(NewElementKind kind, OutlineNodeViewModel target, DropPosition position)
+	private (Func<DesignDocument, EditResult> Edit, string Words)? OutlineNewEdit(NewElementSource source, OutlineNodeViewModel target, DropPosition position)
 	{
 		if (target.Target.CellContent is ElementPath cell && target.Target.Exists(this.Document))
 		{
@@ -318,7 +324,7 @@ internal sealed partial class DocumentDesignerViewModel
 			ElementPath table = cell.Parent();
 			int at = cell.Indexes[^1];
 
-			return (document => EditCommands.InsertInto(document, table, at, NewElements.Make(kind, document)), DropPlaces.Describe(this.Document, table, at));
+			return (document => EditCommands.InsertInto(document, table, at, source.Make(document)), DropPlaces.Describe(this.Document, table, at));
 		}
 
 		if (target.Target is not { Kind: OutlineTargetKind.Element, Path: ElementPath onto } || !target.Target.Exists(this.Document))
@@ -337,7 +343,7 @@ internal sealed partial class DocumentDesignerViewModel
 
 			int count = ElementTree.Children(element).Count;
 
-			return (document => EditCommands.InsertInto(document, onto, count, NewElements.Make(kind, document)), DropPlaces.Describe(this.Document, onto, count));
+			return (document => EditCommands.InsertInto(document, onto, count, source.Make(document)), DropPlaces.Describe(this.Document, onto, count));
 		}
 
 		// Beside an element is beside its decorations
@@ -349,7 +355,7 @@ internal sealed partial class DocumentDesignerViewModel
 			ElementPath parent = beside.Parent();
 			int index = beside.Indexes[^1] + (after ? 1 : 0);
 
-			return (document => EditCommands.InsertInto(document, parent, index, NewElements.Make(kind, document)), DropPlaces.Describe(this.Document, parent, index));
+			return (document => EditCommands.InsertInto(document, parent, index, source.Make(document)), DropPlaces.Describe(this.Document, parent, index));
 		}
 
 		// A cell's empty text gives way to it
@@ -357,16 +363,16 @@ internal sealed partial class DocumentDesignerViewModel
 			? DropPlaces.Describe(this.Document, beside.Parent(), beside.Indexes[^1])
 			: DropPlaces.DescribeWrap(this.Document, onto, after);
 
-		return (document => EditCommands.InsertAt(document, onto, position, NewElements.Make(kind, document)), words);
+		return (document => EditCommands.InsertAt(document, onto, position, source.Make(document)), words);
 	}
 
 	/// <summary>
 	/// Makes the edit that puts a new element somewhere, and says so.
 	/// </summary>
-	/// <param name="kind">The kind of element.</param>
+	/// <param name="source">What it's made from: a kind of element, or a saved block.</param>
 	/// <param name="edit">The edit.</param>
 	/// <returns>Whether it was made; if not, the status line says why.</returns>
-	private bool PlaceNew(NewElementKind kind, Func<DesignDocument, EditResult> edit)
+	private bool PlaceNew(NewElementSource source, Func<DesignDocument, EditResult> edit)
 	{
 		this.Toolbox.Held = null;
 		this.Canvas.Pending = null;
@@ -380,23 +386,41 @@ internal sealed partial class DocumentDesignerViewModel
 
 		// The element itself is chosen, inside the decorations it comes in, as an image in its size, as a click on the
 		// pages chooses it, so the panel shows its own properties, as an image's Choose image…
-		if (this.ChosenElement is ElementPath made)
+		if (this.ChosenElement is ElementPath put)
 		{
-			ElementPath inner = made;
+			ElementPath inner = put;
 
 			while (this.Document.Get(inner) is DecorationElement)
 			{
 				inner = inner.Child(0);
 			}
 
-			if (!inner.Equals(made))
+			if (!inner.Equals(put))
 			{
 				this.Choose(inner);
 			}
 		}
 
-		this.Canvas.Status = DesignerStrings.FormatPlaced(this.KindName(kind));
-		this.NewElementPlaced?.Invoke(this, EventArgs.Empty);
+		this.Canvas.Status = DesignerStrings.FormatPlaced(this.KindName(source));
+
+		// A saved block says what it's meant to, so nothing in it is typed over; the pages take the focus, to go on there
+		if (source.Saved is not null)
+		{
+			this.SavedBlockPlaced?.Invoke(this, EventArgs.Empty);
+
+			return true;
+		}
+
+		// A text's words are typed over where it is, and a block's first, with Tab to its others; anything else goes on in
+		// the properties panel
+		ElementPath? text = (source.Kind is NewElementKind.Text || (source.Kind is NewElementKind made && Blocks.IsBlock(made))) && this.ChosenElement is ElementPath chosen
+			? DocumentDesignerViewModel.TextsIn(this.Document.Get(chosen), chosen).FirstOrDefault()
+			: null;
+
+		if (text is null || !this.StartTyping(text, TypingStart.All))
+		{
+			this.NewElementPlaced?.Invoke(this, EventArgs.Empty);
+		}
 
 		return true;
 	}
@@ -418,7 +442,7 @@ internal sealed partial class DocumentDesignerViewModel
 		this.Canvas.PendingFromKeyboard = true;
 		this.Canvas.Pending = this.Canvas.Show(into, index);
 		this.Canvas.Status = !intro ? step
-			: placing.Kind is null ? DesignerStrings.FormatPlacingMove(placing.Name, step)
+			: placing.Source is null ? DesignerStrings.FormatPlacingMove(placing.Name, step)
 			: DesignerStrings.FormatPlacingNew(placing.Name, step);
 	}
 
@@ -433,13 +457,13 @@ internal sealed partial class DocumentDesignerViewModel
 	}
 
 	/// <summary>
-	/// Gets the name of a kind of element, as its tile shows it.
+	/// Gets the name of what a new element is made from, as its tile shows it.
 	/// </summary>
-	/// <param name="kind">The kind.</param>
+	/// <param name="source">What it's made from: a kind of element, or a saved block.</param>
 	/// <returns>Its name.</returns>
-	private string KindName(NewElementKind kind)
+	private string KindName(NewElementSource source)
 	{
-		return this.Toolbox.AllTiles.First(tile => tile.Kind == kind).Name;
+		return source.Saved?.Name ?? this.Toolbox.AllTiles.First(tile => tile.Kind == source.Kind).Name;
 	}
 
 	/// <summary>
@@ -459,17 +483,17 @@ internal sealed partial class DocumentDesignerViewModel
 	{
 		return this.ChosenTarget is { Kind: OutlineTargetKind.Element, Path: ElementPath path }
 			&& this.ChosenTarget.Exists(this.Document)
-			&& this.HandlesOf(path).HasFlag(CanvasHandles.Reorder);
+			&& this.others.Prepend(path).All(chosen => this.HandlesOf(chosen).HasFlag(CanvasHandles.Reorder));
 	}
 
 	/// <summary>
 	/// The keyboard's placing under way.
 	/// </summary>
-	/// <param name="Kind">The kind of new element, or <see langword="null"/> when moving one.</param>
+	/// <param name="Source">What the new element is made from, or <see langword="null"/> when moving one.</param>
 	/// <param name="Moving">The element moved, as chosen, inside its decorations, which move with it; or
 	/// <see langword="null"/> for a new one.</param>
 	/// <param name="Name">The element's name, as the status line says it.</param>
 	/// <param name="Places">Where it can go, in the document's order.</param>
 	/// <param name="At">The place it's at, in <paramref name="Places"/>.</param>
-	private sealed record KeyboardPlacing(NewElementKind? Kind, ElementPath? Moving, string Name, IReadOnlyList<(ElementPath Into, int Index)> Places, int At);
+	private sealed record KeyboardPlacing(NewElementSource? Source, ElementPath? Moving, string Name, IReadOnlyList<(ElementPath Into, int Index)> Places, int At);
 }

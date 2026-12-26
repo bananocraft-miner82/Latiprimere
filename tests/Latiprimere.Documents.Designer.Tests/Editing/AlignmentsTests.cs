@@ -126,8 +126,8 @@ public sealed class AlignmentsTests
 		designer.Choose(AlignmentsTests.Content.Child(0).Child(0).Child(0));
 
 		// Act
-		designer.AlignAcrossCommand.Execute(ElementAlignment.Right);
-		designer.AlignDownCommand.Execute(VerticalAlignment.Bottom);
+		designer.ArrangeCommand.Execute(Arrangement.Right);
+		designer.ArrangeCommand.Execute(Arrangement.Bottom);
 
 		// Assert
 		ElementPath now = designer.Document.Find(image)!;

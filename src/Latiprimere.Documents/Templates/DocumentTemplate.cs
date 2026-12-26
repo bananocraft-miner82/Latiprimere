@@ -636,12 +636,13 @@ public class DocumentTemplate
 		TemplateParts parts;
 
 		// The reader reports each problem where it is; a value whose own checks it doesn't yet turn into one is still
-		// reported as a problem with the file, as Load promises, never as the value's own exception
+		// reported as a problem with the file, as Load promises, never as the value's own exception. The JSON reader's own
+		// for text that isn't UTF-8 is an InvalidOperationException
 		try
 		{
 			(modelName, culture, page, parts) = TemplatePackage.Read(copy, limits);
 		}
-		catch (Exception exception) when (exception is ArgumentException or FormatException or OverflowException)
+		catch (Exception exception) when (exception is ArgumentException or FormatException or OverflowException or InvalidOperationException)
 		{
 			throw DocumentTemplateException.One("(file)", null, exception.Message, exception);
 		}

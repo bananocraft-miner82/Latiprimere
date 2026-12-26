@@ -18,6 +18,9 @@ internal sealed partial class EdgeSideViewModel : ObservableObject, INumberBox
 	/// <summary>Whether the document's value is being shown, rather than one typed.</summary>
 	private bool isShowing;
 
+	/// <summary>Whether several lengths were emptied, to be taken away.</summary>
+	private bool isCleared;
+
 	/// <summary>
 	/// Initialises a new instance of the <see cref="EdgeSideViewModel"/> class.
 	/// </summary>
@@ -58,8 +61,20 @@ internal sealed partial class EdgeSideViewModel : ObservableObject, INumberBox
 		}
 	}
 
-	/// <summary>Gets the text the document has.</summary>
+	/// <summary>Gets the text the document has; empty for several lengths.</summary>
 	public string Shown { get; private set; } = string.Empty;
+
+	/// <summary>Gets a value indicating whether the elements it's shared by have different lengths.</summary>
+	public bool IsMixed { get; private set; }
+
+	/// <inheritdoc/>
+	public string? Placeholder
+	{
+		get
+		{
+			return this.IsMixed && !this.isCleared ? DesignerStrings.SeveralShort : null;
+		}
+	}
 
 	/// <inheritdoc/>
 	public string? Unit
@@ -84,7 +99,7 @@ internal sealed partial class EdgeSideViewModel : ObservableObject, INumberBox
 	{
 		get
 		{
-			return this.owner.SideHelp;
+			return this.IsMixed ? string.Join("; ", DesignerStrings.SeveralValues, this.owner.SideHelp) : this.owner.SideHelp;
 		}
 	}
 
@@ -102,27 +117,46 @@ internal sealed partial class EdgeSideViewModel : ObservableObject, INumberBox
 	{
 		get
 		{
-			return this.HasError || this.Text != this.Shown;
+			return this.HasError || this.isCleared || this.Text != this.Shown;
 		}
 	}
 
 	/// <summary>
 	/// Shows the side as the document has it.
 	/// </summary>
-	/// <param name="text">Its length, or empty for none.</param>
-	public void Show(string text)
+	/// <param name="text">Its length, or empty for none or several.</param>
+	/// <param name="isMixed">Whether there are several.</param>
+	public void Show(string text, bool isMixed)
 	{
 		this.isShowing = true;
+		this.isCleared = false;
+		this.IsMixed = isMixed;
 		this.Shown = text;
 		this.Text = text;
 		this.Error = null;
 		this.isShowing = false;
+		this.OnPropertyChanged(nameof(this.Placeholder));
+		this.OnPropertyChanged(nameof(this.Help));
+	}
+
+	/// <inheritdoc/>
+	public bool Clear()
+	{
+		if (!this.IsMixed || this.isCleared || this.Text.Length > 0)
+		{
+			return false;
+		}
+
+		this.isCleared = true;
+		this.OnPropertyChanged(nameof(this.Placeholder));
+
+		return true;
 	}
 
 	/// <inheritdoc/>
 	public void Commit()
 	{
-		if (this.Text == this.Shown || this.HasError)
+		if ((this.Text == this.Shown && !this.isCleared) || this.HasError)
 		{
 			return;
 		}
@@ -133,13 +167,21 @@ internal sealed partial class EdgeSideViewModel : ObservableObject, INumberBox
 	/// <inheritdoc/>
 	public void Revert()
 	{
-		this.Show(this.Shown);
+		this.Show(this.Shown, this.IsMixed);
 		this.owner.SideChecked();
 	}
 
 	/// <inheritdoc/>
 	public void Step(bool up, bool fine)
 	{
+		if (this.IsMixed && !this.isCleared && this.Text.Length == 0)
+		{
+			// Each from its own, as different numbers step
+			this.Refused(this.owner.StepSide(this, length => this.input.Stepped(length, up, fine) ?? length));
+
+			return;
+		}
+
 		if (this.input.Stepped(this.Text, up, fine) is not string next)
 		{
 			return;
@@ -149,7 +191,7 @@ internal sealed partial class EdgeSideViewModel : ObservableObject, INumberBox
 
 		if (!this.HasError && this.owner.CommitSide(this) is string why)
 		{
-			this.Show(this.Shown);
+			this.Show(this.Shown, this.IsMixed);
 			this.Refused(why);
 		}
 	}

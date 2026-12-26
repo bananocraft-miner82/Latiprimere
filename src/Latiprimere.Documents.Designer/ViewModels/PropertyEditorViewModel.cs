@@ -1,5 +1,6 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using Latiprimere.Documents.Designer.Editing;
+using Latiprimere.Documents.Designer.Resources;
 
 namespace Latiprimere.Documents.Designer.ViewModels;
 
@@ -76,6 +77,20 @@ internal abstract partial class PropertyEditorViewModel : ObservableObject
 		}
 	}
 
+	/// <summary>Gets a value indicating whether it's shared by several elements that have different values.</summary>
+	[ObservableProperty]
+	[NotifyPropertyChangedFor(nameof(Placeholder))]
+	public partial bool IsMixed { get; private set; }
+
+	/// <summary>Gets what's shown in place of a value: that there are several, or <see langword="null"/>.</summary>
+	public virtual string? Placeholder
+	{
+		get
+		{
+			return this.IsMixed ? DesignerStrings.SeveralValues : null;
+		}
+	}
+
 	/// <summary>Gets the property.</summary>
 	internal DesignProperty Property { get; private set; }
 
@@ -127,6 +142,7 @@ internal abstract partial class PropertyEditorViewModel : ObservableObject
 
 		try
 		{
+			this.IsMixed = this.Property.IsMixed(document);
 			this.Show(document);
 			this.Error = null;
 		}

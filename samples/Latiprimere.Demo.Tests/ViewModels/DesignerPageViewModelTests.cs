@@ -6,6 +6,7 @@ using Latiprimere.Demo.Tests.Fixtures;
 using Latiprimere.Demo.ViewModels;
 using Latiprimere.Demo.ViewModels.Printers;
 using Latiprimere.Demo.ViewModels.Printing;
+using Latiprimere.Documents.Designer;
 using Latiprimere.Documents.Templates;
 using Xunit;
 
@@ -34,6 +35,37 @@ public sealed class DesignerPageViewModelTests
 		Assert.Contains("Lines", opened.Paths);
 		Assert.Single(designer.SampleData);
 		Assert.Equal(DocumentSamples.PackingSlip, page.SelectedSample.Value);
+	}
+
+	[Fact]
+	public void GivenABlockSavedWhenThePageIsShownAgainThenItIsStillThereAndOneThatCantBeKeptIsSaid()
+	{
+		// Arrange
+		using TemporaryDirectory folder = new TemporaryDirectory();
+		DemoPaths paths = new DemoPaths(folder.FullPath);
+		FakeDesignerHost first = new FakeDesignerHost();
+		DesignerPageViewModel page = new DesignerPageViewModel(paths, new FakeViewServices(), new DesignHandoff()) { Designer = first };
+		page.OnDesignerShown();
+		SavedBlock block = new SavedBlock("Mine", first.Opened[0]);
+
+		// Act: the same designer is given them once, and a new one what was kept
+		first.Keep!(new SavedBlocksChangedEventArgs(block, null));
+		string? problem = page.Problem;
+		page.OnDesignerShown();
+		FakeDesignerHost second = new FakeDesignerHost();
+		page.Designer = second;
+		page.OnDesignerShown();
+
+		using (File.Open(Path.Combine(paths.BlocksDirectory, "Mine.lpdt.tmp"), FileMode.Create, FileAccess.Write, FileShare.None))
+		{
+			second.Keep!(new SavedBlocksChangedEventArgs(block, block));
+		}
+
+		// Assert
+		Assert.Empty(Assert.Single(first.Blocks));
+		Assert.Null(problem);
+		Assert.Equal("Mine", Assert.Single(Assert.Single(second.Blocks)).Name);
+		Assert.Contains("Mine", page.Problem, StringComparison.Ordinal);
 	}
 
 	/// <summary>

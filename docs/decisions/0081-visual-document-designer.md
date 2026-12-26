@@ -593,3 +593,137 @@ Flow horizontally and Flow vertically added to the Panel's Mode, once ADR 0078's
 - **A drop finds its line first,** then its place along it, and the line drawn is as long as that line of the flow. The place between two lines is drawn at the end of the first when the pointer is on it, and otherwise at the start of the second.
 - **A panel's box covers the space it's stretched to,** such as by a minimum height, its row or its line. It stopped at its last element, so a drop on a card's blank space went beside the card. Only the designer uses the box; pages print the same.
 - **A decimal point and a decimal comma are both read** in every number box, whichever the computer uses, which is the one shown afterwards (owner: "Accept both"). Where it uses a comma, a length typed with a point, such as `0.5`, was refused, though the message gives `12.5` as its example. Thousands aren't grouped, so `1,000` is 1, and a number with two separators is refused.
+
+## Amendment, 2026-12-26: typing on the pages, choosing several, aligning and blocks
+
+Accepted (owner: "Go ahead"), as proposed the same day, with the owner's answers to four questions: parts of a text can be formatted, several elements show the properties they share, dragging into and out of absolute positioning is included, and the blocks are seven built in, "plus save your own". The aim, in the owner's words: "I'd like the designer to be as easy and intuitive to use as possible". It's the list plan.md kept for later since 2026-12-16 and 2026-12-18, as work package VD-9.
+
+The `.lpdt` format doesn't change, as it already holds a style for each run of a text. The only new public API is for saved blocks.
+
+0. **A trial first: several styles in one text box.** Avalonia's `TextBox` shows one style. Throwaway code finds out whether it can be made to show several, and a document's embedded fonts. If it can't, the options go back to the owner before step 5.
+1. **Choosing several elements:**
+   - **Adding to what's chosen:** Ctrl or Shift and a click, on the pages or in the outline, which takes out one that's chosen already. Ctrl+A chooses everything in the same panel. Ctrl and a drag still copies.
+   - **A rectangle** dragged from the page's blank space, or from anywhere with Shift, chooses the elements wholly inside it.
+   - **What works on all of them:** dragging, the arrow keys, cut, copy, paste, duplicate, delete, and move up and down, each one step to undo.
+   - **Never an element and something inside it:** choosing a panel takes out what's chosen inside it, so nothing is moved or deleted twice.
+   - A table's rows, columns and cells are still chosen one at a time.
+2. **The properties they share:** the panel lists what all of them have, and says **Several values** where they differ. A new value goes to all of them, or, if one can't take it, to none, with why.
+3. **Aligning,** with buttons on the toolbar that show when they apply, as the table's do, and on the right-click menu:
+   - **placed items** to each other: left, centre, right, top, middle and bottom, evenly spaced, and the same width or height. One on its own aligns to its panel;
+   - **elements in a stack** have no place of their own, so the same buttons set each one's alignment in its space;
+   - **guide lines** show what a dragged item lines up with, which snapping has done without showing. It now snaps to centres too.
+4. **Into and out of absolute positioning by drag:** in, an element lands where it's let go, at the size it had; out, once the pointer has left the panel, it goes where the drop line shows. Inside its own panel an item always moves freely, so putting one into a stack in that same panel is done with **Move to…**.
+5. **Typing on the pages:**
+   - **opened** by a double-click on a text, Enter or F2, and by placing a new text, with its words selected. It works in **Filled** too, showing the placeholders of the text being edited;
+   - **as it's typed,** the pages follow; `{{` lists the model's properties; Tab goes to the next text, or a table's next cell;
+   - **finished** by a click elsewhere or Esc, as one step to undo. **Esc keeps what was typed,** as word processors do, so a long edit isn't lost by accident; in the properties panel it still puts the old value back;
+   - **parts of a text** take a style, with Ctrl+B, Ctrl+I, Ctrl+U or a small bar with the font, size and colour. A placeholder takes one style whole;
+   - **other double-clicks:** an image opens **Choose image…**, and a barcode goes to its data;
+   - **a limit:** the standard fonts are shown with the computer's nearest, so a line may break slightly differently until the text is finished.
+6. **Ready-made blocks,** a group in the toolbox placed as any tile is: a heading, a "Label: value" row, an address, a totals row, a letterhead, two columns and a signature line. Once placed they're ordinary elements. A value from the model dropped on sample text replaces it.
+7. **Your own blocks:** **Save as block…** on the right-click menu, for whatever's chosen, listed under **Your blocks**, where they can be renamed and deleted. Each is kept as a template, with its pictures and fonts. An application that hosts the designer keeps them, through a list and a changed event on `DocumentDesigner`, reviewed before it's built; it isn't offered until the application sets the list. Latiprimere Designer keeps them beside its settings.
+
+**Accessible (D12):** each step works from the keyboard, and the status line says what's chosen and what was done.
+
+**Testing (D13):** each step's edits, with a test for each rule above, and the clicks, drags and typing through `Avalonia.Headless`.
+
+**The order:** as numbered, each shown before the next. Typing comes after choosing and aligning, as both it and the shared properties need the panel to show several values.
+
+### What building found: the trial (step 0, 2026-12-26)
+
+**It passed,** so step 5 goes ahead as planned:
+- **`TextPresenter.CreateTextLayout()` can be overridden,** and is public API. A layout made there with a style for each part of the text shows bold, italic, underline, size, colour and several fonts in one `TextBox`.
+- **The caret, the mouse and the keys follow it.** Clicking, typing, Shift+End, Up and Down, and Ctrl+Shift+Right did the same as in Avalonia's own box beside it.
+- **An embedded font loads from its bytes,** through a font collection of its own.
+- **Styles don't move with the text** as it's edited, so step 5 moves them.
+- **Not tried:** input methods, as for Chinese, and Native AOT. Step 5 checks both.
+
+### What building found: choosing several (step 1, 2026-12-26)
+
+- **A rectangle chooses what it touches,** not only what's wholly inside it, which this amendment said. A text is as wide as its panel however short its words are, so a rectangle drawn round the words chose nothing. A panel or a table must still be wholly inside, or drawing in one would choose it. What would be chosen is outlined as it's drawn.
+- **Shift and a click in the outline chooses the range,** as lists do, where this amendment said it adds one. Ctrl adds one there, and on the pages both do. An element in another panel is added, as there's no range to it.
+- **A press with Ctrl or Shift waits until it's let go,** as it may be the start of a drag. Ctrl and a drag copies all that's chosen when it starts on one of them, and otherwise only the element under it.
+- **With a panel or a table chosen, Ctrl and a click adds the one beside it,** not what's innermost there, so panels can be chosen together on the pages.
+- **Copies of placed items keep their size and place,** 5 mm right and down, or exactly there where that doesn't fit. A copy went to its panel's corner at 30 mm wide, which would have put several on top of each other.
+- **Placed items and flowing elements chosen together can't be dragged** until step 4, as one kind has a place and the other an order. Copying and deleting them works.
+- **The outline isn't bound to what's chosen.** Its own steps on the way from several to one were taken for the user's choice, which chose nothing.
+- **Undo chooses again what was chosen,** all of it.
+
+### What building found: the properties they share (step 2, 2026-12-26)
+
+- **What each element says isn't shared:** a text's words, a barcode's data and an image's picture and placeholder. This amendment said the panel lists what all of them have, but a box that puts the same words in every text chosen is easier to use by accident than on purpose.
+- **Each element's own property does the reading and the writing,** so every rule it has still applies, such as where a decoration goes. The document with all of them changed is checked once, for room and for printing, so a refusal leaves none changed.
+- **Up and down step each from its own number,** which keeps their differences. One with no size of its own starts from the one it has on the page, as it does alone.
+- **A box showing several values is empty,** so leaving it changes nothing, and clearing it couldn't be told from that. Delete or Backspace in it takes the values away, shown by **Several values** going, and Enter commits it.
+- **A tick box with different values turns them all on first.** Avalonia's goes from neither to off, the opposite of what other programs do.
+- **A fallback font is shared only by texts of one family,** as it belongs to the family, wherever it's used.
+- **Paths offered from the model are those that fit every element chosen,** as one in a repeated row can use paths another can't.
+
+### What building found: aligning and spacing (step 3, 2026-12-26)
+
+- **The same size is the widest's or the tallest's,** not that of the one chosen last. It's the same however they were chosen, as with a rectangle, and what's in the others always fits.
+- **A panel only as tall as what's in it has no middle or bottom** for one item alone to go to, as moving the item changes the panel. The status line says to give it a height.
+- **Items in different panels align among those in their own panel,** and one alone there to the panel. Placed items and flowing elements chosen together have no buttons, as the same one would do two different things.
+- **The right-click menu's Alignment does what the toolbar's buttons do.** For a placed item it set the alignment inside the item, which is still under **Layout** in its properties.
+- **The outline of a dragged item snaps too,** and not only the item once it's let go. A guide line beside an outline that wasn't on it would have been wrong.
+- **Sizes come from laying the document out,** as a text usually has no height of its own. It's done once for each change to the document, so a drag doesn't repeat it.
+- **Edges snap to edges and centres to centres.** An edge snapping to a centre too would leave few places between them. A centre's line is left out where an edge lines up with the same item.
+- **Found on the way and fixed:** dragging the side of a placed item with no height gave it one of a millimetre.
+- **A new element placed from the toolbox** snaps as before, with no guide lines, and to centres across only, as its height isn't known yet.
+
+### What building found: into and out of absolute positioning (step 4, 2026-12-26)
+
+- **Text with no width of its own becomes as wide as its words,** and isn't kept at the size it had. A line of text is as wide as the page, so at that size it could only go at the panel's left. With a border or a background, which show how wide it is, it keeps its width. It fits its content, so longer data makes it wider.
+- **An alignment in the space it had stays behind.** An element aligned right in a stack is as big in the panel as it's drawn, not as its whole line.
+- **A panel only as tall as its items keeps one dragged up to 20 mm below it,** over blank space, and grows. Leaving at its edge, as agreed, would have made it hard to make such a panel taller.
+- **In the page's margins a placed item stays in its panel,** as there's nothing there to go into.
+- **Out, an item keeps its width and height as a size,** as changing the panel's mode does, or its width as the slot's in a panel stacked horizontally. One as wide as where it goes, or wider, fills it.
+- **Of several, those already in the panel keep their order there,** and all keep their distances from each other. Into a stack they go one after the other, in the document's order.
+- **Ctrl copies placed items too.** It did nothing for them before, and does for any other element.
+- **Move to… lists panels with absolute positioning too,** each once, at its top left, so this can all be done from the keyboard. The arrow keys then move the item.
+- **What fills its panel can be dragged out,** though it still has nowhere to move inside it.
+- **Where it would land is measured by laying the document out** with it there, once for each panel it's dragged over, so the outline is right whatever text style the panel has.
+
+### What building found: typing on the pages (step 5, 2026-12-26)
+
+- **A text's styles are kept letter by letter while it's edited,** and made into runs again when it's put in the document. The properties panel uses the same, so text in several styles is no longer read-only there. Only a page number in a format of its own can't be written as text, and is refused, saying so.
+- **The page is laid out without the words being typed,** but with their box, and the text box is put over it. Everything after the text moves as it grows.
+- **A text as wide as its words has room to grow** from the side it's aligned to, up to the width it could take, so typing doesn't wrap it early.
+- **It opens as the second press is let go,** not as it's pressed, as a text clicked and then dragged at once is pressed twice too.
+- **A double-click on a size handle with no size to take away opens the element.** The handles of a small text cover its ends, where its first letter is.
+- **Typing has an undo of its own,** a word or a style at a time, and is one step once finished. Typed back to what it was, it leaves none.
+- **A letter the font lacks isn't taken,** and the status line says why, as the properties panel does.
+- **The bar keeps the typing open** while it, its font list or its colour picker has the focus, as does another window.
+- **Letters an input method is composing are shown at the cursor, underlined,** and are only text once it's done. This was tested by giving the text box such letters, not with a real input method.
+- **Lines of several sizes are as tall as the font says,** as Avalonia has one line height for a whole text, so they can be a few pixels taller than the page's until typing is finished.
+
+### What reviewing found: typing on the pages (2026-12-26)
+
+- **The bar's undo is the typing's,** as in the text box, and its keys never reach the element. Once its font list or colour picker closes, the focus goes back to the words.
+- **A text on several pages is typed in on the page it was opened on,** such as a header, and one that runs over two pages has the cursor in the line clicked.
+- **Of three braces, the first is a literal one,** so a brace written before a placeholder leaves it a placeholder. The file's format is as it was, as each run is written on its own there.
+- **Tab and Esc wait for a paste under way,** as the clipboard can take a while to answer. Pressed again they don't, and then, or when something else finishes the typing, the paste isn't put in and the status line says so.
+- **The status line says which property is chosen in the list after `{{`,** and of how many, as the focus stays in the text.
+
+### What building found: ready-made blocks (step 6, 2026-12-26)
+
+- **A block is one more kind the toolbox makes,** so it's dragged, clicked, placed from the keyboard and put in the outline as any tile is, and nothing in the template says it was a block.
+- **After placing one, its first text is typed in,** with Tab to the others, so a letterhead or an address is filled in without touching the mouse.
+- **Sample text is known by its words,** as nothing else marks it. They're chosen to read as samples, such as "Name or company", since a label that happened to say the same would be replaced too. A total's own label, "Total", isn't one: a value dropped on it goes after it.
+- **A label and its value share the width, 1 to 3,** rather than the label having a fixed width, so several line up and they still fit on a narrow roll.
+- **Two columns are two panels,** not two texts, so more can be put in each.
+- **Bold and larger text starts from the document's text style,** as a new table's header does, so it's in the document's font. It doesn't follow that style if it's changed later.
+- **In a panel with absolute positioning, elements beside each other are 80 mm wide,** as 30 mm, a new item's width, was too narrow for them.
+
+### What building found: your own blocks (step 7, 2026-12-26)
+
+The API was [reviewed first](../api-review-saved-blocks.md). The owner took four recommendations of five, and added blocks the user can't change now rather than later.
+
+- **What's placed is either one of the toolbox's kinds or a saved block,** so a saved block is dragged, clicked and placed from the keyboard as any tile is.
+- **A saved block isn't typed over once placed,** as a ready-made one is: its words are the ones wanted, not samples.
+- **An absolute panel saved as a block is as wide as its items reach** when put in another absolute panel, not 30 mm.
+- **The toolbox says how to save a block while there are none,** as nothing else shows it can be done.
+- **Saving over a block is asked in the same prompt,** which says so as the name is typed and changes its button to **Replace**. Deleting asks first, with **Cancel** focused, as it can't be undone.
+- **The folder of blocks is one class, in the demo,** used by Latiprimere Designer too, so other applications have an example under the samples' licence. A file is written beside the old one and then takes its place.
+- **A block's name is its template's title,** unless someone renamed the file; then it's the file's name. So names a file can't have, such as "30/60 days", are kept.
+- **A file marked read-only is a read-only block,** which gives the app's users company blocks without a setting for it.

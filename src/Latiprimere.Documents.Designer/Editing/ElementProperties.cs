@@ -30,7 +30,7 @@ internal static class ElementProperties
 		DocumentElement element = document.Get(path);
 		List<DesignProperty> properties = new List<DesignProperty>();
 
-		ElementProperties.AddOwn(properties, element, path, page);
+		ElementProperties.AddOwn(properties, document, element, path, page);
 
 		if (!path.IsRoot)
 		{
@@ -301,10 +301,11 @@ internal static class ElementProperties
 	/// Adds an element's own properties.
 	/// </summary>
 	/// <param name="properties">The list to add to.</param>
+	/// <param name="document">The document.</param>
 	/// <param name="element">The element.</param>
 	/// <param name="path">Where it is.</param>
 	/// <param name="page">Measures things on the pages, or <see langword="null"/>.</param>
-	private static void AddOwn(List<DesignProperty> properties, DocumentElement element, ElementPath path, PageMeasures? page)
+	private static void AddOwn(List<DesignProperty> properties, DesignDocument document, DocumentElement element, ElementPath path, PageMeasures? page)
 	{
 		switch (element)
 		{
@@ -334,7 +335,7 @@ internal static class ElementProperties
 				break;
 
 			case TextElement text:
-				ElementProperties.AddText(properties, path, text);
+				ElementProperties.AddText(properties, path, text, document);
 				break;
 
 			case ImageElement:
@@ -495,16 +496,17 @@ internal static class ElementProperties
 	/// <param name="properties">The list to add to.</param>
 	/// <param name="path">Where the text is.</param>
 	/// <param name="element">The text.</param>
-	private static void AddText(List<DesignProperty> properties, ElementPath path, TextElement element)
+	/// <param name="of">The document it's in.</param>
+	private static void AddText(List<DesignProperty> properties, ElementPath path, TextElement element, DesignDocument of)
 	{
-		// Runs of one style can be edited as one string; otherwise the text is shown only
+		// Only a page number in a format of its own, set in code, can't be written in the text
 		bool canEditText = TextRuns.CanEdit(element.Runs);
 		string group = DesignerStrings.GroupElement;
 
 		properties.Add(new TextDesignProperty(
 			group,
 			DesignerStrings.PropertyText,
-			canEditText ? DesignerStrings.HintText : DesignerStrings.TextStyledByRun,
+			canEditText ? DesignerStrings.HintText : DesignerStrings.TextNumberFormatted,
 			document => TextRuns.Format(((TextElement)document.Get(path)).Runs),
 			canEditText
 				? (document, value) =>
@@ -516,6 +518,7 @@ internal static class ElementProperties
 				: null)
 		{
 			IsMultiline = true,
+			IsContent = true
 		});
 
 		ElementProperties.AddFormats(properties, path, element);
@@ -525,22 +528,31 @@ internal static class ElementProperties
 		properties.Add(PropertyFactory.Boolean<TextElement>(path, group, DesignerStrings.PropertyEllipsis, e => e.Ellipsis, (e, v) => e with { Ellipsis = v }));
 		properties.Add(PropertyFactory.Text<TextElement>(path, group, DesignerStrings.PropertyMinimumLines, null, e => PropertyValues.FormatOptionalInteger(e.MinimumLinesAtPageBreak), (e, v) => e with { MinimumLinesAtPageBreak = PropertyValues.ParseInteger(v) }, NumberInput.Whole(1)));
 
-		properties.AddRange(TextStyleProperties.For(
-			DesignerStrings.GroupTextStyle,
-			document =>
-			{
-				TextElement text = (TextElement)document.Get(path);
+		// Parts in different styles share the style's properties, as several elements do, so each keeps what isn't changed
+		properties.AddRange(element.Runs.Select(run => run.Style).Distinct().Count() <= 1
+			? ElementProperties.StyleOfRuns(path, null)
+			: SharedProperties.Together(of, Enumerable.Range(0, element.Runs.Count).Select(run => ElementProperties.StyleOfRuns(path, run))));
+	}
 
-				return text.Runs.Count == 0 ? document.StyleAround(path) : text.Runs[0].Style ?? document.StyleAround(path);
-			},
+	/// <summary>
+	/// Gets the properties of the style of a text's runs.
+	/// </summary>
+	/// <param name="path">Where the text is.</param>
+	/// <param name="only">The run, or <see langword="null"/> for all of them, which have one style.</param>
+	/// <returns>The properties.</returns>
+	private static IReadOnlyList<DesignProperty> StyleOfRuns(ElementPath path, int? only)
+	{
+		return TextStyleProperties.For(
+			DesignerStrings.GroupTextStyle,
+			document => ((TextElement)document.Get(path)).Runs.ElementAtOrDefault(only ?? 0)?.Style ?? document.StyleAround(path),
 			(document, change) =>
 			{
 				TextElement text = (TextElement)document.Get(path);
 				TextStyle around = document.StyleAround(path);
-				TextRun[] runs = text.Runs.Select(run => run with { Style = change(run.Style ?? around) }).ToArray();
+				TextRun[] runs = text.Runs.Select((run, index) => only is null || index == only ? run with { Style = change(run.Style ?? around) } : run).ToArray();
 
 				return document.With(path, text with { Runs = runs });
-			}));
+			});
 	}
 
 	/// <summary>
@@ -616,7 +628,8 @@ internal static class ElementProperties
 
 				return e with { ImagePlaceholder = placeholder };
 			},
-			new PathInput(TemplatePathUse.Image, OutlineTarget.Element(path), isPlaceholder: true)));
+			new PathInput(TemplatePathUse.Image, OutlineTarget.Element(path), isPlaceholder: true),
+			isContent: true));
 
 		properties.Add(PropertyFactory.Choice<ImageElement, ImageFit>(path, group, DesignerStrings.PropertyFit, e => e.Fit, (e, v) => e with { Fit = v }));
 	}
@@ -644,7 +657,8 @@ internal static class ElementProperties
 
 				return e with { Data = literal, DataPlaceholder = placeholder };
 			},
-			new PathInput(TemplatePathUse.Text, OutlineTarget.Element(path), isPlaceholder: true)));
+			new PathInput(TemplatePathUse.Text, OutlineTarget.Element(path), isPlaceholder: true),
+			isContent: true));
 
 		// A module is a third of a millimetre or so, too thin for a length's steps
 		NumberInput module = new NumberInput { Unit = DesignerStrings.UnitMillimetres, IsLength = true, IsOptional = true, Least = 0, IsLeastExcluded = true, Step = 0.05, FineStep = 0.01, Start = () => ElementProperties.ModuleStart };

@@ -2,3 +2,16 @@
 Latiprimere.Documents.Designer.DocumentDesigner.ClearModel() -> void
 Latiprimere.Documents.Designer.DocumentDesigner.IsToolboxCompact.get -> bool
 Latiprimere.Documents.Designer.DocumentDesigner.IsToolboxCompact.set -> void
+Latiprimere.Documents.Designer.DocumentDesigner.SavedBlocks.get -> System.Collections.Generic.IReadOnlyList<Latiprimere.Documents.Designer.SavedBlock!>?
+Latiprimere.Documents.Designer.DocumentDesigner.SavedBlocks.set -> void
+Latiprimere.Documents.Designer.DocumentDesigner.SavedBlocksChanged -> System.EventHandler<Latiprimere.Documents.Designer.SavedBlocksChangedEventArgs!>?
+Latiprimere.Documents.Designer.SavedBlock
+Latiprimere.Documents.Designer.SavedBlock.IsReadOnly.get -> bool
+Latiprimere.Documents.Designer.SavedBlock.IsReadOnly.init -> void
+Latiprimere.Documents.Designer.SavedBlock.Name.get -> string!
+Latiprimere.Documents.Designer.SavedBlock.SavedBlock(string! name, Latiprimere.Documents.Templates.DocumentTemplate! template) -> void
+Latiprimere.Documents.Designer.SavedBlock.Template.get -> Latiprimere.Documents.Templates.DocumentTemplate!
+Latiprimere.Documents.Designer.SavedBlocksChangedEventArgs
+Latiprimere.Documents.Designer.SavedBlocksChangedEventArgs.Added.get -> Latiprimere.Documents.Designer.SavedBlock?
+Latiprimere.Documents.Designer.SavedBlocksChangedEventArgs.Removed.get -> Latiprimere.Documents.Designer.SavedBlock?
+Latiprimere.Documents.Designer.SavedBlocksChangedEventArgs.SavedBlocksChangedEventArgs(Latiprimere.Documents.Designer.SavedBlock? added, Latiprimere.Documents.Designer.SavedBlock? removed) -> void

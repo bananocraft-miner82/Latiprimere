@@ -70,4 +70,10 @@ internal sealed class BooleanDesignProperty : DesignProperty
 
 		return this.write(document, value);
 	}
+
+	/// <inheritdoc/>
+	private protected override object? ValueIn(DesignDocument document)
+	{
+		return this.Read(document);
+	}
 }

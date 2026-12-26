@@ -103,7 +103,7 @@ public sealed partial class DocumentDesigner
 		if (e.Key == Key.Enter && DocumentDesigner.IsCopying(e.KeyModifiers) && toolbox.SelectedTile is ToolboxTileViewModel placed)
 		{
 			this.CloseTip();
-			this.ViewModel.StartPlacing(placed.Kind);
+			this.ViewModel.StartPlacing(placed.Source);
 			e.Handled = true;
 
 			return;
@@ -111,6 +111,13 @@ public sealed partial class DocumentDesigner
 
 		if (sender is not ListBox list || e.KeyModifiers != KeyModifiers.None)
 		{
+			return;
+		}
+
+		if (this.OnBlockKey(e.Key))
+		{
+			e.Handled = true;
+
 			return;
 		}
 
@@ -369,7 +376,7 @@ public sealed partial class DocumentDesigner
 			e.Pointer.Capture(list);
 		}
 
-		this.FindTileDrop(tile.Kind, e);
+		this.FindTileDrop(tile.Source, e);
 		list.Cursor = new Cursor(this.tileOutlineDrop is not null || this.tileCanvasDrop is not null ? StandardCursorType.DragCopy : StandardCursorType.No);
 		e.Handled = true;
 	}
@@ -399,18 +406,18 @@ public sealed partial class DocumentDesigner
 			return;
 		}
 
-		this.FindTileDrop(tile.Kind, e);
+		this.FindTileDrop(tile.Source, e);
 		(OutlineNodeViewModel Node, DropPosition Position)? outlineDrop = this.tileOutlineDrop;
 		CanvasDropTarget? canvasDrop = this.tileCanvasDrop;
 		this.EndTileDrag(e.Pointer);
 
 		if (outlineDrop is (OutlineNodeViewModel node, DropPosition position))
 		{
-			this.ViewModel.PlaceNewOnOutline(tile.Kind, node, position);
+			this.ViewModel.PlaceNewOnOutline(tile.Source, node, position);
 		}
 		else if (canvasDrop is CanvasDropTarget target)
 		{
-			this.ViewModel.Canvas.PlaceNew(tile.Kind, target, snap: !e.KeyModifiers.HasFlag(KeyModifiers.Alt));
+			this.ViewModel.Canvas.PlaceNew(tile.Source, target, snap: !e.KeyModifiers.HasFlag(KeyModifiers.Alt));
 		}
 
 		e.Handled = true;
@@ -433,9 +440,9 @@ public sealed partial class DocumentDesigner
 	/// Finds where a dragged tile's element would go: an outline's item, before, into or after it as the outline's own
 	/// drag does, or a place on the pages. The status line says where, or why it can't go there.
 	/// </summary>
-	/// <param name="kind">The kind of element.</param>
+	/// <param name="source">What it's made from: a kind of element, or a saved block.</param>
 	/// <param name="e">The pointer's event.</param>
-	private void FindTileDrop(NewElementKind kind, PointerEventArgs e)
+	private void FindTileDrop(NewElementSource source, PointerEventArgs e)
 	{
 		this.ClearTileDrop();
 		Visual? over = this.InputHitTest(e.GetPosition(this)) as Visual;
@@ -452,7 +459,7 @@ public sealed partial class DocumentDesigner
 
 			foreach (DropPosition position in tries)
 			{
-				(bool can, string? words) = this.ViewModel.NewDropOnOutline(kind, node, position);
+				(bool can, string? words) = this.ViewModel.NewDropOnOutline(source, node, position);
 
 				if (can)
 				{
@@ -476,7 +483,7 @@ public sealed partial class DocumentDesigner
 		if ((over as PageCanvas ?? over?.FindAncestorOfType<PageCanvas>()) is PageCanvas canvas)
 		{
 			Point point = e.GetPosition(canvas);
-			this.tileCanvasDrop = canvas.NewDropAt(this.ViewModel.Canvas, kind, point);
+			this.tileCanvasDrop = canvas.NewDropAt(this.ViewModel.Canvas, source, point);
 			this.ViewModel.Canvas.PendingFromKeyboard = false;
 			this.ViewModel.Canvas.Pending = this.tileCanvasDrop;
 			canvas.ScrollNear(point);

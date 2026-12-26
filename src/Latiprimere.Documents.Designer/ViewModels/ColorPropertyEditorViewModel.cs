@@ -65,12 +65,21 @@ internal sealed partial class ColorPropertyEditorViewModel : TextPropertyEditorV
 	[NotifyPropertyChangedFor(nameof(HasNoColor))]
 	public partial IBrush? Swatch { get; private set; }
 
-	/// <summary>Gets a value indicating whether it's none, or not a colour.</summary>
+	/// <summary>Gets a value indicating whether it's none, or not a colour; not when there are several.</summary>
 	public bool HasNoColor
 	{
 		get
 		{
-			return this.Swatch is null;
+			return this.Swatch is null && !this.ShowsSeveral;
+		}
+	}
+
+	/// <inheritdoc/>
+	public override string Placeholder
+	{
+		get
+		{
+			return base.Placeholder ?? DesignerStrings.ColorNone;
 		}
 	}
 
@@ -95,6 +104,13 @@ internal sealed partial class ColorPropertyEditorViewModel : TextPropertyEditorV
 	public void Use(string hex)
 	{
 		this.Text = hex;
+
+		if (hex.Length == 0)
+		{
+			// None for all, where there are several
+			this.Clear();
+		}
+
 		this.Commit();
 	}
 
@@ -104,10 +120,12 @@ internal sealed partial class ColorPropertyEditorViewModel : TextPropertyEditorV
 		base.Show(document);
 
 		// Every colour seen here is offered again, so one used in the document is easily used elsewhere in it
-		if (this.Shown.Length > 0)
+		foreach (string hex in this.Property.Parts.DefaultIfEmpty(this.Property).Select(part => ((TextDesignProperty)part).Read(document)).Where(hex => hex.Length > 0).Distinct())
 		{
-			this.Remember(this.Shown);
+			this.Remember(hex);
 		}
+
+		this.OnPropertyChanged(nameof(this.HasNoColor));
 	}
 
 	/// <inheritdoc/>
