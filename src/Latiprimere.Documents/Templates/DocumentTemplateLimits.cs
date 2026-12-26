@@ -8,7 +8,7 @@ public sealed record DocumentTemplateLimits
 {
 	/// <summary>
 	/// Gets the defaults: 1,000 files, 64 MiB unpacked, files expanding at most 1,000 times, JSON nested 64 deep,
-	/// 100,000 elements, and 1,000,000 elements in a document built from it.
+	/// 100,000 elements, 256 font faces, and 1,000,000 elements in a document built from it.
 	/// </summary>
 	public static DocumentTemplateLimits Default { get; } = new DocumentTemplateLimits();
 
@@ -34,9 +34,15 @@ public sealed record DocumentTemplateLimits
 	public int MaxJsonDepth { get; init; } = 64;
 
 	/// <summary>
-	/// Gets the most elements, runs, rows and cells its document may have, together.
+	/// Gets the most elements, runs, rows, cells and font families its document may have, together.
 	/// </summary>
 	public int MaxElements { get; init; } = 100_000;
+
+	/// <summary>
+	/// Gets the most font faces its families may use, together: each face of a file is read and checked on its own, so
+	/// a collection whose header lists thousands of faces could otherwise be read thousands of times.
+	/// </summary>
+	public int MaxFontFaces { get; init; } = 256;
 
 	/// <summary>
 	/// Gets the most elements, runs, rows and cells a document built from the template may have, together, once its

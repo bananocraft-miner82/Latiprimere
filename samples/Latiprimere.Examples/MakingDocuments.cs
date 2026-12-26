@@ -298,6 +298,63 @@ internal static class MakingDocuments
 	}
 
 	/// <summary>
+	/// Loads Noto Sans, which has Latin, Greek and Cyrillic, with Noto Sans SC for the Chinese it hasn't, from the
+	/// folder the font files are in.
+	/// </summary>
+	/// <param name="folder">The folder.</param>
+	/// <returns>The family.</returns>
+	public static FontFamily NotoSans(string folder)
+	{
+		FontFamily chinese = FontFamily.Create("Noto Sans SC", FontFace.FromFile(Path.Combine(folder, "NotoSansSC-Subset.otf")));
+
+		return FontFamily.Create(
+			"Noto Sans",
+			FontFace.FromFile(Path.Combine(folder, "NotoSans-Regular.ttf")),
+			bold: FontFace.FromFile(Path.Combine(folder, "NotoSans-Bold.ttf")))
+			.WithFallbacks(chinese);
+	}
+
+	/// <summary>
+	/// Lays out a thank-you note to go in the parcel, in English, Greek, Russian and Chinese, in a family of embedded
+	/// fonts.
+	/// </summary>
+	/// <param name="family">The family, such as <see cref="NotoSans"/>'s.</param>
+	/// <param name="order">The order.</param>
+	/// <returns>The note.</returns>
+	public static Document ThankYouNote(FontFamily family, Order order)
+	{
+		(string Thanks, string Help)[] languages =
+		[
+			("Thank you for your order", "If you have any questions, write to us and we'll answer as soon as we can."),
+			("Ευχαριστούμε για την παραγγελία σας", "Αν έχετε απορίες, γράψτε μας και θα σας απαντήσουμε το συντομότερο."),
+			("Спасибо за ваш заказ", "Если у вас есть вопросы, напишите нам, и мы ответим как можно скорее."),
+			("感谢您的订购", "如有任何问题，请随时联系我们，我们会尽快回复。")
+		];
+
+		TextStyle text = TextStyle.Default.WithFamily(family).WithSize(11);
+
+		return Document.Create(PageSettings.For(MediaSize.A5), document =>
+		{
+			document.Information(title: "Thank you", author: "Corner Shop");
+			document.DefaultTextStyle(text);
+			document.Content(content =>
+			{
+				content.Text("Corner Shop", text.WithSize(18).Bold());
+				content.Spacing(Length.FromMillimeters(6));
+
+				foreach ((string thanks, string help) in languages)
+				{
+					content.Text(thanks, text.WithSize(14).Bold());
+					content.Text(help);
+					content.Spacing(Length.FromMillimeters(4));
+				}
+
+				content.Text("Order " + order.Number, text.Italic());
+			});
+		});
+	}
+
+	/// <summary>
 	/// Writes an amount in pounds.
 	/// </summary>
 	/// <param name="amount">The amount.</param>

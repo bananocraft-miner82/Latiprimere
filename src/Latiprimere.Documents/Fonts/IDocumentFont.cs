@@ -1,9 +1,11 @@
+using System.Text;
+
 namespace Latiprimere.Documents.Fonts;
 
 /// <summary>
 /// A font text is measured and written in: which code shows each character, how wide each code is, and its kerning
-/// (ADR 0078, D3). The standard 14 fonts implement it now; stage 2b's embedded fonts will too, with glyph indexes as
-/// their codes, so laying text out doesn't change.
+/// (ADR 0078, D3). The standard 14 fonts implement it, their codes bytes; embedded fonts do too, their codes glyph
+/// indexes (ADR 0089), so laying text out doesn't change.
 /// </summary>
 /// <remarks>Measurements are in thousandths of the font's size, as AFM and font files give them.</remarks>
 internal interface IDocumentFont
@@ -32,10 +34,11 @@ internal interface IDocumentFont
 	/// <summary>
 	/// Finds the code that shows a character.
 	/// </summary>
-	/// <param name="character">The character.</param>
+	/// <param name="character">The character, a whole code point, so one past the Basic Multilingual Plane is one
+	/// character, not two halves of a surrogate pair (ADR 0089, D6).</param>
 	/// <param name="code">The code, or 0 if the font can't show it.</param>
 	/// <returns>Whether it can.</returns>
-	bool TryEncode(char character, out ushort code);
+	bool TryEncode(Rune character, out ushort code);
 
 	/// <summary>
 	/// Gets how far a code moves the pen.

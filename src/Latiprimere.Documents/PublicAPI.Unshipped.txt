@@ -227,3 +227,26 @@ static Latiprimere.Documents.Elements.TableColumn.operator ==(Latiprimere.Docume
 static Latiprimere.Documents.Elements.TableLines.Grid.get -> Latiprimere.Documents.Elements.TableLines!
 static Latiprimere.Documents.Elements.TableLines.operator !=(Latiprimere.Documents.Elements.TableLines? left, Latiprimere.Documents.Elements.TableLines? right) -> bool
 static Latiprimere.Documents.Elements.TableLines.operator ==(Latiprimere.Documents.Elements.TableLines? left, Latiprimere.Documents.Elements.TableLines? right) -> bool
+Latiprimere.Documents.FontFace
+Latiprimere.Documents.FontFace.Equals(Latiprimere.Documents.FontFace? other) -> bool
+Latiprimere.Documents.FontFace.Index.get -> int
+Latiprimere.Documents.FontFace.Name.get -> string!
+Latiprimere.Documents.FontFamily.Bold.get -> Latiprimere.Documents.FontFace?
+Latiprimere.Documents.FontFamily.BoldItalic.get -> Latiprimere.Documents.FontFace?
+Latiprimere.Documents.FontFamily.Fallbacks.get -> System.Collections.Generic.IReadOnlyList<Latiprimere.Documents.FontFamily!>!
+Latiprimere.Documents.FontFamily.IsEmbedded.get -> bool
+Latiprimere.Documents.FontFamily.Italic.get -> Latiprimere.Documents.FontFace?
+Latiprimere.Documents.FontFamily.Regular.get -> Latiprimere.Documents.FontFace?
+Latiprimere.Documents.FontFamily.WithFallbacks(params Latiprimere.Documents.FontFamily![]! fallbacks) -> Latiprimere.Documents.FontFamily!
+override Latiprimere.Documents.FontFace.Equals(object? obj) -> bool
+override Latiprimere.Documents.FontFace.GetHashCode() -> int
+override Latiprimere.Documents.FontFace.ToString() -> string!
+static Latiprimere.Documents.FontFace.FromBytes(System.ReadOnlySpan<byte> bytes, int index = 0) -> Latiprimere.Documents.FontFace!
+static Latiprimere.Documents.FontFace.FromFile(string! path, int index = 0) -> Latiprimere.Documents.FontFace!
+static Latiprimere.Documents.FontFace.FromStream(System.IO.Stream! stream, int index = 0) -> Latiprimere.Documents.FontFace!
+static Latiprimere.Documents.FontFace.operator !=(Latiprimere.Documents.FontFace? left, Latiprimere.Documents.FontFace? right) -> bool
+static Latiprimere.Documents.FontFace.operator ==(Latiprimere.Documents.FontFace? left, Latiprimere.Documents.FontFace? right) -> bool
+static Latiprimere.Documents.FontFamily.Create(string! name, Latiprimere.Documents.FontFace! regular, Latiprimere.Documents.FontFace? bold = null, Latiprimere.Documents.FontFace? italic = null, Latiprimere.Documents.FontFace? boldItalic = null) -> Latiprimere.Documents.FontFamily!
+static Latiprimere.Documents.FontFace.FromStreamAsync(System.IO.Stream! stream, int index = 0, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Latiprimere.Documents.FontFace!>!
+Latiprimere.Documents.Templates.DocumentTemplateLimits.MaxFontFaces.get -> int
+Latiprimere.Documents.Templates.DocumentTemplateLimits.MaxFontFaces.init -> void

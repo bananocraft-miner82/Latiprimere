@@ -22,7 +22,7 @@
 	</data>
 	<data name="TextMissingCharacterUnsupported" xml:space="preserve">
 		<value>TextStyle.MissingCharacter {0} can't be set in {1} itself, so it can't stand in for characters the font lacks.</value>
-		<comment>{0} is the character's code; {1} the font.</comment>
+		<comment>{0} is the character's code; {1} the font, or the fonts tried, separated by commas.</comment>
 	</data>
 	<data name="ColorHexInvalid" xml:space="preserve">
 		<value>'{0}' isn't a colour: give six hexadecimal digits, red, green and blue, such as #1F4E79, with or without the #, or three, such as #F80.</value>
@@ -137,7 +137,7 @@
 		<comment>{0} is the path.</comment>
 	</data>
 	<data name="TemplateAssetHash" xml:space="preserve">
-		<value>The image {0} isn't the file its name says: its SHA-256 differs.</value>
+		<value>The asset {0} isn't the file its name says: its SHA-256 differs.</value>
 		<comment>{0} is the entry's name.</comment>
 	</data>
 	<data name="TemplateAssetMissing" xml:space="preserve">
@@ -251,7 +251,7 @@
 		<comment>{0} is the most bytes.</comment>
 	</data>
 	<data name="TemplateTooManyElements" xml:space="preserve">
-		<value>The template has more than {0} elements, runs, rows and cells.</value>
+		<value>The template has more than {0} elements, runs, rows, cells and font families.</value>
 		<comment>{0} is the most.</comment>
 	</data>
 	<data name="TemplateTooManyEntries" xml:space="preserve">
@@ -350,5 +350,113 @@
 	<data name="LayoutTooMuchWork" xml:space="preserve">
 		<value>Laying out the document means laying out more than {0} elements, counting its headers and footers on every page and each time it is laid out again for its page count. Split it into smaller documents, or give it fewer elements.</value>
 		<comment>{0} is the most.</comment>
+	</data>
+	<data name="FontTooLarge" xml:space="preserve">
+		<value>The font {0} is {1} bytes, larger than the most a font may be, {2} bytes.</value>
+		<comment>{0} is what the font is called, such as its file's name; {1} its size; {2} the most.</comment>
+	</data>
+	<data name="FontWoff" xml:space="preserve">
+		<value>The font {0} is a WOFF or WOFF2 web font, which can't be embedded. Use the TrueType or OpenType font it was made from.</value>
+		<comment>{0} is what the font is called, such as its file's name.</comment>
+	</data>
+	<data name="FontType1" xml:space="preserve">
+		<value>The font {0} is a PostScript Type 1 font, which can't be embedded. Use a TrueType or OpenType font.</value>
+		<comment>{0} is what the font is called, such as its file's name.</comment>
+	</data>
+	<data name="FontNotOpenType" xml:space="preserve">
+		<value>The font {0} isn't a TrueType or OpenType font, nor a collection of them.</value>
+		<comment>{0} is what the font is called, such as its file's name.</comment>
+	</data>
+	<data name="FontCollectionIndex" xml:space="preserve">
+		<value>The font {0} is a collection of {1} fonts, numbered from 0, so it has no font {2}.</value>
+		<comment>{0} is what the font is called, such as its file's name; {1} how many fonts it has; {2} the number asked for.</comment>
+	</data>
+	<data name="FontNotCollection" xml:space="preserve">
+		<value>The font {0} is a single font, not a collection, so its number must be 0, not {1}.</value>
+		<comment>{0} is what the font is called, such as its file's name; {1} the number asked for.</comment>
+	</data>
+	<data name="FontDirectoryDamaged" xml:space="preserve">
+		<value>The font {0} can't be read: its list of tables is damaged.</value>
+		<comment>{0} is what the font is called, such as its file's name.</comment>
+	</data>
+	<data name="FontTableMissing" xml:space="preserve">
+		<value>The font {0} can't be read: it has no '{1}' table, which it needs.</value>
+		<comment>{0} is what the font is called, such as its file's name; {1} the table's tag, such as hmtx.</comment>
+	</data>
+	<data name="FontTableDamaged" xml:space="preserve">
+		<value>The font {0} can't be read: its '{1}' table is damaged.</value>
+		<comment>{0} is what the font is called, such as its file's name; {1} the table's tag, such as hmtx.</comment>
+	</data>
+	<data name="FontNoUnicodeMap" xml:space="preserve">
+		<value>The font {0} has no Unicode character map, so its characters can't be found. Symbol fonts, such as Wingdings, have none.</value>
+		<comment>{0} is what the font is called, such as its file's name.</comment>
+	</data>
+	<data name="FontCff2" xml:space="preserve">
+		<value>The font {0} has variable CFF2 outlines, which can't be embedded. Use a TrueType or static OpenType version of it.</value>
+		<comment>{0} is what the font is called, such as its file's name.</comment>
+	</data>
+	<data name="FontNoOutlines" xml:space="preserve">
+		<value>The font {0} has no outlines, only bitmaps or nothing, so it can't be embedded.</value>
+		<comment>{0} is what the font is called, such as its file's name.</comment>
+	</data>
+	<data name="FontEmbeddingRestricted" xml:space="preserve">
+		<value>The font {0} can't be embedded: its licence doesn't allow it, as its embedding permissions are 'restricted licence'.</value>
+		<comment>{0} is the font's full name.</comment>
+	</data>
+	<data name="FontEmbeddingBitmapOnly" xml:space="preserve">
+		<value>The font {0} can't be embedded: its licence allows only its bitmaps to be, and a document needs its outlines.</value>
+		<comment>{0} is the font's full name.</comment>
+	</data>
+	<data name="TextCharacterNotInFonts" xml:space="preserve">
+		<value>The character {0}, at position {1} of the text "{2}", can't be set in any of the fonts tried: {3}. Give the family a fallback with that character, with FontFamily.WithFallbacks, or set TextStyle.MissingCharacter to print another character in its place.</value>
+		<comment>{0} is the character's code, such as U+4E00; {1} its zero-based position in the text; {2} the text, shortened if long; {3} the fonts tried, separated by commas.</comment>
+	</data>
+	<data name="FontFromStream" xml:space="preserve">
+		<value>from a stream</value>
+		<comment>What a font read by FontFace.FromStream is called in a message until its name is read: "The font from a stream can't be read".</comment>
+	</data>
+	<data name="FontFromBytes" xml:space="preserve">
+		<value>from bytes</value>
+		<comment>What a font read by FontFace.FromBytes is called in a message until its name is read: "The font from bytes can't be read".</comment>
+	</data>
+	<data name="FontFamilyNameStandard" xml:space="preserve">
+		<value>An embedded font family can't be called {0}, as a standard font family is: Helvetica, Times, Courier, Symbol and ZapfDingbats are kept for them. Give it a name of its own.</value>
+		<comment>{0} is the name given.</comment>
+	</data>
+	<data name="TemplateTooManyFontFaces" xml:space="preserve">
+		<value>The template's font families use more than {0} font faces.</value>
+		<comment>{0} is the most.</comment>
+	</data>
+	<data name="FontFamilyTooManyFallbacks" xml:space="preserve">
+		<value>The font family {0} can have at most {1} fallbacks.</value>
+		<comment>{0} is the family's name; {1} is the most it can have.</comment>
+	</data>
+	<data name="FontFamilyFallbacksTooDeep" xml:space="preserve">
+		<value>The font family {0} has fallbacks whose own fallbacks go more than {1} families deep.</value>
+		<comment>{0} is the family's name; {1} is how deep they can go.</comment>
+	</data>
+	<data name="TemplateFontNameClash" xml:space="preserve">
+		<value>Two different font families are both called {0}, and a template names a family by its name. Give one of them another name, or use the same family, with the same faces and fallbacks, for both.</value>
+		<comment>{0} is the families' name.</comment>
+	</data>
+	<data name="TemplateFontTwice" xml:space="preserve">
+		<value>The fonts list has two families called {0}.</value>
+		<comment>{0} is the family's name.</comment>
+	</data>
+	<data name="TemplateFontStandardFaces" xml:space="preserve">
+		<value>{0} is a standard font family, so it's listed only for its fallbacks: it can't have faces.</value>
+		<comment>{0} is the family's name.</comment>
+	</data>
+	<data name="TemplateFontUnknown" xml:space="preserve">
+		<value>There's no font family called {0}: it must be Helvetica, Times, Courier, Symbol, ZapfDingbats, or a family in the fonts list.</value>
+		<comment>{0} is the name given.</comment>
+	</data>
+	<data name="TemplateFontFallbackCircle" xml:space="preserve">
+		<value>The font family {0} comes back to itself through its fallbacks.</value>
+		<comment>{0} is the family's name.</comment>
+	</data>
+	<data name="TemplateFontAssetMissing" xml:space="preserve">
+		<value>The font {0} isn't in the template's assets.</value>
+		<comment>{0} is the asset's name.</comment>
 	</data>
 </root>

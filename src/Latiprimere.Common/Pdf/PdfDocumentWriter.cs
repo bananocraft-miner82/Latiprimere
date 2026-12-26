@@ -4,8 +4,8 @@ using System.Text;
 namespace Latiprimere;
 
 /// <summary>
-/// Writes a PDF document page by page: images, text in the standard 14 fonts, and paths, filled, stroked or clipping,
-/// placed on each page (ADR 0045). For PCLm, whose pages are images in strips; for images and text sent as PDF to
+/// Writes a PDF document page by page: images, text in the standard 14 fonts or in embedded TrueType and OpenType
+/// fonts (ADR 0089, D3), and paths, filled, stroked or clipping, placed on each page (ADR 0045). For PCLm, whose pages are images in strips; for images and text sent as PDF to
 /// printers and the Windows spooler that can't take them (Phase 4 plan, P4-1); for the test page (ADR 0059); and,
 /// compiled from the same source, for <c>Latiprimere.Documents</c>'s documents (ADR 0078, D10).
 /// </summary>
@@ -348,6 +348,102 @@ internal sealed class PdfDocumentWriter : IDisposable
 		current.Content
 			.Append(PdfSyntax.FormatNumber(x)).Append(' ').Append(PdfSyntax.FormatNumber(y))
 			.Append(" Td ").Append(shown).Append(spaced ? " TJ ET Q\n" : " TJ ET\n");
+	}
+
+	/// <summary>
+	/// Draws a line of text in an embedded font, in the current fill colour, as glyphs with kerning between them (PDF's
+	/// <c>TJ</c>, ISO 32000-1, 9.4.3). The font is embedded when the document ends, with the glyphs its pages used.
+	/// </summary>
+	/// <param name="font">The font. The same instance is the same PDF font throughout the document.</param>
+	/// <param name="fontSize">Its size, in points.</param>
+	/// <param name="x">The text's left, in points.</param>
+	/// <param name="y">Its baseline, in points.</param>
+	/// <param name="glyphs">The glyphs, the characters they show, and the kerning after each.</param>
+	/// <param name="characterSpacing">Space added after every glyph, in points; 0 for none.</param>
+	/// <param name="wordSpacing">Space added after every glyph that shows a space, in points, as justified text needs;
+	/// 0 for none. Written as <c>TJ</c>'s adjustments, as <c>Tw</c> acts only on one-byte codes (9.3.3).</param>
+	/// <param name="slant">How far the glyphs lean right for each unit up, as a made italic's do; 0 for upright.</param>
+	/// <param name="isStroked">Whether the glyphs' outlines are stroked, in the stroke colour and line width set, as
+	/// well as filled, as a made bold's are.</param>
+	/// <exception cref="ArgumentNullException"><paramref name="font"/> or <paramref name="glyphs"/> is
+	/// <see langword="null"/>.</exception>
+	/// <exception cref="ArgumentOutOfRangeException">The size isn't positive and finite, a position, a spacing or an
+	/// adjustment isn't finite, or a character isn't a Unicode scalar value.</exception>
+	/// <exception cref="InvalidOperationException">No page is started, or a path is being built.</exception>
+	public void DrawText(IPdfEmbeddedFont font, double fontSize, double x, double y, IReadOnlyList<PdfGlyph> glyphs, double characterSpacing = 0, double wordSpacing = 0, double slant = 0, bool isStroked = false)
+	{
+		ArgumentNullException.ThrowIfNull(font);
+		ArgumentNullException.ThrowIfNull(glyphs);
+		ArgumentOutOfRangeException.ThrowIfNotPositive(fontSize);
+		ArgumentOutOfRangeException.ThrowIfNotFinite(characterSpacing, nameof(characterSpacing));
+		ArgumentOutOfRangeException.ThrowIfNotFinite(wordSpacing, nameof(wordSpacing));
+		ArgumentOutOfRangeException.ThrowIfNotFinite(slant, nameof(slant));
+		ArgumentOutOfRangeException.ThrowIfNotFinite(x, nameof(x));
+		ArgumentOutOfRangeException.ThrowIfNotFinite(y, nameof(y));
+
+		// Checked before any glyph is given a code, so a refused line leaves the font as it was
+		foreach (PdfGlyph glyph in glyphs)
+		{
+			ArgumentOutOfRangeException.ThrowIfNotFinite(glyph.AdjustmentAfter, nameof(glyphs));
+
+			if (!Rune.IsValid(glyph.Character))
+			{
+				throw new ArgumentOutOfRangeException(nameof(glyphs), glyph.Character, null);
+			}
+		}
+
+		PdfPageContent current = this.RequirePageOutsidePath();
+		PdfFontResource resource = this.UseFont(current, font);
+
+		// Each code two bytes, in hexadecimal; word spacing moves on after each space as kerning does, in thousandths
+		// of the size
+		double spaceAdjustment = -wordSpacing * 1000 / fontSize;
+		StringBuilder shown = new StringBuilder("[");
+		bool isOpen = false;
+
+		foreach (PdfGlyph glyph in glyphs)
+		{
+			ushort code = resource.UseGlyph(glyph.Glyph, glyph.Character);
+			shown.Append(isOpen ? string.Empty : "<").Append(code.ToString("X4", CultureInfo.InvariantCulture));
+			isOpen = true;
+
+			double adjustment = glyph.AdjustmentAfter + (glyph.Character == ' ' ? spaceAdjustment : 0);
+
+			if (adjustment != 0)
+			{
+				shown.Append("> ").Append(PdfSyntax.FormatNumber(adjustment)).Append(' ');
+				isOpen = false;
+			}
+		}
+
+		shown.Append(isOpen ? ">]" : "]");
+
+		// Character spacing and the rendering mode outlast ET, so text that sets them is drawn in a state of its own
+		// (9.3); a slant is the text matrix's, which BT sets again (9.4.2)
+		bool spaced = characterSpacing != 0;
+		bool ownState = spaced || isStroked;
+
+		current.Content
+			.Append(ownState ? "q BT /" : "BT /").Append(resource.Name).Append(' ').Append(PdfSyntax.FormatNumber(fontSize)).Append(" Tf ");
+
+		if (spaced)
+		{
+			current.Content.Append(PdfSyntax.FormatNumber(characterSpacing)).Append(" Tc ");
+		}
+
+		if (isStroked)
+		{
+			current.Content.Append("2 Tr ");
+		}
+
+		if (slant != 0)
+		{
+			current.Content.Append("1 0 ").Append(PdfSyntax.FormatNumber(slant)).Append(" 1 ");
+		}
+
+		current.Content
+			.Append(PdfSyntax.FormatNumber(x)).Append(' ').Append(PdfSyntax.FormatNumber(y))
+			.Append(slant != 0 ? " Tm " : " Td ").Append(shown).Append(ownState ? " TJ ET Q\n" : " TJ ET\n");
 	}
 
 	/// <summary>
@@ -815,6 +911,13 @@ internal sealed class PdfDocumentWriter : IDisposable
 		// those two their own (9.6.2.2)
 		foreach (PdfFontResource font in this.fonts.Where(font => font.Number is not null))
 		{
+			if (font.Embedded is not null)
+			{
+				this.WriteEmbeddedFont(font);
+
+				continue;
+			}
+
 			string encoding = PdfStandardFonts.UsesWinAnsiEncoding(font.Font) ? " /Encoding /WinAnsiEncoding" : string.Empty;
 
 			this.objects.WriteObject(font.Number!.Value, "<< /Type /Font /Subtype /Type1 /BaseFont /" + PdfStandardFonts.GetBaseFont(font.Font) + encoding + " >>");
@@ -851,6 +954,102 @@ internal sealed class PdfDocumentWriter : IDisposable
 	private static string Reference(int number)
 	{
 		return number.ToString(CultureInfo.InvariantCulture) + " 0 R";
+	}
+
+	/// <summary>
+	/// Makes a font's PostScript name fit to be a PDF name: printable ASCII other than PDF's delimiters, at most 56
+	/// characters, so a subset's tag and the name stay under PDF's 127 (Annex C) and PostScript's 63.
+	/// </summary>
+	/// <param name="postScriptName">The name, from the font.</param>
+	/// <returns>The name, or <c>Embedded</c> if nothing of it is left.</returns>
+	private static string FormatFontName(string postScriptName)
+	{
+		StringBuilder name = new StringBuilder();
+
+		foreach (char character in postScriptName)
+		{
+			if (character is > ' ' and < '\x7F' and not ('(' or ')' or '<' or '>' or '[' or ']' or '{' or '}' or '/' or '%' or '#') && name.Length < 56)
+			{
+				name.Append(character);
+			}
+		}
+
+		return name.Length > 0 ? name.ToString() : "Embedded";
+	}
+
+	/// <summary>
+	/// Makes a subset's tag: six capital letters from the glyphs it holds and its font's name, so the same subset has
+	/// the same tag, and different subsets of a font, in documents merged later, almost always differ (9.6.4).
+	/// </summary>
+	/// <param name="glyphs">The subset's glyphs, by code.</param>
+	/// <param name="name">The font's name.</param>
+	/// <returns>The tag, such as <c>KQXBRA</c>.</returns>
+	private static string FormatSubsetTag(List<ushort> glyphs, string name)
+	{
+		// FNV-1a, 64 bits
+		ulong hash = 14695981039346656037;
+
+		foreach (char character in name)
+		{
+			hash = (hash ^ character) * 1099511628211;
+		}
+
+		foreach (ushort glyph in glyphs)
+		{
+			hash = (hash ^ glyph) * 1099511628211;
+		}
+
+		char[] tag = new char[6];
+
+		for (int index = 0; index < tag.Length; index++)
+		{
+			tag[index] = (char)('A' + (int)(hash % 26));
+			hash /= 26;
+		}
+
+		return new string(tag);
+	}
+
+	/// <summary>
+	/// Writes a <c>ToUnicode</c> CMap: each code, two bytes, mapped to the character it showed, in UTF-16 (9.10.3).
+	/// </summary>
+	/// <param name="characters">Each code's character, a code point, or -1 for none.</param>
+	/// <returns>The CMap.</returns>
+	private static string FormatToUnicode(List<int> characters)
+	{
+		List<int> codes = Enumerable.Range(0, characters.Count).Where(code => characters[code] >= 0).ToList();
+		StringBuilder map = new StringBuilder();
+
+		map.Append("/CIDInit /ProcSet findresource begin\n12 dict begin\nbegincmap\n")
+			.Append("/CIDSystemInfo << /Registry (Adobe) /Ordering (UCS) /Supplement 0 >> def\n")
+			.Append("/CMapName /Adobe-Identity-UCS def\n/CMapType 2 def\n")
+			.Append("1 begincodespacerange\n<0000> <FFFF>\nendcodespacerange\n");
+
+		// At most 100 mappings a block (Adobe's technical note 5014)
+		for (int start = 0; start < codes.Count; start += 100)
+		{
+			int count = Math.Min(100, codes.Count - start);
+			map.Append(count.ToString(CultureInfo.InvariantCulture)).Append(" beginbfchar\n");
+
+			for (int index = start; index < start + count; index++)
+			{
+				int code = codes[index];
+				map.Append('<').Append(code.ToString("X4", CultureInfo.InvariantCulture)).Append("> <");
+
+				foreach (char unit in new Rune(characters[code]).ToString())
+				{
+					map.Append(((int)unit).ToString("X4", CultureInfo.InvariantCulture));
+				}
+
+				map.Append(">\n");
+			}
+
+			map.Append("endbfchar\n");
+		}
+
+		map.Append("endcmap\nCMapName currentdict /CMap defineresource pop\nend\nend\n");
+
+		return map.ToString();
 	}
 
 	/// <summary>
@@ -914,7 +1113,7 @@ internal sealed class PdfDocumentWriter : IDisposable
 	/// <returns>Its resource name, such as <c>F1</c>.</returns>
 	private string UseFont(PdfPageContent current, PdfStandardFont font)
 	{
-		PdfFontResource? resource = this.fonts.Find(candidate => candidate.Font == font);
+		PdfFontResource? resource = this.fonts.Find(candidate => candidate.Embedded is null && candidate.Font == font);
 
 		if (resource is null)
 		{
@@ -928,6 +1127,129 @@ internal sealed class PdfDocumentWriter : IDisposable
 		}
 
 		return resource.Name;
+	}
+
+	/// <summary>
+	/// Gets an embedded font's resource on a page, naming the font the first time the document uses it.
+	/// </summary>
+	/// <param name="current">The page.</param>
+	/// <param name="font">The font.</param>
+	/// <returns>Its resource.</returns>
+	private PdfFontResource UseFont(PdfPageContent current, IPdfEmbeddedFont font)
+	{
+		PdfFontResource? resource = this.fonts.Find(candidate => ReferenceEquals(candidate.Embedded, font));
+
+		if (resource is null)
+		{
+			resource = new PdfFontResource(font, "F" + (this.fonts.Count + 1).ToString(CultureInfo.InvariantCulture));
+			this.fonts.Add(resource);
+		}
+
+		if (!current.Fonts.Contains(resource))
+		{
+			current.Fonts.Add(resource);
+		}
+
+		return resource;
+	}
+
+	/// <summary>
+	/// Writes an embedded font: a Type0 font with <c>Identity-H</c> encoding, its CID font, descriptor, widths and
+	/// program, and its <c>ToUnicode</c> map, so its text copies and searches (9.7, 9.10.3).
+	/// </summary>
+	/// <param name="font">The font's resource, with the glyphs the document used.</param>
+	private void WriteEmbeddedFont(PdfFontResource font)
+	{
+		IPdfEmbeddedFont embedded = font.Embedded!;
+		PdfFontProgram program = embedded.CreateProgram(font.Glyphs);
+		bool isTrueType = embedded.Outlines == PdfFontOutlines.TrueType;
+
+		// A subset's name starts with a tag of six capital letters, the same for the same glyphs (9.6.4)
+		string name = PdfDocumentWriter.FormatFontName(embedded.PostScriptName);
+		string baseFont = program.IsSubset ? PdfDocumentWriter.FormatSubsetTag(font.Glyphs, name) + "+" + name : name;
+
+		int programNumber = this.objects.ReserveObject();
+		this.objects.WriteStream
+		(
+			programNumber,
+			isTrueType ? "/Length1 " + program.Data.Length.ToString(CultureInfo.InvariantCulture) : "/Subtype /CIDFontType0C",
+			PdfStreamEncoding.Flate,
+			stream => stream.Write(program.Data)
+		);
+
+		// Symbolic, as a CID font's glyphs are reached by code, not by a standard encoding (9.8.2)
+		int flags = 4 | (embedded.IsFixedPitch ? 1 : 0) | (embedded.IsItalic ? 64 : 0);
+		(double xMin, double yMin, double xMax, double yMax) = embedded.Bounds;
+		int descriptorNumber = this.objects.ReserveObject();
+
+		this.objects.WriteObject
+		(
+			descriptorNumber,
+			"<< /Type /FontDescriptor /FontName /" + baseFont
+			+ " /Flags " + flags.ToString(CultureInfo.InvariantCulture)
+			+ " /FontBBox [" + PdfSyntax.FormatNumber(Math.Floor(xMin)) + " " + PdfSyntax.FormatNumber(Math.Floor(yMin))
+			+ " " + PdfSyntax.FormatNumber(Math.Ceiling(xMax)) + " " + PdfSyntax.FormatNumber(Math.Ceiling(yMax)) + "]"
+			+ " /ItalicAngle " + PdfSyntax.FormatNumber(embedded.ItalicAngle)
+			+ " /Ascent " + PdfSyntax.FormatNumber(embedded.Ascender)
+			+ " /Descent " + PdfSyntax.FormatNumber(embedded.Descender)
+			+ " /CapHeight " + PdfSyntax.FormatNumber(embedded.CapHeight)
+			+ " /StemV " + PdfSyntax.FormatNumber(embedded.StemWidth)
+			+ (isTrueType ? " /FontFile2 " : " /FontFile3 ") + PdfDocumentWriter.Reference(programNumber) + " >>"
+		);
+
+		// A subset's glyph n is code n's; the whole font's glyphs are mapped from the codes, two bytes each (9.7.4.2)
+		string glyphMap = string.Empty;
+
+		if (isTrueType && program.IsSubset)
+		{
+			glyphMap = " /CIDToGIDMap /Identity";
+		}
+		else if (isTrueType)
+		{
+			byte[] map = new byte[font.Glyphs.Count * 2];
+
+			for (int code = 0; code < font.Glyphs.Count; code++)
+			{
+				map[code * 2] = (byte)(font.Glyphs[code] >> 8);
+				map[(code * 2) + 1] = (byte)font.Glyphs[code];
+			}
+
+			int mapNumber = this.objects.ReserveObject();
+			this.objects.WriteStream(mapNumber, string.Empty, PdfStreamEncoding.Flate, stream => stream.Write(map));
+			glyphMap = " /CIDToGIDMap " + PdfDocumentWriter.Reference(mapNumber);
+		}
+
+		StringBuilder widths = new StringBuilder("[0 [");
+
+		for (int code = 0; code < font.Glyphs.Count; code++)
+		{
+			widths.Append(code == 0 ? string.Empty : " ").Append(PdfSyntax.FormatNumber(embedded.GetWidth(font.Glyphs[code])));
+		}
+
+		widths.Append("]]");
+
+		int descendantNumber = this.objects.ReserveObject();
+
+		this.objects.WriteObject
+		(
+			descendantNumber,
+			"<< /Type /Font /Subtype " + (isTrueType ? "/CIDFontType2" : "/CIDFontType0") + " /BaseFont /" + baseFont
+			+ " /CIDSystemInfo << /Registry (Adobe) /Ordering (Identity) /Supplement 0 >>"
+			+ " /FontDescriptor " + PdfDocumentWriter.Reference(descriptorNumber)
+			+ " /W " + widths + glyphMap + " >>"
+		);
+
+		byte[] toUnicode = Encoding.ASCII.GetBytes(PdfDocumentWriter.FormatToUnicode(font.Characters));
+		int toUnicodeNumber = this.objects.ReserveObject();
+		this.objects.WriteStream(toUnicodeNumber, string.Empty, PdfStreamEncoding.Flate, stream => stream.Write(toUnicode));
+
+		this.objects.WriteObject
+		(
+			font.Number!.Value,
+			"<< /Type /Font /Subtype /Type0 /BaseFont /" + baseFont + " /Encoding /Identity-H"
+			+ " /DescendantFonts [" + PdfDocumentWriter.Reference(descendantNumber) + "]"
+			+ " /ToUnicode " + PdfDocumentWriter.Reference(toUnicodeNumber) + " >>"
+		);
 	}
 
 	/// <summary>

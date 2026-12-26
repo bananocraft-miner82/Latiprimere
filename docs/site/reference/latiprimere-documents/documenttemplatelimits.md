@@ -28,7 +28,7 @@ public DocumentTemplateLimits()
 public static DocumentTemplateLimits Default { get; }
 ```
 
-Gets the defaults: 1,000 files, 64 MiB unpacked, files expanding at most 1,000 times, JSON nested 64 deep, 100,000 elements, and 1,000,000 elements in a document built from it.
+Gets the defaults: 1,000 files, 64 MiB unpacked, files expanding at most 1,000 times, JSON nested 64 deep, 100,000 elements, 256 font faces, and 1,000,000 elements in a document built from it.
 
 ### MaxBuildElements
 
@@ -52,7 +52,7 @@ Gets the most a file larger than a mebibyte may expand when unpacked, as a multi
 public int MaxElements { get; init; }
 ```
 
-Gets the most elements, runs, rows and cells its document may have, together.
+Gets the most elements, runs, rows, cells and font families its document may have, together.
 
 ### MaxEntries
 
@@ -61,6 +61,14 @@ public int MaxEntries { get; init; }
 ```
 
 Gets the most files the ZIP may hold.
+
+### MaxFontFaces
+
+```csharp
+public int MaxFontFaces { get; init; }
+```
+
+Gets the most font faces its families may use, together: each face of a file is read and checked on its own, so a collection whose header lists thousands of faces could otherwise be read thousands of times.
 
 ### MaxJsonDepth
 

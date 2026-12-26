@@ -313,9 +313,82 @@ Give a barcode a module width, or let it fit the width it's given, rounded down 
 
 ## Fonts and characters
 
-Documents use PDF's standard fonts, which every PDF reader and printer has, so nothing is embedded: Helvetica, Times and Courier, each regular, bold, italic and bold italic, and Symbol and ZapfDingbats. Choose them with `TextStyle.WithFamily`, and the rest of the style with `WithSize`, `Bold()`, `Italic()`, `WithColor`, `Underline()`, `WithLineHeight` and `WithLetterSpacing`. Kerning is on unless `WithKerning(false)` turns it off. A document's `DefaultTextStyle` is what every element starts from.
+Choose a font with `TextStyle.WithFamily`, and the rest of the style with `WithSize`, `Bold()`, `Italic()`, `WithColor`, `Underline()`, `WithLineHeight` and `WithLetterSpacing`. Kerning is on unless `WithKerning(false)` turns it off. A document's `DefaultTextStyle` is the style of text that gives none of its own; text with a style of its own has that whole style, so make each from one, as the thank-you note below does.
 
-The standard fonts have the characters of Western European languages, as Windows-1252 has them: the accented Latin letters, the euro and pound signs, and typographic quotes and dashes. A character outside them throws an `ArgumentException` when the text is added, naming it and where it is. `TextStyle.WithMissingCharacter('?')` prints a character of your choice in its place instead, for text from data you don't control.
+### The standard fonts
+
+PDF's standard fonts are in every PDF reader and printer, so nothing is embedded: `FontFamily.Helvetica`, `Times` and `Courier`, each regular, bold, italic and bold italic, and `Symbol` and `ZapfDingbats`. Helvetica is the default.
+
+They have the characters of Western European languages, as Windows-1252 has them: the accented Latin letters, the euro and pound signs, and typographic quotes and dashes. A character outside them throws an `ArgumentException` when the text is added, naming it and where it is. `TextStyle.WithMissingCharacter('?')` prints a character of your choice in its place instead, for text from data you don't control.
+
+### Your own fonts
+
+For other scripts, or your own typeface, load a TrueType or OpenType font, a `.ttf`, `.otf`, `.ttc` or `.otc` file, and make a family of it. Each face is a `FontFace`, from `FontFace.FromFile`, `FromStream`, `FromStreamAsync` or `FromBytes`; a collection's other faces are chosen by their number, from 0. `FontFamily.Create` takes a name and the regular face, with bold, italic and bold italic if you have them:
+
+```csharp
+public static FontFamily NotoSans(string folder)
+{
+	FontFamily chinese = FontFamily.Create("Noto Sans SC", FontFace.FromFile(Path.Combine(folder, "NotoSansSC-Subset.otf")));
+
+	return FontFamily.Create(
+		"Noto Sans",
+		FontFace.FromFile(Path.Combine(folder, "NotoSans-Regular.ttf")),
+		bold: FontFace.FromFile(Path.Combine(folder, "NotoSans-Bold.ttf")))
+		.WithFallbacks(chinese);
+}
+```
+
+Load each font once and keep the family, as loading reads the whole file; a family is immutable, and can be used by many documents at once. Its name is yours, but can't be one of the standard families'.
+
+Each document embeds only the glyphs it uses of each face, so a PDF in a large font stays small. Its text copies and searches as it was written, in any PDF reader. Kerning comes from the font's `GPOS` or `kern` table.
+
+**A face you haven't got is made from the regular one,** as word processors do: bold by drawing the outlines thicker, italic by slanting them 12°. A real face looks better; a made one prints the same everywhere.
+
+**Fallbacks** give a family the characters it hasn't. `WithFallbacks` lists other families, and each character the family has no glyph for is taken from the first that has one, in the same bold or italic. The family above takes its Chinese from Noto Sans SC. A character none of them has throws an `ArgumentException` naming every font tried, unless the style has a missing character. A standard family can have fallbacks too: `FontFamily.Helvetica.WithFallbacks(notoSansSC)`. A family can have at most 32 fallbacks, and their own fallbacks, which text doesn't use, can go at most 8 families deep.
+
+The thank-you note in the Examples sample, in English, Greek, Russian and Chinese:
+
+```csharp
+public static Document ThankYouNote(FontFamily family, Order order)
+{
+	(string Thanks, string Help)[] languages =
+	[
+		("Thank you for your order", "If you have any questions, write to us and we'll answer as soon as we can."),
+		("Ευχαριστούμε για την παραγγελία σας", "Αν έχετε απορίες, γράψτε μας και θα σας απαντήσουμε το συντομότερο."),
+		("Спасибо за ваш заказ", "Если у вас есть вопросы, напишите нам, и мы ответим как можно скорее."),
+		("感谢您的订购", "如有任何问题，请随时联系我们，我们会尽快回复。"),
+	];
+	TextStyle text = TextStyle.Default.WithFamily(family).WithSize(11);
+
+	return Document.Create(PageSettings.For(MediaSize.A5), document =>
+	{
+		document.Information(title: "Thank you", author: "Corner Shop");
+		document.DefaultTextStyle(text);
+		document.Content(content =>
+		{
+			content.Text("Corner Shop", text.WithSize(18).Bold());
+			content.Spacing(Length.FromMillimeters(6));
+
+			foreach ((string thanks, string help) in languages)
+			{
+				content.Text(thanks, text.WithSize(14).Bold());
+				content.Text(help);
+				content.Spacing(Length.FromMillimeters(4));
+			}
+
+			content.Text("Order " + order.Number, text.Italic());
+		});
+	});
+}
+```
+
+Its headings are in Noto Sans Bold, its Chinese heading in a bold made from Noto Sans SC, and its last line in an italic made from Noto Sans Regular. The fonts are in the sample's [Fonts folder](https://github.com/bananocraft-miner82/Latiprimere/tree/main/samples/Fonts), under the SIL Open Font License.
+
+**Scripts:** Latin, Greek and Cyrillic, and Chinese, Japanese and Korean, whose lines break between characters, but not before closing punctuation or small kana, nor after opening brackets. A letter written as a base letter and combining accents prints as the accented letter, where the font has it. Characters outside the Basic Multilingual Plane, such as emoji and rarer CJK ideographs, print when the font has them.
+
+**Fonts are files from outside your code,** so they're read as untrusted: a face is at most 64 MB, and a damaged or hostile font throws an `ArgumentException` when it's loaded, rather than reaching the PDF. A font whose licence doesn't allow embedding, as its `OS/2` table says, is refused the same way, as is one with only bitmaps. Check each font's licence for what else it allows: whether it may be shipped with your application, for one.
+
+A [template](/docs/guides/document-templates/) carries its fonts, so it prints the same on any computer.
 
 ## Previewing
 
@@ -323,7 +396,8 @@ A document prints, previews and saves as a PDF does, as `ToPrintContent()` is a 
 
 ## What it doesn't do
 
-- **Text in other scripts.** Only Western European text, in the standard fonts, for now. Embedded TrueType and OpenType fonts, with other scripts, are planned for a later release, and won't change code you've written.
+- **Scripts that need shaping,** such as Arabic, Hebrew, Devanagari and Thai, as well as ligatures, a font's other glyph substitutions, and vertical text. Each character prints as the font's glyph for it, by its character map.
+- **Justified Chinese and Japanese lines don't fill their width:** justifying widens the spaces, and these lines have none.
 - **Right-to-left text, hyphenation, hyperlinks and text that runs on from one column to the next,** none of which print-first documents usually need.
 - **Reports with charts, or documents laid out from HTML.** For those, make the PDF with another library and print it, as [Printing PDFs from other libraries](/docs/guides/printing-pdfs-from-other-libraries/) shows.
 - **Pages of different sizes in one document,** and cells whose content flows across a page break.

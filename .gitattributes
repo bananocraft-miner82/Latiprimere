@@ -19,3 +19,9 @@ docs/site/reference/** text eol=lf
 *.ico binary
 *.escpos binary
 *.lpdt binary
+
+# Font files, for the embedded fonts' tests (ADR 0089, D13), which a converted byte would damage
+*.ttf binary
+*.otf binary
+*.ttc binary
+*.otc binary

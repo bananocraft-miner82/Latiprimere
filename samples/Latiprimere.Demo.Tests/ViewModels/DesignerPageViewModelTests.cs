@@ -43,6 +43,7 @@ public sealed class DesignerPageViewModelTests
 	[Theory]
 	[InlineData(DocumentSamples.Invoice)]
 	[InlineData(DocumentSamples.ShippingLabel)]
+	[InlineData(DocumentSamples.ThankYouNote)]
 	public void GivenABuiltSampleChosenWhenOpenedThenItOpensWithoutPlaceholders(string name)
 	{
 		// Arrange

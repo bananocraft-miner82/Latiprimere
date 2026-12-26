@@ -39,6 +39,12 @@
 		<None Include="Templates\**" />
 	</ItemGroup>
 
+	<!-- The fonts the thank-you note is set in, beside the build in a Fonts folder, with their licences: see
+	     samples/Fonts/README.md -->
+	<ItemGroup>
+		<None Include="..\Fonts\*.ttf;..\Fonts\*.otf;..\Fonts\*.txt" LinkBase="Fonts" CopyToOutputDirectory="PreserveNewest" />
+	</ItemGroup>
+
 	<ItemGroup>
 		<InternalsVisibleTo Include="Latiprimere.Examples.Tests" />
 	</ItemGroup>

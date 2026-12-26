@@ -91,6 +91,25 @@ public sealed class TemplateCheckTests
 	}
 
 	[Fact]
+	public void GivenATemplateWithEmbeddedFontsWhenCheckedThenItsPathsAreCheckedAndItsFontsLeftAlone()
+	{
+		// Act — the fonts list and the families styles name are the library's to check when the template loads
+		IReadOnlyList<Diagnostic> reported = TemplateCheckTests.Check(TemplateCheckTests.Manifest, """
+			{
+				"fonts": [
+					{ "name": "Noto Sans", "regular": "assets/3f9c.ttf", "fallbacks": [ "Noto Sans SC" ] },
+					{ "name": "Noto Sans SC", "regular": { "file": "assets/c02d.ttc", "index": 2 } }
+				],
+				"defaultTextStyle": { "family": "Noto Sans" },
+				"content": { "type": "text", "text": "{{Nmber}}", "style": { "family": "Noto Sans SC" } }
+			}
+			""");
+
+		// Assert
+		Assert.Contains("Nmber isn't in the model", Assert.Single(reported).GetMessage(CultureInfo.InvariantCulture), StringComparison.Ordinal);
+	}
+
+	[Fact]
 	public void GivenATemplateForUntypedDataWhenCheckedThenNothingIsReported()
 	{
 		// Act

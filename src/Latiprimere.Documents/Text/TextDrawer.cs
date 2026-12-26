@@ -4,7 +4,9 @@ namespace Latiprimere.Documents.Text;
 
 /// <summary>
 /// Draws laid-out text on a PDF page: each line aligned in its width, each fragment in its font and colour, with its
-/// kerning, letter spacing, underline and strikethrough (ADR 0078, D4).
+/// kerning, letter spacing, underline and strikethrough (ADR 0078, D4). A standard font's justified text widens its
+/// spaces with <c>Tw</c>; an embedded font's with <c>TJ</c>'s adjustments, as <c>Tw</c> doesn't act on its two-byte
+/// codes (ADR 0089, D7).
 /// </summary>
 internal static class TextDrawer
 {
@@ -66,11 +68,6 @@ internal static class TextDrawer
 	/// <param name="width">Its width as drawn, word spacing included.</param>
 	private static void DrawFragment(PdfDocumentWriter writer, TextFragment fragment, double x, double baseline, double wordSpacing, double width)
 	{
-		if (fragment.Font is not StandardFontMetrics standard)
-		{
-			throw new NotSupportedException();
-		}
-
 		TextStyle style = fragment.Style;
 		double red = style.Color.Red / 255.0;
 		double green = style.Color.Green / 255.0;
@@ -78,7 +75,34 @@ internal static class TextDrawer
 
 		writer.SaveState();
 		writer.SetFillColor(red, green, blue);
-		writer.DrawText(standard.Font, style.Size, x, baseline, TextDrawer.ToSegments(fragment), style.LetterSpacing.Points, wordSpacing);
+
+		switch (fragment.Font)
+		{
+			case StandardFontMetrics standard:
+				writer.DrawText(standard.Font, style.Size, x, baseline, TextDrawer.ToSegments(fragment), style.LetterSpacing.Points, wordSpacing);
+				break;
+
+			case IPdfEmbeddedFont embedded:
+				writer.DrawText(embedded, style.Size, x, baseline, TextDrawer.ToGlyphs(fragment), style.LetterSpacing.Points, wordSpacing);
+				break;
+
+			case MadeFace made:
+				// Bold strokes the outline in the text's colour as well as filling it, and moves each glyph on by the
+				// stroke's width, as its advance in the layout does; italic slants it (ADR 0089, D8)
+				double stroke = made.IsBold ? style.Size * MadeFace.BoldStroke : 0;
+
+				if (made.IsBold)
+				{
+					writer.SetStrokeColor(red, green, blue);
+					writer.SetLineWidth(stroke);
+				}
+
+				writer.DrawText(made.Font, style.Size, x, baseline, TextDrawer.ToGlyphs(fragment), style.LetterSpacing.Points + stroke, wordSpacing, made.Slant, made.IsBold);
+				break;
+
+			default:
+				throw new NotSupportedException();
+		}
 
 		// Underline and strikethrough as filled rectangles in the text's colour, at the font's own position and
 		// thickness; strikethrough through the middle of its lower-case letters
@@ -99,6 +123,27 @@ internal static class TextDrawer
 		}
 
 		writer.RestoreState();
+	}
+
+	/// <summary>
+	/// Turns a fragment in an embedded font into its glyphs, its codes being glyph indexes, each with the kerning
+	/// after it.
+	/// </summary>
+	/// <param name="fragment">The fragment.</param>
+	/// <returns>The glyphs.</returns>
+	private static List<PdfGlyph> ToGlyphs(TextFragment fragment)
+	{
+		List<PdfGlyph> glyphs = new List<PdfGlyph>(fragment.Codes.Count);
+
+		for (int index = 0; index < fragment.Codes.Count; index++)
+		{
+			double kerning = index + 1 < fragment.Codes.Count ? fragment.KerningUnits[index + 1] : 0;
+
+			// TJ's numbers move left, so kerning that brings glyphs closer is positive there (9.4.3)
+			glyphs.Add(new PdfGlyph(fragment.Codes[index], fragment.Characters[index].Value, -kerning));
+		}
+
+		return glyphs;
 	}
 
 	/// <summary>

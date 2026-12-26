@@ -65,7 +65,7 @@ Each property has an editor for the kind of value it takes:
 - **Colours** have a swatch, which opens a picker with the colours used before, and a box for the hexadecimal value. The colour picked is used when the picker closes, and Esc in the picker puts back the one before.
 - **Paths,** such as what an element is repeated for, when it's shown, and an image's or a barcode's data, list the model's properties that fit there. You can type any other; one that isn't in the model is kept, and says so.
 - **A placeholder's format** is chosen by example, such as "21 December 2026", from the sample data where there's some, in the document's culture. Choose **Your own…** to type a .NET format.
-- **Fonts** are each named in their own face.
+- **Fonts** are each named in their own face. The list has the standard fonts, then the document's own, then the fonts installed on your computer, which it finds as it starts. One of those is embedded in the template when it's chosen, so the template prints the same on another computer. A font whose licence doesn't allow embedding is greyed, and pointing at it says why. **Add font from file…** adds a font from anywhere: its faces join the family of their name, so a bold file added after a regular one makes that family's bold. **Fallback font** chooses a family to take the characters the font hasn't from, such as a Chinese font for a Latin one. Choosing a font, or a fallback, changes it everywhere that font is used.
 
 What you type is checked as you type it. A value that isn't allowed is outlined, with why under it, and isn't used; Esc puts back the one before. Enter, or leaving the box, uses it.
 

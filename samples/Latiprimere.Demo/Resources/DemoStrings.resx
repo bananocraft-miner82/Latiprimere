@@ -2019,6 +2019,10 @@
 		<value>Sample: a shipping label, 102 × 152 mm</value>
 		<comment>A built-in document sample.</comment>
 	</data>
+	<data name="DocumentSampleThankYouNote" xml:space="preserve">
+		<value>Sample: a thank-you note in Greek, Russian and Chinese, in embedded fonts</value>
+		<comment>A built-in document sample.</comment>
+	</data>
 	<data name="TemplatePlaceholdersLabel" xml:space="preserve">
 		<value>Placeholders</value>
 		<comment>Heading above the list of a template's placeholders.</comment>

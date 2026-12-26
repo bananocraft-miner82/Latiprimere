@@ -6,6 +6,7 @@ using Avalonia.Markup.Xaml;
 using Avalonia.VisualTree;
 using Latiprimere.Documents.Designer.Canvas;
 using Latiprimere.Documents.Designer.Editing;
+using Latiprimere.Documents.Designer.Fonts;
 using Latiprimere.Documents.Designer.Models;
 using Latiprimere.Documents.Designer.ViewModels;
 using Latiprimere.Documents.Templates;
@@ -55,6 +56,9 @@ public sealed partial class DocumentDesigner : UserControl
 	/// <summary>The menu opened on the chosen element, on the canvas or in the outline.</summary>
 	private readonly ContextMenu elementMenu;
 
+	/// <summary>The search for the computer's fonts, which lists them in the font properties when it's done.</summary>
+	private readonly Task fontSearch;
+
 	/// <summary>
 	/// Initialises a new instance of the <see cref="DocumentDesigner"/> class, with an empty A4 document open.
 	/// </summary>
@@ -64,6 +68,8 @@ public sealed partial class DocumentDesigner : UserControl
 		this.ViewModel.DocumentChanged += this.OnDocumentChanged;
 		this.ViewModel.MakingTable += this.OnMakingTable;
 		this.ViewModel.ImagePicker = ImageFiles.PickerFor(this);
+		this.ViewModel.FontPicker = FontFiles.PickerFor(this);
+		this.fontSearch = this.ViewModel.FindFontsAsync(SystemFonts.FindAsync);
 		this.DataContext = this.ViewModel;
 		AvaloniaXamlLoader.Load(this);
 

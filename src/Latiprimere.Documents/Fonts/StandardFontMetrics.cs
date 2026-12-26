@@ -1,4 +1,6 @@
 
+using System.Text;
+
 namespace Latiprimere.Documents.Fonts;
 
 /// <summary>
@@ -85,17 +87,27 @@ internal sealed class StandardFontMetrics : IDocumentFont
 	public double UnderlineThickness { get; }
 
 	/// <inheritdoc/>
-	public bool TryEncode(char character, out ushort code)
+	public bool TryEncode(Rune character, out ushort code)
 	{
+		// Every character the standard fonts show is in the Basic Multilingual Plane
+		if (!character.IsBmp)
+		{
+			code = 0;
+
+			return false;
+		}
+
+		char value16 = (char)character.Value;
+
 		if (PdfStandardFonts.UsesWinAnsiEncoding(this.Font))
 		{
-			bool encoded = PdfWinAnsiEncoding.TryEncode(character, out byte value);
+			bool encoded = PdfWinAnsiEncoding.TryEncode(value16, out byte value);
 			code = value;
 
 			return encoded;
 		}
 
-		int index = Array.BinarySearch(this.unicodeCharacters, character);
+		int index = Array.BinarySearch(this.unicodeCharacters, value16);
 		code = index >= 0 ? this.unicodeCodes[index] : (ushort)0;
 
 		return index >= 0;

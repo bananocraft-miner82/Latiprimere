@@ -414,7 +414,7 @@ public sealed class TemplateFileTests
 	/// <summary>
 	/// Reads the schema the website publishes, from docs/schemas.
 	/// </summary>
-	private static Task<JsonSchema> SchemaAsync()
+	internal static Task<JsonSchema> SchemaAsync()
 	{
 		return JsonSchema.FromFileAsync(Path.Combine(AppContext.BaseDirectory, "Templates", "Files", "document-template-1.json"), TestContext.Current.CancellationToken);
 	}
@@ -531,7 +531,7 @@ public sealed class TemplateFileTests
 	/// <summary>
 	/// Saves a template to bytes.
 	/// </summary>
-	private static byte[] Save(DocumentTemplate template)
+	internal static byte[] Save(DocumentTemplate template)
 	{
 		using MemoryStream output = new MemoryStream();
 		template.Save(output);
@@ -542,7 +542,7 @@ public sealed class TemplateFileTests
 	/// <summary>
 	/// Saves a template and loads it again.
 	/// </summary>
-	private static DocumentTemplate Reload(DocumentTemplate template)
+	internal static DocumentTemplate Reload(DocumentTemplate template)
 	{
 		return DocumentTemplate.Load(new MemoryStream(TemplateFileTests.Save(template)));
 	}
@@ -550,7 +550,7 @@ public sealed class TemplateFileTests
 	/// <summary>
 	/// Loads a file that should fail.
 	/// </summary>
-	private static DocumentTemplateException LoadFails(byte[] file, DocumentTemplateLimits? limits = null)
+	internal static DocumentTemplateException LoadFails(byte[] file, DocumentTemplateLimits? limits = null)
 	{
 		return Assert.Throws<DocumentTemplateException>(() => DocumentTemplate.Load(new MemoryStream(file), limits ?? DocumentTemplateLimits.Default));
 	}
@@ -558,7 +558,7 @@ public sealed class TemplateFileTests
 	/// <summary>
 	/// Changes text in one of a file's JSON entries.
 	/// </summary>
-	private static byte[] ChangeJson(byte[] file, string name, string find, string replace)
+	internal static byte[] ChangeJson(byte[] file, string name, string find, string replace)
 	{
 		return TemplateFileTests.Change(file, files =>
 		{
@@ -571,7 +571,7 @@ public sealed class TemplateFileTests
 	/// <summary>
 	/// Unpacks a file, changes its entries, and packs it again.
 	/// </summary>
-	private static byte[] Change(byte[] file, Action<Dictionary<string, byte[]>> change)
+	internal static byte[] Change(byte[] file, Action<Dictionary<string, byte[]>> change)
 	{
 		Dictionary<string, byte[]> files = TemplateFileTests.Unpack(file);
 		change(files);
@@ -582,7 +582,7 @@ public sealed class TemplateFileTests
 	/// <summary>
 	/// Reads a ZIP's entries, in order.
 	/// </summary>
-	private static Dictionary<string, byte[]> Unpack(byte[] file)
+	internal static Dictionary<string, byte[]> Unpack(byte[] file)
 	{
 		Dictionary<string, byte[]> files = new Dictionary<string, byte[]>();
 		using ZipArchive zip = new ZipArchive(new MemoryStream(file), ZipArchiveMode.Read);
@@ -601,7 +601,7 @@ public sealed class TemplateFileTests
 	/// <summary>
 	/// Writes a ZIP of entries.
 	/// </summary>
-	private static byte[] Pack(Dictionary<string, byte[]> files)
+	internal static byte[] Pack(Dictionary<string, byte[]> files)
 	{
 		using MemoryStream output = new MemoryStream();
 

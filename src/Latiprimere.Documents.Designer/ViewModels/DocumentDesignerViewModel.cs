@@ -5,6 +5,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Latiprimere.Documents.Designer.Canvas;
 using Latiprimere.Documents.Designer.Editing;
+using Latiprimere.Documents.Designer.Fonts;
 using Latiprimere.Documents.Designer.Resources;
 using Latiprimere.Documents.Elements;
 
@@ -190,6 +191,54 @@ internal sealed partial class DocumentDesignerViewModel : ObservableObject, ICan
 	/// picker, and tests a stand-in.
 	/// </summary>
 	internal IImagePicker? ImagePicker { get; set; }
+
+	/// <summary>
+	/// Gets or sets what asks for a font's file, as <b>Add font from file…</b> does; the designer gives the system's
+	/// own file picker, and tests a stand-in.
+	/// </summary>
+	internal IFontPicker? FontPicker { get; set; }
+
+	/// <summary>How many searches for the computer's fonts were started.</summary>
+	private int fontSearches;
+
+	/// <summary>Gets the computer's font families found, which the font list offers (ADR 0089, D10).</summary>
+	internal IReadOnlyList<FoundFamily> FoundFonts { get; private set; } = [];
+
+	/// <summary>
+	/// Finds the computer's font families, in the background, then lists them in the font properties shown.
+	/// </summary>
+	/// <param name="find">Finds them: the system's font folders in the designer, and a stand-in in tests.</param>
+	/// <returns>A task for it.</returns>
+	internal async Task FindFontsAsync(Func<Task<IReadOnlyList<FoundFamily>>> find)
+	{
+		ArgumentNullException.ThrowIfNull(find);
+
+		int search = ++this.fontSearches;
+		IReadOnlyList<FoundFamily> found;
+
+		try
+		{
+			found = await find().ConfigureAwait(true);
+		}
+		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+		{
+			// A font folder that can't be read leaves the list as it was
+			return;
+		}
+
+		// A later search's families are the ones listed, whichever finishes first
+		if (search != this.fontSearches)
+		{
+			return;
+		}
+
+		this.FoundFonts = found;
+
+		foreach (FontPropertyEditorViewModel editor in this.PropertyGroups.SelectMany(group => group.Editors).OfType<FontPropertyEditorViewModel>())
+		{
+			editor.Refresh(this.Document);
+		}
+	}
 
 	/// <summary>
 	/// Does what a button in the properties panel does (ADR 0081, D7 as amended on 2026-12-20).
@@ -1384,7 +1433,7 @@ internal sealed partial class DocumentDesignerViewModel : ObservableObject, ICan
 		return property switch
 		{
 			BooleanDesignProperty boolean => new BooleanPropertyEditorViewModel(boolean, this.ChangeFor(boolean)),
-			ChoiceDesignProperty { ShowsFonts: true } font => new FontPropertyEditorViewModel(font, this.ChangeFor(font)),
+			FontDesignProperty font       => new FontPropertyEditorViewModel(font, this.ChangeFor(font), () => this.FoundFonts, () => this.FontPicker),
 			ChoiceDesignProperty choice   => new ChoicePropertyEditorViewModel(choice, this.ChangeFor(choice)),
 			ActionDesignProperty action   => new ActionPropertyEditorViewModel(action, this.Change, this.RunAsync),
 
@@ -1395,7 +1444,7 @@ internal sealed partial class DocumentDesignerViewModel : ObservableObject, ICan
 			TextDesignProperty { IsReadOnly: false, Input: PathInput } path     => new PathPropertyEditorViewModel(path, this.ChangeFor(path), () => this.Model),
 			TextDesignProperty { IsReadOnly: false, Input: FormatInput } format => new FormatPropertyEditorViewModel(format, this.ChangeFor(format), () => this.Model),
 			TextDesignProperty text       => new TextPropertyEditorViewModel(text, this.ChangeFor(text)),
-			_                             => throw new ArgumentException("A property of an unknown kind: " + property.GetType().Name, nameof(property)),
+			_                             => throw new ArgumentException("A property of an unknown kind: " + property.GetType().Name, nameof(property))
 		};
 	}
 

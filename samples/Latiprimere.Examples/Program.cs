@@ -89,6 +89,7 @@ internal static class Program
 				File.WriteAllBytes(Path.Combine(arguments[0], "packing-slip.pdf"), MakingDocuments.PackingSlip(Latiprimere.Documents.PageSettings.For(MediaSize.A4), MakingDocuments.SampleOrder).ToPdf());
 				MakingDocuments.SaveInvoice(MakingDocuments.SampleOrder, Path.Combine(arguments[0], "invoice.pdf"));
 				File.WriteAllBytes(Path.Combine(arguments[0], "shipping-label.pdf"), MakingDocuments.ShippingLabel(MakingDocuments.SampleOrder, "1Z999AA10123456784").ToPdf());
+				File.WriteAllBytes(Path.Combine(arguments[0], "thank-you-note.pdf"), MakingDocuments.ThankYouNote(MakingDocuments.NotoSans(Path.Combine(AppContext.BaseDirectory, "Fonts")), MakingDocuments.SampleOrder).ToPdf());
 				return 0;
 
 			case "save-template" when arguments.Length == 1:
@@ -317,7 +318,7 @@ internal static class Program
 		Console.WriteLine("  packing-slip <printer-id>          Making documents: a packing slip on A4");
 		Console.WriteLine("  shipping-label <printer-id> <tracking-number>");
 		Console.WriteLine("                                     Making documents: a shipping label, 102 x 152 mm");
-		Console.WriteLine("  documents <folder>                 Making documents: the slip, an invoice and the label as PDFs");
+		Console.WriteLine("  documents <folder>                 Making documents: the slip, an invoice, the label and a thank-you note as PDFs");
 		Console.WriteLine("  save-template <lpdt>               Document templates: the packing slip saved as a template");
 		Console.WriteLine("  invoice-sample <json>              Print an invoice: sample data for the designer");
 		Console.WriteLine("  invoice-pdf <lpdt> <pdf>           Print an invoice: the template filled from an invoice");
