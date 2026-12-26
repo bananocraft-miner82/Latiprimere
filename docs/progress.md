@@ -13,6 +13,46 @@ Newest entries first. Each entry records what was done, what was learned, and wh
 | Blockers | The sign-off waits on the HP being on and on access to a Mac; 1.0 also waits on the completed licence, whose Cover Page needs the KvK number once the business is registered. Owner: delete the leftover branches `post-release/v11.0.4-preview` and `post-release/v11.0.6-preview`, and reserve the `Latiprimere.` ID prefix on nuget.org ([releasing.md](releasing.md#one-time-setup-owner)). |
 ---
 
+## 2026-12-25: Documents stage 3 proposed and accepted (ADR 0090)
+
+**Drafted** (owner: "Put together a plan for the change"), on `feature/docs-rendered-zpl-esc-pos`: [ADR 0090](decisions/0090-documents-as-zpl-and-esc-pos.md), documents as ZPL and ESC/POS, in a new package, `Latiprimere.Documents.Rendering`, in five work packages, RD-1 to RD-5.
+
+**Found,** before writing it: PDFium rounds a rectangle's edges outwards, so bars placed exactly on a printer's dots came out wrong, 250 of 250 at 203 dpi; drawn a little inside their dots, all were exact. And `ZplLabel.Image` can write a graphic larger than the 99,999 bytes Zebra documents, for RD-2.
+
+**Accepted,** the five questions as recommended (owner: "Accepted, as recommended. Proceed.").
+
+**RD-1, pages as dots, built** ([ADR 0090's "What building found"](decisions/0090-documents-as-zpl-and-esc-pos.md#what-building-found-rd-1-pages-as-dots-2026-12-25)):
+- **The package,** with the rendering internal until RD-2 gives it a public method, and `DocumentRasterOptions`.
+- **The layout at a printer's resolution:** barcode modules of whole dots, and a barcode as one draw command.
+- **Lines, borders, areas and barcodes on whole dots,** colours black or white, and pages rendered in bands.
+- **Tested** dot for dot: every symbology at 203, 300 and 600 dpi, upright and turned, and scanned. PDFs are byte for byte as before.
+
+**RD-2, ZPL, built** (owner: "Start RD-2"; [ADR 0090's "What building found"](decisions/0090-documents-as-zpl-and-esc-pos.md#what-building-found-rd-2-zpl-2026-12-25)):
+- **`document.ToZplLabels(rasterizer, settings, options)`:** a `ZplLabel` for each page, its white margins left out and a landscape page turned.
+- **`ZplLabel.Image` splits a graphic** over 99,999 bytes, and **`ZplLabel.Combine` takes copies.**
+- **Tested** by reading the ZPL back and comparing it with the page dot for dot, and by a new end-to-end scenario, `appsocket.submission.document-as-labels`, which the Native AOT check runs too.
+
+**RD-3, rolls and ESC/POS, built** (owner: "Start RD-3"; [ADR 0090's "What building found"](decisions/0090-documents-as-zpl-and-esc-pos.md#what-building-found-rd-3-rolls-and-escpos-2026-12-25)):
+- **`PageSettings.ForRoll(width)`:** pages as long as their header, content, footer and margins, in PDFs, in labels, and in `PrintAsync`, which asks for paper of that length.
+- **`document.ToEscPosReceipt(rasterizer, settings, options)`:** the middle of each page, as wide as the printer prints; anything outside it is refused.
+- **Tested** by reading the ESC/POS back and comparing it with the page dot for dot, and by a new end-to-end scenario, `ipp.submission.document-on-a-roll`, which the Native AOT check runs too. PDFs of fixed pages are byte for byte as before stage 3.
+
+**RD-4, rolls in templates and the designer, built** (owner: "Start RD-4"; [ADR 0090's "What building found"](decisions/0090-documents-as-zpl-and-esc-pos.md#what-building-found-rd-4-rolls-in-templates-and-the-designer-2026-12-25)):
+- **Templates** save `"roll": true` with the page, in format version 1.
+- **The designer** offers rolls 80, 58 and 102 mm wide, or any width typed.
+- **`document.GetPaper()`** gives the paper to print on, which the CLI's `print-template` and Latiprimere Designer's print dialog now use.
+
+**RD-5, docs and samples, built** (owner: "Fix the bug, then start RD-5"; [ADR 0090's "What building found"](decisions/0090-documents-as-zpl-and-esc-pos.md#what-building-found-rd-5-docs-and-samples-2026-12-25)):
+- **Fixed first:** Latiprimere Designer and the CLI's `print-template` give the reason a document can't be laid out, rather than ending with an unhandled error.
+- **Guides:** documents on label and receipt printers in "Labels and receipts", and a receipt on a roll in "Making documents".
+- **Samples:** the Examples print a document as ZPL and as ESC/POS; the demo sends any document as PDF, ZPL or ESC/POS, and has a receipt on a roll.
+- **The [API review](api-review-documents-rendering.md),** its four recommendations accepted (owner: "Accept all four"), which changed no code.
+- **The full end-to-end set** on Windows with the CUPS container, on .NET 10 and 11: 132 passed, none failed, and 13 skipped, which need a person, a Kerberos realm or a printer on mDNS.
+
+**Next:** the PR. Printing on a Zebra and a receipt printer waits for the hardware.
+
+---
+
 ## 2026-12-25: Documents stage 2b proposed and accepted (ADR 0089)
 
 **Drafted** (owner: "Put together a plan for implementing the next item in the list: Documents: stage 2b"), on `feature/embedded-truetype-opentype-fonts`: [ADR 0089](decisions/0089-embedded-truetype-and-opentype-fonts.md), embedded TrueType and OpenType fonts:

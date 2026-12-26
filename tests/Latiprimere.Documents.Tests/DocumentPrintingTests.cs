@@ -43,6 +43,27 @@ public sealed class DocumentPrintingTests
 	}
 
 	[Fact]
+	public async Task GivenARollWhenPrintedThenThePaperIsAsLongAsItsLongestPage()
+	{
+		// Arrange — the second page is longer
+		RecordingPrinter printer = new RecordingPrinter();
+		Document document = Document.Create(PageSettings.ForRoll(Length.FromMillimeters(80)), builder => builder.Content(content =>
+		{
+			content.Spacer(Length.FromMillimeters(30));
+			content.PageBreak();
+			content.Spacer(Length.FromMillimeters(50.123));
+		}));
+
+		// Act
+		await printer.PrintAsync(document);
+
+		// Assert — the margins too, up to the next hundredth
+		Assert.Equal(MediaSize.Custom(80, 60.13), printer.Options!.MediaSize);
+		Assert.Equal(printer.Options.MediaSize, document.GetPaper());
+		Assert.Equal(document.ToPdf(), printer.Bytes);
+	}
+
+	[Fact]
 	public async Task GivenATemplateAndAModelWhenPrintedThenTheFilledDocumentIsSubmitted()
 	{
 		// Arrange

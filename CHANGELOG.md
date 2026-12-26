@@ -8,6 +8,20 @@ Each release is a heading in the form `## <version> - <yyyy-mm-dd>`, with `###` 
 
 ### Added
 
+- **Documents on label and receipt printers, the new `Latiprimere.Documents.Rendering` package** ([ADR 0090](docs/decisions/0090-documents-as-zpl-and-esc-pos.md)): `document.ToZplLabels(rasterizer, settings, options)` makes each page of a document into a `ZplLabel` of its size, rendered in the printer's own dots at `ZplLabelSettings.Dpi`; and `document.ToEscPosReceipt(rasterizer, settings, options)` makes its pages, one after another, into an `EscPosReceipt`, to cut or add to.
+  - Every module of a barcode is the same whole number of dots, so a barcode fitted to its space can be a little smaller than in the document's PDF. One that would need modules under a dot wide throws `DocumentLayoutException`.
+  - Lines, borders and areas are on whole dots. Grey text and lines print black, areas lighter than half grey don't print, and images are dithered, or made black and white at a threshold with `DocumentRasterOptions.ImageConversion`.
+  - A landscape page is turned a quarter turn, and white margins aren't sent. A size in the label's settings is refused with `ArgumentException`, as the page gives it.
+  - A receipt is the middle of the page, `EscPosSettings.PaperWidthDots` wide, as receipt printers don't print to the paper's edges. Anything printed outside it is refused with `DocumentLayoutException`, saying which dots, rather than cut off.
+  - It renders through the `IPdfRasterizer` it is given, such as `PdfiumRasterizer`.
+- **Pages as long as their content, for paper on a roll:** `PageSettings.ForRoll(width)` in `Latiprimere.Documents` makes each page as long as its header, content, footer and margins, 5 mm margins by default. A page break starts another page, and so does content past 5,080 mm. `PageSettings.IsRoll` tells such settings, and `Landscape()` throws `InvalidOperationException` on them.
+  - PDFs have pages of those lengths, and `printer.PrintAsync(document)` asks for paper as long as the longest. `ToZplLabels` makes labels as long as their pages.
+  - `document.GetPaper()` gives the paper to print on, for `PrintOptions.MediaSize` when you submit the PDF yourself: the page's size, or a roll's width by its longest page.
+  - Templates keep it, as `"roll": true` in the file's page, still format version 1. Earlier builds refuse a template on a roll.
+  - The designer offers rolls 80, 58 and 102 mm wide with the paper sizes, and any other **Roll width**. An empty roll is shown with room to drop into.
+  - Latiprimere Designer's print dialog also offers the document's own paper when the printer takes sizes in a range it falls in, as it does for a label. The CLI's `print-template` prints a template on a roll on paper as long as what is on it.
+- **Documents on label and receipt printers in the samples and guides:** the Examples sample prints a document as ZPL labels and a receipt on a roll as ESC/POS; the demo's Print tab has a receipt on a roll, and sends any document, a template of your own included, as PDF, ZPL or ESC/POS; and the guides "Labels and receipts" and "Making documents" describe both.
+- **`ZplLabel.Combine(labels, copies)`** prints several copies of each label in a job.
 - **Embedded TrueType and OpenType fonts in `Latiprimere.Documents`,** for Latin, Greek, Cyrillic, Chinese, Japanese and Korean text, where the standard PDF fonts show only Western European characters ([ADR 0089](docs/decisions/0089-embedded-truetype-and-opentype-fonts.md)):
   - `FontFace.FromFile`, `FromStream`, `FromStreamAsync` and `FromBytes` read a face of a TrueType or OpenType font, or of a collection by its number. `FontFamily.Create(name, regular, bold, italic, boldItalic)` makes a family of faces, to use in a `TextStyle` like the standard ones. Its name can't be a standard family's.
   - Each PDF embeds a subset of each face it uses, the glyphs it shows, so text copies and searches. A font whose licence forbids embedding is refused when it's read; one that forbids subsetting is embedded whole.
@@ -118,6 +132,8 @@ Each release is a heading in the form `## <version> - <yyyy-mm-dd>`, with `###` 
 
 ### Fixed
 
+- **Latiprimere Designer says why a document can't be laid out,** such as when a text or barcode is taller than the page, when it is printed or exported. The error wasn't caught, which could close the app and lose unsaved work. An export that fails this way now leaves the file that was there as it was. The CLI's `print-template` had the same gap, and now says why and exits with 64.
+- **`ZplLabel.Image` with a large image,** such as a whole 102 × 152 mm label at 203 dpi, wrote one graphic of more than the 99,999 bytes Zebra documents for `^GF`. It is now written as several, one under another. An image with more than 99,999 bytes in one row is refused with `ArgumentException`.
 - **The API reference calls `PdfOpenOptions` a record,** as it is declared, rather than a class that implements `IEquatable`. The reference tool took a record that writes its own `PrintMembers` for a class, which `PrintOptions` now does too.
 - **`DocumentTemplate.Load` reports every problem with a file as `DocumentTemplateException`,** as it promises. A colour that isn't one, such as `"red"`, threw `FormatException`, and a paper size larger than any paper `ArgumentOutOfRangeException`. Each is now a problem with its file and place, such as `document.json: content.fill`, and Latiprimere Designer, the CLI and the samples report it rather than stopping.
 - **A template's count of files is checked whatever ZIP record gives it.** `Load` counted them from the ZIP's ordinary record, so a file that gave its count in the Zip64 record could hold many more than `DocumentTemplateLimits.MaxEntries` and be read before it was refused; and a file whose list of entries couldn't be read threw `InvalidDataException`. Both are now `DocumentTemplateException`.

@@ -60,6 +60,9 @@ internal sealed class FakeDesignerSurface : IDesignerSurface
 	/// <summary>Gets or sets why filling fails, or <see langword="null"/> when it doesn't.</summary>
 	public string? FillFails { get; set; }
 
+	/// <summary>Gets or sets the page the documents made are on.</summary>
+	public PageSettings Page { get; set; } = PageSettings.For(MediaSize.A4);
+
 	/// <summary>Gets whether each document made was filled.</summary>
 	public List<bool> Made { get; } = new List<bool>();
 
@@ -73,7 +76,7 @@ internal sealed class FakeDesignerSurface : IDesignerSurface
 
 		this.Made.Add(filled);
 
-		return Document.Create(PageSettings.For(MediaSize.A4), document => document.Content(content => content.Text(filled ? "Filled" : "Designed")));
+		return Document.Create(this.Page, document => document.Content(content => content.Text(filled ? "Filled" : "Designed")));
 	}
 
 	/// <inheritdoc/>

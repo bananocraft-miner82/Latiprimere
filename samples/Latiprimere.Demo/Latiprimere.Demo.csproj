@@ -19,6 +19,7 @@
 		<ProjectReference Include="..\..\src\Latiprimere.Documents\Latiprimere.Documents.csproj" />
 		<ProjectReference Include="..\..\src\Latiprimere.Documents.Commands\Latiprimere.Documents.Commands.csproj" />
 		<ProjectReference Include="..\..\src\Latiprimere.Documents.Designer\Latiprimere.Documents.Designer.csproj" />
+		<ProjectReference Include="..\..\src\Latiprimere.Documents.Rendering\Latiprimere.Documents.Rendering.csproj" />
 		<ProjectReference Include="..\..\src\Latiprimere.HealthChecks\Latiprimere.HealthChecks.csproj" />
 		<ProjectReference Include="..\..\src\Latiprimere.Ipp\Latiprimere.Ipp.csproj" />
 		<ProjectReference Include="..\..\src\Latiprimere.Outbox\Latiprimere.Outbox.csproj" />

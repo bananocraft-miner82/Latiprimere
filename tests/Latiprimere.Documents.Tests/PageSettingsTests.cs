@@ -126,6 +126,57 @@ public sealed class PageSettingsTests
 		Assert.Contains("A4", exception.Message, StringComparison.Ordinal);
 	}
 
+	[Fact]
+	public void GivenARollWhenSettingsAreMadeThenItIsItsWidthAsLongAsAPageMayBeWithFiveMillimetreMargins()
+	{
+		// Act
+		PageSettings settings = PageSettings.ForRoll(Length.FromMillimeters(80));
+
+		// Assert
+		Assert.True(settings.IsRoll);
+		Assert.False(PageSettings.For(MediaSize.A4).IsRoll);
+		Assert.False(settings.IsLandscape);
+		Assert.Equal(80, settings.Width.Millimeters, 6);
+		Assert.Equal(5080, settings.Height.Millimeters, 6);
+		Assert.Equal(Edges.All(Length.FromMillimeters(5)), settings.Margins);
+		Assert.Equal(Edges.Zero, settings.MinimumMargins);
+	}
+
+	[Fact]
+	public void GivenARollWhenItsSettingsAreChangedThenItIsStillARoll()
+	{
+		// Arrange
+		PageSettings settings = PageSettings.ForRoll(Length.FromMillimeters(58));
+
+		// Act and Assert
+		Assert.True(settings.WithMargins(Length.FromMillimeters(3)).IsRoll);
+		Assert.True(settings.Borderless().IsRoll);
+		Assert.True(settings.Portrait().IsRoll);
+	}
+
+	[Fact]
+	public void GivenARollWhenTurnedThenThrowsInvalidOperationException()
+	{
+		// Arrange
+		PageSettings settings = PageSettings.ForRoll(Length.FromMillimeters(80));
+
+		// Act and Assert
+		Assert.Throws<InvalidOperationException>(settings.Landscape);
+	}
+
+	[Theory]
+	[InlineData(-80)]
+	[InlineData(0)]
+	[InlineData(10)]
+	public void GivenARollWithNoRoomBetweenItsMarginsWhenMadeThenItIsRefused(double millimeters)
+	{
+		// Act
+		ArgumentOutOfRangeException exception = Assert.Throws<ArgumentOutOfRangeException>(() => PageSettings.ForRoll(Length.FromMillimeters(millimeters)));
+
+		// Assert
+		Assert.Equal("width", exception.ParamName);
+	}
+
 	/// <summary>
 	/// Makes a printer's capabilities with margins for A4.
 	/// </summary>

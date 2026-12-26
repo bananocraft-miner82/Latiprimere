@@ -138,6 +138,24 @@ public sealed class Document
 	}
 
 	/// <summary>
+	/// Gets the paper to print the document on: its page's or, for a roll, paper as wide as the roll and as long as the
+	/// longest page, which lays the document out, if it hasn't been.
+	/// </summary>
+	/// <remarks>
+	/// <see cref="DocumentPrinting.PrintAsync(IPrinter, Document, PrintOptions?, CancellationToken)"/> asks for it. Give it as
+	/// <see cref="PrintOptions.MediaSize"/> when submitting the PDF yourself.
+	/// </remarks>
+	/// <returns>The paper.</returns>
+	/// <exception cref="ArgumentException">An element is out of range, or text can't be printed.</exception>
+	/// <exception cref="DocumentLayoutException">It is a roll, and its pages can't be laid out.</exception>
+	public MediaSize GetPaper()
+	{
+		return this.Page.IsRoll
+			? MediaSize.Custom(this.Page.Size.WidthMillimeters, Length.FromPoints(this.Pages.Max(page => page.Height)).Millimeters)
+			: this.Page.Size;
+	}
+
+	/// <summary>
 	/// Lays the document out, if it hasn't been, and counts its pages.
 	/// </summary>
 	/// <returns>How many pages it has.</returns>

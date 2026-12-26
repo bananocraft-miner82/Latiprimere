@@ -13,12 +13,14 @@ internal interface IPrinting
 	Task<IReadOnlyList<PrinterInfo>> GetPrintersAsync(CancellationToken cancellationToken);
 
 	/// <summary>
-	/// Lists the paper a printer takes, or the common sizes if it doesn't say.
+	/// Lists the paper a printer takes, or the common sizes if it doesn't say, with the document's own first if the
+	/// printer doesn't list it but takes any size in a range it is in, as a roll's or a label's.
 	/// </summary>
 	/// <param name="printerId">The printer.</param>
+	/// <param name="designedOn">The document's paper.</param>
 	/// <param name="cancellationToken">Stops it.</param>
 	/// <returns>The sizes.</returns>
-	Task<IReadOnlyList<MediaSize>> GetPaperAsync(string printerId, CancellationToken cancellationToken);
+	Task<IReadOnlyList<MediaSize>> GetPaperAsync(string printerId, MediaSize designedOn, CancellationToken cancellationToken);
 
 	/// <summary>
 	/// Sends a PDF to a printer.

@@ -9,8 +9,8 @@ namespace Latiprimere.Demo.ViewModels.Printing;
 
 /// <summary>
 /// The documents the demo offers, laid out with Latiprimere.Documents (ADR 0078, D13, and ADR 0079, T10): a packing
-/// slip, made from a template filled from JSON, and an invoice, a shipping label and a thank-you note in Greek, Russian
-/// and Chinese, in embedded fonts (ADR 0089, D14), laid out in code.
+/// slip, made from a template filled from JSON, and an invoice, a shipping label, a receipt on a roll (ADR 0090) and a
+/// thank-you note in Greek, Russian and Chinese, in embedded fonts (ADR 0089, D14), laid out in code.
 /// </summary>
 internal static class DocumentSamples
 {
@@ -22,6 +22,9 @@ internal static class DocumentSamples
 
 	/// <summary>The shipping label's name.</summary>
 	public const string ShippingLabel = "shipping-label";
+
+	/// <summary>The receipt's name.</summary>
+	public const string Receipt = "receipt";
 
 	/// <summary>The thank-you note's name.</summary>
 	public const string ThankYouNote = "thank-you-note";
@@ -45,6 +48,9 @@ internal static class DocumentSamples
 		}
 		""";
 
+	/// <summary>What the invoice and the receipt are for.</summary>
+	private static readonly (string Product, int Quantity, decimal Price)[] Lines = [("Paper roll, 80 mm", 4, 1.00m), ("Label stock, 102 x 152 mm", 2, 2.50m)];
+
 	/// <summary>Gets the choices: a template file of the user's own, or one of the samples.</summary>
 	public static IReadOnlyList<OptionChoice> Choices { get; } =
 	[
@@ -52,6 +58,7 @@ internal static class DocumentSamples
 		new OptionChoice(DemoStrings.DocumentSamplePackingSlip, DocumentSamples.PackingSlip),
 		new OptionChoice(DemoStrings.DocumentSampleInvoice, DocumentSamples.Invoice),
 		new OptionChoice(DemoStrings.DocumentSampleShippingLabel, DocumentSamples.ShippingLabel),
+		new OptionChoice(DemoStrings.DocumentSampleReceipt, DocumentSamples.Receipt),
 		new OptionChoice(DemoStrings.DocumentSampleThankYouNote, DocumentSamples.ThankYouNote)
 	];
 
@@ -68,6 +75,7 @@ internal static class DocumentSamples
 			DocumentSamples.PackingSlip   => DocumentSamples.Fill(DocumentSamples.CreateTemplate(), DocumentSamples.SampleJson),
 			DocumentSamples.Invoice       => DocumentSamples.BuildInvoice(),
 			DocumentSamples.ShippingLabel => DocumentSamples.BuildShippingLabel(),
+			DocumentSamples.Receipt       => DocumentSamples.BuildReceipt(),
 			DocumentSamples.ThankYouNote  => DocumentSamples.BuildThankYouNote(),
 			_                             => throw new ArgumentOutOfRangeException(nameof(name), name, null)
 		};
@@ -144,7 +152,7 @@ internal static class DocumentSamples
 	/// <returns>The invoice.</returns>
 	private static Document BuildInvoice()
 	{
-		(string Product, int Quantity, decimal Price)[] lines = [("Paper roll, 80 mm", 4, 1.00m), ("Label stock, 102 x 152 mm", 2, 2.50m)];
+		(string Product, int Quantity, decimal Price)[] lines = DocumentSamples.Lines;
 		TextStyle bold = TextStyle.Default.Bold();
 
 		return Document.Create(PageSettings.For(MediaSize.A4).WithMargins(Length.FromMillimeters(20)), document =>
@@ -224,6 +232,52 @@ internal static class DocumentSamples
 				row.RelativeItem(1).AlignMiddle().Text("Order DEMO-1042, 6 items");
 			}, spacing: Length.FromMillimeters(4));
 		}));
+	}
+
+	/// <summary>
+	/// Builds the receipt, on 80 mm paper on a roll, as long as what is on it: the lines with their amounts, a total and
+	/// a QR code.
+	/// </summary>
+	/// <returns>The receipt.</returns>
+	private static Document BuildReceipt()
+	{
+		TextStyle bold = TextStyle.Default.WithSize(12).Bold();
+
+		return Document.Create(PageSettings.ForRoll(Length.FromMillimeters(80)), document =>
+		{
+			document.Information(title: "Receipt DEMO-1042", author: "Latiprimere Demo");
+			document.DefaultTextStyle(TextStyle.Default.WithSize(10));
+			document.Content(content =>
+			{
+				content.Text("Latiprimere Demo", TextStyle.Default.WithSize(18).Bold(), TextAlignment.Center);
+				content.Spacing(Length.FromMillimeters(3));
+				content.HorizontalLine();
+				content.Spacing(Length.FromMillimeters(3));
+				content.Table(table =>
+				{
+					table.Columns(columns => columns.Relative().Auto());
+
+					foreach ((string product, int quantity, decimal price) in DocumentSamples.Lines)
+					{
+						table.Row(row =>
+						{
+							row.Cell().Text($"{quantity} x {product}");
+							row.Cell().Text(DocumentSamples.Money(quantity * price), alignment: TextAlignment.Right);
+						});
+					}
+
+					table.Footer(row =>
+					{
+						row.Cell().Text("Total", bold);
+						row.Cell().Text(DocumentSamples.Money(DocumentSamples.Lines.Sum(line => line.Quantity * line.Price)), bold, TextAlignment.Right);
+					});
+				});
+				content.Spacing(Length.FromMillimeters(5));
+				content.AlignCenter().Width(Length.FromMillimeters(25)).QrCode("https://example.com/orders/DEMO-1042");
+				content.Spacing(Length.FromMillimeters(3));
+				content.Text("Thank you for visiting", alignment: TextAlignment.Center);
+			});
+		});
 	}
 
 	/// <summary>

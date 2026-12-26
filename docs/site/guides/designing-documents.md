@@ -61,6 +61,7 @@ Choose an element by clicking it in the outline or on the pages. A click on its 
 Each property has an editor for the kind of value it takes:
 
 - **Numbers and lengths** have up and down buttons, and the Up and Down keys. A length is in millimetres, stepped by 0.5, or by 0.1 with Shift; you can type another unit, such as `1 in`. A decimal point and a decimal comma both work. Point at the box to see what's allowed. Holding a key or a button down is one step to undo.
+- **The document's paper** is one of the usual sizes, or a roll for receipts and labels, whose pages are as long as what is on them. A roll has a **Roll width**, which you can change, in place of **Landscape**. While it's empty, it's shown with some room to drop the first element into.
 - **Margins, paddings and borders** have one box while **Same on all sides** is ticked, or one for each side.
 - **Colours** have a swatch, which opens a picker with the colours used before, and a box for the hexadecimal value. The colour picked is used when the picker closes, and Esc in the picker puts back the one before.
 - **Paths,** such as what an element is repeated for, when it's shown, and an image's or a barcode's data, list the model's properties that fit there. You can type any other; one that isn't in the model is kept, and says so.

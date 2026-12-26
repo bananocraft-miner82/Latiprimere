@@ -14,7 +14,7 @@ public sealed class PageSettings
 
 A document's page: the paper, which way round it is, and its margins, which every page of the document shares.
 
-[PageSettings.ForPrinter](/docs/reference/latiprimere-documents/pagesettings/#forprinter) takes the margins the printer can't print in from its capabilities, and keeps the document's margins at least that wide, so nothing falls where the printer can't reach. [PageSettings.For](/docs/reference/latiprimere-documents/pagesettings/#for) is for a document not made for one printer, such as a PDF to e-mail.
+[PageSettings.ForPrinter](/docs/reference/latiprimere-documents/pagesettings/#forprinter) takes the margins the printer can't print in from its capabilities, and keeps the document's margins at least that wide, so nothing falls where the printer can't reach. [PageSettings.For](/docs/reference/latiprimere-documents/pagesettings/#for) is for a document not made for one printer, such as a PDF to e-mail. [PageSettings.ForRoll](/docs/reference/latiprimere-documents/pagesettings/#forroll) is for a receipt or a label on a roll, whose pages are as long as what is on them.
 
 Settings are immutable: each `With…` method gives new settings.
 
@@ -26,7 +26,7 @@ Settings are immutable: each `With…` method gives new settings.
 public Length ContentHeight { get; }
 ```
 
-Gets the height between the margins.
+Gets the height between the margins, or for a roll the most there may be.
 
 ### ContentWidth
 
@@ -42,7 +42,7 @@ Gets the width between the margins.
 public Length Height { get; }
 ```
 
-Gets the page's height, as it is read.
+Gets the page's height, as it is read, or for a roll the longest a page may be.
 
 ### IsBorderless
 
@@ -59,6 +59,14 @@ public bool IsLandscape { get; }
 ```
 
 Gets whether the page is turned, its long side across.
+
+### IsRoll
+
+```csharp
+public bool IsRoll { get; }
+```
+
+Gets whether the paper is a roll, as [PageSettings.ForRoll](/docs/reference/latiprimere-documents/pagesettings/#forroll) makes it: each page as long as its header, content, footer and margins.
 
 ### Margins
 
@@ -82,7 +90,7 @@ Gets the least each margin may be: the printer's margins, as the page is read, o
 public MediaSize Size { get; }
 ```
 
-Gets the paper.
+Gets the paper. For a roll, it is as long as a page may be, 5,080 mm; each page is only as long as what is on it.
 
 ### Width
 
@@ -151,6 +159,28 @@ The settings.
 
 - [ArgumentNullException](https://learn.microsoft.com/dotnet/api/system.argumentnullexception): `capabilities` or `size` is `null`.
 
+### ForRoll
+
+```csharp
+public static PageSettings ForRoll(Length width)
+```
+
+Makes settings for paper on a roll, such as a receipt printer's: each page as long as its header, content, footer and margins, with 5 mm margins, and any margins allowed. The document is one page, unless it has a page break or is longer than 5,080 mm, when it goes on on another.
+
+A receipt printer prints less than its paper's width: often 72 mm of 80 mm paper, and 48 mm of 58 mm. Keep the side margins at least as wide as what it leaves, 4 or 5 mm on each side for those.
+
+**Parameters**
+
+- `width`: The paper's width, such as 80 mm.
+
+**Returns**
+
+The settings.
+
+**Exceptions**
+
+- [ArgumentOutOfRangeException](https://learn.microsoft.com/dotnet/api/system.argumentoutofrangeexception): `width` leaves no room between the margins.
+
 ### Landscape
 
 ```csharp
@@ -162,6 +192,10 @@ Gives settings for the page turned, its long side across. Margins narrower than 
 **Returns**
 
 The settings.
+
+**Exceptions**
+
+- [InvalidOperationException](https://learn.microsoft.com/dotnet/api/system.invalidoperationexception): The paper is a roll, whose pages can't be turned.
 
 ### Portrait
 

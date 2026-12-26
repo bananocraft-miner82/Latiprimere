@@ -46,7 +46,7 @@ public static class DocumentPrinting
 		ArgumentNullException.ThrowIfNull(document);
 		ArgumentNullException.ThrowIfNull(options);
 
-		PrintOptions printing = options.MediaSize is null ? options with { MediaSize = document.Page.Size } : options;
+		PrintOptions printing = options.MediaSize is null ? options with { MediaSize = document.GetPaper() } : options;
 
 		return printer.SubmitAsync(document.ToPrintContent(), printing, cancellationToken);
 	}

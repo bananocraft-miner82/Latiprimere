@@ -1,11 +1,11 @@
 ---
 title: Labels and receipts
-description: Build labels in ZPL and receipts in ESC/POS, with text, barcodes, QR codes and images, send raw printer data, or print PDF labels on a custom paper size.
+description: Build labels in ZPL and receipts in ESC/POS, print a document or template on a label or receipt printer, send raw printer data, or print PDF labels on a custom paper size.
 sidebar:
   order: 5
 ---
 
-Label and receipt printers usually have their own languages: ZPL for Zebra label printers, ESC/POS for most receipt printers. The `Latiprimere.Documents.Commands` package builds them for you, with text, barcodes, QR codes and images, and gives you the result to send with `SubmitAsync`. Latiprimere passes the bytes to the printer unchanged. A printer with a driver, or one that takes PDFs over IPP, can also print PDF labels on a size you choose: see [PDF labels on a custom size](#pdf-labels-on-a-custom-size). To make those PDFs with another library, see [Printing PDFs from other libraries](/docs/guides/printing-pdfs-from-other-libraries/).
+Label and receipt printers usually have their own languages: ZPL for Zebra label printers, ESC/POS for most receipt printers. The `Latiprimere.Documents.Commands` package builds them for you, with text, barcodes, QR codes and images, and gives you the result to send with `SubmitAsync`. Latiprimere passes the bytes to the printer unchanged. A document laid out with `Latiprimere.Documents`, in code or in the designer, can be printed on the same printers: see [Print a document on a label or receipt printer](#print-a-document-on-a-label-or-receipt-printer). A printer with a driver, or one that takes PDFs over IPP, can also print PDF labels on a size you choose: see [PDF labels on a custom size](#pdf-labels-on-a-custom-size). To make those PDFs with another library, see [Printing PDFs from other libraries](/docs/guides/printing-pdfs-from-other-libraries/).
 
 The examples take any `IPrinter`: a Windows or CUPS queue, a network printer over IPP, or a printer on port 9100 with no queue set up at all, through `Latiprimere.AppSocket`. For the last, see [Printers on port 9100](/docs/guides/printers-on-port-9100/).
 
@@ -72,6 +72,55 @@ Receipt printers print text in a code page, one byte for each character, so the 
 `Columns` puts text on the left and right of one line, cutting the left to fit; give it a list of `EscPosColumn` widths and alignments for more. A line break in a column's text is refused with `ArgumentException`, as it would put what follows out of line, so replace those in item names or notes before passing them. It counts characters with `CharactersPerLine`, 48 by default for 80 mm paper, halved by `Size(2, …)`: set `CharactersPerLine` to 32 for 58 mm paper, and `PaperWidthDots` to 384.
 
 Barcodes and QR codes are drawn by the printer: Code 128, Code 39, EAN-13, EAN-8, UPC-A, Interleaved 2 of 5, QR and PDF417. `OpenCashDrawer` kicks the drawer plugged into the printer. Printers differ in what they support, so check the manual for yours, and use `Raw` for a command the builder doesn't have.
+
+## Print a document on a label or receipt printer
+
+The builders place each field by its dots. To lay a label or receipt out as a page instead, with tables, wrapped text and your own fonts, or to let someone design it as a [template](/docs/guides/document-templates/), make it with [`Latiprimere.Documents`](/docs/guides/making-documents/) and send it with `Latiprimere.Documents.Rendering`. It renders each page in the printer's own dots with PDFium:
+
+```sh
+dotnet add package Latiprimere.Documents.Rendering --prerelease
+dotnet add package Latiprimere.Rendering.Pdfium --prerelease
+```
+
+`ToZplLabels` makes a label of each page, for Zebra label printers and those that emulate them. This prints a document whose pages are the label's size, such as the [shipping label](/docs/guides/making-documents/#a-shipping-label), 102 x 152 mm:
+
+```csharp
+static async Task PrintDocumentLabelsAsync(IPrinter printer, IPdfRasterizer rasterizer, Document document)
+{
+	IReadOnlyList<ZplLabel> labels = document.ToZplLabels(rasterizer, new ZplLabelSettings { Dpi = 203 });
+
+	IPrintJob job = await printer.SubmitAsync(ZplLabel.Combine(labels), new PrintOptions { JobName = "Labels" });
+
+	Console.WriteLine($"Sent {labels.Count} label(s) as job {job.Id}");
+}
+```
+
+`ToEscPosReceipt` makes a receipt of the pages, one after another. This prints a document on 80 mm paper, such as the [receipt on a roll](/docs/guides/making-documents/#a-receipt-on-a-roll), then feeds and cuts the paper:
+
+```csharp
+static async Task PrintDocumentReceiptAsync(IPrinter printer, IPdfRasterizer rasterizer, Document document)
+{
+	EscPosReceipt receipt = document.ToEscPosReceipt(rasterizer, new EscPosSettings { PaperWidthDots = 576 })
+		.Feed(3)
+		.Cut();
+
+	await printer.SubmitAsync(receipt.ToPrintContent(), new PrintOptions { JobName = "Receipt" });
+}
+```
+
+The rasteriser is a `new PdfiumRasterizer()`, or the `IPdfRasterizer` that `AddLatiprimerePdfium()` registers. For a template, fill it first: `template.Build(model)` gives the document. What comes back are the same builders as above, so a receipt can open the cash drawer with `OpenCashDrawer`, and a label can set its darkness with `Raw`. `ZplLabel.Combine(labels, copies: 2)` prints each label twice before the next.
+
+**Set the printer's resolution.** `Dpi` is 203 unless you say otherwise; the wrong one prints the page too large or too small. For a receipt, `PaperWidthDots` is what the printer prints across the paper: 576 for most 80 mm printers and 384 for 58 mm ones. The page is the paper's full width, and the printer prints the middle of it, so a document with something outside that is refused with `DocumentLayoutException`, not cut off.
+
+**Barcodes are exact.** Every bar and square is the same whole number of printer dots, so they come out as even as those the printer draws itself. A PDF sent through a printer's driver doesn't promise that, so for barcodes on a label printer that speaks ZPL, send the document this way. A barcode with no module width of its own is as large as fits in whole dots, so it can be a little smaller than in the PDF. One that would need bars less than a dot wide is refused.
+
+**Design in black and white.** The printer has no greys: grey or coloured text and lines print black, and areas lighter than half grey, such as the shading of alternate rows, don't print. Images are dithered, which suits photographs; for a logo or line art, pass `new DocumentRasterOptions { ImageConversion = MonochromeConversion.Threshold }`.
+
+**A document is more data than fields are,** as each page is sent as an image. The shipping label is about 5 KB at 203 dpi, compressed. ESC/POS has no compression, so the receipt, 83 mm long, is about 46 KB: no wait over USB or a network, but nearly a minute over a serial cable at 9,600 baud. For a long receipt on a serial printer, build it with `EscPosReceipt`.
+
+**Keep the packages at the same version.** `Latiprimere.Documents.Rendering` uses parts of `Latiprimere.Documents` that aren't public, so upgrade the two together.
+
+These are previews, and their labels and receipts have been tested by reading the commands back into dots, not yet on paper. Try one on your own printer before you rely on it, and please [report](https://github.com/bananocraft-miner82/Latiprimere/issues) what doesn't print as it should.
 
 ## Logos and other images
 
@@ -244,7 +293,7 @@ A thermal label printer prints a grid of black dots, 203 or 300 to the inch, wha
 
 On Windows, keep `WindowsOptions.PdfRendering` at its default, `Raster`, for label printers. `Vector` hands the driver text and shapes instead of a picture, but a label printer's driver turns them into dots itself, and a Zebra driver did so with thinner, broken small type.
 
-ZPL is still the best choice where you can build it, with `ZplLabel` or by hand: the printer uses its own fonts and draws barcodes at its own dot size, and a job is a few hundred bytes rather than a picture of the page. Use a PDF when the label comes from elsewhere, such as a carrier's shipping label, or when one layout must print on any printer: [Making documents](/docs/guides/making-documents/#a-shipping-label) lays out a shipping label as a PDF.
+ZPL is still the best choice where you can build it, with `ZplLabel` or by hand: the printer uses its own fonts and draws barcodes at its own dot size, and a job is a few hundred bytes rather than a picture of the page. A document laid out as a page can be [sent as ZPL too](#print-a-document-on-a-label-or-receipt-printer), as an image in the printer's own dots. Use a PDF when the label comes from elsewhere, such as a carrier's shipping label, or when the printer doesn't speak ZPL: [Making documents](/docs/guides/making-documents/#a-shipping-label) lays out a shipping label that prints either way.
 
 ## Label printers on the network
 

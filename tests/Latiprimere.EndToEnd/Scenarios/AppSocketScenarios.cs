@@ -1,5 +1,10 @@
+using System.Text;
 using Latiprimere.AppSocket;
+using Latiprimere.Documents;
 using Latiprimere.Documents.Commands;
+using Latiprimere.Documents.Elements;
+using Latiprimere.Documents.Rendering;
+using Latiprimere.Rendering.Pdfium;
 using Latiprimere.Testing.Fakes;
 using Latiprimere.Testing.Fixtures;
 using Microsoft.Extensions.DependencyInjection;
@@ -23,6 +28,18 @@ public static class AppSocketScenarios
 		Title = "A ZPL label and an ESC/POS receipt built with Latiprimere.Documents.Commands reach a printer on a raw port byte for byte, each over its own connection, shut down cleanly, and each job is completed, meaning sent",
 		Needs = TargetNeeds.None,
 		RunAsync = AppSocketScenarios.BuiltLabelAndReceiptAsync
+	};
+
+	/// <summary>
+	/// A document's pages reach a label printer as ZPL, rendered in its dots (ADR 0090).
+	/// </summary>
+	public static readonly Scenario DocumentAsLabels = new Scenario
+	{
+		Id = "appsocket.submission.document-as-labels",
+		Area = ScenarioArea.Submission,
+		Title = "A document of two pages laid out with Latiprimere.Documents, with text, a line, a table, a Code 128 barcode and a QR code, made into a ZPL label for each page by Latiprimere.Documents.Rendering and PDFium, the size of the page in the printer's dots, reaches a printer on a raw port byte for byte in one job, two copies of each",
+		Needs = TargetNeeds.None,
+		RunAsync = AppSocketScenarios.DocumentAsLabelsAsync
 	};
 
 	/// <summary>
@@ -97,6 +114,55 @@ public static class AppSocketScenarios
 		context.Check("the printer received the label byte for byte", connections[0].Data.AsSpan().SequenceEqual(labelBytes), $"{connections[0].Data.Length} bytes received, {labelBytes.Length} sent");
 		context.Check("the printer received the receipt byte for byte", connections[1].Data.AsSpan().SequenceEqual(receiptBytes), $"{connections[1].Data.Length} bytes received, {receiptBytes.Length} sent");
 		context.Check("each connection's sending side was shut down cleanly", connections.All(connection => connection.SawEnd && !connection.WasReset));
+	}
+
+	/// <summary>
+	/// Runs <see cref="DocumentAsLabels"/>.
+	/// </summary>
+	/// <param name="context">The scenario's context.</param>
+	/// <returns>A task that completes when the scenario has run.</returns>
+	private static async Task DocumentAsLabelsAsync(ScenarioContext context)
+	{
+		await using FakeSocketPrinter fake = FakeSocketPrinter.Start();
+		await using CatalogFixture fixture = AppSocketScenarios.CreateCatalog(fake.Address, busyRetry: TimeSpan.Zero);
+		IPrinter printer = await fixture.Catalog.GetPrinterAsync(fake.PrinterId, context.CancellationToken);
+
+		Document document = Document.Create(PageSettings.For(MediaSize.Custom(102, 152)), builder => builder.Content(content =>
+		{
+			content.Text("Order 1042", TextStyle.Default.WithSize(18).Bold());
+			content.HorizontalLine(Length.FromPoints(1));
+
+			content.Table(table =>
+			{
+				table.Columns(columns =>
+				{
+					columns.Relative(3);
+					columns.Relative(1);
+				});
+				table.Row("Coffee beans, 1 kg", "2");
+			});
+
+			content.Barcode(BarcodeKind.Code128, "1042", Length.FromMillimeters(20));
+			content.PageBreak();
+			content.QrCode("https://example.com/track/1042");
+		}));
+
+		IReadOnlyList<ZplLabel> labels = document.ToZplLabels(new PdfiumRasterizer(), new ZplLabelSettings { Dpi = 203 });
+		context.RequireEqual("there is a label for each page", 2, labels.Count);
+		context.Check("each label is 102 by 152 mm in 203 dpi dots", labels.All(label => label.WidthDots == 815 && label.LengthDots == 1215), $"{labels[0].WidthDots} by {labels[0].LengthDots}");
+
+		IPrintJob job = await printer.SubmitAsync(ZplLabel.Combine(labels, copies: 2), PrintOptions.Default, context.CancellationToken);
+		PrintJobStatus status = await job.GetStatusAsync(context.CancellationToken);
+		context.CheckEqual("the job is completed once sent", PrintJobState.Completed, status.State);
+
+		IReadOnlyList<FakeSocketConnection> connections = await fake.WaitForEndedConnectionsAsync(1, AppSocketScenarios.Wait);
+		context.RequireEqual("the printer took one connection", 1, connections.Count);
+
+		byte[] sent = [.. labels.SelectMany(label => label.ToArray(copies: 2))];
+		string received = Encoding.ASCII.GetString(connections[0].Data);
+		context.Check("the printer received the labels byte for byte", connections[0].Data.AsSpan().SequenceEqual(sent), $"{connections[0].Data.Length} bytes received, {sent.Length} sent");
+		context.CheckEqual("each label has its page as a graphic", 2, received.Split("^GFA,").Length - 1);
+		context.CheckEqual("each label is printed twice", 2, received.Split("^PQ2").Length - 1);
 	}
 
 	/// <summary>

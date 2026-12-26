@@ -24,6 +24,10 @@
 		     internals, so no API is made public before it's needed (ADR 0081, D6) -->
 		<InternalsVisibleTo Include="Latiprimere.Documents.Designer" />
 		<InternalsVisibleTo Include="Latiprimere.Documents.Designer.Tests" />
+		<!-- Documents as ZPL and ESC/POS lay the pages out in a printer's dots and write the PDF they're rendered from,
+		     through internals (ADR 0090, D7) -->
+		<InternalsVisibleTo Include="Latiprimere.Documents.Rendering" />
+		<InternalsVisibleTo Include="Latiprimere.Documents.Rendering.Tests" />
 	</ItemGroup>
 
 	<!-- The source generator for DocumentModelContext and its template checks, built from a project that isn't a

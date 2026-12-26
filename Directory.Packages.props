@@ -79,6 +79,7 @@
 		<PackageVersion Include="Latiprimere.Documents.Commands" Version="$(LatiprimerePackageVersion)" />
 		<PackageVersion Include="Latiprimere.HealthChecks" Version="$(LatiprimerePackageVersion)" />
 		<PackageVersion Include="Latiprimere.Ipp" Version="$(LatiprimerePackageVersion)" />
+		<PackageVersion Include="Latiprimere.Documents.Rendering" Version="$(LatiprimerePackageVersion)" />
 		<PackageVersion Include="Latiprimere.Outbox" Version="$(LatiprimerePackageVersion)" />
 		<PackageVersion Include="Latiprimere.Preview" Version="$(LatiprimerePackageVersion)" />
 		<PackageVersion Include="Latiprimere.Rendering.Pdfium" Version="$(LatiprimerePackageVersion)" />

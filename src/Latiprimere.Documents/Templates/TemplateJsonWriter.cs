@@ -65,6 +65,13 @@ internal sealed class TemplateJsonWriter(Utf8JsonWriter writer, Func<DocumentIma
 		writer.WriteNumber("width", page.Size.WidthMillimeters);
 		writer.WriteNumber("height", page.Size.HeightMillimeters);
 		writer.WriteEndObject();
+
+		// Only for a roll, so other templates are saved as they were before there were rolls
+		if (page.IsRoll)
+		{
+			writer.WriteBoolean("roll", true);
+		}
+
 		writer.WriteBoolean("landscape", page.IsLandscape);
 		writer.WriteBoolean("borderless", page.IsBorderless);
 		this.Edges("margins", page.Margins);

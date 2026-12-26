@@ -142,6 +142,25 @@ The document, its elements checked.
 - [ArgumentNullException](https://learn.microsoft.com/dotnet/api/system.argumentnullexception): `page` or `build` is `null`.
 - [ArgumentException](https://learn.microsoft.com/dotnet/api/system.argumentexception): Something described is out of range, or text holds a character its font can't print and its style gives no [TextStyle.MissingCharacter](/docs/reference/latiprimere-documents/textstyle/#missingcharacter).
 
+### GetPaper
+
+```csharp
+public MediaSize GetPaper()
+```
+
+Gets the paper to print the document on: its page's or, for a roll, paper as wide as the roll and as long as the longest page, which lays the document out, if it hasn't been.
+
+[DocumentPrinting.PrintAsync](/docs/reference/latiprimere-documents/documentprinting/#printasync) asks for it. Give it as [PrintOptions.MediaSize](/docs/reference/latiprimere-abstractions/printoptions/#mediasize) when submitting the PDF yourself.
+
+**Returns**
+
+The paper.
+
+**Exceptions**
+
+- [ArgumentException](https://learn.microsoft.com/dotnet/api/system.argumentexception): An element is out of range, or text can't be printed.
+- [DocumentLayoutException](/docs/reference/latiprimere-documents/documentlayoutexception/): It is a roll, and its pages can't be laid out.
+
 ### ToPdf
 
 ```csharp

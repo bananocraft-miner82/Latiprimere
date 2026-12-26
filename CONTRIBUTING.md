@@ -908,6 +908,10 @@ Latiprimere is split into packages with a strict, one-way dependency hierarchy. 
   PNG decoder or the PDF writer, is compiled into both from `Latiprimere.Common`, not referenced
   ([ADR 0072](docs/decisions/0072-zpl-and-esc-pos-builders.md), [ADR 0078](docs/decisions/0078-documents-page-model-and-pdf.md),
   [ADR 0085](docs/decisions/0085-shared-source-in-latiprimere-common.md)).
+  **`Latiprimere.Documents.Rendering`** is the one exception: it turns the documents of one into the labels and receipts
+  of the other, so it references both, and uses `Latiprimere.Documents`' internals (`InternalsVisibleTo`) for its
+  layout and PDF writer. It renders through `IPdfRasterizer`, which the application gives it
+  ([ADR 0090](docs/decisions/0090-documents-as-zpl-and-esc-pos.md)).
 - **`Latiprimere.Common`** is source that more than one library compiles into itself, internal, such as argument
   checks ([ADR 0085](docs/decisions/0085-shared-source-in-latiprimere-common.md)). It isn't a package, and nothing
   references it: a library names the areas it uses in its `LatiprimereCommon` property, and `src/Directory.Build.targets`
@@ -1040,6 +1044,7 @@ Each source project has a matching test project, and the folder structure inside
 | `src/Latiprimere.Ipp` | `tests/Latiprimere.Ipp.Tests` |
 | `src/Latiprimere.HealthChecks` | `tests/Latiprimere.HealthChecks.Tests` |
 | `src/Latiprimere.Documents.Commands` | `tests/Latiprimere.Documents.Commands.Tests` |
+| `src/Latiprimere.Documents.Rendering` | `tests/Latiprimere.Documents.Rendering.Tests` |
 | `src/Latiprimere.AppSocket` | `tests/Latiprimere.AppSocket.Tests` |
 | `src/Latiprimere.Preview` | `tests/Latiprimere.Preview.Tests` |
 | `src/Latiprimere.Outbox` | `tests/Latiprimere.Outbox.Tests` |

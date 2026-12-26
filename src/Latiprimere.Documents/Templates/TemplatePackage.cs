@@ -515,7 +515,7 @@ internal static class TemplatePackage
 	{
 		const string file = TemplatePackage.Manifest;
 
-		Values.Allowed(file, json, location, "size", "landscape", "borderless", "margins", "printerMargins", "canPrintBorderless");
+		Values.Allowed(file, json, location, "size", "roll", "landscape", "borderless", "margins", "printerMargins", "canPrintBorderless");
 
 		if (!json.TryGetProperty("size", out JsonElement size))
 		{
@@ -523,11 +523,12 @@ internal static class TemplatePackage
 		}
 
 		string sizeLocation = location + ".size";
+		bool isRoll = Values.Flag(file, json, "roll", location) ?? false;
 		Values.Allowed(file, size, sizeLocation, "name", "displayName", "width", "height");
 
 		string name = Values.String(file, size, "name", sizeLocation) ?? throw Values.Problem(file, sizeLocation, ExceptionMessages.FormatTemplatePropertyMissing("name"));
 		double width = Values.Number(file, size, "width", sizeLocation) ?? throw Values.Problem(file, sizeLocation, ExceptionMessages.FormatTemplatePropertyMissing("width"));
-		double height = Values.Number(file, size, "height", sizeLocation) ?? throw Values.Problem(file, sizeLocation, ExceptionMessages.FormatTemplatePropertyMissing("height"));
+		double height = Values.Number(file, size, "height", sizeLocation) ?? (isRoll ? PageSettings.LongestRollPage : (double?)null) ?? throw Values.Problem(file, sizeLocation, ExceptionMessages.FormatTemplatePropertyMissing("height"));
 
 		if (!double.IsFinite(width) || !double.IsFinite(height) || width <= 0 || height <= 0)
 		{
@@ -552,7 +553,8 @@ internal static class TemplatePackage
 				json.TryGetProperty("margins", out JsonElement margins) ? Values.Edges(file, margins, location + ".margins") : throw Values.Problem(file, location, ExceptionMessages.FormatTemplatePropertyMissing("margins")),
 				edgesOf("printerMargins"),
 				Values.Flag(file, json, "canPrintBorderless", location) ?? false,
-				Values.Flag(file, json, "borderless", location) ?? false);
+				Values.Flag(file, json, "borderless", location) ?? false,
+				isRoll);
 		}
 		catch (ArgumentException exception)
 		{

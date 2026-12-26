@@ -1,1 +1,2 @@
 #nullable enable
+static Latiprimere.Documents.Commands.ZplLabel.Combine(System.Collections.Generic.IEnumerable<Latiprimere.Documents.Commands.ZplLabel!>! labels, int copies) -> Latiprimere.PrintContent!

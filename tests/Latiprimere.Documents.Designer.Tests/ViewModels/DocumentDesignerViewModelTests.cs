@@ -134,6 +134,30 @@ public sealed class DocumentDesignerViewModelTests : IDisposable
 	}
 
 	[Fact]
+	public void GivenARollChosenWhenItsWidthIsChangedAndUndoneThenThePanelShowsWhatItsPaperHas()
+	{
+		// Arrange
+		DocumentDesignerViewModel designer = new DocumentDesignerViewModel(SampleDocuments.Containers());
+		designer.SelectedNode = designer.Outline[0];
+		ChoicePropertyEditorViewModel paper = DocumentDesignerViewModelTests.Editor<ChoicePropertyEditorViewModel>(designer, DesignerStrings.PropertyPaper);
+
+		// Act
+		paper.SelectedIndex = paper.Choices.ToList().IndexOf("Roll, 80 mm wide");
+		TextPropertyEditorViewModel width = DocumentDesignerViewModelTests.Editor<TextPropertyEditorViewModel>(designer, DesignerStrings.PropertyRollWidth);
+		width.Text = "70";
+		width.CommitCommand.Execute(null);
+
+		// Assert
+		ChoicePropertyEditorViewModel changed = DocumentDesignerViewModelTests.Editor<ChoicePropertyEditorViewModel>(designer, DesignerStrings.PropertyPaper);
+		Assert.Equal("Roll, 70 mm wide", changed.Choices[changed.SelectedIndex]);
+		Assert.Equal("Roll, 70 mm wide", designer.Outline[0].Summary);
+		designer.UndoCommand.Execute(null);
+		designer.UndoCommand.Execute(null);
+		Assert.False(designer.Document.Page.IsRoll);
+		Assert.NotNull(DocumentDesignerViewModelTests.Editor<BooleanPropertyEditorViewModel>(designer, DesignerStrings.PropertyLandscape));
+	}
+
+	[Fact]
 	public void GivenAChangedDocumentWhenAnotherIsOpenedThenItIsShownUnchangedWithTheDocumentChosen()
 	{
 		// Arrange

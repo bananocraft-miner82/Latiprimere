@@ -32,6 +32,9 @@ public sealed class ZplLabel
 	/// <summary>The most copies <c>^PQ</c> takes.</summary>
 	private const int MaxCopies = 99_999_999;
 
+	/// <summary>The most bytes a graphic may have in one <c>^GF</c>, before they are compressed.</summary>
+	private const int MaxGraphicBytes = 99_999;
+
 	private readonly ArrayBufferWriter<byte> fields = new ArrayBufferWriter<byte>(); // The fields' commands, in order
 	private readonly Encoding encoding;                         // The text's encoding, throwing on what it can't take
 
@@ -85,14 +88,31 @@ public sealed class ZplLabel
 	/// <see langword="null"/>.</exception>
 	public static PrintContent Combine(IEnumerable<ZplLabel> labels)
 	{
+		return ZplLabel.Combine(labels, copies: 1);
+	}
+
+	/// <summary>
+	/// Puts several labels in one job, each printed several times (<c>^PQ</c>): every copy of the first, then every
+	/// copy of the second, and so on. For whole sets, one after another, give the labels again for each set.
+	/// </summary>
+	/// <param name="labels">The labels.</param>
+	/// <param name="copies">How many of each to print, 1 to 99,999,999.</param>
+	/// <returns>The job's content.</returns>
+	/// <exception cref="ArgumentNullException"><paramref name="labels"/> or one of them is
+	/// <see langword="null"/>.</exception>
+	/// <exception cref="ArgumentOutOfRangeException"><paramref name="copies"/> is out of range.</exception>
+	public static PrintContent Combine(IEnumerable<ZplLabel> labels, int copies)
+	{
 		ArgumentNullException.ThrowIfNull(labels);
+		ArgumentOutOfRangeException.ThrowIfLessThan(copies, 1);
+		ArgumentOutOfRangeException.ThrowIfGreaterThan(copies, ZplLabel.MaxCopies);
 
 		MemoryStream content = new MemoryStream();
 
 		foreach (ZplLabel label in labels)
 		{
 			ArgumentNullException.ThrowIfNull(label, nameof(labels));
-			label.WriteTo(content);
+			label.WriteTo(content, copies);
 		}
 
 		content.Position = 0;
@@ -562,29 +582,38 @@ public sealed class ZplLabel
 
 	/// <summary>
 	/// Adds an image, a dot for each pixel (<c>^GFA</c>), compressed as <see cref="ZplLabelSettings.ImageEncoding"/>
-	/// says.
+	/// says. One of more than 99,999 bytes, eight dots a byte, is more than the command takes, so it is added as
+	/// several, each right under the last.
 	/// </summary>
 	/// <param name="x">The left, in dots.</param>
 	/// <param name="y">The top, in dots.</param>
 	/// <param name="image">The image.</param>
 	/// <returns>The label.</returns>
 	/// <exception cref="ArgumentNullException"><paramref name="image"/> is <see langword="null"/>.</exception>
+	/// <exception cref="ArgumentException">One row of <paramref name="image"/> has more than 99,999 bytes.</exception>
 	/// <exception cref="ArgumentOutOfRangeException">The position is off the label.</exception>
 	public ZplLabel Image(int x, int y, MonochromeImage image)
 	{
 		ArgumentNullException.ThrowIfNull(image);
 
 		int bytesPerRow = image.BytesPerRow;
-		int total = bytesPerRow * image.Height;
+		int mostRows = ZplLabel.MaxGraphicBytes / bytesPerRow;
 
-		string data = this.Settings.ImageEncoding == ZplImageEncoding.Hex
-			? Convert.ToHexString(image.Rows)
-			: ZplLabel.ToZ64(image.Rows);
+		if (mostRows == 0)
+		{
+			throw new ArgumentException(ExceptionMessages.FormatZplImageTooWide(image.Width, ZplLabel.MaxGraphicBytes * 8), nameof(image));
+		}
 
-		this.StartField(x, y);
-		this.WriteAscii(ZplLabel.Invariant($"^GFA,{total},{total},{bytesPerRow},"));
-		this.WriteAscii(data);
-		this.EndField();
+		for (int row = 0; row < image.Height; row += mostRows)
+		{
+			// What is past the label's end doesn't print, and a field can't start there
+			if (row > 0 && y + row >= (this.LengthDots ?? ZplLabel.MaxDots))
+			{
+				break;
+			}
+
+			this.AddGraphic(x, y + row, image.Rows.Slice(row * bytesPerRow, Math.Min(mostRows, image.Height - row) * bytesPerRow), bytesPerRow);
+		}
 
 		return this;
 	}
@@ -880,6 +909,26 @@ public sealed class ZplLabel
 		}
 
 		this.WriteAscii(ZplLabel.Invariant($"^FO{x},{y}"));
+	}
+
+	/// <summary>
+	/// Adds a graphic's field, of no more bytes than <c>^GF</c> takes.
+	/// </summary>
+	/// <param name="x">The left, in dots.</param>
+	/// <param name="y">The top, in dots.</param>
+	/// <param name="rows">Its packed rows.</param>
+	/// <param name="bytesPerRow">The bytes in each.</param>
+	/// <exception cref="ArgumentOutOfRangeException">The position is off the label.</exception>
+	private void AddGraphic(int x, int y, ReadOnlySpan<byte> rows, int bytesPerRow)
+	{
+		string data = this.Settings.ImageEncoding == ZplImageEncoding.Hex
+			? Convert.ToHexString(rows)
+			: ZplLabel.ToZ64(rows);
+
+		this.StartField(x, y);
+		this.WriteAscii(ZplLabel.Invariant($"^GFA,{rows.Length},{rows.Length},{bytesPerRow},"));
+		this.WriteAscii(data);
+		this.EndField();
 	}
 
 	/// <summary>

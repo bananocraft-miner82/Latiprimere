@@ -44,12 +44,18 @@
 #   - ipp.submission.built-document: a document of several pages laid out with Latiprimere.Documents, with a header,
 #     a PNG and a JPEG, barcodes, a table, a box, a line and page numbers, sent as PDF to the scripted printer, so on
 #     every runner (ADR 0078);
+#   - ipp.submission.document-on-a-roll: a receipt laid out on a roll, sent as PDF on paper of its own length, and as
+#     ESC/POS made with Latiprimere.Documents.Rendering and PDFium, against the scripted printer, so on every runner
+#     (ADR 0090);
 #   - ipp.submission.embedded-fonts: a document in Greek, Russian and Chinese in embedded TrueType and CFF fonts,
 #     read, subset and written natively, and saved as a template carrying them, against the scripted printer, so on
 #     every runner (ADR 0089);
 #   - appsocket.submission.built-label-and-receipt: the same label and receipt sent over AppSocket's raw TCP
 #     connection, shut down and drained as it closes, against the scripted socket printer, so on every runner
 #     (ADR 0073);
+#   - appsocket.submission.document-as-labels: a document laid out with Latiprimere.Documents, rendered by PDFium and
+#     made into ZPL labels with Latiprimere.Documents.Rendering, against the scripted socket printer, so on every
+#     runner (ADR 0090);
 #   - preview.pages.match-the-printout: a PDF, text and a PNG previewed with Latiprimere.Preview and compared pixel for
 #     pixel with the PWG raster the scripted printer receives, so on every runner (ADR 0074);
 #   - ipp.security.kerberos-not-on: a printer that asks only for Kerberos, told apart by its WWW-Authenticate,
@@ -98,8 +104,10 @@ scenarios=(
 	windows.pdf.password
 	ipp.submission.built-label-and-receipt
 	ipp.submission.built-document
+	ipp.submission.document-on-a-roll
 	ipp.submission.embedded-fonts
 	appsocket.submission.built-label-and-receipt
+	appsocket.submission.document-as-labels
 	preview.pages.match-the-printout
 	ipp.security.kerberos-not-on
 	ipp.security.kerberos-over-ipps

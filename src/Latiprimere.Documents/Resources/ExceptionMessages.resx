@@ -84,6 +84,17 @@
 		<value>The margins leave no room on the page: {0} across and {1} down between them.</value>
 		<comment>{0} and {1} are the room left.</comment>
 	</data>
+	<data name="PageRollLandscape" xml:space="preserve">
+		<value>A page on a roll is as long as what is on it, so it has no landscape. Give the roll's width as the page is read.</value>
+	</data>
+	<data name="PageRollHeight" xml:space="preserve">
+		<value>A roll's pages are as long as what is on them, so its height is left out, or is the most a page may be, {1} mm, not {0} mm.</value>
+		<comment>{0} is the height given, {1} the longest page, both in millimetres.</comment>
+	</data>
+	<data name="PageRollTooNarrow" xml:space="preserve">
+		<value>A roll {0} wide leaves no room between its margins, {1} together.</value>
+		<comment>{0} is the width given; {1} the left and right margins together.</comment>
+	</data>
 	<data name="PageBorderlessUnsupported" xml:space="preserve">
 		<value>The printer doesn't list borderless printing for {0}, so a page can't reach the paper's edge.</value>
 		<comment>{0} is the paper size's name.</comment>

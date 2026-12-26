@@ -113,7 +113,7 @@ public static class ExampleScenarios
 	{
 		Id = "samples.examples.labels-and-receipts",
 		Area = ScenarioArea.Samples,
-		Title = "The label and receipt examples, built and written by hand, send their ZPL and ESC/POS to the Raw queue, which saves them unchanged",
+		Title = "The label and receipt examples, built, made from documents and written by hand, send their ZPL and ESC/POS to the Raw queue, which saves them unchanged",
 		Needs = TargetNeeds.CupsServer | TargetNeeds.CupsOutput,
 		RunAsync = ExampleScenarios.LabelsAndReceiptsAsync
 	};
@@ -161,7 +161,7 @@ public static class ExampleScenarios
 	{
 		Id = "samples.examples.documents",
 		Area = ScenarioArea.Samples,
-		Title = "The document examples save a packing slip, an invoice and a shipping label as PDFs; the slip saved as an .lpdt template and filled from the order, and from JSON, writes the slip's PDF byte for byte; and a file that isn't a template is refused with its problems listed",
+		Title = "The document examples save a packing slip, an invoice, a shipping label and a receipt as PDFs; the slip saved as an .lpdt template and filled from the order, and from JSON, writes the slip's PDF byte for byte; and a file that isn't a template is refused with its problems listed",
 		Needs = TargetNeeds.None,
 		RunAsync = ExampleScenarios.DocumentsAsync
 	};
@@ -495,7 +495,7 @@ public static class ExampleScenarios
 		SampleRun documents = await Samples.RunAsync(context, Samples.Examples, ["documents", folder]);
 		context.CheckEqual("the documents example exits with 0", 0, documents.ExitCode);
 
-		foreach (string name in new[] { "packing-slip.pdf", "invoice.pdf", "shipping-label.pdf" })
+		foreach (string name in new[] { "packing-slip.pdf", "invoice.pdf", "shipping-label.pdf", "receipt.pdf" })
 		{
 			context.Check($"it saves {name}", ExampleScenarios.IsPdf(Path.Combine(folder, name)));
 		}
@@ -585,6 +585,18 @@ public static class ExampleScenarios
 		byte[] heading = [0x1B, 0x45, 0x01, 0x1D, 0x21, 0x11, .. Encoding.ASCII.GetBytes("Corner Caf"), 0x82, 0x0A];
 		string? receiptFile = await OutputSearch.FindNewFileContainingAsync(outputDirectory, startedAt, heading, context.CancellationToken);
 		context.Check("the Raw queue saved the built ESC/POS receipt, control codes and code page included", receiptFile is not null, receiptFile ?? "not found");
+
+		// Each is found by its image, which none of the examples before it send
+		SampleRun documentLabel = await Samples.RunAsync(context, Samples.Examples, ["document-label", TestPrinters.CupsRaw, "1Z999AA10123456784"]);
+		context.CheckEqual("the document label example exits with 0", 0, documentLabel.ExitCode);
+		string? documentLabelFile = await OutputSearch.FindNewFileContainingAsync(outputDirectory, startedAt, "^GF"u8.ToArray(), context.CancellationToken);
+		context.Check("the Raw queue saved the document's ZPL label, its page an image", documentLabelFile is not null, documentLabelFile ?? "not found");
+		context.Check("on a label of the page's size, 102 x 152 mm at 203 dpi", documentLabelFile is not null && File.ReadAllBytes(documentLabelFile).AsSpan().IndexOf("^PW815\n^LL1215\n"u8) >= 0);
+
+		SampleRun documentReceipt = await Samples.RunAsync(context, Samples.Examples, ["document-receipt", TestPrinters.CupsRaw]);
+		context.CheckEqual("the document receipt example exits with 0", 0, documentReceipt.ExitCode);
+		string? documentReceiptFile = await OutputSearch.FindNewFileContainingAsync(outputDirectory, startedAt, [0x1D, 0x76, 0x30, 0x00], context.CancellationToken);
+		context.Check("the Raw queue saved the document's ESC/POS receipt", documentReceiptFile is not null, documentReceiptFile ?? "not found");
 
 		string handOrderNumber = orderNumber + "H";
 		SampleRun handLabel = await Samples.RunAsync(context, Samples.Examples, ["hand-label", TestPrinters.CupsRaw, handOrderNumber]);

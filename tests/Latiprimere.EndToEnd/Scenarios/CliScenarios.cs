@@ -3,6 +3,8 @@ using System.Diagnostics;
 using System.Net.Security;
 using System.Net.Sockets;
 using System.Security.Cryptography;
+using Latiprimere.Documents;
+using Latiprimere.Documents.Templates;
 using Latiprimere.EndToEnd.Support;
 using Latiprimere.FakeIppPrinter;
 using Latiprimere.Testing.Fixtures;
@@ -35,7 +37,7 @@ public static class CliScenarios
 	{
 		Id = "samples.cli.print-template",
 		Area = ScenarioArea.Samples,
-		Title = "The CLI fills the Examples' packing slip template from JSON and prints it on the template's A4, the printer receiving the PDF the Examples build in code; data the template can't use exits with 64 and lists the paths missing",
+		Title = "The CLI fills the Examples' packing slip template from JSON and prints it on the template's A4, the printer receiving the PDF the Examples build in code; a template on a roll prints on paper as long as what is on it; one that fits on no page, and data the template can't use, exit with 64 and say why",
 		Needs = TargetNeeds.None,
 		RunAsync = CliScenarios.PrintTemplateAsync
 	};
@@ -259,6 +261,33 @@ public static class CliScenarios
 		byte[] inCode = File.ReadAllBytes(Path.Combine(folder, "packing-slip.pdf"));
 		context.CheckEqual("the printer gets the template's A4", "iso_a4_210x297mm", job?.Find("media")?.Value);
 		context.Check("and the PDF the Examples build in code", job is not null && job.Document.AsSpan().SequenceEqual(inCode), $"{job?.Document.Length} bytes received, {inCode.Length} built");
+
+		// On a roll, the paper is as long as the filled template, not as long as the roll may be
+		DocumentTemplate receipt = DocumentTemplate.Create(PageSettings.ForRoll(Length.FromMillimeters(80)), document => document.Content(content => content.Text(Placeholder.For("Number"))));
+		string receiptPath = Path.Combine(folder, "receipt.lpdt");
+
+		using (FileStream file = File.Create(receiptPath))
+		{
+			receipt.Save(file);
+		}
+
+		SampleRun rolled = await Samples.RunAsync(context, Samples.Cli, ["print-template", printerId, receiptPath, json], environment);
+		context.CheckEqual("a template on a roll exits with 0", 0, rolled.ExitCode);
+
+		string paper = fake.GetRequests(IppOperation.PrintJob).LastOrDefault(request => request.StatusCode == IppStatusCode.SuccessfulOk)?.Find("media-col")?.Value ?? string.Empty;
+		int length = (int)Math.Round(receipt.Build(DocumentModel.FromDictionary(new Dictionary<string, object?> { ["Number"] = "SO-4711" })).GetPaper().HeightMillimeters * 100);
+		context.Check("and the printer gets paper as long as what is on it", paper.Contains("x-dimension=8000", StringComparison.Ordinal) && paper.Contains($"y-dimension={length}", StringComparison.Ordinal) && length < 3000, paper);
+
+		string tightPath = Path.Combine(folder, "tight.lpdt");
+
+		using (FileStream file = File.Create(tightPath))
+		{
+			DocumentTemplate.Create(PageSettings.For(MediaSize.Custom(80, 21)), document => document.Content(content => content.Text(Placeholder.For("Number")))).Save(file);
+		}
+
+		SampleRun tight = await Samples.RunAsync(context, Samples.Cli, ["print-template", printerId, tightPath, json], environment);
+		context.CheckEqual("a template that fits on no page exits with 64", 64, tight.ExitCode);
+		context.Check("and says what doesn't fit", tight.Output.Contains("tight.lpdt can't be laid out", StringComparison.Ordinal), tight.Output);
 
 		string empty = Path.Combine(folder, "empty.json");
 		await File.WriteAllTextAsync(empty, "{}", context.CancellationToken);

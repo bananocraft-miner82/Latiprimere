@@ -357,6 +357,58 @@ public sealed class ZplLabelTests
 		Assert.Contains("^FO0,0^GFA,2,2,1,A50F^FS\n", ZplLabelTests.Ascii(label.ToArray()), StringComparison.Ordinal);
 	}
 
+	[Theory]
+	[InlineData(813, 1, ZplImageEncoding.Z64)]
+	[InlineData(814, 2, ZplImageEncoding.Z64)]
+	[InlineData(814, 2, ZplImageEncoding.Hex)]
+	[InlineData(2000, 3, ZplImageEncoding.Z64)]
+	public void GivenAnImageOverTheBytesAGraphicTakesWhenAddedThenItIsSeveralOneUnderAnother(int height, int expected, ZplImageEncoding encoding)
+	{
+		// Arrange — 123 bytes a row, so 813 rows are 99,999 bytes, the most one takes
+		byte[] rows = new byte[123 * height];
+		new Random(4711).NextBytes(rows);
+		MonochromeImage image = MonochromeImage.FromPackedRows(rows, 123 * 8, height);
+		ZplLabel label = new ZplLabel(new ZplLabelSettings { ImageEncoding = encoding });
+
+		// Act
+		label.Image(16, 7, image);
+
+		// Assert
+		byte[] zpl = label.ToArray();
+		List<(int X, int Y, int BytesPerRow, byte[] Rows)> graphics = ZplGraphics.Read(zpl);
+		Assert.Equal(Enumerable.Range(0, expected).Select(index => (16, 7 + (index * 813))), graphics.Select(graphic => (graphic.X, graphic.Y)));
+		Assert.Equal(rows, graphics.SelectMany(graphic => graphic.Rows));
+	}
+
+	[Theory]
+	[InlineData(813, 1)]
+	[InlineData(814, 2)]
+	public void GivenAnImageLongerThanItsLabelWhenAddedThenNoPartOfItStartsPastTheEnd(int lengthDots, int expected)
+	{
+		// Arrange
+		MonochromeImage image = MonochromeImage.FromPackedRows(new byte[123 * 2000], 123 * 8, 2000);
+		ZplLabel label = new ZplLabel(new ZplLabelSettings { LengthDots = lengthDots });
+
+		// Act
+		label.Image(0, 0, image);
+
+		// Assert
+		Assert.Equal(expected, ZplGraphics.Read(label.ToArray()).Count);
+	}
+
+	[Fact]
+	public void GivenAnImageWithARowOverTheBytesAGraphicTakesWhenAddedThenItIsRefused()
+	{
+		// Arrange
+		MonochromeImage image = MonochromeImage.FromPackedRows(new byte[100_000], 800_000, 1);
+
+		// Act
+		ArgumentException exception = Assert.Throws<ArgumentException>(() => new ZplLabel().Image(0, 0, image));
+
+		// Assert
+		Assert.Equal("image", exception.ParamName);
+	}
+
 	[Fact]
 	public void GivenCopiesWhenWrittenThenTheQuantityComesBeforeTheEnd()
 	{
@@ -399,6 +451,34 @@ public sealed class ZplLabelTests
 		using MemoryStream copy = new MemoryStream();
 		content.Content.CopyTo(copy);
 		Assert.Equal([.. first.ToArray(), .. second.ToArray()], copy.ToArray());
+	}
+
+	[Fact]
+	public void GivenTwoLabelsWhenCombinedWithCopiesThenEachHasTheQuantity()
+	{
+		// Arrange
+		ZplLabel first = new ZplLabel().Text(0, 0, "1", ZplFont.Scalable(20));
+		ZplLabel second = new ZplLabel().Text(0, 0, "2", ZplFont.Scalable(20));
+
+		// Act
+		PrintContent content = ZplLabel.Combine([first, second], copies: 3);
+
+		// Assert
+		using MemoryStream copy = new MemoryStream();
+		content.Content.CopyTo(copy);
+		Assert.Equal([.. first.ToArray(copies: 3), .. second.ToArray(copies: 3)], copy.ToArray());
+	}
+
+	[Theory]
+	[InlineData(0)]
+	[InlineData(100_000_000)]
+	public void GivenCopiesOutOfRangeWhenCombinedThenTheyAreRefused(int copies)
+	{
+		// Act
+		ArgumentOutOfRangeException exception = Assert.Throws<ArgumentOutOfRangeException>(() => ZplLabel.Combine([], copies));
+
+		// Assert
+		Assert.Equal("copies", exception.ParamName);
 	}
 
 	[Fact]
