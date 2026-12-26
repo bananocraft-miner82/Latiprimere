@@ -785,8 +785,14 @@ internal sealed class SharpIppClientAdapter : IIppClient, IDisposable
 			};
 		}
 		catch (HttpRequestException exception)
+			when (exception.HttpRequestError is HttpRequestError.ConnectionError or HttpRequestError.NameResolutionError)
 		{
-			// The print system could not be reached, or answered with an HTTP error such as 401
+			// The print system could not be reached: no connection opened, so nothing was sent (ADR 0088)
+			throw new PrinterUnreachableException(ExceptionMessages.FormatIppConnectionFailed(target), exception);
+		}
+		catch (HttpRequestException exception)
+		{
+			// The connection failed once it was open, or the print system answered with an HTTP error such as 401
 			string message = ExceptionMessages.FormatIppConnectionFailed(target);
 
 			throw new PrintException(message, exception)
@@ -794,13 +800,16 @@ internal sealed class SharpIppClientAdapter : IIppClient, IDisposable
 				NativeErrorCode = (int?)exception.StatusCode
 			};
 		}
-		catch (OperationCanceledException exception)
-			when (exception.InnerException is TimeoutException
-				|| (responseTimeout?.IsCancellationRequested == true && !cancellationToken.IsCancellationRequested))
+		catch (OperationCanceledException exception) when (exception.InnerException is TimeoutException)
 		{
-			// The connection didn't open within the connect timeout, or no answer came within the response
-			// timeout. Both are failures to reach the print system, not cancellations by the caller, whose own
-			// cancellation passes through unchanged.
+			// The connection didn't open within the connect timeout, so nothing was sent (ADR 0088). Not a
+			// cancellation by the caller, whose own cancellation passes through unchanged
+			throw new PrinterUnreachableException(ExceptionMessages.FormatIppConnectionTimedOut(target), exception);
+		}
+		catch (OperationCanceledException exception)
+			when (responseTimeout?.IsCancellationRequested == true && !cancellationToken.IsCancellationRequested)
+		{
+			// No answer came within the response timeout: the request may have reached the print system
 			string message = ExceptionMessages.FormatIppConnectionTimedOut(target);
 
 			throw new PrintException(message, exception);

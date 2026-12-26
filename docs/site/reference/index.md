@@ -55,6 +55,7 @@ The interfaces, records, enums and exceptions every package shares, in the `Lati
 - [PrinterState](/docs/reference/latiprimere-abstractions/printerstate/): Enumerates the states a printer can report.
 - [PrinterStatus](/docs/reference/latiprimere-abstractions/printerstatus/): Describes a printer's state at a point in time.
 - [PrinterSupply](/docs/reference/latiprimere-abstractions/printersupply/): A printer's supply, such as a toner cartridge, an ink tank or a waste tank, and how full it is, as the printer reports it.
+- [PrinterUnreachableException](/docs/reference/latiprimere-abstractions/printerunreachableexception/): The exception thrown when a printer, or the print server in front of it, couldn't be reached: its name didn't resolve, it refused the connection, or it didn't answer within the connect timeout. No connection opened, so nothing of the job reached it.
 - [PrintException](/docs/reference/latiprimere-abstractions/printexception/): The exception thrown when a printing operation fails. Base class for all Latiprimere exceptions.
 - [PrintJobInfo](/docs/reference/latiprimere-abstractions/printjobinfo/): Describes a job in a printer's queue, as [IPrinter.GetJobsAsync](/docs/reference/latiprimere-abstractions/iprinter/#getjobsasync) lists it.
 - [PrintJobQuery](/docs/reference/latiprimere-abstractions/printjobquery/): Says which of a printer's jobs [IPrinter.GetJobsAsync](/docs/reference/latiprimere-abstractions/iprinter/#getjobsasync) lists.
@@ -138,6 +139,17 @@ Print preview without a UI framework: each page of a PDF, image or text as it wo
 A health check that a printer is ready, for ASP.NET Core and worker services.
 
 - [LatiprimereHealthChecksBuilderExtensions](/docs/reference/latiprimere-healthchecks/latiprimerehealthchecksbuilderextensions/): Registers health checks for printers, with `AddHealthChecks()`.
+
+## Latiprimere.Outbox
+
+A durable outbox: jobs for a printer that is off wait on disk and are sent when it is back, for hours, in order, never printed twice.
+
+- [LatiprimereOutboxServiceCollectionExtensions](/docs/reference/latiprimere-outbox/latiprimereoutboxservicecollectionextensions/): Registers Latiprimere's durable outbox.
+- [OutboxJob](/docs/reference/latiprimere-outbox/outboxjob/): A job in a [PrintOutbox](/docs/reference/latiprimere-outbox/printoutbox/): kept on disk until it is sent to its printer, fails or expires.
+- [OutboxJobState](/docs/reference/latiprimere-outbox/outboxjobstate/): Where a job in the outbox has got to.
+- [OutboxJobStatus](/docs/reference/latiprimere-outbox/outboxjobstatus/): A job in the outbox as it was when read.
+- [PrintOutbox](/docs/reference/latiprimere-outbox/printoutbox/): A durable outbox: jobs for a printer that is off wait on disk and are sent when it is back, for hours if need be, one at a time for each printer and in order, and never risked twice on paper.
+- [PrintOutboxOptions](/docs/reference/latiprimere-outbox/printoutboxoptions/): Where a [PrintOutbox](/docs/reference/latiprimere-outbox/printoutbox/) keeps its jobs, and how long it retries and keeps them.
 
 ## Latiprimere.Documents
 

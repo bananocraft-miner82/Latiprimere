@@ -46,11 +46,12 @@ NuSeal's licence validator
   Source:    https://github.com/fiseni/NuSeal, version 0.8.0
 
 Microsoft.Extensions.DependencyInjection.Abstractions, Microsoft.Extensions.Logging.Abstractions,
-Microsoft.Extensions.Diagnostics.HealthChecks, and the Microsoft.Extensions packages they depend on
+Microsoft.Extensions.Diagnostics.HealthChecks, Microsoft.Extensions.Hosting.Abstractions, and the
+Microsoft.Extensions packages they depend on
   Licence:   MIT
   Copyright: Copyright (c) .NET Foundation and Contributors
   Used by:   Latiprimere, Latiprimere.AppSocket, Latiprimere.Cups, Latiprimere.HealthChecks, Latiprimere.Ipp,
-             Latiprimere.Preview, Latiprimere.Rendering.Pdfium, Latiprimere.Windows
+             Latiprimere.Outbox, Latiprimere.Preview, Latiprimere.Rendering.Pdfium, Latiprimere.Windows
   Source:    https://github.com/dotnet/dotnet
   Notices:   each of these packages carries its own THIRD-PARTY-NOTICES.TXT
 

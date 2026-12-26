@@ -272,6 +272,7 @@ The submitted job, which can be used to follow its progress.
 
 - [ArgumentNullException](https://learn.microsoft.com/dotnet/api/system.argumentnullexception): `content` or `options` is `null`.
 - [NotSupportedException](https://learn.microsoft.com/dotnet/api/system.notsupportedexception): The printer can't print the content as asked: it can't accept documents in the content's format, or can't apply a setting of `options`, such as [PrintOptions.Borderless](/docs/reference/latiprimere-abstractions/printoptions/#borderless) on a size it can't print to the edge.
+- [PrinterUnreachableException](/docs/reference/latiprimere-abstractions/printerunreachableexception/): The printer, or the print server in front of it, couldn't be reached, so nothing was sent. Print systems that hold jobs themselves, such as the Windows spooler, take the job instead.
 - [PrintException](/docs/reference/latiprimere-abstractions/printexception/): The print system rejected or failed to accept the job.
 
 ```csharp
@@ -297,6 +298,7 @@ The submitted job.
 - [ArgumentNullException](https://learn.microsoft.com/dotnet/api/system.argumentnullexception): `documents` or `options` is `null`.
 - [ArgumentException](https://learn.microsoft.com/dotnet/api/system.argumentexception): `documents` is empty, holds `null`, or holds the same document or stream twice.
 - [NotSupportedException](https://learn.microsoft.com/dotnet/api/system.notsupportedexception): The printer can't print these documents in one job, or can't print them as asked.
+- [PrinterUnreachableException](/docs/reference/latiprimere-abstractions/printerunreachableexception/): The printer, or the print server in front of it, couldn't be reached, so nothing was sent. Print systems that hold jobs themselves, such as the Windows spooler, take the job instead.
 - [PrintException](/docs/reference/latiprimere-abstractions/printexception/): The print system rejected or failed to accept the job.
 
 ### WatchStatusAsync

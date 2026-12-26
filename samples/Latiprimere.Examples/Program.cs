@@ -38,6 +38,10 @@ internal static class Program
 				await Installation.ListWithoutDependencyInjectionAsync();
 				return 0;
 
+			case "outbox" when arguments.Length == 3:
+				await JobsForPrintersThatAreOff.RunAsync(new Uri(arguments[0]), arguments[1], arguments[2]);
+				return 0;
+
 			case "socket-label" when arguments.Length == 3:
 				await PrintersOnPort9100.PrintLabelAsync(new Uri(arguments[0]), new Uri(arguments[1]), arguments[2]);
 				return 0;
@@ -308,6 +312,8 @@ internal static class Program
 		Console.WriteLine("  hand-receipt <printer-id>          Labels and receipts: an ESC/POS receipt written by hand");
 		Console.WriteLine("  socket-label <label-address> <receipt-address> <order>");
 		Console.WriteLine("                                     Printers on port 9100: a ZPL label sent over AppSocket");
+		Console.WriteLine("  outbox <printer-uri> <folder> <pdf>");
+		Console.WriteLine("                                     Jobs for printers that are off: queued, then sent when back");
 		Console.WriteLine("  packing-slip <printer-id>          Making documents: a packing slip on A4");
 		Console.WriteLine("  shipping-label <printer-id> <tracking-number>");
 		Console.WriteLine("                                     Making documents: a shipping label, 102 x 152 mm");

@@ -31,6 +31,9 @@
                  [--orientation portrait|landscape|reverse-landscape|reverse-portrait]
   Latiprimere.Cli preview &lt;printer-id&gt; &lt;file&gt; &lt;folder&gt; [print's options]
   Latiprimere.Cli print-template &lt;printer-id&gt; &lt;file.lpdt&gt; &lt;data.json&gt; [print's options]
+  Latiprimere.Cli outbox print &lt;printer-id&gt; &lt;file&gt; [&lt;file&gt;...] [print's options]
+  Latiprimere.Cli outbox run|list
+  Latiprimere.Cli outbox cancel &lt;job-id&gt;
 
 Files ending .png, .jpg or .jpeg are sent as images, .txt as UTF-8 text, others as PDF, unless --raw is given. --cancel cancels the job straight after submitting it.
 Several files print as one job, each starting on a new sheet, copies being whole sets; --pages and --booklet need one file.
@@ -52,6 +55,12 @@ places itself, and up to what count Latiprimere does.
 entered there; it is never an argument, which the shell's history would keep. --darkness, --print-speed (in
 millimetres per second) and --media-tracking are for label printers. caps says which a printer takes; a Windows queue
 applies them, but for --booklet, only through its IPP printer, for a PDF.
+outbox print queues a job on disk, for a network printer that may be off, and sends it, trying again for 24 hours
+until the printer is back; outbox run sends the jobs waiting. Both run until every job has finished: Ctrl+C stops
+them, leaving the jobs in the outbox for the next run, and only one can run at a time. outbox list lists the jobs, and
+outbox cancel cancels one that is waiting. The outbox is in LATIPRIMERE_OUTBOX, or Latiprimere\Outbox in the local
+application data. It takes print's options but not --paper, --tray, --hold, --cancel or --stats, nor a PIN or a PDF
+password, which would be kept on disk.
 --paper and --tray take a paper size's name (such as iso_a4_210x297mm) and a tray's ID, as caps lists them.
 --pages prints only the pages listed, such as 1-3,5, counted from 1. A PDF with a password is opened with the one in
 LATIPRIMERE_PDF_PASSWORD.
@@ -513,5 +522,55 @@ listed in LATIPRIMERE_IPP_PRINTERS.</value>
 	</data>
 	<data name="CapabilityMediaTracking" xml:space="preserve">
 		<value>Label tracking:</value>
+	</data>
+	<data name="MissingOutboxArguments" xml:space="preserve">
+		<value>outbox needs print, run, list or cancel.</value>
+	</data>
+	<data name="MissingOutboxCancelArguments" xml:space="preserve">
+		<value>outbox cancel needs a job ID, as outbox list shows it.</value>
+	</data>
+	<data name="OutboxOptionRefused" xml:space="preserve">
+		<value>outbox print doesn't take {0}: the printer may be off when the job is queued, so its paper and trays can't be checked, and the outbox follows the job in place of the printer.</value>
+		<comment>{0} is the option, such as --paper.</comment>
+	</data>
+	<data name="OutboxJobQueued" xml:space="preserve">
+		<value>Queued job {0} for {1} in {2}.</value>
+		<comment>{0} is the outbox's job ID, {1} the printer's ID, {2} the outbox's folder.</comment>
+	</data>
+	<data name="OutboxJobLine" xml:space="preserve">
+		<value>  {0}  {1,-8} {2}  {3}</value>
+		<comment>{0} is the outbox's job ID, {1} its state, {2} the printer's ID, {3} more about the state.</comment>
+	</data>
+	<data name="OutboxWaitingDetail" xml:space="preserve">
+		<value>attempt {0}, next at {1:T}: {2}</value>
+		<comment>{0} is how many attempts were made, {1} when the next is, {2} why the last failed.</comment>
+	</data>
+	<data name="OutboxSentDetail" xml:space="preserve">
+		<value>as the printer's job {0}</value>
+		<comment>{0} is the printer's job ID, or "(not reported)".</comment>
+	</data>
+	<data name="OutboxNothingToSend" xml:space="preserve">
+		<value>Nothing to send in the outbox at {0}.</value>
+		<comment>{0} is the outbox's folder.</comment>
+	</data>
+	<data name="OutboxLeftWaiting" xml:space="preserve">
+		<value>Stopped, with {0} job(s) left waiting in {1}; outbox run sends them.</value>
+		<comment>{0} is how many jobs, {1} the outbox's folder.</comment>
+	</data>
+	<data name="OutboxEmpty" xml:space="preserve">
+		<value>The outbox at {0} is empty.</value>
+		<comment>{0} is the outbox's folder.</comment>
+	</data>
+	<data name="OutboxJobNotFound" xml:space="preserve">
+		<value>There is no job {0} in the outbox at {1}.</value>
+		<comment>{0} is the job ID given, {1} the outbox's folder.</comment>
+	</data>
+	<data name="OutboxJobNotCanceled" xml:space="preserve">
+		<value>Job {0} is being sent or has finished, so it can't be canceled.</value>
+		<comment>{0} is the outbox's job ID.</comment>
+	</data>
+	<data name="OutboxJobCanceled" xml:space="preserve">
+		<value>Canceled job {0}.</value>
+		<comment>{0} is the outbox's job ID.</comment>
 	</data>
 </root>

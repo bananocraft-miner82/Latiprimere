@@ -120,6 +120,10 @@ Latiprimere.PrintJobStatus.MonochromeImpressionsCompleted.init -> void
 Latiprimere.IPrinter.SubmitAsync(System.Collections.Generic.IReadOnlyList<Latiprimere.PrintContent!>! documents, Latiprimere.PrintOptions! options, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Latiprimere.IPrintJob!>!
 Latiprimere.PrinterCapabilities.SupportsMultipleDocuments.get -> bool?
 Latiprimere.PrinterCapabilities.SupportsMultipleDocuments.init -> void
+Latiprimere.PrinterUnreachableException
+Latiprimere.PrinterUnreachableException.PrinterUnreachableException() -> void
+Latiprimere.PrinterUnreachableException.PrinterUnreachableException(string! message) -> void
+Latiprimere.PrinterUnreachableException.PrinterUnreachableException(string! message, System.Exception! innerException) -> void
 Latiprimere.Rendering.IPdfCombiner
 Latiprimere.Rendering.IPdfCombiner.Combine(System.Collections.Generic.IReadOnlyList<Latiprimere.PrintContent!>! documents, System.IO.Stream! destination, Latiprimere.Rendering.PdfCombineOptions? options = null) -> int
 Latiprimere.Rendering.PdfCombineOptions

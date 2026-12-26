@@ -2271,4 +2271,80 @@
 		<value>This printer takes one document a job, so documents can't be added to one.</value>
 		<comment>Shown where the printer's capabilities say it can't print several documents in one job.</comment>
 	</data>
+	<data name="UseOutboxLabel" xml:space="preserve">
+		<value>Through the outbox</value>
+		<comment>A check box beside Print.</comment>
+	</data>
+	<data name="UseOutboxHint" xml:space="preserve">
+		<value>Queue the job on disk and send it when the printer can be reached, trying again for 24 hours while the demo runs. The test page is always sent at once; a PDF password and a PIN can't be queued.</value>
+		<comment>The check box's tooltip.</comment>
+	</data>
+	<data name="OutboxQueued" xml:space="preserve">
+		<value>Queued as outbox job {0}; the Jobs page follows it.</value>
+		<comment>{0} is the outbox's job ID.</comment>
+	</data>
+	<data name="OutboxUnavailableTitle" xml:space="preserve">
+		<value>The outbox can't be used</value>
+		<comment>An error's title.</comment>
+	</data>
+	<data name="ErrorUnreachableTitle" xml:space="preserve">
+		<value>The printer can't be reached</value>
+		<comment>An error's title.</comment>
+	</data>
+	<data name="ErrorUnreachableOutboxHint" xml:space="preserve">
+		<value>{0} Tick Through the outbox and print again to queue the job until the printer is back.</value>
+		<comment>{0} is the library's message.</comment>
+	</data>
+	<data name="OutboxHeading" xml:space="preserve">
+		<value>Outbox</value>
+		<comment>A heading on the Jobs page.</comment>
+	</data>
+	<data name="OutboxSummary" xml:space="preserve">
+		<value>Jobs queued for printers that are off wait in {0} and are sent when the printer is back, while the demo runs.</value>
+		<comment>{0} is the outbox's folder.</comment>
+	</data>
+	<data name="OutboxRetryButton" xml:space="preserve">
+		<value>Try now</value>
+		<comment>A button that tries an outbox job's printer without waiting.</comment>
+	</data>
+	<data name="OutboxStateWaiting" xml:space="preserve">
+		<value>Waiting</value>
+		<comment>An outbox job's state.</comment>
+	</data>
+	<data name="OutboxStateSending" xml:space="preserve">
+		<value>Sending</value>
+		<comment>An outbox job's state.</comment>
+	</data>
+	<data name="OutboxStateSent" xml:space="preserve">
+		<value>Sent</value>
+		<comment>An outbox job's state.</comment>
+	</data>
+	<data name="OutboxStateFailed" xml:space="preserve">
+		<value>Failed</value>
+		<comment>An outbox job's state.</comment>
+	</data>
+	<data name="OutboxStateExpired" xml:space="preserve">
+		<value>Expired</value>
+		<comment>An outbox job's state: not sent in time.</comment>
+	</data>
+	<data name="OutboxStateCanceled" xml:space="preserve">
+		<value>Canceled</value>
+		<comment>An outbox job's state.</comment>
+	</data>
+	<data name="OutboxStateUnknown" xml:space="preserve">
+		<value>Unknown</value>
+		<comment>An outbox job's state: interrupted while being sent, so it may have printed.</comment>
+	</data>
+	<data name="OutboxWaitingDetail" xml:space="preserve">
+		<value>{0} attempt(s), next at {1:T}: {2}</value>
+		<comment>{0} is how many attempts were made, {1} when the next is, {2} why the last failed.</comment>
+	</data>
+	<data name="OutboxSentDetail" xml:space="preserve">
+		<value>Sent as the printer's job {0}</value>
+		<comment>{0} is the printer's job ID, or "Not reported".</comment>
+	</data>
+	<data name="OutboxQueuedDetail" xml:space="preserve">
+		<value>Queued at {0:T}</value>
+		<comment>{0} is when the job was queued.</comment>
+	</data>
 </root>

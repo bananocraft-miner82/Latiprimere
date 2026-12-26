@@ -12,10 +12,11 @@ Every Latiprimere exception derives from `PrintException`, so one `catch` handle
 | Exception                         | Thrown when                                                                  | What to do                                       |
 | --------------------------------- | ---------------------------------------------------------------------------- | ------------------------------------------------ |
 | `PrinterNotFoundException`        | No print system knows the printer ID. `PrinterId` holds the ID.              | Let the user choose another printer.             |
+| `PrinterUnreachableException`     | The printer, or the CUPS server in front of it, couldn't be reached: its name didn't resolve, it refused the connection, or it didn't answer in time. Nothing was sent. A printer that is off fails this way, when it is looked up or when a job is sent. | Try again later: the job can't print twice. |
 | `PrintAuthenticationException`    | A CUPS server or network printer needs a user name and password or a Kerberos ticket, or refused the ones given; or a network printer asks for one over plain IPP, where it's never sent. | Ask for credentials, or turn Kerberos on, and create the print system again; for a network printer, use its `ipps://` address. |
 | `PrintCertificateException`       | A network printer's `ipps://` address presented a certificate that isn't trusted. `CertificateFingerprint` and `PrinterUri` say which. | Check the fingerprint against the printer's web page, then pin it. |
 | `PrintSystemUnavailableException` | No registered print system works on this machine, or its service isn't running. | Register the right print system, or start its service. |
-| `PrintException`                  | Anything else the print system reports: a rejected job, a printer that can't be reached, a timeout. | Show the message; `NativeErrorCode` helps diagnose it. |
+| `PrintException`                  | Anything else the print system reports: a rejected job, a connection lost part way through a job, a timeout once connected. | Show the message; `NativeErrorCode` helps diagnose it. |
 | `NotSupportedException`           | The printer can't take the document or option, such as raw data on a virtual printer, or a PDF on a text-only printer. | Change what you send.                           |
 | `ArgumentException`               | An option the print system refuses, such as a vendor option the printer doesn't offer, or settings that can't work, such as a malformed certificate fingerprint, when the print system is registered. | Fix the option or setting: the message says which. |
 
@@ -44,6 +45,10 @@ static async Task<bool> TryPrintAsync(IPrinterCatalog catalog, string printerId,
 	catch (PrintAuthenticationException)
 	{
 		Console.WriteLine("The print server needs a user name and password.");
+	}
+	catch (PrinterUnreachableException exception)
+	{
+		Console.WriteLine($"The printer couldn't be reached, so nothing was sent: {exception.Message}");
 	}
 	catch (PrintSystemUnavailableException exception)
 	{
@@ -143,7 +148,7 @@ The print system isn't reporting the job's state, so it stays `Unknown`. Always 
 ## Should you retry?
 
 - **Don't retry** `PrinterNotFoundException`, `PrintAuthenticationException`, `PrintCertificateException` or `NotSupportedException`: the same request fails the same way.
-- **A `PrintException`** for a printer or server that couldn't be reached may succeed later, once the printer is back.
+- **A `PrinterUnreachableException`** may succeed later, once the printer or server is back, and can't print twice, as nothing was sent. A Windows queue holds the job in the spooler instead, so it doesn't throw one for a printer that is off. To keep such jobs and send them when the printer is back, for hours if need be, queue them in [the outbox](/docs/guides/jobs-for-printers-that-are-off/).
 - **Busy network printers** are retried for you, for two minutes by default.
 - **A network printer that stopped taking a job** isn't retried for you, as some of it may already be on paper.
 

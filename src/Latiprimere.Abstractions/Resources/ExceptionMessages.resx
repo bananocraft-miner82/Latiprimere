@@ -32,6 +32,10 @@
 		<value>No printer with the ID '{0}' was found.</value>
 		<comment>{0} is the printer ID that was requested.</comment>
 	</data>
+	<data name="PrinterUnreachable" xml:space="preserve">
+		<value>The printer couldn't be reached, so nothing was sent to it.</value>
+		<comment>Default message for PrinterUnreachableException.</comment>
+	</data>
 	<data name="PrintSystemUnavailable" xml:space="preserve">
 		<value>No supported print system is available on this platform. Register a Latiprimere platform adapter for the current operating system.</value>
 		<comment>Default message for PrintSystemUnavailableException.</comment>
