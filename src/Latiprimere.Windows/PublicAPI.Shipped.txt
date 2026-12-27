@@ -29,6 +29,8 @@ Latiprimere.Windows.WindowsOptions.PdfRendering.get -> Latiprimere.Windows.Windo
 Latiprimere.Windows.WindowsOptions.PdfRendering.set -> void
 Latiprimere.Windows.WindowsOptions.PrintPdfOverIpp.get -> bool
 Latiprimere.Windows.WindowsOptions.PrintPdfOverIpp.set -> void
+Latiprimere.Windows.WindowsOptions.QualityWithResolution.get -> Latiprimere.Windows.WindowsQualityWithResolution
+Latiprimere.Windows.WindowsOptions.QualityWithResolution.set -> void
 Latiprimere.Windows.WindowsOptions.RequireIppsForWsdPrinters.get -> bool
 Latiprimere.Windows.WindowsOptions.RequireIppsForWsdPrinters.set -> void
 Latiprimere.Windows.WindowsOptions.WindowsOptions() -> void
@@ -36,6 +38,9 @@ Latiprimere.Windows.WindowsPdfRendering
 Latiprimere.Windows.WindowsPdfRendering.Raster = 0 -> Latiprimere.Windows.WindowsPdfRendering
 Latiprimere.Windows.WindowsPdfRendering.Vector = 1 -> Latiprimere.Windows.WindowsPdfRendering
 Latiprimere.Windows.WindowsPrintSystemFactory
+Latiprimere.Windows.WindowsQualityWithResolution
+Latiprimere.Windows.WindowsQualityWithResolution.Quality = 1 -> Latiprimere.Windows.WindowsQualityWithResolution
+Latiprimere.Windows.WindowsQualityWithResolution.Resolution = 0 -> Latiprimere.Windows.WindowsQualityWithResolution
 Microsoft.Extensions.DependencyInjection.LatiprimereWindowsServiceCollectionExtensions
 static Latiprimere.Windows.WindowsPrintSystemFactory.Create(Latiprimere.Rendering.IPdfRasterizer? pdfRasterizer = null, Latiprimere.Windows.WindowsOptions? options = null) -> Latiprimere.IPrintSystem!
 static Latiprimere.Windows.WindowsPrintSystemFactory.Create(Latiprimere.Rendering.IPdfRasterizer? pdfRasterizer, Latiprimere.Windows.WindowsOptions? options, Microsoft.Extensions.Logging.ILoggerFactory? loggerFactory) -> Latiprimere.IPrintSystem!
