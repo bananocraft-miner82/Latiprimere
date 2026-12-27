@@ -15,6 +15,8 @@ Latiprimere.Cups.CupsOptions.Credentials.set -> void
 Latiprimere.Cups.CupsOptions.CupsOptions() -> void
 Latiprimere.Cups.CupsOptions.Encryption.get -> Latiprimere.Cups.CupsEncryption
 Latiprimere.Cups.CupsOptions.Encryption.set -> void
+Latiprimere.Cups.CupsOptions.Kerberos.get -> Latiprimere.Ipp.KerberosOptions?
+Latiprimere.Cups.CupsOptions.Kerberos.set -> void
 Latiprimere.Cups.CupsOptions.Server.get -> string?
 Latiprimere.Cups.CupsOptions.Server.set -> void
 Latiprimere.Cups.CupsOptions.ServerCertificateValidationCallback.get -> System.Net.Security.RemoteCertificateValidationCallback?
@@ -24,6 +26,7 @@ Latiprimere.Cups.CupsOptions.UserName.set -> void
 Latiprimere.Cups.CupsPrintSystemFactory
 Microsoft.Extensions.DependencyInjection.LatiprimereCupsServiceCollectionExtensions
 static Latiprimere.Cups.CupsPrintSystemFactory.Create(Latiprimere.Cups.CupsOptions? options = null) -> Latiprimere.IPrintSystem!
+static Latiprimere.Cups.CupsPrintSystemFactory.Create(Latiprimere.Cups.CupsOptions? options, Latiprimere.Rendering.IPdfCombiner? pdfCombiner, Microsoft.Extensions.Logging.ILoggerFactory? loggerFactory) -> Latiprimere.IPrintSystem!
 static Latiprimere.Cups.CupsPrintSystemFactory.Create(Latiprimere.Cups.CupsOptions? options, Microsoft.Extensions.Logging.ILoggerFactory? loggerFactory) -> Latiprimere.IPrintSystem!
 static Microsoft.Extensions.DependencyInjection.LatiprimereCupsServiceCollectionExtensions.AddLatiprimereCups(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, System.Action<Latiprimere.Cups.CupsOptions!>? configure = null) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
 static readonly Latiprimere.Cups.CupsOptions.DefaultConnectTimeout -> System.TimeSpan
