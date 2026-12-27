@@ -1,0 +1,70 @@
+#nullable enable
+Latiprimere.Outbox.OutboxJob
+Latiprimere.Outbox.OutboxJob.CancelAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+Latiprimere.Outbox.OutboxJob.GetStatusAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Latiprimere.Outbox.OutboxJobStatus!>!
+Latiprimere.Outbox.OutboxJob.Id.get -> string!
+Latiprimere.Outbox.OutboxJob.PrinterId.get -> string!
+Latiprimere.Outbox.OutboxJob.QueuedAt.get -> System.DateTimeOffset
+Latiprimere.Outbox.OutboxJob.WatchStatusAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IAsyncEnumerable<Latiprimere.Outbox.OutboxJobStatus!>!
+Latiprimere.Outbox.OutboxJobState
+Latiprimere.Outbox.OutboxJobState.Canceled = 5 -> Latiprimere.Outbox.OutboxJobState
+Latiprimere.Outbox.OutboxJobState.Expired = 4 -> Latiprimere.Outbox.OutboxJobState
+Latiprimere.Outbox.OutboxJobState.Failed = 3 -> Latiprimere.Outbox.OutboxJobState
+Latiprimere.Outbox.OutboxJobState.Sending = 1 -> Latiprimere.Outbox.OutboxJobState
+Latiprimere.Outbox.OutboxJobState.Sent = 2 -> Latiprimere.Outbox.OutboxJobState
+Latiprimere.Outbox.OutboxJobState.Unknown = 6 -> Latiprimere.Outbox.OutboxJobState
+Latiprimere.Outbox.OutboxJobState.Waiting = 0 -> Latiprimere.Outbox.OutboxJobState
+Latiprimere.Outbox.OutboxJobStatus
+Latiprimere.Outbox.OutboxJobStatus.<Clone>$() -> Latiprimere.Outbox.OutboxJobStatus!
+Latiprimere.Outbox.OutboxJobStatus.Attempts.get -> int
+Latiprimere.Outbox.OutboxJobStatus.Attempts.init -> void
+Latiprimere.Outbox.OutboxJobStatus.Equals(Latiprimere.Outbox.OutboxJobStatus? other) -> bool
+Latiprimere.Outbox.OutboxJobStatus.FinishedAt.get -> System.DateTimeOffset?
+Latiprimere.Outbox.OutboxJobStatus.FinishedAt.init -> void
+Latiprimere.Outbox.OutboxJobStatus.IsFinished.get -> bool
+Latiprimere.Outbox.OutboxJobStatus.JobId.get -> string!
+Latiprimere.Outbox.OutboxJobStatus.JobId.init -> void
+Latiprimere.Outbox.OutboxJobStatus.LastAttemptAt.get -> System.DateTimeOffset?
+Latiprimere.Outbox.OutboxJobStatus.LastAttemptAt.init -> void
+Latiprimere.Outbox.OutboxJobStatus.NextAttemptAt.get -> System.DateTimeOffset?
+Latiprimere.Outbox.OutboxJobStatus.NextAttemptAt.init -> void
+Latiprimere.Outbox.OutboxJobStatus.OutboxJobStatus() -> void
+Latiprimere.Outbox.OutboxJobStatus.PrinterId.get -> string!
+Latiprimere.Outbox.OutboxJobStatus.PrinterId.init -> void
+Latiprimere.Outbox.OutboxJobStatus.PrinterJobId.get -> string?
+Latiprimere.Outbox.OutboxJobStatus.PrinterJobId.init -> void
+Latiprimere.Outbox.OutboxJobStatus.QueuedAt.get -> System.DateTimeOffset
+Latiprimere.Outbox.OutboxJobStatus.QueuedAt.init -> void
+Latiprimere.Outbox.OutboxJobStatus.Reason.get -> string?
+Latiprimere.Outbox.OutboxJobStatus.Reason.init -> void
+Latiprimere.Outbox.OutboxJobStatus.State.get -> Latiprimere.Outbox.OutboxJobState
+Latiprimere.Outbox.OutboxJobStatus.State.init -> void
+Latiprimere.Outbox.PrintOutbox
+Latiprimere.Outbox.PrintOutbox.Dispose() -> void
+Latiprimere.Outbox.PrintOutbox.DisposeAsync() -> System.Threading.Tasks.ValueTask
+Latiprimere.Outbox.PrintOutbox.EnqueueAsync(string! printerId, Latiprimere.PrintContent! content, Latiprimere.PrintOptions! options, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Latiprimere.Outbox.OutboxJob!>!
+Latiprimere.Outbox.PrintOutbox.EnqueueAsync(string! printerId, System.Collections.Generic.IReadOnlyList<Latiprimere.PrintContent!>! documents, Latiprimere.PrintOptions! options, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Latiprimere.Outbox.OutboxJob!>!
+Latiprimere.Outbox.PrintOutbox.GetJobAsync(string! id, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Latiprimere.Outbox.OutboxJob?>!
+Latiprimere.Outbox.PrintOutbox.GetJobsAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<Latiprimere.Outbox.OutboxJob!>!>!
+Latiprimere.Outbox.PrintOutbox.PrintOutbox(Latiprimere.IPrinterCatalog! catalog, Latiprimere.Outbox.PrintOutboxOptions! options, Microsoft.Extensions.Logging.ILoggerFactory? loggerFactory = null, System.TimeProvider? timeProvider = null) -> void
+Latiprimere.Outbox.PrintOutbox.RetryNowAsync(string! printerId, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+Latiprimere.Outbox.PrintOutbox.StartAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+Latiprimere.Outbox.PrintOutbox.StopAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+Latiprimere.Outbox.PrintOutboxOptions
+Latiprimere.Outbox.PrintOutboxOptions.Directory.get -> string!
+Latiprimere.Outbox.PrintOutboxOptions.Directory.set -> void
+Latiprimere.Outbox.PrintOutboxOptions.KeepFinishedFor.get -> System.TimeSpan
+Latiprimere.Outbox.PrintOutboxOptions.KeepFinishedFor.set -> void
+Latiprimere.Outbox.PrintOutboxOptions.PrintOutboxOptions() -> void
+Latiprimere.Outbox.PrintOutboxOptions.ResendUnknown.get -> bool
+Latiprimere.Outbox.PrintOutboxOptions.ResendUnknown.set -> void
+Latiprimere.Outbox.PrintOutboxOptions.RetryFor.get -> System.TimeSpan
+Latiprimere.Outbox.PrintOutboxOptions.RetryFor.set -> void
+Microsoft.Extensions.DependencyInjection.LatiprimereOutboxServiceCollectionExtensions
+override Latiprimere.Outbox.OutboxJobStatus.Equals(object? obj) -> bool
+override Latiprimere.Outbox.OutboxJobStatus.GetHashCode() -> int
+override Latiprimere.Outbox.OutboxJobStatus.ToString() -> string!
+static Latiprimere.Outbox.OutboxJobStatus.operator !=(Latiprimere.Outbox.OutboxJobStatus? left, Latiprimere.Outbox.OutboxJobStatus? right) -> bool
+static Latiprimere.Outbox.OutboxJobStatus.operator ==(Latiprimere.Outbox.OutboxJobStatus? left, Latiprimere.Outbox.OutboxJobStatus? right) -> bool
+static Microsoft.Extensions.DependencyInjection.LatiprimereOutboxServiceCollectionExtensions.AddLatiprimereOutbox(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, System.Action<Latiprimere.Outbox.PrintOutboxOptions!>! configure) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+static readonly Latiprimere.Outbox.PrintOutboxOptions.MaximumTime -> System.TimeSpan

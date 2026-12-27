@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Security;
+using Latiprimere.Ipp.Resources;
 
 namespace Latiprimere.Ipp.Connections;
 
@@ -49,14 +50,64 @@ internal sealed record IppConnectionSecurity
 	public bool RequiresTls { get; init; }
 
 	/// <summary>
-	/// Gets a value indicating whether requests need <see cref="IppConnectionHandler"/>: for TLS, credentials, or the
-	/// check that they are encrypted.
+	/// Gets the Kerberos authentication to send with requests to every server or printer it can name a principal for,
+	/// in place of <see cref="Credentials"/>, or <see langword="null"/> for none (ADR 0086). Its own user name and
+	/// password, if any, get a ticket and are never sent, so <see cref="Credentials"/> stays <see langword="null"/>
+	/// beside it.
+	/// </summary>
+	public KerberosAuthentication? Kerberos { get; init; }
+
+	/// <summary>
+	/// Gets the hosts <see cref="Kerberos"/> is kept to, lower case, or <see langword="null"/> for any it can name a
+	/// principal for. Direct IPP keeps a shared principal to the printers the application named.
+	/// </summary>
+	public IReadOnlySet<string>? KerberosHosts { get; init; }
+
+	/// <summary>
+	/// Gets the Kerberos authentication of particular printers, by host and port (<see cref="ToHostPort"/>), or
+	/// <see langword="null"/> for none. A printer here isn't in <see cref="PrinterCredentials"/>: its user name and
+	/// password, if any, are inside it.
+	/// </summary>
+	public IReadOnlyDictionary<string, KerberosAuthentication>? PrinterKerberos { get; init; }
+
+	/// <summary>
+	/// Gets the option that turns Kerberos on, such as <c>CupsOptions.Kerberos</c>, for messages, or
+	/// <see langword="null"/> where Kerberos can't be turned on, as for the Windows route. When set, a server that
+	/// asks for Kerberos and isn't sent a token is reported as such (ADR 0086).
+	/// </summary>
+	public string? KerberosOptionName { get; init; }
+
+	/// <summary>
+	/// Gets the option that gives particular printers Kerberos, such as <c>IppNetworkOptions.PrinterKerberos</c>, for
+	/// messages, or <see langword="null"/> where there is none, as for CUPS. When set, a printer that asks for Kerberos
+	/// while it's on but sends that printer nothing is told to have an entry there (ADR 0086).
+	/// </summary>
+	public string? PrinterKerberosOptionName { get; init; }
+
+	/// <summary>
+	/// Gets a value indicating whether Kerberos is on, for every server or printer it can name, or for some.
+	/// </summary>
+	public bool HasKerberos
+	{
+		get
+		{
+			return this.Kerberos is not null || this.PrinterKerberos is { Count: > 0 };
+		}
+	}
+
+	/// <summary>
+	/// Gets a value indicating whether requests need <see cref="IppConnectionHandler"/>: for TLS, credentials,
+	/// Kerberos, or the check that they are encrypted.
 	/// </summary>
 	public bool NeedsHandler
 	{
 		get
 		{
-			return this.UseTls || this.RequiresTls || this.HasCredentials;
+			return this.UseTls
+				|| this.RequiresTls
+				|| this.HasCredentials
+				|| this.HasKerberos
+				|| this.KerberosOptionName is not null;
 		}
 	}
 
@@ -186,7 +237,69 @@ internal sealed record IppConnectionSecurity
 	{
 		ArgumentNullException.ThrowIfNull(uri);
 
+		// A printer Kerberos is on for is sent no password: its user name and password, if any, get its ticket
+		if (this.PrinterKerberos?.ContainsKey(IppConnectionSecurity.ToHostPort(uri)) == true)
+		{
+			return null;
+		}
+
 		return this.PrinterCredentials?.GetValueOrDefault(IppConnectionSecurity.ToHostPort(uri)) ?? this.Credentials;
+	}
+
+	/// <summary>
+	/// Finds the Kerberos authentication for a printer or server: its own in <see cref="PrinterKerberos"/>; none if it
+	/// has credentials of its own; otherwise <see cref="Kerberos"/>, where that can name its principal and isn't
+	/// kept to other hosts (ADR 0086).
+	/// </summary>
+	/// <param name="uri">The printer's or the request's URI.</param>
+	/// <returns>The authentication, or <see langword="null"/> for none.</returns>
+	public KerberosAuthentication? FindKerberos(Uri uri)
+	{
+		ArgumentNullException.ThrowIfNull(uri);
+
+		string hostPort = IppConnectionSecurity.ToHostPort(uri);
+
+		if (this.PrinterKerberos?.GetValueOrDefault(hostPort) is { } printer)
+		{
+			return printer;
+		}
+
+		if (this.Kerberos is null || this.PrinterCredentials?.ContainsKey(hostPort) == true || !this.Kerberos.CanName(uri))
+		{
+			return null;
+		}
+
+		return this.KerberosHosts is null || this.KerberosHosts.Contains(uri.IdnHost.TrimEnd('.').ToLowerInvariant())
+			? this.Kerberos
+			: null;
+	}
+
+	/// <summary>
+	/// Says why a server or printer that asks only for Kerberos was sent no token, for a refusal: Kerberos is off, or
+	/// it's on and can't name a principal for this printer, or keeps the principal it was given to other printers.
+	/// </summary>
+	/// <param name="target">The printer's or server's address, as the caller gave it.</param>
+	/// <returns>The message, naming the option to set.</returns>
+	public string DescribeKerberosNotSent(string target)
+	{
+		return this.HasKerberos && this.PrinterKerberosOptionName is { } printerOption
+			? ExceptionMessages.FormatIppKerberosNotForPrinter(target, printerOption)
+			: ExceptionMessages.FormatIppKerberosNotOn(target, this.KerberosOptionName ?? string.Empty);
+	}
+
+	/// <summary>
+	/// Finds the Kerberos authentication to send with a request: <see cref="FindKerberos"/>, unless credentials are
+	/// kept to TLS and the request isn't encrypted, as a token could be used once by anyone who sees it (ADR 0086).
+	/// </summary>
+	/// <param name="uri">The printer's or the request's URI.</param>
+	/// <returns>The authentication, or <see langword="null"/> to send no token.</returns>
+	public KerberosAuthentication? FindKerberosToSend(Uri uri)
+	{
+		ArgumentNullException.ThrowIfNull(uri);
+
+		bool isEncrypted = this.UseTls || uri.Scheme is "https" or "ipps";
+
+		return this.SendsCredentialsOnlyOverTls && !isEncrypted ? null : this.FindKerberos(uri);
 	}
 
 	/// <summary>

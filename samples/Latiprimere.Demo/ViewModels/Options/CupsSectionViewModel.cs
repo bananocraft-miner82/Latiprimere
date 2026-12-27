@@ -22,6 +22,7 @@ internal sealed partial class CupsSectionViewModel : SectionViewModel
 		this.Server = new TextSettingViewModel(SettingsField.CupsServer, edited);
 		this.UserName = new TextSettingViewModel(SettingsField.CupsUserName, edited);
 		this.SignIn = new SignInViewModel(PrintSystemScope.CupsServer, SettingsField.CupsSignInUserName, null, edited);
+		this.KerberosPrincipal = new TextSettingViewModel(SettingsField.CupsKerberosPrincipal, edited);
 		this.ConnectTimeout = new NumberSettingViewModel(SettingsField.CupsConnectTimeout, edited);
 		this.Fingerprints = new RowListViewModel(SettingsField.CupsFingerprints, edited);
 		this.Load(new CupsSettings());
@@ -38,6 +39,13 @@ internal sealed partial class CupsSectionViewModel : SectionViewModel
 
 	/// <summary>Gets signing in to the server.</summary>
 	public SignInViewModel SignIn { get; }
+
+	/// <summary>Gets or sets a value indicating whether a Kerberos ticket goes with every request.</summary>
+	[ObservableProperty]
+	public partial bool UseKerberos { get; set; }
+
+	/// <summary>Gets the server's Kerberos principal: blank for <c>HTTP/</c> and its host name.</summary>
+	public TextSettingViewModel KerberosPrincipal { get; }
 
 	/// <summary>Gets or sets when connections are encrypted.</summary>
 	[ObservableProperty]
@@ -64,6 +72,8 @@ internal sealed partial class CupsSectionViewModel : SectionViewModel
 		this.Server.Load(settings.Server);
 		this.UserName.Load(settings.UserName);
 		this.SignIn.Load(settings.SignInUserName, []);
+		this.UseKerberos = settings.UseKerberos;
+		this.KerberosPrincipal.Load(settings.KerberosPrincipal);
 		this.Encryption = settings.Encryption;
 		this.AllowDocumentPasswordOverPlainIpp = settings.AllowDocumentPasswordOverPlainIpp;
 		this.ConnectTimeout.LoadSeconds(settings.ConnectTimeout);
@@ -84,6 +94,8 @@ internal sealed partial class CupsSectionViewModel : SectionViewModel
 			Server = this.Server.Value,
 			UserName = this.UserName.Value,
 			SignInUserName = this.SignIn.UserName.Value,
+			UseKerberos = this.UseKerberos,
+			KerberosPrincipal = this.KerberosPrincipal.Value,
 			Encryption = this.Encryption,
 			AllowDocumentPasswordOverPlainIpp = this.AllowDocumentPasswordOverPlainIpp,
 			ConnectTimeout = this.ConnectTimeout.ReadSeconds(check, defaults.ConnectTimeout),
@@ -99,6 +111,7 @@ internal sealed partial class CupsSectionViewModel : SectionViewModel
 		SectionViewModel.Show(errors, shown, this.UserName);
 		SectionViewModel.Show(errors, shown, this.ConnectTimeout);
 		this.SignIn.ShowErrors(errors, shown);
+		SectionViewModel.Show(errors, shown, this.KerberosPrincipal);
 		this.Fingerprints.ShowErrors(errors, shown);
 	}
 

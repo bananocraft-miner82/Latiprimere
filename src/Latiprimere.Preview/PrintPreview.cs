@@ -25,13 +25,18 @@ namespace Latiprimere.Preview;
 /// image too large, a PDF's wrong password, or page ranges that select no page.
 /// </para>
 /// <para>
+/// <b>Several pages on each sheet</b> (<see cref="PrintOptions.PagesPerSheet"/>) are shown as the sheets, placed as
+/// Latiprimere places them, with only the pages the page ranges choose (ADR 0083). <b>A booklet</b>
+/// (<see cref="PrintOptions.Booklet"/>) is shown as its sides, in the order they print, as Latiprimere lays it out;
+/// one a printer makes itself may differ in its margins (ADR 0084).
+/// </para>
+/// <para>
 /// Thread-safe. The rasteriser takes one call at a time in a process, so previews and PDF jobs wait for each other.
 /// </para>
 /// </remarks>
 public sealed class PrintPreview
 {
 	private const double SizeTolerance = 0.5;       // Millimetres a printer's paper may differ from the job's and match
-	private const double MillimetresPerInch = 25.4; // Millimetres in an inch
 
 	/// <summary>
 	/// The most pages a preview may have: 10,000, as many as a document Latiprimere lays out. Each is described when
@@ -257,15 +262,18 @@ public sealed class PrintPreview
 	{
 		cancellationToken.ThrowIfCancellationRequested();
 
+		// A booklet that couldn't print can't be previewed either (ADR 0084)
+		Latiprimere.Ipp.BookletRules.Check(options, content.Format);
+
 		PageMargins? margins = PrintPreview.FindMargins(capabilities, paper);
 		bool isReverse = PageTurns.IsReverse(options.Orientation);
 		PageOrientation forward = PageTurns.ToForward(options.Orientation);
 		bool isPdf = content.Format == DocumentFormat.Pdf;
-		IRasterDocument document;
+		IRasterDocument source;
 
 		if (isPdf)
 		{
-			document = this.rasterizer.Open(content.Content, new PdfOpenOptions { Password = content.Password });
+			source = this.rasterizer.Open(content.Content, new PdfOpenOptions { Password = content.Password });
 		}
 		else
 		{
@@ -276,7 +284,7 @@ public sealed class PrintPreview
 			using (pdf)
 			{
 				cancellationToken.ThrowIfCancellationRequested();
-				document = this.rasterizer.Open(pdf);
+				source = this.rasterizer.Open(pdf);
 			}
 		}
 
@@ -284,12 +292,28 @@ public sealed class PrintPreview
 		{
 			cancellationToken.ThrowIfCancellationRequested();
 
-			if (document.PageCount > PrintPreview.MaxPages)
+			if (source.PageCount > PrintPreview.MaxPages)
 			{
-				throw new PrintException(ExceptionMessages.FormatTooManyPages(document.PageCount, PrintPreview.MaxPages));
+				throw new PrintException(ExceptionMessages.FormatTooManyPages(source.PageCount, PrintPreview.MaxPages));
 			}
 
-			HashSet<int> printed = [.. PageSelection.Select(options.PageRanges, document.PageCount)];
+			// Several pages on each sheet are shown as the sheets, of the pages chosen, as they print: an image's or
+			// text's sheet takes its laid-out page's orientation (ADR 0083)
+			PageOrientation sheetOrientation = isPdf || source.PageCount == 0
+				? options.Orientation
+				: PageTurns.ToOrientation(source.GetPageSize(0).IsLandscape, isReverse);
+
+			// A booklet is shown as its sides, the paper as it is fed, two pages on each, in the order they print (ADR 0084)
+			IRasterDocument document = options.Booklet
+				? SheetDocument.CreateBooklet(source, options.PageRanges, PrintPreview.ToPoints(paper.WidthMillimeters, paper.HeightMillimeters))
+				: options.PagesPerSheet > 1
+				? SheetDocument.Create(source, options.PageRanges, options.PagesPerSheet, PrintPreview.ToPoints(paper.WidthMillimeters, paper.HeightMillimeters), sheetOrientation)
+				: source;
+
+			HashSet<int> printed = ReferenceEquals(document, source)
+				? [.. PageSelection.Select(options.PageRanges, document.PageCount)]
+				: [.. Enumerable.Range(0, document.PageCount)];
+
 			bool isLandscapePaper = paper.WidthMillimeters > paper.HeightMillimeters;
 			List<PreviewPage> pages = new List<PreviewPage>(document.PageCount);
 
@@ -299,8 +323,11 @@ public sealed class PrintPreview
 				PageSize contentSize = document.GetPageSize(pageIndex);
 
 				// A PDF's page is placed in the job's orientation; an image's or text's page is laid out in it already
-				PageOrientation placement = isPdf ? forward : PageOrientation.PrinterDefault;
-				PageOrientation printedIn = isPdf ? options.Orientation : PageTurns.ToOrientation(contentSize.IsLandscape, isReverse);
+				// A booklet's side is the paper as it is fed, never turned again
+				PageOrientation placement = isPdf && !options.Booklet ? forward : PageOrientation.PrinterDefault;
+				PageOrientation printedIn = options.Booklet
+					? PageOrientation.PrinterDefault
+					: isPdf ? options.Orientation : PageTurns.ToOrientation(contentSize.IsLandscape, isReverse);
 
 				// The paper turned, if need be, so the page is upright on it
 				bool turns = PagePlacement.WantsLandscape(contentSize, placement) != isLandscapePaper;
@@ -327,11 +354,11 @@ public sealed class PrintPreview
 			bool isGrey = colorMode is ColorMode.Monochrome or ColorMode.BiLevel;
 			RasterPixelFormat pixelFormat = isGrey ? RasterPixelFormat.Gray8 : RasterPixelFormat.Bgra32;
 
-			return new PreviewDocument(document, pages, paper, pixelFormat, colorMode == ColorMode.BiLevel);
+			return new PreviewDocument(document, pages, paper, pixelFormat, colorMode == ColorMode.BiLevel, source);
 		}
 		catch
 		{
-			document.Dispose();
+			source.Dispose();
 			throw;
 		}
 	}
@@ -346,8 +373,8 @@ public sealed class PrintPreview
 	{
 		return new PageSize
 		(
-			widthMillimetres / PrintPreview.MillimetresPerInch * PageSize.PointsPerInch,
-			heightMillimetres / PrintPreview.MillimetresPerInch * PageSize.PointsPerInch
+			Units.MillimetresToPoints(widthMillimetres),
+			Units.MillimetresToPoints(heightMillimetres)
 		);
 	}
 }

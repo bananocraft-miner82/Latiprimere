@@ -114,13 +114,7 @@ public sealed class EscPosReceipt
 
 		string normalised = text.Replace("\r\n", "\n", StringComparison.Ordinal);
 
-		foreach (char character in normalised)
-		{
-			if (char.IsControl(character) && character != '\n')
-			{
-				throw new ArgumentException(ExceptionMessages.FormatTextControlCharacter(CodePages.Describe(character)), nameof(text));
-			}
-		}
+		ArgumentException.ThrowIfControlCharacter(normalised, CodePages.ControlCharacterMessage, allowLineFeeds: true, nameof(text));
 
 		this.commands.Write(this.Encode(normalised, nameof(text)));
 
@@ -207,10 +201,7 @@ public sealed class EscPosReceipt
 	/// <exception cref="ArgumentOutOfRangeException"><paramref name="font"/> isn't defined.</exception>
 	public EscPosReceipt Font(EscPosFont font)
 	{
-		if (!Enum.IsDefined(font))
-		{
-			throw new ArgumentOutOfRangeException(nameof(font), font, null);
-		}
+		ArgumentOutOfRangeException.ThrowIfUndefined(font);
 
 		this.Write(EscPosReceipt.Esc, (byte)'M', (byte)font);
 		this.font = font;
@@ -226,10 +217,7 @@ public sealed class EscPosReceipt
 	/// <exception cref="ArgumentOutOfRangeException"><paramref name="alignment"/> isn't defined.</exception>
 	public EscPosReceipt Align(EscPosAlignment alignment)
 	{
-		if (!Enum.IsDefined(alignment))
-		{
-			throw new ArgumentOutOfRangeException(nameof(alignment), alignment, null);
-		}
+		ArgumentOutOfRangeException.ThrowIfUndefined(alignment);
 
 		this.Write(EscPosReceipt.Esc, (byte)'a', (byte)alignment);
 
@@ -267,8 +255,8 @@ public sealed class EscPosReceipt
 	{
 		ArgumentNullException.ThrowIfNull(left);
 		ArgumentNullException.ThrowIfNull(right);
-		EscPosReceipt.RefuseControlCharacters(left, nameof(left));
-		EscPosReceipt.RefuseControlCharacters(right, nameof(right));
+		ArgumentException.ThrowIfControlCharacter(left, CodePages.ControlCharacterMessage);
+		ArgumentException.ThrowIfControlCharacter(right, CodePages.ControlCharacterMessage);
 
 		int width = this.CharactersPerLine;
 
@@ -311,7 +299,7 @@ public sealed class EscPosReceipt
 		{
 			EscPosColumn column = columns[index] ?? throw new ArgumentNullException(nameof(columns));
 			string value = values[index] ?? throw new ArgumentNullException(nameof(values));
-			EscPosReceipt.RefuseControlCharacters(value, nameof(values));
+			ArgumentException.ThrowIfControlCharacter(value, CodePages.ControlCharacterMessage, paramName: nameof(values));
 
 			ArgumentOutOfRangeException.ThrowIfLessThan(column.Width, 1, nameof(columns));
 			total += column.Width;
@@ -333,24 +321,6 @@ public sealed class EscPosReceipt
 		}
 
 		return this.Line(line.ToString().TrimEnd());
-	}
-
-	/// <summary>
-	/// Refuses a column's text with a control character, line breaks included, which <see cref="Text"/> would let
-	/// through.
-	/// </summary>
-	/// <param name="text">The text.</param>
-	/// <param name="parameterName">The parameter it came from.</param>
-	/// <exception cref="ArgumentException">The text has a control character.</exception>
-	private static void RefuseControlCharacters(string text, string parameterName)
-	{
-		foreach (char character in text)
-		{
-			if (char.IsControl(character))
-			{
-				throw new ArgumentException(ExceptionMessages.FormatTextControlCharacter(CodePages.Describe(character)), parameterName);
-			}
-		}
 	}
 
 	/// <summary>
@@ -389,10 +359,7 @@ public sealed class EscPosReceipt
 	/// <exception cref="ArgumentOutOfRangeException"><paramref name="pin"/> isn't defined.</exception>
 	public EscPosReceipt OpenCashDrawer(EscPosDrawerPin pin = EscPosDrawerPin.Pin2)
 	{
-		if (!Enum.IsDefined(pin))
-		{
-			throw new ArgumentOutOfRangeException(nameof(pin), pin, null);
-		}
+		ArgumentOutOfRangeException.ThrowIfUndefined(pin);
 
 		this.Write(EscPosReceipt.Esc, (byte)'p', (byte)pin, 25, 250);
 
@@ -516,11 +483,7 @@ public sealed class EscPosReceipt
 		ArgumentNullException.ThrowIfNull(data);
 		ArgumentOutOfRangeException.ThrowIfLessThan(moduleSize, 1);
 		ArgumentOutOfRangeException.ThrowIfGreaterThan(moduleSize, 16);
-
-		if (!Enum.IsDefined(errorCorrection))
-		{
-			throw new ArgumentOutOfRangeException(nameof(errorCorrection), errorCorrection, null);
-		}
+		ArgumentOutOfRangeException.ThrowIfUndefined(errorCorrection);
 
 		byte[] bytes = BarcodeData.TwoDimensional(data, BarcodeData.QrCapacity[(int)errorCorrection], "QR", nameof(data));
 
@@ -710,11 +673,7 @@ public sealed class EscPosReceipt
 		ArgumentOutOfRangeException.ThrowIfGreaterThan(options.HeightDots, 255, nameof(options));
 		ArgumentOutOfRangeException.ThrowIfLessThan(options.ModuleWidth, 2, nameof(options));
 		ArgumentOutOfRangeException.ThrowIfGreaterThan(options.ModuleWidth, 6, nameof(options));
-
-		if (!Enum.IsDefined(options.TextPosition))
-		{
-			throw new ArgumentOutOfRangeException(nameof(options), options.TextPosition, null);
-		}
+		ArgumentOutOfRangeException.ThrowIfUndefined(options.TextPosition, nameof(options));
 
 		byte[] bytes = Encoding.ASCII.GetBytes(data);
 

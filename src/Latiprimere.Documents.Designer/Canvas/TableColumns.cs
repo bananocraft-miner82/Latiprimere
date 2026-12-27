@@ -14,20 +14,18 @@ internal static class TableColumns
 	/// </summary>
 	/// <param name="table">The table.</param>
 	/// <param name="path">Its path.</param>
-	/// <param name="boxes">Where the page's elements landed.</param>
+	/// <param name="cells">Where the page's table cells landed.</param>
 	/// <returns>Each column's left and width, in points, or <see langword="null"/> when a column has no cell of its
 	/// own on the page, as when every cell in it spans others.</returns>
-	public static IReadOnlyList<(double Left, double Width)>? On(TableElement table, ElementPath path, IReadOnlyList<ElementBox> boxes)
+	public static IReadOnlyList<(double Left, double Width)>? On(TableElement table, ElementPath path, IReadOnlyList<ElementBox> cells)
 	{
 		ArgumentNullException.ThrowIfNull(table);
 		ArgumentNullException.ThrowIfNull(path);
-		ArgumentNullException.ThrowIfNull(boxes);
+		ArgumentNullException.ThrowIfNull(cells);
 
 		int columns = table.Columns.Count;
 		double[] lefts = Enumerable.Repeat(double.PositiveInfinity, columns).ToArray();
 		double[] rights = Enumerable.Repeat(double.NegativeInfinity, columns).ToArray();
-		double padLeft = table.CellPadding.Left.Points;
-		double padRight = table.CellPadding.Right.Points;
 		int child = 0;
 
 		foreach (IReadOnlyList<TableRow> rows in new[] { table.Header, table.Rows, table.Footer })
@@ -42,10 +40,10 @@ internal static class TableColumns
 					continue;
 				}
 
-				foreach (ElementBox box in boxes.Where(box => box.Path.Equals(cell)))
+				foreach (ElementBox box in cells.Where(box => box.Path.Equals(cell)))
 				{
-					lefts[placed.Column] = Math.Min(lefts[placed.Column], box.X - padLeft);
-					rights[placed.Column] = Math.Max(rights[placed.Column], box.X + box.Width + padRight);
+					lefts[placed.Column] = Math.Min(lefts[placed.Column], box.X);
+					rights[placed.Column] = Math.Max(rights[placed.Column], box.X + box.Width);
 				}
 			}
 		}

@@ -42,10 +42,17 @@ internal static class DevModeEditor
 			devMode.Fields |= DevModeConstants.FieldCollate;
 		}
 
-		// Quality, only when chosen (ADR 0056)
+		// Quality, only when chosen (ADR 0056); a resolution takes the same field, as dots per inch, so WindowsPrinter
+		// leaves one of them out when a job sets both, as WindowsOptions.QualityWithResolution says (ADR 0083)
 		short? quality = DevModeEditor.ToPrintQuality(options.Quality);
 
-		if (quality is not null)
+		if (options.Resolution is PrintResolution resolution)
+		{
+			devMode.PrintQuality = (short)Math.Min(resolution.Across, short.MaxValue);
+			devMode.YResolution = (short)Math.Min(resolution.Down, short.MaxValue);
+			devMode.Fields |= DevModeConstants.FieldPrintQuality | DevModeConstants.FieldYResolution;
+		}
+		else if (quality is not null)
 		{
 			devMode.PrintQuality = quality.Value;
 			devMode.Fields |= DevModeConstants.FieldPrintQuality;

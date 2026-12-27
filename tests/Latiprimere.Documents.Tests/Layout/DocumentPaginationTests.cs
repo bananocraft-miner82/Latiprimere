@@ -237,7 +237,7 @@ public sealed class DocumentPaginationTests
 	public void GivenColumnSpacingWhenLaidOutThenItIsBetweenElementsButNotAtAPagesTop()
 	{
 		// Arrange — two lines with 6 points between, four times, on pages of ten lines
-		Document document = DocumentPaginationTests.Create(content => content.Column(column =>
+		Document document = DocumentPaginationTests.Create(content => content.StackVertically(column =>
 		{
 			for (int number = 1; number <= 8; number++)
 			{
@@ -254,17 +254,17 @@ public sealed class DocumentPaginationTests
 	}
 
 	[Fact]
-	public void GivenARowTallerThanAPageWhenLaidOutThenThrowsDocumentLayoutExceptionNamingIt()
+	public void GivenAPanelStackedHorizontallyTallerThanAPageWhenLaidOutThenThrowsDocumentLayoutExceptionNamingIt()
 	{
 		// Arrange
-		Document document = DocumentPaginationTests.Create(content => content.Row(row => row.Item().Text(LaidOut.NumberedLines(20))));
+		Document document = DocumentPaginationTests.Create(content => content.StackHorizontally(row => row.Item().Text(LaidOut.NumberedLines(20))));
 
 		// Act
 		Action layOut = () => document.CountPages();
 
 		// Assert
 		DocumentLayoutException exception = Assert.Throws<DocumentLayoutException>(layOut);
-		Assert.Contains("A row of 1 item", exception.Message, StringComparison.Ordinal);
+		Assert.Contains("A panel of 1 item", exception.Message, StringComparison.Ordinal);
 		Assert.Contains("240 pt", exception.Message, StringComparison.Ordinal);
 	}
 
@@ -293,7 +293,7 @@ public sealed class DocumentPaginationTests
 		// Arrange — 3,000 elements laid out on each of 9,000 pages: more than the most, though each page is small
 		Document document = Document.Create(LaidOut.Page(DocumentPaginationTests.Width, DocumentPaginationTests.Height), builder =>
 		{
-			builder.Header(header => header.Column(column =>
+			builder.Header(header => header.StackVertically(column =>
 			{
 				for (int index = 0; index < 3_000; index++)
 				{
@@ -357,7 +357,7 @@ public sealed class DocumentPaginationTests
 	/// </summary>
 	/// <param name="build">Adds the content.</param>
 	/// <returns>The document.</returns>
-	private static Document Create(Action<ColumnBuilder> build)
+	private static Document Create(Action<VerticalStackBuilder> build)
 	{
 		return Document.Create(LaidOut.Page(DocumentPaginationTests.Width, DocumentPaginationTests.Height), builder => builder.Content(build));
 	}

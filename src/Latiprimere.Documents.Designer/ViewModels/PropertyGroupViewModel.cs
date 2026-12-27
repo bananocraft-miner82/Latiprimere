@@ -1,3 +1,5 @@
+using System.Collections.ObjectModel;
+
 namespace Latiprimere.Documents.Designer.ViewModels;
 
 /// <summary>
@@ -5,4 +7,4 @@ namespace Latiprimere.Documents.Designer.ViewModels;
 /// </summary>
 /// <param name="Name">The heading.</param>
 /// <param name="Editors">The properties under it.</param>
-internal sealed record PropertyGroupViewModel(string Name, IReadOnlyList<PropertyEditorViewModel> Editors);
+internal sealed record PropertyGroupViewModel(string Name, ObservableCollection<PropertyEditorViewModel> Editors);

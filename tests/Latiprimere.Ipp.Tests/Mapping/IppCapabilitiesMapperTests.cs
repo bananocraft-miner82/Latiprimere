@@ -144,6 +144,10 @@ public sealed class IppCapabilitiesMapperTests
 		Assert.Equal(99, capabilities.MaxCopies);
 		Assert.Equal(new[] { PageOrientation.Portrait }, capabilities.Orientations);
 		Assert.Equal(new[] { "main", "photo", "auto" }, capabilities.InputTrays.Select(tray => tray.Id));
+
+		// Its resolutions, once a vendor option, typed (ADR 0083)
+		Assert.Equal([PrintResolution.Symmetric(300), PrintResolution.Symmetric(600), PrintResolution.Symmetric(1200)], capabilities.Resolutions);
+		Assert.Equal(PrintResolution.Symmetric(600), capabilities.DefaultResolution);
 	}
 
 	[Fact]
@@ -247,6 +251,25 @@ public sealed class IppCapabilitiesMapperTests
 		// Assert
 		Assert.Equal(new[] { ColorMode.Monochrome }, capabilities.ColorModes);
 		Assert.Equal(ColorMode.Monochrome, capabilities.DefaultColorMode);
+	}
+
+	/// <summary>
+	/// Proves the office settings are read from a printer's own answer, as the IPP client decodes it, and not only from
+	/// attributes a test builds (ADR 0084).
+	/// </summary>
+	/// <returns>A task that completes when the test has run.</returns>
+	[Fact]
+	public async Task GivenTheIppeveprinterCaptureWhenOfficeSettingsAreReadThenItsBannerPagesAndOptimisationAreListed()
+	{
+		// Arrange
+		PrinterDescriptionAttributes attributes = await IppCapabilitiesMapperTests.LoadAsync("ippeveprinter");
+
+		// Act
+		IppOfficeSettings office = IppOfficeSettings.FromAttributes(attributes, isCups: false);
+
+		// Assert: it lists job-sheets none and print-content-optimize auto
+		Assert.Equal(new[] { BannerPages.None }, office.ListBannerPages());
+		Assert.Equal(new[] { ContentOptimization.Auto }, office.ListContentOptimizations());
 	}
 
 	/// <summary>

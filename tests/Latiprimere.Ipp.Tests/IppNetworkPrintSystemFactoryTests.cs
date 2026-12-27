@@ -169,6 +169,113 @@ public sealed class IppNetworkPrintSystemFactoryTests
 	}
 
 	[Fact]
+	public void GivenAPrinterInPrinterKerberosWithItsOwnCredentialsWhenSecurityCreatedThenTheyGetItsTicketAndArentSentAsBasic()
+	{
+		// Arrange
+		IppNetworkOptions options = new IppNetworkOptions { EnableDiscovery = false, Credentials = new NetworkCredential("ann", "secret") };
+		Uri printer = new Uri("ipps://print.example.com/ipp/print");
+		options.PrinterCredentials[printer] = new NetworkCredential("bob", "secret", "EXAMPLE.COM");
+		options.PrinterKerberos[printer] = new KerberosOptions();
+
+		// Act
+		IppConnectionSecurity security = IppNetworkPrintSystemFactory.CreateConnectionSecurity(options, IppNetworkPrintSystemFactory.CreateCertificateTrust(options));
+
+		// Assert — another printer still gets the shared password
+		Assert.NotNull(security.FindKerberosToSend(printer));
+		Assert.Null(security.FindCredentialsToSend(printer));
+		Assert.Equal("ann", security.FindCredentialsToSend(new Uri("ipps://other.example.com/ipp/print"))?.UserName);
+		Assert.Equal("IppNetworkOptions.Kerberos, or PrinterKerberos for this printer,", security.KerberosOptionName);
+	}
+
+	[Fact]
+	public void GivenSharedKerberosWhenSecurityCreatedThenTheSharedPasswordIsNeverSentAsBasic()
+	{
+		// Arrange — the shared user name and password are for the tickets
+		IppNetworkOptions options = new IppNetworkOptions
+		{
+			EnableDiscovery = false,
+			Credentials     = new NetworkCredential("ann", "secret"),
+			Kerberos        = new KerberosOptions()
+		};
+
+		// Act
+		IppConnectionSecurity security = IppNetworkPrintSystemFactory.CreateConnectionSecurity(options, IppNetworkPrintSystemFactory.CreateCertificateTrust(options));
+
+		// Assert — a printer that can't be named gets neither
+		Assert.NotNull(security.FindKerberosToSend(new Uri("ipps://print.example.com/ipp/print")));
+		Assert.Null(security.FindCredentialsToSend(new Uri("ipps://print.example.com/ipp/print")));
+		Assert.Null(security.FindKerberosToSend(new Uri("ipps://192.168.1.20/ipp/print")));
+		Assert.Null(security.FindCredentialsToSend(new Uri("ipps://192.168.1.20/ipp/print")));
+	}
+
+	[Fact]
+	public void GivenSharedKerberosForOnePrincipalWhenSecurityCreatedThenItIsKeptToThePrintersNamed()
+	{
+		// Arrange — a token for one principal could be used once by any printer it went to
+		IppNetworkOptions options = new IppNetworkOptions
+		{
+			EnableDiscovery = true,
+			Kerberos        = new KerberosOptions { ServicePrincipalName = "HTTP/print.example.com" }
+		};
+
+		options.PrinterUris.Add(new Uri("ipps://print.example.com/printers/Office"));
+
+		// Act
+		IppConnectionSecurity security = IppNetworkPrintSystemFactory.CreateConnectionSecurity(options, IppNetworkPrintSystemFactory.CreateCertificateTrust(options));
+
+		// Assert
+		Assert.NotNull(security.FindKerberosToSend(new Uri("ipps://print.example.com/printers/Labels")));
+		Assert.Null(security.FindKerberosToSend(new Uri("ipps://announced.example.com/ipp/print")));
+	}
+
+	[Theory]
+	[InlineData("ipps://192.168.1.20/ipp/print", "IP address")]
+	[InlineData("ipps://office-printer.local/ipp/print", ".local")]
+	[InlineData("https://print.example.com/ipp/print", "isn't an absolute ipp or ipps URI")]
+	public void GivenPrinterKerberosThatCantBeUsedWhenCreateThenThrowsArgumentExceptionSayingWhy(string uri, string expected)
+	{
+		// Arrange — uri is the printer, and expected what the message says (provided by InlineData above)
+		IppNetworkOptions options = new IppNetworkOptions { EnableDiscovery = false };
+		options.PrinterKerberos[new Uri(uri)] = new KerberosOptions();
+
+		// Act
+		Action create = () => IppNetworkPrintSystemFactory.Create(options).Dispose();
+
+		// Assert
+		ArgumentException exception = Assert.Throws<ArgumentException>(create);
+		Assert.Contains(expected, exception.Message, StringComparison.Ordinal);
+	}
+
+	[Fact]
+	public void GivenPrinterKerberosForAnAddressWithAPrincipalWhenCreateThenItIsAccepted()
+	{
+		// Arrange
+		IppNetworkOptions options = new IppNetworkOptions { EnableDiscovery = false };
+		options.PrinterKerberos[new Uri("ipps://192.168.1.20/ipp/print")] = new KerberosOptions { ServicePrincipalName = "HTTP/print.example.com" };
+
+		// Act
+		Exception? exception = Record.Exception(() => IppNetworkPrintSystemFactory.Create(options).Dispose());
+
+		// Assert
+		Assert.Null(exception);
+	}
+
+	[Fact]
+	public void GivenPrinterKerberosForAUriWithAPasswordInItWhenCreateThenThrowsArgumentExceptionWithoutThePassword()
+	{
+		// Arrange
+		IppNetworkOptions options = new IppNetworkOptions { EnableDiscovery = false };
+		options.PrinterKerberos[new Uri("ipps://ann:secret@print.example.com/ipp/print")] = new KerberosOptions();
+
+		// Act
+		Action create = () => IppNetworkPrintSystemFactory.Create(options).Dispose();
+
+		// Assert
+		ArgumentException exception = Assert.Throws<ArgumentException>(create);
+		Assert.DoesNotContain("secret", exception.Message, StringComparison.Ordinal);
+	}
+
+	[Fact]
 	public void GivenPrinterCredentialsForARelativeUriWhenCreateThenThrowsArgumentException()
 	{
 		// Arrange — with shared credentials too, so the configured hosts are gathered
@@ -240,5 +347,24 @@ public sealed class IppNetworkPrintSystemFactoryTests
 
 		// Assert
 		Assert.Empty(order);
+	}
+
+	[Theory]
+	[InlineData("HTTP/print.example.com", "Requests over IPPS to the printers in PrinterUris carry a Kerberos token for HTTP/print.example.com.")]
+	[InlineData(null, "Requests over IPPS to every printer with a host name rather than an IP address or a .local name carry a Kerberos token for HTTP/ and each printer's host name.")]
+	public void GivenSharedKerberosWhenCreatedThenLogsWhichPrincipalItsTokensAreFor(string? principal, string expected)
+	{
+		// Arrange — principal is the shared one, and expected the Debug message (provided by InlineData above). CUPS
+		// logs its server's principal the same way (ADR 0086)
+		Latiprimere.Testing.Fakes.RecordingLoggerFactory loggerFactory = new Latiprimere.Testing.Fakes.RecordingLoggerFactory();
+		IppNetworkOptions options = new IppNetworkOptions { Kerberos = new KerberosOptions { ServicePrincipalName = principal } };
+
+		options.PrinterUris.Add(new Uri("ipps://print.example.com/ipp/print"));
+
+		// Act
+		using IPrintSystem printSystem = IppNetworkPrintSystemFactory.Create(pdfRasterizer: null, options, loggerFactory);
+
+		// Assert
+		Assert.Contains(loggerFactory.Logger.Entries, entry => entry.Level == Microsoft.Extensions.Logging.LogLevel.Debug && entry.Message == expected);
 	}
 }

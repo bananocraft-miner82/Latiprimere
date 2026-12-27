@@ -90,6 +90,7 @@ public static class WindowsPrintSystemFactory
 				PdfRasterizer        = pdfRasterizer,
 				AllowsAnyPrinterName = options.AllowAnyPrinterName,
 				IppRoute             = options.PrintPdfOverIpp ? WindowsPrintSystemFactory.CreateIppRoute(options, pdfRasterizer, loggerFactory, logger) : null,
+				QualityWithResolution = options.QualityWithResolution,
 				Logger               = logger
 			};
 

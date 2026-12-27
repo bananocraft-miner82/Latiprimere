@@ -30,6 +30,9 @@ internal sealed class SharpIppClientAdapter : IIppClient, IDisposable
 	/// </summary>
 	internal static readonly TimeSpan DefaultResponseTimeout = TimeSpan.FromSeconds(100);
 
+	/// <summary>The job's paper collection, which takes members the typed request doesn't model.</summary>
+	private const string MediaColName = "media-col";
+
 	/// <summary>
 	/// The most attributes an answer to <see cref="GetLargePrinterAttributesAsync"/> may hold: twenty times
 	/// SharpIppNext's 5,000, as a home inkjet's <c>media-col-database</c> already passes that. Its limit on bytes,
@@ -65,8 +68,8 @@ internal sealed class SharpIppClientAdapter : IIppClient, IDisposable
 	}
 
 	/// <summary>
-	/// Gets how the HTTP client protects requests, when it chooses credentials per printer as direct IPP's does, so a
-	/// refusal can say whether credentials were sent; or <see langword="null"/> to go by the constructor's flag.
+	/// Gets how the HTTP client protects requests, so a refusal can say whether credentials or a Kerberos token were
+	/// sent; or <see langword="null"/> to go by the constructor's flag.
 	/// </summary>
 	internal Connections.IppConnectionSecurity? Security { get; init; }
 
@@ -188,6 +191,23 @@ internal sealed class SharpIppClientAdapter : IIppClient, IDisposable
 	}
 
 	/// <inheritdoc/>
+	public Task<CreateJobResponse> CreateJobAsync(CreateJobRequest request, IppVendorAttributes vendorAttributes, CancellationToken cancellationToken)
+	{
+		// As for Print-Job: vendor attributes go in the raw form, which SharpIppNext sends and checks the same way
+		Func<CancellationToken, Task<CreateJobResponse>> send = vendorAttributes.IsEmpty
+			? token => this.client.CreateJobAsync(request, token)
+			: token => this.SendRawCreateJobAsync(request, vendorAttributes, token);
+
+		return this.SendAsync(request.OperationAttributes?.PrinterUri, send, isUpload: false, cancellationToken);
+	}
+
+	/// <inheritdoc/>
+	public Task<SendDocumentResponse> SendDocumentAsync(SendDocumentRequest request, CancellationToken cancellationToken)
+	{
+		return this.SendAsync(request.OperationAttributes?.PrinterUri, token => this.client.SendDocumentAsync(request, token), isUpload: true, cancellationToken);
+	}
+
+	/// <inheritdoc/>
 	public Task<PrintJobResponse> PrintJobAsync(PrintJobRequest request, IppVendorAttributes vendorAttributes, CancellationToken cancellationToken)
 	{
 		// The typed request can't carry attributes SharpIppNext doesn't model, so a job with vendor attributes
@@ -238,6 +258,98 @@ internal sealed class SharpIppClientAdapter : IIppClient, IDisposable
 	}
 
 	/// <summary>
+	/// Adds vendor attributes to a raw request: each group's to its group, and <c>media-col</c>'s members inside the
+	/// job's <c>media-col</c>, before the end of the collection, or in one of their own if the job sends none.
+	/// </summary>
+	/// <param name="raw">The request, as SharpIppNext wrote it: a collection is its start, its members and its end.</param>
+	/// <param name="vendorAttributes">The attributes to add.</param>
+	internal static void AddVendorAttributes(IIppRequestMessage raw, IppVendorAttributes vendorAttributes)
+	{
+		raw.OperationAttributes.AddRange(vendorAttributes.Operation);
+
+		if (vendorAttributes.MediaColMembers.Count > 0)
+		{
+			int end = SharpIppClientAdapter.FindMediaColEnd(raw.JobAttributes);
+
+			if (end < 0)
+			{
+				raw.JobAttributes.Add(new IppAttribute(Tag.BegCollection, SharpIppClientAdapter.MediaColName, NoValue.Instance));
+				raw.JobAttributes.AddRange(vendorAttributes.MediaColMembers);
+				raw.JobAttributes.Add(new IppAttribute(Tag.EndCollection, string.Empty, NoValue.Instance));
+			}
+			else
+			{
+				raw.JobAttributes.InsertRange(end, vendorAttributes.MediaColMembers);
+			}
+		}
+
+		raw.JobAttributes.AddRange(vendorAttributes.Job);
+	}
+
+	/// <summary>
+	/// Finds the end of the job's <c>media-col</c>, past any collections inside it, such as <c>media-size</c>.
+	/// </summary>
+	/// <param name="attributes">The job's attributes.</param>
+	/// <returns>The index of its <c>endCollection</c>, or -1 if it sends none.</returns>
+	private static int FindMediaColEnd(List<IppAttribute> attributes)
+	{
+		int start = attributes.FindIndex(attribute => attribute.Tag == Tag.BegCollection && attribute.Name == SharpIppClientAdapter.MediaColName);
+
+		if (start < 0)
+		{
+			return -1;
+		}
+
+		int depth = 0;
+
+		for (int index = start; index < attributes.Count; index++)
+		{
+			if (attributes[index].Tag == Tag.BegCollection)
+			{
+				depth++;
+			}
+			else if (attributes[index].Tag == Tag.EndCollection && --depth == 0)
+			{
+				return index;
+			}
+		}
+
+		return -1;
+	}
+
+	/// <summary>
+	/// Sends a Create-Job request in its raw form, with vendor attributes added to their groups.
+	/// </summary>
+	/// <param name="request">The request.</param>
+	/// <param name="vendorAttributes">The vendor attributes.</param>
+	/// <param name="cancellationToken">A token to cancel the operation.</param>
+	/// <returns>The response, with the job's ID if the printer gave one.</returns>
+	private async Task<CreateJobResponse> SendRawCreateJobAsync
+	(
+		CreateJobRequest    request,
+		IppVendorAttributes vendorAttributes,
+		CancellationToken   cancellationToken
+	)
+	{
+		IIppRequestMessage raw = this.client.CreateRawRequest(request);
+		SharpIppClientAdapter.AddVendorAttributes(raw, vendorAttributes);
+
+		Uri printerUri = request.OperationAttributes?.PrinterUri?.Value
+						 ?? throw new ArgumentException(ExceptionMessages.IppRequestWithoutPrinterUri, nameof(request));
+
+		IIppResponseMessage response = await this.client.SendAsync(printerUri, raw, cancellationToken).ConfigureAwait(false);
+		PrintJobResponse read = SharpIppClientAdapter.ToPrintJobResponse(response);
+
+		return new CreateJobResponse
+		{
+			Version       = read.Version,
+			StatusCode    = read.StatusCode,
+			RequestId     = read.RequestId,
+			JobAttributes = read.JobAttributes
+		};
+	}
+
+	/// <summary>
 	/// Sends a Print-Job request in its raw form, with the vendor attributes added to their groups.
 	/// </summary>
 	/// <param name="request">The typed request.</param>
@@ -252,8 +364,7 @@ internal sealed class SharpIppClientAdapter : IIppClient, IDisposable
 	)
 	{
 		IIppRequestMessage raw = this.client.CreateRawRequest(request);
-		raw.OperationAttributes.AddRange(vendorAttributes.Operation);
-		raw.JobAttributes.AddRange(vendorAttributes.Job);
+		SharpIppClientAdapter.AddVendorAttributes(raw, vendorAttributes);
 
 		Uri printerUri = request.OperationAttributes?.PrinterUri?.Value
 						 ?? throw new ArgumentException(ExceptionMessages.IppRequestWithoutPrinterUri, nameof(request));
@@ -279,8 +390,7 @@ internal sealed class SharpIppClientAdapter : IIppClient, IDisposable
 	)
 	{
 		IIppRequestMessage raw = this.client.CreateRawRequest(request);
-		raw.OperationAttributes.AddRange(vendorAttributes.Operation);
-		raw.JobAttributes.AddRange(vendorAttributes.Job);
+		SharpIppClientAdapter.AddVendorAttributes(raw, vendorAttributes);
 
 		Uri printerUri = request.OperationAttributes?.PrinterUri?.Value
 						 ?? throw new ArgumentException(ExceptionMessages.IppRequestWithoutPrinterUri, nameof(request));
@@ -584,6 +694,17 @@ internal sealed class SharpIppClientAdapter : IIppClient, IDisposable
 
 			throw new PrintException(message, stall);
 		}
+		catch (Exception exception) when (SharpIppClientAdapter.FindKerberosFailure(exception) is { } kerberos)
+		{
+			// No Kerberos token could be made, so nothing was sent (IppConnectionHandler). Its message says why and
+			// what to do, at the address the caller gave, as every other message does
+			throw new PrintAuthenticationException(kerberos.Describe(target), kerberos);
+		}
+		catch (Exception exception) when (SharpIppClientAdapter.FindKerberosChallenge(exception) is not null)
+		{
+			// The server asked only for Kerberos, and wasn't sent a token (IppConnectionHandler)
+			throw this.CreateAuthenticationException(target, (int)HttpStatusCode.Unauthorized, exception);
+		}
 		catch (Exception exception)
 			when (exception is not OperationCanceledException
 				&& SharpIppClientAdapter.FindCancellation(exception) is not null
@@ -664,8 +785,14 @@ internal sealed class SharpIppClientAdapter : IIppClient, IDisposable
 			};
 		}
 		catch (HttpRequestException exception)
+			when (exception.HttpRequestError is HttpRequestError.ConnectionError or HttpRequestError.NameResolutionError)
 		{
-			// The print system could not be reached, or answered with an HTTP error such as 401
+			// The print system could not be reached: no connection opened, so nothing was sent (ADR 0088)
+			throw new PrinterUnreachableException(ExceptionMessages.FormatIppConnectionFailed(target), exception);
+		}
+		catch (HttpRequestException exception)
+		{
+			// The connection failed once it was open, or the print system answered with an HTTP error such as 401
 			string message = ExceptionMessages.FormatIppConnectionFailed(target);
 
 			throw new PrintException(message, exception)
@@ -673,13 +800,16 @@ internal sealed class SharpIppClientAdapter : IIppClient, IDisposable
 				NativeErrorCode = (int?)exception.StatusCode
 			};
 		}
-		catch (OperationCanceledException exception)
-			when (exception.InnerException is TimeoutException
-				|| (responseTimeout?.IsCancellationRequested == true && !cancellationToken.IsCancellationRequested))
+		catch (OperationCanceledException exception) when (exception.InnerException is TimeoutException)
 		{
-			// The connection didn't open within the connect timeout, or no answer came within the response
-			// timeout. Both are failures to reach the print system, not cancellations by the caller, whose own
-			// cancellation passes through unchanged.
+			// The connection didn't open within the connect timeout, so nothing was sent (ADR 0088). Not a
+			// cancellation by the caller, whose own cancellation passes through unchanged
+			throw new PrinterUnreachableException(ExceptionMessages.FormatIppConnectionTimedOut(target), exception);
+		}
+		catch (OperationCanceledException exception)
+			when (responseTimeout?.IsCancellationRequested == true && !cancellationToken.IsCancellationRequested)
+		{
+			// No answer came within the response timeout: the request may have reached the print system
 			string message = ExceptionMessages.FormatIppConnectionTimedOut(target);
 
 			throw new PrintException(message, exception);
@@ -698,6 +828,44 @@ internal sealed class SharpIppClientAdapter : IIppClient, IDisposable
 			if (current is Connections.IppTransferStalledException stall)
 			{
 				return stall;
+			}
+		}
+
+		return null;
+	}
+
+	/// <summary>
+	/// Finds the Kerberos token that couldn't be made, however SharpIppNext or the HTTP client wrapped it.
+	/// </summary>
+	/// <param name="exception">The failure.</param>
+	/// <returns>The failure to make a token, or <see langword="null"/> if the request failed for another
+	/// reason.</returns>
+	private static Connections.KerberosTokenException? FindKerberosFailure(Exception exception)
+	{
+		for (Exception? current = exception; current is not null; current = current.InnerException)
+		{
+			if (current is Connections.KerberosTokenException kerberos)
+			{
+				return kerberos;
+			}
+		}
+
+		return null;
+	}
+
+	/// <summary>
+	/// Finds the mark of a server that asked only for Kerberos and wasn't sent a token, however SharpIppNext or the
+	/// HTTP client wrapped it.
+	/// </summary>
+	/// <param name="exception">The failure.</param>
+	/// <returns>The mark, or <see langword="null"/> if the request failed for another reason.</returns>
+	private static Connections.KerberosChallengeException? FindKerberosChallenge(Exception exception)
+	{
+		for (Exception? current = exception; current is not null; current = current.InnerException)
+		{
+			if (current is Connections.KerberosChallengeException challenge)
+			{
+				return challenge;
 			}
 		}
 
@@ -880,19 +1048,36 @@ internal sealed class SharpIppClientAdapter : IIppClient, IDisposable
 	{
 		bool sent = this.sendsCredentials;
 		bool withheld = false;
+		bool sentKerberos = false;
+		bool withheldKerberos = false;
 
-		// Direct IPP chooses credentials per printer, and sends them only over TLS (ADR 0037)
+		// Credentials and Kerberos are chosen per printer, and for direct IPP sent only over TLS (ADR 0037, ADR 0086)
 		if (this.Security is not null && Uri.TryCreate(target, UriKind.Absolute, out Uri? targetUri))
 		{
+			bool hasKerberos = this.Security.FindKerberos(targetUri) is not null;
+
+			sentKerberos = this.Security.FindKerberosToSend(targetUri) is not null;
+			withheldKerberos = hasKerberos && !sentKerberos;
 			sent = this.Security.FindCredentialsToSend(targetUri) is not null;
 			withheld = !sent && this.Security.FindCredentials(targetUri) is not null;
 		}
 
-		string message = sent
-			? ExceptionMessages.FormatIppCredentialsRejected(target)
-			: withheld
-				? ExceptionMessages.FormatIppCredentialsNeedIpps(target)
-				: ExceptionMessages.FormatIppAuthenticationRequired(target);
+		// A server that asked only for Kerberos, and wasn't sent a token because it isn't on (IppConnectionHandler)
+		bool asksForKerberos = !withheldKerberos
+			&& this.Security?.KerberosOptionName is not null
+			&& SharpIppClientAdapter.FindKerberosChallenge(innerException) is not null;
+
+		string message = sentKerberos
+			? ExceptionMessages.FormatIppKerberosRejected(target)
+			: withheldKerberos
+				? ExceptionMessages.FormatIppKerberosNeedsIpps(target)
+				: asksForKerberos
+					? this.Security!.DescribeKerberosNotSent(target)
+					: sent
+						? ExceptionMessages.FormatIppCredentialsRejected(target)
+						: withheld
+							? ExceptionMessages.FormatIppCredentialsNeedIpps(target)
+							: ExceptionMessages.FormatIppAuthenticationRequired(target);
 
 		return new PrintAuthenticationException(message, innerException)
 		{

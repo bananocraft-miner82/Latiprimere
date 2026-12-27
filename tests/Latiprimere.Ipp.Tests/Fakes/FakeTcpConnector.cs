@@ -1,6 +1,5 @@
 using System.Net;
 using System.Net.Sockets;
-using Latiprimere.Ipp.Connections;
 
 namespace Latiprimere.Ipp.Tests.Fakes;
 

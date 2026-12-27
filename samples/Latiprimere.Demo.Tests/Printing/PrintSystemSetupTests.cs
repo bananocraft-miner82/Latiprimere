@@ -267,6 +267,92 @@ public sealed class PrintSystemSetupTests
 		Assert.Empty(services);
 	}
 
+	[Theory]
+	[InlineData(" HTTP/cups.example.com ", "HTTP/cups.example.com")]
+	[InlineData("", null)]
+	public void GivenKerberosForCupsWhenConfiguredThenItsPrincipalAndTheSignInReachTheOptions(string principal, string? expected)
+	{
+		// Arrange — principal is as typed, and expected as the options hold it (provided by InlineData above); the
+		// sign-in then gets the ticket
+		CupsSettings settings = new CupsSettings { UseKerberos = true, KerberosPrincipal = principal, SignInUserName = "latiprimere" };
+		SessionPasswords passwords = new SessionPasswords();
+		CupsOptions options = new CupsOptions();
+		OptionsCheck check = new OptionsCheck();
+
+		passwords.Set(new PasswordKey(PrintSystemScope.CupsServer), "test-password");
+
+		// Act
+		PrintSystemSetup.ConfigureCups(options, settings, passwords, new CupsCertificateTrust(), check);
+
+		// Assert
+		Assert.False(check.HasErrors);
+		Assert.NotNull(options.Kerberos);
+		Assert.Equal(expected, options.Kerberos.ServicePrincipalName);
+		Assert.Equal("latiprimere", options.Credentials?.UserName);
+	}
+
+	[Fact]
+	public void GivenKerberosForNetworkPrintersWhenConfiguredThenItReachesTheOptions()
+	{
+		// Arrange
+		IppNetworkOptions options = new IppNetworkOptions();
+		OptionsCheck check = new OptionsCheck();
+
+		// Act
+		PrintSystemSetup.ConfigureIpp(options, new IppSettings { UseKerberos = true }, new SessionPasswords(), "addresses.json", check);
+
+		// Assert
+		Assert.False(check.HasErrors);
+		Assert.NotNull(options.Kerberos);
+		Assert.Null(options.Kerberos.ServicePrincipalName);
+	}
+
+	[Fact]
+	public void GivenKerberosOffWhenConfiguredThenThePrincipalTypedIsLeftAlone()
+	{
+		// Arrange — a principal kept from before, which isn't even one
+		IppNetworkOptions options = new IppNetworkOptions();
+		OptionsCheck check = new OptionsCheck();
+
+		// Act
+		PrintSystemSetup.ConfigureIpp(options, new IppSettings { KerberosPrincipal = "printer" }, new SessionPasswords(), "addresses.json", check);
+
+		// Assert
+		Assert.False(check.HasErrors);
+		Assert.Null(options.Kerberos);
+	}
+
+	[Fact]
+	public void GivenAKerberosPrincipalThatIsntOneWhenConfiguredThenItsFieldIsRefused()
+	{
+		// Arrange
+		CupsSettings settings = new CupsSettings { UseKerberos = true, KerberosPrincipal = "cups.example.com" };
+		OptionsCheck check = new OptionsCheck();
+
+		// Act
+		PrintSystemSetup.ConfigureCups(new CupsOptions(), settings, new SessionPasswords(), new CupsCertificateTrust(), check);
+
+		// Assert
+		string error = Assert.Contains(SettingsField.CupsKerberosPrincipal, check.Errors);
+
+		Assert.Contains("cups.example.com", error, StringComparison.Ordinal);
+	}
+
+	[Fact]
+	public void GivenKerberosForACupsServerByAddressWithoutAPrincipalWhenAddedThenTheSectionSaysWhy()
+	{
+		// Arrange — an address has no principal of its own (ADR 0086)
+		CupsSettings settings = new CupsSettings { Server = "192.168.1.5:631", UseKerberos = true };
+
+		// Act
+		OptionsCheck check = PrintSystemSetup.AddCups(new ServiceCollection(), settings, new SessionPasswords(), new CupsCertificateTrust());
+
+		// Assert
+		string error = Assert.Contains(SettingsField.Cups, check.Errors);
+
+		Assert.Contains("192.168.1.5", error, StringComparison.Ordinal);
+	}
+
 	[Fact]
 	public void GivenAUserNameButNoPasswordThisSessionWhenConfiguredThenSendsNoCredentials()
 	{

@@ -14,9 +14,6 @@ namespace Latiprimere.Ipp.Mapping;
 /// </remarks>
 internal static class IppJobTemplateMapper
 {
-	/// <summary>Hundredths of a millimetre in a millimetre, the unit of IPP <c>media-size</c>.</summary>
-	private const double HundredthsPerMillimetre = 100.0;
-
 	/// <summary>
 	/// Creates the job template attributes for a set of print options.
 	/// </summary>
@@ -64,7 +61,12 @@ internal static class IppJobTemplateMapper
 		// custom size, whose name a printer may not know; a listed size alone goes as the simpler media keyword
 		bool isCustomSize = options.MediaSize?.Name.StartsWith(IppJobTemplateMapper.CustomSizePrefix, StringComparison.Ordinal) == true;
 
-		if (options.InputTray is not null || options.MediaType is not null || isCustomSize || options.Borderless)
+		// So does media tracking, a member of media-col that the collection is sent to carry (ADR 0084)
+		if (options.InputTray is not null
+			|| options.MediaType is not null
+			|| isCustomSize
+			|| options.Borderless
+			|| options.MediaTracking != MediaTracking.PrinterDefault)
 		{
 			attributes.MediaCol = new IppValue<MediaCol>
 			(
@@ -117,6 +119,18 @@ internal static class IppJobTemplateMapper
 		if (options.Priority is int priority)
 		{
 			attributes.JobPriority = new IppValue<int>(priority);
+		}
+
+		// Resolution and pages per sheet (ADR 0083); IppPrinter leaves both out of a raster job, whose pages it renders
+		// at the resolution and places itself
+		if (options.Resolution is PrintResolution resolution)
+		{
+			attributes.PrinterResolution = new IppValue<Resolution>(new Resolution(resolution.Across, resolution.Down, ResolutionUnit.DotsPerInch));
+		}
+
+		if (options.PagesPerSheet > 1)
+		{
+			attributes.NumberUp = new IppValue<int>(options.PagesPerSheet);
 		}
 
 		return attributes;
@@ -311,7 +325,7 @@ internal static class IppJobTemplateMapper
 	/// <returns>The dimension. SharpIppNext sends a range with equal bounds as a single integer.</returns>
 	private static IppValue<IppRange> ToDimension(double millimetres)
 	{
-		int hundredths = (int)Math.Round(millimetres * IppJobTemplateMapper.HundredthsPerMillimetre, MidpointRounding.AwayFromZero);
+		int hundredths = (int)Units.ToHundredths(millimetres);
 
 		return new IppValue<IppRange>(new IppRange(hundredths, hundredths));
 	}

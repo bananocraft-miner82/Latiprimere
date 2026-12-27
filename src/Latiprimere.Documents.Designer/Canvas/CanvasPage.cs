@@ -8,6 +8,20 @@ namespace Latiprimere.Documents.Designer.Canvas;
 /// <param name="Boxes">Where each element on it landed, innermost last.</param>
 internal sealed record CanvasPage(double Width, double Height, IReadOnlyList<ElementBox> Boxes)
 {
+	/// <summary>Gets where each table cell on it landed, its padding with it, by the path of what's in it.</summary>
+	public IReadOnlyList<ElementBox> Cells { get; init; } = [];
+
+	/// <summary>
+	/// Finds the innermost table cell at a point.
+	/// </summary>
+	/// <param name="x">The point's distance from the page's left, in points.</param>
+	/// <param name="y">Its distance from the top.</param>
+	/// <returns>The cell, or <see langword="null"/> when none is there.</returns>
+	public ElementBox? CellAt(double x, double y)
+	{
+		return this.Cells.Where(cell => cell.Contains(x, y)).MaxBy(cell => cell.Path.Indexes.Length);
+	}
+
 	/// <summary>Gets the page's pixels, as BGRA, top row first, or <see langword="null"/> before it's drawn.</summary>
 	public byte[]? Pixels { get; init; }
 

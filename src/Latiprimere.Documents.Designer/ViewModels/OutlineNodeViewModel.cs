@@ -27,8 +27,9 @@ internal sealed partial class OutlineNodeViewModel : ObservableObject
 			this.Children.Add(new OutlineNodeViewModel(child));
 		}
 
-		// The document and its parts start open; the elements in them start closed, unless there are few
-		this.IsExpanded = item.Target.Kind == OutlineTargetKind.Document || item.Target.Path is { IsRoot: true } || item.Children.Count <= 3;
+		// The document and its parts start open; the elements in them start closed, unless there are few, and a cell,
+		// which says what's in it itself
+		this.IsExpanded = item.Target.Kind == OutlineTargetKind.Document || (item.Target.Kind != OutlineTargetKind.TableCell && (item.Target.Path is { IsRoot: true } || item.Children.Count <= 3));
 	}
 
 	/// <summary>Gets the items below it.</summary>

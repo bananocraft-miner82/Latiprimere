@@ -240,4 +240,26 @@ internal static partial class WindowsLog
 	/// <param name="rasterizerType">The rasteriser's document type.</param>
 	[LoggerMessage(Level = LogLevel.Warning, Message = "Vector PDF rendering is set, but the PDF rasteriser's documents ({RasterizerType}) can't draw onto a device context, so pages are drawn as pictures.")]
 	internal static partial void VectorRenderingUnavailable(ILogger logger, string rasterizerType);
+
+	/// <summary>
+	/// Logs that a job set quality and resolution, and the driver, which keeps them in one setting, was sent the
+	/// resolution (ADR 0083).
+	/// </summary>
+	/// <param name="logger">The logger.</param>
+	/// <param name="printerName">The printer.</param>
+	/// <param name="quality">The quality left out.</param>
+	/// <param name="resolution">The resolution sent.</param>
+	[LoggerMessage(Level = LogLevel.Information, Message = "The job for '{PrinterName}' set quality {Quality} and resolution {Resolution}; the driver keeps them in one setting, so only the resolution is sent. WindowsOptions.QualityWithResolution chooses which.")]
+	internal static partial void QualityNotSent(ILogger logger, string printerName, PrintQuality quality, PrintResolution resolution);
+
+	/// <summary>
+	/// Logs that a job set quality and resolution, and the driver, which keeps them in one setting, was sent the
+	/// quality, as <see cref="WindowsOptions.QualityWithResolution"/> says (ADR 0083).
+	/// </summary>
+	/// <param name="logger">The logger.</param>
+	/// <param name="printerName">The printer.</param>
+	/// <param name="resolution">The resolution left out.</param>
+	/// <param name="quality">The quality sent.</param>
+	[LoggerMessage(Level = LogLevel.Information, Message = "The job for '{PrinterName}' set resolution {Resolution} and quality {Quality}; the driver keeps them in one setting, so only the quality is sent, as WindowsOptions.QualityWithResolution says.")]
+	internal static partial void ResolutionNotSent(ILogger logger, string printerName, PrintResolution resolution, PrintQuality quality);
 }

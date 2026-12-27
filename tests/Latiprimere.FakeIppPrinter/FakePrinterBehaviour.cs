@@ -93,4 +93,20 @@ public sealed class FakePrinterBehaviour
 	/// so such a job stays held until it's cancelled (ADR 0077).
 	/// </summary>
 	public bool SupportsReleasingJobs { get; set; } = true;
+
+	/// <summary>
+	/// Gets or sets a value indicating whether the printer takes several documents in a job (ADR 0087): it lists
+	/// Create-Job, Send-Document and Close-Job, says <c>multiple-document-jobs-supported</c> is true, and prints a
+	/// created job once its last document has come or Close-Job says there are no more. A job left waiting longer than
+	/// <see cref="MultipleOperationTimeOut"/> is aborted. Off, as most network printers are, it says false and refuses
+	/// all three with <c>server-error-operation-not-supported</c>.
+	/// </summary>
+	public bool SupportsMultipleDocuments { get; set; }
+
+	/// <summary>
+	/// Gets or sets how long a job made by Create-Job may wait for its next document, as <c>multiple-operation-time-out</c>
+	/// lists it, before the printer gives up on it and aborts it (<c>multiple-operation-time-out-action</c>
+	/// <c>abort-job</c>). A minute by default, as ippeveprinter's.
+	/// </summary>
+	public TimeSpan MultipleOperationTimeOut { get; set; } = TimeSpan.FromMinutes(1);
 }

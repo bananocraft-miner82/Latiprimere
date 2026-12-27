@@ -1,6 +1,6 @@
 ---
 title: Print options and following jobs
-description: Choose copies, pages, two-sided printing, quality and paper, print images, text and password-protected PDFs, follow a job or a printer, cancel, hold, release, restart and reorder a job, find it again after a restart, and list a printer's queue.
+description: Choose copies, pages, two-sided printing, quality and paper, print booklets, charge a job to an account or release it with a PIN, print images, text and password-protected PDFs, follow a job and what it used or follow a printer, cancel, hold, release, restart and reorder a job, find it again after a restart, and list a printer's queue.
 sidebar:
   order: 1
 ---
@@ -29,6 +29,12 @@ sidebar:
 | `OutputFile`  | A file to print to instead of the printer (Windows only)   | `null`: print normally         |
 | `Hold`        | `true` to keep the job waiting until it's released: see [Hold, release, restart and reorder a job](#hold-release-restart-and-reorder-a-job) | `false` |
 | `Priority`    | 1 to 100, with 100 printed first                           | `null`: the print system's default |
+| `Booklet`     | `true` to print a booklet: see [A booklet](#a-booklet)     | `false`                        |
+| `AccountId`, `AccountingUserId` | The account to charge, and the person charged: see [Charge a job, or release it with a PIN](#charge-a-job-or-release-it-with-a-pin) | `null`: none |
+| `ReleasePin`  | A PIN to enter at the printer before it prints the job     | `null`: printed at once        |
+| `BannerPages` | `None`, `Start`, `End` or `Both`: banner pages before or after the job | `PrinterDefault`   |
+| `OptimizeFor` | `Auto`, `Text`, `Graphics`, `TextAndGraphics` or `Photo`: what the pages hold, so the printer renders them to suit | `PrinterDefault` |
+| `Darkness`, `PrintSpeed`, `MediaTracking` | For label printers: see [Labels and receipts](/docs/guides/labels-and-receipts/#darkness-speed-and-finding-each-label) | The printer's own |
 | `VendorOptions` | Anything else the printer offers, by key: see below      | Empty                          |
 
 For two-sided printing, `LongEdge` turns pages like a book, and `ShortEdge` flips them like a notepad, which suits landscape pages. Take `MediaSize` and `InputTray` from the printer's capabilities, as [Reading printer capabilities](/docs/guides/printer-capabilities/#paper-size-trays-and-colour) shows: they only mean something to the printer that reported them. Check that a size can be printed to the edge before setting `Borderless`, as [Where the printer can print](/docs/guides/printer-capabilities/#where-the-printer-can-print-and-borderless-printing) shows. `OutputFile` is for virtual printers such as Microsoft Print to PDF: see [CUPS servers and the Windows spooler](/docs/print-systems/cups-and-windows/).
@@ -93,7 +99,7 @@ Setting `Copies` below 1 throws `ArgumentOutOfRangeException`. A printer that do
 
 ### Vendor options
 
-`VendorOptions` sets what the typed options don't cover, such as resolution, pages per sheet or a driver's own settings, by keys such as `ipp:printer-resolution` = `1200dpi` or `windows:parameter:ns0000:JobDarkness` = `2`. Each key starts with the print system that reads it, and each print system ignores the others' keys. A key that sets something a typed option sets for the same job, such as `ipp:copies` with `Copies`, is refused with `ArgumentException`.
+`VendorOptions` sets what the typed options don't cover, such as a printer's or driver's own settings, by keys such as `ipp:print-rendering-intent` = `perceptual` or `windows:parameter:ns0000:JobDarkness` = `2`. Each key starts with the print system that reads it, and each print system ignores the others' keys. A key that sets something a typed option sets for the same job, such as `ipp:copies` with `Copies`, is refused with `ArgumentException`.
 
 The keys, how to list the ones a printer takes, and Windows Print Tickets are in [Vendor options and Windows Print Capabilities](/docs/guides/vendor-options/).
 
@@ -165,6 +171,164 @@ static async Task PrintPagesAsync(IPrinter printer, string pdfPath)
 
 Collated copies come out as whole copies in turn: 2, 3, 2, 3. With `Collate = false`, each page's copies come out together: 2, 2, 3, 3.
 
+## Several pages on a sheet, and the resolution
+
+This prints a handout, four pages on each sheet, at 600 dpi where the printer offers it:
+
+```csharp
+static async Task PrintHandoutAsync(IPrinter printer, string pdfPath)
+{
+	PrinterCapabilities capabilities = await printer.GetCapabilitiesAsync();
+	PrintResolution dpi600 = PrintResolution.Symmetric(600);
+
+	PrintOptions options = new PrintOptions
+	{
+		PagesPerSheet = 4,
+		Resolution = capabilities.Resolutions.Contains(dpi600) ? dpi600 : null,
+	};
+
+	using FileStream document = File.OpenRead(pdfPath);
+	IPrintJob job = await printer.SubmitAsync(PrintContent.FromPdf(document), options);
+
+	Console.WriteLine($"Printing four pages to a sheet as job {job.Id}");
+}
+```
+
+**`PagesPerSheet`** takes any count from 1 to 100. Latiprimere lays the pages out in a grid that gives them the most room, turning them a quarter when that fits better, left to right and top to bottom as the sheet is read. Each page is shrunk to fit its place, never enlarged. Page ranges choose the pages before they're placed, and copies and two-sided printing count the sheets.
+
+Who places the pages depends on the printer:
+
+- **Windows:** Latiprimere places them, through any driver, so `MaxPagesPerSheet` is 100. Don't also set the driver's own `windows:feature:psk:DocumentNUp`: a job with both is refused.
+- **Network printers:** a PDF the printer takes is sent as it is, with `number-up`, when the printer lists the count in `PagesPerSheet`. Otherwise Latiprimere renders it and places the pages itself, which needs a PDF rasteriser and a raster format the printer takes; `MaxPagesPerSheet` says whether it can. A job neither can do is refused before anything is sent.
+- **CUPS:** the queue places the pages, so only the counts in `PagesPerSheet` work.
+- **Raw data:** its pages can't be seen, so more than one a sheet is refused.
+
+**`Resolution`** is in dots per inch, the same across and down, or different, as in `new PrintResolution(600, 1200)`. A printer that lists its resolutions in `Resolutions` is refused one it doesn't list, and one above the render limit (`MaxRenderDpi`) is refused where Latiprimere renders the pages, as they'd print at less than asked. On Windows, a driver keeps quality and resolution in one setting, so a job that sets both is sent the resolution; `WindowsOptions.QualityWithResolution` can choose the quality instead.
+
+The preview shows the sheets as they'll print.
+
+## A booklet
+
+`Booklet` prints two pages on each side of the sheet, two-sided on the short edge, in the order that reads right once the sheets are stacked and folded in half:
+
+```csharp
+static async Task PrintBookletAsync(IPrinter printer, string pdfPath)
+{
+	PrinterCapabilities capabilities = await printer.GetCapabilitiesAsync();
+
+	if (capabilities.SupportsBooklet != true)
+	{
+		Console.WriteLine($"{printer.Info.Name} can't print booklets.");
+
+		return;
+	}
+
+	// Two pages on each side, two-sided on the short edge, in the order that folds into a booklet
+	PrintOptions options = new PrintOptions { Booklet = true, Duplex = DuplexMode.ShortEdge };
+
+	using FileStream document = File.OpenRead(pdfPath);
+	IPrintJob job = await printer.SubmitAsync(PrintContent.FromPdf(document), options);
+
+	Console.WriteLine($"Printing a booklet as job {job.Id}");
+}
+```
+
+The pages, after any page ranges, are padded with blank pages to a multiple of four, and each copy is a whole booklet. Who lays it out depends on the printer, as for several pages on a sheet:
+
+- **Windows:** Latiprimere lays it out, through any driver that prints two-sided. A queue that prints one side only refuses a booklet, unless it is written to a file with `OutputFile`, as Microsoft Print to PDF does: the file holds the sides, to print two-sided later.
+- **Network printers:** a printer that makes booklets itself, listing `booklet` or `signature` for `imposition-template`, is sent the PDF as it is and asked for one. Otherwise Latiprimere renders it and lays it out, which needs a PDF rasteriser, a raster format the printer takes, and `two-sided-short-edge` in its `sides-supported`.
+- **CUPS:** refused. CUPS queues don't list `imposition-template`, and Latiprimere doesn't lay pages out for CUPS.
+
+`SupportsBooklet` says which. A booklet needs two-sided printing, as each side printed on a sheet of its own couldn't be folded, so `SupportsBooklet` is `false` for a printer that prints one side only, unless it makes booklets itself. A job neither can lay out is refused with `NotSupportedException` before anything is sent, and so is raw data, whose pages can't be seen. `Booklet` with more than one page per sheet, with `Duplex` other than `ShortEdge` or `PrinterDefault`, or with `Collate = false` is refused with `ArgumentException`. Folding and stapling are finishings to add, such as `Finishing.Fold`. The preview shows the sides as they'll print.
+
+## Several documents in one job
+
+`SubmitAsync` takes a list of documents too, printed in order as one job, such as a cover sheet before a report:
+
+```csharp
+static async Task PrintWithCoverSheetAsync(IPrinter printer, string pdfPath)
+{
+	PrinterCapabilities capabilities = await printer.GetCapabilitiesAsync();
+
+	if (capabilities.SupportsMultipleDocuments != true)
+	{
+		Console.WriteLine($"{printer.Info.Name} can't print several documents in one job.");
+
+		return;
+	}
+
+	// A cover sheet, then the report: one job, so they come out together, and two copies are two whole sets
+	PrintContent cover = PrintContent.FromText($"Report for the board{Environment.NewLine}{DateTime.Now:D}");
+
+	using FileStream report = File.OpenRead(pdfPath);
+	IPrintJob job = await printer.SubmitAsync([cover, PrintContent.FromPdf(report)], new PrintOptions { Copies = 2, Duplex = DuplexMode.LongEdge }, CancellationToken.None);
+
+	Console.WriteLine($"Printing the cover sheet and report as job {job.Id}");
+}
+```
+
+The documents share the job's options. Each starts on a new sheet: where the job prints two-sided, or several pages to a sheet, a document that ends partway through a sheet is followed by blank pages. Copies are whole sets, and finishings such as stapling apply to the set.
+
+Latiprimere combines PDFs, images and text into one PDF, laying images and text out on the job's paper first, and sends that as one document. CUPS would otherwise copy and staple each document on its own, and most printers take one document a job. Combining needs the Latiprimere.Rendering.Pdfium package, as rendering PDFs as raster does; without it, a job of several such documents is refused with `NotSupportedException`. CUPS, which renders the pages itself, takes it to combine: from `AddLatiprimerePdfium()` with `AddLatiprimereCups()`, or as `CupsPrintSystemFactory.Create(options, new PdfiumRasterizer(), loggerFactory)`. `SupportsMultipleDocuments` says whether a printer can.
+
+- **Windows:** one GDI document, so one job in the queue, or one job to the queue's IPP printer.
+- **Network printers and CUPS:** one PDF, or one raster document for a printer that takes no PDF.
+- **Raw data:** several raw documents go in one job, on every print system that takes raw data, port 9100 printers included, with no combiner. A printer or CUPS queue that takes several documents in a job, listing Create-Job and Send-Document, is sent each as a document of its own when one copy is asked for. With more copies they go in one upload, as a CUPS queue sent them separately prints each document's copies together; if one is refused, or the submission is cancelled, the job is cancelled on the printer, so half a set doesn't print. Elsewhere they go one after another in one upload, which a printer prints the same way. Raw data can't be mixed with other formats, as its pages can't be seen. On Windows, copies of raw data need streams that can seek, as the set is read again for each copy.
+
+`PageRanges`, `Booklet` and `Collate = false` are refused with `NotSupportedException` for a job of several documents; print the documents as jobs of their own to use them. A list of one document prints as that document alone. The preview takes one document.
+
+## Charge a job, or release it with a PIN
+
+Office printers can charge a job to an account, print banner pages to find it in the tray, and hold it until a PIN is entered at the printer, so that nobody else picks it up. This charges a job to an account, uses the PIN only where the printer takes one that long, and reports what the job used:
+
+```csharp
+static async Task PrintChargedAsync(IPrinter printer, string pdfPath, string account, string? pin)
+{
+	PrinterCapabilities capabilities = await printer.GetCapabilitiesAsync();
+
+	PrintOptions options = new PrintOptions
+	{
+		AccountId = capabilities.SupportsAccountId == true ? account : null,
+		ReleasePin = pin is not null && capabilities.MaxReleasePinLength >= pin.Length ? pin : null,
+		BannerPages = capabilities.BannerPages.Contains(BannerPages.Start) ? BannerPages.Start : BannerPages.PrinterDefault,
+	};
+
+	using FileStream document = File.OpenRead(pdfPath);
+	IPrintJob job = await printer.SubmitAsync(PrintContent.FromPdf(document), options);
+
+	PrintJobStatus? last = null;
+
+	await foreach (PrintJobStatus status in job.WatchStatusAsync())
+	{
+		last = status;
+	}
+
+	// Each count is null where the print system doesn't give it
+	string sides = last?.ImpressionsCompleted is int impressions ? $"{impressions} sides" : "sides not counted";
+	string sheets = last?.SheetsCompleted is int used ? $"{used} sheets" : "sheets not counted";
+
+	Console.WriteLine($"Job {job.Id} {last?.State}: {sides}, {sheets}");
+
+	if (last?.ColorImpressionsCompleted is int color && last.MonochromeImpressionsCompleted is int black)
+	{
+		Console.WriteLine($"{color} in colour, {black} in black");
+	}
+}
+```
+
+- **A printer that doesn't list a setting** is refused it with `NotSupportedException` before anything is sent, naming the setting, so a job is never printed without the PIN asked for, or charged to no account. A printer that lists nothing about a setting is taken not to have it. Its `ipp:` vendor key still works alone, for a printer that takes the attribute without listing it.
+- **The PIN** is sent only over an encrypted connection (`ipps://`), unless `AllowJobPasswordOverPlainIpp` allows it; otherwise the job is refused with `PrintException`. It's sent as it is, since hashing a PIN of a few digits would protect little. One longer than `MaxReleasePinLength`, or of characters the printer says it can't take, is refused. `PrintOptions.ToString()` writes it as `(set)`.
+- **`AccountingUserId`** names the person charged, where that isn't the person signed in.
+- **Banner pages on CUPS** are sent as CUPS's own names, one for the start and one for the end, so a CUPS queue offers `End` and `Both` wherever it's reached from: through CUPS, as a plain IPP printer, or behind a Windows queue.
+- **Text:** the PIN, the account and the person charged are each at most 255 bytes of UTF-8, and can't be empty or hold a control character such as a tab or a line break. Each is refused with `ArgumentException` when it's set, and the message never repeats the text.
+- **Windows:** a queue applies these only when the job goes to the queue's IPP printer (`WindowsOptions.PrintPdfOverIpp`). A job that can't go there is refused, a PIN with `PrintException` and the rest with `NotSupportedException`, rather than printed without them. The capabilities come from that printer, so they hold only for jobs that can go to it. A job goes through the queue instead when it:
+  - is raw data;
+  - prints to `OutputFile`, picks an `InputTray`, or sets a `windows:` vendor option, which only the queue applies;
+  - asks for something that printer can't do, such as a `Hold`, a `Priority`, a `Booklet` it doesn't make itself, pages per sheet it doesn't place, or `ColorMode.Auto` it doesn't list;
+  - is text or an image the printer can't take as raster, such as without a paper size.
+
+  The refusal names what kept the job off the printer, so you can change that or leave the setting unset.
+
 ## Job states
 
 `WatchStatusAsync` reports the job's status each time its state, message, reasons or page count changes, never twice the same. It ends after the first final state. The Windows spooler signals each change, so a Windows job is reported as it changes; CUPS and network printers are asked every half second, or at the interval you give.
@@ -185,7 +349,19 @@ Each `PrintJobStatus` also has:
 - **`StateMessage`:** the print system's own explanation, such as "Media empty", when it gives one. For a network printer or a CUPS queue that gives none, Latiprimere explains its reason instead, when it knows it: "The job was cancelled at the printer.", or "The printer can't print the job with the options chosen.";
 - **`StateReasons`:** why the job is in its state, as IPP `job-state-reasons` keywords such as `job-canceled-at-device`, `aborted-by-system` or `printer-stopped`, for code to act on. Network printers and CUPS give them; the Windows spooler doesn't, except for jobs it sends to a queue's IPP printer, so the list is empty there;
 - **`PagesCompleted`:** pages printed so far, or `null` if the print system doesn't count them;
+- **`ImpressionsCompleted`**, **`SheetsCompleted`**, **`ColorImpressionsCompleted`** and **`MonochromeImpressionsCompleted`:** what the job used: sides printed, sheets of paper, and the sides printed in colour and in black alone, each `null` where the print system doesn't count it. A job the printer or spooler no longer lists keeps the counts read once it had finished, and has none if it was last read while it still printed, as those would undercount it. The Windows spooler removes a job as soon as it prints, so a Windows job's counts are often `null` once it has gone;
 - **`IsTerminal`:** whether the state is final.
+
+Where each count comes from:
+
+| Count                       | Network printers and CUPS                        | Windows                         |
+| --------------------------- | ------------------------------------------------ | ------------------------------- |
+| `PagesCompleted`            | `job-impressions-completed`                      | The spooler's pages printed     |
+| `ImpressionsCompleted`      | `job-impressions-completed`                      | The spooler's pages printed: one page is one side, as Latiprimere draws them. Not counted for raw data, nor for a job found by its ID or listed |
+| `SheetsCompleted`           | `job-media-sheets-completed`                     | Not counted                     |
+| `ColorImpressionsCompleted`, `MonochromeImpressionsCompleted` | `job-impressions-completed-col`, where its members add up to the sides printed | Not counted |
+
+A printer reports only what it counts, and many count only some of these, so expect `null`s. Which printers report the sheets and the colour split hasn't been tried yet. AppSocket printers report none.
 
 :::caution[Always set a timeout]
 A job whose state the print system can't report is `Unknown`, which isn't final, so following it would never end. Pass a cancellation token with a timeout, as above. Cancelling it stops *following* the job; the job itself carries on.

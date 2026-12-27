@@ -25,9 +25,10 @@ public static class LatiprimereIppServiceCollectionExtensions
 	/// <exception cref="ArgumentException">A fingerprint in <see cref="IppNetworkOptions.TrustedCertificateFingerprints"/>
 	/// or <see cref="IppNetworkOptions.PrinterCertificateFingerprints"/> isn't 32 bytes in hexadecimal; a credential
 	/// has no user name, or one containing a colon; a URI in <see cref="IppNetworkOptions.PrinterCredentials"/> or
-	/// <see cref="IppNetworkOptions.PrinterCertificateFingerprints"/> isn't an absolute ipp or ipps URI; or
-	/// <see cref="IppNetworkOptions.RequireEncryption"/> is set and <see cref="IppNetworkOptions.PrinterUris"/> has an
-	/// ipp URI.</exception>
+	/// <see cref="IppNetworkOptions.PrinterCertificateFingerprints"/> isn't an absolute ipp or ipps URI; a URI in
+	/// <see cref="IppNetworkOptions.PrinterKerberos"/> isn't one, or is an IP address or a <c>.local</c> name without
+	/// a <see cref="KerberosOptions.ServicePrincipalName"/>; or <see cref="IppNetworkOptions.RequireEncryption"/> is
+	/// set and <see cref="IppNetworkOptions.PrinterUris"/> has an ipp URI.</exception>
 	public static IServiceCollection AddLatiprimereIpp(this IServiceCollection services, Action<IppNetworkOptions>? configure = null)
 	{
 		ArgumentNullException.ThrowIfNull(services);

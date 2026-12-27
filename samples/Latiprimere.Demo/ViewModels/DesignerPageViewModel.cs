@@ -5,6 +5,7 @@ using Latiprimere.Demo.Printing;
 using Latiprimere.Demo.Resources;
 using Latiprimere.Demo.Settings;
 using Latiprimere.Demo.ViewModels.Printing;
+using Latiprimere.Documents.Designer;
 using Latiprimere.Documents.Templates;
 
 namespace Latiprimere.Demo.ViewModels;
@@ -27,6 +28,12 @@ internal sealed partial class DesignerPageViewModel : PageViewModel
 	/// <summary>The hand-off to the Printers page.</summary>
 	private readonly DesignHandoff handoff;
 
+	/// <summary>Where the user's saved blocks are kept.</summary>
+	private readonly BlockFolder blocks;
+
+	/// <summary>The designer that was given the blocks, or <see langword="null"/>.</summary>
+	private IDesignerHost? hasBlocks;
+
 	/// <summary>Whether a document has been opened in the designer yet.</summary>
 	private bool opened;
 
@@ -46,6 +53,7 @@ internal sealed partial class DesignerPageViewModel : PageViewModel
 		this.paths = paths;
 		this.dialogs = dialogs;
 		this.handoff = handoff;
+		this.blocks = new BlockFolder(paths.BlocksDirectory);
 		this.SelectedSample = this.Samples[0];
 	}
 
@@ -90,13 +98,36 @@ internal sealed partial class DesignerPageViewModel : PageViewModel
 	}
 
 	/// <summary>
-	/// Opens the first sample once the designer is shown, if nothing is open yet.
+	/// Gives the designer the saved blocks once it's shown, and opens the first sample if nothing is open yet.
 	/// </summary>
 	public void OnDesignerShown()
 	{
+		if (this.Designer is IDesignerHost designer && !ReferenceEquals(designer, this.hasBlocks))
+		{
+			designer.UseBlocks(this.blocks.Load(), this.KeepBlock);
+			this.hasBlocks = designer;
+		}
+
 		if (!this.opened)
 		{
 			this.OpenSample();
+		}
+	}
+
+	/// <summary>
+	/// Keeps what the user changed in the saved blocks, or says why it can't.
+	/// </summary>
+	/// <param name="change">The change.</param>
+	private void KeepBlock(SavedBlocksChangedEventArgs change)
+	{
+		try
+		{
+			this.blocks.Keep(change);
+			this.Problem = null;
+		}
+		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+		{
+			this.Problem = DemoStrings.FormatDesignerBlockFailed((change.Added ?? change.Removed)!.Name, exception.Message);
 		}
 	}
 

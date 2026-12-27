@@ -49,16 +49,25 @@ Most copies:   1
 | `PrintableAreas`                     | Each paper size's margins, and whether it can be printed to the edge, as `PrintableArea`: see below |
 | `MediaTypes`                         | Kinds of paper, as `MediaType` (an `Id` and a `Name`) |
 | `PrintQualities`, `DefaultPrintQuality` | `Draft`, `Normal`, `High`                         |
+| `Resolutions`, `DefaultResolution`   | Resolutions in dots per inch, as `PrintResolution`   |
+| `PagesPerSheet`                      | The counts of pages on each sheet the printer or its queue places itself |
+| `MaxPagesPerSheet`                   | The most pages on each sheet Latiprimere places itself, any count up to it; `null` where it can't |
 | `Finishings`                         | Staples, holes and folds, as `Finishing`             |
 | `OutputBins`                         | Where printed sheets go, as `OutputBin` (an `Id` and a `Name`) |
 | `SupportsPageRanges`                 | Whether the printer itself prints only some pages    |
 | `MaxCopies`                          | The most copies one job can ask for                  |
+| `SupportsBooklet`                    | Whether the printer, or Latiprimere for it, can print a booklet; `false` where it prints one side only |
+| `MaxReleasePinLength`                | The longest PIN the printer takes to release a job at it |
+| `SupportsAccountId`, `SupportsAccountingUserId` | Whether a job can be charged to an account, and name the person charged |
+| `BannerPages`                        | The banner pages it prints: `None`, `Start`, `End`, `Both` |
+| `ContentOptimizations`               | What it renders pages to suit: `Auto`, `Text`, `Graphics`, `TextAndGraphics`, `Photo` |
+| `DarknessLevels`, `PrintSpeeds`, `MediaTrackings` | A label printer's darkness steps, speeds in millimetres per second, and how it finds each label |
 | `VendorOptions`                      | Everything else the printer offers, as `VendorOption`: see below |
 
 A `MediaSize` has a `DisplayName` to show people, a `Name` that is the print system's own name for it, and its size in `WidthMillimeters` and `HeightMillimeters`.
 
 :::note[Empty means "not reported"]
-An empty list or a `null` value means the print system didn't say, not that the printer can't. The lists never contain the `PrinterDefault` values.
+An empty list or a `null` value means the print system didn't say, not that the printer can't. The lists never contain the `PrinterDefault` values. The office and label settings are the exception: a printer that says nothing about one is refused it, so a job is never printed without the PIN, account or setting asked for.
 :::
 
 Capabilities come from the printer or its driver, so reading them can take a moment, especially for network printers. Read them when you need them, and keep them for as long as the printer is in use rather than reading them for every job.

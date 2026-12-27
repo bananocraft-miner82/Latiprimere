@@ -302,13 +302,25 @@ internal sealed class Signatures
 	}
 
 	/// <summary>
-	/// Checks whether a type is a record, by the <c>PrintMembers</c> method the compiler gives every record.
+	/// Checks whether a type is a record: a record class by the <c>&lt;Clone&gt;$</c> method the compiler gives every
+	/// one, which no source can declare; a record struct, which has none, by its compiler-made <c>PrintMembers</c>.
 	/// </summary>
 	/// <param name="type">The type.</param>
 	/// <returns>Whether it is one.</returns>
+	/// <remarks>
+	/// <c>PrintMembers</c> alone isn't enough: a record that writes its own, as <c>PrintOptions</c> does to keep its
+	/// PIN out of <c>ToString</c>, would read as a class.
+	/// </remarks>
 	private static bool IsRecord(Type type)
 	{
-		MethodInfo? printMembers = type.GetMethod("PrintMembers", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public | BindingFlags.DeclaredOnly);
+		const BindingFlags declared = BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public | BindingFlags.DeclaredOnly;
+
+		if (type.GetMethod("<Clone>$", declared) is not null)
+		{
+			return true;
+		}
+
+		MethodInfo? printMembers = type.GetMethod("PrintMembers", declared);
 
 		return printMembers is not null && Signatures.IsCompilerGenerated(printMembers);
 	}

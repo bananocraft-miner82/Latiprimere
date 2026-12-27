@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+	<PropertyGroup>
+		<Description>Latiprimere's documents and templates on label and receipt printers: each page laid out in the printer's own dots, its barcodes exact to the dot, and given as ZPL for Zebra-compatible label printers or ESC/POS for receipt printers.</Description>
+		<PackageTags>$(PackageTags);documents;zpl;escpos;labels;receipts;barcodes</PackageTags>
+		<!-- A new package, with no earlier release to compare with while the shared baseline is the last release before
+		     it. post-release.sh moves that baseline on after the first release that includes it, and from then on this
+		     no longer applies, so the package is compared with its own last release like every other -->
+		<PackageValidationBaselineVersion Condition="'$(PackageValidationBaselineVersion)' == '11.0.15-preview'"></PackageValidationBaselineVersion>
+	</PropertyGroup>
+
+	<!-- It uses Latiprimere.Documents' internals, for the layout and the PDF writer, and the copy of Latiprimere.Common
+	     compiled into it, so it links none of its own (ADR 0090, D7) -->
+	<ItemGroup>
+		<ProjectReference Include="..\Latiprimere.Abstractions\Latiprimere.Abstractions.csproj" />
+		<ProjectReference Include="..\Latiprimere.Documents\Latiprimere.Documents.csproj" />
+		<ProjectReference Include="..\Latiprimere.Documents.Commands\Latiprimere.Documents.Commands.csproj" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<InternalsVisibleTo Include="Latiprimere.Documents.Rendering.Tests" />
+	</ItemGroup>
+
+	<!-- The package's messages; the source generator gives them strongly typed classes the editor sees without a build -->
+	<ItemGroup>
+		<PackageReference Include="Microsoft.CodeAnalysis.ResxSourceGenerator" PrivateAssets="all" />
+	</ItemGroup>
+
+</Project>

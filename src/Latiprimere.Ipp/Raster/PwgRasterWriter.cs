@@ -57,7 +57,6 @@ internal sealed class PwgRasterWriter : RasterWriter
 
 	private const uint Reversed = 0xFFFFFFFF;          // -1 as an unsigned integer: a transform that reverses
 	private const int White = 0x00FFFFFF;              // AlternatePrimary's white
-	private const long HundredthsPerInch = 2540;        // IPP's unit of paper size, in an inch
 	private static readonly byte[] MediaClass = "PwgRaster"u8.ToArray();
 
 	/// <summary>
@@ -138,10 +137,10 @@ internal sealed class PwgRasterWriter : RasterWriter
 	/// <returns>The points.</returns>
 	private static uint ToPoints(double millimetres)
 	{
-		const long pointsPerInch = 72;
-		long hundredths = (long)Math.Round(millimetres * 100, MidpointRounding.AwayFromZero);
+		const long pointsPerInch = (long)Units.PointsPerInch;
+		long hundredths = (long)Units.ToHundredths(millimetres);
 
-		return (uint)(pointsPerInch * hundredths / PwgRasterWriter.HundredthsPerInch);
+		return (uint)(pointsPerInch * hundredths / Units.HundredthsPerInch);
 	}
 
 	/// <summary>

@@ -7,6 +7,8 @@
 		<OutputType>Exe</OutputType>
 		<!-- Every using is written out, so the code in the docs can be copied as it stands -->
 		<ImplicitUsings>disable</ImplicitUsings>
+		<!-- A description of each DocumentModelContext's models, beside the build, for Latiprimere Designer -->
+		<LatiprimereWriteDocumentModels>true</LatiprimereWriteDocumentModels>
 	</PropertyGroup>
 
 	<ItemGroup>
@@ -15,7 +17,9 @@
 		<ProjectReference Include="..\..\src\Latiprimere.Cups\Latiprimere.Cups.csproj" />
 		<ProjectReference Include="..\..\src\Latiprimere.Documents\Latiprimere.Documents.csproj" />
 		<ProjectReference Include="..\..\src\Latiprimere.Documents.Commands\Latiprimere.Documents.Commands.csproj" />
+		<ProjectReference Include="..\..\src\Latiprimere.Documents.Rendering\Latiprimere.Documents.Rendering.csproj" />
 		<ProjectReference Include="..\..\src\Latiprimere.Ipp\Latiprimere.Ipp.csproj" />
+		<ProjectReference Include="..\..\src\Latiprimere.Outbox\Latiprimere.Outbox.csproj" />
 		<ProjectReference Include="..\..\src\Latiprimere.Preview\Latiprimere.Preview.csproj" />
 		<ProjectReference Include="..\..\src\Latiprimere.Rendering.Pdfium\Latiprimere.Rendering.Pdfium.csproj" />
 		<ProjectReference Include="..\..\src\Latiprimere.Windows\Latiprimere.Windows.csproj" />
@@ -26,6 +30,24 @@
 	<ItemGroup>
 		<ProjectReference Include="..\..\src\Latiprimere.Documents.Generators\Latiprimere.Documents.Generators.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" GlobalPropertiesToRemove="PublishAot;RuntimeIdentifier;SelfContained;PublishTrimmed" />
 		<None Update="order.json" CopyToOutputDirectory="PreserveNewest" />
+	</ItemGroup>
+
+	<!-- The templates Latiprimere Designer starts from, checked against their models as the project builds. The app
+	     carries them, with the files beside them: see StarterTemplates.cs. Their JSON is no setting of a web app's. -->
+	<ItemGroup>
+		<AdditionalFiles Include="Templates\*.lpdt" />
+		<Content Remove="Templates\**" />
+		<None Include="Templates\**" />
+	</ItemGroup>
+
+	<!-- The fonts the thank-you note is set in, beside the build in a Fonts folder, with their licences: see
+	     samples/Fonts/README.md -->
+	<ItemGroup>
+		<None Include="..\Fonts\*.ttf;..\Fonts\*.otf;..\Fonts\*.txt" LinkBase="Fonts" CopyToOutputDirectory="PreserveNewest" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<InternalsVisibleTo Include="Latiprimere.Examples.Tests" />
 	</ItemGroup>
 
 	<Import Project="..\..\src\Latiprimere.Documents\buildTransitive\Latiprimere.Documents.targets" />

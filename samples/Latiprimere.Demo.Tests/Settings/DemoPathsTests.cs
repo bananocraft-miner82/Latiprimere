@@ -47,4 +47,28 @@ public sealed class DemoPathsTests
 		Assert.Equal("Latiprimere.Demo", folderName);
 		Assert.True(Path.IsPathFullyQualified(paths.DataDirectory));
 	}
+
+	[Fact]
+	public void GivenALinuxUserWithNoConfigFolderYetWhenPathsReadThenAreStillInIt()
+	{
+		Assert.SkipUnless(OperatingSystem.IsLinux(), "Only Linux takes the folder from XDG_CONFIG_HOME.");
+
+		// Arrange — as for a new user, whose ~/.config nothing has made yet
+		string? previous = Environment.GetEnvironmentVariable("XDG_CONFIG_HOME");
+		string configFolder = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName());
+		Environment.SetEnvironmentVariable("XDG_CONFIG_HOME", configFolder);
+
+		try
+		{
+			// Act
+			DemoPaths paths = DemoPaths.ForCurrentUser();
+
+			// Assert
+			Assert.Equal(Path.Combine(configFolder, "Latiprimere.Demo"), paths.DataDirectory);
+		}
+		finally
+		{
+			Environment.SetEnvironmentVariable("XDG_CONFIG_HOME", previous);
+		}
+	}
 }

@@ -13,7 +13,7 @@ Templates are part of `Latiprimere.Documents`:
 dotnet add package Latiprimere.Documents --prerelease
 ```
 
-The code on this page is in the [Examples sample](https://github.com/bananocraft-miner82/Latiprimere/tree/main/samples/Latiprimere.Examples), in `DocumentTemplates.cs`, and is built with every change. It saves the packing slip from [Making documents](/docs/guides/making-documents/) as a template for an `Order`.
+The code on this page is in the [Examples sample](https://github.com/bananocraft-miner82/Latiprimere/tree/main/samples/Latiprimere.Examples), in `DocumentTemplates.cs`, and is built with every change. It saves the packing slip from [Making documents](/docs/guides/making-documents/) as a template for an `Order`. To design the layout by eye instead, start with [Print an invoice from your own class](/docs/guides/print-an-invoice-from-your-own-class/).
 
 ## Describe your model
 
@@ -52,7 +52,7 @@ public static void DescribePackingSlip(DocumentBuilder document)
 
 	document.Header(header =>
 	{
-		header.Row(row =>
+		header.StackHorizontally(row =>
 		{
 			row.RelativeItem(1).AlignMiddle().Text("Corner Shop", TextStyle.Default.WithSize(18).Bold());
 			row.Item(Length.FromMillimeters(60)).Barcode(BarcodeKind.Code128, Placeholder.For("Number"), Length.FromMillimeters(12));
@@ -84,7 +84,7 @@ public static void DescribePackingSlip(DocumentBuilder document)
 			table.RowsFor("Lines", row => row.Cells(Placeholder.For("Sku"), Placeholder.For("Product"), Placeholder.For("Quantity")));
 		});
 
-		content.When("Note").Column(note =>
+		content.When("Note").StackVertically(note =>
 		{
 			note.Spacing(Length.FromMillimeters(6));
 			note.Border(Length.FromPoints(0.5)).Padding(Length.FromMillimeters(3)).Text(Placeholder.For("Note"), TextStyle.Default.Italic());
@@ -115,14 +115,13 @@ public static async Task PrintFromTemplateAsync(IPrinter printer, string path, O
 	using FileStream file = File.OpenRead(path);
 	DocumentTemplate<Order> template = DocumentTemplate.Load(file, OrderModels.Default.Order);
 
-	Document slip = template.Build(order);
-	IPrintJob job = await printer.SubmitAsync(slip.ToPrintContent(), new PrintOptions { MediaSize = slip.Page.Size });
+	IPrintJob job = await printer.PrintAsync(template, order);
 
 	Console.WriteLine($"Sent the packing slip for {order.Number} as job {job.Id}");
 }
 ```
 
-`Load` checks the file against the model before it gives you the template: that each path exists, that a repetition names a collection and an image names bytes or a stream. Every problem is listed together, in a `DocumentTemplateException`, each with where it is in the file. A template that loads never fails to fill for a reason it could have found. A template is immutable, so load it once and build documents from it on as many threads as you like.
+`PrintAsync` fills the template from the order and prints it on the template's paper; give it `PrintOptions` for anything else, such as copies. `Load` checks the file against the model before it gives you the template: that each path exists, that a repetition names a collection and an image names bytes or a stream. Every problem is listed together, in a `DocumentTemplateException`, each with where it is in the file. A template that loads never fails to fill for a reason it could have found. A template is immutable, so load it once and build documents from it on as many threads as you like.
 
 The same template saves a PDF as easily as it prints:
 
@@ -219,7 +218,7 @@ Set `TreatWarningsAsErrors`, or raise `LPDT010` to an error in `.editorconfig`, 
 
 ## Templates from others
 
-A template may come from a customer or a database, so loading one is safe by design: no code in it runs, no type is found by a name in the file, and nothing outside the file is read; images come only from inside it. Loading is limited, so a file can't fill memory. The defaults suit templates with a few images:
+A template may come from a customer or a database, so loading one is safe by design: no code in it runs, no type is found by a name in the file, and nothing outside the file is read; images come only from inside it. Loading is limited, so a file can't fill memory. The defaults suit templates with a few images or fonts; a template carrying a large CJK font may need a larger `MaxSize`:
 
 | Limit                 | Default    | |
 | --------------------- | ---------- | --- |
@@ -227,12 +226,13 @@ A template may come from a customer or a database, so loading one is safe by des
 | `MaxSize`             | 64 MiB     | The files' size together, unpacked. |
 | `MaxCompressionRatio` | 1,000      | How much a file over 1 MiB may expand when unpacked; beyond it, it's taken for a ZIP bomb. |
 | `MaxJsonDepth`        | 64         | How deeply the JSON nests. |
-| `MaxElements`         | 100,000    | Elements, runs, rows and cells together. |
+| `MaxElements`         | 100,000    | Elements, runs, rows, cells and font families together. |
+| `MaxFontFaces`        | 256        | Font faces the template's families use; each is read and checked on its own. |
 | `MaxBuildElements`    | 1,000,000  | Elements, runs, rows and cells a built document may have, after every repeated part is filled. |
 
 Names that would leave the archive are refused, and a document built from a template can't run past 10,000 pages. `MaxElements` counts what the file holds, and `MaxBuildElements` what it makes: a template's repeats nested in each other multiply, so a small file and a large model could otherwise make millions of elements. An image from the model that is repeated, such as a logo on every line, is read once.
 
-Some things are refused whatever the limits, as no real template needs them: a format asking for more than two digits of precision, such as `F100`; a page-number format over 64 characters, or with a width or precision over two digits; and a document that would take more than 25 million elements to lay out, counting its headers and footers on every page. In images, a PNG declaring a size past the limits is refused from its header, before it is read, and an interlaced PNG is refused if it would need more than 256 MiB to unpack. A Code 128 or Code 39 barcode holds up to 256 characters.
+Some things are refused whatever the limits, as no real template needs them: a format asking for more than two digits of precision, such as `F100`; a page-number format over 64 characters, or with a width or precision over two digits; and a document that would take more than 25 million elements to lay out, counting its headers and footers on every page. In images, a PNG declaring a size past the limits is refused from its header, before it is read, and an interlaced PNG is refused if it would need more than 256 MiB to unpack. A template's fonts are read by the same checks as fonts loaded in code: each face is at most 64 MB, its tables are checked before they're used, its glyphs' outlines are bounded in their depth and steps, a font with more kerning than a real font has is read without kerning, and a font whose licence doesn't allow embedding is refused. A family has at most 32 fallbacks, going at most 8 families deep. A Code 128 or Code 39 barcode holds up to 256 characters.
 
 Lower the limits for files people upload, and show them what's wrong with a file rather than throwing. `Load` reads the stream synchronously, as from a file or an uploaded file's `IFormFile.OpenReadStream()`, which is buffered. ASP.NET Core's request body refuses synchronous reads: use `await DocumentTemplate.LoadAsync(request.Body, model, limits, cancellationToken)`, which takes the same arguments and throws the same exceptions:
 

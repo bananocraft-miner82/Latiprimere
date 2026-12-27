@@ -1,5 +1,4 @@
 using System.Globalization;
-using Latiprimere.Ipp.Documents;
 using Latiprimere.Ipp.Mapping;
 using Latiprimere.Ipp.Resources;
 using SharpIpp.Protocol.Models;
@@ -169,7 +168,10 @@ internal static class RasterJobPlanner
 			.Cast<RasterResolution?>()
 			.FirstOrDefault();
 
-		RasterResolution resolution = RasterJobPlanner.ChooseResolution(resolutions, defaultResolution, maxRenderDpi);
+		// The job's own, when it gives one, checked against what the format lists and the render limit (ADR 0083)
+		RasterResolution resolution = options.Resolution is PrintResolution asked
+			? RasterJobPlanner.CheckResolution(new RasterResolution(asked.Across, asked.Down), resolutions, maxRenderDpi, mimeType)
+			: RasterJobPlanner.ChooseResolution(resolutions, defaultResolution, maxRenderDpi);
 
 		DuplexMode duplex = options.Duplex != DuplexMode.PrinterDefault
 			? options.Duplex
@@ -204,6 +206,8 @@ internal static class RasterJobPlanner
 				_                   => 0,
 			},
 			PageRanges      = options.PageRanges,
+			PagesPerSheet   = options.PagesPerSheet,
+			Booklet         = options.Booklet,
 			PclmStripHeight = RasterJobPlanner.ChooseStripHeight(byName),
 			PclmCompression = RasterJobPlanner.ChooseStripCompression(byName)
 		};
@@ -216,6 +220,35 @@ internal static class RasterJobPlanner
 			Settings = settings,
 			Gzip     = RasterJobPlanner.Keywords(byName, "compression-supported").Contains("gzip", StringComparer.Ordinal)
 		};
+	}
+
+	/// <summary>
+	/// Checks the resolution a job asks for: one the printer lists for the format, and not above the render limit,
+	/// which would otherwise be printed lower than asked (ADR 0083).
+	/// </summary>
+	/// <param name="asked">The resolution asked for.</param>
+	/// <param name="resolutions">The resolutions the printer lists for the format.</param>
+	/// <param name="maxRenderDpi">The limit, or <see langword="null"/> for none but <see cref="MaxDpi"/>.</param>
+	/// <param name="mimeType">The format's MIME type, for the message.</param>
+	/// <returns>The resolution.</returns>
+	/// <exception cref="NotSupportedException">The printer doesn't list it, or it is above the limit.</exception>
+	internal static RasterResolution CheckResolution(RasterResolution asked, IReadOnlyList<RasterResolution> resolutions, int? maxRenderDpi, string mimeType)
+	{
+		int limit = Math.Min(maxRenderDpi ?? RasterJobPlanner.MaxDpi, RasterJobPlanner.MaxDpi);
+
+		if (asked.Finest > limit)
+		{
+			throw new NotSupportedException(ExceptionMessages.FormatResolutionAboveRenderLimit(asked, limit));
+		}
+
+		if (!resolutions.Contains(asked))
+		{
+			string listed = string.Join(", ", resolutions.Distinct().OrderBy(resolution => resolution.Finest).ThenBy(resolution => resolution.Across));
+
+			throw new NotSupportedException(ExceptionMessages.FormatRasterResolutionNotListed(asked, mimeType, listed));
+		}
+
+		return asked;
 	}
 
 	/// <summary>
@@ -522,10 +555,8 @@ internal static class RasterJobPlanner
 	/// <returns>The dots per inch, as a double, as a printer's huge dots per centimetre would overflow an int.</returns>
 	private static double ToDpi(int value, ResolutionUnit units)
 	{
-		const double centimetresPerInch = 2.54;
-
 		return units == ResolutionUnit.DotsPerCm
-			? Math.Round(value * centimetresPerInch, MidpointRounding.AwayFromZero)
+			? Math.Round(value * Units.CentimetresPerInch, MidpointRounding.AwayFromZero)
 			: value;
 	}
 
@@ -538,11 +569,9 @@ internal static class RasterJobPlanner
 	/// <exception cref="NotSupportedException">The page would be larger.</exception>
 	private static void EnsurePageFits(MediaSize media, RasterResolution resolution)
 	{
-		const double millimetresPerInch = 25.4;
-
 		// As double, since a printer's paper size, or the application's, could overflow integer pixels
-		double across = media.WidthMillimeters * resolution.Across / millimetresPerInch;
-		double down = media.HeightMillimeters * resolution.Down / millimetresPerInch;
+		double across = Units.MillimetresToDots(media.WidthMillimeters, resolution.Across);
+		double down = Units.MillimetresToDots(media.HeightMillimeters, resolution.Down);
 
 		if (!(Math.Max(across, down) <= RasterJobPlanner.MaxPagePixels))
 		{

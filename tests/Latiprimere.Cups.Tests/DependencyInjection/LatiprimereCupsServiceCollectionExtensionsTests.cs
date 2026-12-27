@@ -24,6 +24,23 @@ public sealed class LatiprimereCupsServiceCollectionExtensionsTests
 	}
 
 	[Fact]
+	public void GivenARasteriserThatCombinesInServicesWhenAddLatiprimereCupsThenThePrintSystemCombinesWithIt()
+	{
+		// Arrange: CUPS renders for itself, so it takes the rasteriser only to combine documents (ADR 0087)
+		ServiceCollection services = new ServiceCollection();
+		Fakes.CombiningRasterizer rasterizer = new Fakes.CombiningRasterizer();
+		services.AddSingleton<Latiprimere.Rendering.IPdfRasterizer>(rasterizer);
+
+		// Act
+		services.AddLatiprimereCups();
+		using ServiceProvider serviceProvider = services.BuildServiceProvider();
+		Latiprimere.Cups.CupsPrintSystem printSystem = Assert.IsType<Latiprimere.Cups.CupsPrintSystem>(Assert.Single(serviceProvider.GetServices<IPrintSystem>()));
+
+		// Assert
+		Assert.Same(rasterizer, printSystem.PdfCombiner);
+	}
+
+	[Fact]
 	public void GivenNoLoggerFactoryWhenAddLatiprimereCupsThenThePrintSystemLogsNothing()
 	{
 		// Arrange

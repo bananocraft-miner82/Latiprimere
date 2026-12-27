@@ -72,6 +72,9 @@ internal static class DemoHost
 
 		// The jobs printed in this session, for the Jobs page
 		services.AddSingleton<ISessionJobs, SessionJobs>();
+
+		// Jobs for printers that are off, kept on disk and sent when they are back (ADR 0088)
+		services.AddSingleton<IDemoOutbox, DemoOutbox>();
 		services.AddSingleton<DesignHandoff>();
 
 		// The pages, in the order of their tabs, and the window

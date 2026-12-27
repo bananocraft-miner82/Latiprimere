@@ -56,6 +56,10 @@
 		<value>A ZPL font's name is a capital letter or a digit, not '{0}'.</value>
 		<comment>{0} is the name given.</comment>
 	</data>
+	<data name="ZplImageTooWide" xml:space="preserve">
+		<value>The image is {0} dots wide; a ZPL graphic has at most {1}.</value>
+		<comment>{0} is the image's width and {1} the most, in dots.</comment>
+	</data>
 	<data name="ZplSizeGivenTwice" xml:space="preserve">
 		<value>Give each side of the label in dots or in millimetres, not both.</value>
 	</data>

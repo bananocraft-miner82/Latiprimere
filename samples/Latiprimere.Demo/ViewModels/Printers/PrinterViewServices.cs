@@ -25,4 +25,9 @@ internal sealed record PrinterViewServices(
 {
 	/// <summary>Gets the hand-off from the Designer page, whose template a Print tab opens, or <see langword="null"/>.</summary>
 	public DesignHandoff? Handoff { get; init; }
+
+	/// <summary>
+	/// Gets the outbox a Print tab can queue jobs in, for a printer that is off; <see langword="null"/> without one.
+	/// </summary>
+	public IDemoOutbox? Outbox { get; init; }
 }

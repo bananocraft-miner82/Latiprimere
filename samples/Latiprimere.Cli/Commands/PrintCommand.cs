@@ -4,7 +4,7 @@ using Latiprimere.Cli.Resources;
 namespace Latiprimere.Cli.Commands;
 
 /// <summary>
-/// The <c>print</c> command: prints a file and follows the job until it finishes.
+/// The <c>print</c> command: prints a file, or several in one job, and follows the job until it finishes.
 /// </summary>
 internal static class PrintCommand
 {
@@ -26,7 +26,7 @@ internal static class PrintCommand
 	internal static async Task<int> RunAsync(IPrinterCatalog catalog, string[] arguments)
 	{
 		// Validate the command line before contacting the print system
-		PrintArguments? printArguments = PrintArguments.Parse(arguments, out string? error);
+		PrintArguments? printArguments = PrintArguments.Parse(arguments, out string? error, takesMoreFiles: true);
 
 		if (printArguments is null)
 		{
@@ -139,18 +139,37 @@ internal static class PrintCommand
 	}
 
 	/// <summary>
-	/// Opens the file and submits it; the stream stays open until the submission completes.
+	/// Opens the files and submits them, several as one job; the streams stay open until the submission completes.
 	/// </summary>
 	/// <param name="printer">The printer.</param>
 	/// <param name="printArguments">The parsed arguments.</param>
 	/// <returns>The submitted job.</returns>
 	private static async Task<IPrintJob> SubmitAsync(IPrinter printer, PrintArguments printArguments)
 	{
-		using FileStream document = File.OpenRead(printArguments.FilePath);
+		List<FileStream> files = [];
 
-		PrintContent content = printArguments.IsRaw ? PrintContent.FromRaw(document) : PrintCommand.ToContent(document, printArguments.FilePath);
+		try
+		{
+			List<PrintContent> contents = [];
 
-		return await printer.SubmitAsync(content, printArguments.Options, CancellationToken.None);
+			foreach (string path in printArguments.FilePaths)
+			{
+				FileStream document = File.OpenRead(path);
+				files.Add(document);
+				contents.Add(printArguments.IsRaw ? PrintContent.FromRaw(document) : PrintCommand.ToContent(document, path));
+			}
+
+			return contents.Count == 1
+				? await printer.SubmitAsync(contents[0], printArguments.Options, CancellationToken.None)
+				: await printer.SubmitAsync(contents, printArguments.Options, CancellationToken.None);
+		}
+		finally
+		{
+			foreach (FileStream file in files)
+			{
+				await file.DisposeAsync();
+			}
+		}
 	}
 
 	/// <summary>
@@ -207,6 +226,17 @@ internal static class PrintCommand
 			string pagesPart = status.PagesCompleted is null
 				? string.Empty
 				: CliMessages.FormatJobStatusPagesPart(status.PagesCompleted);
+
+			// What the job used, where the print system counts it (ADR 0084)
+			if (status.SheetsCompleted is int sheets)
+			{
+				pagesPart += CliMessages.FormatJobStatusSheetsPart(sheets);
+			}
+
+			if (status.ColorImpressionsCompleted is int color && status.MonochromeImpressionsCompleted is int black)
+			{
+				pagesPart += CliMessages.FormatJobStatusColorPart(color, black);
+			}
 
 			ConsoleOutput.Write
 			(

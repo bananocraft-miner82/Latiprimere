@@ -18,6 +18,9 @@ internal static class SettingsField
 	/// <summary>The CUPS user name to sign in with.</summary>
 	public const string CupsSignInUserName = "Cups.SignInUserName";
 
+	/// <summary>The CUPS server's Kerberos principal.</summary>
+	public const string CupsKerberosPrincipal = "Cups.KerberosPrincipal";
+
 	/// <summary>When connections to CUPS are encrypted.</summary>
 	public const string CupsEncryption = "Cups.Encryption";
 
@@ -80,6 +83,9 @@ internal static class SettingsField
 
 	/// <summary>The certificates trusted by address.</summary>
 	public const string IppPrinterFingerprints = "Ipp.PrinterCertificateFingerprints";
+
+	/// <summary>The Kerberos principal of every printer.</summary>
+	public const string IppKerberosPrincipal = "Ipp.KerberosPrincipal";
 
 	/// <summary>The user name for every printer.</summary>
 	public const string IppSignInUserName = "Ipp.SignInUserName";

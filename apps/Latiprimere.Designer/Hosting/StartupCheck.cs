@@ -1,6 +1,7 @@
 using System.Globalization;
 using Avalonia.Threading;
 using Latiprimere.Designer.Resources;
+using Latiprimere.Designer.Starters;
 using Latiprimere.Documents;
 using Latiprimere.Documents.Designer;
 using Latiprimere.Documents.Elements;
@@ -13,7 +14,7 @@ namespace Latiprimere.Designer.Hosting;
 /// <summary>
 /// The start-up check (ADR 0081, D13), run with <c>--startup-check</c> by CI on each published build, as the demo's
 /// is: it opens a template with placeholders and a repeated table, shows it designed and filled, writes both as PDF,
-/// draws a page with PDFium, and sets up the printer catalog, then exits with 0, or with 1 and why.
+/// opens each example New offers, draws a page with PDFium, and sets up the printer catalog, then exits with 0, or with 1 and why.
 /// </summary>
 /// <param name="output">Where each step done is written.</param>
 /// <param name="error">Where a failure is written.</param>
@@ -97,6 +98,19 @@ internal sealed class StartupCheck(TextWriter output, TextWriter error)
 
 			designer.IsFilled = true;
 			await this.StepAsync(AppStrings.StartupCheckFilled, cancellationToken);
+
+			// Each is read from the app's own resources, and its money and dates need the culture's data
+			foreach (Starter starter in Starter.All)
+			{
+				designer.ClearModel();
+				starter.OpenIn(new DesignerSurface(designer));
+				_ = designer.ToDocument(filled: true).ToPdf();
+			}
+
+			await this.StepAsync(AppStrings.StartupCheckStarters, cancellationToken);
+
+			designer.ClearModel();
+			designer.Open(StartupCheck.SampleTemplate());
 
 			byte[] filled = designer.ToDocument(filled: true).ToPdf();
 			byte[] designed = designer.ToDocument(filled: false).ToPdf();

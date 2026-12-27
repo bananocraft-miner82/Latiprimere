@@ -1,0 +1,53 @@
+{
+  "Number": "INV-2041",
+  "Date": "2026-12-10T00:00:00",
+  "DueDate": "2027-01-09T00:00:00",
+  "Seller": {
+    "Name": "Corner Shop",
+    "Street": "12 Market Place",
+    "City": "York",
+    "Postcode": "YO1 8AA",
+    "Country": "United Kingdom",
+    "Email": "accounts@example.com",
+    "VatNumber": "GB 123 4567 89",
+    "BankAccount": "Sort code 00-00-00, account 12345678"
+  },
+  "Customer": {
+    "Name": "Ann Example",
+    "Street": "1 High Street",
+    "City": "Leeds",
+    "Postcode": "LS1 4AP",
+    "Country": "United Kingdom"
+  },
+  "Lines": [
+    {
+      "Description": "Widget",
+      "Quantity": 20,
+      "UnitPrice": 4.50,
+      "Amount": 90.00
+    },
+    {
+      "Description": "Gadget, boxed",
+      "Quantity": 3,
+      "UnitPrice": 12.00,
+      "Amount": 36.00
+    },
+    {
+      "Description": "Sprocket, large",
+      "Quantity": 150,
+      "UnitPrice": 0.85,
+      "Amount": 127.50
+    },
+    {
+      "Description": "Fitting, per hour",
+      "Quantity": 2,
+      "UnitPrice": 45.00,
+      "Amount": 90.00
+    }
+  ],
+  "VatRate": 0.20,
+  "PaymentTerms": "Please pay within 30 days, quoting the invoice's number.",
+  "Subtotal": 343.50,
+  "Vat": 68.70,
+  "Total": 412.20
+}

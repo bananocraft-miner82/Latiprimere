@@ -1,0 +1,20 @@
+{
+  "TrackingNumber": "1Z999AA10123456784",
+  "OrderNumber": "SO-4711",
+  "Service": "48",
+  "ShipFrom": {
+    "Name": "Corner Shop",
+    "Street": "12 Market Place",
+    "City": "York",
+    "Postcode": "YO1 8AA",
+    "Country": "United Kingdom"
+  },
+  "ShipTo": {
+    "Name": "Ann Example",
+    "Street": "1 High Street",
+    "City": "Leeds",
+    "Postcode": "LS1 4AP",
+    "Country": "United Kingdom"
+  },
+  "Weight": 1.4
+}

@@ -1,5 +1,4 @@
 using Latiprimere.Documents.Commands.Resources;
-using Latiprimere.Ipp.Documents;
 
 namespace Latiprimere.Documents.Commands;
 

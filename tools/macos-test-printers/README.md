@@ -28,9 +28,10 @@ The install script takes the output folder as an optional argument; it defaults 
 | 8631 | `ippeveprinter`, started with the same options as in the container | `/tmp/latiprimere-test-printers/ippeveprinter.log` |
 | 9101 | [capture-server.py](capture-server.py), on `127.0.0.1` only: saves each connection to a file, as a printer on an AppSocket port would receive it | `/tmp/latiprimere-test-printers/capture-server.log` |
 
-The container's `CUPS-PDF` and `Secure` queues are left out:
+The container's `CUPS-PDF`, `Secure` and `Kerberos` queues are left out:
 - **CUPS-PDF** is a Debian package with no macOS equivalent.
 - **Secure:** macOS CUPS checks passwords against the Mac's own accounts, and asks for encryption only from other machines, which the tests on the same Mac aren't. So it couldn't reproduce what the container's tests check.
+- **Kerberos** needs a realm, a KDC and a keytab for the Mac's CUPS, which the container makes for itself. The tests on the Mac also reach CUPS through its socket, where Latiprimere sends no Kerberos ([ADR 0086](../../docs/decisions/0086-kerberos-authentication.md)).
 
 Their tests skip when `LATIPRIMERE_TEST_CUPS_SETUP=macos` (see "Integration Tests and Real Printers" in [CONTRIBUTING.md](../../CONTRIBUTING.md)).
 
@@ -51,6 +52,7 @@ dotnet test
   - Apple's CUPS also ignores `ServerBin` in `cups-files.conf`. On the macOS runner (CUPS 2.3.4, macOS 26), `cupsd -t` accepted `ServerBin` pointing at a copy of the folder, in `/opt` and then in `/Library/Printers`. Yet `cupsd` kept running its programs from `/usr/libexec/cups`, with no sandbox denial.
 - **The capture server instead:** `Raw` uses CUPS's own `socket` backend, which sends job data unchanged, the same way it would to a network printer on port 9100. `capture-server.py` takes the printer's place, and saves each connection under a temporary name before renaming it, so nothing reads half a job.
   - **Found by content:** the server can't know CUPS's job ID, so it numbers its files itself. With `LATIPRIMERE_TEST_CUPS_SETUP=macos`, the raw-bytes test finds its job's file by its content, which is unique to each run. In the container, the file name is checked against the job ID too.
+  - **Copies are made by the socket backend:** given a raw job with copies, it sends the data that many times on one connection, so the capture server saves the copies one after another. The container's `capture` backend leaves copies to a printer and saves the data once. The raw tests with copies expect each.
   - **`snmp=false`** stops the socket backend asking the "printer" for supply levels over SNMP, which nothing answers.
 - **Not `ippeveprinter` for raw data:** it reads the first bytes of `application/octet-stream` documents to guess their type, and refuses data it doesn't recognise, such as plain text.
 - **`ippeveprinter`:** taken from the `PATH` if macOS has it. Otherwise the script installs Homebrew's `cups`, which is keg-only and doesn't replace the system CUPS.

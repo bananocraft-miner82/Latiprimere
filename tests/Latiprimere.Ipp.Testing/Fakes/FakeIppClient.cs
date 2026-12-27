@@ -25,6 +25,7 @@ internal sealed class FakeIppClient : IIppClient, IDisposable
 	private readonly HashSet<string> unresponsiveUris = new HashSet<string>(); // URIs that never answer
 	private readonly HashSet<string> untrustedUris = new HashSet<string>();    // URIs whose TLS handshake fails
 	private readonly List<byte[]> receivedDocuments = new List<byte[]>(); // Document bytes of each Print-Job, in order
+	private int acceptedSendDocumentCount; // Send-Document requests accepted
 
 	/// <summary>Gets or sets the printers returned by CUPS-Get-Printers.</summary>
 	public PrinterDescriptionAttributes[] CupsPrinters { get; set; } = [];
@@ -44,6 +45,10 @@ internal sealed class FakeIppClient : IIppClient, IDisposable
 
 	/// <summary>Gets or sets the job attributes returned by Get-Job-Attributes.</summary>
 	public JobDescriptionAttributes? JobAttributes { get; set; }
+
+	/// <summary>Gets or sets what answers Get-Job-Attributes in place of <see cref="JobAttributes"/>, as for an answer
+	/// held back while another read is answered; or <see langword="null"/>.</summary>
+	public Func<Task<GetJobAttributesResponse>>? JobAttributesAnswer { get; set; }
 
 	/// <summary>Gets or sets an exception to throw from every operation, simulating a failure.</summary>
 	public PrintException? FailureToThrow { get; set; }
@@ -94,6 +99,42 @@ internal sealed class FakeIppClient : IIppClient, IDisposable
 
 	/// <summary>Gets the vendor attributes sent with the last Print-Job request, or <see langword="null"/> before the first.</summary>
 	public IppVendorAttributes? LastVendorAttributes { get; private set; }
+
+	/// <summary>Gets the last Create-Job request received.</summary>
+	public CreateJobRequest? LastCreateJobRequest { get; private set; }
+
+	/// <summary>Gets the vendor attributes sent with the last Create-Job request, or <see langword="null"/> before the first.</summary>
+	public IppVendorAttributes? LastCreateJobVendorAttributes { get; private set; }
+
+	/// <summary>Gets how many Create-Job requests were received, busy ones included.</summary>
+	public int CreateJobCount { get; private set; }
+
+	/// <summary>Gets or sets how many Create-Job requests to turn away with <c>server-error-busy</c> before accepting one.</summary>
+	public int BusyCreateJobCount { get; set; }
+
+	/// <summary>Gets or sets a failure Create-Job throws, or <see langword="null"/>.</summary>
+	public PrintException? CreateJobFailureToThrow { get; set; }
+
+	/// <summary>Gets the Send-Document requests received, busy ones included, in order.</summary>
+	public List<SendDocumentRequest> SendDocumentRequests { get; } = [];
+
+	/// <summary>Gets the document bytes each Send-Document request carried, busy ones included, in order.</summary>
+	public List<byte[]> SentDocuments { get; } = [];
+
+	/// <summary>Gets or sets how many Send-Document requests to turn away with <c>server-error-busy</c> before accepting
+	/// one.</summary>
+	public int BusySendDocumentCount { get; set; }
+
+	/// <summary>Gets or sets which Send-Document, counted from 0 among those accepted, throws
+	/// <see cref="SendDocumentFailureToThrow"/>; or <see langword="null"/> for none.</summary>
+	public int? SendDocumentFailureAt { get; set; }
+
+	/// <summary>Gets or sets the failure the Send-Document at <see cref="SendDocumentFailureAt"/> throws, after reading its
+	/// document.</summary>
+	public Exception SendDocumentFailureToThrow { get; set; } = new PrintException("Refused.") { NativeErrorCode = (int)IppStatusCode.ClientErrorDocumentFormatError };
+
+	/// <summary>Gets the Cancel-Job requests received, in order.</summary>
+	public List<CancelJobRequest> CancelJobRequests { get; } = [];
 
 	/// <summary>Gets the last Get-Job-Attributes request received.</summary>
 	public GetJobAttributesRequest? LastGetJobAttributesRequest { get; private set; }
@@ -223,7 +264,7 @@ internal sealed class FakeIppClient : IIppClient, IDisposable
 
 		if (this.unreachableUris.Contains(printerUri))
 		{
-			throw new PrintException("Could not connect.", new HttpRequestException(HttpRequestError.ConnectionError, "Connection refused."));
+			throw new PrinterUnreachableException("Could not connect.", new HttpRequestException(HttpRequestError.ConnectionError, "Connection refused."));
 		}
 
 		if (this.untrustedUris.Contains(printerUri))
@@ -283,8 +324,12 @@ internal sealed class FakeIppClient : IIppClient, IDisposable
 	}
 
 	/// <summary>Gets or sets an exception the raw Get-Printer-Attributes request alone throws, as from a printer
-	/// that refuses the job-template group.</summary>
-	public PrintException? AttributeListFailureToThrow { get; set; }
+	/// that refuses the job-template group, or one whose answer can't be read.</summary>
+	public Exception? AttributeListFailureToThrow { get; set; }
+
+	/// <summary>Gets or sets an exception the raw Get-Printer-Attributes request throws when it asks for the job-template
+	/// group, as from a printer that refuses that group alone; other raw requests are answered.</summary>
+	public Exception? JobTemplateFailureToThrow { get; set; }
 
 	/// <summary>Gets the raw Get-Printer-Attributes requests made, in order.</summary>
 	public List<GetPrinterAttributesRequest> AttributeListRequests { get; } = [];
@@ -333,6 +378,11 @@ internal sealed class FakeIppClient : IIppClient, IDisposable
 			throw this.AttributeListFailureToThrow;
 		}
 
+		if (this.JobTemplateFailureToThrow is not null && request.OperationAttributes?.RequestedAttributes?.Value?.Contains("job-template") == true)
+		{
+			throw this.JobTemplateFailureToThrow;
+		}
+
 		string printerUri = request.OperationAttributes?.PrinterUri?.Value?.ToString() ?? string.Empty;
 
 		if (this.unresponsiveUris.Contains(printerUri))
@@ -342,7 +392,7 @@ internal sealed class FakeIppClient : IIppClient, IDisposable
 
 		if (this.unreachableUris.Contains(printerUri))
 		{
-			throw new PrintException("Could not connect.", new HttpRequestException(HttpRequestError.ConnectionError, "Connection refused."));
+			throw new PrinterUnreachableException("Could not connect.", new HttpRequestException(HttpRequestError.ConnectionError, "Connection refused."));
 		}
 
 		if (!this.printersByUri.ContainsKey(printerUri))
@@ -461,6 +511,68 @@ internal sealed class FakeIppClient : IIppClient, IDisposable
 		});
 	}
 
+	/// <summary>Records the request and creates the job, as <see cref="PrintJobId"/>, unless told to fail.</summary>
+	/// <param name="request">The request, which is recorded.</param>
+	/// <param name="vendorAttributes">The vendor attributes, which are recorded.</param>
+	/// <param name="cancellationToken">Not used.</param>
+	/// <returns>The response.</returns>
+	public Task<CreateJobResponse> CreateJobAsync(CreateJobRequest request, IppVendorAttributes vendorAttributes, CancellationToken cancellationToken)
+	{
+		this.ThrowIfFailing();
+
+		this.LastCreateJobRequest = request;
+		this.LastCreateJobVendorAttributes = vendorAttributes;
+		this.CreateJobCount++;
+
+		if (this.CreateJobFailureToThrow is not null)
+		{
+			throw this.CreateJobFailureToThrow;
+		}
+
+		if (this.BusyCreateJobCount > 0)
+		{
+			this.BusyCreateJobCount--;
+
+			throw new PrintException("Busy.") { NativeErrorCode = (int)IppStatusCode.ServerErrorBusy };
+		}
+
+		return Task.FromResult(new CreateJobResponse
+		{
+			JobAttributes = new JobAttributes { JobId = this.PrintJobId, JobState = JobState.PendingHeld }
+		});
+	}
+
+	/// <summary>Records the request and reads its document, unless told to fail.</summary>
+	/// <param name="request">The request, which is recorded.</param>
+	/// <param name="cancellationToken">Not used.</param>
+	/// <returns>The response.</returns>
+	public Task<SendDocumentResponse> SendDocumentAsync(SendDocumentRequest request, CancellationToken cancellationToken)
+	{
+		this.ThrowIfFailing();
+
+		this.SendDocumentRequests.Add(request);
+		this.SentDocuments.Add(FakeIppClient.ReadDocument(request.Document));
+
+		if (this.BusySendDocumentCount > 0)
+		{
+			this.BusySendDocumentCount--;
+
+			throw new PrintException("Busy.") { NativeErrorCode = (int)IppStatusCode.ServerErrorBusy };
+		}
+
+		if (this.SendDocumentFailureAt == this.acceptedSendDocumentCount)
+		{
+			throw this.SendDocumentFailureToThrow;
+		}
+
+		this.acceptedSendDocumentCount++;
+
+		return Task.FromResult(new SendDocumentResponse
+		{
+			JobAttributes = new JobAttributes { JobId = this.PrintJobId, JobState = JobState.Pending }
+		});
+	}
+
 	/// <summary>Records the request and returns the configured job attributes.</summary>
 	/// <param name="request">The request, which is recorded.</param>
 	/// <param name="cancellationToken">Not used.</param>
@@ -473,6 +585,11 @@ internal sealed class FakeIppClient : IIppClient, IDisposable
 	{
 		this.ThrowIfFailing();
 		this.LastGetJobAttributesRequest = request;
+
+		if (this.JobAttributesAnswer is not null)
+		{
+			return this.JobAttributesAnswer();
+		}
 
 		if (this.JobFailureToThrow is not null)
 		{
@@ -531,7 +648,9 @@ internal sealed class FakeIppClient : IIppClient, IDisposable
 	public Task<CancelJobResponse> CancelJobAsync(CancelJobRequest request, CancellationToken cancellationToken)
 	{
 		this.ThrowIfFailing();
+
 		this.LastCancelJobRequest = request;
+		this.CancelJobRequests.Add(request);
 
 		if (this.JobFailureToThrow is not null)
 		{

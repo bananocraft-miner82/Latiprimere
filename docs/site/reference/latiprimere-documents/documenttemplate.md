@@ -404,6 +404,7 @@ Saves the template as an `.lpdt` file: the same bytes each time.
 **Exceptions**
 
 - [ArgumentNullException](https://learn.microsoft.com/dotnet/api/system.argumentnullexception): `output` is `null`.
+- [InvalidOperationException](https://learn.microsoft.com/dotnet/api/system.invalidoperationexception): Two different font families have the same name, which a template can't tell apart, as it names a family by its name.
 
 ### WithCulture
 

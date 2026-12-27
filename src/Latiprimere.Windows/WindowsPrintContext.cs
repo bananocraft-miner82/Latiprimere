@@ -40,4 +40,7 @@ internal sealed record WindowsPrintContext
 	/// <see langword="null"/> when it is off.
 	/// </summary>
 	public WindowsIppRoute? IppRoute { get; init; }
+
+	/// <summary>Gets which setting the driver is sent when a job sets both quality and resolution (ADR 0083).</summary>
+	public WindowsQualityWithResolution QualityWithResolution { get; init; } = WindowsQualityWithResolution.Resolution;
 }

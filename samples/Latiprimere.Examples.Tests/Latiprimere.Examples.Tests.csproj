@@ -12,10 +12,25 @@
 
 	<ItemGroup>
 		<ProjectReference Include="..\..\src\Latiprimere\Latiprimere.csproj" />
+		<!-- For the templates Latiprimere Designer starts from, which it checks against the code that makes them -->
+		<ProjectReference Include="..\Latiprimere.Examples\Latiprimere.Examples.csproj" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<None Include="..\Latiprimere.Examples\Templates\**" LinkBase="Templates" CopyToOutputDirectory="PreserveNewest" />
 	</ItemGroup>
 
 	<ItemGroup>
 		<PackageReference Include="xunit.v3" />
 	</ItemGroup>
+
+	<!-- The model descriptions the examples' build wrote, which a project reference doesn't bring -->
+	<Target Name="CopyModelDescriptions" AfterTargets="CopyFilesToOutputDirectory">
+		<ItemGroup>
+			<_ModelDescription Include="..\Latiprimere.Examples\bin\$(Configuration)\$(TargetFramework)\*.lpdm" />
+		</ItemGroup>
+
+		<Copy SourceFiles="@(_ModelDescription)" DestinationFolder="$(OutDir)" SkipUnchangedFiles="true" />
+	</Target>
 
 </Project>

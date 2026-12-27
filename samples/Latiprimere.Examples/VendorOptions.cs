@@ -37,30 +37,28 @@ internal static class VendorOptions
 	}
 
 	/// <summary>
-	/// Asks for two pages on each sheet, through the printer's vendor options, when it offers that.
+	/// Asks the printer to render colours perceptually, keeping how a photo's colours look to the eye, through its
+	/// vendor options, when it offers that. Settings once set this way, such as pages per sheet and what the pages
+	/// hold, are typed options now (ADRs 0083 and 0084).
 	/// </summary>
 	/// <param name="printer">The printer.</param>
-	/// <returns>The options; the defaults if the printer doesn't offer two pages per sheet.</returns>
-	public static async Task<PrintOptions> ChooseTwoPagesPerSheetAsync(IPrinter printer)
+	/// <returns>The options; the defaults if the printer doesn't offer it.</returns>
+	public static async Task<PrintOptions> ChoosePerceptualColorAsync(IPrinter printer)
 	{
 		PrinterCapabilities capabilities = await printer.GetCapabilitiesAsync();
 
-		// IPP printers and CUPS list ipp:number-up; Windows drivers list the Print Schema's DocumentNUp
-		VendorOption? pagesPerSheet = capabilities.VendorOptions.FirstOrDefault
-		(
-			option => option.Key is "ipp:number-up" or "windows:feature:psk:DocumentNUp"
-		);
+		// IPP printers list it, with the ways they render colour
+		VendorOption? intent = capabilities.VendorOptions.FirstOrDefault(option => option.Key == "ipp:print-rendering-intent");
+		VendorOptionChoice? perceptual = intent?.Choices.FirstOrDefault(choice => choice.Value == "perceptual");
 
-		VendorOptionChoice? two = pagesPerSheet?.Choices.FirstOrDefault(choice => choice.Value is "2" or "psk:PagesPerSheet=2");
-
-		if (pagesPerSheet is null || two is null)
+		if (intent is null || perceptual is null)
 		{
 			return PrintOptions.Default;
 		}
 
 		return new PrintOptions
 		{
-			VendorOptions = new Dictionary<string, string> { [pagesPerSheet.Key] = two.Value }
+			VendorOptions = new Dictionary<string, string> { [intent.Key] = perceptual.Value }
 		};
 	}
 

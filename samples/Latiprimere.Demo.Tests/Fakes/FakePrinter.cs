@@ -81,6 +81,34 @@ internal class FakePrinter : IPrinter
 		return Task.FromResult<IPrintJob>(this.NewJob());
 	}
 
+	/// <summary>Gets the jobs of several documents submitted, each document as it was read.</summary>
+	public List<IReadOnlyList<SubmittedJob>> SubmittedTogether { get; } = [];
+
+	/// <inheritdoc/>
+	public Task<IPrintJob> SubmitAsync(IReadOnlyList<PrintContent> documents, PrintOptions options, CancellationToken cancellationToken)
+	{
+		ArgumentNullException.ThrowIfNull(documents);
+
+		if (this.SubmitFailure != null)
+		{
+			throw this.SubmitFailure;
+		}
+
+		List<SubmittedJob> read = [];
+
+		foreach (PrintContent content in documents)
+		{
+			using MemoryStream document = new MemoryStream();
+
+			content.Content.CopyTo(document);
+			read.Add(new SubmittedJob(content.Format, document.ToArray(), content.Password, options));
+		}
+
+		this.SubmittedTogether.Add(read);
+
+		return Task.FromResult<IPrintJob>(this.NewJob());
+	}
+
 	/// <inheritdoc/>
 	public Task<IPrintJob> PrintTestPageAsync(PrintOptions options, CancellationToken cancellationToken = default)
 	{

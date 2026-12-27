@@ -1,6 +1,6 @@
 ---
 title: Making documents
-description: Lay out packing slips, invoices and shipping labels in code, with text, tables, images and barcodes, and print them or save them as PDF.
+description: Lay out packing slips, invoices, shipping labels and receipts in code, with text, tables, images and barcodes, and print them or save them as PDF.
 sidebar:
   order: 6
 ---
@@ -37,7 +37,7 @@ public static Document PackingSlip(PageSettings page, Order order)
 
 		document.Header(header =>
 		{
-			header.Row(row =>
+			header.StackHorizontally(row =>
 			{
 				row.RelativeItem(1).AlignMiddle().Text("Corner Shop", TextStyle.Default.WithSize(18).Bold());
 				row.Item(Length.FromMillimeters(60)).Barcode(BarcodeKind.Code128, order.Number, Length.FromMillimeters(12));
@@ -75,7 +75,7 @@ public static Document PackingSlip(PageSettings page, Order order)
 
 			if (order.Note is not null)
 			{
-				content.Column(note =>
+				content.StackVertically(note =>
 				{
 					note.Spacing(Length.FromMillimeters(6));
 					note.Border(Length.FromPoints(0.5)).Padding(Length.FromMillimeters(3)).Text(order.Note, TextStyle.Default.Italic());
@@ -97,26 +97,25 @@ public static async Task PrintPackingSlipAsync(IPrinter printer, Order order)
 	PageSettings page = PageSettings.ForPrinter(capabilities, MediaSize.A4);
 	Document slip = MakingDocuments.PackingSlip(page, order);
 
-	IPrintJob job = await printer.SubmitAsync(slip.ToPrintContent(), new PrintOptions { MediaSize = MediaSize.A4 });
+	IPrintJob job = await printer.PrintAsync(slip);
 
 	Console.WriteLine($"Sent the packing slip for {order.Number}, {slip.CountPages()} page(s), as job {job.Id}");
 }
 ```
 
-`PageSettings.ForPrinter` gives 10 mm margins, widened to the printer's own where it can't print that close to the edge, so nothing falls where it can't print; where the printer doesn't list its margins for the paper, 5 mm is assumed. `PageSettings.For(size)` is for a document that isn't made for one printer, with 10 mm margins. `WithMargins` changes them, never narrower than the printer's, and `Landscape()` turns the page. Lengths come from `Length.FromMillimeters`, `FromPoints`, `FromCentimeters` and `FromInches`.
+`PrintAsync` prints a document on its page's paper; give it `PrintOptions` and a cancellation token for anything else, such as copies, or call `SubmitAsync` with `ToPrintContent()` yourself. `PageSettings.ForPrinter` gives 10 mm margins, widened to the printer's own where it can't print that close to the edge, so nothing falls where it can't print; where the printer doesn't list its margins for the paper, 5 mm is assumed. `PageSettings.For(size)` is for a document that isn't made for one printer, with 10 mm margins. `WithMargins` changes them, never narrower than the printer's, and `Landscape()` turns the page. Lengths come from `Length.FromMillimeters`, `FromPoints`, `FromCentimeters` and `FromInches`.
 
 ## How a page is laid out
 
 Each element is given a width, and takes the height it needs:
 
-- **A column** puts elements one under another, with `Spacing` between them. `Content`, the header and the footer are columns.
-- **A row** puts them side by side. `RelativeItem(share)` takes a share of the width the other items leave, `AutoItem()` is as wide as its content, and `Item(width)` is as wide as you say.
+- **A panel** holds elements, placing them as its mode says. `StackVertically` puts them one under another, with `Spacing` between them; `Content`, the header and the footer are stacked vertically. `StackHorizontally` puts them side by side: `RelativeItem(share)` takes a share of the width the other items leave, `AutoItem()` is as wide as its content, and `Item(width)` is as wide as you say. `Absolute` places each at a position of its own, with `At(x, y)`, or over the whole panel, with `Fill()`; where they overlap, the last is drawn on top. `FlowHorizontally` puts them along a line and starts a new one when the next doesn't fit, as for [a page of cards](#a-page-of-cards); `FlowVertically` puts them down a column and starts a new one to its right, at the height a `Height` around it gives or at the bottom of the page. A flow never splits an item: it goes on on the next page with the next line or column.
 - **Decorations** wrap one element: `Padding`, `Border`, `Background`, `AlignCenter` and the other alignments, `Width`, `Height` and their minimums and maximums. Each returns a builder for what goes inside, so they chain: `note.Border(...).Padding(...).Text(...)`.
-- **A table** has fixed, relative or automatic columns. Its header rows repeat at the top of each page it continues on. A row is never split: it moves to the next page whole.
+- **A table** has fixed, relative or automatic columns, each with an optional alignment, such as `Relative(1, HorizontalAlignment.Right)` for money. Its header rows repeat at the top of each page it continues on, with `HeaderStyle` and `HeaderBackground`. `Lines(TableLines.Grid)` draws every line, or a `TableLines` chooses those around the table, between rows, between columns and under the header. A row is never split: it moves to the next page whole.
 - **Text** wraps at spaces and after hyphens, and breaks a word longer than the line between its characters. A paragraph split across pages leaves at least two lines at the bottom and carries at least two to the top, unless you set `MinimumLinesAtPageBreak`. `MaxLines` and `Ellipsis` cut it short.
 - **`PageNumber("Page {0} of {1}")`** writes the page and the total. The whole document is laid out before anything is written, so the total is known on page 1.
 
-`KeepTogether()` moves an element to the next page whole rather than splitting it, unless it's taller than a page; `ShowOnce()` shows an element in the header or footer on the first page only; and `Layers` and `Absolute` draw elements over one another or at positions of their own.
+`KeepTogether()` moves an element to the next page whole rather than splitting it, unless it's taller than a page; `ShowOnce()` shows an element in the header or footer on the first page only.
 
 Something that can never fit, such as a table row taller than the page, throws `DocumentLayoutException`. So does a document longer than `Document.MaxPages`, 10,000 pages, so a mistake in a loop can't fill memory.
 
@@ -152,15 +151,15 @@ public static Document Invoice(Order order)
 
 		document.Content(content =>
 		{
-			content.Row(row =>
+			content.StackHorizontally(row =>
 			{
-				row.RelativeItem(1).Column(from =>
+				row.RelativeItem(1).StackVertically(from =>
 				{
 					from.Text("Corner Shop", TextStyle.Default.WithSize(16).Bold());
 					from.Text("12 Market Place");
 					from.Text("York YO1 8AA");
 				});
-				row.RelativeItem(1).Column(heading =>
+				row.RelativeItem(1).StackVertically(heading =>
 				{
 					heading.Text("Invoice", TextStyle.Default.WithSize(20).Bold(), TextAlignment.Right);
 					heading.Text(invoiceNumber, alignment: TextAlignment.Right);
@@ -206,7 +205,7 @@ public static Document Invoice(Order order)
 			});
 			content.Spacing(Length.FromMillimeters(10));
 
-			content.Row(row =>
+			content.StackHorizontally(row =>
 			{
 				row.RelativeItem(1).AlignMiddle().Text("Please pay within 30 days, quoting " + invoiceNumber + ", or scan the code to pay online.");
 				row.Item(Length.FromMillimeters(25)).QrCode("https://example.com/pay/" + invoiceNumber);
@@ -227,7 +226,7 @@ public static async Task PrintShippingLabelAsync(IPrinter printer, Order order, 
 {
 	Document label = MakingDocuments.ShippingLabel(order, trackingNumber);
 
-	IPrintJob job = await printer.SubmitAsync(label.ToPrintContent(), new PrintOptions { MediaSize = label.Page.Size });
+	IPrintJob job = await printer.PrintAsync(label);
 
 	Console.WriteLine($"Sent the shipping label for {order.Number} as job {job.Id}");
 }
@@ -240,9 +239,9 @@ public static Document ShippingLabel(Order order, string trackingNumber)
 
 	return Document.Create(page, document => document.Content(content =>
 	{
-		content.Row(row =>
+		content.StackHorizontally(row =>
 		{
-			row.RelativeItem(1).Column(from =>
+			row.RelativeItem(1).StackVertically(from =>
 			{
 				from.Text("From", TextStyle.Default.WithSize(7));
 				from.Text("Corner Shop, 12 Market Place, York YO1 8AA", TextStyle.Default.WithSize(8));
@@ -265,7 +264,7 @@ public static Document ShippingLabel(Order order, string trackingNumber)
 		content.AlignCenter().Barcode(BarcodeKind.Code128, trackingNumber, Length.FromMillimeters(22));
 		content.Spacing(Length.FromMillimeters(5));
 
-		content.Row(row =>
+		content.StackHorizontally(row =>
 		{
 			row.Item(Length.FromMillimeters(18)).DataMatrix(order.Number);
 			row.RelativeItem(1).AlignMiddle().Text($"Order {order.Number}, {order.Lines.Sum(line => line.Quantity)} items");
@@ -274,7 +273,90 @@ public static Document ShippingLabel(Order order, string trackingNumber)
 }
 ```
 
-For a label printer you'd rather send its own language, [Labels and receipts](/docs/guides/labels-and-receipts/) builds ZPL instead.
+For a label printer you'd rather send its own language, the same document can be sent as ZPL, in the printer's own dots: see [Print a document on a label or receipt printer](/docs/guides/labels-and-receipts/#print-a-document-on-a-label-or-receipt-printer).
+
+## A receipt on a roll
+
+A receipt is as long as what is on it. `PageSettings.ForRoll(width)` is a page on paper from a roll: it has a width, and ends after its content:
+
+```csharp
+public static Document Receipt(Order order)
+{
+	TextStyle bold = TextStyle.Default.WithSize(12).Bold();
+
+	return Document.Create(PageSettings.ForRoll(Length.FromMillimeters(80)), document =>
+	{
+		document.Information(title: "Receipt " + order.Number, author: "Corner Shop");
+		document.DefaultTextStyle(TextStyle.Default.WithSize(10));
+
+		document.Content(content =>
+		{
+			content.Text("Corner Shop", TextStyle.Default.WithSize(18).Bold(), TextAlignment.Center);
+			content.Text("12 Market Place, York YO1 8AA", alignment: TextAlignment.Center);
+			content.Spacing(Length.FromMillimeters(3));
+			content.HorizontalLine();
+			content.Spacing(Length.FromMillimeters(3));
+
+			content.Table(table =>
+			{
+				table.Columns(columns => columns.Relative().Auto());
+
+				foreach (OrderLine line in order.Lines)
+				{
+					table.Row(row =>
+					{
+						row.Cell().Text($"{line.Quantity} x {line.Product}");
+						row.Cell().Text(MakingDocuments.Money(line.Quantity * line.UnitPrice), alignment: TextAlignment.Right);
+					});
+				}
+
+				table.Footer(row =>
+				{
+					row.Cell().Text("Total", bold);
+					row.Cell().Text(MakingDocuments.Money(order.Lines.Sum(line => line.Quantity * line.UnitPrice)), bold, TextAlignment.Right);
+				});
+			});
+			content.Spacing(Length.FromMillimeters(5));
+
+			content.AlignCenter().Width(Length.FromMillimeters(25)).QrCode("https://example.com/orders/" + order.Number);
+			content.Spacing(Length.FromMillimeters(3));
+			content.Text("Thank you for visiting", alignment: TextAlignment.Center);
+		});
+	});
+}
+```
+
+Give the roll the paper's full width, such as 80 or 58 mm. Its margins are 5 mm unless you choose others with `WithMargins`; a receipt printer usually can't print the outer few millimetres of its paper, 4 mm at each side of an 80 mm roll.
+
+- **A document on a roll is one page,** its header at the top and its footer after the content. It starts another page only at a page break, or past 5,080 mm, the most the printers' paper settings allow for.
+- **A roll can't be landscape,** and `FlowVertically` without a height makes one column, as there is no bottom of the page to turn at.
+- **`document.GetPaper()`** gives the paper to print on, with the length the document came to. `PrintAsync` prints on that paper, so give another `MediaSize` for a printer that doesn't take custom sizes. `Page.Size` has the greatest length a page can be, not this one's.
+
+To print it on an ESC/POS receipt printer, which takes no PDF, see [Print a document on a label or receipt printer](/docs/guides/labels-and-receipts/#print-a-document-on-a-label-or-receipt-printer).
+
+## A page of cards
+
+For the same small thing many times, such as shelf cards, badges or a sheet of labels, let the items flow. As many go across as fit, and each line is as tall as its tallest card:
+
+```csharp
+public static Document ShelfCards(PageSettings page, IReadOnlyList<OrderLine> products)
+{
+	return Document.Create(page, document => document.Content(content => content.FlowHorizontally(flow =>
+	{
+		foreach (OrderLine product in products)
+		{
+			flow.Item(Length.FromMillimeters(55)).Border(Length.FromPoints(0.5)).Padding(Length.FromMillimeters(3)).StackVertically(card =>
+			{
+				card.Text(product.Product, TextStyle.Default.WithSize(12).Bold());
+				card.Text(MakingDocuments.Money(product.UnitPrice), TextStyle.Default.WithSize(18));
+				card.Barcode(BarcodeKind.Code128, product.Sku, Length.FromMillimeters(10));
+			}, spacing: Length.FromMillimeters(2));
+		}
+	}, spacing: Length.FromMillimeters(5), lineSpacing: Length.FromMillimeters(5))));
+}
+```
+
+An item without a width is as wide as its content. `spacing` is between the items on a line, and `lineSpacing` between lines. In a [template](/docs/guides/document-templates/), repeat the card for each item of a list: `flow.Item(width).Repeat("Products")`.
 
 ## Barcodes and QR codes
 
@@ -290,9 +372,82 @@ Give a barcode a module width, or let it fit the width it's given, rounded down 
 
 ## Fonts and characters
 
-Documents use PDF's standard fonts, which every PDF reader and printer has, so nothing is embedded: Helvetica, Times and Courier, each regular, bold, italic and bold italic, and Symbol and ZapfDingbats. Choose them with `TextStyle.WithFamily`, and the rest of the style with `WithSize`, `Bold()`, `Italic()`, `WithColor`, `Underline()`, `WithLineHeight` and `WithLetterSpacing`. Kerning is on unless `WithKerning(false)` turns it off. A document's `DefaultTextStyle` is what every element starts from.
+Choose a font with `TextStyle.WithFamily`, and the rest of the style with `WithSize`, `Bold()`, `Italic()`, `WithColor`, `Underline()`, `WithLineHeight` and `WithLetterSpacing`. Kerning is on unless `WithKerning(false)` turns it off. A document's `DefaultTextStyle` is the style of text that gives none of its own; text with a style of its own has that whole style, so make each from one, as the thank-you note below does.
 
-The standard fonts have the characters of Western European languages, as Windows-1252 has them: the accented Latin letters, the euro and pound signs, and typographic quotes and dashes. A character outside them throws an `ArgumentException` when the text is added, naming it and where it is. `TextStyle.WithMissingCharacter('?')` prints a character of your choice in its place instead, for text from data you don't control.
+### The standard fonts
+
+PDF's standard fonts are in every PDF reader and printer, so nothing is embedded: `FontFamily.Helvetica`, `Times` and `Courier`, each regular, bold, italic and bold italic, and `Symbol` and `ZapfDingbats`. Helvetica is the default.
+
+They have the characters of Western European languages, as Windows-1252 has them: the accented Latin letters, the euro and pound signs, and typographic quotes and dashes. A character outside them throws an `ArgumentException` when the text is added, naming it and where it is. `TextStyle.WithMissingCharacter('?')` prints a character of your choice in its place instead, for text from data you don't control.
+
+### Your own fonts
+
+For other scripts, or your own typeface, load a TrueType or OpenType font, a `.ttf`, `.otf`, `.ttc` or `.otc` file, and make a family of it. Each face is a `FontFace`, from `FontFace.FromFile`, `FromStream`, `FromStreamAsync` or `FromBytes`; a collection's other faces are chosen by their number, from 0. `FontFamily.Create` takes a name and the regular face, with bold, italic and bold italic if you have them:
+
+```csharp
+public static FontFamily NotoSans(string folder)
+{
+	FontFamily chinese = FontFamily.Create("Noto Sans SC", FontFace.FromFile(Path.Combine(folder, "NotoSansSC-Subset.otf")));
+
+	return FontFamily.Create(
+		"Noto Sans",
+		FontFace.FromFile(Path.Combine(folder, "NotoSans-Regular.ttf")),
+		bold: FontFace.FromFile(Path.Combine(folder, "NotoSans-Bold.ttf")))
+		.WithFallbacks(chinese);
+}
+```
+
+Load each font once and keep the family, as loading reads the whole file; a family is immutable, and can be used by many documents at once. Its name is yours, but can't be one of the standard families'.
+
+Each document embeds only the glyphs it uses of each face, so a PDF in a large font stays small. Its text copies and searches as it was written, in any PDF reader. Kerning comes from the font's `GPOS` or `kern` table.
+
+**A face you haven't got is made from the regular one,** as word processors do: bold by drawing the outlines thicker, italic by slanting them 12°. A real face looks better; a made one prints the same everywhere.
+
+**Fallbacks** give a family the characters it hasn't. `WithFallbacks` lists other families, and each character the family has no glyph for is taken from the first that has one, in the same bold or italic. The family above takes its Chinese from Noto Sans SC. A character none of them has throws an `ArgumentException` naming every font tried, unless the style has a missing character. A standard family can have fallbacks too: `FontFamily.Helvetica.WithFallbacks(notoSansSC)`. A family can have at most 32 fallbacks, and their own fallbacks, which text doesn't use, can go at most 8 families deep.
+
+The thank-you note in the Examples sample, in English, Greek, Russian and Chinese:
+
+```csharp
+public static Document ThankYouNote(FontFamily family, Order order)
+{
+	(string Thanks, string Help)[] languages =
+	[
+		("Thank you for your order", "If you have any questions, write to us and we'll answer as soon as we can."),
+		("Ευχαριστούμε για την παραγγελία σας", "Αν έχετε απορίες, γράψτε μας και θα σας απαντήσουμε το συντομότερο."),
+		("Спасибо за ваш заказ", "Если у вас есть вопросы, напишите нам, и мы ответим как можно скорее."),
+		("感谢您的订购", "如有任何问题，请随时联系我们，我们会尽快回复。"),
+	];
+	TextStyle text = TextStyle.Default.WithFamily(family).WithSize(11);
+
+	return Document.Create(PageSettings.For(MediaSize.A5), document =>
+	{
+		document.Information(title: "Thank you", author: "Corner Shop");
+		document.DefaultTextStyle(text);
+		document.Content(content =>
+		{
+			content.Text("Corner Shop", text.WithSize(18).Bold());
+			content.Spacing(Length.FromMillimeters(6));
+
+			foreach ((string thanks, string help) in languages)
+			{
+				content.Text(thanks, text.WithSize(14).Bold());
+				content.Text(help);
+				content.Spacing(Length.FromMillimeters(4));
+			}
+
+			content.Text("Order " + order.Number, text.Italic());
+		});
+	});
+}
+```
+
+Its headings are in Noto Sans Bold, its Chinese heading in a bold made from Noto Sans SC, and its last line in an italic made from Noto Sans Regular. The fonts are in the sample's [Fonts folder](https://github.com/bananocraft-miner82/Latiprimere/tree/main/samples/Fonts), under the SIL Open Font License.
+
+**Scripts:** Latin, Greek and Cyrillic, and Chinese, Japanese and Korean, whose lines break between characters, but not before closing punctuation or small kana, nor after opening brackets. A letter written as a base letter and combining accents prints as the accented letter, where the font has it. Characters outside the Basic Multilingual Plane, such as emoji and rarer CJK ideographs, print when the font has them.
+
+**Fonts are files from outside your code,** so they're read as untrusted: a face is at most 64 MB, and a damaged or hostile font throws an `ArgumentException` when it's loaded, rather than reaching the PDF. A font whose licence doesn't allow embedding, as its `OS/2` table says, is refused the same way, as is one with only bitmaps. Check each font's licence for what else it allows: whether it may be shipped with your application, for one.
+
+A [template](/docs/guides/document-templates/) carries its fonts, so it prints the same on any computer.
 
 ## Previewing
 
@@ -300,8 +455,9 @@ A document prints, previews and saves as a PDF does, as `ToPrintContent()` is a 
 
 ## What it doesn't do
 
-- **Text in other scripts.** Only Western European text, in the standard fonts, for now. Embedded TrueType and OpenType fonts, with other scripts, are planned for a later release, and won't change code you've written.
-- **Right-to-left text, hyphenation, hyperlinks and columns of flowing text,** none of which print-first documents usually need.
+- **Scripts that need shaping,** such as Arabic, Hebrew, Devanagari and Thai, as well as ligatures, a font's other glyph substitutions, and vertical text. Each character prints as the font's glyph for it, by its character map.
+- **Justified Chinese and Japanese lines don't fill their width:** justifying widens the spaces, and these lines have none.
+- **Right-to-left text, hyphenation, hyperlinks and text that runs on from one column to the next,** none of which print-first documents usually need.
 - **Reports with charts, or documents laid out from HTML.** For those, make the PDF with another library and print it, as [Printing PDFs from other libraries](/docs/guides/printing-pdfs-from-other-libraries/) shows.
 - **Pages of different sizes in one document,** and cells whose content flows across a page break.
 - **CMYK and spot colours.** Colours are RGB or grey.

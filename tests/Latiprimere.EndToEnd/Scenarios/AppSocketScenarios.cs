@@ -1,8 +1,14 @@
+using System.Text;
 using Latiprimere.AppSocket;
+using Latiprimere.Documents;
 using Latiprimere.Documents.Commands;
+using Latiprimere.Documents.Elements;
+using Latiprimere.Documents.Rendering;
+using Latiprimere.Rendering.Pdfium;
 using Latiprimere.Testing.Fakes;
 using Latiprimere.Testing.Fixtures;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 
 namespace Latiprimere.EndToEnd.Scenarios;
 
@@ -22,6 +28,18 @@ public static class AppSocketScenarios
 		Title = "A ZPL label and an ESC/POS receipt built with Latiprimere.Documents.Commands reach a printer on a raw port byte for byte, each over its own connection, shut down cleanly, and each job is completed, meaning sent",
 		Needs = TargetNeeds.None,
 		RunAsync = AppSocketScenarios.BuiltLabelAndReceiptAsync
+	};
+
+	/// <summary>
+	/// A document's pages reach a label printer as ZPL, rendered in its dots (ADR 0090).
+	/// </summary>
+	public static readonly Scenario DocumentAsLabels = new Scenario
+	{
+		Id = "appsocket.submission.document-as-labels",
+		Area = ScenarioArea.Submission,
+		Title = "A document of two pages laid out with Latiprimere.Documents, with text, a line, a table, a Code 128 barcode and a QR code, made into a ZPL label for each page by Latiprimere.Documents.Rendering and PDFium, the size of the page in the printer's dots, reaches a printer on a raw port byte for byte in one job, two copies of each",
+		Needs = TargetNeeds.None,
+		RunAsync = AppSocketScenarios.DocumentAsLabelsAsync
 	};
 
 	/// <summary>
@@ -99,23 +117,76 @@ public static class AppSocketScenarios
 	}
 
 	/// <summary>
+	/// Runs <see cref="DocumentAsLabels"/>.
+	/// </summary>
+	/// <param name="context">The scenario's context.</param>
+	/// <returns>A task that completes when the scenario has run.</returns>
+	private static async Task DocumentAsLabelsAsync(ScenarioContext context)
+	{
+		await using FakeSocketPrinter fake = FakeSocketPrinter.Start();
+		await using CatalogFixture fixture = AppSocketScenarios.CreateCatalog(fake.Address, busyRetry: TimeSpan.Zero);
+		IPrinter printer = await fixture.Catalog.GetPrinterAsync(fake.PrinterId, context.CancellationToken);
+
+		Document document = Document.Create(PageSettings.For(MediaSize.Custom(102, 152)), builder => builder.Content(content =>
+		{
+			content.Text("Order 1042", TextStyle.Default.WithSize(18).Bold());
+			content.HorizontalLine(Length.FromPoints(1));
+
+			content.Table(table =>
+			{
+				table.Columns(columns =>
+				{
+					columns.Relative(3);
+					columns.Relative(1);
+				});
+				table.Row("Coffee beans, 1 kg", "2");
+			});
+
+			content.Barcode(BarcodeKind.Code128, "1042", Length.FromMillimeters(20));
+			content.PageBreak();
+			content.QrCode("https://example.com/track/1042");
+		}));
+
+		IReadOnlyList<ZplLabel> labels = document.ToZplLabels(new PdfiumRasterizer(), new ZplLabelSettings { Dpi = 203 });
+		context.RequireEqual("there is a label for each page", 2, labels.Count);
+		context.Check("each label is 102 by 152 mm in 203 dpi dots", labels.All(label => label.WidthDots == 815 && label.LengthDots == 1215), $"{labels[0].WidthDots} by {labels[0].LengthDots}");
+
+		IPrintJob job = await printer.SubmitAsync(ZplLabel.Combine(labels, copies: 2), PrintOptions.Default, context.CancellationToken);
+		PrintJobStatus status = await job.GetStatusAsync(context.CancellationToken);
+		context.CheckEqual("the job is completed once sent", PrintJobState.Completed, status.State);
+
+		IReadOnlyList<FakeSocketConnection> connections = await fake.WaitForEndedConnectionsAsync(1, AppSocketScenarios.Wait);
+		context.RequireEqual("the printer took one connection", 1, connections.Count);
+
+		byte[] sent = [.. labels.SelectMany(label => label.ToArray(copies: 2))];
+		string received = Encoding.ASCII.GetString(connections[0].Data);
+		context.Check("the printer received the labels byte for byte", connections[0].Data.AsSpan().SequenceEqual(sent), $"{connections[0].Data.Length} bytes received, {sent.Length} sent");
+		context.CheckEqual("each label has its page as a graphic", 2, received.Split("^GFA,").Length - 1);
+		context.CheckEqual("each label is printed twice", 2, received.Split("^PQ2").Length - 1);
+	}
+
+	/// <summary>
 	/// Runs <see cref="BusyPrinter"/>.
 	/// </summary>
 	/// <param name="context">The scenario's context.</param>
 	/// <returns>A task that completes when the scenario has run.</returns>
 	private static async Task BusyPrinterAsync(ScenarioContext context)
 	{
-		int port = FakeSocketPrinter.FindFreePort();
-		Uri address = new Uri($"socket://127.0.0.1:{port}");
-		await using CatalogFixture fixture = AppSocketScenarios.CreateCatalog(address, busyRetry: TimeSpan.FromSeconds(30));
-		IPrinter printer = await fixture.Catalog.GetPrinterAsync(address.OriginalString, context.CancellationToken);
+		// The printer holds its port throughout, refusing until it accepts, so nothing else can take the port meanwhile
+		await using FakeSocketPrinter fake = FakeSocketPrinter.StartRefusing();
+		RecordingLoggerFactory logs = new RecordingLoggerFactory();
+		await using CatalogFixture fixture = AppSocketScenarios.CreateCatalog(fake.Address, busyRetry: TimeSpan.FromSeconds(30), logs);
+		IPrinter printer = await fixture.Catalog.GetPrinterAsync(fake.PrinterId, context.CancellationToken);
 		byte[] data = "^XA^FO40,40^A0N,40^FDBusy^FS^XZ"u8.ToArray();
 
+		// Accepted once a connection has been refused and the job is to be tried again, rather than after a fixed time:
+		// on Windows a refusal takes about two seconds, and a connection still being tried when the printer starts
+		// accepting is taken on its first try, so the retry wouldn't be what was shown
 		Task<IPrintJob> submission = printer.SubmitAsync(PrintContent.FromRaw(new MemoryStream(data)), PrintOptions.Default, context.CancellationToken);
-		await Task.Delay(TimeSpan.FromSeconds(2), context.CancellationToken);
-		context.Check("the job waits while the printer refuses", !submission.IsCompleted);
+		await logs.Logger.WaitForEntryAsync("turned the connection away, so it is tried again", AppSocketScenarios.Wait, context.CancellationToken);
+		context.Check("the job is tried again while the printer refuses, and waits", !submission.IsCompleted);
 
-		await using FakeSocketPrinter fake = FakeSocketPrinter.Start(port: port);
+		fake.AcceptFromNow();
 		IPrintJob job = await submission.WaitAsync(AppSocketScenarios.Wait, context.CancellationToken);
 		PrintJobStatus status = await job.GetStatusAsync(context.CancellationToken);
 		context.CheckEqual("the job is completed once the printer takes it", PrintJobState.Completed, status.State);
@@ -163,14 +234,23 @@ public static class AppSocketScenarios
 	/// </summary>
 	/// <param name="address">The printer's address.</param>
 	/// <param name="busyRetry">How long to keep trying a printer that refuses.</param>
+	/// <param name="loggerFactory">Where the print system logs, or <see langword="null"/> for nowhere.</param>
 	/// <returns>The catalog.</returns>
-	private static CatalogFixture CreateCatalog(Uri address, TimeSpan busyRetry)
+	private static CatalogFixture CreateCatalog(Uri address, TimeSpan busyRetry, ILoggerFactory? loggerFactory = null)
 	{
-		return new CatalogFixture(services => services.AddLatiprimereAppSocket(options =>
+		return new CatalogFixture(services =>
 		{
-			options.Printers.Add(new AppSocketPrinterSettings { Address = address, Name = "End-to-end socket printer" });
-			options.BusyRetryDuration = busyRetry;
-			options.CloseTimeout = TimeSpan.FromSeconds(5);
-		}));
+			if (loggerFactory is not null)
+			{
+				services.AddSingleton(loggerFactory);
+			}
+
+			services.AddLatiprimereAppSocket(options =>
+			{
+				options.Printers.Add(new AppSocketPrinterSettings { Address = address, Name = "End-to-end socket printer" });
+				options.BusyRetryDuration = busyRetry;
+				options.CloseTimeout = TimeSpan.FromSeconds(5);
+			});
+		});
 	}
 }

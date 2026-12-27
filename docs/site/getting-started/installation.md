@@ -17,9 +17,11 @@ Latiprimere is split into small packages: one that finds printers, and one for e
 | `Latiprimere.Rendering.Pdfium` | Lets the Windows spooler print PDFs, and renders PDFs for network printers that can't take them. |
 | `Latiprimere.Ipp`              | Prints straight to network printers, without CUPS or the spooler, on any platform.  |
 | `Latiprimere.HealthChecks`     | Optional: a health check that a printer is ready, for ASP.NET Core and worker services. See [Tracing, metrics and health checks](/docs/guides/tracing-metrics-and-health-checks/#health-checks). |
+| `Latiprimere.Outbox` | Optional: jobs for a network printer that is off wait on disk and are sent when it is back, for hours if need be, in order and never printed twice. See [Jobs for printers that are off](/docs/guides/jobs-for-printers-that-are-off/). |
 | `Latiprimere.Documents` | Optional: lays out documents such as packing slips, invoices and labels in code, with text, tables, images and barcodes, as PDF; and saves them as templates to fill from your data or JSON. See [Making documents](/docs/guides/making-documents/) and [Document templates](/docs/guides/document-templates/). |
 | `Latiprimere.Documents.Designer` | Optional: the visual designer for document templates, as an Avalonia control to host in your own app. See [Designing documents](/docs/guides/designing-documents/). |
 | `Latiprimere.Documents.Commands` | Optional: builds labels in ZPL and receipts in ESC/POS, with text, barcodes, QR codes and images, to print as raw data. See [Labels and receipts](/docs/guides/labels-and-receipts/). |
+| `Latiprimere.Documents.Rendering` | Optional: makes the pages of a `Latiprimere.Documents` document into ZPL labels or an ESC/POS receipt, rendered in the printer's own dots, for label and receipt printers. Needs a renderer, such as `Latiprimere.Rendering.Pdfium`. See [Print a document on a label or receipt printer](/docs/guides/labels-and-receipts/#print-a-document-on-a-label-or-receipt-printer). |
 | `Latiprimere.AppSocket` | Optional: prints raw data, such as ZPL or ESC/POS, to label and receipt printers on port 9100, with no print queue set up. See [Printers on port 9100](/docs/guides/printers-on-port-9100/). |
 | `Latiprimere.Preview` | Optional: shows each page of a PDF, image or text as it would print, as pixels or PNG, for a web app, a service or a UI control, with no UI framework. Needs a renderer, such as `Latiprimere.Rendering.Pdfium`. See [Previewing a print](/docs/guides/previewing-a-print/). |
 
@@ -80,7 +82,7 @@ foreach (PrinterInfo printer in printers)
 ```
 
 - **Dispose the print systems** when you've finished with them, as the `using` statements do. They hold connections. The catalog never disposes them.
-- **Pass a PDF rasteriser to the Windows factory** to print PDFs. Without one, the Windows spooler can print raw data only. `IppNetworkPrintSystemFactory.Create(new PdfiumRasterizer(), options, loggerFactory)` takes one too, for network printers that can't take PDF.
+- **Pass a PDF rasteriser to the Windows factory** to print PDFs. Without one, the Windows spooler can print raw data only. `IppNetworkPrintSystemFactory.Create(new PdfiumRasterizer(), options, loggerFactory)` takes one too, for network printers that can't take PDF. CUPS renders for itself, but `CupsPrintSystemFactory.Create(options, new PdfiumRasterizer(), loggerFactory)` uses it to print [several documents in one job](/docs/guides/print-options-and-jobs/#several-documents-in-one-job).
 - **Each factory takes the same settings** as its `Add…` method, for example `CupsPrintSystemFactory.Create(new CupsOptions { Server = "printserver:631" })`. To log, pass an `ILoggerFactory` to the overload that takes one: see [Logging](/docs/guides/logging/#without-dependency-injection).
 
 The code on this page is in [Installation.cs](https://github.com/bananocraft-miner82/Latiprimere/blob/main/samples/Latiprimere.Examples/Installation.cs).

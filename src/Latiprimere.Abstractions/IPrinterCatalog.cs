@@ -50,7 +50,10 @@ public interface IPrinterCatalog
 	/// <returns>The printer.</returns>
 	/// <exception cref="ArgumentException"><paramref name="printerId"/> is <see langword="null"/>, empty or
 	/// whitespace.</exception>
-	/// <exception cref="PrinterNotFoundException">No printer has the given identifier.</exception>
+	/// <exception cref="PrinterNotFoundException">No printer has the given identifier: the print system that owns it
+	/// answered without it, or it isn't configured.</exception>
+	/// <exception cref="PrinterUnreachableException">The printer, or the print server in front of it, had to be asked
+	/// and couldn't be reached, as one that is off can't.</exception>
 	/// <exception cref="PrintSystemUnavailableException">No supported print system is available.</exception>
 	/// <exception cref="PrintException">The print system that owns the identifier failed while looking it
 	/// up.</exception>

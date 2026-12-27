@@ -14,6 +14,12 @@ internal sealed record WindowsCapabilitiesRecord
 	/// <summary>Gets the paper types, as DMMEDIA_* numbers and names.</summary>
 	public IReadOnlyList<WindowsMediaTypeRecord> MediaTypes { get; init; } = Array.Empty<WindowsMediaTypeRecord>();
 
+	/// <summary>Gets the resolutions the driver lists (DC_ENUMRESOLUTIONS), in dots per inch (ADR 0083).</summary>
+	public IReadOnlyList<(int Across, int Down)> Resolutions { get; init; } = Array.Empty<(int Across, int Down)>();
+
+	/// <summary>Gets the resolution in the driver's default DEVMODE, if it gives one rather than a quality.</summary>
+	public (int Across, int Down)? DefaultResolution { get; init; }
+
 	/// <summary>Gets the smallest custom paper, width and length in tenths of a millimetre, or <see langword="null"/>
 	/// if the driver takes no custom size.</summary>
 	public (short Width, short Length)? MinExtent { get; init; }

@@ -39,8 +39,6 @@ internal sealed class TestPageWriter
 	/// <summary>The job's name, unless the options give one.</summary>
 	internal const string JobName = "Latiprimere test page";
 
-	private const double PointsPerInch = 72;           // PDF's unit
-	private const double MillimetresPerInch = 25.4;
 	private const double TitleSize = 16;              // The title's size in points
 	private const double BodySize = 9;                // Every other line's
 	private const double CourierAdvance = 0.6;        // Courier's character width, as a part of its size
@@ -103,8 +101,8 @@ internal sealed class TestPageWriter
 	{
 		ArgumentNullException.ThrowIfNull(facts);
 
-		double width = facts.Paper.WidthMillimeters * TestPageWriter.PointsPerInch / TestPageWriter.MillimetresPerInch;
-		double height = facts.Paper.HeightMillimeters * TestPageWriter.PointsPerInch / TestPageWriter.MillimetresPerInch;
+		double width = Units.MillimetresToPoints(facts.Paper.WidthMillimeters);
+		double height = Units.MillimetresToPoints(facts.Paper.HeightMillimeters);
 		MemoryStream output = new MemoryStream();
 
 		using (PdfDocumentWriter pdf = new PdfDocumentWriter(output))
@@ -313,7 +311,7 @@ internal sealed class TestPageWriter
 	/// </summary>
 	private void WriteRulers()
 	{
-		double millimetre = TestPageWriter.PointsPerInch / TestPageWriter.MillimetresPerInch;
+		double millimetre = Units.MillimetresToPoints(1);
 
 		this.DrawRuler
 		(
@@ -326,9 +324,9 @@ internal sealed class TestPageWriter
 		this.DrawRuler
 		(
 			(int)(TestPageWriter.RulerInches * 4),
-			TestPageWriter.PointsPerInch / 4,
+			Units.PointsPerInch / 4,
 			4,
-			[(0, "0"), (TestPageWriter.PointsPerInch, "1"), (2 * TestPageWriter.PointsPerInch, "2"), (3 * TestPageWriter.PointsPerInch, "3"), (4 * TestPageWriter.PointsPerInch, "4 in")]
+			[(0, "0"), (Units.PointsPerInch, "1"), (2 * Units.PointsPerInch, "2"), (3 * Units.PointsPerInch, "3"), (4 * Units.PointsPerInch, "4 in")]
 		);
 
 		this.WriteLine("Each ruler should measure exactly what it says. Shorter means the page was scaled.");

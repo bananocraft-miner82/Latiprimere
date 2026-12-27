@@ -19,7 +19,7 @@ namespace Latiprimere.Rendering.Pdfium;
 /// together.
 /// </para>
 /// </remarks>
-public sealed unsafe class PdfiumRasterizer : IPdfRasterizer
+public sealed unsafe partial class PdfiumRasterizer : IPdfRasterizer, IPdfCombiner
 {
 	private const int InitialBufferBytes = 64 * 1024; // For streams whose length isn't known
 

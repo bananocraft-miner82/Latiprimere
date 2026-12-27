@@ -155,6 +155,249 @@ public sealed class IppConnectionHandlerTests
 		Assert.Equal(Uri.UriSchemeHttps, stub.LastRequestUri?.Scheme);
 	}
 
+	[Fact]
+	public async Task GivenKerberosWhenRequestSentThenSendsATokenAsNegotiate()
+	{
+		// Arrange
+		StubHttpMessageHandler stub = IppConnectionHandlerTests.CreateStub();
+		IppConnectionSecurity security = IppConnectionHandlerTests.CreateKerberosSecurity(new FakeKerberosTokenMaker());
+		using HttpClient client = IppConnectionHandlerTests.CreateClient(security, stub);
+
+		// Act
+		await IppConnectionHandlerTests.PostAsync(client, "http://printserver:631/printers/Office");
+
+		// Assert — over TLS, as Kerberos turns it on for CUPS
+		Assert.Equal("Negotiate", stub.LastAuthorization?.Scheme);
+		Assert.Equal(FakeKerberosTokenMaker.GetExpectedToken(1), stub.LastAuthorization?.Parameter);
+		Assert.Equal(Uri.UriSchemeHttps, stub.LastRequestUri?.Scheme);
+	}
+
+	[Fact]
+	public async Task GivenKerberosWhenTwoRequestsSentThenEachHasATokenOfItsOwn()
+	{
+		// Arrange
+		StubHttpMessageHandler stub = IppConnectionHandlerTests.CreateStub();
+		FakeKerberosTokenMaker maker = new FakeKerberosTokenMaker();
+		using HttpClient client = IppConnectionHandlerTests.CreateClient(IppConnectionHandlerTests.CreateKerberosSecurity(maker), stub);
+
+		// Act
+		await IppConnectionHandlerTests.PostAsync(client, "http://printserver:631/printers/Office");
+		string? first = stub.LastAuthorization?.Parameter;
+		await IppConnectionHandlerTests.PostAsync(client, "http://printserver:631/jobs/7");
+
+		// Assert — a server's replay cache takes each token only once
+		Assert.Equal(2, maker.Calls);
+		Assert.Equal(FakeKerberosTokenMaker.GetExpectedToken(1), first);
+		Assert.Equal(FakeKerberosTokenMaker.GetExpectedToken(2), stub.LastAuthorization?.Parameter);
+	}
+
+	[Fact]
+	public async Task GivenKerberosAndCredentialsWhenRequestSentThenSendsNoBasic()
+	{
+		// Arrange — credentials beside Kerberos, which the factories never set, still aren't sent
+		StubHttpMessageHandler stub = IppConnectionHandlerTests.CreateStub();
+
+		IppConnectionSecurity security = IppConnectionHandlerTests.CreateKerberosSecurity(new FakeKerberosTokenMaker()) with
+		{
+			Credentials = new NetworkCredential("ann", "secret")
+		};
+
+		using HttpClient client = IppConnectionHandlerTests.CreateClient(security, stub);
+
+		// Act
+		await IppConnectionHandlerTests.PostAsync(client, "http://printserver:631/printers/Office");
+
+		// Assert
+		Assert.Equal("Negotiate", stub.LastAuthorization?.Scheme);
+	}
+
+	[Fact]
+	public async Task GivenKerberosKeptToTlsWhenPlainRequestSentThenSendsNoTokenAndNoBasic()
+	{
+		// Arrange — as direct IPP keeps credentials to IPPS
+		StubHttpMessageHandler stub = IppConnectionHandlerTests.CreateStub();
+		FakeKerberosTokenMaker maker = new FakeKerberosTokenMaker();
+
+		IppConnectionSecurity security = new IppConnectionSecurity
+		{
+			Kerberos                    = new KerberosAuthentication(servicePrincipalName: null, credentials: null, maker),
+			Credentials                 = new NetworkCredential("ann", "secret"),
+			SendsCredentialsOnlyOverTls = true
+		};
+
+		using HttpClient client = IppConnectionHandlerTests.CreateClient(security, stub);
+
+		// Act
+		await IppConnectionHandlerTests.PostAsync(client, "http://printer:631/ipp/print");
+
+		// Assert
+		Assert.Null(stub.LastAuthorization);
+		Assert.Equal(0, maker.Calls);
+	}
+
+	[Fact]
+	public async Task GivenTokenNotMadeWhenRequestSentThenThrowsWithoutSendingIt()
+	{
+		// Arrange
+		StubHttpMessageHandler stub = IppConnectionHandlerTests.CreateStub();
+		FakeKerberosTokenMaker maker = new FakeKerberosTokenMaker(System.Net.Security.NegotiateAuthenticationStatusCode.UnknownCredentials);
+		using HttpClient client = IppConnectionHandlerTests.CreateClient(IppConnectionHandlerTests.CreateKerberosSecurity(maker), stub);
+
+		// Act
+		Func<Task> post = () => IppConnectionHandlerTests.PostAsync(client, "http://printserver:631/printers/Office");
+
+		// Assert
+		KerberosTokenException exception = await Assert.ThrowsAsync<KerberosTokenException>(post);
+		Assert.Contains("There is no Kerberos ticket", exception.Message, StringComparison.Ordinal);
+		Assert.Null(stub.LastRequestUri);
+	}
+
+	[Fact]
+	public async Task GivenAPrinterInPrinterKerberosWhenRequestSentOverIppsThenSendsItsTokenAndNotTheSharedPassword()
+	{
+		// Arrange — as direct IPP has it: a shared password, and Kerberos for one printer
+		StubHttpMessageHandler stub = IppConnectionHandlerTests.CreateStub();
+		FakeKerberosTokenMaker maker = new FakeKerberosTokenMaker();
+
+		IppConnectionSecurity security = new IppConnectionSecurity
+		{
+			Credentials                 = new NetworkCredential("ann", "secret"),
+			SendsCredentialsOnlyOverTls = true,
+			PrinterKerberos             = new Dictionary<string, KerberosAuthentication>
+			{
+				["print.example.com:631"] = new KerberosAuthentication(servicePrincipalName: null, credentials: null, maker)
+			}
+		};
+
+		using HttpClient client = IppConnectionHandlerTests.CreateClient(security, stub);
+
+		// Act
+		await IppConnectionHandlerTests.PostAsync(client, "https://print.example.com:631/ipp/print");
+		AuthenticationHeaderValue? toPrinter = stub.LastAuthorization;
+		await IppConnectionHandlerTests.PostAsync(client, "https://other.example.com:631/ipp/print");
+
+		// Assert — the other printer gets the shared password
+		Assert.Equal("Negotiate", toPrinter?.Scheme);
+		Assert.Equal("HTTP/print.example.com", maker.LastServicePrincipalName);
+		Assert.Equal("Basic", stub.LastAuthorization?.Scheme);
+		Assert.Equal(1, maker.Calls);
+	}
+
+	[Fact]
+	public async Task GivenAPrinterInPrinterKerberosWhenPlainRequestSentThenSendsNoTokenAndNoPassword()
+	{
+		// Arrange — its token goes only over TLS, and the shared password never goes in its place
+		StubHttpMessageHandler stub = IppConnectionHandlerTests.CreateStub();
+		FakeKerberosTokenMaker maker = new FakeKerberosTokenMaker();
+
+		IppConnectionSecurity security = new IppConnectionSecurity
+		{
+			Credentials                 = new NetworkCredential("ann", "secret"),
+			SendsCredentialsOnlyOverTls = true,
+			PrinterKerberos             = new Dictionary<string, KerberosAuthentication>
+			{
+				["print.example.com:631"] = new KerberosAuthentication(servicePrincipalName: null, credentials: null, maker)
+			}
+		};
+
+		using HttpClient client = IppConnectionHandlerTests.CreateClient(security, stub);
+
+		// Act
+		await IppConnectionHandlerTests.PostAsync(client, "http://print.example.com:631/ipp/print");
+
+		// Assert
+		Assert.Null(stub.LastAuthorization);
+		Assert.Equal(0, maker.Calls);
+	}
+
+	[Theory]
+	[InlineData(new[] { "Negotiate" }, true)]
+	[InlineData(new[] { "Negotiate", "Basic realm=\"CUPS\"" }, false)]
+	[InlineData(new[] { "Basic realm=\"CUPS\"" }, false)]
+	[InlineData(new string[0], false)]
+	public async Task GivenAServerThatAsksForAuthenticationWhenNoTokenSentThenOnlyAKerberosChallengeIsToldApart(string[] challenges, bool expected)
+	{
+		// Arrange — challenges are the server's WWW-Authenticate, and expected whether it asks only for Kerberos
+		// (provided by InlineData above)
+		StubHttpMessageHandler stub = new StubHttpMessageHandler(HttpStatusCode.Unauthorized, "text/html", [])
+		{
+			Challenges = challenges
+		};
+
+		IppConnectionSecurity security = new IppConnectionSecurity { KerberosOptionName = "CupsOptions.Kerberos" };
+		using HttpClient client = IppConnectionHandlerTests.CreateClient(security, stub);
+
+		// Act
+		Exception? exception = await Record.ExceptionAsync(() => IppConnectionHandlerTests.PostAsync(client, "http://printserver:631/printers/Office"));
+
+		// Assert
+		Assert.Equal(expected, exception is not null);
+
+		if (exception is not null)
+		{
+			HttpRequestException request = Assert.IsType<HttpRequestException>(exception);
+			Assert.Equal(HttpStatusCode.Unauthorized, request.StatusCode);
+			Assert.IsType<KerberosChallengeException>(request.InnerException);
+			Assert.Contains("Set CupsOptions.Kerberos", request.Message, StringComparison.Ordinal);
+		}
+	}
+
+	[Fact]
+	public async Task GivenATokenSentWhenTheServerAsksForKerberosAgainThenTheRefusalIsLeftToTheAdapter()
+	{
+		// Arrange — the ticket was refused, which isn't Kerberos being off
+		StubHttpMessageHandler stub = new StubHttpMessageHandler(HttpStatusCode.Unauthorized, "text/html", [])
+		{
+			Challenges = ["Negotiate"]
+		};
+
+		IppConnectionSecurity security = IppConnectionHandlerTests.CreateKerberosSecurity(new FakeKerberosTokenMaker()) with
+		{
+			KerberosOptionName = "CupsOptions.Kerberos"
+		};
+
+		using HttpClient client = IppConnectionHandlerTests.CreateClient(security, stub);
+
+		// Act
+		Exception? exception = await Record.ExceptionAsync(() => IppConnectionHandlerTests.PostAsync(client, "http://printserver:631/printers/Office"));
+
+		// Assert
+		Assert.Null(exception);
+	}
+
+	[Fact]
+	public async Task GivenNoKerberosOptionWhenTheServerAsksForKerberosThenTheResponseIsReturned()
+	{
+		// Arrange — the Windows route, which can't send Kerberos, and falls back to the driver instead
+		StubHttpMessageHandler stub = new StubHttpMessageHandler(HttpStatusCode.Unauthorized, "text/html", [])
+		{
+			Challenges = ["Negotiate"]
+		};
+
+		IppConnectionSecurity security = new IppConnectionSecurity { UseTls = true };
+		using HttpClient client = IppConnectionHandlerTests.CreateClient(security, stub);
+
+		// Act
+		Exception? exception = await Record.ExceptionAsync(() => IppConnectionHandlerTests.PostAsync(client, "http://printserver:631/printers/Office"));
+
+		// Assert
+		Assert.Null(exception);
+	}
+
+	/// <summary>
+	/// Creates the security CUPS has with Kerberos: TLS, and a token with every request.
+	/// </summary>
+	/// <param name="maker">Makes the tokens.</param>
+	/// <returns>The security.</returns>
+	private static IppConnectionSecurity CreateKerberosSecurity(FakeKerberosTokenMaker maker)
+	{
+		return new IppConnectionSecurity
+		{
+			UseTls   = true,
+			Kerberos = new KerberosAuthentication(servicePrincipalName: null, credentials: null, maker)
+		};
+	}
+
 	/// <summary>
 	/// Creates a handler that answers every request with an empty 200 response.
 	/// </summary>

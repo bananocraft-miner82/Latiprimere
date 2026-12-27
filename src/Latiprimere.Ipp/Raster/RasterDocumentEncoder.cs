@@ -27,7 +27,6 @@ namespace Latiprimere.Ipp.Raster;
 internal static class RasterDocumentEncoder
 {
 	/// <summary>Hundredths of a millimetre in an inch, IPP's unit of paper size.</summary>
-	private const long HundredthsPerInch = 2540;
 
 	/// <summary>
 	/// Encodes a whole document.
@@ -61,6 +60,23 @@ internal static class RasterDocumentEncoder
 
 		try
 		{
+			// Several pages on each sheet, placed as the sheets are rendered: page ranges are applied as they are placed,
+			// and sides alternate by sheet (ADR 0083)
+			if (settings.PagesPerSheet > 1)
+			{
+				PageSize paper = new PageSize(Units.MillimetresToPoints(settings.Media.WidthMillimeters), Units.MillimetresToPoints(settings.Media.HeightMillimeters));
+				document = SheetDocument.Create(document, settings.PageRanges, settings.PagesPerSheet, paper, settings.Orientation);
+				settings = settings with { PageRanges = Array.Empty<PageRange>() };
+			}
+			else if (settings.Booklet)
+			{
+				// A booklet's sides are the paper as it is fed, its pages turned on it as the spread is read, so a side
+				// isn't turned again (ADR 0084)
+				PageSize paper = new PageSize(Units.MillimetresToPoints(settings.Media.WidthMillimeters), Units.MillimetresToPoints(settings.Media.HeightMillimeters));
+				document = SheetDocument.CreateBooklet(document, settings.PageRanges, paper);
+				settings = settings with { PageRanges = Array.Empty<PageRange>(), Orientation = PageOrientation.PrinterDefault };
+			}
+
 			// Only the pages asked for; sides alternate by the pages printed, not by their place in the document
 			IReadOnlyList<int> pages = PageSelection.Select(settings.PageRanges, document.PageCount);
 			writer.WriteStart(pages.Count);
@@ -94,9 +110,9 @@ internal static class RasterDocumentEncoder
 	/// <returns>The pixels, at least 1.</returns>
 	internal static int ToPixels(double millimetres, int dpi)
 	{
-		long hundredths = (long)Math.Round(millimetres * 100, MidpointRounding.AwayFromZero);
+		long hundredths = (long)Units.ToHundredths(millimetres);
 
-		return (int)Math.Max(1, hundredths * dpi / RasterDocumentEncoder.HundredthsPerInch);
+		return (int)Math.Max(1, hundredths * dpi / Units.HundredthsPerInch);
 	}
 
 	/// <summary>

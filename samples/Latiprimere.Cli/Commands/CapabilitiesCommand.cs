@@ -1,3 +1,4 @@
+using System.Globalization;
 using Latiprimere.Cli.Resources;
 
 namespace Latiprimere.Cli.Commands;
@@ -119,6 +120,25 @@ internal static class CapabilitiesCommand
 
 		CapabilitiesCommand.WriteLine
 		(
+			CliMessages.CapabilityResolutions,
+			capabilities.Resolutions.Select
+			(
+				resolution => CapabilitiesCommand.Mark(resolution.ToString(), resolution == capabilities.DefaultResolution)
+			)
+		);
+
+		// The counts the printer places, and any count to a limit where Latiprimere places them (ADR 0083)
+		IEnumerable<string> pagesPerSheet = capabilities.PagesPerSheet.Select(count => count.ToString(CultureInfo.InvariantCulture));
+
+		if (capabilities.MaxPagesPerSheet is int maximum)
+		{
+			pagesPerSheet = pagesPerSheet.Append(CliMessages.FormatPagesPerSheetUpTo(maximum));
+		}
+
+		CapabilitiesCommand.WriteLine(CliMessages.CapabilityPagesPerSheet, pagesPerSheet);
+
+		CapabilitiesCommand.WriteLine
+		(
 			CliMessages.CapabilityFinishings,
 			capabilities.Finishings.Select(finishing => finishing.ToString())
 		);
@@ -136,6 +156,43 @@ internal static class CapabilitiesCommand
 				? new[] { supportsPageRanges ? CliMessages.YesValue : CliMessages.NoValue }
 				: Array.Empty<string>()
 		);
+
+		// A PIN, accounting, banner pages, what the pages hold and booklets (ADR 0084)
+		CapabilitiesCommand.WriteLine
+		(
+			CliMessages.CapabilityReleasePin,
+			capabilities.MaxReleasePinLength is int pinLength ? [CliMessages.FormatReleasePinUpTo(pinLength)] : []
+		);
+
+		CapabilitiesCommand.WriteYesNo(CliMessages.CapabilityAccountId, capabilities.SupportsAccountId);
+		CapabilitiesCommand.WriteYesNo(CliMessages.CapabilityAccountingUserId, capabilities.SupportsAccountingUserId);
+		CapabilitiesCommand.WriteLine(CliMessages.CapabilityBannerPages, capabilities.BannerPages.Select(banner => banner.ToString()));
+		CapabilitiesCommand.WriteLine(CliMessages.CapabilityOptimizeFor, capabilities.ContentOptimizations.Select(optimization => optimization.ToString()));
+		CapabilitiesCommand.WriteYesNo(CliMessages.CapabilityBooklet, capabilities.SupportsBooklet);
+
+		// A label printer's darkness, speeds and how it finds each label (ADR 0084)
+		CapabilitiesCommand.WriteLine
+		(
+			CliMessages.CapabilityDarkness,
+			capabilities.DarknessLevels is int levels ? [CliMessages.FormatDarknessLevels(levels)] : []
+		);
+
+		CapabilitiesCommand.WriteLine
+		(
+			CliMessages.CapabilityPrintSpeeds,
+			capabilities.PrintSpeeds.Select
+			(
+				range => range.MinMillimetersPerSecond == range.MaxMillimetersPerSecond
+					? CliMessages.FormatPrintSpeed(range.MinMillimetersPerSecond.ToString("0.##", CultureInfo.CurrentCulture))
+					: CliMessages.FormatPrintSpeedRange
+					(
+						range.MinMillimetersPerSecond.ToString("0.##", CultureInfo.CurrentCulture),
+						range.MaxMillimetersPerSecond.ToString("0.##", CultureInfo.CurrentCulture)
+					)
+			)
+		);
+
+		CapabilitiesCommand.WriteLine(CliMessages.CapabilityMediaTracking, capabilities.MediaTrackings.Select(tracking => tracking.ToString()));
 
 		// Whether jobs can be held, ordered and printed again (ADR 0077)
 		CapabilitiesCommand.WriteYesNo(CliMessages.CapabilityHolding, capabilities.SupportsHoldingJobs);

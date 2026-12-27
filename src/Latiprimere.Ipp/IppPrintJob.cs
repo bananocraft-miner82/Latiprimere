@@ -19,6 +19,7 @@ internal sealed class IppPrintJob : IPrintJob
 	private readonly IReadOnlyCollection<IppOperation>? supportedOperations; // The printer's operations, if known
 	private int cancelMark;                   // Non-zero once CancelAsync cancelled the job: which cancel did
 	private int lastCancelMark;               // The mark the latest cancel took
+	private readonly KeptJobRead kept = new KeptJobRead(); // The status read, whose counts a forgotten job keeps if it was final (ADR 0084)
 
 	/// <summary>
 	/// Initialises a new instance of the <see cref="IppPrintJob"/> class.
@@ -88,6 +89,7 @@ internal sealed class IppPrintJob : IPrintJob
 		};
 
 		GetJobAttributesResponse response;
+		int run = this.kept.Run; // A restart while this is answered makes the answer the run before's
 
 		try
 		{
@@ -102,12 +104,16 @@ internal sealed class IppPrintJob : IPrintJob
 
 		try
 		{
-			return IppJobStatusMapper.ToPrintJobStatus
+			PrintJobStatus status = IppJobStatusMapper.ToPrintJobStatus
 			(
 				response.JobAttributes,
 				this.Id,
 				this.context.TimeProvider.GetUtcNow()
 			);
+
+			this.kept.Keep(status, run);
+
+			return status;
 		}
 		catch (Exception exception) when (IppResponseErrors.IsUnreadableData(exception))
 		{
@@ -216,10 +222,12 @@ internal sealed class IppPrintJob : IPrintJob
 			.ConfigureAwait(false);
 #pragma warning restore CS0618
 
-		// Printing again, so a job that is then forgotten wasn't cancelled by the cancel before it
+		// Printing again, so a job that is then forgotten wasn't cancelled by the cancel before it, and the counts of
+		// the run before aren't this run's
 		if (isRestarted)
 		{
 			Interlocked.CompareExchange(ref this.cancelMark, 0, cancelSeen);
+			this.kept.StartNewRun();
 		}
 
 		return isRestarted;
@@ -369,8 +377,11 @@ internal sealed class IppPrintJob : IPrintJob
 
 		DateTimeOffset now = this.context.TimeProvider.GetUtcNow();
 
-		return printer is null
+		// What it used isn't lost when the printer forgets it: the counts read once it had finished stay (ADR 0084)
+		PrintJobStatus status = printer is null
 			? IppJobStatusMapper.ToPrinterGoneStatus(this.Id, this.IsCancelRequested, now)
 			: IppJobStatusMapper.ToNoLongerListedStatus(this.Id, this.IsCancelRequested, now);
+
+		return IppJobStatusMapper.WithCounts(status, this.kept.Status);
 	}
 }

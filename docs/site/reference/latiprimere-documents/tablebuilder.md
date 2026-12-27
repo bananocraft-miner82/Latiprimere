@@ -126,6 +126,18 @@ Adds a header row of text, one cell to a column; the header is repeated at the t
 
 - [ArgumentNullException](https://learn.microsoft.com/dotnet/api/system.argumentnullexception): `cells`, or a cell's text, is `null`.
 
+### HeaderBackground
+
+```csharp
+public void HeaderBackground(Color color)
+```
+
+Sets the colour behind the header rows.
+
+**Parameters**
+
+- `color`: The colour.
+
 ### HeaderStyle
 
 ```csharp
@@ -141,6 +153,22 @@ Sets the style of the header's text that gives none, such as bold.
 **Exceptions**
 
 - [ArgumentNullException](https://learn.microsoft.com/dotnet/api/system.argumentnullexception): `style` is `null`.
+
+### Lines
+
+```csharp
+public void Lines(TableLines lines)
+```
+
+Sets the lines drawn on the cells' edges, such as [TableLines.Grid](/docs/reference/latiprimere-documents/tablelines/#grid) for every line, or `new TableLines { Outer = true, UnderHeader = true }`.
+
+**Parameters**
+
+- `lines`: The lines.
+
+**Exceptions**
+
+- [ArgumentNullException](https://learn.microsoft.com/dotnet/api/system.argumentnullexception): `lines` is `null`.
 
 ### Row
 

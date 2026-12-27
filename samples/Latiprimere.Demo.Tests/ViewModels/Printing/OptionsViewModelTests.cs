@@ -6,7 +6,7 @@ namespace Latiprimere.Demo.Tests.ViewModels.Printing;
 
 public sealed class OptionsViewModelTests
 {
-	private const PrintOptionKinds Everything = (PrintOptionKinds)0x7FFFF;
+	private const PrintOptionKinds Everything = (PrintOptionKinds)0x3FFFFFFF;
 
 	private static readonly InputTray Manual = new InputTray { Id = "manual", Name = "Manual" };
 
@@ -30,11 +30,22 @@ public sealed class OptionsViewModelTests
 		Assert.Equal(PageOrientation.PrinterDefault, built.Orientation);
 		Assert.Equal(ColorMode.PrinterDefault, built.ColorMode);
 		Assert.Equal(PrintQuality.PrinterDefault, built.Quality);
+		Assert.Null(built.Resolution);
+		Assert.Equal(1, built.PagesPerSheet);
 		Assert.Equal(ScalingMode.PrinterDefault, built.Scaling);
 		Assert.Empty(built.Finishings);
 		Assert.False(built.Borderless);
 		Assert.False(built.Hold);
 		Assert.Null(built.Priority);
+		Assert.Null(built.AccountId);
+		Assert.Null(built.AccountingUserId);
+		Assert.Null(built.ReleasePin);
+		Assert.Equal(BannerPages.PrinterDefault, built.BannerPages);
+		Assert.Equal(ContentOptimization.PrinterDefault, built.OptimizeFor);
+		Assert.False(built.Booklet);
+		Assert.Null(built.Darkness);
+		Assert.Null(built.PrintSpeed);
+		Assert.Equal(MediaTracking.PrinterDefault, built.MediaTracking);
 		Assert.Empty(built.VendorOptions);
 		Assert.Null(built.OutputFile);
 	}
@@ -54,6 +65,8 @@ public sealed class OptionsViewModelTests
 		OptionsViewModelTests.Choose(options.Duplex, DuplexMode.LongEdge);
 		OptionsViewModelTests.Choose(options.ColorMode, ColorMode.Monochrome);
 		OptionsViewModelTests.Choose(options.Quality, PrintQuality.High);
+		OptionsViewModelTests.Choose(options.Resolution, PrintResolution.Symmetric(600));
+		OptionsViewModelTests.Choose(options.PagesPerSheet, 4);
 		options.Finishings.Single(finishing => (Finishing)finishing.Value == Finishing.Staple).IsChecked = true;
 
 		// Act
@@ -69,7 +82,24 @@ public sealed class OptionsViewModelTests
 		Assert.Equal(DuplexMode.LongEdge, built.Duplex);
 		Assert.Equal(ColorMode.Monochrome, built.ColorMode);
 		Assert.Equal(PrintQuality.High, built.Quality);
+		Assert.Equal(PrintResolution.Symmetric(600), built.Resolution);
+		Assert.Equal(4, built.PagesPerSheet);
 		Assert.Equal([Finishing.Staple], built.Finishings);
+	}
+
+	[Theory]
+	[InlineData(4, new[] { 2, 3, 4 })]
+	[InlineData(null, new[] { 2, 3 })]
+	public void GivenWhatThePrinterAndLatiprimerePlaceWhenPagesPerSheetOfferedThenTheirCountsAboveOneAreListed(int? maximum, int[] expected)
+	{
+		// Arrange — the printer places 2 and 3; Latiprimere places any count to the maximum (provided by InlineData above)
+		PrinterCapabilities capabilities = new PrinterCapabilities { PagesPerSheet = [1, 3, 2], MaxPagesPerSheet = maximum };
+
+		// Act
+		IEnumerable<int> counts = OptionsViewModel.PagesPerSheetCounts(capabilities);
+
+		// Assert
+		Assert.Equal(expected, counts);
 	}
 
 	[Fact]
@@ -282,6 +312,74 @@ public sealed class OptionsViewModelTests
 	}
 
 	[Fact]
+	public void GivenOfficeAndLabelSettingsChosenWhenBuiltThenEachIsSent()
+	{
+		// Arrange (ADR 0084)
+		OptionsViewModel options = OptionsViewModelTests.Create(OptionsViewModelTests.FullCapabilities());
+
+		// Act
+		options.AccountId = "sales";
+		options.AccountingUserId = "ann";
+		options.ReleasePin = "4711";
+		OptionsViewModelTests.Choose(options.BannerPages, BannerPages.Start);
+		OptionsViewModelTests.Choose(options.OptimizeFor, ContentOptimization.Text);
+		options.Booklet = true;
+		options.Darkness = -20;
+		options.PrintSpeed = 101.6m;
+		OptionsViewModelTests.Choose(options.MediaTracking, MediaTracking.Gap);
+		PrintOptions built = options.Build("Invoice.pdf").Options!;
+
+		// Assert
+		Assert.Equal("sales", built.AccountId);
+		Assert.Equal("ann", built.AccountingUserId);
+		Assert.Equal("4711", built.ReleasePin);
+		Assert.Equal(BannerPages.Start, built.BannerPages);
+		Assert.Equal(ContentOptimization.Text, built.OptimizeFor);
+		Assert.True(built.Booklet);
+		Assert.Equal(-20, built.Darkness);
+		Assert.Equal(101.6, built.PrintSpeed);
+		Assert.Equal(MediaTracking.Gap, built.MediaTracking);
+		Assert.Equal("25.4 to 304.8 mm/s".Replace(".", System.Globalization.CultureInfo.CurrentCulture.NumberFormat.NumberDecimalSeparator, StringComparison.Ordinal), options.PrintSpeedsText);
+	}
+
+	[Fact]
+	public void GivenAPrinterThatSaysItCantTakeAnAccountOrBookletsWhenBuiltThenNeitherIsSent()
+	{
+		// Arrange
+		OptionsViewModel options = OptionsViewModelTests.Create(OptionsViewModelTests.FullCapabilities() with { SupportsAccountId = false, SupportsBooklet = false, MaxReleasePinLength = 0 });
+
+		// Act
+		options.AccountId = "sales";
+		options.Booklet = true;
+		options.ReleasePin = "4711";
+		PrintOptions built = options.Build("Invoice.pdf").Options!;
+
+		// Assert
+		Assert.False(options.AccountIdAllowed);
+		Assert.False(options.BookletAllowed);
+		Assert.False(options.ReleasePinAllowed);
+		Assert.Null(built.AccountId);
+		Assert.False(built.Booklet);
+		Assert.Null(built.ReleasePin);
+	}
+
+	[Fact]
+	public void GivenAPinTooLongForPrintOptionsWhenBuiltThenSaysWhyWithoutShowingIt()
+	{
+		// Arrange
+		OptionsViewModel options = OptionsViewModelTests.Create(OptionsViewModelTests.FullCapabilities());
+
+		// Act
+		options.ReleasePin = new string('7', 300);
+		OptionsBuildResult result = options.Build("Invoice.pdf");
+
+		// Assert
+		Assert.Null(result.Options);
+		Assert.NotNull(result.Error);
+		Assert.DoesNotContain("7777", result.Error, StringComparison.Ordinal);
+	}
+
+	[Fact]
 	public void GivenAFractionTypedWhenBuiltThenTheWholeNumberTheBoxShowsIsSent()
 	{
 		// Arrange: the boxes show "0", which rounds halves away from zero; a cast would cut 50.7 to 50
@@ -366,8 +464,16 @@ public sealed class OptionsViewModelTests
 			DuplexModes = [DuplexMode.OneSided, DuplexMode.LongEdge, DuplexMode.ShortEdge],
 			ColorModes = [ColorMode.Monochrome, ColorMode.Color],
 			PrintQualities = [PrintQuality.Draft, PrintQuality.Normal, PrintQuality.High],
+			Resolutions = [PrintResolution.Symmetric(300), PrintResolution.Symmetric(600)],
+			PagesPerSheet = [2, 3],
+			MaxPagesPerSheet = 4,
 			Finishings = [Finishing.Staple, Finishing.Punch],
 			MaxCopies = 99,
+			BannerPages = [BannerPages.None, BannerPages.Start],
+			ContentOptimizations = [ContentOptimization.Auto, ContentOptimization.Text],
+			MediaTrackings = [MediaTracking.Continuous, MediaTracking.Gap],
+			PrintSpeeds = [new PrintSpeedRange { MinMillimetersPerSecond = 25.4, MaxMillimetersPerSecond = 304.8 }],
+			DarknessLevels = 30,
 			VendorOptions =
 			[
 				new VendorOption

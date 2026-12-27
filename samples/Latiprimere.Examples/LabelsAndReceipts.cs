@@ -1,16 +1,20 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using Latiprimere;
+using Latiprimere.Documents;
 using Latiprimere.Documents.Commands;
+using Latiprimere.Documents.Rendering;
+using Latiprimere.Rendering;
 
 namespace LatiprimereExamples;
 
 /// <summary>
-/// The examples from "Labels and receipts": labels and receipts built in the printer's own language, the same written
-/// by hand, and PDF labels on a custom size.
+/// The examples from "Labels and receipts": labels and receipts built in the printer's own language, the same made from
+/// documents and written by hand, and PDF labels on a custom size.
 /// </summary>
 internal static class LabelsAndReceipts
 {
@@ -78,6 +82,39 @@ internal static class LabelsAndReceipts
 			.Align(EscPosAlignment.Center)
 			.Image(logo)
 			.Line("Thank you for visiting")
+			.Feed(3)
+			.Cut();
+
+		await printer.SubmitAsync(receipt.ToPrintContent(), new PrintOptions { JobName = "Receipt" });
+	}
+
+	/// <summary>
+	/// Prints a document on a Zebra label printer, a label for each page, rendered in the printer's own dots.
+	/// </summary>
+	/// <param name="printer">The label printer, at 203 dpi.</param>
+	/// <param name="rasterizer">Renders the pages, such as PdfiumRasterizer.</param>
+	/// <param name="document">The document, on pages of the label's size.</param>
+	/// <returns>A task that completes when the labels have been sent.</returns>
+	public static async Task PrintDocumentLabelsAsync(IPrinter printer, IPdfRasterizer rasterizer, Document document)
+	{
+		IReadOnlyList<ZplLabel> labels = document.ToZplLabels(rasterizer, new ZplLabelSettings { Dpi = 203 });
+
+		IPrintJob job = await printer.SubmitAsync(ZplLabel.Combine(labels), new PrintOptions { JobName = "Labels" });
+
+		Console.WriteLine($"Sent {labels.Count} label(s) as job {job.Id}");
+	}
+
+	/// <summary>
+	/// Prints a document on an ESC/POS receipt printer with 80 mm paper, rendered in the printer's own dots, then cuts
+	/// the paper.
+	/// </summary>
+	/// <param name="printer">The receipt printer.</param>
+	/// <param name="rasterizer">Renders the pages, such as PdfiumRasterizer.</param>
+	/// <param name="document">The document, on 80 mm paper on a roll.</param>
+	/// <returns>A task that completes when the receipt has been sent.</returns>
+	public static async Task PrintDocumentReceiptAsync(IPrinter printer, IPdfRasterizer rasterizer, Document document)
+	{
+		EscPosReceipt receipt = document.ToEscPosReceipt(rasterizer, new EscPosSettings { PaperWidthDots = 576 })
 			.Feed(3)
 			.Cut();
 
@@ -154,6 +191,31 @@ internal static class LabelsAndReceipts
 		MediaType? labels = capabilities.MediaTypes.FirstOrDefault(type => type.Id == "labels");
 
 		PrintOptions options = new PrintOptions { MediaSize = size, MediaType = labels };
+		IPrintJob job = await printer.SubmitAsync(PrintContent.FromPdf(label), options);
+
+		Console.WriteLine($"Sent the label as job {job.Id}");
+	}
+
+	/// <summary>
+	/// Prints a PDF label a little darker and slower, finding each label by the gap between them, where the label
+	/// printer takes those settings (ADR 0084).
+	/// </summary>
+	/// <param name="printer">The label printer.</param>
+	/// <param name="label">The PDF label, 102 x 152 mm.</param>
+	/// <returns>A task that completes when the job has been sent.</returns>
+	public static async Task PrintDarkerLabelAsync(IPrinter printer, Stream label)
+	{
+		PrinterCapabilities capabilities = await printer.GetCapabilitiesAsync();
+		const double slow = 50.8; // Two inches a second
+
+		PrintOptions options = new PrintOptions
+		{
+			MediaSize = MediaSize.Custom(102, 152),
+			Darkness = capabilities.DarknessLevels is not null ? 20 : null,
+			PrintSpeed = capabilities.PrintSpeeds.Any(range => range.Contains(slow)) ? slow : null,
+			MediaTracking = capabilities.MediaTrackings.Contains(MediaTracking.Gap) ? MediaTracking.Gap : MediaTracking.PrinterDefault,
+		};
+
 		IPrintJob job = await printer.SubmitAsync(PrintContent.FromPdf(label), options);
 
 		Console.WriteLine($"Sent the label as job {job.Id}");

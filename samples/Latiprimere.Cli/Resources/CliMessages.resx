@@ -21,14 +21,22 @@
   Latiprimere.Cli hold|release|restart &lt;printer-id&gt; &lt;job-id&gt;
   Latiprimere.Cli priority &lt;printer-id&gt; &lt;job-id&gt; &lt;1-100&gt;
   Latiprimere.Cli print-capabilities &lt;printer-id&gt; [--ticket FILE | --default-ticket]
-  Latiprimere.Cli print &lt;printer-id&gt; &lt;file&gt; [--raw] [--copies N] [--duplex one|long|short] [--landscape] [--cancel]
+  Latiprimere.Cli print &lt;printer-id&gt; &lt;file&gt; [&lt;file&gt;...] [--raw] [--copies N] [--duplex one|long|short] [--landscape] [--cancel]
                  [--output FILE] [--stats] [--paper NAME] [--color color|mono|auto|bw] [--tray ID] [--option KEY=VALUE]...
                  [--ticket FILE] [--pages LIST] [--quality draft|normal|high] [--hold] [--priority 1-100]
+                 [--resolution DPI|DPIxDPI] [--pages-per-sheet 1-100] [--booklet]
+                 [--account ID] [--accounting-user NAME] [--banner-pages none|start|end|both]
+                 [--optimize-for auto|text|graphics|text-and-graphics|photo]
+                 [--darkness -100-100] [--print-speed MM/S] [--media-tracking continuous|gap|mark|web]
                  [--orientation portrait|landscape|reverse-landscape|reverse-portrait]
   Latiprimere.Cli preview &lt;printer-id&gt; &lt;file&gt; &lt;folder&gt; [print's options]
   Latiprimere.Cli print-template &lt;printer-id&gt; &lt;file.lpdt&gt; &lt;data.json&gt; [print's options]
+  Latiprimere.Cli outbox print &lt;printer-id&gt; &lt;file&gt; [&lt;file&gt;...] [print's options]
+  Latiprimere.Cli outbox run|list
+  Latiprimere.Cli outbox cancel &lt;job-id&gt;
 
 Files ending .png, .jpg or .jpeg are sent as images, .txt as UTF-8 text, others as PDF, unless --raw is given. --cancel cancels the job straight after submitting it.
+Several files print as one job, each starting on a new sheet, copies being whole sets; --pages and --booklet need one file.
 jobs lists the jobs waiting or printing, in the order they'll print; --all adds the finished jobs the printer still
 remembers, and --mine lists only your own.
 --hold sends the job held, so it waits until released with release; hold holds a job already waiting, and restart
@@ -38,6 +46,21 @@ nothing to change, such as releasing a job that isn't held.
 --output prints to FILE instead of the device (Windows printers only). --stats reports time and memory used.
 --color bw prints black and white only, with no grey, for labels and barcodes; auto lets each page be colour or not.
 --orientation reverse-landscape turns pages the other way from landscape, and reverse-portrait upside down.
+--resolution asks for dots per inch, as 600 or 600x1200; caps lists those a printer offers. --pages-per-sheet puts
+that many pages on each sheet, any count to 100, where Latiprimere lays the pages out; caps says which counts a printer
+places itself, and up to what count Latiprimere does.
+--booklet prints two pages on each side, two-sided on the short edge, in the order that folds into a booklet.
+--account and --accounting-user charge the job to an account and a person; --banner-pages adds banner pages;
+--optimize-for says what the pages hold. Set LATIPRIMERE_RELEASE_PIN to hold the job at the printer until the PIN is
+entered there; it is never an argument, which the shell's history would keep. --darkness, --print-speed (in
+millimetres per second) and --media-tracking are for label printers. caps says which a printer takes; a Windows queue
+applies them, but for --booklet, only through its IPP printer, for a PDF.
+outbox print queues a job on disk, for a network printer that may be off, and sends it, trying again for 24 hours
+until the printer is back; outbox run sends the jobs waiting. Both run until every job has finished: Ctrl+C stops
+them, leaving the jobs in the outbox for the next run, and only one can run at a time. outbox list lists the jobs, and
+outbox cancel cancels one that is waiting. The outbox is in LATIPRIMERE_OUTBOX, or Latiprimere\Outbox in the local
+application data. It takes print's options but not --paper, --tray, --hold, --cancel or --stats, nor a PIN or a PDF
+password, which would be kept on disk.
 --paper and --tray take a paper size's name (such as iso_a4_210x297mm) and a tray's ID, as caps lists them.
 --pages prints only the pages listed, such as 1-3,5, counted from 1. A PDF with a password is opened with the one in
 LATIPRIMERE_PDF_PASSWORD.
@@ -49,14 +72,20 @@ print-template fills a document template (.lpdt) from a JSON file and prints it 
 options with their values. --ticket sends a Print Ticket file as windows:print-ticket (Windows printers only).
 print-capabilities writes a Windows printer driver's Print Capabilities as XML, for the defaults with any --ticket
 FILE merged on, or with --default-ticket its default Print Ticket.
-Set CUPS_SERVER (for example localhost:631) to use a CUPS server from Windows.
+Set CUPS_SERVER (for example localhost:631) to use a CUPS server from Windows. A CUPS server reached over TLS, as
+with Kerberos, often presents a certificate it made itself: trust it by listing its SHA-256 thumbprint, checked with
+openssl on a machine you trust, in LATIPRIMERE_CUPS_FINGERPRINTS (comma-separated).
 IPP printers on the network are found automatically and listed by name; quote IDs with spaces, for example
 "ipp:dnssd:Office Laser". List other printers in LATIPRIMERE_IPP_PRINTERS (comma-separated URIs, for example
 ipp://192.168.1.20/ipp/print). Trust the certificates of printers reached over ipps:// by listing their SHA-256
 fingerprints, checked against each printer's own web page, in LATIPRIMERE_IPP_FINGERPRINTS (comma-separated).
 List label and receipt printers reached on port 9100 in LATIPRIMERE_SOCKET_PRINTERS (comma-separated addresses, for
 example socket://192.168.1.30), and send them ZPL or ESC/POS files with print --raw; their IDs are their addresses
-with the port, such as socket://192.168.1.30:9100.</value>
+with the port, such as socket://192.168.1.30:9100.
+Set LATIPRIMERE_KERBEROS to 1 to sign in to the CUPS server and to network printers with this computer's Kerberos
+ticket, from a domain logon or kinit; network printers get it over ipps:// only. For a server reached by IP address,
+set it to the server's principal instead, such as HTTP/print.example.com, which network printers then get only if
+listed in LATIPRIMERE_IPP_PRINTERS.</value>
 	</data>
 	<data name="PrintersHeading" xml:space="preserve">
 		<value>Printers:</value>
@@ -117,6 +146,14 @@ with the port, such as socket://192.168.1.30:9100.</value>
 		<value> [{0}]</value>
 		<comment>{0} is the job's state reasons, comma-separated job-state-reasons keywords.</comment>
 	</data>
+	<data name="TrustCupsCertificateHint" xml:space="preserve">
+		<value>To trust this CUPS server, check that the thumbprint matches its certificate's, from openssl on a machine you trust, then list it in {0}: {0}={1}</value>
+		<comment>{0} is the environment variable, LATIPRIMERE_CUPS_FINGERPRINTS, {1} the certificate's SHA-256 thumbprint.</comment>
+	</data>
+	<data name="CupsFingerprintInvalid" xml:space="preserve">
+		<value>'{1}' in {0} isn't a SHA-256 thumbprint: give 64 hexadecimal digits, with or without colons.</value>
+		<comment>{0} is the environment variable, LATIPRIMERE_CUPS_FINGERPRINTS, {1} the value that isn't a thumbprint.</comment>
+	</data>
 	<data name="TrustCertificateHint" xml:space="preserve">
 		<value>To trust this printer, check that the fingerprint matches the one on its own web page, then list it in {0}: {0}={1}</value>
 		<comment>{0} is the environment variable, {1} the certificate's SHA-256 fingerprint.</comment>
@@ -142,6 +179,10 @@ with the port, such as socket://192.168.1.30:9100.</value>
 	<data name="SocketPrinterAddressInvalid" xml:space="preserve">
 		<value>{0} has '{1}', which isn't an absolute socket:// address, such as socket://192.168.1.30 or socket://192.168.1.30:9100.</value>
 		<comment>{0} is the environment variable, {1} the value in it that isn't an address.</comment>
+	</data>
+	<data name="KerberosValueInvalid" xml:space="preserve">
+		<value>{0} is '{1}'. Set it to 1 to sign in with this computer's Kerberos ticket, or to the server's principal, such as HTTP/print.example.com.</value>
+		<comment>{0} is the environment variable, LATIPRIMERE_KERBEROS, {1} the value in it.</comment>
 	</data>
 	<data name="IppPrinterUriInvalid" xml:space="preserve">
 		<value>{0} has '{1}', which isn't an absolute ipp:// or ipps:// address, such as ipp://192.168.1.20/ipp/print.</value>
@@ -277,7 +318,7 @@ with the port, such as socket://192.168.1.30:9100.</value>
 		<comment>{0} is the printer name, {1} is the printer ID.</comment>
 	</data>
 	<data name="CapabilityLine" xml:space="preserve">
-		<value>  {0,-14}{1}</value>
+		<value>  {0,-20}{1}</value>
 		<comment>{0} is the capability label, {1} its values.</comment>
 	</data>
 	<data name="CapabilityPaperSizes" xml:space="preserve">
@@ -324,6 +365,16 @@ with the port, such as socket://192.168.1.30:9100.</value>
 	</data>
 	<data name="CapabilityQuality" xml:space="preserve">
 		<value>Quality:</value>
+	</data>
+	<data name="CapabilityResolutions" xml:space="preserve">
+		<value>Resolutions (dpi):</value>
+	</data>
+	<data name="CapabilityPagesPerSheet" xml:space="preserve">
+		<value>Pages per sheet:</value>
+	</data>
+	<data name="PagesPerSheetUpTo" xml:space="preserve">
+		<value>any to {0}</value>
+		<comment>{0} is the most pages on a sheet Latiprimere places.</comment>
 	</data>
 	<data name="CapabilityFinishings" xml:space="preserve">
 		<value>Finishings:</value>
@@ -413,8 +464,117 @@ with the port, such as socket://192.168.1.30:9100.</value>
 		<value>  {0}: {1}</value>
 		<comment>{0} is where in the template the problem is, such as document.json: content.children[2]; {1} is what is wrong.</comment>
 	</data>
+	<data name="TemplateNotLaidOut" xml:space="preserve">
+		<value>{0} can't be laid out with this data: {1}</value>
+		<comment>{0} is the template's file name, {1} says what doesn't fit.</comment>
+	</data>
 	<data name="TemplateDataInvalid" xml:space="preserve">
 		<value>{0} isn't JSON: {1}</value>
 		<comment>{0} is the data file's name, {1} the parser's message.</comment>
+	</data>
+	<data name="JobStatusSheetsPart" xml:space="preserve">
+		<value> ({0} sheets)</value>
+		<comment>{0} is the sheets of paper used.</comment>
+	</data>
+	<data name="JobStatusColorPart" xml:space="preserve">
+		<value> ({0} sides in colour, {1} in black)</value>
+		<comment>{0} is the sides printed in colour, {1} in black alone.</comment>
+	</data>
+	<data name="InvalidReleasePin" xml:space="preserve">
+		<value>The PIN in {0} can't be used: it can't be empty, longer than 255 bytes, or hold a control character such as a tab or a line break.</value>
+		<comment>{0} is the environment variable, LATIPRIMERE_RELEASE_PIN. Never the PIN itself.</comment>
+	</data>
+	<data name="CapabilityReleasePin" xml:space="preserve">
+		<value>Release PIN:</value>
+	</data>
+	<data name="ReleasePinUpTo" xml:space="preserve">
+		<value>up to {0} characters</value>
+		<comment>{0} is the longest PIN the printer takes.</comment>
+	</data>
+	<data name="CapabilityAccountId" xml:space="preserve">
+		<value>Account:</value>
+	</data>
+	<data name="CapabilityAccountingUserId" xml:space="preserve">
+		<value>Person charged:</value>
+	</data>
+	<data name="CapabilityBannerPages" xml:space="preserve">
+		<value>Banner pages:</value>
+	</data>
+	<data name="CapabilityOptimizeFor" xml:space="preserve">
+		<value>Optimise for:</value>
+	</data>
+	<data name="CapabilityBooklet" xml:space="preserve">
+		<value>Booklets:</value>
+	</data>
+	<data name="CapabilityDarkness" xml:space="preserve">
+		<value>Darkness:</value>
+	</data>
+	<data name="DarknessLevels" xml:space="preserve">
+		<value>{0} steps</value>
+		<comment>{0} is the darkness steps the printer has.</comment>
+	</data>
+	<data name="CapabilityPrintSpeeds" xml:space="preserve">
+		<value>Print speeds:</value>
+	</data>
+	<data name="PrintSpeed" xml:space="preserve">
+		<value>{0} mm/s</value>
+		<comment>{0} is a speed in millimetres per second.</comment>
+	</data>
+	<data name="PrintSpeedRange" xml:space="preserve">
+		<value>{0} to {1} mm/s</value>
+		<comment>{0} is the slowest speed, {1} the fastest, in millimetres per second.</comment>
+	</data>
+	<data name="CapabilityMediaTracking" xml:space="preserve">
+		<value>Label tracking:</value>
+	</data>
+	<data name="MissingOutboxArguments" xml:space="preserve">
+		<value>outbox needs print, run, list or cancel.</value>
+	</data>
+	<data name="MissingOutboxCancelArguments" xml:space="preserve">
+		<value>outbox cancel needs a job ID, as outbox list shows it.</value>
+	</data>
+	<data name="OutboxOptionRefused" xml:space="preserve">
+		<value>outbox print doesn't take {0}: the printer may be off when the job is queued, so its paper and trays can't be checked, and the outbox follows the job in place of the printer.</value>
+		<comment>{0} is the option, such as --paper.</comment>
+	</data>
+	<data name="OutboxJobQueued" xml:space="preserve">
+		<value>Queued job {0} for {1} in {2}.</value>
+		<comment>{0} is the outbox's job ID, {1} the printer's ID, {2} the outbox's folder.</comment>
+	</data>
+	<data name="OutboxJobLine" xml:space="preserve">
+		<value>  {0}  {1,-8} {2}  {3}</value>
+		<comment>{0} is the outbox's job ID, {1} its state, {2} the printer's ID, {3} more about the state.</comment>
+	</data>
+	<data name="OutboxWaitingDetail" xml:space="preserve">
+		<value>attempt {0}, next at {1:T}: {2}</value>
+		<comment>{0} is how many attempts were made, {1} when the next is, {2} why the last failed.</comment>
+	</data>
+	<data name="OutboxSentDetail" xml:space="preserve">
+		<value>as the printer's job {0}</value>
+		<comment>{0} is the printer's job ID, or "(not reported)".</comment>
+	</data>
+	<data name="OutboxNothingToSend" xml:space="preserve">
+		<value>Nothing to send in the outbox at {0}.</value>
+		<comment>{0} is the outbox's folder.</comment>
+	</data>
+	<data name="OutboxLeftWaiting" xml:space="preserve">
+		<value>Stopped, with {0} job(s) left waiting in {1}; outbox run sends them.</value>
+		<comment>{0} is how many jobs, {1} the outbox's folder.</comment>
+	</data>
+	<data name="OutboxEmpty" xml:space="preserve">
+		<value>The outbox at {0} is empty.</value>
+		<comment>{0} is the outbox's folder.</comment>
+	</data>
+	<data name="OutboxJobNotFound" xml:space="preserve">
+		<value>There is no job {0} in the outbox at {1}.</value>
+		<comment>{0} is the job ID given, {1} the outbox's folder.</comment>
+	</data>
+	<data name="OutboxJobNotCanceled" xml:space="preserve">
+		<value>Job {0} is being sent or has finished, so it can't be canceled.</value>
+		<comment>{0} is the outbox's job ID.</comment>
+	</data>
+	<data name="OutboxJobCanceled" xml:space="preserve">
+		<value>Canceled job {0}.</value>
+		<comment>{0} is the outbox's job ID.</comment>
 	</data>
 </root>

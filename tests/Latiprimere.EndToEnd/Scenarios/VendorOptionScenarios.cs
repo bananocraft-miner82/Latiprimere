@@ -18,7 +18,7 @@ public static class VendorOptionScenarios
 	{
 		Id = "ipp.vendor-options.listed-and-sent",
 		Area = ScenarioArea.Capabilities,
-		Title = "The HP ENVY 5640's and ippeveprinter's captured attributes list resolution as a vendor option, but not print quality, which has a typed option, and a value taken from the list reaches the printer with the job",
+		Title = "The HP ENVY 5640's and ippeveprinter's captured attributes list rendering intent as a vendor option, but not print quality, resolution, pages per sheet or content optimisation, which have typed options, and a value taken from the list reaches the printer with the job",
 		Needs = TargetNeeds.None,
 		RunAsync = VendorOptionScenarios.IppListedAndSentAsync
 	};
@@ -48,11 +48,13 @@ public static class VendorOptionScenarios
 		IReadOnlyList<VendorOption> hpOptions = await VendorOptionScenarios.ReadVendorOptionsAsync(context, hp);
 		await VendorOptionScenarios.SaveAsync(context, "hp-envy-5640-vendor-options.txt", hpOptions);
 
-		VendorOption? resolution = hpOptions.FirstOrDefault(option => option.Key == "ipp:printer-resolution");
-		context.Require("the HP lists ipp:printer-resolution", resolution is not null);
-		context.CheckEqual("its choices are 300, 600 and 1200 dpi", "300dpi, 600dpi, 1200dpi", string.Join(", ", resolution!.Choices.Select(choice => choice.Value)));
-		context.CheckEqual("its default is 600 dpi", "600dpi", resolution.DefaultValue);
-		context.Check("settings the typed options cover aren't listed", !hpOptions.Any(option => option.Key is "ipp:copies" or "ipp:sides" or "ipp:media" or "ipp:print-color-mode" or "ipp:print-quality" or "ipp:output-bin" or "ipp:media-type" or "ipp:multiple-document-handling"));
+		// Resolution and pages per sheet have typed options since ADR 0083, content optimisation since ADR 0084, and
+		// print quality since ADR 0057, so print-rendering-intent, which has none, is the one read from the list
+		VendorOption? intent = hpOptions.FirstOrDefault(option => option.Key == "ipp:print-rendering-intent");
+		context.Require("the HP lists ipp:print-rendering-intent", intent is not null, string.Join(", ", hpOptions.Select(option => option.Key)));
+		context.CheckEqual("its choices are auto and perceptual", "auto, perceptual", string.Join(", ", intent!.Choices.Select(choice => choice.Value)));
+		context.CheckEqual("its default is auto", "auto", intent.DefaultValue);
+		context.Check("settings the typed options cover aren't listed", !hpOptions.Any(option => option.Key is "ipp:copies" or "ipp:sides" or "ipp:media" or "ipp:print-color-mode" or "ipp:print-quality" or "ipp:output-bin" or "ipp:media-type" or "ipp:multiple-document-handling" or "ipp:printer-resolution" or "ipp:number-up" or "ipp:print-content-optimize" or "ipp:job-sheets" or "ipp:print-darkness" or "ipp:print-speed"));
 
 		// Then one that accepts PDF, given back a value from its own list
 		FakePrinterProfile profile = await FakePrinterProfile.LoadIppeveprinterAsync(context.CancellationToken);
@@ -61,13 +63,13 @@ public static class VendorOptionScenarios
 		IPrinter printer = await fixture.Catalog.GetPrinterAsync(FakePrinters.GetPrinterId(fake), context.CancellationToken);
 		PrinterCapabilities capabilities = await printer.GetCapabilitiesAsync(context.CancellationToken);
 
-		VendorOption? listed = capabilities.VendorOptions.FirstOrDefault(option => option.Key == "ipp:printer-resolution");
-		VendorOptionChoice? highest = listed?.Choices.Count > 0 ? listed.Choices[^1] : null;
-		context.Require("ippeveprinter lists its resolutions", highest is not null, string.Join(", ", capabilities.VendorOptions.Select(option => option.Key)));
+		VendorOption? listed = capabilities.VendorOptions.FirstOrDefault(option => option.Key == "ipp:print-rendering-intent");
+		VendorOptionChoice? chosen = listed?.Choices.Count > 0 ? listed.Choices[^1] : null;
+		context.Require("ippeveprinter lists its rendering intents", chosen is not null, string.Join(", ", capabilities.VendorOptions.Select(option => option.Key)));
 
 		byte[] pdf = await File.ReadAllBytesAsync(Path.Combine(AppContext.BaseDirectory, "Data", TestDocuments.MixedOnePage), context.CancellationToken);
 		using MemoryStream document = new MemoryStream(pdf);
-		PrintOptions options = new PrintOptions { VendorOptions = new Dictionary<string, string> { [listed!.Key] = highest!.Value } };
+		PrintOptions options = new PrintOptions { VendorOptions = new Dictionary<string, string> { [listed!.Key] = chosen!.Value } };
 
 		IPrintJob job = await printer.SubmitAsync(PrintContent.FromPdf(document), options, context.CancellationToken);
 		PrintJobStatus status = await JobFollower.WaitUntilFinishedAsync(context, job);
@@ -75,10 +77,8 @@ public static class VendorOptionScenarios
 		context.CheckEqual("the job completes", PrintJobState.Completed, status.State);
 
 		RecordedRequest printJob = fake.GetRequests(IppOperation.PrintJob).Single();
-		// A resolution listed as 600dpi is the same in both directions, which IPP writes as 600x600dpi
-		string received = printJob.Find("printer-resolution")?.Value ?? string.Empty;
-		string dpi = highest.Value.Replace("dpi", string.Empty, StringComparison.Ordinal);
-		context.Check("printer-resolution arrives as the listed value", received == highest.Value || received == $"{dpi}x{dpi}dpi", $"sent {highest.Value}, received {received}");
+		string received = printJob.Find("print-rendering-intent")?.Value ?? string.Empty;
+		context.CheckEqual("print-rendering-intent arrives as the listed value", chosen.Value, received);
 	}
 
 	/// <summary>

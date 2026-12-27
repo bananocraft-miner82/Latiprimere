@@ -67,13 +67,18 @@ internal static class LaidOut
 	}
 
 	/// <summary>
-	/// Gets a page's filled rectangles, in the order drawn.
+	/// Gets a page's filled rectangles, in the order drawn, each barcode's bars among them.
 	/// </summary>
 	/// <param name="page">The page.</param>
 	/// <returns>The rectangles.</returns>
 	public static List<FillCommand> Fills(PageLayout page)
 	{
-		return page.Commands.OfType<FillCommand>().ToList();
+		return page.Commands.SelectMany(command => command switch
+		{
+			FillCommand fill       => [fill],
+			BarcodeCommand barcode => barcode.ToFills(),
+			_                      => []
+		}).ToList();
 	}
 
 	/// <summary>

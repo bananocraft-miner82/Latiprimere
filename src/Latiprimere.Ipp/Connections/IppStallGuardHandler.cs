@@ -14,6 +14,7 @@ internal sealed class IppStallGuardHandler : DelegatingHandler
 {
 	private readonly TimeSpan stallTimeout;      // The longest a write, or the wait for an answer, may take
 	private readonly TimeSpan? responseDeadline; // The longest the whole answer may take, or null for the default
+	private readonly TimeProvider? timeProvider; // The clock the limits run on, or null for the system's
 
 	/// <summary>
 	/// Initialises a new instance of the <see cref="IppStallGuardHandler"/> class.
@@ -24,10 +25,12 @@ internal sealed class IppStallGuardHandler : DelegatingHandler
 	/// <param name="responseDeadline">The longest the whole answer may take once the body is sent, or
 	/// <see langword="null"/> for <see cref="SharpIppClientAdapter.DefaultResponseTimeout"/>; never less than the
 	/// stall timeout.</param>
+	/// <param name="timeProvider">The clock the stall timeout and the deadline run on, or <see langword="null"/> for
+	/// the system's.</param>
 	/// <exception cref="ArgumentOutOfRangeException"><paramref name="stallTimeout"/> or
 	/// <paramref name="responseDeadline"/> is not positive, or is longer than about 24 days.</exception>
 	/// <exception cref="ArgumentNullException"><paramref name="innerHandler"/> is <see langword="null"/>.</exception>
-	public IppStallGuardHandler(TimeSpan stallTimeout, HttpMessageHandler innerHandler, TimeSpan? responseDeadline = null)
+	public IppStallGuardHandler(TimeSpan stallTimeout, HttpMessageHandler innerHandler, TimeSpan? responseDeadline = null, TimeProvider? timeProvider = null)
 		: base(innerHandler)
 	{
 		IppStallWatch.ValidateStallTimeout(stallTimeout);
@@ -40,6 +43,7 @@ internal sealed class IppStallGuardHandler : DelegatingHandler
 
 		this.stallTimeout = stallTimeout;
 		this.responseDeadline = responseDeadline;
+		this.timeProvider = timeProvider;
 	}
 
 	/// <summary>
@@ -60,7 +64,7 @@ internal sealed class IppStallGuardHandler : DelegatingHandler
 			return await base.SendAsync(request, cancellationToken).ConfigureAwait(false);
 		}
 
-		IppStallWatch watch = new IppStallWatch(this.stallTimeout, cancellationToken, this.responseDeadline);
+		IppStallWatch watch = new IppStallWatch(this.stallTimeout, cancellationToken, this.responseDeadline, this.timeProvider);
 		HttpResponseMessage response;
 
 		try

@@ -148,4 +148,36 @@ internal static unsafe partial class PdfiumNative
 	/// <returns>Non-zero on success.</returns>
 	[LibraryImport(LibraryName, EntryPoint = "FPDF_SetPrintMode")]
 	internal static partial int SetPrintMode(int mode);
+
+	/// <summary>Creates an empty document, for <see cref="ImportPages"/> to fill (ADR 0087).</summary>
+	/// <returns>The document, or zero if it couldn't be made.</returns>
+	[LibraryImport(LibraryName, EntryPoint = "FPDF_CreateNewDocument")]
+	internal static partial IntPtr CreateNewDocument();
+
+	/// <summary>Imports pages of one document into another.</summary>
+	/// <param name="destination">The document the pages go into.</param>
+	/// <param name="source">The document they come from.</param>
+	/// <param name="pageRange">Which pages, such as "1,3,5-7", or null for every page.</param>
+	/// <param name="index">Where in <paramref name="destination"/> they go.</param>
+	/// <returns>Non-zero once imported.</returns>
+	[LibraryImport(LibraryName, EntryPoint = "FPDF_ImportPages")]
+	internal static partial int ImportPages(IntPtr destination, IntPtr source, byte* pageRange, int index);
+
+	/// <summary>Adds a blank page.</summary>
+	/// <param name="document">The document.</param>
+	/// <param name="index">Where the page goes.</param>
+	/// <param name="width">Its width, in points.</param>
+	/// <param name="height">Its height, in points.</param>
+	/// <returns>The page, to close with <see cref="ClosePage"/>, or zero if it couldn't be made.</returns>
+	[LibraryImport(LibraryName, EntryPoint = "FPDFPage_New")]
+	internal static partial IntPtr NewPage(IntPtr document, int index, double width, double height);
+
+	/// <summary>Writes a document out through a callback.</summary>
+	/// <param name="document">The document.</param>
+	/// <param name="fileWrite">The callback, and the state it needs.</param>
+	/// <param name="flags">How to save: 0 for a whole new file. A C <c>unsigned long</c>, 32 bits on Windows and 64
+	/// elsewhere.</param>
+	/// <returns>Non-zero once written.</returns>
+	[LibraryImport(LibraryName, EntryPoint = "FPDF_SaveAsCopy")]
+	internal static partial int SaveAsCopy(IntPtr document, PdfiumFileWrite* fileWrite, CULong flags);
 }

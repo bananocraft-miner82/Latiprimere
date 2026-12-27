@@ -64,6 +64,40 @@ public sealed class DocumentTemplateTests
 		Assert.Equal(DocumentTemplateTests.ExpectedSlip(isPaid: false, note: "Leave at the door").ToPdf(), built.ToPdf());
 	}
 
+	[Theory]
+	[InlineData("42", "D6", "000042")]
+	[InlineData("42", "X", "2A")]
+	[InlineData("-7", "D3", "-007")]
+	[InlineData("42", "N0", "42")]
+	[InlineData("42.50", "0.00", "42.50")]
+	[InlineData("12345678901234567", "D", "12345678901234567")]
+	public void GivenAWholeNumberInJsonWhenFormattedThenItIsAsTheSameNumberFromADictionary(string number, string format, string expected)
+	{
+		// Arrange
+		DocumentTemplate template = DocumentTemplate.Create(DocumentTemplateTests.Page, document => document.Content(content => content.Text(Placeholder.For("Number", format))));
+		using JsonDocument data = JsonDocument.Parse("{ \"Number\": " + number + " }");
+
+		// Act
+		TextElement text = Assert.Single(DocumentTemplateTests.Find<TextElement>(template.Build(DocumentModel.FromJson(data.RootElement)).Content));
+
+		// Assert
+		Assert.Equal(expected, Assert.IsType<PlainTextRun>(Assert.Single(text.Runs)).Text);
+	}
+
+	[Fact]
+	public void GivenANumberWithAFractionInJsonWhenGivenAnIntegerFormatThenTheFormatIsRefused()
+	{
+		// Arrange
+		DocumentTemplate template = DocumentTemplate.Create(DocumentTemplateTests.Page, document => document.Content(content => content.Text(Placeholder.For("Number", "D6"))));
+		using JsonDocument data = JsonDocument.Parse("""{ "Number": 4.5 }""");
+
+		// Act
+		DocumentTemplateException exception = Assert.Throws<DocumentTemplateException>(() => template.Build(DocumentModel.FromJson(data.RootElement)));
+
+		// Assert
+		Assert.Contains("D6", exception.Message, StringComparison.Ordinal);
+	}
+
 	[Fact]
 	public void GivenAnUntypedTemplateWhenBuiltFromADictionaryThenTheDocumentIsTheOneBuiltInCode()
 	{
@@ -177,6 +211,19 @@ public sealed class DocumentTemplateTests
 	}
 
 	[Theory]
+	[InlineData("0.00}")]
+	[InlineData("}")]
+	[InlineData("{0}")]
+	public void GivenAFormatEndingInABraceWhenAPlaceholderIsMadeThenItIsRefused(string format)
+	{
+		// Act — {{Total:0.00}}} would read back as the format 0.00 and the text }
+		Action make = () => Placeholder.For("Total", format);
+
+		// Assert
+		Assert.Throws<ArgumentException>(make);
+	}
+
+	[Theory]
 	[InlineData("F100", false)]
 	[InlineData("D999999999", false)]
 	[InlineData("N0000000100", false)]
@@ -239,7 +286,7 @@ public sealed class DocumentTemplateTests
 	{
 		// Arrange — every line repeated for every line: 40 lines make 1,600 paragraphs
 		DocumentTemplate<TestOrder> made = DocumentTemplate.Create(TestModels.Order, DocumentTemplateTests.Page, document => document.Content(content =>
-			content.Repeat("Lines").Column(column => column.Repeat("$root.Lines").Text(Placeholder.For("Product")))));
+			content.Repeat("Lines").StackVertically(column => column.Repeat("$root.Lines").Text(Placeholder.For("Product")))));
 		using MemoryStream file = new MemoryStream();
 		made.Save(file);
 		file.Position = 0;
@@ -371,19 +418,56 @@ public sealed class DocumentTemplateTests
 	}
 
 	[Fact]
-	public void GivenARepeatedElementOutsideAColumnWhenBuiltThenItsCopiesGoInAColumn()
+	public void GivenARepeatedItemOfAPanelStackedHorizontallyWhenBuiltThenEachCopyIsAnItemWithItsWidth()
 	{
 		// Arrange
 		DocumentTemplate<TestOrder> template = DocumentTemplate.Create(TestModels.Order, DocumentTemplateTests.Page, document => document.Content(content =>
-			content.Row(row => row.Item().Repeat("Lines").Text(Placeholder.For("Product")))));
+			content.StackHorizontally(row => row.Item(Length.FromMillimeters(30)).Repeat("Lines").Text(Placeholder.For("Product")))));
 
 		// Act
 		Document built = template.Build(TestModels.MakeOrder());
 
 		// Assert
-		RowElement row = Assert.IsType<RowElement>(Assert.Single(Assert.IsType<ColumnElement>(built.Content).Children));
-		ColumnElement column = Assert.IsType<ColumnElement>(Assert.Single(row.Items).Content);
-		Assert.Equal(["Widget", "Gadget"], column.Children.Select(child => ((PlainTextRun)Assert.Single(((TextElement)child).Runs)).Text));
+		PanelElement row = Assert.IsType<PanelElement>(Assert.Single(Assert.IsType<PanelElement>(built.Content).Items).Content);
+		Assert.Equal(PanelMode.StackHorizontally, row.Mode);
+		Assert.Equal(["Widget", "Gadget"], row.Items.Select(item => ((PlainTextRun)Assert.Single(((TextElement)item.Content).Runs)).Text));
+		Assert.All(row.Items, item => Assert.Equal(ItemWidth.Fixed(Length.FromMillimeters(30)), item.Width));
+	}
+
+	[Fact]
+	public void GivenARepeatedCardInAFlowWhenBuiltThenEachCopyFlowsAsAnItemWithItsWidth()
+	{
+		// Arrange
+		DocumentTemplate<TestOrder> template = DocumentTemplate.Create(TestModels.Order, DocumentTemplateTests.Page, document => document.Content(content =>
+			content.FlowHorizontally(flow => flow.Item(Length.FromMillimeters(30)).Repeat("Lines").Text(Placeholder.For("Product")), Length.FromMillimeters(2), Length.FromMillimeters(4))));
+
+		// Act
+		Document built = template.Build(TestModels.MakeOrder());
+
+		// Assert
+		PanelElement flow = Assert.IsType<PanelElement>(Assert.Single(Assert.IsType<PanelElement>(built.Content).Items).Content);
+		Assert.Equal((PanelMode.FlowHorizontally, Length.FromMillimeters(4)), (flow.Mode, flow.LineSpacing));
+		Assert.Equal(["Widget", "Gadget"], flow.Items.Select(item => ((PlainTextRun)Assert.Single(((TextElement)item.Content).Runs)).Text));
+		Assert.All(flow.Items, item => Assert.Equal(ItemWidth.Fixed(Length.FromMillimeters(30)), item.Width));
+	}
+
+	[Fact]
+	public void GivenARepeatedItemPlacedAbsolutelyWhenBuiltThenItsCopiesAreStackedVerticallyInTheItem()
+	{
+		// Arrange
+		DocumentTemplate<TestOrder> template = DocumentTemplate.Create(TestModels.Order, DocumentTemplateTests.Page, document => document.Content(content =>
+			content.Absolute(panel => panel.At(Length.FromMillimeters(5), Length.Zero).Repeat("Lines").Text(Placeholder.For("Product")))));
+
+		// Act
+		Document built = template.Build(TestModels.MakeOrder());
+
+		// Assert
+		PanelElement placed = Assert.IsType<PanelElement>(Assert.Single(Assert.IsType<PanelElement>(built.Content).Items).Content);
+		PanelItem item = Assert.Single(placed.Items);
+		PanelElement copies = Assert.IsType<PanelElement>(item.Content);
+		Assert.Equal(Length.FromMillimeters(5), item.X);
+		Assert.Equal(PanelMode.StackVertically, copies.Mode);
+		Assert.Equal(["Widget", "Gadget"], copies.Items.Select(copy => ((PlainTextRun)Assert.Single(((TextElement)copy.Content).Runs)).Text));
 	}
 
 	/// <summary>
@@ -451,7 +535,7 @@ public sealed class DocumentTemplateTests
 	}
 
 	/// <summary>
-	/// Finds the elements of a kind in a tree of columns and decorations.
+	/// Finds the elements of a kind in a tree of panels and decorations.
 	/// </summary>
 	private static List<T> Find<T>(DocumentElement element)
 		where T : DocumentElement
@@ -459,7 +543,7 @@ public sealed class DocumentTemplateTests
 		return element switch
 		{
 			T found                       => [found],
-			ColumnElement column          => [.. column.Children.SelectMany(DocumentTemplateTests.Find<T>)],
+			PanelElement panel            => [.. panel.Items.SelectMany(item => DocumentTemplateTests.Find<T>(item.Content))],
 			DecorationElement decoration  => DocumentTemplateTests.Find<T>(decoration.Content),
 			_                             => [],
 		};

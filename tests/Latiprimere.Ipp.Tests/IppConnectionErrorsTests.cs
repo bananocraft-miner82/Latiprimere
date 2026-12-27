@@ -41,6 +41,19 @@ public sealed class IppConnectionErrorsTests
 	}
 
 	[Fact]
+	public void GivenPrinterUnreachableExceptionWhenIsConnectFailureThenReturnsTrue()
+	{
+		// Arrange — whatever its cause, the print system said nothing reached the printer (ADR 0088)
+		PrintException exception = new PrinterUnreachableException("Could not communicate.");
+
+		// Act
+		bool isConnectFailure = IppConnectionErrors.IsConnectFailure(exception);
+
+		// Assert
+		Assert.True(isConnectFailure);
+	}
+
+	[Fact]
 	public void GivenConnectTimeoutWhenIsConnectFailureThenReturnsTrue()
 	{
 		// Arrange — how SocketsHttpHandler reports its ConnectTimeout running out

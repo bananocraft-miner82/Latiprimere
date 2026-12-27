@@ -166,7 +166,7 @@ internal sealed partial class PrintDialogViewModel : ObservableObject
 
 		try
 		{
-			foreach (MediaSize size in await this.printing.GetPaperAsync(printer.Id, cancellationToken))
+			foreach (MediaSize size in await this.printing.GetPaperAsync(printer.Id, this.designedOn, cancellationToken))
 			{
 				this.Papers.Add(size);
 			}

@@ -10,8 +10,10 @@ namespace Latiprimere.Documents.Templates;
 /// property or value this release doesn't know throws, naming where it is, rather than printing without it.
 /// </summary>
 /// <param name="asset">Finds an image by its name in the ZIP, or gives <see langword="null"/>.</param>
-/// <param name="maxElements">The most elements, runs, rows and cells to read.</param>
-internal sealed class TemplateJsonReader(Func<string, DocumentImage?> asset, int maxElements)
+/// <param name="face">Reads a font's face by its name in the ZIP, its number in the file, and where it's named, or
+/// gives <see langword="null"/> when there's no such asset.</param>
+/// <param name="maxElements">The most elements, runs, rows, cells and font families to read.</param>
+internal sealed class TemplateJsonReader(Func<string, DocumentImage?> asset, Func<string, int, string, FontFace?> face, int maxElements)
 {
 	/// <summary>The file read, for messages.</summary>
 	public const string File = "document.json";
@@ -19,8 +21,11 @@ internal sealed class TemplateJsonReader(Func<string, DocumentImage?> asset, int
 	/// <summary>Properties every element may have.</summary>
 	private static readonly string[] Common = ["type", "repeat", "when", "unless"];
 
-	/// <summary>The elements, runs, rows and cells read so far.</summary>
+	/// <summary>The elements, runs, rows, cells and font families read so far.</summary>
 	private int count;
+
+	/// <summary>The font families in the document's <c>fonts</c> list, by name.</summary>
+	private IReadOnlyDictionary<string, FontFamily> families = new Dictionary<string, FontFamily>();
 
 	/// <summary>
 	/// Reads the document.
@@ -32,7 +37,13 @@ internal sealed class TemplateJsonReader(Func<string, DocumentImage?> asset, int
 	{
 		const string location = "(document)";
 
-		Values.Allowed(File, root, location, "$schema", "title", "author", "subject", "defaultTextStyle", "header", "content", "footer");
+		Values.Allowed(File, root, location, "$schema", "title", "author", "subject", TemplateFonts.Property, "defaultTextStyle", "header", "content", "footer");
+
+		// The fonts first, wherever they are, as styles name them
+		if (root.TryGetProperty(TemplateFonts.Property, out JsonElement fonts))
+		{
+			this.families = TemplateFonts.Read(fonts, face, this.Count);
+		}
 
 		DocumentElement content = root.TryGetProperty("content", out JsonElement json)
 			? this.Element(json, "content")
@@ -42,7 +53,7 @@ internal sealed class TemplateJsonReader(Func<string, DocumentImage?> asset, int
 			content,
 			root.TryGetProperty("header", out json) ? this.Element(json, "header") : null,
 			root.TryGetProperty("footer", out json) ? this.Element(json, "footer") : null,
-			root.TryGetProperty("defaultTextStyle", out json) ? TemplateJsonReader.Style(json, "defaultTextStyle") : TextStyle.Default,
+			root.TryGetProperty("defaultTextStyle", out json) ? this.Style(json, "defaultTextStyle") : TextStyle.Default,
 			Values.String(File, root, "title", location),
 			Values.String(File, root, "author", location),
 			Values.String(File, root, "subject", location));
@@ -86,51 +97,25 @@ internal sealed class TemplateJsonReader(Func<string, DocumentImage?> asset, int
 	{
 		switch (type)
 		{
-			case "column":
-				TemplateJsonReader.Only(json, location, "spacing", "children");
+			case "panel":
+				TemplateJsonReader.Only(json, location, "mode", "spacing", "lineSpacing", "items");
 
-				return new ColumnElement { Spacing = Values.Length(File, json, "spacing", location) ?? Length.Zero, Children = this.Elements(json, "children", location) };
-
-			case "row":
-				TemplateJsonReader.Only(json, location, "spacing", "items");
-
-				return new RowElement
+				return new PanelElement
 				{
+					Mode = TemplateJsonReader.Name(json, "mode", TemplateNames.PanelModes, location, PanelMode.StackVertically),
 					Spacing = Values.Length(File, json, "spacing", location) ?? Length.Zero,
+					LineSpacing = Values.Length(File, json, "lineSpacing", location) ?? Length.Zero,
 					Items = this.Array(json, "items", location, (item, itemLocation) =>
 					{
-						Values.Allowed(File, item, itemLocation, "width", "content");
+						Values.Allowed(File, item, itemLocation, "width", "x", "y", "height", "fill", "content");
 
-						return new RowItem
+						return new PanelItem
 						{
-							Width = item.TryGetProperty("width", out JsonElement width) ? TemplateJsonReader.Width(width, itemLocation + ".width") : ItemWidth.Relative(1),
-							Content = this.Content(item, itemLocation),
-						};
-					}),
-				};
-
-			case "layers":
-				TemplateJsonReader.Only(json, location, "layers");
-
-				return new LayersElement { Layers = this.Elements(json, "layers", location) };
-
-			case "absolute":
-				TemplateJsonReader.Only(json, location, "width", "height", "items");
-
-				return new AbsoluteElement
-				{
-					Width = Values.Length(File, json, "width", location),
-					Height = Values.Length(File, json, "height", location),
-					Items = this.Array(json, "items", location, (item, itemLocation) =>
-					{
-						Values.Allowed(File, item, itemLocation, "x", "y", "width", "height", "content");
-
-						return new AbsoluteItem
-						{
-							X = Values.Length(File, item, "x", itemLocation) ?? Length.Zero,
-							Y = Values.Length(File, item, "y", itemLocation) ?? Length.Zero,
-							Width = Values.Length(File, item, "width", itemLocation),
+							Width = item.TryGetProperty("width", out JsonElement width) ? TemplateJsonReader.Width(width, itemLocation + ".width") : null,
+							X = Values.Length(File, item, "x", itemLocation),
+							Y = Values.Length(File, item, "y", itemLocation),
 							Height = Values.Length(File, item, "height", itemLocation),
+							Fill = Values.Flag(File, item, "fill", itemLocation) ?? false,
 							Content = this.Content(item, itemLocation),
 						};
 					}),
@@ -239,7 +224,7 @@ internal sealed class TemplateJsonReader(Func<string, DocumentImage?> asset, int
 				return new DefaultTextStyleElement
 				{
 					Style = json.TryGetProperty("style", out JsonElement style)
-						? TemplateJsonReader.Style(style, location + ".style")
+						? this.Style(style, location + ".style")
 						: throw Values.Problem(File, location, ExceptionMessages.FormatTemplatePropertyMissing("style")),
 					Content = this.Content(json, location),
 				};
@@ -292,19 +277,54 @@ internal sealed class TemplateJsonReader(Func<string, DocumentImage?> asset, int
 	/// </summary>
 	private TableElement Table(JsonElement json, string location)
 	{
-		TemplateJsonReader.Only(json, location, "columns", "header", "rows", "footer", "cellPadding", "alternateRowBackground", "headerStyle");
+		TemplateJsonReader.Only(json, location, "columns", "header", "rows", "footer", "cellPadding", "alternateRowBackground", "headerStyle", "headerBackground", "lines");
 
 		return new TableElement
 		{
 			Columns = json.TryGetProperty("columns", out JsonElement columns)
-				? Values.Items(File, columns, location + ".columns").Select(column => TemplateJsonReader.Width(column.Json, column.Location)).ToArray()
+				? Values.Items(File, columns, location + ".columns").Select(column => TemplateJsonReader.Column(column.Json, column.Location)).ToArray()
 				: [],
 			Header = this.Rows(json, "header", location),
 			Rows = this.Rows(json, "rows", location),
 			Footer = this.Rows(json, "footer", location),
 			CellPadding = TemplateJsonReader.EdgesOf(json, "cellPadding", location),
 			AlternateRowBackground = Values.Color(File, json, "alternateRowBackground", location),
-			HeaderStyle = json.TryGetProperty("headerStyle", out JsonElement style) ? TemplateJsonReader.Style(style, location + ".headerStyle") : null,
+			HeaderStyle = json.TryGetProperty("headerStyle", out JsonElement style) ? this.Style(style, location + ".headerStyle") : null,
+			HeaderBackground = Values.Color(File, json, "headerBackground", location),
+			Lines = json.TryGetProperty("lines", out JsonElement lines) ? TemplateJsonReader.Lines(lines, location + ".lines") : null,
+		};
+	}
+
+	/// <summary>
+	/// Reads a table's column: its width, and its alignment if it has one.
+	/// </summary>
+	private static TableColumn Column(JsonElement json, string location)
+	{
+		Values.Allowed(File, json, location, "width", "alignment");
+
+		return new TableColumn
+		{
+			Width = json.TryGetProperty("width", out JsonElement width) ? TemplateJsonReader.Width(width, location + ".width") : ItemWidth.Relative(1),
+			Alignment = Values.Name(File, json, "alignment", TemplateNames.HorizontalAlignments, location, out HorizontalAlignment alignment) ? alignment : null,
+		};
+	}
+
+	/// <summary>
+	/// Reads a table's lines.
+	/// </summary>
+	private static TableLines Lines(JsonElement json, string location)
+	{
+		Values.Allowed(File, json, location, "outer", "betweenRows", "betweenColumns", "underHeader", "thickness", "color", "style");
+
+		return new TableLines
+		{
+			Outer = Values.Flag(File, json, "outer", location) ?? false,
+			BetweenRows = Values.Flag(File, json, "betweenRows", location) ?? false,
+			BetweenColumns = Values.Flag(File, json, "betweenColumns", location) ?? false,
+			UnderHeader = Values.Flag(File, json, "underHeader", location) ?? false,
+			Thickness = Values.Length(File, json, "thickness", location) ?? Length.FromPoints(0.5),
+			Color = Values.Color(File, json, "color", location) ?? Color.Black,
+			Style = TemplateJsonReader.Name(json, "style", TemplateNames.LineStyles, location, LineStyle.Solid),
 		};
 	}
 
@@ -410,7 +430,7 @@ internal sealed class TemplateJsonReader(Func<string, DocumentImage?> asset, int
 	}
 
 	/// <summary>
-	/// Counts an element, run, row or cell read.
+	/// Counts an element, run, row, cell or font family read.
 	/// </summary>
 	private void Count(string location)
 	{
@@ -425,7 +445,7 @@ internal sealed class TemplateJsonReader(Func<string, DocumentImage?> asset, int
 	/// </summary>
 	private TextRun[] Run(JsonElement json, string location)
 	{
-		TextStyle? style = json.TryGetProperty("style", out JsonElement styleJson) ? TemplateJsonReader.Style(styleJson, location + ".style") : null;
+		TextStyle? style = json.TryGetProperty("style", out JsonElement styleJson) ? this.Style(styleJson, location + ".style") : null;
 		string? text = Values.String(File, json, "text", location);
 		string? pageNumber = Values.String(File, json, "pageNumber", location);
 		string? defaultValue = Values.String(File, json, "default", location);
@@ -493,14 +513,16 @@ internal sealed class TemplateJsonReader(Func<string, DocumentImage?> asset, int
 	}
 
 	/// <summary>
-	/// Reads a text style: its properties over <see cref="TextStyle.Default"/>'s.
+	/// Reads a text style: its properties over <see cref="TextStyle.Default"/>'s, its family a standard one or one in
+	/// the <c>fonts</c> list.
 	/// </summary>
-	private static TextStyle Style(JsonElement json, string location)
+	private TextStyle Style(JsonElement json, string location)
 	{
 		Values.Allowed(File, json, location, "family", "size", "bold", "italic", "color", "underline", "strikethrough", "lineHeight", "letterSpacing", "kerning", "missingCharacter");
 
 		TextStyle basis = TextStyle.Default;
 		string? missing = Values.String(File, json, "missingCharacter", location);
+		string? family = Values.String(File, json, "family", location);
 
 		if (missing is not null && missing.Length != 1)
 		{
@@ -511,7 +533,7 @@ internal sealed class TemplateJsonReader(Func<string, DocumentImage?> asset, int
 		{
 			return basis with
 			{
-				Family = Values.Name(File, json, "family", TemplateNames.Families, location, out FontFamily family) ? family : basis.Family,
+				Family = family is null ? basis.Family : TemplateFonts.Find(this.families, family, location + ".family"),
 				Size = Values.Number(File, json, "size", location) ?? basis.Size,
 				IsBold = Values.Flag(File, json, "bold", location) ?? basis.IsBold,
 				IsItalic = Values.Flag(File, json, "italic", location) ?? basis.IsItalic,

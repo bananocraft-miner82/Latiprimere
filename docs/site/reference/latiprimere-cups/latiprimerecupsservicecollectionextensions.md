@@ -24,6 +24,8 @@ public static IServiceCollection AddLatiprimereCups(this IServiceCollection serv
 
 Registers the CUPS print system. Use together with `AddLatiprimere()` from the Latiprimere package.
 
+A PDF rasteriser registered too, such as the Latiprimere.Rendering.Pdfium package's, combines a job's documents into one PDF, so several print as one set. CUPS renders the pages itself, rasteriser or not.
+
 **Parameters**
 
 - `services`: The service collection to add to.
@@ -36,4 +38,4 @@ The same service collection, for chaining.
 **Exceptions**
 
 - [ArgumentNullException](https://learn.microsoft.com/dotnet/api/system.argumentnullexception): `services` is `null`.
-- [ArgumentException](https://learn.microsoft.com/dotnet/api/system.argumentexception): [CupsOptions.Server](/docs/reference/latiprimere-cups/cupsoptions/#server) isn't a socket path or host\[:port\], or [CupsOptions.Credentials](/docs/reference/latiprimere-cups/cupsoptions/#credentials) has no user name, or one containing a colon.
+- [ArgumentException](https://learn.microsoft.com/dotnet/api/system.argumentexception): [CupsOptions.Server](/docs/reference/latiprimere-cups/cupsoptions/#server) isn't a socket path or host\[:port\], or [CupsOptions.Credentials](/docs/reference/latiprimere-cups/cupsoptions/#credentials) has no user name, or one containing a colon, or [CupsOptions.Kerberos](/docs/reference/latiprimere-cups/cupsoptions/#kerberos) is set without a principal for a server given by IP address or `.local` name in [CupsOptions.Server](/docs/reference/latiprimere-cups/cupsoptions/#server). One in `CUPS_SERVER` instead fails each request, saying why.

@@ -60,6 +60,20 @@ public static class OutputScenarios
 	};
 
 	/// <summary>
+	/// CUPS prints a banner page before a job that asks for one, charged to the account given where the queue takes
+	/// one (ADR 0084). Counted from what CUPS says the job used: CUPS sends the banner to the backend apart from the
+	/// document, and CUPS-PDF writes only the first into its file.
+	/// </summary>
+	public static readonly Scenario CupsBannerAndAccount = new Scenario
+	{
+		Id = "cups.output.banner-and-account",
+		Area = ScenarioArea.Rendering,
+		Title = "A three-page PDF to CUPS-PDF with a start banner and an account, where CUPS lists them, uses four impressions, the banner's and the pages', and CUPS-PDF writes the banner",
+		Needs = TargetNeeds.CupsServer | TargetNeeds.CupsOutput | TargetNeeds.CupsContainer,
+		RunAsync = OutputScenarios.CupsBannerAndAccountAsync
+	};
+
+	/// <summary>
 	/// Microsoft Print to PDF prints on the chosen paper, turned for landscape, with the content intact.
 	/// </summary>
 	public static readonly Scenario WindowsPaperAndOrientation = new Scenario
@@ -93,6 +107,56 @@ public static class OutputScenarios
 		Title = "Pages 2 and 3 of a three-page PDF, at draft quality, to Microsoft Print to PDF come out as two pages with text on each",
 		Needs = TargetNeeds.MicrosoftPrintToPdf,
 		RunAsync = OutputScenarios.WindowsPageRangesAsync
+	};
+
+	/// <summary>
+	/// Latiprimere places several pages on each sheet on the GDI path, so any driver prints them (ADR 0083).
+	/// </summary>
+	public static readonly Scenario WindowsPagesPerSheet = new Scenario
+	{
+		Id = "windows.output.pages-per-sheet",
+		Area = ScenarioArea.Rendering,
+		Title = "A three-page PDF at four pages per sheet to Microsoft Print to PDF comes out as one portrait page with text on it, which the driver doesn't place itself",
+		Needs = TargetNeeds.MicrosoftPrintToPdf,
+		RunAsync = OutputScenarios.WindowsPagesPerSheetAsync
+	};
+
+	/// <summary>
+	/// A booklet is laid out by Latiprimere for any Windows driver: two pages turned side by side on each side of the
+	/// sheet (ADR 0084).
+	/// </summary>
+	public static readonly Scenario WindowsBooklet = new Scenario
+	{
+		Id = "windows.output.booklet",
+		Area = ScenarioArea.Rendering,
+		Title = "A three-page PDF printed as a booklet to Microsoft Print to PDF, padded to four pages, comes out as the two sides of one portrait sheet, the front with less ink than the back as it holds the blank page",
+		Needs = TargetNeeds.MicrosoftPrintToPdf,
+		RunAsync = OutputScenarios.WindowsBookletAsync
+	};
+
+	/// <summary>
+	/// Two PDFs in one job to CUPS-PDF, two-sided: combined into one, with a blank page so the second starts on a new
+	/// sheet (ADR 0087).
+	/// </summary>
+	public static readonly Scenario CupsSeveralDocuments = new Scenario
+	{
+		Id = "cups.output.several-documents",
+		Area = ScenarioArea.Rendering,
+		Title = "A one-page PDF and a three-page PDF in one two-sided job to CUPS-PDF come out as one file of five pages, the second blank so the three-page PDF starts on a new sheet",
+		Needs = TargetNeeds.CupsServer | TargetNeeds.CupsOutput | TargetNeeds.CupsContainer,
+		RunAsync = OutputScenarios.CupsSeveralDocumentsAsync
+	};
+
+	/// <summary>
+	/// A text cover sheet and a PDF in one job to Microsoft Print to PDF: one job in the queue, one file (ADR 0087).
+	/// </summary>
+	public static readonly Scenario WindowsSeveralDocuments = new Scenario
+	{
+		Id = "windows.output.several-documents",
+		Area = ScenarioArea.Rendering,
+		Title = "A text cover sheet and a three-page PDF in one job to Microsoft Print to PDF come out as one file of four pages, the cover first",
+		Needs = TargetNeeds.MicrosoftPrintToPdf,
+		RunAsync = OutputScenarios.WindowsSeveralDocumentsAsync
 	};
 
 	/// <summary>
@@ -214,6 +278,59 @@ public static class OutputScenarios
 	}
 
 	/// <summary>
+	/// Runs <see cref="CupsSeveralDocuments"/>.
+	/// </summary>
+	/// <param name="context">The scenario's context.</param>
+	/// <returns>A task that completes when the scenario has run.</returns>
+	private static async Task CupsSeveralDocumentsAsync(ScenarioContext context)
+	{
+		await using CatalogFixture fixture = context.CreateCatalog();
+		IPrinter printer = await fixture.Catalog.GetPrinterAsync(TestPrinters.CupsPdf, context.CancellationToken);
+		using FileStream cover = TestDocuments.Open(TestDocuments.MixedOnePage);
+		using FileStream body = TestDocuments.Open(TestDocuments.ThreePages);
+		PrintOptions options = new PrintOptions { Duplex = DuplexMode.LongEdge };
+
+		(PdfSummary summary, _) = await PdfPrinters.PrintToCupsPdfWithStatusAsync(context, [PrintContent.FromPdf(cover), PrintContent.FromPdf(body)], printer, options, "several-documents");
+		context.CheckEqual("the two documents come out as five pages in one file", 5, summary.PageCount);
+
+		for (int index = 0; index < summary.PageCount; index++)
+		{
+			bool isBlank = summary.Pages[index].Ink <= OutputScenarios.NotBlank;
+			context.Check(index == 1 ? "page 2 is blank, so the second document starts on a new sheet" : $"page {index + 1} has ink on it", index == 1 ? isBlank : !isBlank, summary.Pages[index].ToString());
+		}
+	}
+
+	/// <summary>
+	/// Runs <see cref="CupsBannerAndAccount"/>.
+	/// </summary>
+	/// <param name="context">The scenario's context.</param>
+	/// <returns>A task that completes when the scenario has run.</returns>
+	private static async Task CupsBannerAndAccountAsync(ScenarioContext context)
+	{
+		await using CatalogFixture fixture = context.CreateCatalog();
+		IPrinter printer = await fixture.Catalog.GetPrinterAsync(TestPrinters.CupsPdf, context.CancellationToken);
+		PrinterCapabilities capabilities = await printer.GetCapabilitiesAsync(context.CancellationToken);
+		context.Note($"CUPS-PDF lists banner pages {string.Join(", ", capabilities.BannerPages)}; account {capabilities.SupportsAccountId?.ToString() ?? "not reported"}");
+
+		// Not yet tried against the container (OL-6): which of these CUPS-PDF lists is recorded above
+		context.Require("CUPS-PDF lists a start banner", capabilities.BannerPages.Contains(BannerPages.Start));
+
+		PrintOptions options = new PrintOptions
+		{
+			BannerPages = BannerPages.Start,
+			AccountId = capabilities.SupportsAccountId == true ? "sales" : null,
+		};
+
+		(PdfSummary summary, PrintJobStatus status) = await PdfPrinters.PrintToCupsPdfWithStatusAsync(context, printer, TestDocuments.ThreePages, options, "banner-and-account");
+		context.CheckEqual("CUPS counts four impressions for three pages and the banner", 4, status.ImpressionsCompleted);
+
+		// CUPS runs the banner through the backend apart from the document, and CUPS-PDF writes the first it's given
+		// into the job's file: the banner alone, a page of text, where a job without one writes its three pages
+		context.CheckEqual("CUPS-PDF's file is the banner, one page", 1, summary.PageCount);
+		context.Check("the banner page has text on it", summary.Pages[0].Ink > OutputScenarios.NotBlank, summary.Pages[0].ToString());
+	}
+
+	/// <summary>
 	/// Runs <see cref="WindowsPaperAndOrientation"/>.
 	/// </summary>
 	/// <param name="context">The scenario's context.</param>
@@ -308,6 +425,79 @@ public static class OutputScenarios
 		for (int index = 0; index < summary.PageCount; index++)
 		{
 			context.Check($"page {index + 1} has text on it", summary.Pages[index].Ink > OutputScenarios.NotBlank, summary.Pages[index].ToString());
+		}
+	}
+
+	/// <summary>
+	/// Runs <see cref="WindowsPagesPerSheet"/>.
+	/// </summary>
+	/// <param name="context">The scenario's context.</param>
+	/// <returns>A task that completes when the scenario has run.</returns>
+	private static async Task WindowsPagesPerSheetAsync(ScenarioContext context)
+	{
+		await using CatalogFixture fixture = context.CreateCatalog();
+		IPrinter printer = await fixture.Catalog.GetPrinterAsync(TestPrinters.MicrosoftPrintToPdf, context.CancellationToken);
+		PrintOptions options = new PrintOptions { MediaSize = MediaSize.A4, PagesPerSheet = 4 };
+
+		PdfSummary summary = await PdfPrinters.PrintToMicrosoftPdfAsync(context, printer, TestDocuments.ThreePages, options, "pages-per-sheet");
+		context.CheckEqual("three pages come out on one sheet", 1, summary.PageCount);
+
+		if (summary.PageCount == 1)
+		{
+			PdfPage sheet = summary.Pages[0];
+			context.Check("the sheet is portrait, the paper's own shape", sheet.Size.HeightPoints > sheet.Size.WidthPoints, sheet.ToString());
+			context.Check("and has text on it", sheet.Ink > OutputScenarios.NotBlank, sheet.ToString());
+		}
+	}
+
+	/// <summary>
+	/// Runs <see cref="WindowsSeveralDocuments"/>.
+	/// </summary>
+	/// <param name="context">The scenario's context.</param>
+	/// <returns>A task that completes when the scenario has run.</returns>
+	private static async Task WindowsSeveralDocumentsAsync(ScenarioContext context)
+	{
+		await using CatalogFixture fixture = context.CreateCatalog();
+		IPrinter printer = await fixture.Catalog.GetPrinterAsync(TestPrinters.MicrosoftPrintToPdf, context.CancellationToken);
+		using FileStream body = TestDocuments.Open(TestDocuments.ThreePages);
+		PrintContent cover = PrintContent.FromText("Latiprimere end-to-end: a cover sheet, then a three-page PDF, in one job");
+		PrintOptions options = new PrintOptions { MediaSize = MediaSize.A4 };
+
+		PdfSummary summary = await PdfPrinters.PrintToMicrosoftPdfAsync(context, [cover, PrintContent.FromPdf(body)], printer, options, "several-documents");
+		context.CheckEqual("the cover sheet and the PDF come out as four pages in one file", 4, summary.PageCount);
+
+		// The cover is one line of text, a few thousandths of the page
+		for (int index = 0; index < summary.PageCount; index++)
+		{
+			double least = index == 0 ? 0 : OutputScenarios.NotBlank;
+			context.Check(index == 0 ? "the cover sheet comes first, with its line of text" : $"page {index + 1} has ink on it", summary.Pages[index].Ink > least, summary.Pages[index].ToString());
+		}
+	}
+
+	/// <summary>
+	/// Runs <see cref="WindowsBooklet"/>.
+	/// </summary>
+	/// <param name="context">The scenario's context.</param>
+	/// <returns>A task that completes when the scenario has run.</returns>
+	private static async Task WindowsBookletAsync(ScenarioContext context)
+	{
+		await using CatalogFixture fixture = context.CreateCatalog();
+		IPrinter printer = await fixture.Catalog.GetPrinterAsync(TestPrinters.MicrosoftPrintToPdf, context.CancellationToken);
+		PrintOptions options = new PrintOptions { MediaSize = MediaSize.A4, Booklet = true };
+
+		PdfSummary summary = await PdfPrinters.PrintToMicrosoftPdfAsync(context, printer, TestDocuments.ThreePages, options, "booklet");
+
+		// The driver writes each side as a page, the paper's own shape with the two pages turned on it, as for pages
+		// per sheet (ADR 0083): the front holds pages 4, a blank, and 1, the back pages 2 and 3
+		context.CheckEqual("four pages come out on the two sides of one sheet", 2, summary.PageCount);
+
+		if (summary.PageCount == 2)
+		{
+			PdfPage front = summary.Pages[0];
+			PdfPage back = summary.Pages[1];
+			context.Check("each side is portrait, the paper's own shape", front.Size.HeightPoints > front.Size.WidthPoints && back.Size.HeightPoints > back.Size.WidthPoints, $"{front}; {back}");
+			context.Check("the front has text on it", front.Ink > OutputScenarios.NotBlank, front.ToString());
+			context.Check("and less than the back, as one of its pages is the blank", front.Ink < back.Ink * 0.75, $"{front}; {back}");
 		}
 	}
 

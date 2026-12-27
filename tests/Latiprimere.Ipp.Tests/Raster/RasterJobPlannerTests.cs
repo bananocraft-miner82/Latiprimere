@@ -1,4 +1,3 @@
-using Latiprimere.Ipp.Documents;
 using Latiprimere.Ipp.Raster;
 using SharpIpp.Protocol.Models;
 using Xunit;

@@ -421,6 +421,22 @@ public sealed class WindowsPrinterIppRoutingTests : IDisposable
 		Assert.Null(this.client.LastPrintJobRequest);
 	}
 
+	[Fact]
+	public async Task GivenPrinterUnreachableExceptionWhenPdfSubmittedThenSpoolerPrintsIt()
+	{
+		// Arrange — the IPP printer said nothing reached it, whatever the cause (ADR 0088)
+		this.AddPrinter("application/pdf");
+		this.client.PrintJobFailureToThrow = new PrinterUnreachableException("Could not communicate.");
+		WindowsPrinter printer = this.CreatePrinter();
+		using MemoryStream document = WindowsPrinterIppRoutingTests.CreatePdf();
+
+		// Act
+		await printer.SubmitAsync(PrintContent.FromPdf(document), PrintOptions.Default, TestContext.Current.CancellationToken);
+
+		// Assert
+		Assert.NotNull(this.gdi.LastRequest);
+	}
+
 	[Theory]
 	[InlineData(HttpRequestError.ConnectionError)]
 	[InlineData(HttpRequestError.NameResolutionError)]
@@ -464,15 +480,16 @@ public sealed class WindowsPrinterIppRoutingTests : IDisposable
 	{
 		// Arrange — the document can't be read again for the spooler
 		this.AddPrinter("application/pdf");
-		this.client.PrintJobFailureToThrow = new PrintException("Could not communicate.", new HttpRequestException(HttpRequestError.ConnectionError, "Gone."));
+		PrinterUnreachableException unreachable = new PrinterUnreachableException("Could not communicate.");
+		this.client.PrintJobFailureToThrow = unreachable;
 		WindowsPrinter printer = this.CreatePrinter();
 		using Latiprimere.Testing.Fakes.ForwardOnlyStream document = new Latiprimere.Testing.Fakes.ForwardOnlyStream([0x25, 0x50, 0x44, 0x46]);
 
 		// Act
 		Func<Task> submit = () => printer.SubmitAsync(PrintContent.FromPdf(document), PrintOptions.Default, TestContext.Current.CancellationToken);
 
-		// Assert
-		await Assert.ThrowsAsync<PrintException>(submit);
+		// Assert — as the IPP printer threw it, so nothing reached it (ADR 0088)
+		Assert.Same(unreachable, await Assert.ThrowsAsync<PrinterUnreachableException>(submit));
 		Assert.Null(this.gdi.LastRequest);
 	}
 

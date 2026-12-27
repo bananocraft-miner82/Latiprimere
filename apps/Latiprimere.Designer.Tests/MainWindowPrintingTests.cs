@@ -1,5 +1,6 @@
 using Latiprimere.Designer.Printing;
 using Latiprimere.Designer.Tests.Fakes;
+using Latiprimere.Documents;
 using Xunit;
 
 namespace Latiprimere.Designer.Tests;
@@ -84,6 +85,39 @@ public sealed class MainWindowPrintingTests : IDisposable
 	}
 
 	[Fact]
+	public async Task GivenADocumentThatFitsNoPageWhenExportedThenItSaysWhyAndTheFileThereIsKept()
+	{
+		// Arrange — a page with 1 mm between its margins, too little for a line of text
+		string path = Path.Combine(this.folder, "slip.pdf");
+		File.WriteAllText(path, "The last export");
+		FakeDesignerSurface designer = new FakeDesignerSurface { Page = PageSettings.For(MediaSize.Custom(80, 21)) };
+		MainWindowViewModel window = new MainWindowViewModel(designer, new FakeDialogs { PdfPath = path });
+
+		// Act
+		await window.ExportPdfCommand.ExecuteAsync(null);
+
+		// Assert
+		Assert.Contains("slip.pdf", window.Error, StringComparison.Ordinal);
+		Assert.Equal("The last export", File.ReadAllText(path));
+	}
+
+	[Fact]
+	public async Task GivenADocumentThatFitsNoPageWhenPrintedThenItSaysWhyAndNoDialogOpens()
+	{
+		// Arrange
+		FakeDesignerSurface designer = new FakeDesignerSurface { Page = PageSettings.For(MediaSize.Custom(80, 21)) };
+		FakeDialogs dialogs = new FakeDialogs();
+		MainWindowViewModel window = new MainWindowViewModel(designer, dialogs, () => new FakePrinting());
+
+		// Act
+		await window.PrintCommand.ExecuteAsync(null);
+
+		// Assert
+		Assert.NotNull(window.Error);
+		Assert.Empty(dialogs.PrintShown);
+	}
+
+	[Fact]
 	public void GivenNoPrintingWhenAskedThenPrintIsOff()
 	{
 		// Arrange
@@ -124,6 +158,26 @@ public sealed class MainWindowPrintingTests : IDisposable
 		Assert.Equal("Untitled", dialog.JobName);
 		await dialog.LoadAsync(TestContext.Current.CancellationToken);
 		Assert.Equal("Office", dialog.SelectedPrinter?.Id);
+	}
+
+	[Fact]
+	public async Task GivenARollWhenPrintedThenThePaperChosenIsAsLongAsItsPage()
+	{
+		// Arrange — the printer has the paper this page comes to
+		FakeDesignerSurface designer = new FakeDesignerSurface { Page = PageSettings.ForRoll(Length.FromMillimeters(80)) };
+		MediaSize paper = designer.ToDocument(false).GetPaper();
+		FakeDialogs dialogs = new FakeDialogs();
+		FakePrinting printing = new FakePrinting { Paper = { ["Till"] = [MediaSize.A4, paper] } };
+		printing.Printers.Add(FakePrinting.Printer("Till"));
+		MainWindowViewModel window = new MainWindowViewModel(designer, dialogs, () => printing);
+
+		// Act
+		await window.PrintCommand.ExecuteAsync(null);
+		await dialogs.PrintShown[0].LoadAsync(TestContext.Current.CancellationToken);
+
+		// Assert
+		Assert.InRange(paper.HeightMillimeters, 10, 20);
+		Assert.Equal(paper, dialogs.PrintShown[0].SelectedPaper);
 	}
 
 	[Fact]

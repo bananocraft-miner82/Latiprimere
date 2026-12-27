@@ -19,6 +19,9 @@
 	<!-- A template saved by the format's first version, kept by the documents' own tests -->
 	<ItemGroup>
 		<None Include="..\Latiprimere.Documents.Tests\Templates\Files\packing-slip-v1.lpdt" Link="Files\packing-slip-v1.lpdt" CopyToOutputDirectory="PreserveNewest" />
+		<None Include="..\Latiprimere.Documents.Tests\Fonts\Files\NotoSans-Regular.ttf" Link="Files\NotoSans-Regular.ttf" CopyToOutputDirectory="PreserveNewest" />
+		<None Include="..\Latiprimere.Documents.Tests\Fonts\Files\NotoSans-Bold.ttf" Link="Files\NotoSans-Bold.ttf" CopyToOutputDirectory="PreserveNewest" />
+		<None Include="..\Latiprimere.Documents.Tests\Fonts\Files\NotoSansSC-Subset.otf" Link="Files\NotoSansSC-Subset.otf" CopyToOutputDirectory="PreserveNewest" />
 	</ItemGroup>
 
 </Project>

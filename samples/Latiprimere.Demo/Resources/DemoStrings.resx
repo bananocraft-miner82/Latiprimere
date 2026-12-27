@@ -894,6 +894,26 @@
 	<data name="OptionQuality" xml:space="preserve">
 		<value>Quality</value>
 	</data>
+	<data name="OptionResolution" xml:space="preserve">
+		<value>Resolution</value>
+	</data>
+	<data name="ResolutionChoice" xml:space="preserve">
+		<value>{0} dpi</value>
+		<comment>{0} is the resolution, as 600 or 600x1200.</comment>
+	</data>
+	<data name="OptionPagesPerSheet" xml:space="preserve">
+		<value>Pages per sheet</value>
+	</data>
+	<data name="CapabilityResolutions" xml:space="preserve">
+		<value>Resolutions</value>
+	</data>
+	<data name="CapabilityPagesPerSheet" xml:space="preserve">
+		<value>Pages per sheet</value>
+	</data>
+	<data name="PagesPerSheetUpTo" xml:space="preserve">
+		<value>Any to {0}, placed by Latiprimere</value>
+		<comment>{0} is the most pages on a sheet Latiprimere places.</comment>
+	</data>
 	<data name="OptionScaling" xml:space="preserve">
 		<value>Image size</value>
 	</data>
@@ -1452,6 +1472,19 @@
 	<data name="OptCupsSignInHint" xml:space="preserve">
 		<value>Credentials, for a server that asks for a password.</value>
 	</data>
+	<data name="OptCupsKerberos" xml:space="preserve">
+		<value>Sign in with Kerberos</value>
+	</data>
+	<data name="OptCupsKerberosHint" xml:space="preserve">
+		<value>A ticket with every request, for this computer's domain logon or kinit, or for the sign-in above, which is then never sent. Blank for the principal HTTP/ and the server's name; give one for a server reached by IP address. Encryption on Automatic turns TLS on.</value>
+	</data>
+	<data name="OptKerberosPrincipalName" xml:space="preserve">
+		<value>Kerberos principal</value>
+		<comment>The principal box's accessible name, read by screen readers, as its placeholder goes once text is typed.</comment>
+	</data>
+	<data name="OptKerberosPrincipalPlaceholder" xml:space="preserve">
+		<value>Principal, such as HTTP/print.example.com</value>
+	</data>
 	<data name="OptCupsEncryption" xml:space="preserve">
 		<value>Encryption</value>
 	</data>
@@ -1652,6 +1685,12 @@
 	</data>
 	<data name="OptIppSignInHint" xml:space="preserve">
 		<value>Credentials, sent only over IPPS.</value>
+	</data>
+	<data name="OptIppKerberos" xml:space="preserve">
+		<value>Sign in to every printer with Kerberos</value>
+	</data>
+	<data name="OptIppKerberosHint" xml:space="preserve">
+		<value>A ticket with every request over IPPS, for this computer's domain logon or kinit, or for the sign-in above, which is then never sent. Blank for HTTP/ and each printer's name, which printers found by address or .local name don't have; a principal given goes only to the printers listed above.</value>
 	</data>
 	<data name="OptIppSignInPrinters" xml:space="preserve">
 		<value>Sign in to particular printers</value>
@@ -1980,6 +2019,33 @@
 		<value>Sample: a shipping label, 102 × 152 mm</value>
 		<comment>A built-in document sample.</comment>
 	</data>
+	<data name="DocumentSampleReceipt" xml:space="preserve">
+		<value>Sample: a receipt, on 80 mm paper on a roll</value>
+		<comment>A built-in document sample.</comment>
+	</data>
+	<data name="DocumentOutputPdf" xml:space="preserve">
+		<value>Sent as PDF, for any printer</value>
+		<comment>What a document is sent to the printer as.</comment>
+	</data>
+	<data name="DocumentOutputZpl" xml:space="preserve">
+		<value>Sent as ZPL labels, at {0} dpi</value>
+		<comment>What a document is sent to the printer as. {0} is the label printer's resolution.</comment>
+	</data>
+	<data name="DocumentOutputEscPos" xml:space="preserve">
+		<value>Sent as an ESC/POS receipt, on {0} mm paper</value>
+		<comment>What a document is sent to the printer as. {0} is the paper's width.</comment>
+	</data>
+	<data name="DocumentOutputHint" xml:space="preserve">
+		<value>Each page is sent as black dots, in the printer's own language. The preview shows the page before that, so greys and colours in it print black or not at all.</value>
+		<comment>Below what a document is sent as, when that is ZPL or ESC/POS.</comment>
+	</data>
+	<data name="DocumentOutputNeedsPdfium" xml:space="preserve">
+		<value>Sending a document as ZPL or ESC/POS needs PDFium, which renders its pages: turn it on in Settings, or send it as PDF.</value>
+	</data>
+	<data name="DocumentSampleThankYouNote" xml:space="preserve">
+		<value>Sample: a thank-you note in Greek, Russian and Chinese, in embedded fonts</value>
+		<comment>A built-in document sample.</comment>
+	</data>
 	<data name="TemplatePlaceholdersLabel" xml:space="preserve">
 		<value>Placeholders</value>
 		<comment>Heading above the list of a template's placeholders.</comment>
@@ -2048,8 +2114,268 @@
 		<value>Couldn't open {0}: {1}</value>
 		<comment>{0} is the file's name; {1} why.</comment>
 	</data>
+	<data name="DesignerBlockFailed" xml:space="preserve">
+		<value>Couldn't keep the change to the block {0}: {1}</value>
+		<comment>{0} is the block's name; {1} why.</comment>
+	</data>
 	<data name="DesignerSaveFailed" xml:space="preserve">
 		<value>Couldn't save the design to print it: {0}</value>
 		<comment>{0} is why.</comment>
+	</data>
+	<data name="OptionBooklet" xml:space="preserve">
+		<value>Print as a booklet</value>
+	</data>
+	<data name="OptionBannerPages" xml:space="preserve">
+		<value>Banner pages</value>
+	</data>
+	<data name="OptionOptimizeFor" xml:space="preserve">
+		<value>Optimise for</value>
+	</data>
+	<data name="OptionMediaTracking" xml:space="preserve">
+		<value>Label tracking</value>
+	</data>
+	<data name="OptionAccountId" xml:space="preserve">
+		<value>Account</value>
+	</data>
+	<data name="AccountIdHint" xml:space="preserve">
+		<value>The account to charge, such as a department</value>
+	</data>
+	<data name="OptionAccountingUserId" xml:space="preserve">
+		<value>Person charged</value>
+	</data>
+	<data name="AccountingUserIdHint" xml:space="preserve">
+		<value>The person charged, if not the one signed in</value>
+	</data>
+	<data name="OptionReleasePin" xml:space="preserve">
+		<value>Release PIN</value>
+	</data>
+	<data name="ReleasePinHint" xml:space="preserve">
+		<value>A PIN to enter at the printer, to print it there</value>
+	</data>
+	<data name="OptionDarkness" xml:space="preserve">
+		<value>Darkness</value>
+	</data>
+	<data name="DarknessHint" xml:space="preserve">
+		<value>-100 to 100 (the printer's own if empty)</value>
+	</data>
+	<data name="OptionPrintSpeed" xml:space="preserve">
+		<value>Print speed (mm/s)</value>
+	</data>
+	<data name="PrintSpeedHint" xml:space="preserve">
+		<value>Millimetres a second (the printer's own if empty)</value>
+	</data>
+	<data name="BannerNone" xml:space="preserve">
+		<value>None</value>
+		<comment>A choice of banner pages.</comment>
+	</data>
+	<data name="BannerStart" xml:space="preserve">
+		<value>Before the job</value>
+		<comment>A choice of banner pages.</comment>
+	</data>
+	<data name="BannerEnd" xml:space="preserve">
+		<value>After the job</value>
+		<comment>A choice of banner pages.</comment>
+	</data>
+	<data name="BannerBoth" xml:space="preserve">
+		<value>Before and after</value>
+		<comment>A choice of banner pages.</comment>
+	</data>
+	<data name="OptimizeAuto" xml:space="preserve">
+		<value>Whatever the pages hold</value>
+		<comment>What the pages hold.</comment>
+	</data>
+	<data name="OptimizeText" xml:space="preserve">
+		<value>Text</value>
+		<comment>What the pages hold.</comment>
+	</data>
+	<data name="OptimizeGraphics" xml:space="preserve">
+		<value>Graphics</value>
+		<comment>What the pages hold.</comment>
+	</data>
+	<data name="OptimizeTextAndGraphics" xml:space="preserve">
+		<value>Text and graphics</value>
+		<comment>What the pages hold.</comment>
+	</data>
+	<data name="OptimizePhoto" xml:space="preserve">
+		<value>Photos</value>
+		<comment>What the pages hold.</comment>
+	</data>
+	<data name="TrackingContinuous" xml:space="preserve">
+		<value>Continuous roll</value>
+		<comment>How a label printer finds each label.</comment>
+	</data>
+	<data name="TrackingGap" xml:space="preserve">
+		<value>By the gap between labels</value>
+		<comment>How a label printer finds each label.</comment>
+	</data>
+	<data name="TrackingMark" xml:space="preserve">
+		<value>By a black mark</value>
+		<comment>How a label printer finds each label.</comment>
+	</data>
+	<data name="TrackingWeb" xml:space="preserve">
+		<value>On a web of labels</value>
+		<comment>How a label printer finds each label.</comment>
+	</data>
+	<data name="PrintSpeed" xml:space="preserve">
+		<value>{0} mm/s</value>
+		<comment>{0} is a speed in millimetres per second.</comment>
+	</data>
+	<data name="PrintSpeedRange" xml:space="preserve">
+		<value>{0} to {1} mm/s</value>
+		<comment>{0} is the slowest speed, {1} the fastest, in millimetres per second.</comment>
+	</data>
+	<data name="LabelUsed" xml:space="preserve">
+		<value>Used</value>
+	</data>
+	<data name="UsedSides" xml:space="preserve">
+		<value>{0} sides printed</value>
+		<comment>{0} is a count.</comment>
+	</data>
+	<data name="UsedSheets" xml:space="preserve">
+		<value>{0} sheets</value>
+		<comment>{0} is a count.</comment>
+	</data>
+	<data name="UsedColor" xml:space="preserve">
+		<value>{0} in colour and {1} in black</value>
+		<comment>{0} and {1} are counts of sides.</comment>
+	</data>
+	<data name="CapabilityBooklet" xml:space="preserve">
+		<value>Booklets</value>
+	</data>
+	<data name="CapabilityReleasePin" xml:space="preserve">
+		<value>Release PIN</value>
+	</data>
+	<data name="ReleasePinUpTo" xml:space="preserve">
+		<value>Up to {0} characters</value>
+		<comment>{0} is the longest PIN the printer takes.</comment>
+	</data>
+	<data name="CapabilityAccountId" xml:space="preserve">
+		<value>Account</value>
+	</data>
+	<data name="CapabilityAccountingUserId" xml:space="preserve">
+		<value>Person charged</value>
+	</data>
+	<data name="CapabilityBannerPages" xml:space="preserve">
+		<value>Banner pages</value>
+	</data>
+	<data name="CapabilityOptimizeFor" xml:space="preserve">
+		<value>Optimise for</value>
+	</data>
+	<data name="CapabilityDarkness" xml:space="preserve">
+		<value>Darkness</value>
+	</data>
+	<data name="DarknessLevels" xml:space="preserve">
+		<value>{0} steps</value>
+		<comment>{0} is the darkness steps the printer has.</comment>
+	</data>
+	<data name="CapabilityPrintSpeeds" xml:space="preserve">
+		<value>Print speeds</value>
+	</data>
+	<data name="CapabilityMediaTracking" xml:space="preserve">
+		<value>Label tracking</value>
+	</data>
+	<data name="JobDocumentsHeading" xml:space="preserve">
+		<value>Documents in this job</value>
+		<comment>Heads the documents added to the job on the Print tab (ADR 0087).</comment>
+	</data>
+	<data name="JobDocumentsHelp" xml:space="preserve">
+		<value>Add each document as you set it up above. Print then sends them as one job, in this order, each starting on a new sheet; the preview shows the document above.</value>
+		<comment>Says how documents are added to one job.</comment>
+	</data>
+	<data name="AddToJobButton" xml:space="preserve">
+		<value>Add to job</value>
+		<comment>Adds the document set up above to the job.</comment>
+	</data>
+	<data name="RemoveFromJobButton" xml:space="preserve">
+		<value>Remove</value>
+		<comment>Takes a document out of the job.</comment>
+	</data>
+	<data name="ClearJobButton" xml:space="preserve">
+		<value>Clear the job</value>
+		<comment>Takes every document out of the job, so the one set up above prints alone.</comment>
+	</data>
+	<data name="JobDocumentsName" xml:space="preserve">
+		<value>{0} documents</value>
+		<comment>A job of several documents, as its name. {0} is how many.</comment>
+	</data>
+	<data name="JobDocumentsNotSupported" xml:space="preserve">
+		<value>This printer takes one document a job, so documents can't be added to one.</value>
+		<comment>Shown where the printer's capabilities say it can't print several documents in one job.</comment>
+	</data>
+	<data name="UseOutboxLabel" xml:space="preserve">
+		<value>Through the outbox</value>
+		<comment>A check box beside Print.</comment>
+	</data>
+	<data name="UseOutboxHint" xml:space="preserve">
+		<value>Queue the job on disk and send it when the printer can be reached, trying again for 24 hours while the demo runs. The test page is always sent at once; a PDF password and a PIN can't be queued.</value>
+		<comment>The check box's tooltip.</comment>
+	</data>
+	<data name="OutboxQueued" xml:space="preserve">
+		<value>Queued as outbox job {0}; the Jobs page follows it.</value>
+		<comment>{0} is the outbox's job ID.</comment>
+	</data>
+	<data name="OutboxUnavailableTitle" xml:space="preserve">
+		<value>The outbox can't be used</value>
+		<comment>An error's title.</comment>
+	</data>
+	<data name="ErrorUnreachableTitle" xml:space="preserve">
+		<value>The printer can't be reached</value>
+		<comment>An error's title.</comment>
+	</data>
+	<data name="ErrorUnreachableOutboxHint" xml:space="preserve">
+		<value>{0} Tick Through the outbox and print again to queue the job until the printer is back.</value>
+		<comment>{0} is the library's message.</comment>
+	</data>
+	<data name="OutboxHeading" xml:space="preserve">
+		<value>Outbox</value>
+		<comment>A heading on the Jobs page.</comment>
+	</data>
+	<data name="OutboxSummary" xml:space="preserve">
+		<value>Jobs queued for printers that are off wait in {0} and are sent when the printer is back, while the demo runs.</value>
+		<comment>{0} is the outbox's folder.</comment>
+	</data>
+	<data name="OutboxRetryButton" xml:space="preserve">
+		<value>Try now</value>
+		<comment>A button that tries an outbox job's printer without waiting.</comment>
+	</data>
+	<data name="OutboxStateWaiting" xml:space="preserve">
+		<value>Waiting</value>
+		<comment>An outbox job's state.</comment>
+	</data>
+	<data name="OutboxStateSending" xml:space="preserve">
+		<value>Sending</value>
+		<comment>An outbox job's state.</comment>
+	</data>
+	<data name="OutboxStateSent" xml:space="preserve">
+		<value>Sent</value>
+		<comment>An outbox job's state.</comment>
+	</data>
+	<data name="OutboxStateFailed" xml:space="preserve">
+		<value>Failed</value>
+		<comment>An outbox job's state.</comment>
+	</data>
+	<data name="OutboxStateExpired" xml:space="preserve">
+		<value>Expired</value>
+		<comment>An outbox job's state: not sent in time.</comment>
+	</data>
+	<data name="OutboxStateCanceled" xml:space="preserve">
+		<value>Canceled</value>
+		<comment>An outbox job's state.</comment>
+	</data>
+	<data name="OutboxStateUnknown" xml:space="preserve">
+		<value>Unknown</value>
+		<comment>An outbox job's state: interrupted while being sent, so it may have printed.</comment>
+	</data>
+	<data name="OutboxWaitingDetail" xml:space="preserve">
+		<value>{0} attempt(s), next at {1:T}: {2}</value>
+		<comment>{0} is how many attempts were made, {1} when the next is, {2} why the last failed.</comment>
+	</data>
+	<data name="OutboxSentDetail" xml:space="preserve">
+		<value>Sent as the printer's job {0}</value>
+		<comment>{0} is the printer's job ID, or "Not reported".</comment>
+	</data>
+	<data name="OutboxQueuedDetail" xml:space="preserve">
+		<value>Queued at {0:T}</value>
+		<comment>{0} is when the job was queued.</comment>
 	</data>
 </root>

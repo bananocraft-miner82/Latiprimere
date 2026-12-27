@@ -45,7 +45,7 @@ public sealed class CanvasLayoutTests
 		// Arrange
 		DesignDocument design = SampleDocuments.Containers() with
 		{
-			Content = new ColumnElement { Children = Enumerable.Range(1, 120).Select(number => (DocumentElement)SampleDocuments.Text("Line " + number)).ToList() },
+			Content = PanelElement.Stacked(Enumerable.Range(1, 120).Select(number => (DocumentElement)SampleDocuments.Text("Line " + number)).ToList()),
 			Footer = SampleDocuments.Text("Footer"),
 		};
 
@@ -60,6 +60,44 @@ public sealed class CanvasLayoutTests
 	}
 
 	[Fact]
+	public void GivenARollWhenLaidOutThenItsPageIsAsLongAsPrinted()
+	{
+		// Arrange
+		DesignDocument design = SampleDocuments.Containers() with { Page = PageSettings.ForRoll(Length.FromMillimeters(80)), Footer = SampleDocuments.Text("Footer") };
+
+		// Act
+		CanvasPage page = Assert.Single(CanvasLayout.LayOut(design).Pages);
+
+		// Assert
+		ElementBox footer = page.Boxes.Single(box => box.Path.Equals(ElementPath.Root(DesignPart.Footer)));
+		Assert.Equal(DesignView.Build(design).Document.GetPaper().HeightMillimeters, Length.FromPoints(page.Height).Millimeters, 2);
+		Assert.Equal(page.Height - design.Page.Margins.Bottom.Points, footer.Y + footer.Height, 0.05);
+	}
+
+	[Theory]
+	[InlineData(false)]
+	[InlineData(true)]
+	public void GivenAnEmptyRollWhenLaidOutThenThereIsRoomToDropInto(bool hasFooter)
+	{
+		// Arrange
+		DesignDocument design = SampleDocuments.Containers() with
+		{
+			Page = PageSettings.ForRoll(Length.FromMillimeters(80)),
+			Content = PanelElement.Stacked([]),
+			Header = null,
+			Footer = hasFooter ? SampleDocuments.Text("Footer") : null,
+		};
+
+		// Act
+		IReadOnlyList<CanvasPage> pages = CanvasLayout.LayOut(design).Pages;
+		CanvasDropTarget? target = DropFinder.FindNew(design, pages, 0, Length.FromMillimeters(40).Points, Length.FromMillimeters(25).Points, 4);
+
+		// Assert
+		Assert.Equal(ElementPath.Root(DesignPart.Content), target?.Into);
+		Assert.True(DesignView.Build(design).Document.GetPaper().HeightMillimeters < 20);
+	}
+
+	[Fact]
 	public void GivenADocumentWhenLaidOutForPrintingThenNoElementIsMarked()
 	{
 		// Arrange
@@ -70,8 +108,8 @@ public sealed class CanvasLayoutTests
 		IReadOnlyList<PageLayout> designed = DocumentPaginator.Paginate(document, marksElements: true);
 
 		// Assert
-		Assert.DoesNotContain(printed.SelectMany(page => page.Commands), command => command is ElementMark);
-		Assert.Equal(printed[0].Commands.Select(command => command.GetType()), designed[0].Commands.Where(command => command is not ElementMark).Select(command => command.GetType()));
+		Assert.DoesNotContain(printed.SelectMany(page => page.Commands), command => command is ElementMark or CellMark);
+		Assert.Equal(printed[0].Commands.Select(command => command.GetType()), designed[0].Commands.Where(command => command is not (ElementMark or CellMark)).Select(command => command.GetType()));
 	}
 
 	[Fact]

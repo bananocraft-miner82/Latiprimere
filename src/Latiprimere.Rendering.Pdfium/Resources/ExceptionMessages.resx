@@ -59,4 +59,36 @@
 		<value>Page {0} took longer than {1} seconds to render, so it was abandoned: the PDF may be built to keep a renderer busy. PdfiumOptions.RenderTimeout sets the limit.</value>
 		<comment>{0} is the page number, from 1; {1} the limit in seconds.</comment>
 	</data>
+	<data name="PdfCombineNotPdf" xml:space="preserve">
+		<value>Document {0} of the job is {1}, not a PDF: only PDFs can be combined. Lay it out as a PDF first.</value>
+		<comment>{0} is the document's position, counted from 1; {1} its format, such as Jpeg.</comment>
+	</data>
+	<data name="PdfCombineFailed" xml:space="preserve">
+		<value>The PDFs couldn't be combined: PDFium couldn't {0}.</value>
+		<comment>{0} says what failed, from PdfCombineStep* messages.</comment>
+	</data>
+	<data name="PdfCombineStepCreate" xml:space="preserve">
+		<value>create a document to combine them in</value>
+	</data>
+	<data name="PdfCombineStepImport" xml:space="preserve">
+		<value>import the pages of document {0}</value>
+		<comment>{0} is the document's position, counted from 1.</comment>
+	</data>
+	<data name="PdfCombineStepBlank" xml:space="preserve">
+		<value>add a blank page after document {0}</value>
+		<comment>{0} is the document's position, counted from 1.</comment>
+	</data>
+	<data name="PdfCombineStepSave" xml:space="preserve">
+		<value>write the combined PDF</value>
+	</data>
+	<data name="CombineDestinationNotWritable" xml:space="preserve">
+		<value>The stream the combined PDF goes to can't be written.</value>
+	</data>
+	<data name="CombineDocumentsEmpty" xml:space="preserve">
+		<value>There must be at least one PDF to combine.</value>
+	</data>
+	<data name="CombineDocumentNull" xml:space="preserve">
+		<value>Document {0} to combine is null.</value>
+		<comment>{0} is the document's position, counted from 1.</comment>
+	</data>
 </root>

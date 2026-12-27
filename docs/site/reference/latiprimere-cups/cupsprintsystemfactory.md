@@ -34,7 +34,7 @@ The print system. It holds a connection to the scheduler, so dispose it, for exa
 
 **Exceptions**
 
-- [ArgumentException](https://learn.microsoft.com/dotnet/api/system.argumentexception): The configured server is not valid; or the credentials have no user name, or one containing a colon. An invalid `CUPS_SERVER` doesn't throw here: each request of the print system fails with a [PrintException](/docs/reference/latiprimere-abstractions/printexception/) that names it.
+- [ArgumentException](https://learn.microsoft.com/dotnet/api/system.argumentexception): The configured server is not valid; or the credentials have no user name, or one containing a colon; or [CupsOptions.Kerberos](/docs/reference/latiprimere-cups/cupsoptions/#kerberos) is set without a principal for a server given by IP address or `.local` name in [CupsOptions.Server](/docs/reference/latiprimere-cups/cupsoptions/#server). An invalid `CUPS_SERVER`, or one Kerberos can't name a principal for, doesn't throw here: each request of the print system fails with a [PrintException](/docs/reference/latiprimere-abstractions/printexception/) that says why.
 
 ```csharp
 public static IPrintSystem Create(CupsOptions? options, ILoggerFactory? loggerFactory)
@@ -53,4 +53,24 @@ The print system. It holds a connection to the scheduler, so dispose it, for exa
 
 **Exceptions**
 
-- [ArgumentException](https://learn.microsoft.com/dotnet/api/system.argumentexception): The configured server is not valid; or the credentials have no user name, or one containing a colon. An invalid `CUPS_SERVER` doesn't throw here: each request of the print system fails with a [PrintException](/docs/reference/latiprimere-abstractions/printexception/) that names it.
+- [ArgumentException](https://learn.microsoft.com/dotnet/api/system.argumentexception): The configured server is not valid; or the credentials have no user name, or one containing a colon; or [CupsOptions.Kerberos](/docs/reference/latiprimere-cups/cupsoptions/#kerberos) is set without a principal for a server given by IP address or `.local` name in [CupsOptions.Server](/docs/reference/latiprimere-cups/cupsoptions/#server). An invalid `CUPS_SERVER`, or one Kerberos can't name a principal for, doesn't throw here: each request of the print system fails with a [PrintException](/docs/reference/latiprimere-abstractions/printexception/) that says why.
+
+```csharp
+public static IPrintSystem Create(CupsOptions? options, IPdfCombiner? pdfCombiner, ILoggerFactory? loggerFactory)
+```
+
+Creates a CUPS print system that combines a job's documents into one PDF with `pdfCombiner`, so several print as one set, and logs through `loggerFactory`.
+
+**Parameters**
+
+- `options`: How to connect to CUPS, or `null` for the defaults.
+- `pdfCombiner`: Combines a job's PDFs, images and text into one PDF, such as the Latiprimere.Rendering.Pdfium package's `PdfiumRasterizer`; or `null` to refuse jobs of several such documents. CUPS renders the pages itself either way. Raw documents go in one job without it.
+- `loggerFactory`: The application's logger factory, or `null` to log nothing. The print system logs under the category `Latiprimere.Ipp`.
+
+**Returns**
+
+The print system. It holds a connection to the scheduler, so dispose it, for example with `using`, when it is no longer needed. It reports itself as unsupported on platforms without CUPS unless a server is set.
+
+**Exceptions**
+
+- [ArgumentException](https://learn.microsoft.com/dotnet/api/system.argumentexception): The configured server is not valid; or the credentials have no user name, or one containing a colon; or [CupsOptions.Kerberos](/docs/reference/latiprimere-cups/cupsoptions/#kerberos) is set without a principal for a server given by IP address or `.local` name in [CupsOptions.Server](/docs/reference/latiprimere-cups/cupsoptions/#server). An invalid `CUPS_SERVER`, or one Kerberos can't name a principal for, doesn't throw here: each request of the print system fails with a [PrintException](/docs/reference/latiprimere-abstractions/printexception/) that says why.

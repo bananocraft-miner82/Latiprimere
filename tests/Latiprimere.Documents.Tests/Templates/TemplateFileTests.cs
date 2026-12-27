@@ -33,6 +33,73 @@ public sealed class TemplateFileTests
 	}
 
 	[Fact]
+	public void GivenATemplateOnARollWhenSavedAndLoadedThenItIsStillOneAsLongAsWhatFillsIt()
+	{
+		// Arrange
+		PageSettings page = PageSettings.ForRoll(Length.FromMillimeters(58)).WithMargins(Length.FromMillimeters(4));
+		DocumentTemplate template = DocumentTemplate.Create(page, document => document.Content(content => content.Text(Placeholder.For("Lines"))));
+		byte[] saved = TemplateFileTests.Save(template);
+
+		// Act
+		DocumentTemplate loaded = DocumentTemplate.Load(new MemoryStream(saved));
+		Document shorter = loaded.Build(DocumentModel.FromDictionary(new Dictionary<string, object?> { ["Lines"] = "One" }));
+		Document longer = loaded.Build(DocumentModel.FromDictionary(new Dictionary<string, object?> { ["Lines"] = "One\nTwo\nThree" }));
+
+		// Assert
+		Assert.True(loaded.Page.IsRoll);
+		Assert.Equal(page.Margins, loaded.Page.Margins);
+		Assert.Equal(saved, TemplateFileTests.Save(loaded));
+		Assert.Equal(58, shorter.GetPaper().WidthMillimeters);
+		Assert.InRange(shorter.GetPaper().HeightMillimeters, 8, 20);
+		Assert.True(longer.GetPaper().HeightMillimeters > shorter.GetPaper().HeightMillimeters);
+	}
+
+	[Fact]
+	public void GivenAFileWhoseTextIsNotUtf8WhenLoadedThenItIsRefusedAsATemplateAndNothingElse()
+	{
+		// Arrange: one byte of its words damaged, in every file that has them
+		TextElement words = new TextElement { Runs = [new PlainTextRun { Text = "WORDS-TO-DAMAGE" }] };
+		byte[] saved = TemplateFileTests.Save(DocumentTemplate.FromDocument(new Document(PageSettings.For(MediaSize.A4), words)));
+		using MemoryStream file = new MemoryStream();
+		file.Write(saved);
+
+		using (ZipArchive archive = new ZipArchive(file, ZipArchiveMode.Update, leaveOpen: true))
+		{
+			foreach (ZipArchiveEntry entry in archive.Entries)
+			{
+				using Stream stream = entry.Open();
+				using MemoryStream copy = new MemoryStream();
+				stream.CopyTo(copy);
+				byte[] bytes = copy.ToArray();
+				int at = bytes.AsSpan().IndexOf("WORDS-TO-DAMAGE"u8);
+
+				if (at >= 0)
+				{
+					bytes[at] = 0xFF;
+					stream.Position = 0;
+					stream.Write(bytes);
+				}
+			}
+		}
+
+		file.Position = 0;
+
+		// Act and assert
+		DocumentTemplateException refused = Assert.Throws<DocumentTemplateException>(() => DocumentTemplate.Load(file));
+		Assert.NotNull(refused.InnerException);
+	}
+
+	[Fact]
+	public void GivenATemplateOnASheetWhenSavedThenItsFileSaysNothingOfRolls()
+	{
+		// Act
+		Dictionary<string, byte[]> files = TemplateFileTests.Unpack(TemplateFileTests.Save(DocumentTemplate.FromDocument(TemplateFileTests.EveryElement())));
+
+		// Assert
+		Assert.DoesNotContain("roll", Encoding.UTF8.GetString(files["manifest.json"]), StringComparison.OrdinalIgnoreCase);
+	}
+
+	[Fact]
 	public void GivenATemplateWhenSavedTwiceAndAfterLoadingThenTheFilesAreTheSame()
 	{
 		// Arrange
@@ -100,15 +167,15 @@ public sealed class TemplateFileTests
 				"""u8.ToArray(),
 			["document.json"] = """
 				{
-					"content": { "type": "column", "children": [ { "type": "column", "spacing": "2mm", "children": [
-						{ "type": "text", "text": "Hello {{Name}}", "style": { "bold": true } },
-						{ "type": "text", "text": "Literal {{{{braces}}", "alignment": "center" },
-						{ "type": "padding", "padding": { "left": "1cm" }, "content": { "type": "line", "thickness": "0.5in" } }
-					] } ] }
+					"content": { "type": "panel", "items": [ { "content": { "type": "panel", "spacing": "2mm", "items": [
+						{ "content": { "type": "text", "text": "Hello {{Name}}", "style": { "bold": true } } },
+						{ "content": { "type": "text", "text": "Literal {{{{braces}}", "alignment": "center" } },
+						{ "content": { "type": "padding", "padding": { "left": "1cm" }, "content": { "type": "line", "thickness": "0.5in" } } }
+					] } } ] }
 				}
 				"""u8.ToArray(),
 		});
-		Document expected = Document.Create(PageSettings.For(MediaSize.A6).WithMargins(Length.FromMillimeters(10)), document => document.Content(content => content.Column(
+		Document expected = Document.Create(PageSettings.For(MediaSize.A6).WithMargins(Length.FromMillimeters(10)), document => document.Content(content => content.StackVertically(
 			column =>
 			{
 				column.Text(text => text.Span("Hello ", TextStyle.Default.Bold()).Span("Ada", TextStyle.Default.Bold()));
@@ -239,6 +306,26 @@ public sealed class TemplateFileTests
 		Assert.Contains("300 bytes", exception.Message, StringComparison.Ordinal);
 	}
 
+	[Theory]
+	[InlineData("HH:mm:ss")]
+	[InlineData("{0")]
+	[InlineData("a}b")]
+	[InlineData("0.00;(0.00)")]
+	[InlineData("'{'0'}'x")]
+	public void GivenAFormatWithBracesOrColonsWhenSavedAndLoadedThenThePlaceholderIsTheSame(string format)
+	{
+		// Arrange
+		DocumentTemplate template = DocumentTemplate.Create(PageSettings.For(MediaSize.A6), document => document.Content(content => content.Text(text => text.Span("Total: ").Value(Placeholder.For("Total", format, "none")))));
+
+		// Act
+		DocumentTemplate loaded = TemplateFileTests.Reload(template);
+
+		// Assert
+		TextElement before = Assert.IsType<TextElement>(Assert.Single(Assert.IsType<PanelElement>(template.Content).Items).Content);
+		TextElement after = Assert.IsType<TextElement>(Assert.Single(Assert.IsType<PanelElement>(loaded.Content).Items).Content);
+		Assert.Equal(before.Runs, after.Runs);
+	}
+
 	[Fact]
 	public void GivenMoreEntriesThanTheLimitWhenLoadedThenItIsRefused()
 	{
@@ -356,7 +443,7 @@ public sealed class TemplateFileTests
 	public async Task GivenTemplatesSavedWhenCheckedAgainstThePublishedSchemaThenTheirDocumentsFitIt()
 	{
 		// Arrange — every kind of element and option, a typed template with repetition and conditions, and the file
-		// saved by format version 1's first release
+		// kept from format version 1
 		JsonSchema schema = await TemplateFileTests.SchemaAsync();
 		byte[] versionOne = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Templates", "Files", "packing-slip-v1.lpdt"));
 		byte[][] files = [TemplateFileTests.Save(DocumentTemplate.FromDocument(TemplateFileTests.EveryElement())), TemplateFileTests.SavedLabel(), versionOne];
@@ -394,7 +481,7 @@ public sealed class TemplateFileTests
 	/// <summary>
 	/// Reads the schema the website publishes, from docs/schemas.
 	/// </summary>
-	private static Task<JsonSchema> SchemaAsync()
+	internal static Task<JsonSchema> SchemaAsync()
 	{
 		return JsonSchema.FromFileAsync(Path.Combine(AppContext.BaseDirectory, "Templates", "Files", "document-template-1.json"), TestContext.Current.CancellationToken);
 	}
@@ -446,22 +533,32 @@ public sealed class TemplateFileTests
 			{
 				content.Spacing(Length.FromPoints(4));
 				content.Text(text => text.Span("Mixed ").Span("runs", TextStyle.Default.Bold()).PageNumber(" on {0}").Align(TextAlignment.Justify).MaxLines(2).MinimumLinesAtPageBreak(3));
-				content.Row(row =>
+				content.StackHorizontally(row =>
 				{
 					row.Item(Length.FromMillimeters(30)).Background(Color.FromGray(230)).Text("Fixed");
 					row.RelativeItem(2).Border(new Edges(Length.FromPoints(1), Length.FromPoints(2), Length.FromPoints(1), Length.FromPoints(2)), Color.FromRgb(200, 0, 0)).Text("Relative");
 					row.AutoItem().AlignRight().AlignBottom().Text("Auto");
 				}, Length.FromPoints(6));
-				content.Layers(layers =>
+				content.Absolute(layers =>
 				{
-					layers.Layer().Height(Length.FromMillimeters(20)).Box(Color.FromGray(240), Color.Black, Length.FromPoints(0.5), Length.FromPoints(4));
-					layers.Layer().AlignCenter().AlignMiddle().Text("On top");
+					layers.Fill().Height(Length.FromMillimeters(20)).Box(Color.FromGray(240), Color.Black, Length.FromPoints(0.5), Length.FromPoints(4));
+					layers.Fill().AlignCenter().AlignMiddle().Text("On top");
 				});
 				content.Absolute(absolute =>
 				{
 					absolute.At(Length.FromMillimeters(5), Length.FromMillimeters(2)).Text("Placed");
 					absolute.At(Length.FromMillimeters(40), Length.Zero, Length.FromMillimeters(10), Length.FromMillimeters(10)).Ellipse(null, Color.FromRgb(0, 120, 0));
 				}, Length.FromMillimeters(80), Length.FromMillimeters(15));
+				content.FlowHorizontally(flow =>
+				{
+					flow.Item(Length.FromMillimeters(40)).Border(Length.FromPoints(1)).Text("A card");
+					flow.Item().Text("As wide as its text");
+				}, Length.FromMillimeters(3), Length.FromMillimeters(2));
+				content.Height(Length.FromMillimeters(15)).FlowVertically(flow =>
+				{
+					flow.Item().Text("Down");
+					flow.Item(Length.FromMillimeters(30)).Text("A column");
+				}, Length.FromPoints(2), Length.FromPoints(8));
 				content.MinHeight(Length.FromMillimeters(5)).MaxHeight(Length.FromMillimeters(30)).MinWidth(Length.FromMillimeters(10)).MaxWidth(Length.FromMillimeters(60)).Image(image, ImageFit.Cover);
 				content.Width(Length.FromMillimeters(20)).Height(Length.FromMillimeters(10)).Image(image, ImageFit.Stretch);
 				content.VerticalLine(Length.FromPoints(2), Color.FromGray(100), LineStyle.Dashed);
@@ -469,10 +566,12 @@ public sealed class TemplateFileTests
 				content.Spacer(Length.FromMillimeters(3), Length.FromMillimeters(1));
 				content.Table(table =>
 				{
-					table.Columns(columns => columns.Fixed(Length.FromMillimeters(25)).Relative(2).Auto());
+					table.Columns(columns => columns.Fixed(Length.FromMillimeters(25)).Relative(2, HorizontalAlignment.Center).Auto(HorizontalAlignment.Right));
 					table.CellPadding(new Edges(Length.FromPoints(2), Length.FromPoints(1), Length.FromPoints(2), Length.FromPoints(1)));
 					table.AlternateRowBackground(Color.FromGray(245));
 					table.HeaderStyle(TextStyle.Default.Bold());
+					table.HeaderBackground(Color.FromGray(220));
+					table.Lines(new TableLines { Outer = true, UnderHeader = true, BetweenColumns = true, Thickness = Length.FromPoints(0.75), Color = Color.FromGray(128), Style = LineStyle.Dotted });
 					table.Header("A", "B", "C");
 					table.Row(row =>
 					{
@@ -482,7 +581,7 @@ public sealed class TemplateFileTests
 					table.Row("1", "2");
 					table.Footer("End", string.Empty, "{{not a placeholder}}");
 				});
-				content.KeepTogether().Padding(Length.FromPoints(3)).DefaultTextStyle(fancy).Column(column =>
+				content.KeepTogether().Padding(Length.FromPoints(3)).DefaultTextStyle(fancy).StackVertically(column =>
 				{
 					column.Barcode(BarcodeKind.Code39, "CODE 39", Length.FromMillimeters(8), Length.FromPoints(0.8), showText: false);
 					column.Barcode(BarcodeKind.Ean13, "590123412345");
@@ -499,7 +598,7 @@ public sealed class TemplateFileTests
 	/// <summary>
 	/// Saves a template to bytes.
 	/// </summary>
-	private static byte[] Save(DocumentTemplate template)
+	internal static byte[] Save(DocumentTemplate template)
 	{
 		using MemoryStream output = new MemoryStream();
 		template.Save(output);
@@ -510,7 +609,7 @@ public sealed class TemplateFileTests
 	/// <summary>
 	/// Saves a template and loads it again.
 	/// </summary>
-	private static DocumentTemplate Reload(DocumentTemplate template)
+	internal static DocumentTemplate Reload(DocumentTemplate template)
 	{
 		return DocumentTemplate.Load(new MemoryStream(TemplateFileTests.Save(template)));
 	}
@@ -518,7 +617,7 @@ public sealed class TemplateFileTests
 	/// <summary>
 	/// Loads a file that should fail.
 	/// </summary>
-	private static DocumentTemplateException LoadFails(byte[] file, DocumentTemplateLimits? limits = null)
+	internal static DocumentTemplateException LoadFails(byte[] file, DocumentTemplateLimits? limits = null)
 	{
 		return Assert.Throws<DocumentTemplateException>(() => DocumentTemplate.Load(new MemoryStream(file), limits ?? DocumentTemplateLimits.Default));
 	}
@@ -526,7 +625,7 @@ public sealed class TemplateFileTests
 	/// <summary>
 	/// Changes text in one of a file's JSON entries.
 	/// </summary>
-	private static byte[] ChangeJson(byte[] file, string name, string find, string replace)
+	internal static byte[] ChangeJson(byte[] file, string name, string find, string replace)
 	{
 		return TemplateFileTests.Change(file, files =>
 		{
@@ -539,7 +638,7 @@ public sealed class TemplateFileTests
 	/// <summary>
 	/// Unpacks a file, changes its entries, and packs it again.
 	/// </summary>
-	private static byte[] Change(byte[] file, Action<Dictionary<string, byte[]>> change)
+	internal static byte[] Change(byte[] file, Action<Dictionary<string, byte[]>> change)
 	{
 		Dictionary<string, byte[]> files = TemplateFileTests.Unpack(file);
 		change(files);
@@ -550,7 +649,7 @@ public sealed class TemplateFileTests
 	/// <summary>
 	/// Reads a ZIP's entries, in order.
 	/// </summary>
-	private static Dictionary<string, byte[]> Unpack(byte[] file)
+	internal static Dictionary<string, byte[]> Unpack(byte[] file)
 	{
 		Dictionary<string, byte[]> files = new Dictionary<string, byte[]>();
 		using ZipArchive zip = new ZipArchive(new MemoryStream(file), ZipArchiveMode.Read);
@@ -569,7 +668,7 @@ public sealed class TemplateFileTests
 	/// <summary>
 	/// Writes a ZIP of entries.
 	/// </summary>
-	private static byte[] Pack(Dictionary<string, byte[]> files)
+	internal static byte[] Pack(Dictionary<string, byte[]> files)
 	{
 		using MemoryStream output = new MemoryStream();
 

@@ -141,6 +141,17 @@ public sealed class FakePrinterProfile
 	}
 
 	/// <summary>
+	/// Sets an attribute to a boolean, such as <c>job-account-id-supported</c>, replacing it if the profile has it.
+	/// </summary>
+	/// <param name="name">The attribute's name.</param>
+	/// <param name="value">The value.</param>
+	/// <returns>This profile, so changes can be chained.</returns>
+	public FakePrinterProfile Set(string name, bool value)
+	{
+		return this.Replace(name, [new IppAttribute(Tag.Boolean, name, value)]);
+	}
+
+	/// <summary>
 	/// Sets an attribute to a range of integers, such as <c>copies-supported</c>, replacing it if the profile has it.
 	/// </summary>
 	/// <param name="name">The attribute's name.</param>

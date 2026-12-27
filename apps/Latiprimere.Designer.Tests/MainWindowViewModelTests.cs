@@ -1,3 +1,4 @@
+using System.IO.Compression;
 using Latiprimere.Designer.Dialogs;
 using Latiprimere.Designer.Tests.Fakes;
 using Latiprimere.Documents;
@@ -100,6 +101,30 @@ public sealed class MainWindowViewModelTests : IDisposable
 	}
 
 	[Fact]
+	public void GivenATemplateWithAColourThatIsNotOneWhenOpenedThenWhyIsReportedAndNothingChanges()
+	{
+		// Arrange
+		string path = Path.Combine(this.folder, "red.lpdt");
+
+		using (ZipArchive zip = ZipFile.Open(path, ZipArchiveMode.Create))
+		{
+			MainWindowViewModelTests.Add(zip, "manifest.json", """{ "formatVersion": 1, "page": { "size": { "name": "iso_a4_210x297mm", "width": 210, "height": 297 }, "margins": "10mm" } }""");
+			MainWindowViewModelTests.Add(zip, "document.json", """{ "content": { "type": "line", "color": "red" } }""");
+		}
+
+		FakeDesignerSurface designer = new FakeDesignerSurface();
+		MainWindowViewModel window = new MainWindowViewModel(designer, new FakeDialogs());
+
+		// Act
+		bool opened = window.OpenFile(path);
+
+		// Assert
+		Assert.False(opened);
+		Assert.Contains("red.lpdt", window.Error, StringComparison.Ordinal);
+		Assert.Equal(0, designer.Opened);
+	}
+
+	[Fact]
 	public async Task GivenANewDocumentWhenSavedThenWhereIsAskedAndTheFileLoads()
 	{
 		// Arrange
@@ -116,7 +141,7 @@ public sealed class MainWindowViewModelTests : IDisposable
 		Assert.Equal(1, dialogs.SaveAsked);
 		Assert.Equal(path, window.FilePath);
 		Assert.False(designer.IsModified);
-		Assert.False(File.Exists(path + ".saving"));
+		Assert.Equal(["new.lpdt"], Directory.GetFiles(this.folder).Select(Path.GetFileName));
 		using FileStream stream = File.OpenRead(path);
 		Assert.NotNull(DocumentTemplate.Load(stream));
 	}
@@ -139,6 +164,36 @@ public sealed class MainWindowViewModelTests : IDisposable
 		Assert.Equal(0, dialogs.SaveAsked);
 		Assert.False(designer.IsModified);
 		Assert.DoesNotContain("•", window.Title, StringComparison.Ordinal);
+	}
+
+	[Fact]
+	public async Task GivenAFileLeftBesideTheTemplateWhenSavedThenTheSaveWorksAndLeavesThatFileAlone()
+	{
+		// Arrange — what an earlier save cut short might leave, made read-only, as a copy from elsewhere can be
+		string path = this.WriteTemplate("slip.lpdt", "Old");
+		string left = path + ".saving";
+		File.WriteAllText(left, "left over");
+		File.SetAttributes(left, FileAttributes.ReadOnly);
+		FakeDesignerSurface designer = new FakeDesignerSurface();
+		MainWindowViewModel window = new MainWindowViewModel(designer, new FakeDialogs());
+		window.OpenFile(path);
+		designer.Change();
+
+		try
+		{
+			// Act
+			await window.SaveCommand.ExecuteAsync(null);
+
+			// Assert
+			Assert.Null(window.Error);
+			Assert.False(designer.IsModified);
+			Assert.Equal("left over", File.ReadAllText(left));
+			Assert.Equal(["slip.lpdt", Path.GetFileName(left)], Directory.GetFiles(this.folder).Select(Path.GetFileName).Order(StringComparer.Ordinal));
+		}
+		finally
+		{
+			File.SetAttributes(left, FileAttributes.Normal);
+		}
 	}
 
 	[Fact]
@@ -191,6 +246,15 @@ public sealed class MainWindowViewModelTests : IDisposable
 		// Assert
 		Assert.True(close);
 		Assert.Equal(0, dialogs.UnsavedAsked);
+	}
+
+	/// <summary>
+	/// Adds an entry to a ZIP.
+	/// </summary>
+	private static void Add(ZipArchive zip, string name, string text)
+	{
+		using StreamWriter writer = new StreamWriter(zip.CreateEntry(name).Open());
+		writer.Write(text);
 	}
 
 	private string WriteTemplate(string name, string text)

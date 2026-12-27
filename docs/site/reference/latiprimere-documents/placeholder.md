@@ -67,7 +67,7 @@ The placeholder.
 **Exceptions**
 
 - [ArgumentNullException](https://learn.microsoft.com/dotnet/api/system.argumentnullexception): `path` is `null`.
-- [ArgumentException](https://learn.microsoft.com/dotnet/api/system.argumentexception): The path isn't one, or the format is longer than [Placeholder.MaxFormatLength](/docs/reference/latiprimere-documents/placeholder/#maxformatlength), holds `}}`, or asks for a precision of more than two digits, such as `F100`.
+- [ArgumentException](https://learn.microsoft.com/dotnet/api/system.argumentexception): The path isn't one, or the format is longer than [Placeholder.MaxFormatLength](/docs/reference/latiprimere-documents/placeholder/#maxformatlength), holds `}}`, ends with `}`, which a template's text would read as the placeholder's end, or asks for a precision of more than two digits, such as `F100`.
 
 ### ToString
 

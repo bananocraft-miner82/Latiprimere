@@ -1,0 +1,26 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<root>
+	<resheader name="resmimetype">
+		<value>text/microsoft-resx</value>
+	</resheader>
+	<resheader name="version">
+		<value>2.0</value>
+	</resheader>
+	<resheader name="reader">
+		<value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+	</resheader>
+	<resheader name="writer">
+		<value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+	</resheader>
+	<data name="LabelSizeGiven" xml:space="preserve">
+		<value>A label made from a document is the size of its page, so give no width or length in the label's settings.</value>
+	</data>
+	<data name="PageTooManyDots" xml:space="preserve">
+		<value>At {0} dpi a page would be {1} by {2} dots; pages of up to {3} dots in all can be printed as dots. Use a lower resolution or a smaller page.</value>
+		<comment>{0} is the resolution, {1} and {2} the page's width and height in dots, {3} the most dots.</comment>
+	</data>
+	<data name="ReceiptTooWide" xml:space="preserve">
+		<value>Page {0} prints from dot {1} to dot {2} of the {3} across it, but the printer prints only dots {4} to {5}, the middle of the paper. Make the side margins wider, or set EscPosSettings.PaperWidthDots to what the printer prints.</value>
+		<comment>{0} is the page's number, {1} and {2} the first and last dots printed across it, {3} the dots across the page, {4} and {5} the first and last the printer prints.</comment>
+	</data>
+</root>

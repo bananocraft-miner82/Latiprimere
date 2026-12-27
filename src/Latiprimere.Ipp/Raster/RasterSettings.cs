@@ -1,4 +1,3 @@
-using Latiprimere.Ipp.Documents;
 
 namespace Latiprimere.Ipp.Raster;
 
@@ -62,6 +61,15 @@ internal sealed record RasterSettings
 
 	/// <summary>Gets the pages to render, counted from 1; empty for every page (ADR 0056).</summary>
 	public IReadOnlyList<PageRange> PageRanges { get; init; } = Array.Empty<PageRange>();
+
+	/// <summary>Gets the pages placed on each side of a sheet, 1 by default; above 1, the pages chosen are placed
+	/// on sheets as they are rendered (ADR 0083).</summary>
+	public int PagesPerSheet { get; init; } = 1;
+
+	/// <summary>
+	/// Gets a value indicating whether the pages are laid out as a booklet, two to a side (ADR 0084).
+	/// </summary>
+	public bool Booklet { get; init; }
 
 	/// <summary>Gets the most memory one rendered band may take; a page is rendered in as many bands as that
 	/// needs.</summary>

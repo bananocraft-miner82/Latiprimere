@@ -7,11 +7,886 @@ Newest entries first. Each entry records what was done, what was learned, and wh
 | Item | Value |
 |---|---|
 | Phase | 4: PCLm, images and text, and events, before 1.0 ([phase-4-plan.md](phase-4-plan.md), accepted 2026-11-20). P4-1 to P4-6 and P4-8 to P4-10 done ([ADR 0045](decisions/0045-pdf-writer.md) to [ADR 0049](decisions/0049-following-printers-and-jobs.md), [ADR 0054](decisions/0054-rasteriser-options.md) to [ADR 0057](decisions/0057-api-review-phase-4.md)), with printable area and borderless printing brought into 1.0 ([ADR 0061](decisions/0061-printable-area-and-borderless-printing.md), [ADR 0062](decisions/0062-api-review-printable-area.md)). P4-7, the sign-off's additions, to come. Phase 3 ([phase-3-plan.md](phase-3-plan.md)) is done but for its checks on the HP, the Mac (P3-8) and the stable switch, which wait for the sign-off |
-| Released | `11.0.14-preview`, tagged 2026-12-11, with everything merged since `11.0.13-preview`: a printer's queue of jobs, vector PDF printing on Windows, the ZPL and ESC/POS builders, AppSocket, preview without a UI framework, holding and releasing jobs, the Documents companion's stage 2 with templates, and the licences as reviewed by ICT Recht. The next release is a preview, or the first stable one, 1.0, after the sign-off ([releasing.md](releasing.md#the-first-stable-release-10)) |
-| State | Everything built is merged into `main` and released in `11.0.14-preview`. Since the last entry: Documents stage 2, the page model, PDF output and `.lpdt` templates ([ADR 0078](decisions/0078-documents-page-model-and-pdf.md), [ADR 0079](decisions/0079-document-templates.md), #71); the licences updated with ICT Recht's reviewed commercial terms (#73) and reformatted, with the CLA's draft notice removed (#74); a PDFium update (#72); and a guide and sample for scheduled printing. The lawyer's questions on the stage 0 guide, Adobe's font metrics and ZXing.Net's PDF417 table are answered. The builders and AppSocket are not yet tried on paper. Unmerged: `feature/build-time-licence-reminder`, one commit. |
-| Next step | The owner's review of the visual designer, VD-1 to VD-6 ([ADR 0081](decisions/0081-visual-document-designer.md)), built and not committed on `feature/visual-designer`, with the canvas's drags, the outline's drag and drop, the model panel's drags and printing from the app tried by hand, and the designer workflow's first run in CI. Then the designer's conditions and the template's checks. Then the Documents companion's stage 3 (ZPL and ESC/POS from documents) and stage 2b (embedded fonts), and the "Later" items in [plan.md](plan.md), each with its ADR first. The website to serve `docs/schemas/document-template-1.json`. The build-time licence reminder finished or merged. One held sheet on the HP's queue when the owner says. The builders and AppSocket tried on paper when a Zebra and a receipt printer are on hand. The sign-off, as [releasing.md](releasing.md#1-the-sign-off) lists it, extended by P4-7: the HP over IPP, IPPS and its Windows queue (each sheet only when you say), and the Mac. Then the stable switch, once the licence is complete. |
+| Released | `11.0.15-preview`, tagged 2026-12-17, with everything merged since `11.0.14-preview`: the visual designer, VD-1 to VD-6 and VD-7a's right-click menu (#78, #81, #82), the designer's Add Image fix (#80) and the pen test review's high and medium points (#79). The next release is a preview, or the first stable one, 1.0, after the sign-off ([releasing.md](releasing.md#the-first-stable-release-10)) |
+| State | Merged into `main` since `11.0.15-preview`, not yet released: resolution and pages per sheet, tier 2's item 6 ([ADR 0083](decisions/0083-resolution-and-pages-per-sheet.md), #84, 2026-12-18); the designer's rework, VD-7b to VD-7h, P1, VD-8, and table lines, column alignment and `PrintAsync` (#87, 2026-12-23); and P2, a panel's flow modes (#88, 2026-12-23). Unmerged: `feature/code-deduplication-and-tidy`, committed, with office and label settings and job accounting, OL-1 to OL-6 ([ADR 0084](decisions/0084-office-and-label-settings-and-job-accounting.md)), and shared source in `Latiprimere.Common`, CO-1 to CO-6 ([ADR 0085](decisions/0085-shared-source-in-latiprimere-common.md)); and `feature/kerberos-authentication`, cut from it, with nothing on it yet. The builders and AppSocket are not yet tried on paper. |
+| Next step | The owner's review of `feature/code-deduplication-and-tidy`: OL-2 to OL-6 ([ADR 0084](decisions/0084-office-and-label-settings-and-job-accounting.md)) and CO-1 to CO-6 ([ADR 0085](decisions/0085-shared-source-in-latiprimere-common.md)). Then ADR 0084's CUPS scenarios and the PIN and account through a Windows queue's IPP route, with the virtual printers' container, which needs Docker. Kerberos authentication, tier 2's item 8 ([ADR 0086](decisions/0086-kerberos-authentication.md), accepted), on `feature/kerberos-authentication`: KB-1, the spike, KB-2, the realm in the virtual printers' container, KB-1 to KB-5 done: item 8 is built, waiting on the owner's review. Documents stage 2b ([ADR 0089](decisions/0089-embedded-truetype-and-opentype-fonts.md), accepted 2026-12-25), on `feature/embedded-truetype-opentype-fonts`: EF-1 to EF-6 built: stage 2b is built, waiting on the owner's review |
 | Blockers | The sign-off waits on the HP being on and on access to a Mac; 1.0 also waits on the completed licence, whose Cover Page needs the KvK number once the business is registered. Owner: delete the leftover branches `post-release/v11.0.4-preview` and `post-release/v11.0.6-preview`, and reserve the `Latiprimere.` ID prefix on nuget.org ([releasing.md](releasing.md#one-time-setup-owner)). |
 ---
+
+## 2026-12-26: designer extras, VD-9, planned, tried and started (ADR 0081)
+
+**Planned and accepted** (owner: "Go ahead"), on `feature/designer-extras`: [ADR 0081's amendment](decisions/0081-visual-document-designer.md#amendment-2026-12-26-typing-on-the-pages-choosing-several-aligning-and-blocks), in seven steps after a trial, each shown before the next.
+
+**Step 0, the trial, passed:** Avalonia's text box can show several styles and embedded fonts, through its public API. Input methods and Native AOT are still to be checked, in step 5.
+
+**Step 1, choosing several elements, built:** by Ctrl or Shift and a click, a rectangle, a range in the outline and Ctrl+A; and moved, copied, pasted, duplicated and deleted together, each one step to undo.
+- **Changed from the plan:** a rectangle chooses what it touches, and Shift and a click in the outline chooses a range. Pictures of the designer showed that the rectangle as planned missed texts, whose boxes are as wide as their panel.
+- **Tested:** the designer's 463 tests on .NET 10 and .NET 11, 48 of them new; and Latiprimere Designer's 69 and the demo's 397 on .NET 10. Not tried by hand in the app, or on macOS or Linux.
+
+**Step 2, the properties they share, built** (owner: "Start step 2"): the panel shows what all the chosen elements have, with **Several values** where they differ, and a change goes to all of them or none.
+- **Changed from the plan:** what each element says, such as a text's words, isn't among them.
+- **Added:** up and down step each element from its own number, and Delete in a box of several values takes them away.
+- **Tested:** the designer's 481 tests on .NET 10 and .NET 11, 18 of them new. Not tried by hand in the app, or on macOS or Linux.
+
+**Step 3, aligning and spacing, built** (owner: "Start step 3"): toolbar buttons and the right-click menu align placed items to each other or one to its panel, space them evenly and make them the same size, and set the alignment of elements that flow. Guide lines show what a dragged item lines up with, and its outline snaps as it will land.
+- **Decided while building:** the same size is the widest's or the tallest's, and the menu's **Alignment** does what the buttons do.
+- **Fixed:** dragging the side of a placed item with no height gave it one of a millimetre.
+- **Tested:** the designer's 510 tests on .NET 10 and .NET 11, 29 of them new. Not tried by hand in the app, or on macOS or Linux.
+
+**Step 4, dragging into and out of absolute positioning, built** (owner: "Start step 4"): an element dropped on such a panel lands where it's let go, with guide lines, and a placed item dragged off its panel goes where the drop line shows. Placed and stacked elements can be dragged together, and **Move to…** does it from the keyboard.
+- **Changed from the plan:** text with no width of its own becomes as wide as its words, and a panel only as tall as its items grows when one is dragged a little below it.
+- **Added:** Ctrl copies placed items.
+- **Tested:** the designer's 531 tests on .NET 10 and .NET 11, 21 of them new, and Latiprimere Designer's and the demo's on .NET 10. Not tried by hand in the app, or on macOS or Linux.
+
+**Step 5, typing on the pages, built** (owner: "Start step 5"): a double-click, Enter or F2 types in a text where it is, with a bar and the usual keys to style part of it, the model's properties after `{{`, and Tab to the next text or cell. Esc or a click elsewhere finishes, as one step to undo. An image or a barcode opens on a double-click too, and the properties panel edits text in several styles.
+- **Fixed on the way:** a double-click near an element's edge fell on its size handle and did nothing when there was no size to take away; now it opens the element.
+- **Known limit:** while typing, a line may break or sit slightly differently from the page, for the standard fonts and for lines in several sizes.
+- **Measured:** a letter takes about 11 ms with 20 texts in the document and 30 ms with 400, in a debug build.
+- **Tested:** the designer's 576 tests on .NET 10 and .NET 11, 45 of them new, and Latiprimere Designer's and the demo's on .NET 10. The app publishes with Native AOT for Windows with no warnings; that build wasn't run. Not tried by hand in the app, with a real input method, or on macOS or Linux.
+
+**Step 6, ready-made blocks, built** (owner: "Start step 6"): a **Blocks** group in the toolbox and the right-click menu, with a heading, a label and value, an address, a total, a letterhead, two columns and a signature line. Once one is placed, its first words are typed over on the page, with Tab to the next, and a value from the model dropped on sample text takes its place.
+- **Fixed on the way:** starting to type in right-aligned text on a page wider than the view scrolled to its box, but could leave its words out of sight.
+- **Tested:** the designer's 628 tests on .NET 10 and .NET 11, 52 of them new, and Latiprimere Designer's and the demo's on .NET 10. Each block fits on A4 and on rolls 80, 58 and 50 mm wide. Not tried by hand in the app, or on macOS or Linux.
+
+**Step 7, your own blocks, built** (owner: "Accept all recommendations except 5; let's add the read only mode now too. Proceed."), after its [API review](api-review-saved-blocks.md): **Save as block…** keeps what's chosen in the toolbox under **Your blocks**, where it's renamed and deleted. `DocumentDesigner` gains `SavedBlocks` and `SavedBlocksChanged`, with `SavedBlock` and its `IsReadOnly`. Latiprimere Designer and the demo keep them as `.lpdt` files in a `Blocks` folder.
+- **Tested:** the designer's 656 tests on .NET 10 and .NET 11, 28 of them new, and Latiprimere Designer's and the demo's on .NET 10, with files that can't be read, replaced or named. Not tried by hand in the app, or on macOS or Linux.
+
+**Reviewed** (owner: "Review the changes made…"), and the nine problems found fixed (owner: "Fix all 9"), each with a test that fails without its fix:
+- **A damaged template no longer stops Latiprimere Designer from starting:** `DocumentTemplate.Load` threw `InvalidOperationException` for text that isn't UTF-8.
+- **A block's old file that can't be deleted** after a rename is tried again with the next change, so the block doesn't come back.
+- **Typing on the pages:** undo and Delete in the bar, a brace before a placeholder, a slow paste, a text on a later page, the list after `{{` for screen readers, and a double-click interrupted, as [ADR 0081](decisions/0081-visual-document-designer.md#what-reviewing-found-typing-on-the-pages-2026-12-26) has them.
+- **Tested:** the designer's 676 tests on .NET 10 and .NET 11, 20 of them new; the Documents library's 734 on both; and Latiprimere Designer's 73 and the demo's 413 on .NET 10. A toolbox test failed once in a full run on .NET 11 and not in 80 repeats, nearly all on .NET 10; it now waits until the pages can take a drop. Not tried by hand in the app, with a real screen reader or input method, or on macOS or Linux.
+
+**Next:** VD-9's seven steps are all built. The owner tries them by hand in Latiprimere Designer, then commits.
+
+---
+
+## 2026-12-25: Documents stage 3 proposed and accepted (ADR 0090)
+
+**Drafted** (owner: "Put together a plan for the change"), on `feature/docs-rendered-zpl-esc-pos`: [ADR 0090](decisions/0090-documents-as-zpl-and-esc-pos.md), documents as ZPL and ESC/POS, in a new package, `Latiprimere.Documents.Rendering`, in five work packages, RD-1 to RD-5.
+
+**Found,** before writing it: PDFium rounds a rectangle's edges outwards, so bars placed exactly on a printer's dots came out wrong, 250 of 250 at 203 dpi; drawn a little inside their dots, all were exact. And `ZplLabel.Image` can write a graphic larger than the 99,999 bytes Zebra documents, for RD-2.
+
+**Accepted,** the five questions as recommended (owner: "Accepted, as recommended. Proceed.").
+
+**RD-1, pages as dots, built** ([ADR 0090's "What building found"](decisions/0090-documents-as-zpl-and-esc-pos.md#what-building-found-rd-1-pages-as-dots-2026-12-25)):
+- **The package,** with the rendering internal until RD-2 gives it a public method, and `DocumentRasterOptions`.
+- **The layout at a printer's resolution:** barcode modules of whole dots, and a barcode as one draw command.
+- **Lines, borders, areas and barcodes on whole dots,** colours black or white, and pages rendered in bands.
+- **Tested** dot for dot: every symbology at 203, 300 and 600 dpi, upright and turned, and scanned. PDFs are byte for byte as before.
+
+**RD-2, ZPL, built** (owner: "Start RD-2"; [ADR 0090's "What building found"](decisions/0090-documents-as-zpl-and-esc-pos.md#what-building-found-rd-2-zpl-2026-12-25)):
+- **`document.ToZplLabels(rasterizer, settings, options)`:** a `ZplLabel` for each page, its white margins left out and a landscape page turned.
+- **`ZplLabel.Image` splits a graphic** over 99,999 bytes, and **`ZplLabel.Combine` takes copies.**
+- **Tested** by reading the ZPL back and comparing it with the page dot for dot, and by a new end-to-end scenario, `appsocket.submission.document-as-labels`, which the Native AOT check runs too.
+
+**RD-3, rolls and ESC/POS, built** (owner: "Start RD-3"; [ADR 0090's "What building found"](decisions/0090-documents-as-zpl-and-esc-pos.md#what-building-found-rd-3-rolls-and-escpos-2026-12-25)):
+- **`PageSettings.ForRoll(width)`:** pages as long as their header, content, footer and margins, in PDFs, in labels, and in `PrintAsync`, which asks for paper of that length.
+- **`document.ToEscPosReceipt(rasterizer, settings, options)`:** the middle of each page, as wide as the printer prints; anything outside it is refused.
+- **Tested** by reading the ESC/POS back and comparing it with the page dot for dot, and by a new end-to-end scenario, `ipp.submission.document-on-a-roll`, which the Native AOT check runs too. PDFs of fixed pages are byte for byte as before stage 3.
+
+**RD-4, rolls in templates and the designer, built** (owner: "Start RD-4"; [ADR 0090's "What building found"](decisions/0090-documents-as-zpl-and-esc-pos.md#what-building-found-rd-4-rolls-in-templates-and-the-designer-2026-12-25)):
+- **Templates** save `"roll": true` with the page, in format version 1.
+- **The designer** offers rolls 80, 58 and 102 mm wide, or any width typed.
+- **`document.GetPaper()`** gives the paper to print on, which the CLI's `print-template` and Latiprimere Designer's print dialog now use.
+
+**RD-5, docs and samples, built** (owner: "Fix the bug, then start RD-5"; [ADR 0090's "What building found"](decisions/0090-documents-as-zpl-and-esc-pos.md#what-building-found-rd-5-docs-and-samples-2026-12-25)):
+- **Fixed first:** Latiprimere Designer and the CLI's `print-template` give the reason a document can't be laid out, rather than ending with an unhandled error.
+- **Guides:** documents on label and receipt printers in "Labels and receipts", and a receipt on a roll in "Making documents".
+- **Samples:** the Examples print a document as ZPL and as ESC/POS; the demo sends any document as PDF, ZPL or ESC/POS, and has a receipt on a roll.
+- **The [API review](api-review-documents-rendering.md),** its four recommendations accepted (owner: "Accept all four"), which changed no code.
+- **The full end-to-end set** on Windows with the CUPS container, on .NET 10 and 11: 132 passed, none failed, and 13 skipped, which need a person, a Kerberos realm or a printer on mDNS.
+
+**Next:** the PR. Printing on a Zebra and a receipt printer waits for the hardware.
+
+---
+
+## 2026-12-25: Documents stage 2b proposed and accepted (ADR 0089)
+
+**Drafted** (owner: "Put together a plan for implementing the next item in the list: Documents: stage 2b"), on `feature/embedded-truetype-opentype-fonts`: [ADR 0089](decisions/0089-embedded-truetype-and-opentype-fonts.md), embedded TrueType and OpenType fonts:
+- **TrueType, OpenType CFF and collections,** read in `Latiprimere.Documents` with no new dependencies, as untrusted input with limits; WOFF, CFF2 and Type 1 refused. Each font's `fsType` honoured.
+- **Subset and embedded as Type0 fonts,** `Identity-H`, with `W`, a descriptor and `ToUnicode`; codes handed out in the order glyphs are first used, so pages still stream. Type0 fonts in the shared PDF writer, `Latiprimere.Ipp`'s output unchanged.
+- **Kerning from GPOS and kern; no GSUB or shaping.** Code points rather than `char`s, NFC, CJK line breaking with its punctuation rules, and justified text through `TJ`.
+- **`FontFace` and `FontFamily.Create`,** compared by contents; bold and italic made from the regular face where missing; `WithFallback`.
+- **Fonts as template assets,** a `fonts` list in `document.json`, format version 1 kept; the system's fonts in the designer, found by the designer itself.
+- **Six work packages,** EF-1 to EF-6, each shown before the next, in one PR.
+
+**Found,** from the code: `IDocumentFont.TryEncode` takes a `char` and the shaper replaces every surrogate pair; `TextDrawer` throws for any font but the standard 14; justified text uses `Tw`, which does nothing for two-byte codes; lines break only at spaces and hyphens; `FontFamily` is compared by name; and the PDF writer already writes its fonts at the document's end, which suits subsetting.
+
+**Accepted,** with the five questions as recommended (owner: "Accept all five"): Noto fonts under the OFL in the tests, the samples and the demo; missing faces made by stroking and slanting; fallback families; the designer's system fonts in this stage; `PrintContent.FromText` in other scripts left for its own decision. Open, for EF-6: the CJK face the samples and the demo ship with their Chinese text. The questions for the lawyer are on the owner's private list.
+
+**EF-1, reading fonts, built** ([ADR 0089's "What building found"](decisions/0089-embedded-truetype-and-opentype-fonts.md#what-building-found-ef-1-reading-fonts-2026-12-25)), owner: "Start EF-1":
+- **`OpenTypeFont`,** internal: the table directory and collections, character maps of formats 4 and 12, metrics from `head`, `hhea`, `hmtx`, OS/2 and `post`, names, the `fsType` licence, and kerning from GPOS's pair adjustments and the `kern` table; every read checked against its table's bounds.
+- **`IDocumentFont` on `Rune`s,** and the shaper by code point; the standard fonts' output unchanged.
+- **Tested** with fonts the tests build, cut short at every length and changed at random; 517 Documents tests pass on .NET 10 and 11, and the designer's 388.
+
+**Found,** trying Windows's fonts: 378 faces read, and only the 11 symbol fonts refused; 13 faces gave the same glyphs, widths, heights and licences as WPF's `GlyphTypeface`, and the same kerning as WPF's shaping for every Latin pair of Arial and Segoe UI, whose old `kern` table differs from its GPOS in 225 pairs. `TextLayout.Ellipsize` compares codes with a space, right only for the standard fonts: for EF-4.
+
+**EF-2, TrueType in the PDF, built** ([ADR 0089's "What building found"](decisions/0089-embedded-truetype-and-opentype-fonts.md#what-building-found-ef-2-truetype-in-the-pdf-2026-12-25)), owner: "Start EF-2":
+- **The TrueType subsetter:** the glyphs used and their composites' components, renumbered, with the hints kept and every checksum worked out again; a font whose licence forbids subsetting embedded whole.
+- **Type0 fonts in the shared PDF writer:** `IPdfEmbeddedFont`, the `W` array, the descriptor, the subset tag and `ToUnicode`; the writer hands out each glyph's code, so one face can be in several documents at once.
+- **The text drawer** sets embedded fonts, justified text widening its spaces through `TJ`; fragments carry their characters, so the ellipsis drops spaces by character.
+- **Composite glyphs checked:** at most 16 deep, no cycles; a damaged glyph's character is missing, not a failed PDF.
+- **Noto Sans Regular and Bold** in the tests, under the OFL, unchanged.
+- **Tested** through PDFium: text read back, positions, justification, kerning, letter spacing, a character beyond the BMP, whole fonts. 544 Documents tests on .NET 10 and 11, the designer's 388, and Ipp's 304 PDF tests pass.
+
+**Found:** the standard fonts' PDFs are the same bytes as the last commit's, checked by writing four documents with both. Subsets keep an empty `cmap`, which D4 left out, so strict readers and the reader itself can read them. PDFium leaves a line with no area out of its text.
+
+**EF-3, CFF, built** ([ADR 0089's "What building found"](decisions/0089-embedded-truetype-and-opentype-fonts.md#what-building-found-ef-3-cff-2026-12-25)), owner: "Start EF-3":
+- **The CFF reader:** the INDEXes and DICTs, name-keyed and CID-keyed fonts, FDSelect, and each glyph's Type 2 charstring run to check it and find its bounds, at most 10 subroutines deep, 48 operands and 100,000 steps.
+- **The CFF subsetter:** CID-keyed `Adobe-Identity-0` subsets, each glyph's CID its code, with the font dictionaries used and the subroutines called; the others left as a lone `return`, so the charstrings are copied unchanged. A font whose licence forbids subsetting written whole.
+- **CFF fonts in the PDF** as `CIDFontType0` with `FontFile3`.
+- **A subset of Noto Sans SC** in the tests, made by `tools/test-fonts` with fontTools; 151,796 bytes.
+- **Tested** with CFF fonts the tests write, and through PDFium with Chinese and Japanese text. 583 Documents tests on .NET 10 and 11, the designer's 388, and Ipp's 304 PDF tests pass.
+
+**Found:** fontTools reads the subsets and draws every glyph as the original font does. `seac` accented characters and `random` are refused, so a glyph using them is missing. Subroutines are emptied rather than renumbered, which D4 had. The standard fonts' PDFs are still the same bytes.
+
+**EF-4, the public API and layout, built** ([ADR 0089's "What building found"](decisions/0089-embedded-truetype-and-opentype-fonts.md#what-building-found-ef-4-the-public-api-and-layout-2026-12-25)), owner: "Start EF-4":
+- **`FontFace`** from a file, a stream or bytes, refused if its licence forbids embedding; **`FontFamily.Create`**, with `Regular`, `Bold`, `Italic`, `BoldItalic`, `IsEmbedded` and `Fallbacks`.
+- **Made faces:** bold stroked a thirtieth of the size and widened by it, italic slanted 12°, checked against Noto Sans Bold through PDFium.
+- **`WithFallback`:** each character in the first font that has it, in the same bold and italic; no kerning across fonts.
+- **Composition** of letters with combining marks only; **CJK line breaks** between ideographs and kana, never before closing punctuation and small kana nor after opening punctuation.
+- **The changelog entry, the PublicAPI file, and the [API review](api-review-embedded-fonts.md),** with its questions for the owner.
+- **Tested:** 653 Documents tests on .NET 10 and 11, the designer's 388, and Ipp's 304 PDF tests pass; the standard fonts' PDFs are the same bytes.
+
+**Found:** justified Chinese and Japanese lines don't fill the width, as only spaces widen. `FontFamily` gives its faces as four properties rather than D8's list. Form C is applied only to letters with combining marks, so CJK compatibility ideographs print as written.
+
+**The API review decided** (owner: "Accept all five"): faces stay four properties; `WithFallback` renamed `WithFallbacks`; `FontFace.FromStreamAsync` added; `FontFamily.Create` refuses the standard families' names; what a face says about itself waits for EF-5. 661 Documents tests on .NET 10 and 11, the designer's 388, and Ipp's 304 PDF tests pass.
+
+**EF-5, templates and the designer, built** ([ADR 0089's "What building found"](decisions/0089-embedded-truetype-and-opentype-fonts.md#what-building-found-ef-5-templates-and-the-designer-2026-12-25)), owner: "Start EF-5":
+- **Templates:** fonts as compressed assets named by their hash; a `fonts` list with faces, collections' numbers and fallbacks; a standard family with fallbacks listed by its name; every problem refused when loaded; two families of one name refused when saved; the schema updated.
+- **The designer:** the computer's fonts found in the background and listed after the standard ones, greyed where their licence forbids embedding; chosen ones embedded; **Add font from file…**; **Fallback font**; a family changed everywhere it's used.
+- **Tested:** 685 Documents tests on .NET 10 and 11, the designer's 406, the generator's 48, and Ipp's 304 PDF tests pass; the standard fonts' PDFs are the same bytes.
+
+**Found:** the computer's faces are grouped by their family name, not the typographic one, so each weight can be chosen. No public API was needed for the designer.
+
+**EF-6, the guides, the samples and the demo, built** ([ADR 0089's "What building found"](decisions/0089-embedded-truetype-and-opentype-fonts.md#what-building-found-ef-6-docs-and-samples-2026-12-25)), owner: "Start EF-6":
+- **Samples:** a thank-you note in English, Greek, Russian and Chinese, in the Examples sample and as the demo's fourth document, in Noto Sans and the Noto Sans SC subset from `samples/Fonts`; the OFL in the demo's notices.
+- **Guides:** fonts in "Making documents", the template format, the templates guide and "Designing documents"; the API reference generated again.
+- **The Native AOT check:** a new scenario, `ipp.submission.embedded-fonts`.
+- **Tested:** every suite passes, the samples' included, and the new scenario on .NET 10 and 11.
+
+**Next:** the owner's review of `feature/embedded-truetype-opentype-fonts`: stage 2b, EF-1 to EF-6, is built.
+
+**The review's six findings fixed** ([ADR 0089's "What the review found"](decisions/0089-embedded-truetype-and-opentype-fonts.md#what-the-review-found-2026-12-25)), owner: "Fix all six":
+- **Untrusted fonts and templates:** kerning read within limits, CFF ranges out of order refused, fallbacks at most 32 and 8 families deep, a template's families counted with its elements, and a new `DocumentTemplateLimits.MaxFontFaces`.
+- **Layout and the designer:** an ellipsis stays in its own font, and **Fallback font** doesn't offer a family that falls back to the one being edited.
+- **Tested:** every suite passes; one placing test in the designer, which the change doesn't touch, fails now and then on .NET 10.
+
+---
+
+## 2026-12-24: A durable outbox proposed and accepted (ADR 0088)
+
+**Drafted** (owner: "Put together a plan for the item below, asking any questions needed"), on `feature/durable-outbox-package`: [ADR 0088](decisions/0088-durable-outbox.md), for [plan.md](plan.md)'s tier 2, item 10:
+- **A new package, `Latiprimere.Outbox`,** over the catalog, for any printer, with jobs queued by printer ID, as a printer that is off can't be looked up.
+- **On disk before anything is sent,** one folder per job, written atomically, in a versioned format of its own; one process per folder, held by a lock file.
+- **One job at a time per printer, in order,** retried for 24 hours, with waits from 30 seconds to 5 minutes.
+- **Only failures where nothing reached the printer are retried,** told apart by a new public `PrinterUnreachableException`. A job interrupted mid-send is marked `Unknown`, not sent again.
+- **Jobs with secrets refused for now:** a PDF's password, a release PIN and account codes.
+- **Six work packages,** DO-1 to DO-6, test first, starting with a spike.
+
+**Found,** from the code: direct IPP reads a printer's attributes when it is looked up, so one that is off can't be looked up; and telling a failure to connect from others is internal to `Latiprimere.Ipp` (`IppConnectionErrors`).
+
+Nine questions for the owner: which printers, what is retried, how failures are told apart, the timing, secrets, a crash mid-send, several processes, keeping files, and test first.
+
+**Accepted,** every decision as recommended (owner: "Accept all").
+
+**DO-1, the spike, done** ([ADR 0088's "What the spike found"](decisions/0088-durable-outbox.md#what-the-spike-found-do-1-2026-12-24)), with a throwaway console app on Windows against the virtual printers' container (owner: "Start DO-1"):
+- **An off printer isn't "not found"** for direct IPP by URI, CUPS, AppSocket or Windows: the lookup or the submit throws a connect failure, and `PrinterNotFoundException` means the ID is wrong. Only DNS-SD names give "not found" for an off printer.
+- **The catalog passes connect failures through unchanged,** in a catalog of one print system or of all four.
+- **Direct IPP and CUPS fail in the shapes `IppConnectionErrors` knows; AppSocket in shapes of its own,** which DO-2's `PrinterUnreachableException` covers too.
+- **The Windows IPP route falls back to the spooler** for an off printer whenever the stream can seek, as the outbox's files can, so the spooler holds Windows jobs.
+- **The same `IPrinter` prints again** once its printer is back.
+
+**Not tried:** busy and not-accepting-jobs answers, a real Windows queue whose printer is off, Linux and macOS clients, and a lost upload.
+
+Q10 for the owner: fail at once on `PrinterNotFoundException`, except for DNS-SD names (recommended).
+
+**Q10 answered** (owner: "Yes, as recommended"): a job whose printer isn't found fails at once, except for a DNS-SD name, which is retried until `RetryFor` runs out.
+
+**DO-2 built** (owner: "Start DO-2"), test first ([ADR 0088's "What building found (DO-2)"](decisions/0088-durable-outbox.md#what-building-found-do-2-2026-12-24)):
+- **`PrinterUnreachableException`,** a sealed `PrintException`, in `Latiprimere.Abstractions`.
+- **Thrown by direct IPP and CUPS** for a connection that never opened or the connect timeout, and **by AppSocket** for refused, unresolved and timed-out connections, when sending or reading the status. A response timeout, a lost connection, a TLS failure and an AppSocket reset once connected stay `PrintException`.
+- **Windows** falls back to the spooler for it, as for the shapes it knew, and passes it through for a stream that can't seek.
+- **Documented** on `SubmitAsync`, `FindPrinterAsync` and `GetPrinterAsync`, in the errors guide, its example and the changelog; the API reference regenerated.
+- **17 tests,** red first. Every suite of the five projects passes on .NET 10 and .NET 11, with the other unit suites and the IPP, CUPS and Windows integration tests against the container.
+
+**DO-3 built** (owner: "Start DO-3"), test first ([ADR 0088's "What building found (DO-3)"](decisions/0088-durable-outbox.md#what-building-found-do-3-2026-12-24)):
+- **`Latiprimere.Outbox`** and `Latiprimere.Outbox.Tests` added to the solution and to CONTRIBUTING; not packed until DO-5 gives it a public API.
+- **The store,** internal: one folder for each job, written into a `.partial` folder and renamed, states replaced through a temporary file, a lock file for one outbox per folder, a new folder readable by the current user only, and what a crash leaves removed when it opens.
+- **The job file,** in a versioned format of its own written by hand for Native AOT: later versions and unknown options refused, damaged jobs logged and left.
+- **Secrets refused by the store,** naming the setting, as it is what writes to the disk; finished jobs' documents deleted, and their records purged after the time kept.
+- **28 tests,** red first; all pass on .NET 10 and .NET 11, and the solution builds.
+
+**DO-4 built** (owner: "Start DO-4"), test first ([ADR 0088's "What building found (DO-4)"](decisions/0088-durable-outbox.md#what-building-found-do-4-2026-12-24)):
+- **The sender,** internal: a loop for each printer with jobs waiting, one job at a time and in order, other printers not held up.
+- **Retried** only when nothing reached the printer: unreachable, busy or not accepting jobs, or a DNS-SD name not found; waits from 30 seconds doubling to 5 minutes, with jitter, the last at the deadline, then expiry.
+- **Saved as `Sending` before anything is sent,** so a restart leaves it `Unknown`, or sends it again with `ResendUnknown`; stopping lets a send finish, or, cancelled, leaves it `Unknown`, or `Waiting` if nothing was sent.
+- **Cancelling, `RetryNowAsync`, a change event** for DO-5, and old records deleted as jobs finish.
+- **48 tests,** red first; the package's 76 pass on .NET 10 and .NET 11, repeatedly and under load, and the solution builds. Two faults found while building, each fixed with a test: a job seen finished before its documents were deleted, and a print system's own timeout leaving a job `Sending`.
+
+**DO-5 built** (owner: "Start DO-5"), test first ([ADR 0088's "What building found (DO-5)"](decisions/0088-durable-outbox.md#what-building-found-do-5-2026-12-24) and its API review):
+- **The public API:** `PrintOutbox`, `PrintOutboxOptions`, `OutboxJob`, `OutboxJobStatus` and `OutboxJobState`, and `AddLatiprimereOutbox`, with a hosted service that starts and stops the outbox with the host.
+- **`WatchStatusAsync`** follows a job by the sender's changes, which the sender now reports inside its gate, so in order.
+- **Telemetry:** a span for each attempt and four metrics, by printer.
+- **Packed:** in the package lists, the notices, the installation page and the API reference; a new dependency on `Microsoft.Extensions.Hosting.Abstractions`, MIT.
+- **API review** against the sketch: options as a settable class, as the other options are; no default token on the list overload; `QueuedAt` on the job; `Canceled` spelled as `PrintJobState`'s; `IDisposable` too, which a container disposed without `await` needs.
+- **21 tests,** red first; the package's 97 pass on .NET 10 and .NET 11, repeatedly and under load; it packs, and the solution builds.
+
+**DO-6 built** (owner: "Start DO-6"; [ADR 0088's "What building found (DO-6)"](decisions/0088-durable-outbox.md#what-building-found-do-6-2026-12-24)):
+- **A fix found by the CLI:** looking jobs up before the outbox started showed none, and didn't meet another process's lock. Opening the folder now loads its jobs, and every use opens it; an outbox never started counts its jobs out again as it is disposed. Three tests, red first; the package's 100 pass on .NET 10 and .NET 11, ten times on each and 20 more as four copies at once.
+- **The harness:** `outbox.printer-off-then-on`, also run natively by `tools/aot-check`, `samples.cli.outbox` and `samples.examples.outbox`, all passing.
+- **The CLI:** `outbox print`, `run`, `list` and `cancel`, the folder in `LATIPRIMERE_OUTBOX`.
+- **The demo:** **Through the outbox** on the Print tab, a hint when a printer can't be reached, and the outbox's jobs on the Jobs page, with **Cancel** and **Try now**; ten tests, and the demo's 389 pass.
+- **The example and the guide:** `JobsForPrintersThatAreOff.cs` and "Jobs for printers that are off", linked from the installation page, the errors guide and the port 9100 guide.
+- **Native AOT:** the CLI and the harness publish with no trimming or AOT warning, and the outbox scenario passes natively.
+
+**Fixed after review** (owner: "Fix them here"; [ADR 0088's "Fixed after review"](decisions/0088-durable-outbox.md#fixed-after-review-2026-12-24)), each test first: a job of several documents no longer reported as sent nothing once the printer has taken one of them; vendor options carrying a PIN or an account refused; busy codes retried only for IPP and CUPS printers; and the tests' clock firing timers on the thread pool, which ends an intermittent hang. The IPP, CUPS, outbox and demo suites pass, and the outbox, CLI, example and several-document harness scenarios.
+
+**Item 10 is built,** waiting on the owner's review, nothing committed.
+
+## 2026-12-24: Kerberos in the CLI, demo, guides and changelog (ADR 0086, KB-5)
+
+**Built** (owner: "Start KB-5"), on `feature/kerberos-authentication` ([ADR 0086's "What building found (KB-5)"](decisions/0086-kerberos-authentication.md#what-building-found-kb-5-2026-12-24)):
+- **The CLI's `LATIPRIMERE_KERBEROS`:** 1 for the process's ticket, or a server's principal.
+- **The demo's Sign in with Kerberos,** with a principal, for CUPS and for network printers.
+- **The guides:** the CUPS and secure printer pages, and errors and troubleshooting. Their code is in `Latiprimere.Examples`.
+- **`cups.security.kerberos-queue`,** a CUPS scenario through the container's `Kerberos` queue. It is in CI's Native AOT check, and `run.sh` sets the realm up on Linux.
+- **The changelog.**
+
+**Found:** the CLI couldn't trust a CUPS server's own certificate, so with Kerberos, which turns TLS on, it couldn't print to the container's CUPS. Fixed the same day (owner: "Add the setting"): `LATIPRIMERE_CUPS_FINGERPRINTS` lists the thumbprints to trust, and a refusal gives the thumbprint. The new scenario is `samples.cli.cups-thumbprint`. A token failure named the request's `https://` address rather than the `ipp://` one every other message gives. That was fixed the same day too (owner: "Fix the message"). A review of the branch then found that Kerberos with `CUPS_SERVER` at an IP address stopped the application. It also found that credentials stopped going through the local socket, and that a printer sent no token was told to set an option already set. These were fixed the same day too (owner: "Fix those findings"). A password was found to cost two KDC round trips with every request; that is now documented. The smaller findings were fixed too (owner: "Fix the smaller findings too"). Only the macOS port 88 risk is left, untried.
+
+**Checked:**
+- **Builds and unit tests:** the solution builds. Demo 370, Examples 28 and API reference 19 pass.
+- **Scenarios:** 93 pass on Windows. The CUPS Kerberos scenario passes on Linux against the container.
+
+**Not tried:** Native AOT and CI until the branch is pushed, the demo's settings in its window, and a real domain.
+
+**Next:** the owner's review of the branch. Item 8 is built.
+
+## 2026-12-24: Kerberos for direct IPP (ADR 0086, KB-4)
+
+**Built** (owner: "Start KB-4"), on `feature/kerberos-authentication` ([ADR 0086's "What building found (KB-4)"](decisions/0086-kerberos-authentication.md#what-building-found-kb-4-2026-12-24)):
+- **`IppNetworkOptions.Kerberos` and `PrinterKerberos`.** A printer's own Kerberos comes first, then its own password, then the shared Kerberos, then the shared password, which is for tickets instead when shared Kerberos is on. Tokens go only over IPPS.
+- **The checks at creation** for `PrinterKerberos`, as for `PrinterCredentials`, plus a principal for an IP address or `.local` name.
+- **The `negotiate` hint** names the option to set, or the printer's `ipps://` address. A server that asks only for Kerberos is told apart from one that wants a password, for CUPS too, so KB-3's queue lookup now says to set `CupsOptions.Kerberos`.
+- **The scripted printer** can ask for `negotiate`, with three scenarios. Two run in CI's Native AOT check.
+- **The API reference pages,** which KB-3 had missed, regenerated.
+
+**Found:**
+- **Shared Kerberos skips printers it can't name,** rather than being refused at creation, as discovered printers are mostly at `.local` names or addresses.
+- **A shared principal goes only to the printers in `PrinterUris`,** and shared Kerberos leaves the system's trust in certificates as it is. The ADR says why.
+
+**Checked:**
+- **Unit tests:** IPP 3,136, CUPS 186, Windows 1,324, core 202 and API reference 19 pass.
+- **The scripted printer's scenarios:** 93 pass on Windows, with the realm one skipped. On Linux against the container's KDC, the three Kerberos scenarios and `password-over-ipps` pass.
+
+**Not tried:** the Native AOT run, a real printer that asks for Kerberos, and CI until the branch is pushed.
+
+**Next:** KB-5, the CLI and demo options, the guides, a CUPS harness scenario and the changelog.
+
+## 2026-12-24: Kerberos for CUPS (ADR 0086, KB-3)
+
+**Built** (owner: "Start KB-3"), on `feature/kerberos-authentication` ([ADR 0086's "What building found (KB-3)"](decisions/0086-kerberos-authentication.md#what-building-found-kb-3-2026-12-24)):
+- **`KerberosOptions`,** with `ServicePrincipalName`, and **`CupsOptions.Kerberos`.** With it set, a fresh token goes with every request over TCP, over TLS by default. `Credentials`, if set, get the ticket and are never sent.
+- **The checks at creation:** a server given by IP address or `.local` name needs the principal named.
+- **The messages** for each way a token can't be made, and for a 401 after one was sent.
+- **CI:** `krb5-user`, `kinit` and the variables for the Kerberos tests on Linux. `CONTRIBUTING.md` says how to run them.
+
+**Found:**
+- **CUPS records a Kerberos job's owner as `name@REALM`,** so the own-jobs filter now accepts that form when Kerberos is on.
+- **Without `libgssapi_krb5`,** only the first token throws. Later ones answer `Unsupported`, which is now reported as the missing library too.
+- **The library is checked on each request,** not at creation as KB-1 proposed, and a token the server sends back isn't checked. The ADR says why.
+
+**Checked:**
+- **Unit tests:** the IPP project's 3,064 and the CUPS project's 182 pass, over .NET 10 and 11.
+- **On Linux:** the CUPS integration tests, 122 of 122 including the six Kerberos ones, pass on .NET 11.
+- **From Windows:** 232 pass, with the Kerberos ones skipped.
+- **The workflow:** `actionlint` passes.
+
+**Not tried:** Windows and macOS against a real realm, and CI until the branch is pushed.
+
+**Next:** KB-4, direct IPP.
+
+## 2026-12-24: Kerberos authentication proposed and accepted (ADR 0086)
+
+**Drafted** (owner: "Put together a plan for Kerberos authentication (item 8) for us to review, asking any questions needed"), on `feature/kerberos-authentication`: [ADR 0086](decisions/0086-kerberos-authentication.md), for [plan.md](plan.md)'s tier 2, item 8:
+- **The way round ADR 0020's problem:** `NegotiateAuthentication` makes a Kerberos token before the server asks, and one token is enough. So a fresh token goes with every request, as Basic does, and no document is sent twice.
+- **Kerberos only, never NTLM:** NTLM needs a challenge first.
+- **For CUPS and direct IPP,** through a new `KerberosOptions`. The Windows route keeps falling back to the driver.
+- **The process's own identity by default,** or a ticket got with `Credentials`' password, which is never sent.
+- **The same TLS rules as passwords,** delegation offered but off by default, and `HTTP/<host>` as the principal, as CUPS and IIS expect.
+- **A realm in the virtual printers' container,** so CI can try it on Linux.
+- **Five work packages,** KB-1 to KB-5, starting with a spike.
+
+**Found,** from the code, the earlier ADRs and the docs: CUPS's `GSSServiceName` defaults to `http`. .NET loads `libgssapi_krb5.so.2` on Linux only when a token is first made.
+
+**Not checked:** whether cupsd accepts a token it didn't ask for. That's KB-1's first point.
+
+Eight questions for the owner: where it goes, NTLM, whose identity, delegation, TLS, the API, a domain to try it in, and when to start.
+
+**Answered** (2026-12-24): Kerberos only, with NTLM for IIS later; delegation offered, off by default; the container's realm only; and "Start KB-1 now". Questions 1, 3, 5 and 6 stay open.
+
+**KB-1, the spike, done** ([ADR 0086's "What the spike found"](decisions/0086-kerberos-authentication.md#what-the-spike-found-kb-1-2026-12-24)), with a throwaway client against cupsd 2.4.2 and MIT Kerberos in containers:
+- **A token sent up front prints,** with `Expect: 100-continue`, and an 8 MiB document from a stream that can't seek was read once.
+- **A password works on Linux** with no ticket cache, and so does Native AOT, with no warnings.
+- **A token reused is refused,** so each request makes its own.
+- **A token for a queue is checked against the `<Location>`'s AuthType,** not the policy's. A per-queue `<Location>` works beside Basic, so the test container keeps one cupsd.
+- **cupsd sends no token back,** so mutual authentication isn't required. It also lets Kerberos through without TLS, so Latiprimere's own TLS rule matters.
+- **Delegation does nothing with CUPS 2.4:** cupsd throws delegated tickets away, and won't share `AuthInfoRequired negotiate` queues. Question 4 is reopened, with leaving it out recommended.
+- **A missing `libgssapi_krb5`** breaks the type for the life of the process, so KB-3 checks it when the print system is created.
+
+**Not tried:** Windows and macOS clients, IIS, clock skew, expired tickets and client keytabs.
+
+**Accepted,** every decision as recommended, with delegation left out (owner: "Accept all").
+
+**KB-2, the realm, built** ([ADR 0086's "What building found (KB-2)"](decisions/0086-kerberos-authentication.md#what-building-found-kb-2-2026-12-24)), in `tools/virtual-printers` (owner: "Start KB-2"):
+- **One image,** with the KDC beside the other daemons, the realm `LATIPRIMERE.TEST` made at build time, and the KDC published on `127.0.0.1:88`.
+- **The `Kerberos` queue,** under a `<Location>` of its own with `AuthType Negotiate`, so `Secure` keeps Basic. The principal `latiprimere@LATIPRIMERE.TEST` uses `test-password`.
+- **`krb5.client.conf`** for hosts, through `KRB5_CONFIG`, and the README's Kerberos section.
+
+**Checked:** from a container reaching the host's published ports, a ticket from `kinit` or a password printed through `127.0.0.1:631` with the principal named. A held job was cancelled by its owner. Without a token, printing and cancelling got 401. The CUPS integration tests, 214 over .NET 10 and 11, pass against the new container.
+
+**Found:** libcups's `lp` sends no Kerberos to the same machine, so it can't try the queue from inside the container.
+
+**Not tried:** host-network mode, which runs only on Linux; and CI, until KB-3 sets `KRB5_CONFIG` there with the tests.
+
+**Next:** KB-3, the handler, `KerberosOptions` and `CupsOptions.Kerberos`.
+
+## 2026-12-24: the plan and this log brought up to date
+
+**Updated** (owner: "Update both"): the current status above, and [plan.md](plan.md)'s milestones, which still had the designer's work, P2 and resolution and pages per sheet as to be reviewed, though they were merged as #84, #87 and #88. Items 14 and 15 are marked built, and ADR 0085 has its own section in the plan.
+
+**Next:** the owner's review of `feature/code-deduplication-and-tidy`.
+
+## 2026-12-23: shared source in Latiprimere.Common (ADR 0085)
+
+**Accepted,** all three decisions as recommended (owner: "Accept the ADR"), after a survey of `src/` found ADR 0084's small helpers written again where they already existed: 11 hand-written enum checks, three sets of control-character rules, millimetres per inch declared 11 times, and `StatusPolling.HasChanged` copied into `WindowsStatusWatch`. The owner asked for them in a project of their own: "At least then it's clear what's meant for that project and what should be contained in it."
+
+**[ADR 0085](decisions/0085-shared-source-in-latiprimere-common.md):** `src/Latiprimere.Common`, source compiled into the libraries that link it by area, never referenced and never shipped, built and tested once in `tests/Latiprimere.Common.Tests`.
+
+**Built, CO-1 to CO-6,** on `feature/code-deduplication-and-tidy`:
+- **CO-1, the spike:** C# 14 extension members pass StyleCop, the public-API analyzer and Native AOT on both frameworks, so the checks are extension members on the exception types, with no `Guard` class.
+- **CO-2, the project:** `src/Directory.Build.targets` links the areas a library names in `LatiprimereCommon`. A missing area, a library that would see two copies (CS0436) and a reference to Common each fail the build, each tried on purpose.
+- **CO-3, `Checks`:** undefined enums, non-finite numbers and control characters, used in place of every copy listed. Every exception keeps its type, parameter name and message.
+- **CO-4, `Units` and `Status`:** one set of conversions and one status comparison. Millimetres become points as the raster encoder and the preview did, `mm / 25.4 * 72`, so `Length` and Ipp's layout can move in the last digit; the changelog says so, and the starter templates were made again (owner: "Regenerate them").
+- **CO-5, in `Latiprimere.Ipp`:** ADR 0084's copies in the IPP and Windows printers, each written once.
+- **CO-6, the files already shared:** the 47 links, 39 files, moved into six areas, `Connections`, `Images`, `Pdf`, `Barcodes`, `Text` and `PrinterIds`, with their messages. No `Compile Include="..\..."` is left outside Common's linking.
+- **Three more checks** from the PDF writer, at the owner's request: `ThrowIfNotPositive`, `ThrowIfNotComponent` and `ThrowIfAnyNotFinite`.
+
+**Found:** see the ADR's "What the spike found" and "What building found" sections. The worst was a review's: resource names made by turning `\` into `.` would have broken every message in a package packed on Linux, as release packages are. Both separators are turned now, and the packages were packed and checked in the .NET 11.0.101 SDK container.
+
+**Removed,** with the owner's agreement ("Delete them"): Documents.Commands' unused `Resources/ImageMessages.cs` and the empty `Barcodes` folder.
+
+**Next:** the owner's review, with OL-2 to OL-6.
+
+## 2026-12-23: office and label settings, and job accounting, proposed (ADR 0084)
+
+**Drafted** (owner: "Write the ADR"), after a review of what is left to build in the core: [ADR 0084](decisions/0084-office-and-label-settings-and-job-accounting.md), Proposed, for [plan.md](plan.md)'s items 14 and 15:
+- **typed options** for a PIN released at the printer, an account and an accounting user, banner pages, what the pages hold, booklets, and a label printer's darkness, speed and media tracking, with the capabilities that say what a printer takes;
+- **job counts** on `PrintJobStatus`: sides and sheets printed, and sides in colour and in black, kept for a job the printer no longer lists;
+- **booklets laid out by Latiprimere** where the printer doesn't make them, with `SheetDocument`, as pages per sheet are;
+- **six work packages,** OL-1 to OL-6, starting with a spike on SharpIppNext and `media-col`.
+
+**Found:** SharpIppNext 5.0.3 models the office attributes and the job counts, but none of the label attributes. A vendor option can't reach `media-tracking`, a member of `media-col`. `PrintOptions` is a record, so a typed PIN needs its own `PrintMembers` to stay out of `ToString`.
+
+Six questions for the owner: Windows, the PIN, booklets, label printers, `PagesCompleted` and the names.
+
+**Accepted,** every decision as recommended (owner: "Accept and start").
+
+**OL-1, the spike, done** ([ADR 0084's "What the spike found"](decisions/0084-office-and-label-settings-and-job-accounting.md#what-the-spike-found-2026-12-23)), with a throwaway program on SharpIppNext 5.0.3, the IANA registry, PWG 5100.7 and the source of PAPPL and LPrint:
+- **`media-tracking` fits in `media-col`,** encoded as RFC 8010 says, so `MediaTracking` stays;
+- **`print-speed` is in hundredths of a millimetre per second,** and printers list speeds and ranges, so `PrintSpeeds` becomes a list;
+- **banner pages and booklets have two spellings each,** `job-both-sheets` and `job-both-sheet`, `booklet` and `signature`, sent as the printer lists them;
+- **the PIN is checked** against `job-password-repertoire-configured`, so a job never waits for a PIN no one can type;
+- **the colour split** is summed by whichever reading matches `job-impressions-completed`, as the text that would say isn't in PWG 5100.7-2019;
+- **on Windows** the refusal goes after the queue's IPP route, which hands jobs back to the queue.
+
+**Not tried:** anything on a printer. Docker wasn't running and WSL has no `ippeveprinter`, so OL-2 and OL-4 try the routes with the virtual printers.
+
+**OL-2, the API and the office settings, built** ([ADR 0084's "What building found"](decisions/0084-office-and-label-settings-and-job-accounting.md#what-building-found-ol-2-2026-12-23)): `ReleasePin`, `AccountId`, `AccountingUserId`, `BannerPages` and `OptimizeFor`, with their capabilities and flags, on IPP, CUPS and Windows.
+- **Found:**
+  - SharpIppNext writes its typed PIN in the job group, where PWG 5100.11 has an operation attribute, so it goes raw.
+  - The HP Envy 5640 capture spells `graphics` and `text-and-graphics` in the plural, so both spellings are taken.
+  - The CUPS captures list banners as names.
+  - The two IDs need a flag each.
+- **Tests:** new tests for the abstractions, IPP, CUPS and Windows, written to fail first where the behaviour was new. Two existing tests expected `print-content-optimize` in the vendor listing and were changed.
+- **Not tried:** a PIN and an account through a real Windows queue's IPP route, which needs the virtual printers' container and so Docker.
+
+**OL-3, booklets, built** ([ADR 0084's "What building found (OL-3)"](decisions/0084-office-and-label-settings-and-job-accounting.md#what-building-found-ol-3-2026-12-23)): `PrintOptions.Booklet`, `PrinterCapabilities.SupportsBooklet` and `PrintOptionKinds.Booklet`.
+- **Laid out** by the printer where it makes booklets, and otherwise by Latiprimere as raster, on every Windows queue's GDI path and in the preview, which matches the printout pixel for pixel.
+- **Found:** CUPS queues don't list `imposition-template`, and Latiprimere doesn't render for CUPS, so a booklet to CUPS is refused unless the queue makes booklets.
+- **Not tried:** a booklet on a printer.
+
+**OL-4, the label settings, built** ([ADR 0084's "What building found (OL-4)"](decisions/0084-office-and-label-settings-and-job-accounting.md#what-building-found-ol-4-2026-12-23)): `PrintOptions.Darkness`, `PrintSpeed` and `MediaTracking`, with `PrinterCapabilities.DarknessLevels`, `PrintSpeeds` and `MediaTrackings`, and a flag each.
+- **Sent** as `print-darkness`, `print-speed` in hundredths, and `media-tracking` inside `media-col`, encoded and read back with SharpIppNext's protocol.
+- **Not tried:** a label printer, LPrint, or CUPS's PPD label drivers.
+
+**OL-5, the job counts, built** ([ADR 0084's "What building found (OL-5)"](decisions/0084-office-and-label-settings-and-job-accounting.md#what-building-found-ol-5-2026-12-23)): `PrintJobStatus.ImpressionsCompleted`, `SheetsCompleted`, `ColorImpressionsCompleted` and `MonochromeImpressionsCompleted`.
+- **Kept** for a job no longer listed, on IPP, CUPS and Windows, and **watched** by `StatusPolling` and the Windows watch.
+- **Not tried:** which printers report them.
+
+**OL-6, the samples, guides and harness, built** ([ADR 0084's "What building found (OL-6)"](decisions/0084-office-and-label-settings-and-job-accounting.md#what-building-found-ol-6-2026-12-23)): the CLI's options and `LATIPRIMERE_RELEASE_PIN`, the demo's Print, Capabilities and Jobs tabs, three Examples, the guides, and the `windows.output.booklet`, `cups.output.banner-and-account`, `samples.cli.office-and-label-settings` and `samples.examples.charged-and-booklet` scenarios.
+- **Fixed:** IPP capabilities never asked for the office settings or booklets, so a real printer reported none.
+- **Fixed:** `ipp.vendor-options.listed-and-sent`, broken by OL-2, now reads `ipp:print-rendering-intent`.
+- **Not tried:** the CUPS scenarios and real printers, which need Docker.
+
+**Next:** the owner's review of OL-2 to OL-6, then the CUPS and real-printer checks with the virtual printers' container.
+
+## 2026-12-22: P2 built, panels that flow
+
+**Built,** on `feature/p2-flow-stack-modes`, from [ADR 0078](decisions/0078-documents-page-model-and-pdf.md)'s amendment of 2026-12-20 (owner: "Start P2"):
+- **Flow horizontally,** along lines that wrap, and **Flow vertically,** down columns, in the layout, the validator, the builders, the templates and their schema. An item is never split.
+- **In the designer,** both in the Panel's **Mode**, with **Line spacing**, the items' placements converted, and drops that find their place along wrapped lines.
+- **A card's blank space takes a drop,** as a panel's box now covers the space it's stretched to.
+- **Docs:** a page of cards in the guide on making documents, with `MakingDocuments.ShelfCards` in the samples; cards from a list in the designer's guide; the template format; the API reference.
+
+**Tests:** the library's 822, over both frameworks, 28 of them new; the designer's 388 on each of .NET 10 and 11, 13 of them new; the examples' 28, 4 of them new; the generator's 92, the API reference's 17, the app's 60 and the demo's 359, in Release; the Release build has no warnings. The designer was drawn to pictures with both flows, and the guide's steps for cards from a list were followed in the app's window with a simulated mouse, in light, then filled in dark. The app publishes with Native AOT for Windows x64 and passes its start-up check. Not tried by hand in the running app.
+
+**Found:** see "What building found: P2, the flows" in ADR 0078 and "VD-7g's flows" in [ADR 0081](decisions/0081-visual-document-designer.md). A length typed with a decimal point was refused where the computer uses a comma: every number box now reads both (owner: "Accept both").
+
+**Next:** the owner's review.
+
+## 2026-12-22: VD-7g built, the Panel in the designer
+
+**Built,** on `feature/designer-toolbox-drag-drop`, from [ADR 0081](decisions/0081-visual-document-designer.md)'s amendment of 2026-12-20 (owner: "Start VD-7g"):
+- **One Panel** in the toolbox, the outline and the messages, in place of the column, the row, layers and placed items; "column" and "row" are said only of tables.
+- **Its Mode,** first in its properties, converting its items in one step to undo, or refused with the reason.
+- **Placement by mode,** with **Fill the panel**, and one size for a placed item.
+- **Drawing order:** Bring to front, Bring forward, Send backward and Send to back, on the right-click menu and with Ctrl and the square brackets.
+- **Placed items with decorations** dragged and sized as any other, and kept in place when moved up or down.
+
+**Tests:** the designer's 375 on each of .NET 10 and 11, 13 of them new, with 3 fewer for the kinds of element that are gone: 12 in `PanelModeTests`, and the mode chosen from its list in a window, with the keys, in `PropertiesPanelTests`. The library's 794, the generator's 92, the API reference's 17, the app's 60, the examples' 24 and the demo's 359, in Release; the Release build has no warnings. The app's window was driven with a simulated mouse, a panel put on the page, filled and its mode changed, and drawn to pictures, in light and dark. The app publishes with Native AOT for Windows x64 and passes its start-up check. Not tried by hand in the running app.
+
+**Found:** see the ADR's "What building found: VD-7g".
+
+**Next:** the owner's review, then P2, the flow modes.
+
+## 2026-12-22: VD-8 step 6 built, printing an object
+
+**Built,** on `feature/designer-toolbox-drag-drop`, from [ADR 0081](decisions/0081-visual-document-designer.md)'s amendment of 2026-12-21 (owner: "Start step 6"):
+- **The guide,** [Print an invoice from your own class](site/guides/print-an-invoice-from-your-own-class.md): the class and its totals, its model, sample data, the page made by eye, and one call that prints it.
+- **Its code,** `PrintingInvoices` in `samples/Latiprimere.Examples`, with the commands `invoice-sample`, `invoice-pdf` and `print-invoice`.
+- **What the first try by hand found in the way, fixed in the designer:** arrows that didn't open, values dropped where there was no text, stock text kept beside a value, page numbers, no button to open a model, and texts of several lines in the outline.
+
+**Tried:** the invoice, from a blank page, in the app published with Native AOT for Windows x64, twice, the second time by the guide. The saved template was then filled by the guide's code to a PDF of one page, which matches the design. Not sent to a printer.
+
+**Tests:** the designer's 365 on each of .NET 10 and 11; the examples' 24, over both, 4 of them new, in `PrintingInvoicesTests`: one PDF sent on the template's paper, and the PDF and sample data saved. The library's 794, the generator's 92, the API reference's 17, the app's 60 and the demo's 359, in Release; the Release build has no warnings. The published app passes its start-up check.
+
+**Found:** see the ADR's "What building found: VD-8 step 6", with what's left for later.
+
+**Next:** the owner's review, then VD-7g, the panel in the designer.
+
+## 2026-12-22: VD-8 step 5 built, examples to start from
+
+**Built,** on `feature/designer-toolbox-drag-drop`, from [ADR 0081](decisions/0081-visual-document-designer.md)'s amendment of 2026-12-21 (owner: "Start step 5"):
+- **New…** in the app asks what to start from, with a picture of each: Blank, Invoice, Packing slip and Label.
+- **The examples** in `samples/Latiprimere.Examples`: `Invoice`, which works out its totals, and `Shipment`, with their model contexts, beside `Order`; `StarterTemplates` makes the templates and writes them, with their descriptions, sample data and pictures, to `Templates`, which the app embeds.
+- **`DocumentDesigner.ClearModel()`,** so an example's model goes when another document is opened.
+
+**Tests:** the app's 60, 6 of them new, in `StarterTests`: each example opened filled, on one page, unchanged and with no path its model hasn't; an example's model gone and the user's own kept; New cancelled; and the window from the keyboard. The examples' 20, over .NET 10 and 11, 8 of them new, in `StarterTemplatesTests`: the files kept are what the code makes, and the invoice's totals. The designer's 352 on each of .NET 10 and 11, 1 of them new. The library's 794, the generator's 92, the API reference's 17 and the demo's 359, in Release; the Release build has no warnings, which also checks each example's placeholders against its model. The window and the examples were drawn to pictures, the window in light and dark. The app publishes with Native AOT for Windows x64 with no warnings, and passes its start-up check, which now opens and fills each example too.
+
+**Found:** see the ADR's "What building found: VD-8 step 5".
+
+**Next:** VD-8 step 6, printing an object, with a guide tried by hand.
+
+## 2026-12-22: VD-8 step 4 built, tables an invoice is made of
+
+**Built,** on `feature/designer-toolbox-drag-drop`, from [ADR 0081](decisions/0081-visual-document-designer.md)'s amendment of 2026-12-21, with VD-7h's of 2026-12-20 folded in (owner: "Start step 4"):
+- **A new table's look:** a bold header, and lines around it and under the header, set in the table's properties with its column and row counts.
+- **Columns and cells** in the outline, chosen and outlined on the pages, with their properties.
+- **The table's commands from anywhere in it,** on the toolbar, the right-click menu and the keyboard, minding cells that span.
+- **Drops in a cell,** in place of empty text or below what's there.
+- **A table from a model's list,** its values ticked in a flyout.
+
+**Tests:** the designer's 351 on each of .NET 10 and 11, 26 of them new: `TableEditsTests`, each command against spans and widths, a new table's look and elements put in cells; `TableFromListTests`; `TableCommandsTests`, the commands from a cell and from the table, Esc's way out and a list dropped; and `TableDesignerTests`, in a headless window, a column inserted from a cell's menu and by key, and a table made from a list. Older tests changed for the new outline, places, drops and commands, and one went with the text form of columns' widths, which nothing used any more. The library's 794, the generator's 92, the examples' 12, the API reference's 17, the app's 54 and the demo's 359, in Release; the Release build has no warnings. The designer was drawn to pictures, in light and dark. The app publishes with Native AOT for Windows x64 with no warnings, and passes its start-up check, which doesn't open a window.
+
+**Found:** see the ADR's "What building found: VD-8 step 4".
+
+**Next:** VD-8 step 5, examples to start from.
+
+## 2026-12-22: VD-8 step 3 built, toolbars with icons
+
+**Built,** on `feature/designer-toolbox-drag-drop`, from [ADR 0081](decisions/0081-visual-document-designer.md)'s amendment of 2026-12-21 (owner: "Start step 3"):
+- **The designer's toolbar** in vector icons, in place of Unicode signs, with Cut, Copy and Paste, Design and Filled, and the table's commands while a table or one of its rows is chosen.
+- **The app's toolbar,** under its menu: New, Open, Save, Save as, Export as PDF, now on Ctrl+E, and Print.
+- **From the keyboard:** F6 to the toolbars and back, the arrow keys, Home and End across them, and one Tab stop each.
+
+**Tests:** the designer's 326 on each of .NET 10 and 11, 4 of them new, in `DesignerToolbarTests`: every button named, with a tooltip; F6, the arrows and Esc; the focus kept when Undo can't be used any more; and Design, Filled and the table's commands. The app's 54, 2 of them new, in `MainWindowToolbarTests`, its first in a headless window: the menu's commands with their keys, and F6 round both toolbars. The library's 794, the generator's 92, the examples' 12, the API reference's 17 and the demo's 359, in Release; the Release build has no warnings. The window was drawn to pictures, in light, dark and at its narrowest. The app publishes with Native AOT for Windows x64 with no warnings, and passes its start-up check, which doesn't open a window.
+
+**Found:** see the ADR's "What building found: VD-8 step 3".
+
+**Next:** VD-8 step 4, tables an invoice is made of.
+
+## 2026-12-22: VD-8 step 2 built, an editor for each kind of value
+
+**Built,** on `feature/designer-toolbox-drag-drop`, from [ADR 0081](decisions/0081-visual-document-designer.md)'s amendment of 2026-12-21 (owner: "Start step 2"):
+- **Editors by kind** in the properties panel, each made for its property's `PropertyInput`: numbers and lengths with up and down, their unit and limits; edges, one box or four; colours, with a picker and the colours used before; paths, listing the model's properties that fit; a placeholder's format, by example; and fonts in their own faces.
+- **Checked as it's typed,** outlined with the reason, and put back with Esc; a size with no room refused; a held key or button one step to undo; and the panel's editors kept through a change, so the focus stays.
+- **Sample dates and times** read as such when the pages are filled, so their formats show.
+- **A new dependency,** `Avalonia.Controls.ColorPicker` 12.2.2, MIT, added to the app's and the demo's third-party notices.
+
+**Tests:** the designer's 322 on each of .NET 10 and 11, 34 of them new: `PropertyInputTests`, what each kind takes and how it steps; `PropertyEditorsTests`, the editors; and `PropertiesPanelTests`, in a headless window, a number stepped by keys and by its button, a value refused and put back, a colour picked, and a path chosen. Four older tests changed: two expected the panel to be made afresh and the focus put back, and two found a box or a measure by its old shape. The library's 794, the generator's 92, the examples' 12, the API reference's 17, the app's 52 and the demo's 359, in Release; the Release build has no warnings. The panel was also drawn to pictures, in light and dark, which showed the sides' boxes too narrow for their numbers; they're slimmer now. The app publishes with Native AOT for Windows x64 with no warnings, and passes its start-up check, which doesn't open a window.
+
+**Found:** see the ADR's "What building found: VD-8 step 2".
+
+**Next:** VD-8 step 3, toolbars with icons.
+
+## 2026-12-21: VD-8 step 1 built, widths in a row kept as they're seen
+
+**Built,** on `feature/designer-toolbox-drag-drop`, from [ADR 0081](decisions/0081-visual-document-designer.md)'s amendment of 2026-12-21 (owner: "Start step 1"):
+- **A test of the owner's report first,** which failed as reported: every shared item narrowed when an element came into the row.
+- **`Panels.Arrive` and `Panels.Leave`,** which every insert, drop, paste, duplicate, copy, move and delete in a row goes through, so the other items keep their widths; a move across its own row keeps the item's width.
+- **Slot width** in the properties panel: Share, Fit content or Fixed, with the share or width, and **On the page**, the item's width in millimetres from the canvas.
+
+**Tests:** the designer's 576 on .NET 10 and 11, 6 of them new, in `RowWidthsTests`: the owner's report, a split beside shares dragged apart, a delete and a duplicate, an element with a size arriving, one beside no share, and the slot width with its width on the page. Three older tests changed: two now build their row directly, or expect a new item beside a fixed one to fit its content, and the placement test uses the slot width. The library's 794, the generator's 92, the examples' 12, the app's 52 and the demo's 359 in Release; the Release build has no warnings.
+
+**Found:** see the ADR's "What building found: VD-8 step 1".
+
+**Next:** VD-8 step 2, an editor for each kind of value.
+
+## 2026-12-21: table lines, column alignment and PrintAsync built
+
+**Built,** on `feature/designer-toolbox-drag-drop`, from [ADR 0078](decisions/0078-documents-page-model-and-pdf.md)'s amendment of 2026-12-21, accepted (owner: "Accept and start"):
+- **`TableColumn`,** a width and an alignment, in place of a table's `ItemWidth`s; **`TableLines`,** around the table, between rows and columns and under the header; and **`HeaderBackground`**: through the layout, the validator, the builders, the template reader and writer, the schema and the guides. The designer keeps each column's alignment when its widths are typed or dragged, until VD-8 step 4 shows them.
+- **`printer.PrintAsync(document)` and `printer.PrintAsync(template, model)`,** with overloads taking options and a cancellation token; the guides and samples print with them.
+- **Breaking,** recorded in the changelog, and `packing-slip-v1.lpdt` rewritten with the new columns.
+
+**Tests:** the library's 794 on .NET 10 and 11, new ones for a column aligned right with text keeping its own centring, every line drawn once, the line under the header alone, no line across a spanning cell, lines closed on each page of a table across two, the header background, lines and columns out of range, the template of every element with alignments, lines and a header background saved, reloaded and checked against the schema, and `PrintAsync` for a document, with options, and for a template; the designer's 564; the generator's 92; the API reference's 17; the examples' 12; the app's 52 and the demo's 359, in Release. The Release build has no warnings; the API reference is regenerated.
+
+**Found:** see the ADR's "What building found: table lines, column alignment and printing".
+
+**Next:** VD-8 step 1, widths in a row kept as they're seen.
+
+## 2026-12-21: VD-8 proposed, a designer an invoice can be made in
+
+**Proposed,** for the owner to accept, after the owner found making an invoice template "was not straightforward to use", and listed bold table headers, row widths changing as elements move, a toolbar with icons, the system's fonts, and number and colour editors:
+- **[ADR 0081](decisions/0081-visual-document-designer.md)'s amendment of 2026-12-21, VD-8:** widths in a row kept as they're seen; an editor for each kind of value; toolbars with icons; tables an invoice is made of, with VD-7h folded in; examples to start from, an invoice among them; and printing an object, with a guide tried by hand. Totals stay in the model. Typing on the pages, the system's fonts (stage 2b) and choosing several elements come later.
+- **[ADR 0078](decisions/0078-documents-page-model-and-pdf.md)'s amendment of 2026-12-21:** `TableColumn` with an alignment, `TableLines`, `HeaderBackground`, and `PrintAsync` for a document and a template.
+
+**Found:** the row widths change because an arriving element brings a share of 1, or another row's share, and a leaving one spreads its room over the rest; the system's fonts need stage 2b, which isn't built.
+
+**Accepted** (owner: "Accept and start").
+
+**Next:** ADR 0078's amendment, then VD-8's steps, each shown before the next.
+
+## 2026-12-20: P1 built, one panel in the library
+
+**Built,** on `feature/designer-toolbox-drag-drop`, from [ADR 0078](decisions/0078-documents-page-model-and-pdf.md)'s amendment of 2026-12-20, accepted (owner: "Accept and start"):
+- **`PanelElement`, `PanelItem` and `PanelMode`,** stacked vertically, stacked horizontally and absolute, in place of the column, row, layers and absolute elements and their items, through the layout, the validator, the builders (`StackVertically`, `StackHorizontally`, `Absolute` with `Fill()`), the template reader, writer, checker, filler and source generator, the schema, the samples and the guides.
+- **The designer moved onto panels as it stands,** its names and tiles unchanged until VD-7g.
+- **Breaking,** recorded in the changelog: the package is a preview no one uses (owner).
+
+**Tests:** the library's 383 on .NET 10 and 11, with new ones for drawing order, filling items, automatic widths when placed, placements refused, and repeated items stacked and placed; the generator's 92; the designer's 564; the app's 52 and the demo's 359, in Release; the API reference's 17. The Release build has no warnings.
+
+**Found:** see the ADR's "What building found: P1". The sample file kept from format version 1 was rewritten once with panels.
+
+**Then:** the old types' files deleted with the owner's go-ahead ("Delete them"), their 90 members listed as removed in `PublicAPI.Unshipped.txt`, and the API reference regenerated (21 pages changed); the library's 766 and the API reference's 17 tests pass after it.
+
+**Next:** VD-8, proposed on 2026-12-21.
+
+## 2026-12-20: the Panel proposed, and tables that hold columns and rows
+
+**Proposed**, not yet accepted, after the owner found "column" and "row" confusing beside the table, and a table's columns hard to add:
+- **[ADR 0078](decisions/0078-documents-page-model-and-pdf.md)'s amendment, one Panel, with modes:** `PanelElement` in the library in place of the column, row, layers and absolute elements, with five modes, stacked vertically and horizontally, absolute positioning, and flowing horizontally and vertically, items that fill it in place of layers, and drawing order for overlap; a breaking change, as the package is a preview no one uses yet (owner).
+- **[ADR 0081](decisions/0081-visual-document-designer.md)'s amendment, the Panel and tables:** VD-7g, one Panel in the designer with its Mode converting its items, and VD-7h, a table's columns and cells chosen and given properties, with its commands from anywhere inside it.
+
+**Found:** a new table was right; a click in a cell chose its text, so **Add a column** couldn't run, and the toolbox's Column, dropped on the text, put the two in a column, which the outline showed as the first cell's element.
+
+**The order:** P1, the panel in the library; VD-7g; P2, the flows; VD-7h. Each shown before the next.
+
+**Next:** the owner's acceptance of the two amendments.
+
+## 2026-12-20: VD-7c built, cut, copy and paste
+
+**Built**, not committed, on `feature/designer-toolbox-drag-drop`: VD-7c ([ADR 0081](decisions/0081-visual-document-designer.md), D7 as amended, the clipboard "In-app"):
+- **Cut, Copy and Paste,** Ctrl+X, Ctrl+C and Ctrl+V and on the element's menu, of elements with their decorations, kept in the designer only; the status line says what was cut or copied.
+- **A paste goes where Insert would put a new element,** as a copy of its own, one step to undo.
+- **Copies share nothing with the original** now, for Duplicate and copying by dragging with Ctrl too.
+
+**Checked:** the solution builds in Release with no warnings. The designer's 282 tests pass on .NET 10 and 11, 6 of them new: what can run before anything's copied; two pastes after the chosen text, each its own; an element pasted with its decorations, sharing nothing; cut, paste and undo as single steps; a paste as the element was when copied; and, in a window, Ctrl+C and Ctrl+V on the canvas, but not from a text box, with the menu's three commands. The app's 52, in Release, and the demo's 359 pass.
+
+**Not checked:** by hand.
+
+**Next:** the owner's review of VD-7b to VD-7f and VD-7c, then committing them.
+
+## 2026-12-20: VD-7f step 3 built, decorations under Layout, Appearance and Behaviour
+
+**Built**, not committed, on `feature/designer-toolbox-drag-drop`: step 3, the last, of VD-7f ([ADR 0081](decisions/0081-visual-document-designer.md), amendment of 2026-12-20, decorations as properties):
+- **The panel's headings:** Layout (width, height, least height, alignment, margin, padding), Appearance (border, its colour, background, text style for what's inside) and Behaviour (keep together, show once), each added in its place when given a value and taken away when cleared, with the panel shown afresh and focus kept.
+- **Repeat, When and Unless** on the outermost decoration, or where they already are, with a note when they're in more than one place; a note for a run out of order.
+- **Wrap in and Unwrap** taken away from the toolbar, the menu, the view model and the edits; **Size around it** is part of Layout.
+
+**Checked:** the solution builds in Release with no warnings. The designer's 276 tests pass on .NET 10 and 11, 10 of them new: each heading's properties; padding, border and margin in their places; decorations cleared away; behaviour and background in order; a row's text style; conditions on the outermost and further in, with the note; the note for a run out of order; focus kept after padding; and, in a window, an image in a size in a border with one outline item and padding given in the panel. Tests that used Wrap and Unwrap decorate by hand, and two that did nothing else were taken away. The app's 52, in Release, and the demo's 359 pass.
+
+**Not checked:** by hand, or with a screen reader.
+
+**Next:** the owner's review of VD-7f; then VD-7c, the clipboard. `WrapKind.cs`, left unused, was deleted with the owner's agreement.
+
+## 2026-12-20: VD-7f step 2 built, only elements chosen
+
+**Built**, not committed, on `feature/designer-toolbox-drag-drop`: step 2 of VD-7f ([ADR 0081](decisions/0081-visual-document-designer.md), amendment of 2026-12-20, decorations as properties):
+- **The outline shows only elements;** conditions on an element's decorations are in its summary.
+- **A decoration is never chosen:** a click on one on the pages, an edit or a model problem chooses the element in it, and Esc goes past them.
+- **Delete, Duplicate, Move up and down, inserting beside and outline drops** act on the element with its decorations; **Move to…** starts after them and names places by element.
+- **Unwrap**, until step 3, takes away the decoration directly around the chosen element.
+
+**Checked:** the solution builds in Release with no warnings. The designer's 267 tests pass on .NET 10 and 11, 8 of them new: the outline's one item and its summary; a decoration chosen; Esc past decorations; Wrap keeping the element chosen; delete, duplicate and move with the run; inserting beside it; an outline drop beside it; and Move to…'s start and words. Two tests changed: Unwrap after a move, and Esc after sizing. The app's 52, in Release, and the demo's 359 pass.
+
+**Not checked:** by hand.
+
+**Next:** the owner's review of step 2; then step 3, the panel's Layout, Appearance and Behaviour headings, with Wrap and Unwrap taken away.
+
+## 2026-12-20: VD-7f step 1 built, decorations read and written as properties
+
+**Built**, not committed, on `feature/designer-toolbox-drag-drop`: step 1 of VD-7f ([ADR 0081](decisions/0081-visual-document-designer.md), amendment of 2026-12-20, decorations as properties), with no change to the UI:
+- **`Editing/Decorations`** reads an element's run of decorations into nine slots, in the order shown once, kept together, align, size, margin, border, background, padding, text style, and writes one back in its place, taking it away when it's left doing nothing.
+- **Runs out of order** are kept as they are; each slot has the nearest decoration of its kind.
+- **Repeat, When and Unless** stay on the outermost decoration; taking one away from around something with conditions of its own is refused.
+- **The size and alignment edits** use it, so a new size goes outside a border or padding, in its slot.
+
+**Checked:** the solution builds in Release with no warnings. The designer's 259 tests pass on .NET 10 and 11, 10 of them new: a run of every kind in order; padding as a margin or a padding; a run out of order; decorations added in their slots, changed and taken away; conditions kept outermost, and refused in two places; adding to a run out of order; a part's top that's a decoration; and a size made outside a border. One test now expects a new size outside a barcode's padding. The app's 52, in Release, and the demo's 359 pass.
+
+**Not checked:** by hand.
+
+**Next:** the owner's review of step 1; then step 2, only elements chosen.
+
+## 2026-12-20: VD-7f accepted, decorations as properties
+
+**Accepted** (owner: "Accept and start"): [ADR 0081](decisions/0081-visual-document-designer.md)'s amendment of 2026-12-20, decorations as properties of the elements they decorate. The owner asked why alignment and size elements can be chosen in the outline, when they should be properties of the elements.
+
+**Found:** the outline shows the element tree as it is, as D7 decided, and ADR 0078 builds layout from decorations, each an element of its own. The designer has since hidden them everywhere but the outline, Wrap and Unwrap, and Esc. Wrap's kinds are all decorations, so taking it away leaves no structural wrapping behind. Repeat, When and Unless can be on any element, decorations too.
+
+**The plan:** VD-7f, before VD-7c, in three steps: decorations read and written as properties, in one order, keeping runs in another; only elements chosen; and the panel's Layout, Appearance and Behaviour headings, with conditions on the outermost decoration, and Wrap and Unwrap gone. The tree, the template file and the library don't change.
+
+**Next:** step 1.
+
+## 2026-12-20: VD-7e step 4 built, choosing an image to embed
+
+**Built**, not committed, on `feature/designer-toolbox-drag-drop`: step 4 of VD-7e ([ADR 0081](decisions/0081-visual-document-designer.md), amendment of 2026-12-20), which finishes it:
+- **Choose image…** and **Remove image** in an image's properties, a new kind of property, a button. The picture is picked with the system's file picker through Avalonia's storage provider and embedded; choosing takes the placeholder away, removing puts the "Image" placeholder back.
+- **A new element is chosen inside its decorations,** so a new image shows its own properties, with focus on **Choose image…**.
+- **A PNG or JPEG dropped on the pages** from the file manager becomes a new image there, the drop line showing where while it's over them.
+
+**Checked:** the solution builds in Release with no warnings. The designer's 249 tests pass on .NET 10 and 11, 7 of them new: the image's buttons; a picture chosen, embedded and saved in the template's file; the picker cancelled and a bad file; a picture removed; a new image made with a picture; and, in headless windows, Enter on the image tile putting focus on **Choose image…**, and a PNG dropped on the pages. The app's 52, in Release, and the demo's 359 pass.
+
+**Not checked:** by hand, the system's file picker, or a drop from a real file manager.
+
+**Next:** the owner's review of VD-7e; then VD-7c, the clipboard.
+
+## 2026-12-20: VD-7e step 3 built, handles on every edge
+
+**Built**, not committed, on `feature/designer-toolbox-drag-drop`: step 3 of VD-7e ([ADR 0081](decisions/0081-visual-document-designer.md), amendment of 2026-12-20):
+- **Eight handles** on every chosen element that sizes, its four corners and four edges, and four corners on a fit-inside image.
+- **A placed item** moves from its left and top handles, in the same edit, its far edges staying put.
+- **An element that flows** keeps to its alignment: its left edge stays put aligned left or filling, its right aligned right, its middle centred, with the width changing twice as fast there.
+- **A handle over something inside** the chosen element reaches only outwards, so clicks inside still choose it.
+
+**Checked:** the solution builds in Release with no warnings. The designer's 242 tests pass on .NET 10 and 11, 5 of them new: what stays put for each side and anchor; a placed item sized from its left and top with snapping; what stays put for each kind of element; and, in headless windows, a placed item's left edge dragged and a right-aligned image's bottom left corner dragged out. The app's 52, in Release, and the demo's 359 pass.
+
+**Not checked:** by hand.
+
+**Next:** the owner's review of step 3; then step 4, choosing an image to embed.
+
+## 2026-12-20: VD-7e step 2 built, alignment and Fill
+
+**Built**, not committed, on `feature/designer-toolbox-drag-drop`: step 2 of VD-7e ([ADR 0081](decisions/0081-visual-document-designer.md), amendment of 2026-12-20):
+- **Alignment** (Left, Centre, Right, Fill) and **Vertical alignment** (Top, Middle, Bottom) under "Placement" in the chosen element's properties, and an **Alignment** submenu on the right-click menu (`Editing/Alignments.cs`, `ElementAlignment`).
+- The align element goes around the element and its decorations, one only, taken away when it aligns nothing; Fill takes the size's width away.
+- The element stays chosen, the panel is shown afresh and focus goes back on the choice.
+
+**Checked:** the solution builds in Release with no warnings. The designer's 237 tests pass on .NET 10 and 11, 8 of them new: aligning across and filling, reading with no align, aligning down and back, what can't be aligned, the panel's choice and the menu's commands, and, in a headless window, Right chosen in the panel's combo box with focus coming back. The app's 52, in Release, and the demo's 359 pass.
+
+**Not checked:** by hand.
+
+**Next:** the owner's review of step 2; then step 3, handles on every edge.
+
+## 2026-12-20: VD-7e step 1 built, images in proportion
+
+**Built**, not committed, on `feature/designer-toolbox-drag-drop`: step 1 of VD-7e ([ADR 0081](decisions/0081-visual-document-designer.md), amendment of 2026-12-20):
+- **A fit-inside image with a picture** has only its corner handle (`CanvasHandles.Proportional`), which keeps its proportions, and its size, or its placed item, keeps only a width, so its box is the picture drawn.
+- **Ctrl+Shift with Up and Down** size it by its height, its width following; Left and Right by its width.
+- **Shift no longer frees a corner,** as no image whose proportions are kept may be stretched.
+
+**Checked:** the solution builds in Release with no warnings. The designer's 229 tests pass on .NET 10 and 11, 3 of them new: which images are sized in proportion; an image with a width and a height, and a placed one, keeping only a width when sized; and, in a headless window, Ctrl+Shift with Down sizing an image in proportion. The corner test that stretched an image with Shift now checks a corner with no proportions. The app's 52, in Release as Latiprimere Designer held its Debug build, and the demo's 359 pass.
+
+**Not checked:** by hand.
+
+**Next:** the owner's review of step 1; then step 2, alignment and Fill.
+
+## 2026-12-20: VD-7e accepted, handles on every edge, alignment and images
+
+**Accepted** (owner: "Record and proceed"): [ADR 0081](decisions/0081-visual-document-designer.md)'s amendment of 2026-12-20, after the owner found the designer still clunky: handles only on the right and bottom, no alignment in a cell, images leaving white space when sized, and no way to choose an image. The owner decided a fit-inside image is sized only from its corners, in proportion.
+
+**Found:** a fit-inside image is drawn as wide as its box unless the box's height runs out first; an image given a height, then widened by its right edge, keeps to its height and leaves white space on the right. Templates already embed their images, in `assets/` in the template's file; what's missing is choosing one.
+
+**The plan:** four steps on `feature/designer-toolbox-drag-drop`: images in proportion first, as that's what's wrong now; then alignment and Fill; eight handles; and choosing an image, with files dropped on the pages.
+
+## 2026-12-19: edges and handles stop where there's no more room
+
+**Fixed**, not committed, on `feature/designer-toolbox-drag-drop`, after the owner found a row's edge dragged past a 40 mm image showed an error on the pages instead of stopping:
+- **Least widths** (`WidthLimits`), from what's fixed in the document, stop a row's and a table's edges, and the line drawn while dragging, before either side is too narrow for what's in it.
+- **Size handles and Ctrl+Shift with the arrow keys** stop at the space the element is in, and at what's in its size needs; the keys say so on the status line.
+- **An edit on the pages that wouldn't lay out is refused** (`EditOnPages`), with the reason on the status line, unless the pages didn't lay out before it either.
+
+**Checked:** the solution builds in Release with no warnings. The designer's 226 tests pass on .NET 10 and 11, 6 of them new: least widths; the owner's steps, as an edit and dragged in a headless window; the edge's line and a handle stopping; the keyboard stopping and saying so; and an edit on the pages refused, or made when the pages already didn't lay out. Step 3's test of an edge kept to a millimetre now expects it half a point inside. The app's 52, run in Release as Latiprimere Designer was open and held its Debug build, and the demo's 359 pass.
+
+**Not checked:** by hand.
+
+**Next:** the owner trying it again; then committing VD-7b and VD-7d.
+
+## 2026-12-19: VD-7d step 4 built, sizes shown, typed and stepped
+
+**Built**, not committed, on `feature/designer-toolbox-drag-drop`, finishing VD-7d ([ADR 0081](decisions/0081-visual-document-designer.md), amendment of 2026-12-19):
+- **While a handle is dragged,** the size it gives, and what it changes, show beside the pointer and on the status line (`CanvasViewModel.DescribeSize`).
+- **Ctrl+Shift with the arrow keys** size the chosen element by a millimetre, or a tenth with Alt, and say the size on the status line. Sizes not snapped are now kept to a tenth of a millimetre.
+- **The panel** shows the size around the chosen element, in a "Size around it" group, and its width in a row through decorations.
+- **Esc chooses what holds the chosen element,** as the menu's **Choose what holds it** does, which now shows the key.
+
+**Checked:** the solution builds in Release with no warnings. The designer's 220 tests pass on .NET 10 and 11, 2 of them new and one extended: the panel's size around and row width; and, in a headless window, Ctrl+Shift with the arrow keys stepping a text's size three times and a tenth before the pages were drawn again, then Esc choosing the new size; and the size said on the status line while a handle is dragged. The app's 52 and the demo's 359 pass.
+
+**Found and fixed:** steps from the keyboard after the first were lost, as making the size element moved the chosen element a level down and the size kept was under its old path. The rest is in ADR 0081's "What building found: step 4, 2026-12-19".
+
+**Not checked:** by hand, and with a screen reader.
+
+**Next:** the owner's review of VD-7b and VD-7d, then committing them; then VD-7c, the clipboard.
+
+## 2026-12-19: VD-7d step 3 built, a row's widths and height
+
+**Built**, not committed, on `feature/designer-toolbox-drag-drop`: step 3 of VD-7d ([ADR 0081](decisions/0081-visual-document-designer.md), amendment of 2026-12-19):
+- **The edges between a row's items** are drawn and dragged as a table's column edges are (`RowItems`, `EditCommands.MoveItemEdge`). Each item keeps its kind of width: two shares split what they had, a fixed width changes in millimetres and an automatic one becomes fixed.
+- **A row's bottom edge** sets `MinHeight` on the size element around it, or a new one, so what's in it is never cut off. A double-click on a bottom handle takes a least height away too.
+
+**Checked:** the solution builds in Release with no warnings. The designer's 218 tests pass on .NET 10 and 11, 4 of them new: the edges moved for each kind of width and kept to a millimetre; the items found on a page; a row's least height set and taken away; and, in a headless window, a row's edge dragged. The app's 52 and the demo's 359 pass.
+
+**Found:** a row is hard to choose on the pages, as a click chooses what's innermost; a click between its items, or the outline, does it. The rest is in ADR 0081's "What building found: step 3, 2026-12-19".
+
+**Not checked:** by hand.
+
+**Next:** the owner's review of step 3; then step 4, sizes shown while dragging, typed in the panel and changed from the keyboard.
+
+## 2026-12-19: VD-7d step 2 built, size handles on any element
+
+**Built**, not committed, on `feature/designer-toolbox-drag-drop`, as the owner asked: step 2 of VD-7d ([ADR 0081](decisions/0081-visual-document-designer.md), amendment of 2026-12-19):
+- **Handles on any chosen element** but a part's top and a page break. They size the size element around it (`EditCommands.SizedBy`, `SizeAround`), or wrap it in a new one, by as much as the element's own box is dragged.
+- **An image's corner** keeps its picture's proportions; Shift stretches it.
+- **A double-click on a handle** takes that size away (`EditCommands.Unsize`), and a size element left with nothing goes.
+
+**Checked:** the solution builds in Release with no warnings. The designer's 214 tests pass on .NET 10 and 11, 6 of them new: making, changing and taking away sizes, through decorations too; which elements have handles; the designer's sizing; an image's corner keeping its proportions; and, in a headless window, text inside padding inside a size sized by its right edge and then double-clicked. Two earlier tests now expect a table and a text to have size handles too. The app's 52 and the demo's 359 pass.
+
+**Found and fixed:** with handles on every element, a press in the middle of a single line of text started sizing it, as its bottom handle reached that far; a handle now reaches only a quarter of the way into a small box. The rest is in ADR 0081's "What building found: step 2, 2026-12-19".
+
+**Not checked:** by hand.
+
+**Next:** the owner's review of step 2; then step 3, a row's item widths and least height.
+
+## 2026-12-19: VD-7d step 1 built, an element moves with its decorations
+
+**Built**, not committed, on `feature/designer-toolbox-drag-drop`: step 1 of VD-7d ([ADR 0081](decisions/0081-visual-document-designer.md), amendment of 2026-12-19), fixing what VD-7b's drag brought:
+- **`EditCommands.Move` and `CopyTo`** take the element with its unbroken run of decorations (`EditCommands.Wrapped`), and leave the element itself chosen inside them. A row item keeps its width moved to another row; a fixed width moved out of a row is kept in a size element.
+- **What can be dragged, the drop places on the pages and in the outline, and the keyboard's places** are worked out from the wrapped element. An element whose decorations reach a part's top, or a placed item, can't be dragged.
+
+**Checked:** the solution builds in Release with no warnings. The designer's 208 tests pass on .NET 10 and 11, 5 of them new: an image moved with its size, by the edit, from the keyboard and dragged on the pages in a headless window; a row item's width kept across rows; and what can't be dragged. One earlier test, which expected a barcode to come out of its padding when moved, now expects it to go with its padding, and with the row's 40 mm in a size element. The app's 52 and the demo's 359 pass.
+
+**Found and fixed:** the keyboard's Move to… chose the size element after the move, not the image; it now keeps the element chosen. The rest is in ADR 0081's "What building found: step 1, 2026-12-19".
+
+**Not checked:** by hand.
+
+**Next:** the owner's review of step 1; then step 2, size handles on any chosen element, which is new work and may go on its own branch.
+
+## 2026-12-19: VD-7d accepted, sizing elements on the canvas
+
+**Accepted** (owner: "Accept and start"): [ADR 0081](decisions/0081-visual-document-designer.md)'s amendment of 2026-12-19, after the owner tried VD-7b and found sizes changing as elements were moved, with no way to put them right on the pages.
+
+**Found:** VD-7b's drag moves only the element chosen, the innermost, so an image, box or ellipse leaves its size element behind, which is then deleted, and the image fills its column. Any decoration around a dragged element is lost the same way, in the outline and from the keyboard too. A row gives an item moved into it an equal share, and one moved out loses its width. Size handles show only on a chosen size element, which a click on the pages never chooses.
+
+**The plan:** VD-7d before VD-7c, in four steps: the move fixed first, so an element goes with its decorations and keeps its row width; size handles on any chosen element, wrapping it in a size element when it has none; a row's item widths and least height; and sizes shown, typed in the panel and changed from the keyboard.
+
+**Next:** the owner's acceptance; then step 1, the fix, which also belongs on `feature/designer-toolbox-drag-drop`, as VD-7b's drag brought the fault.
+
+## 2026-12-19: VD-7b step 3 built, placing from the toolbox
+
+**Built**, not committed, on `feature/designer-toolbox-drag-drop`: step 3 of VD-7b ([ADR 0081](decisions/0081-visual-document-designer.md), amendment of 2026-12-18):
+- **Tiles dragged** onto the pages, with the drop line, or onto the outline, before, into or after an item. On placed items a new element goes where it's dropped, snapped unless Alt is held, and on layers on top (`DropFinder.FindNew`, `EditCommands.InsertInto` and `InsertPlaced`).
+- **Two clicks:** a click picks a tile up, outlined, and a click on the pages puts its element there; Esc or a right-click puts it down.
+- **The keyboard:** Ctrl+Enter on a tile, or **Move to…** (Ctrl+M, also in the right-click menu) on the chosen element, steps through every place with the arrow keys, Home and End, drawn and scrolled to; Enter puts it there, Esc or Tab stops (`DropPlaces`).
+- **The status line** under the pages, a polite live region, says where an element would go or why it can't: a moved element already there, a part's only element, or why the edit would be refused.
+- **Focus** goes to a new element's main property however it was placed.
+
+**Checked:** the solution builds in Release with no warnings. The designer's 199 tests pass on .NET 10 and 11, 23 of them new: 5 for new drops, 4 for the places, 10 for the view model's placing and 4 in a headless window (Ctrl+Enter and the arrows; a tile clicked then the pages clicked; a tile dragged onto the pages; Esc and the live region). The app's 52 and the demo's 359 pass. The API reference is unchanged by this step.
+
+**Found and fixed:** asking where to draw a place in an element that holds no list gave a line; it now gives none. The rest is in ADR 0081's "What building found: step 3".
+
+**Not checked:** any of it by hand, with a screen reader, or in dark and high-contrast themes.
+
+**Next:** the owner's review of VD-7b, then the PR, after the resolution branch.
+
+**Then, the same day: a blank page refused every drop.** The owner found that a tile dragged onto a new document's page only showed the no-drop pointer. The content's column was laid out zero high on an empty document, and only as tall as its elements otherwise, so the page's blank space belonged to no element. At the owner's suggestion, an invisible element for the document, the canvas now gives the content's box all the space the content has on each page (`CanvasLayout.FillContent`); the pages print as before. 4 new tests: an empty document's content filling the page and taking a drop; a drop below the last element, new and moved; the content stopping at a header and a footer; and, in a headless window, a tile dragged and a tile clicked onto an empty document's page, which fails without the change. A step-1 test that pointed exactly at the line between the header and the content now points just inside the content. The designer's 203 tests pass on .NET 10 and 11, the app's 52 and the demo's 359, and the solution builds in Release with no warnings.
+
+## 2026-12-18: VD-7b step 2 built, the toolbox
+
+**Built**, not committed, on `feature/designer-toolbox-drag-drop`: step 2 of VD-7b ([ADR 0081](decisions/0081-visual-document-designer.md), amendment of 2026-12-18):
+- **The toolbox,** a strip docked to the left of the pages: a tile for each of the 13 kinds of element, with a vector icon and its name, in four groups (content, shapes, layout and flow). A box above it filters the tiles by name, by what they are or by group. A button shows icons only, at 52 pixels wide.
+- **Icons** as path data, `ToolboxIcons`, drawn as `PathIcon`s in the theme's text colour.
+- **Keys and screen readers:** one Tab stop, with the arrow keys, Home, End and letters; Enter or a double-click inserts. Each tile has a screen-reader name, help saying what it is and what the keys do, and a tooltip that also opens when the keyboard reaches it. After an insert, the focus is on the new element's first property that can be typed in.
+- **The toolbar:** the Insert menu is gone, and Header and Footer are in their own menu, **Header and footer**. The two strings only the Insert menu used are removed.
+- **`DocumentDesigner.IsToolboxCompact`,** public, in `PublicAPI.Unshipped.txt` and the API reference. Latiprimere Designer remembers it in `settings.txt` in its application data folder (`AppSettings`), except during the start-up check.
+- **The guide, the app's README and the changelog.**
+
+**Checked:** the solution builds in Release with no warnings. The designer's 176 tests pass on .NET 10 and 11, 14 of them new: 10 for the toolbox's view model and 4 in a headless window (names and help on every tile; the keys, Enter and the focus on a barcode's data; a double-click; icons only). The app's 52 tests pass, 7 of them new for its settings, and so do the demo's 359. The API reference was regenerated, and only `DocumentDesigner`'s page changed.
+
+**Not checked:** the toolbox by hand, with a screen reader, and in dark and high-contrast themes.
+
+**Found:** ADR 0081's "What building found: step 2": a double-click inserts until step 3 gives the single click its meaning, and icons only needs a public property for the host to remember it.
+
+**Next:** the owner's review of step 2, then step 3: placing from the toolbox by dragging, by two clicks and by keyboard, with the status line.
+
+## 2026-12-18: VD-7b step 1 built, flowing elements dragged on the canvas
+
+**Built**, not committed, on `feature/designer-toolbox-drag-drop`: step 1 of VD-7b ([ADR 0081](decisions/0081-visual-document-designer.md), amendment of 2026-12-18):
+- **`DropFinder`,** with no UI: from a point on a page, the column or row and the index a drop goes to, and the line to draw. It goes along a column or a row, and outwards near an element's edge. It never goes into placed items, layers, a table or the element dragged, and a move to the element's own place is no drop.
+- **The canvas:** a press on the chosen element, when it flows, starts a drag. The drag draws the line, with marks across its ends, and outlines the column or row. It shows the no-drop pointer where it can't go, scrolls near the space's edge, and stops with Esc. A click with no drag still chooses what's innermost.
+- **Copying:** `EditCommands.CopyTo`, by Ctrl, or Cmd on macOS, on the pages and in the outline.
+- **`CanvasHandles.Reorder`** on every element but a part's top one and a placed item; `ICanvasEditor.Reorder`.
+- **The guide and the changelog,** under a new `## Unreleased`.
+
+**Checked:** the solution builds in Release with no warnings. The designer's 162 tests pass on .NET 10 and 11, 15 of them new: 8 for the drop finder, 1 for the copy command, 2 for the canvas's view model, and 4 in a headless window for a move, a copy, Esc and a click on a chosen row. The app's 45 tests and the demo's 359 pass.
+
+**Not checked:** dragging by hand in the running app, and auto-scrolling, which the headless tests don't reach.
+
+**Found:** ADR 0081's "What building found: step 1" lists where the build differs from the amendment. A table's cell, and a header or footer that is text alone, take no drop into them, and the message for a refused drop waits for step 3. The resolution branch's changelog entries were under `11.0.15-preview`, though that release came before them; moved to `## Unreleased` (owner).
+
+**Next:** the owner's review of step 1, then step 2, the toolbox.
+
+## 2026-12-18: VD-7b planned, the toolbox and placing by drag
+
+**Planned** (owner: "Pick the next item … VD-7b"; then "a decent toolbox with graphical options, fully accessible and with drag-drop placement onto the canvas"). Recorded as [ADR 0081](decisions/0081-visual-document-designer.md)'s amendment of 2026-12-18, proposed:
+- **VD-7b and the palette as one part,** as both need where a drop on the canvas lands in the tree; the clipboard becomes VD-7c.
+- **Three steps,** each shown before the next: a drop finder, and flowing elements dragged on the canvas; a toolbox of tiles with vector icons, in four groups, replacing the toolbar's Insert menu; and tiles dragged, clicked then clicked, or placed by keyboard onto the canvas or the outline.
+- **Accessible:** the toolbox one tab stop with arrow keys and letters, placing and moving by keyboard through every valid place, announced through a live region after a spike on Avalonia 12, and a drop line that isn't colour alone.
+- **Added,** as suggested: new elements placed where dropped in absolute and layers elements, Ctrl to copy while dragging, refused drops that say why, and focus on a new element's main property. Ready-made blocks left for later.
+
+**Found** while choosing: plan.md still had VD-1 to VD-4 and VD-7a unticked, though merged and released in `11.0.15-preview`; ticked now, and this log's status brought up to date. No code was in the designer for the palette, dragging flowing elements on the canvas or the clipboard.
+
+Amendment accepted (owner: "Accept and start").
+
+**Next:** step 1 on `feature/designer-toolbox-drag-drop`: the drop finder, and flowing elements dragged on the canvas.
+
+## 2026-12-17: Resolution and pages per sheet built
+
+**Built**, not committed, on `feature/resolution-pages-per-sheet`: item 6 of the tier 2 gaps, as [ADR 0083](decisions/0083-resolution-and-pages-per-sheet.md) decides, accepted the same day:
+- **API:** `PrintOptions.Resolution` (`PrintResolution`, in dots per inch) and `PagesPerSheet` (1 to 100); `PrinterCapabilities.Resolutions`, `DefaultResolution`, `PagesPerSheet` and `MaxPagesPerSheet`; `PrintOptionKinds.Resolution` and `PagesPerSheet`; `WindowsOptions.QualityWithResolution`.
+- **The layout,** one for raster, the GDI path and the preview: `SheetLayout` chooses the grid, and `SheetDocument` is a document of sheets.
+- **IPP and CUPS:** `printer-resolution` and `number-up`, sent or placed here as the ADR says; the capabilities read; the vendor keys refused with the typed options and no longer listed.
+- **Windows:** `dmPrintQuality` and `dmYResolution`, `DC_ENUMRESOLUTIONS`, quality and resolution together, the render cap on the raster route, sheets placed in the GDI path, `psk:DocumentNUp` refused with the typed option, and the IPP route's fallback.
+- **The preview, the CLI** (`--resolution`, `--pages-per-sheet`, and both in `caps`), **the examples** (`handout`), **the demo's Print and Capabilities tabs, the guides and the changelog.** The vendor options guide's two-per-sheet example now optimises for text.
+- **ADR 0083's "What building found"** records where the code differs from the decision: the whole paper divided, pages shrunk to fit rather than scaled, text sheets in the laid-out page's orientation, and the driver's feature name.
+
+**Checked:** the solution builds with no warnings; 7,451 tests on both target frameworks, none failing, 366 skipped. The preview matches the PWG raster printout pixel for pixel at two, three and four per sheet. The harness passes `windows.output.pages-per-sheet` (three pages at four per sheet to Microsoft Print to PDF come out as one portrait page with text) and the CLI scenarios.
+
+**Not checked:** paper. The sign-off gains four and six per sheet, and a resolution other than the default, over IPP and through the HP's Windows queue.
+
+**Next:** the owner's review, then the commit.
 
 ## 2026-12-12: VD-6 of the visual designer written
 

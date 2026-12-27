@@ -9,7 +9,8 @@ namespace Latiprimere.Documents.Templates;
 /// </summary>
 /// <param name="writer">Where the JSON goes.</param>
 /// <param name="assetName">Gives an image's name in the ZIP, such as <c>assets/….png</c>.</param>
-internal sealed class TemplateJsonWriter(Utf8JsonWriter writer, Func<DocumentImage, string> assetName)
+/// <param name="fonts">The template's font families, which styles name and the document lists.</param>
+internal sealed class TemplateJsonWriter(Utf8JsonWriter writer, Func<DocumentImage, string> assetName, TemplateFonts fonts)
 {
 	/// <summary>The JSON Schema of <c>document.json</c>'s first format version, which editors check it against.</summary>
 	public const string SchemaUrl = "https://latiprimere.com/schemas/document-template-1.json";
@@ -25,6 +26,7 @@ internal sealed class TemplateJsonWriter(Utf8JsonWriter writer, Func<DocumentIma
 		this.Information("title", template.Title);
 		this.Information("author", template.Author);
 		this.Information("subject", template.Subject);
+		fonts.Write(writer);
 
 		if (template.DefaultTextStyle != TextStyle.Default)
 		{
@@ -63,6 +65,13 @@ internal sealed class TemplateJsonWriter(Utf8JsonWriter writer, Func<DocumentIma
 		writer.WriteNumber("width", page.Size.WidthMillimeters);
 		writer.WriteNumber("height", page.Size.HeightMillimeters);
 		writer.WriteEndObject();
+
+		// Only for a roll, so other templates are saved as they were before there were rolls
+		if (page.IsRoll)
+		{
+			writer.WriteBoolean("roll", true);
+		}
+
 		writer.WriteBoolean("landscape", page.IsLandscape);
 		writer.WriteBoolean("borderless", page.IsBorderless);
 		this.Edges("margins", page.Margins);
@@ -121,47 +130,25 @@ internal sealed class TemplateJsonWriter(Utf8JsonWriter writer, Func<DocumentIma
 
 		switch (element)
 		{
-			case ColumnElement column:
-				this.Length("spacing", column.Spacing, Documents.Length.Zero);
-				this.Elements("children", column.Children);
-				break;
-
-			case RowElement row:
-				this.Length("spacing", row.Spacing, Documents.Length.Zero);
+			case PanelElement panel:
+				this.Name("mode", TemplateNames.PanelModes, panel.Mode, PanelMode.StackVertically);
+				this.Length("spacing", panel.Spacing, Documents.Length.Zero);
+				this.Length("lineSpacing", panel.LineSpacing, Documents.Length.Zero);
 				writer.WriteStartArray("items");
 
-				foreach (RowItem item in row.Items)
+				foreach (PanelItem item in panel.Items)
 				{
 					writer.WriteStartObject();
 
-					if (item.Width != ItemWidth.Relative(1))
+					if (item.Width is ItemWidth width)
 					{
-						this.Width("width", item.Width);
+						this.Width("width", width);
 					}
 
-					this.Element("content", item.Content);
-					writer.WriteEndObject();
-				}
-
-				writer.WriteEndArray();
-				break;
-
-			case LayersElement layers:
-				this.Elements("layers", layers.Layers);
-				break;
-
-			case AbsoluteElement absolute:
-				this.Length("width", absolute.Width);
-				this.Length("height", absolute.Height);
-				writer.WriteStartArray("items");
-
-				foreach (AbsoluteItem item in absolute.Items)
-				{
-					writer.WriteStartObject();
 					this.Length("x", item.X);
 					this.Length("y", item.Y);
-					this.Length("width", item.Width);
 					this.Length("height", item.Height);
+					this.Flag("fill", item.Fill, false);
 					this.Element("content", item.Content);
 					writer.WriteEndObject();
 				}
@@ -321,9 +308,17 @@ internal sealed class TemplateJsonWriter(Utf8JsonWriter writer, Func<DocumentIma
 	{
 		writer.WriteStartArray("columns");
 
-		foreach (ItemWidth width in table.Columns)
+		foreach (TableColumn column in table.Columns)
 		{
-			this.Width(null, width);
+			writer.WriteStartObject();
+			this.Width("width", column.Width);
+
+			if (column.Alignment is HorizontalAlignment alignment)
+			{
+				writer.WriteString("alignment", TemplateNames.Of(TemplateNames.HorizontalAlignments, alignment));
+			}
+
+			writer.WriteEndObject();
 		}
 
 		writer.WriteEndArray();
@@ -341,6 +336,21 @@ internal sealed class TemplateJsonWriter(Utf8JsonWriter writer, Func<DocumentIma
 		if (table.HeaderStyle is not null)
 		{
 			this.Style("headerStyle", table.HeaderStyle);
+		}
+
+		this.Color("headerBackground", table.HeaderBackground);
+
+		if (table.Lines is { } lines)
+		{
+			writer.WriteStartObject("lines");
+			this.Flag("outer", lines.Outer, false);
+			this.Flag("betweenRows", lines.BetweenRows, false);
+			this.Flag("betweenColumns", lines.BetweenColumns, false);
+			this.Flag("underHeader", lines.UnderHeader, false);
+			this.Length("thickness", lines.Thickness, Documents.Length.FromPoints(0.5));
+			this.Color("color", lines.Color, Documents.Color.Black);
+			this.Name("style", TemplateNames.LineStyles, lines.Style, LineStyle.Solid);
+			writer.WriteEndObject();
 		}
 	}
 
@@ -446,7 +456,7 @@ internal sealed class TemplateJsonWriter(Utf8JsonWriter writer, Func<DocumentIma
 
 		if (style.Family != basis.Family)
 		{
-			writer.WriteString("family", TemplateNames.Of(TemplateNames.Families, style.Family));
+			writer.WriteString("family", fonts.Name(style.Family));
 		}
 
 		if (style.Size != basis.Size)
@@ -600,10 +610,7 @@ internal sealed class TemplateJsonWriter(Utf8JsonWriter writer, Func<DocumentIma
 	{
 		return element switch
 		{
-			ColumnElement            => "column",
-			RowElement               => "row",
-			LayersElement            => "layers",
-			AbsoluteElement          => "absolute",
+			PanelElement             => "panel",
 			TextElement              => "text",
 			SpacerElement            => "spacer",
 			PageBreakElement         => "pageBreak",

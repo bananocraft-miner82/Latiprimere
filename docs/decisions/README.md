@@ -88,6 +88,14 @@ Statuses: **Proposed** → **Accepted** / **Rejected**, or later **Superseded by
 | [0080](0080-build-time-licence-reminder.md) | A licence reminder at build time, with NuSeal | Accepted |
 | [0081](0081-visual-document-designer.md) | A visual designer for documents and templates | Accepted |
 | [0082](0082-api-review-designer-models.md) | Public API review of the designer's models | Accepted |
+| [0083](0083-resolution-and-pages-per-sheet.md) | Resolution and pages per sheet as typed options | Accepted |
+| [0084](0084-office-and-label-settings-and-job-accounting.md) | Office and label settings, and job accounting | Accepted |
+| [0085](0085-shared-source-in-latiprimere-common.md) | Shared source in Latiprimere.Common | Accepted |
+| [0086](0086-kerberos-authentication.md) | Kerberos authentication | Accepted |
+| [0087](0087-several-documents-in-one-job.md) | Several documents in one job | Accepted |
+| [0088](0088-durable-outbox.md) | A durable outbox | Accepted |
+| [0089](0089-embedded-truetype-and-opentype-fonts.md) | Documents stage 2b: embedded TrueType and OpenType fonts | Accepted |
+| [0090](0090-documents-as-zpl-and-esc-pos.md) | Documents stage 3: documents as ZPL and ESC/POS | Accepted |
 
 ## Template
 

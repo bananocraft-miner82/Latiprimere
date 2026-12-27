@@ -40,7 +40,7 @@ internal static class DocumentTemplates
 
 		document.Header(header =>
 		{
-			header.Row(row =>
+			header.StackHorizontally(row =>
 			{
 				row.RelativeItem(1).AlignMiddle().Text("Corner Shop", TextStyle.Default.WithSize(18).Bold());
 				row.Item(Length.FromMillimeters(60)).Barcode(BarcodeKind.Code128, Placeholder.For("Number"), Length.FromMillimeters(12));
@@ -72,7 +72,7 @@ internal static class DocumentTemplates
 				table.RowsFor("Lines", row => row.Cells(Placeholder.For("Sku"), Placeholder.For("Product"), Placeholder.For("Quantity")));
 			});
 
-			content.When("Note").Column(note =>
+			content.When("Note").StackVertically(note =>
 			{
 				note.Spacing(Length.FromMillimeters(6));
 				note.Border(Length.FromPoints(0.5)).Padding(Length.FromMillimeters(3)).Text(Placeholder.For("Note"), TextStyle.Default.Italic());
@@ -94,8 +94,7 @@ internal static class DocumentTemplates
 		using FileStream file = File.OpenRead(path);
 		DocumentTemplate<Order> template = DocumentTemplate.Load(file, OrderModels.Default.Order);
 
-		Document slip = template.Build(order);
-		IPrintJob job = await printer.SubmitAsync(slip.ToPrintContent(), new PrintOptions { MediaSize = slip.Page.Size });
+		IPrintJob job = await printer.PrintAsync(template, order);
 
 		Console.WriteLine($"Sent the packing slip for {order.Number} as job {job.Id}");
 	}

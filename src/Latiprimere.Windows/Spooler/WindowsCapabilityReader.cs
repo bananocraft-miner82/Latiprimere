@@ -33,6 +33,8 @@ internal static unsafe class WindowsCapabilityReader
 			Papers            = WindowsCapabilityReader.ReadPapers(printerName, portName),
 			Bins              = WindowsCapabilityReader.ReadBins(printerName, portName),
 			MediaTypes        = WindowsCapabilityReader.ReadMediaTypes(printerName, portName),
+			Resolutions       = WindowsCapabilityReader.ReadResolutions(printerName, portName),
+			DefaultResolution = defaults.Resolution,
 			MinExtent         = WindowsCapabilityReader.ReadExtent(printerName, portName, DeviceCapabilityConstants.MinExtent),
 			MaxExtent         = WindowsCapabilityReader.ReadExtent(printerName, portName, DeviceCapabilityConstants.MaxExtent),
 			CanDuplex         = WindowsCapabilityReader.ReadFlag
@@ -146,6 +148,41 @@ internal static unsafe class WindowsCapabilityReader
 		);
 
 		return WindowsCapabilityReader.CombineBins(ids, names);
+	}
+
+	/// <summary>
+	/// Reads the resolutions the driver lists (DC_ENUMRESOLUTIONS), across and down in dots per inch (ADR 0083).
+	/// </summary>
+	/// <param name="printerName">The printer name.</param>
+	/// <param name="portName">The port, or <see langword="null"/>.</param>
+	/// <returns>The resolutions; empty if the driver doesn't list them.</returns>
+	private static List<(int Across, int Down)> ReadResolutions(string printerName, string? portName)
+	{
+		int[] values = WindowsCapabilityReader.ReadArray<int>(printerName, portName, DeviceCapabilityConstants.EnumResolutions, 2);
+
+		return WindowsCapabilityReader.CombineResolutions(values);
+	}
+
+	/// <summary>
+	/// Pairs DC_ENUMRESOLUTIONS' values, across then down, leaving out any without dots and repeats.
+	/// </summary>
+	/// <param name="values">The values, two for each resolution.</param>
+	/// <returns>The resolutions.</returns>
+	internal static List<(int Across, int Down)> CombineResolutions(int[] values)
+	{
+		List<(int Across, int Down)> resolutions = new List<(int Across, int Down)>();
+
+		for (int index = 0; index + 1 < values.Length; index += 2)
+		{
+			(int Across, int Down) resolution = (values[index], values[index + 1]);
+
+			if (resolution.Across > 0 && resolution.Down > 0 && !resolutions.Contains(resolution))
+			{
+				resolutions.Add(resolution);
+			}
+		}
+
+		return resolutions;
 	}
 
 	/// <summary>
@@ -358,7 +395,11 @@ internal static unsafe class WindowsCapabilityReader
 			{
 				PaperId = (fields & DevModeConstants.FieldPaperSize) != 0 ? devMode->PaperSize : null,
 				Duplex  = (fields & DevModeConstants.FieldDuplex) != 0 ? devMode->Duplex : null,
-				Color   = (fields & DevModeConstants.FieldColor) != 0 ? devMode->Color : null
+				Color   = (fields & DevModeConstants.FieldColor) != 0 ? devMode->Color : null,
+				// dmPrintQuality is a resolution when positive, and a DMRES_* quality when negative (ADR 0083)
+				Resolution = (fields & DevModeConstants.FieldPrintQuality) != 0 && devMode->PrintQuality > 0
+					? (devMode->PrintQuality, (fields & DevModeConstants.FieldYResolution) != 0 && devMode->YResolution > 0 ? devMode->YResolution : devMode->PrintQuality)
+					: null
 			};
 		}
 	}

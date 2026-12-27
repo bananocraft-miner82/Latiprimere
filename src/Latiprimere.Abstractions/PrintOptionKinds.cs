@@ -73,4 +73,37 @@ public enum PrintOptionKinds : long
 
 	/// <summary><see cref="PrintOptions.Priority"/>.</summary>
 	Priority = 1 << 18,
+
+	/// <summary><see cref="PrintOptions.Resolution"/>.</summary>
+	Resolution = 1 << 19,
+
+	/// <summary><see cref="PrintOptions.PagesPerSheet"/>.</summary>
+	PagesPerSheet = 1 << 20,
+
+	/// <summary><see cref="PrintOptions.ReleasePin"/>.</summary>
+	ReleasePin = 1 << 21,
+
+	/// <summary><see cref="PrintOptions.AccountId"/>.</summary>
+	AccountId = 1 << 22,
+
+	/// <summary><see cref="PrintOptions.AccountingUserId"/>.</summary>
+	AccountingUserId = 1 << 23,
+
+	/// <summary><see cref="PrintOptions.BannerPages"/>.</summary>
+	BannerPages = 1 << 24,
+
+	/// <summary><see cref="PrintOptions.OptimizeFor"/>.</summary>
+	OptimizeFor = 1 << 25,
+
+	/// <summary><see cref="PrintOptions.Booklet"/>.</summary>
+	Booklet = 1 << 26,
+
+	/// <summary><see cref="PrintOptions.Darkness"/>.</summary>
+	Darkness = 1 << 27,
+
+	/// <summary><see cref="PrintOptions.PrintSpeed"/>.</summary>
+	PrintSpeed = 1 << 28,
+
+	/// <summary><see cref="PrintOptions.MediaTracking"/>.</summary>
+	MediaTracking = 1 << 29,
 }

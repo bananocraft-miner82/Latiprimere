@@ -10,4 +10,7 @@ internal interface IDemoPaths
 
 	/// <summary>Gets the settings file's path.</summary>
 	string SettingsFile { get; }
+
+	/// <summary>Gets the folder of the designer's saved blocks.</summary>
+	string BlocksDirectory { get; }
 }

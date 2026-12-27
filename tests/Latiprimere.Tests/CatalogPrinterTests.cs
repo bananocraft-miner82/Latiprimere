@@ -166,7 +166,18 @@ public sealed class CatalogPrinterTests
 			MediaType     = new MediaType { Id = "labels", Name = "Labels" },
 			Borderless    = true,
 			Hold          = true,
-			Priority      = 80
+			Priority      = 80,
+			Resolution       = PrintResolution.Symmetric(600),
+			PagesPerSheet    = 4,
+			ReleasePin       = "1234",
+			AccountId        = "sales",
+			AccountingUserId = "pat",
+			BannerPages      = BannerPages.Start,
+			OptimizeFor      = ContentOptimization.Text,
+			Booklet          = true,
+			Darkness         = 20,
+			PrintSpeed       = 101.6,
+			MediaTracking    = MediaTracking.Gap
 		};
 
 		// Act
@@ -273,7 +284,7 @@ public sealed class CatalogPrinterTests
 	}
 
 	[Fact]
-	public void GivenPrinterOfYourOwnWhenItsAppliedOptionsAreReadThenTheDefaultIsEverySettingBeforeHoldAndPriority()
+	public void GivenPrinterOfYourOwnWhenItsAppliedOptionsAreReadThenTheDefaultIsEverySettingBeforeHoldAndPriorityAndThoseAfter()
 	{
 		// Arrange: a class of an application's own that doesn't say
 		IPrinter printer = new SequencePrinter();
@@ -281,9 +292,16 @@ public sealed class CatalogPrinterTests
 		// Act
 		PrintOptionKinds applied = printer.AppliedOptions;
 
-		// Assert: a printer written before them wouldn't hold a job or set its priority (ADR 0077)
+		// Assert: a printer written before them wouldn't hold a job, set its priority (ADR 0077), or set its
+		// resolution or pages per sheet (ADR 0083), or send a PIN, an account, banner pages or what the pages hold
+		// (ADR 0084)
+		PrintOptionKinds later = PrintOptionKinds.Hold | PrintOptionKinds.Priority | PrintOptionKinds.Resolution | PrintOptionKinds.PagesPerSheet
+								 | PrintOptionKinds.ReleasePin | PrintOptionKinds.AccountId | PrintOptionKinds.AccountingUserId
+								 | PrintOptionKinds.BannerPages | PrintOptionKinds.OptimizeFor | PrintOptionKinds.Booklet
+								 | PrintOptionKinds.Darkness | PrintOptionKinds.PrintSpeed | PrintOptionKinds.MediaTracking;
+
 		PrintOptionKinds every = Enum.GetValues<PrintOptionKinds>().Aggregate(PrintOptionKinds.None, (all, kind) => all | kind);
-		Assert.Equal(every & ~(PrintOptionKinds.Hold | PrintOptionKinds.Priority), applied);
+		Assert.Equal(every & ~later, applied);
 		Assert.Same(printer, printer.GetFeature<SequencePrinter>());
 	}
 

@@ -19,6 +19,16 @@ internal sealed record WindowsIppMatch
 	/// renders.</summary>
 	public bool TakesPdf { get; init; }
 
+	/// <summary>Gets whether it takes a raster format Latiprimere can render PDFs to, with the route's rasteriser.
+	/// </summary>
+	public bool TakesRaster { get; init; }
+
+	/// <summary>Gets the resolutions it lists (ADR 0083).</summary>
+	public IReadOnlyCollection<PrintResolution> Resolutions { get; init; } = Array.Empty<PrintResolution>();
+
+	/// <summary>Gets the pages per sheet it places itself (ADR 0083).</summary>
+	public IReadOnlyCollection<int> PagesPerSheet { get; init; } = Array.Empty<int>();
+
 	/// <summary>Gets the orientations the printer lists.</summary>
 	public IReadOnlyCollection<PageOrientation> Orientations { get; init; } = Array.Empty<PageOrientation>();
 
@@ -30,6 +40,14 @@ internal sealed record WindowsIppMatch
 
 	/// <summary>Gets a value indicating whether the printer orders jobs by priority (ADR 0077).</summary>
 	public bool HasPriorities { get; init; }
+
+	/// <summary>Gets what it lists for a PIN, accounts, banner pages and what the pages hold, for the queue's
+	/// capabilities (ADR 0084); <see langword="null"/> if it gave no attributes.</summary>
+	public Latiprimere.Ipp.Mapping.IppOfficeSettings? Office { get; init; }
+
+	/// <summary>Gets a value indicating whether it makes booklets itself, listing <c>booklet</c> or <c>signature</c> in
+	/// <c>imposition-template-supported</c> (ADR 0084).</summary>
+	public bool MakesBooklets { get; init; }
 
 	/// <summary>
 	/// Finds what of a job the printer can't carry out as the queue says it can (ADR 0067). The queue turns pages,
@@ -53,6 +71,29 @@ internal sealed record WindowsIppMatch
 		if (options.Priority is not null && !this.HasPriorities)
 		{
 			return nameof(PrintOptions.Priority);
+		}
+
+		// A booklet it doesn't make itself is laid out by the queue's GDI path, on every queue (D1 of ADR 0084)
+		if (options.Booklet && !(this.TakesPdf && this.MakesBooklets))
+		{
+			return nameof(PrintOptions.Booklet);
+		}
+
+		// Pages it doesn't place are placed by IppPrinter only when it renders the PDF; the queue places them otherwise
+		// (ADR 0083)
+		bool placesPages = options.PagesPerSheet == 1 || (this.TakesPdf && this.PagesPerSheet.Contains(options.PagesPerSheet));
+
+		if (!placesPages && !this.TakesRaster)
+		{
+			return nameof(PrintOptions.PagesPerSheet);
+		}
+
+		// A resolution goes only with a PDF sent as it is, and one it lists, or the queue's driver applies it; a raster
+		// format's resolutions aren't known here
+		if (options.Resolution is PrintResolution resolution
+			&& (!this.TakesPdf || !placesPages || (this.Resolutions.Count > 0 && !this.Resolutions.Contains(resolution))))
+		{
+			return nameof(PrintOptions.Resolution);
 		}
 
 		if (PageTurns.IsReverse(options.Orientation) && this.TakesPdf && !this.Orientations.Contains(options.Orientation))

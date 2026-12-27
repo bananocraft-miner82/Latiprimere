@@ -57,7 +57,6 @@
 //   SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 // </auto-generated>
 
-using Latiprimere.Ipp.Documents;
 
 namespace Latiprimere.Documents.Fonts;
 

@@ -11,6 +11,7 @@ public sealed class WindowsOptions
 {
 	private int? maxRenderDpi; // Backs MaxRenderDpi; null renders at the printer's resolution
 	private WindowsPdfRendering pdfRendering = WindowsPdfRendering.Raster; // Backs PdfRendering
+	private WindowsQualityWithResolution qualityWithResolution = WindowsQualityWithResolution.Resolution; // Backs QualityWithResolution
 
 	/// <summary>
 	/// Gets or sets a value indicating whether a printer identifier may name any printer, including one on a print
@@ -278,7 +279,6 @@ public sealed class WindowsOptions
 		{
 			return this.maxRenderDpi;
 		}
-
 		set
 		{
 			// A page needs at least one dot per inch to be rendered at all
@@ -330,15 +330,37 @@ public sealed class WindowsOptions
 		{
 			return this.pdfRendering;
 		}
-
 		set
 		{
-			if (!Enum.IsDefined(value))
-			{
-				throw new ArgumentOutOfRangeException(nameof(WindowsOptions.PdfRendering), value, null);
-			}
+			ArgumentOutOfRangeException.ThrowIfUndefined(value, nameof(WindowsOptions.PdfRendering));
 
 			this.pdfRendering = value;
+		}
+	}
+
+	/// <summary>
+	/// Gets or sets which setting a printer's driver is sent when a job sets both <see cref="PrintOptions.Quality"/>
+	/// and <see cref="PrintOptions.Resolution"/>. Defaults to <see cref="WindowsQualityWithResolution.Resolution"/>.
+	/// </summary>
+	/// <remarks>
+	/// A driver keeps quality and resolution in one setting of its DEVMODE, <c>dmPrintQuality</c>, which holds either
+	/// a quality or a resolution, so only one can be sent. The one left out is logged, at Information. A job that sets
+	/// only one is sent it, whatever this says. PDFs sent straight to the printer over IPP
+	/// (<see cref="PrintPdfOverIpp"/>) are sent both.
+	/// </remarks>
+	/// <exception cref="ArgumentOutOfRangeException">The value isn't one of
+	/// <see cref="WindowsQualityWithResolution"/>'s.</exception>
+	public WindowsQualityWithResolution QualityWithResolution
+	{
+		get
+		{
+			return this.qualityWithResolution;
+		}
+		set
+		{
+			ArgumentOutOfRangeException.ThrowIfUndefined(value, nameof(WindowsOptions.QualityWithResolution));
+
+			this.qualityWithResolution = value;
 		}
 	}
 }

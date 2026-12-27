@@ -2,9 +2,11 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Text;
 using Latiprimere.EndToEnd.Support;
+using Latiprimere.FakeIppPrinter;
 using Latiprimere.Testing.Fakes;
 using Latiprimere.Testing.Fixtures;
 using Microsoft.Extensions.DependencyInjection;
+using SharpIpp.Protocol.Models;
 
 namespace Latiprimere.EndToEnd.Scenarios;
 
@@ -93,13 +95,25 @@ public static class ExampleScenarios
 	};
 
 	/// <summary>
+	/// "Print options and following jobs": a job charged to an account, with what it used, and a booklet (ADR 0084).
+	/// </summary>
+	public static readonly Scenario ChargedAndBooklet = new Scenario
+	{
+		Id = "samples.examples.charged-and-booklet",
+		Area = ScenarioArea.Samples,
+		Title = "The charged-job example prints to CUPS-PDF with the account and banner pages where CUPS lists them, follows the job to Completed and reports what it used; the booklet example says CUPS-PDF can't print booklets",
+		Needs = TargetNeeds.CupsContainer,
+		RunAsync = ExampleScenarios.ChargedAndBookletAsync
+	};
+
+	/// <summary>
 	/// "Labels and receipts".
 	/// </summary>
 	public static readonly Scenario LabelsAndReceipts = new Scenario
 	{
 		Id = "samples.examples.labels-and-receipts",
 		Area = ScenarioArea.Samples,
-		Title = "The label and receipt examples, built and written by hand, send their ZPL and ESC/POS to the Raw queue, which saves them unchanged",
+		Title = "The label and receipt examples, built, made from documents and written by hand, send their ZPL and ESC/POS to the Raw queue, which saves them unchanged",
 		Needs = TargetNeeds.CupsServer | TargetNeeds.CupsOutput,
 		RunAsync = ExampleScenarios.LabelsAndReceiptsAsync
 	};
@@ -114,6 +128,18 @@ public static class ExampleScenarios
 		Title = "The port 9100 example checks a scripted socket printer, sends it a ZPL label, and reports the job sent",
 		Needs = TargetNeeds.None,
 		RunAsync = ExampleScenarios.PrintersOnPort9100Async
+	};
+
+	/// <summary>
+	/// "Jobs for printers that are off" (ADR 0088, DO-6).
+	/// </summary>
+	public static readonly Scenario JobsForPrintersThatAreOff = new Scenario
+	{
+		Id = "samples.examples.outbox",
+		Area = ScenarioArea.Samples,
+		Title = "The outbox example queues a PDF for the scripted printer in a host, follows it to sent, and finds it on the printer by the job ID the outbox gives, the printer getting it once",
+		Needs = TargetNeeds.None,
+		RunAsync = ExampleScenarios.JobsForPrintersThatAreOffAsync
 	};
 
 	/// <summary>
@@ -135,7 +161,7 @@ public static class ExampleScenarios
 	{
 		Id = "samples.examples.documents",
 		Area = ScenarioArea.Samples,
-		Title = "The document examples save a packing slip, an invoice and a shipping label as PDFs; the slip saved as an .lpdt template and filled from the order, and from JSON, writes the slip's PDF byte for byte; and a file that isn't a template is refused with its problems listed",
+		Title = "The document examples save a packing slip, an invoice, a shipping label and a receipt as PDFs; the slip saved as an .lpdt template and filled from the order, and from JSON, writes the slip's PDF byte for byte; and a file that isn't a template is refused with its problems listed",
 		Needs = TargetNeeds.None,
 		RunAsync = ExampleScenarios.DocumentsAsync
 	};
@@ -254,7 +280,10 @@ public static class ExampleScenarios
 		SampleRun run = await Samples.RunAsync(context, Samples.Examples, ["vendor-options", target.Value.PrinterId]);
 		context.CheckEqual("it exits with 0", 0, run.ExitCode);
 		context.Check($"it lists options as {target.Value.Prefix} keys", run.Output.Contains(Environment.NewLine + target.Value.Prefix, StringComparison.Ordinal) || run.Output.StartsWith(target.Value.Prefix, StringComparison.Ordinal));
-		context.Check("it says how it would ask for two pages per sheet", run.Output.Contains("Two pages per sheet:", StringComparison.Ordinal));
+		// Pages per sheet and what the pages hold are typed options now (ADRs 0083 and 0084), so the example asks for
+		// perceptual colour instead, which stays a vendor option: IPP printers list it, and for a Windows driver, which
+		// doesn't, the line lists nothing
+		context.Check("it says how it would ask for perceptual colour", run.Output.Contains("Perceptual colour:", StringComparison.Ordinal), run.Output);
 	}
 
 	/// <summary>
@@ -327,6 +356,26 @@ public static class ExampleScenarios
 		context.CheckEqual("the printer-status example exits with 0", 0, status.ExitCode);
 		context.Check("it reports the printer's state", status.Output.Contains("Idle", StringComparison.Ordinal) || status.Output.Contains("Processing", StringComparison.Ordinal), status.Output);
 		context.Check("it stops following when cancelled", status.Output.Contains("Stopped following the printer.", StringComparison.Ordinal));
+	}
+
+	/// <summary>
+	/// Runs <see cref="ChargedAndBooklet"/>.
+	/// </summary>
+	/// <param name="context">The scenario's context.</param>
+	/// <returns>A task that completes when the scenario has run.</returns>
+	private static async Task ChargedAndBookletAsync(ScenarioContext context)
+	{
+		// CUPS-PDF takes the account and banner pages where CUPS lists them; the example leaves out what it doesn't
+		string document = Samples.GetDocumentPath(TestDocuments.ThreePages);
+
+		SampleRun charged = await Samples.RunAsync(context, Samples.Examples, ["charged", TestPrinters.CupsPdf, document, "sales"]);
+		context.CheckEqual("the charged example exits with 0", 0, charged.ExitCode);
+		context.Check("it follows the job to Completed and says what it used", charged.Output.Contains("Completed: ", StringComparison.Ordinal) && charged.Output.Contains("sides", StringComparison.Ordinal), charged.Output);
+
+		// CUPS queues list no imposition-template and Latiprimere doesn't lay pages out for CUPS, so it says so
+		SampleRun booklet = await Samples.RunAsync(context, Samples.Examples, ["booklet", TestPrinters.CupsPdf, document]);
+		context.CheckEqual("the booklet example exits with 0", 0, booklet.ExitCode);
+		context.Check("it says CUPS-PDF can't print booklets", booklet.Output.Contains("can't print booklets.", StringComparison.Ordinal), booklet.Output);
 	}
 
 	/// <summary>
@@ -446,7 +495,7 @@ public static class ExampleScenarios
 		SampleRun documents = await Samples.RunAsync(context, Samples.Examples, ["documents", folder]);
 		context.CheckEqual("the documents example exits with 0", 0, documents.ExitCode);
 
-		foreach (string name in new[] { "packing-slip.pdf", "invoice.pdf", "shipping-label.pdf" })
+		foreach (string name in new[] { "packing-slip.pdf", "invoice.pdf", "shipping-label.pdf", "receipt.pdf" })
 		{
 			context.Check($"it saves {name}", ExampleScenarios.IsPdf(Path.Combine(folder, name)));
 		}
@@ -537,6 +586,18 @@ public static class ExampleScenarios
 		string? receiptFile = await OutputSearch.FindNewFileContainingAsync(outputDirectory, startedAt, heading, context.CancellationToken);
 		context.Check("the Raw queue saved the built ESC/POS receipt, control codes and code page included", receiptFile is not null, receiptFile ?? "not found");
 
+		// Each is found by its image, which none of the examples before it send
+		SampleRun documentLabel = await Samples.RunAsync(context, Samples.Examples, ["document-label", TestPrinters.CupsRaw, "1Z999AA10123456784"]);
+		context.CheckEqual("the document label example exits with 0", 0, documentLabel.ExitCode);
+		string? documentLabelFile = await OutputSearch.FindNewFileContainingAsync(outputDirectory, startedAt, "^GF"u8.ToArray(), context.CancellationToken);
+		context.Check("the Raw queue saved the document's ZPL label, its page an image", documentLabelFile is not null, documentLabelFile ?? "not found");
+		context.Check("on a label of the page's size, 102 x 152 mm at 203 dpi", documentLabelFile is not null && File.ReadAllBytes(documentLabelFile).AsSpan().IndexOf("^PW815\n^LL1215\n"u8) >= 0);
+
+		SampleRun documentReceipt = await Samples.RunAsync(context, Samples.Examples, ["document-receipt", TestPrinters.CupsRaw]);
+		context.CheckEqual("the document receipt example exits with 0", 0, documentReceipt.ExitCode);
+		string? documentReceiptFile = await OutputSearch.FindNewFileContainingAsync(outputDirectory, startedAt, [0x1D, 0x76, 0x30, 0x00], context.CancellationToken);
+		context.Check("the Raw queue saved the document's ESC/POS receipt", documentReceiptFile is not null, documentReceiptFile ?? "not found");
+
 		string handOrderNumber = orderNumber + "H";
 		SampleRun handLabel = await Samples.RunAsync(context, Samples.Examples, ["hand-label", TestPrinters.CupsRaw, handOrderNumber]);
 		context.CheckEqual("the hand-written label example exits with 0", 0, handLabel.ExitCode);
@@ -571,6 +632,27 @@ public static class ExampleScenarios
 		byte[] expected = Encoding.ASCII.GetBytes($"^FDOrder {orderNumber}^FS");
 		context.Check("the label printer received the ZPL label, with the order number", connections.Any(connection => connection.Data.AsSpan().IndexOf(expected) >= 0));
 		context.CheckEqual("the receipt printer was not used", 0, receiptPrinter.Connections.Count);
+	}
+
+	/// <summary>
+	/// Runs <see cref="JobsForPrintersThatAreOff"/>.
+	/// </summary>
+	/// <param name="context">The scenario's context.</param>
+	/// <returns>A task that completes when the scenario has run.</returns>
+	private static async Task JobsForPrintersThatAreOffAsync(ScenarioContext context)
+	{
+		await using FakePrinter printer = await FakePrinters.StartAsync(context);
+		string document = Samples.GetDocumentPath(TestDocuments.ThreePages);
+		string folder = Path.Combine(context.EvidenceDirectory, "outbox");
+
+		SampleRun run = await Samples.RunAsync(context, Samples.Examples, ["outbox", printer.PrinterUri.AbsoluteUri, folder, document]);
+		await FakePrinters.SaveRequestsAsync(context, printer);
+
+		context.CheckEqual("the outbox example exits with 0", 0, run.ExitCode);
+		context.Check("it queues the job", run.Output.Contains("Queued job ", StringComparison.Ordinal), run.Output);
+		context.Check("follows it to sent, with the printer's job ID", run.Output.Contains("Sent as the printer's job ", StringComparison.Ordinal), run.Output);
+		context.Check("and finds it on the printer", run.Output.Contains("On the printer: ", StringComparison.Ordinal), run.Output);
+		context.CheckEqual("the printer gets the job once", 1, printer.GetRequests(IppOperation.PrintJob).Count);
 	}
 
 	/// <summary>

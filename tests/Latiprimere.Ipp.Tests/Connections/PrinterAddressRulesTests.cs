@@ -1,5 +1,4 @@
 using System.Net;
-using Latiprimere.Ipp.Connections;
 using Xunit;
 
 namespace Latiprimere.Ipp.Tests.Connections;

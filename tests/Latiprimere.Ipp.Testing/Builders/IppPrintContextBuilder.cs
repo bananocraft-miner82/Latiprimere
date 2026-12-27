@@ -14,9 +14,11 @@ internal sealed class IppPrintContextBuilder
 	private Microsoft.Extensions.Logging.ILogger logger = Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance; // Where to log
 	private bool validateJobs = false;                                       // Whether to send Validate-Job first
 	private Latiprimere.Rendering.IPdfRasterizer? pdfRasterizer;             // Renders PDFs for raster jobs
+	private Latiprimere.Rendering.IPdfCombiner? pdfCombiner;                 // Combines a job's documents, as for CUPS
 	private int? maxRenderDpi;                                               // The raster resolution limit
 	private TimeProvider timeProvider = TimeProvider.System;                 // The clock retries are timed by
 	private IReadOnlyList<Raster.RasterFormat> rasterFormats = Raster.RasterJobPlanner.DefaultFormatOrder; // Tried in order
+	private Connections.IppConnectionSecurity? security;                     // How requests are protected, or null
 
 	/// <summary>Sets how long to resend jobs turned away as busy, with millisecond waits between attempts.</summary>
 	/// <param name="busyRetryDuration">How long to keep resending.</param>
@@ -101,6 +103,18 @@ internal sealed class IppPrintContextBuilder
 	}
 
 	/// <summary>
+	/// Sets what combines a job's documents where there is no rasteriser, as for CUPS.
+	/// </summary>
+	/// <param name="pdfCombiner">The combiner.</param>
+	/// <returns>This builder.</returns>
+	public IppPrintContextBuilder WithPdfCombiner(Latiprimere.Rendering.IPdfCombiner pdfCombiner)
+	{
+		this.pdfCombiner = pdfCombiner;
+
+		return this;
+	}
+
+	/// <summary>
 	/// Sets the highest resolution raster jobs are rendered at.
 	/// </summary>
 	/// <param name="maxRenderDpi">The limit.</param>
@@ -124,6 +138,17 @@ internal sealed class IppPrintContextBuilder
 		return this;
 	}
 
+	/// <summary>Sets how requests are protected, as direct IPP and CUPS give it, so refusals can say whether
+	/// Kerberos is on.</summary>
+	/// <param name="security">The security.</param>
+	/// <returns>This builder, for chaining.</returns>
+	public IppPrintContextBuilder WithSecurity(Connections.IppConnectionSecurity security)
+	{
+		this.security = security;
+
+		return this;
+	}
+
 	/// <summary>
 	/// Builds the context, with "tester" as the requesting user, and waits of a few milliseconds between resends of
 	/// busy jobs so tests stay fast.
@@ -142,10 +167,12 @@ internal sealed class IppPrintContextBuilder
 			BusyRetryMaxDelay    = TimeSpan.FromMilliseconds(4),
 			ValidateJobs         = this.validateJobs,
 			PdfRasterizer        = this.pdfRasterizer,
+			PdfCombiner          = this.pdfCombiner,
 			MaxRenderDpi         = this.maxRenderDpi,
 			RasterFormats        = this.rasterFormats,
 			Logger               = this.logger,
-			TimeProvider         = this.timeProvider
+			TimeProvider         = this.timeProvider,
+			Security             = this.security
 		};
 	}
 }

@@ -65,6 +65,12 @@ internal static class ApiPackages
 		},
 		new ApiPackage
 		{
+			Name        = "Latiprimere.Outbox",
+			Assembly    = typeof(Latiprimere.Outbox.PrintOutbox).Assembly,
+			Description = "A durable outbox: jobs for a printer that is off wait on disk and are sent when it is back, for hours, in order, never printed twice."
+		},
+		new ApiPackage
+		{
 			Name        = "Latiprimere.Documents",
 			Assembly    = typeof(Latiprimere.Documents.Document).Assembly,
 			Description = "Laying out documents such as packing slips, invoices and labels in code, with text, tables, images and barcodes, as PDF; and document templates, saved as .lpdt files and filled from your types or JSON."
@@ -74,6 +80,12 @@ internal static class ApiPackages
 			Name        = "Latiprimere.Documents.Commands",
 			Assembly    = typeof(Latiprimere.Documents.Commands.ZplLabel).Assembly,
 			Description = "Building labels in ZPL and receipts in ESC/POS, with text, barcodes, QR codes and images, to print as raw data."
+		},
+		new ApiPackage
+		{
+			Name        = "Latiprimere.Documents.Rendering",
+			Assembly    = typeof(Latiprimere.Documents.Rendering.DocumentRenderingExtensions).Assembly,
+			Description = "Printing documents and templates on label and receipt printers: each page rendered in the printer's own dots, its barcodes exact to the dot, as ZPL or ESC/POS."
 		},
 		new ApiPackage
 		{

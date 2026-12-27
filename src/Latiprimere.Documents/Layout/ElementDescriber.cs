@@ -15,16 +15,13 @@ internal static class ElementDescriber
 	/// Describes an element, starting with a capital, as a message's subject.
 	/// </summary>
 	/// <param name="element">The element.</param>
-	/// <returns>The description, such as <c>The text "Order 1234"</c> or <c>A row of 3 items</c>.</returns>
+	/// <returns>The description, such as <c>The text "Order 1234"</c> or <c>A panel of 3 items</c>.</returns>
 	internal static string Describe(DocumentElement element)
 	{
 		return element switch
 		{
 			TextElement text                => "The text \"" + ElementDescriber.Quote(text) + "\"",
-			RowElement row                  => "A row of " + row.Items.Count + (row.Items.Count == 1 ? " item" : " items"),
-			ColumnElement                   => "A column",
-			LayersElement                   => "Layers",
-			AbsoluteElement                 => "An area of placed elements",
+			PanelElement panel              => "A panel of " + panel.Items.Count + (panel.Items.Count == 1 ? " item" : " items"),
 			SizeElement size                => size.Height is Length height ? "A box " + height + " tall" : "A box",
 			SpacerElement                   => "A spacer",
 			TableElement table              => "A table of " + table.Rows.Count + (table.Rows.Count == 1 ? " row" : " rows"),

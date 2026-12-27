@@ -1,0 +1,44 @@
+<Project>
+
+	<!-- Latiprimere.Common's source, compiled into the libraries that name its areas (ADR 0085, D2). A library sets
+	     LatiprimereCommon to the areas it uses, such as Checks;Units, and compiles each area's files, shown under
+	     Common\, with LatiprimereCommon.cs, which marks it as a library that links Common (D4). This is a .targets file
+	     so it reads the property after the project has set it. -->
+	<PropertyGroup>
+		<LatiprimereCommonDirectory>$(MSBuildThisFileDirectory)Latiprimere.Common\</LatiprimereCommonDirectory>
+	</PropertyGroup>
+
+	<!-- The areas named, without spaces or empty names, and a wildcard for each: MSBuild expands a wildcard only when
+	     it's written in Include, not when an item transform makes it. A property function's result comes back escaped,
+	     so each is unescaped for its semicolons to separate items. -->
+	<PropertyGroup Condition="'$(LatiprimereCommon)' != '' and '$(MSBuildProjectName)' != 'Latiprimere.Common'">
+		<_LatiprimereCommonAreas>$([MSBuild]::Unescape($([System.String]::Copy('$(LatiprimereCommon)').Replace(' ', '').Replace(';;', ';').Trim(';'))))</_LatiprimereCommonAreas>
+		<_LatiprimereCommonFiles>$(LatiprimereCommonDirectory)$([MSBuild]::Unescape($(_LatiprimereCommonAreas.Replace(';', '\**\*.cs;$(LatiprimereCommonDirectory)'))))\**\*.cs</_LatiprimereCommonFiles>
+		<_LatiprimereCommonResources>$([MSBuild]::Unescape($(_LatiprimereCommonFiles.Replace('*.cs', '*.resx'))))</_LatiprimereCommonResources>
+	</PropertyGroup>
+
+	<ItemGroup Condition="'$(_LatiprimereCommonAreas)' != ''">
+		<LatiprimereCommonArea Include="$(_LatiprimereCommonAreas)" />
+		<Compile Include="$(LatiprimereCommonDirectory)LatiprimereCommon.cs" Link="Common\LatiprimereCommon.cs" />
+		<Compile Include="$(_LatiprimereCommonFiles)" Exclude="$(LatiprimereCommonDirectory)bin\**;$(LatiprimereCommonDirectory)obj\**"
+		         Link="Common\$([MSBuild]::MakeRelative('$(LatiprimereCommonDirectory)', '%(FullPath)'))" />
+		<!-- An area's messages, embedded under the name Latiprimere.Common gives them itself, such as
+		     Latiprimere.Common.Pdf.PdfMessages, which the area's own class reads (D5), with either separator, as a path
+		     has / on Linux and macOS. The source generator is told to leave them: it can't name a class for a file
+		     outside the project -->
+		<EmbeddedResource Include="$(_LatiprimereCommonResources)" Exclude="$(LatiprimereCommonDirectory)bin\**;$(LatiprimereCommonDirectory)obj\**"
+		                  Link="Common\$([MSBuild]::MakeRelative('$(LatiprimereCommonDirectory)', '%(FullPath)'))"
+		                  LogicalName="Latiprimere.Common.$([System.String]::Copy($([MSBuild]::MakeRelative('$(LatiprimereCommonDirectory)', '%(FullPath)'))).Replace('\', '.').Replace('/', '.').Replace('.resx', '.resources'))"
+		                  GenerateSource="false" WithCulture="false" />
+	</ItemGroup>
+
+	<!-- Fails the build, before anything is compiled, if a library names an area that doesn't exist, or references
+	     Latiprimere.Common: it isn't a package, so a library's package would depend on one that doesn't exist (D1) -->
+	<Target Name="CheckLatiprimereCommon" BeforeTargets="CoreCompile">
+		<Error Condition="'@(LatiprimereCommonArea)' != '' and !Exists('$(LatiprimereCommonDirectory)%(LatiprimereCommonArea.Identity)')"
+		       Text="$(MSBuildProjectName) names %(LatiprimereCommonArea.Identity) in LatiprimereCommon, but Latiprimere.Common has no such area. Its areas are the folders in $(LatiprimereCommonDirectory)." />
+		<Error Condition="'%(ProjectReference.Filename)' == 'Latiprimere.Common'"
+		       Text="$(MSBuildProjectName) references Latiprimere.Common, which isn't a package. Name the areas it uses in LatiprimereCommon instead (src/Latiprimere.Common/README.md)." />
+	</Target>
+
+</Project>

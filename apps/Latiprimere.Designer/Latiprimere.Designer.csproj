@@ -45,8 +45,23 @@
 		<PackageReference Include="Microsoft.CodeAnalysis.ResxSourceGenerator" PrivateAssets="all" />
 	</ItemGroup>
 
+	<!-- The keyboard's way about a toolbar, the same as in the designer's, which keeps it to itself -->
+	<ItemGroup>
+		<Compile Include="..\..\src\Latiprimere.Documents.Designer\ToolbarNavigation.cs" Link="ToolbarNavigation.cs" />
+	</ItemGroup>
+
+	<!-- The folder the user's saved blocks are kept in, the same as the demo's, where it's an example for other apps -->
+	<ItemGroup>
+		<Compile Include="..\..\samples\Latiprimere.Demo\Settings\BlockFolder.cs" Link="Settings\BlockFolder.cs" />
+	</ItemGroup>
+
 	<ItemGroup>
 		<AvaloniaResource Include="Assets\**" />
+	</ItemGroup>
+
+	<!-- What New starts from: the examples' templates, models, data and pictures -->
+	<ItemGroup>
+		<EmbeddedResource Include="..\..\samples\Latiprimere.Examples\Templates\*.*" Exclude="..\..\samples\Latiprimere.Examples\Templates\logo.png" LogicalName="Starters/%(Filename)%(Extension)" Visible="false" />
 	</ItemGroup>
 
 	<!-- What a published build carries beside the app: a readme, Latiprimere's licence and the third-party notices -->
