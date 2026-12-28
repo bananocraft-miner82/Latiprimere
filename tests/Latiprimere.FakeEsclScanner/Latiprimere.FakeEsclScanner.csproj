@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+	<!-- A scripted eSCL scanner for the scanning tests and end-to-end scenarios: a Kestrel server that answers like a
+	     scanner, records every request, and misbehaves on request (ADR 0091). It deliberately references no Latiprimere
+	     project, so it can't share code paths with what it tests. What it does comes only from docs/scanning-sources.md;
+	     where nothing there says, FakeScannerGuesses says so. -->
+
+	<PropertyGroup>
+		<IsAotCompatible>true</IsAotCompatible>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<FrameworkReference Include="Microsoft.AspNetCore.App" />
+	</ItemGroup>
+
+	<!-- The certificate a fake device presents, the same for printers and scanners -->
+	<ItemGroup>
+		<Compile Include="..\Latiprimere.FakeIppPrinter\SelfSignedCertificate.cs" Link="SelfSignedCertificate.cs" />
+	</ItemGroup>
+
+</Project>

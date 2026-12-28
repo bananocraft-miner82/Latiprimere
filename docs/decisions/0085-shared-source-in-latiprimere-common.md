@@ -1,6 +1,6 @@
 # 0085: Shared source in Latiprimere.Common
 
-- Status: Accepted
+- Status: Accepted; D3 amended by [ADR 0091](0091-scanning-fax-and-cloud-printing.md) (S5, 2026-12-26): an area may need a package
 - Date: 2026-12-23
 
 ## Context

@@ -1,5 +1,6 @@
 using System.Globalization;
 using Latiprimere.Demo.Resources;
+using Latiprimere.Scanning;
 
 namespace Latiprimere.Demo.Presentation;
 
@@ -23,6 +24,66 @@ internal static class DisplayNames
 			PrinterState.Stopped => DemoStrings.StateStopped,
 			PrinterState.Unknown => DemoStrings.StateUnknown,
 			_ => state.ToString(),
+		};
+	}
+
+	/// <summary>Names a scanner's state.</summary>
+	/// <param name="state">The value.</param>
+	/// <returns>Its name.</returns>
+	public static string For(ScannerState state)
+	{
+		return state switch
+		{
+			ScannerState.Idle => DemoStrings.StateIdle,
+			ScannerState.Processing => DemoStrings.ScanStateProcessing,
+			ScannerState.Stopped => DemoStrings.StateStopped,
+			ScannerState.Unknown => DemoStrings.StateUnknown,
+			_ => state.ToString()
+		};
+	}
+
+	/// <summary>Names a feeder's state.</summary>
+	/// <param name="state">The value.</param>
+	/// <returns>Its name.</returns>
+	public static string For(ScanFeederState state)
+	{
+		return state switch
+		{
+			ScanFeederState.Empty => DemoStrings.ScanFeederEmpty,
+			ScanFeederState.Loaded => DemoStrings.ScanFeederLoaded,
+			ScanFeederState.Processing => DemoStrings.ScanStateProcessing,
+			ScanFeederState.Jammed => DemoStrings.ScanFeederJammed,
+			ScanFeederState.Unknown => DemoStrings.StateUnknown,
+			_ => state.ToString()
+		};
+	}
+
+	/// <summary>Names where a page is scanned from.</summary>
+	/// <param name="source">The value.</param>
+	/// <returns>Its name.</returns>
+	public static string For(ScanSource source)
+	{
+		return source switch
+		{
+			ScanSource.Automatic => DemoStrings.ScanAutomatic,
+			ScanSource.Flatbed => DemoStrings.ScanSourceGlass,
+			ScanSource.Feeder => DemoStrings.ScanSourceFeeder,
+			_ => source.ToString()
+		};
+	}
+
+	/// <summary>Names the colours scanned.</summary>
+	/// <param name="mode">The value.</param>
+	/// <returns>Its name.</returns>
+	public static string For(ScanColorMode mode)
+	{
+		return mode switch
+		{
+			ScanColorMode.Automatic => DemoStrings.ScanAutomatic,
+			ScanColorMode.BlackAndWhite => DemoStrings.ScanBlackAndWhite,
+			ScanColorMode.Grayscale => DemoStrings.ScanGrey,
+			ScanColorMode.Color => DemoStrings.ColorModeColor,
+			_ => mode.ToString()
 		};
 	}
 

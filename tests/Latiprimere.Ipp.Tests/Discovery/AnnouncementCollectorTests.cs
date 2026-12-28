@@ -1,5 +1,4 @@
 using System.Net;
-using Latiprimere.Ipp.Discovery;
 using Xunit;
 
 namespace Latiprimere.Ipp.Tests.Discovery;

@@ -23,6 +23,9 @@
 		<DataTemplate DataType="vm:DesignerPageViewModel">
 			<views:DesignerPageView />
 		</DataTemplate>
+		<DataTemplate DataType="vm:ScanPageViewModel">
+			<views:ScanPageView />
+		</DataTemplate>
 		<DataTemplate DataType="vm:SettingsPageViewModel">
 			<views:SettingsPageView />
 		</DataTemplate>

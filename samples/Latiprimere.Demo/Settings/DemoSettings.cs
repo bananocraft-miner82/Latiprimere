@@ -34,6 +34,9 @@ internal sealed record DemoSettings
 	/// <summary>Gets or sets the options for PDFium.</summary>
 	public PdfiumSettings Pdfium { get; set; } = new PdfiumSettings();
 
+	/// <summary>Gets or sets the options for scanning.</summary>
+	public ScanningSettings Scanning { get; set; } = new ScanningSettings();
+
 	/// <summary>
 	/// Gets or sets how often the Status tab reads a printer whose print system can't say when its status changes.
 	/// </summary>

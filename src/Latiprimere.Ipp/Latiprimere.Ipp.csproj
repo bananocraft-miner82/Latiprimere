@@ -7,7 +7,7 @@
 
 	<!-- Shared source compiled in from Latiprimere.Common (ADR 0085) -->
 	<PropertyGroup>
-		<LatiprimereCommon>Checks;Connections;Images;Jobs;Pdf;Status;Units</LatiprimereCommon>
+		<LatiprimereCommon>Checks;Connections;Discovery;Http;Images;Jobs;Pdf;Status;Units</LatiprimereCommon>
 	</PropertyGroup>
 
 	<ItemGroup>

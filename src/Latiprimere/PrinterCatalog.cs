@@ -134,7 +134,7 @@ public sealed partial class PrinterCatalog : IPrinterCatalog
 		catch (Exception exception)
 		{
 			// Recorded and thrown on as it was
-			CatalogTelemetry.RecordException(activity, exception, cancellationToken);
+			CatalogFailures.RecordException(activity, exception, cancellationToken);
 
 			throw;
 		}
@@ -252,7 +252,7 @@ public sealed partial class PrinterCatalog : IPrinterCatalog
 			{
 				this.RecordFailure(printSystemEnumerator.Current, exception, failures);
 			}
-			catch (Exception exception) when (PrinterCatalog.IsFailureOf(exception, cancellationToken))
+			catch (Exception exception) when (CatalogFailures.IsFailureOfSurroundings(exception, cancellationToken))
 			{
 				// A failure of its surroundings mustn't keep the next from giving its default either
 				this.RecordFailure(printSystemEnumerator.Current, PrinterCatalog.ToPrintException(printSystemEnumerator.Current, exception), failures);
@@ -336,32 +336,12 @@ public sealed partial class PrinterCatalog : IPrinterCatalog
 		{
 			return (null, exception);
 		}
-		catch (Exception exception) when (PrinterCatalog.IsFailureOf(exception, cancellationToken))
+		catch (Exception exception) when (CatalogFailures.IsFailureOfSurroundings(exception, cancellationToken))
 		{
 			// A failure of its surroundings, such as a network that can't take multicast, mustn't lose the others'
 			// printers either
 			return (null, PrinterCatalog.ToPrintException(printSystem, exception));
 		}
-	}
-
-	/// <summary>
-	/// Checks whether an exception other than a <see cref="PrintException"/> is a failure of a print system's
-	/// surroundings, as a <see cref="PrintException"/> is: the network, a file, the operating system, or a timeout.
-	/// A bug, such as <see cref="InvalidOperationException"/>, passes through to be seen, as does the caller's
-	/// cancellation.
-	/// </summary>
-	/// <param name="exception">The exception.</param>
-	/// <param name="cancellationToken">The caller's token.</param>
-	/// <returns>Whether it is such a failure.</returns>
-	private static bool IsFailureOf(Exception exception, CancellationToken cancellationToken)
-	{
-		return exception switch
-		{
-			OperationCanceledException => !cancellationToken.IsCancellationRequested,
-			System.Net.Sockets.SocketException or IOException or HttpRequestException or TimeoutException => true,
-			UnauthorizedAccessException or System.ComponentModel.Win32Exception => true,
-			_ => false,
-		};
 	}
 
 	/// <summary>

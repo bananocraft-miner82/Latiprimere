@@ -9,8 +9,187 @@ Newest entries first. Each entry records what was done, what was learned, and wh
 | Phase | 4: PCLm, images and text, and events, before 1.0 ([phase-4-plan.md](phase-4-plan.md), accepted 2026-11-20). P4-1 to P4-6 and P4-8 to P4-10 done ([ADR 0045](decisions/0045-pdf-writer.md) to [ADR 0049](decisions/0049-following-printers-and-jobs.md), [ADR 0054](decisions/0054-rasteriser-options.md) to [ADR 0057](decisions/0057-api-review-phase-4.md)), with printable area and borderless printing brought into 1.0 ([ADR 0061](decisions/0061-printable-area-and-borderless-printing.md), [ADR 0062](decisions/0062-api-review-printable-area.md)). P4-7, the sign-off's additions, to come. Phase 3 ([phase-3-plan.md](phase-3-plan.md)) is done but for its checks on the HP, the Mac (P3-8) and the stable switch, which wait for the sign-off |
 | Released | `11.0.15-preview`, tagged 2026-12-17, with everything merged since `11.0.14-preview`: the visual designer, VD-1 to VD-6 and VD-7a's right-click menu (#78, #81, #82), the designer's Add Image fix (#80) and the pen test review's high and medium points (#79). The next release is a preview, or the first stable one, 1.0, after the sign-off ([releasing.md](releasing.md#the-first-stable-release-10)) |
 | State | Merged into `main` since `11.0.15-preview`, not yet released: resolution and pages per sheet, tier 2's item 6 ([ADR 0083](decisions/0083-resolution-and-pages-per-sheet.md), #84, 2026-12-18); the designer's rework, VD-7b to VD-7h, P1, VD-8, and table lines, column alignment and `PrintAsync` (#87, 2026-12-23); and P2, a panel's flow modes (#88, 2026-12-23). Unmerged: `feature/code-deduplication-and-tidy`, committed, with office and label settings and job accounting, OL-1 to OL-6 ([ADR 0084](decisions/0084-office-and-label-settings-and-job-accounting.md)), and shared source in `Latiprimere.Common`, CO-1 to CO-6 ([ADR 0085](decisions/0085-shared-source-in-latiprimere-common.md)); and `feature/kerberos-authentication`, cut from it, with nothing on it yet. The builders and AppSocket are not yet tried on paper. |
-| Next step | The owner's review of `feature/code-deduplication-and-tidy`: OL-2 to OL-6 ([ADR 0084](decisions/0084-office-and-label-settings-and-job-accounting.md)) and CO-1 to CO-6 ([ADR 0085](decisions/0085-shared-source-in-latiprimere-common.md)). Then ADR 0084's CUPS scenarios and the PIN and account through a Windows queue's IPP route, with the virtual printers' container, which needs Docker. Kerberos authentication, tier 2's item 8 ([ADR 0086](decisions/0086-kerberos-authentication.md), accepted), on `feature/kerberos-authentication`: KB-1, the spike, KB-2, the realm in the virtual printers' container, KB-1 to KB-5 done: item 8 is built, waiting on the owner's review. Documents stage 2b ([ADR 0089](decisions/0089-embedded-truetype-and-opentype-fonts.md), accepted 2026-12-25), on `feature/embedded-truetype-opentype-fonts`: EF-1 to EF-6 built: stage 2b is built, waiting on the owner's review |
+| Next step | The owner's review of `feature/code-deduplication-and-tidy`: OL-2 to OL-6 ([ADR 0084](decisions/0084-office-and-label-settings-and-job-accounting.md)) and CO-1 to CO-6 ([ADR 0085](decisions/0085-shared-source-in-latiprimere-common.md)). Then ADR 0084's CUPS scenarios and the PIN and account through a Windows queue's IPP route, with the virtual printers' container, which needs Docker. Kerberos authentication, tier 2's item 8 ([ADR 0086](decisions/0086-kerberos-authentication.md), accepted), on `feature/kerberos-authentication`: KB-1, the spike, KB-2, the realm in the virtual printers' container, KB-1 to KB-5 done: item 8 is built, waiting on the owner's review. Documents stage 2b ([ADR 0089](decisions/0089-embedded-truetype-and-opentype-fonts.md), accepted 2026-12-25), on `feature/embedded-truetype-opentype-fonts`: EF-1 to EF-6 built: stage 2b is built, waiting on the owner's review. Scanning ([ADR 0091](decisions/0091-scanning-fax-and-cloud-printing.md), S1 to S7 accepted 2026-12-26), on `feature/scanning`: SC-1 to SC-6 built and to be published with the next release, waiting on the owner's review |
 | Blockers | The sign-off waits on the HP being on and on access to a Mac; 1.0 also waits on the completed licence, whose Cover Page needs the KvK number once the business is registered. Owner: delete the leftover branches `post-release/v11.0.4-preview` and `post-release/v11.0.6-preview`, and reserve the `Latiprimere.` ID prefix on nuget.org ([releasing.md](releasing.md#one-time-setup-owner)). |
+---
+
+## 2026-12-28: Scanning is to be published (ADR 0091)
+
+**Decided** (owner: "Lift the hold"): `Latiprimere.Scanning` and `Latiprimere.Scanning.Escl` go out with the next release ([ADR 0091](decisions/0091-scanning-fax-and-cloud-printing.md#what-building-found-sc-6)).
+
+**Done:** both projects are packable, the guide is on the website as [Scanning documents](site/guides/scanning-documents.md), and both are in the API reference, the package lists, the notices, the README and the changelog.
+
+**When `main` is merged in:** `11.0.16-preview` was released from it on 2026-12-27, without scanning. Both projects now leave out the comparison with an earlier release for that baseline too, and the changelog's entries from this branch are in an Unreleased section above it. Git turns that section's heading into a second `## 11.0.16-preview - 2026-12-27`, without a conflict, so the first one has to be changed back to `## Unreleased`.
+
+**Checked:**
+
+- **Packages:** both pack for .NET 10 and 11 as a release packs them, and pass package validation. Each carries the licence, the notices and the readme, and has only the dependencies intended.
+- **Suites:** Scanning (73), Scanning.Escl (100) and the examples (18) passed on .NET 10 and 11, and the API reference's (19) on .NET 10. The committed reference matches the code.
+- **End-to-end harness against the packed packages, .NET 11:** 117 passed, 33 skipped. Docker was off, so the container's scenarios skipped, and no printer's name was given for `ipp.discovery.mdns`, which passed against the Canon earlier the same day.
+
+---
+
+## 2026-12-28: Finding devices whose replies to everyone don't arrive (ADR 0093)
+
+**Built** (owner: "Accept, build it here"), on `feature/scanning`: every search for printers or scanners now also asks from a port of its own, so devices answer this computer directly. ND-1 to ND-4 are done. [ADR 0093](decisions/0093-searching-without-multicast-replies.md#what-building-found-2026-12-28) says what building found.
+
+**On this PC, its multicast still broken:** the old way on its own found nothing. The CLI's `scanners` and `list` each found both the Canon and the HP in 10 searches of 10.
+
+**Checked:**
+
+- **Windows, .NET 10 and 11:** the Common, IPP, Windows, CUPS, Preview, Scanning, Scanning.Escl and examples suites passed on both, and the demo's and API reference's on .NET 10. `Latiprimere.Common.Tests` has 212 tests on each.
+- **End-to-end harness, .NET 11:** 118 passed, 32 skipped. Docker was off, so the container's scenarios skipped. `ipp.discovery.mdns` ran against the Canon.
+- **Native AOT, .NET 10:** no warnings; 27 passed, 5 skipped.
+- **Linux, in WSL:** the Common, IPP and Scanning.Escl suites passed, and the CLI found a stand-in device that only answers directly.
+- **Not tried:** macOS, and a computer where Windows' firewall prompt was declined.
+
+---
+
+## 2026-12-26: Why the network search finds nothing on this PC (ADR 0093, proposed)
+
+**Found** (owner: "Write up the fix"): no multicast from other machines reaches this PC, which is all the search listens for. The firewall isn't the cause, as it allows `dotnet` and the CLI here. Asked from a port of its own, both the Canon and the HP answered this PC directly every time, in about 0.1 seconds. Why the multicast stopped isn't known.
+
+**Proposed:** [ADR 0093](decisions/0093-searching-without-multicast-replies.md), that every search also asks this way. No code has been changed.
+
+---
+
+## 2026-12-26: SC-6, scanning in the CLI, the demo and the harness (ADR 0091)
+
+**Built** (owner: "Start SC-6 when you're ready"), on `feature/scanning`: the CLI's `scanners`, `scan-caps` and `scan`; the demo's Scan page; an example with a copier; the guide; and five scenarios. That is the last of scanning's work packages. [ADR 0091](decisions/0091-scanning-fax-and-cloud-printing.md#what-building-found-sc-6) says how they behave.
+
+**Not published:** ICT Recht's answers on patents, names and how the client was built come first. The steps to publish are written down in [ADR 0091](decisions/0091-scanning-fax-and-cloud-printing.md), and the guide is kept outside the website, until then. This repository is public, so pushing the branch shows the source.
+
+**Checked:**
+- **Tests:** scanning's, the fake scanner's, the demo's, the examples', the shared code's, the catalog's and the API reference's suites, none failed.
+- **With the CUPS container,** skipped until now as Docker was off: 254 of `Latiprimere.Cups.Tests`' 266 passed and 12 were skipped, all Kerberos ones that need Linux; all 3,270 of `Latiprimere.Ipp.Tests` passed. Run before SC-6's code, which changes neither.
+- **End-to-end harness** on Windows, .NET 11, with the container: 137 scenarios passed, none failed, 13 skipped. From packages, only the three scanning scenarios were run; they passed.
+- **Native AOT** on .NET 10: no warnings; 27 passed, none failed, 5 skipped. The demo was published with it too, and its start-up check opened every page.
+- **Real scanners:** the CLI scanned the HP's glass to a PDF. The demo's Scan page was only tried with the fake scanner.
+- **A trial of the API reference** with both packages in it was generated without errors.
+- **Not run again:** the Windows, AppSocket, Outbox, Preview, health check, Documents, designer and PDFium suites, as SC-6 changed only samples, scenarios and packaging. Not checked on a real scanner: a jam, an open cover, and both sides.
+
+**Next:** ICT Recht's answers, then publishing. Network search finds nothing from this PC, as the entry below says.
+
+---
+
+## 2026-12-26: The scanning API review's decisions, and the Canon (ADR 0092)
+
+**Built** (owner: "Accept all six"), on `feature/scanning`: the six decisions of [ADR 0092](decisions/0092-api-review-scanning.md).
+
+**Scanned from both real scanners through the package.** Three sheets from the Canon TS7500i's feeder became one PDF of three pages. The glass of each gave a JPEG and a PDF of the scanner's own, a second scan was refused as busy, and one was cancelled. The HP ENVY 5540 first had to be restarted by the owner, to clear the fault in its scan unit; until then each scan was refused as `ScannerStopped`. [scanning-sources.md](scanning-sources.md#what-the-owners-scanners-showed) has what it answers.
+
+**Fixed:** a second scan asked for while the Canon was busy looked started, and then failed. It is now refused as busy, on the real scanner too. The fake scanner does what the Canon does.
+
+**Found:**
+- **Pages from the Canon's feeder are 355.6 mm long** unless `ScanOptions.MediaSize` is given. The documentation says to give it.
+- **Neither scanner nor printer is found on the network from this PC today.** They answer: replies sent straight to the PC arrive, but multicast ones, which Latiprimere listens for, don't. So the scans above went to the Canon's address. Printing's search is affected too. Nothing has been changed for it.
+
+**Checked:**
+- **Tests:** 73 for `Latiprimere.Scanning`, 100 for `Latiprimere.Scanning.Escl` and 28 for the fake scanner, on .NET 10 and .NET 11. The shared code's, catalog's and contracts' suites gave the same counts as before. Not run again: the printing adapters' and Documents' suites, as only scanning's code changed.
+- **End-to-end harness** on Windows, .NET 11: 112 scenarios passed, none failed, 33 skipped; and **Native AOT** on .NET 10: no warnings, 25 passed, none failed, 5 skipped. Both as before; neither covers scanning until SC-6. Docker was off, so what needs the CUPS container was skipped.
+- **Not checked:** a jam, an open cover, and both sides.
+
+**Next:** SC-6: the CLI, the demo's Scan page, the harness and the guides.
+
+---
+
+## 2026-12-26: SC-5, scan to PDF and the API review (ADR 0091)
+
+**Built** (owner: "Start SC-5"), on `feature/scanning`: `job.SaveAsPdfAsync(stream)` in `Latiprimere.Scanning`, which puts a scan's pages in one PDF as they come. [ADR 0091](decisions/0091-scanning-fax-and-cloud-printing.md#what-building-found-sc-5) says how it behaves when a scan fails partway.
+
+**Reviewed:** the public API of both scanning packages, in [api-review-scanning.md](api-review-scanning.md). The shape holds, with six decisions for the owner.
+
+**Checked:**
+- **Tests:** 72 for `Latiprimere.Scanning`, 16 of them new, and 98 for `Latiprimere.Scanning.Escl`, 3 of them new, on .NET 10 and .NET 11. PDFium read the PDFs back: page counts, sizes and shades. The shared code's, catalog's and contracts' suites gave the same counts as before. Not run again: the printing adapters' and Documents' suites, as only scanning's code changed.
+- **A trial package** of `Latiprimere.Scanning` has no dependency it hadn't before.
+- **End-to-end harness** on Windows, .NET 11: 112 scenarios passed, none failed, 33 skipped; and **Native AOT** on .NET 10: no warnings, 25 passed, none failed, 5 skipped. Both as before, and neither covers scanning yet: that is SC-6. Docker was off, so what needs the CUPS container was skipped.
+- **Not checked then:** a PDF from a real scanner's pages. The entry above has it.
+
+---
+
+## 2026-12-26: SC-4, the eSCL scanner client (ADR 0091)
+
+**Built** (owner: "Start SC-4 without it", the Canon), on `feature/scanning`: `Latiprimere.Scanning.Escl`, which finds eSCL scanners, reads what they can do, scans, and says what went wrong. [ADR 0091](decisions/0091-scanning-fax-and-cloud-printing.md#what-building-found-sc-4) lists what was decided on the way. The fake scanner now does what the Canon does with an empty feeder and while stopped. Like `Latiprimere.Scanning`, the package isn't published until SC-6.
+
+**Fixed for printing too:** a printer announcing an address it made up, `169.254...`, beside IPv6 addresses is now reached over IPv6. It is in the changelog.
+
+**Checked:**
+- **Tests:** 95 for the package and 28 for the fake scanner, and 4 new for the shared addresses, on .NET 10 and .NET 11. The other suites that could be affected gave the same counts as before, with none failed. Not run again: those of Documents, the designer and the rasteriser, which use nothing that changed.
+- **End-to-end harness** on Windows, .NET 11: 112 scenarios passed, none failed, 33 skipped, as before.
+- **Native AOT check** on Windows, .NET 10: no warnings; 25 scenarios passed, none failed, 5 skipped, as before. The scanning packages were only checked by the AOT analysers as they built.
+- **A trial package** has both frameworks and only the dependencies meant.
+- **The owner's scanners:** both were found, and gave their capabilities and status. The HP also answered over TLS with its certificate pinned.
+- **Not run:** Docker was off, so what needs the CUPS container was skipped.
+
+**Not checked: a page from a real scanner through the package.** The HP reports a fault in its scan unit (`scannerError`), which was there before the trial asked it for anything, and refuses every scan. The Canon says it is idle again, but wasn't scanned from.
+
+**Noticed, not changed:** a search for a printer by name ends at its plain IPP announcement, even with `RequireEncryption`. By the code, an IPPS announcement that arrives just after would be missed and the printer refused. Not reproduced yet.
+
+**Next:** a page from a real scanner, then SC-5, scan to PDF and the API review.
+
+---
+
+## 2026-12-26: SC-1's captures, the HP done and the Canon partly (ADR 0091)
+
+**Captured** (owner: "The scanners are on"): the HP ENVY 5540 and Canon TS7500i both speak eSCL. Pages were scanned from the glass of each, and as PDF from the HP. [scanning-sources.md](scanning-sources.md#what-the-owners-scanners-showed) has what they answer.
+
+**Learned:**
+- **The HP confirms the fake scanner's guesses:** `503` when busy and `409` for settings refused.
+- **The Canon doesn't:** with an empty feeder it accepts the scan, gives a page of 0 bytes, reports a jam and stops until someone clears it. While stopped it answers `201` to scans it never starts. The fake scanner is to learn this before SC-4 is built on it.
+
+**Fixed:** the capture tool's cleaned copies had lost their XML namespaces, and kept the end of a network address that the HP puts in its name.
+
+**Waiting:** the Canon has to be cleared at its panel, with paper in its feeder, for the rest: several pages, a busy scanner, cancelling, refusals, PDF, and paper stuck or a cover open if the owner can make them happen.
+
+---
+
+## 2026-12-26: SC-3, the scanner catalog and a fake scanner (ADR 0091)
+
+**Built** (owner: "Start SC-3"), on `feature/scanning`: `Latiprimere.Scanning`, with its contracts, exceptions, catalog, registration and telemetry, and `tests/Latiprimere.FakeEsclScanner`, a scripted scanner to test SC-4 against. [ADR 0091](decisions/0091-scanning-fax-and-cloud-printing.md#what-building-found-sc-3) lists what was decided on the way. Nothing can be scanned until SC-4.
+
+**Held back:** the project isn't packable until SC-6, so no release publishes it by accident. It isn't in the changelog, the website or the API reference yet either.
+
+**Checked:**
+- **Tests:** 56 for the package, 26 for the fake scanner and 11 for the code both catalogs share, on .NET 10 and .NET 11. The other suites run again, those of the catalog, adapters, samples and extensions, give the same counts as before. Not run again: those of Documents, the designer and the rasteriser, which use nothing that changed.
+- **The fake scanner with other software:** SC-1's capture tool scanned from the glass, from both sides of the feeder and to PDF; Pillow read its JPEGs, and PDFium its PDF.
+- **End-to-end harness** on Windows, .NET 11: 112 scenarios passed, none failed, 33 skipped, as before.
+- **A trial package** has both frameworks and only the dependencies meant.
+- **Native AOT check** on Windows, .NET 10: no trimming or AOT warnings; 25 scenarios passed, none failed, 5 skipped, as before. It covers the shared code through printing; `Latiprimere.Scanning` itself was only checked by the AOT analysers as it built. .NET 11 is left to CI.
+- **Not run:** Docker was off, so what needs the CUPS container was skipped.
+
+**Not known yet:** what a scanner answers when it is busy, jams or has its cover open. The fake scanner's answers are guesses until the owner's HP and Canon have been captured.
+
+**Next:** those captures, then SC-4, `Latiprimere.Scanning.Escl`.
+
+---
+
+## 2026-12-26: SC-2, the shared code (ADR 0091)
+
+**Moved** (owner: "Start SC-2"), on `feature/scanning`: the connection and discovery code scanning needs went from `Latiprimere.Ipp` to two new areas of `Latiprimere.Common`, `Http` and `Discovery`, with no change in behaviour. [ADR 0091](decisions/0091-scanning-fax-and-cloud-printing.md#what-building-found-sc-2) lists what moved and two things for SC-4 to deal with. An area of Common may now need a package, which amends ADR 0085.
+
+**Checked:**
+- **Tests:** every test project passes on both frameworks. The six that use the moved code give the same counts as before the move, apart from `Latiprimere.Common.Tests`, which gained tests.
+- **Discovery for real:** the CLI found a made-up printer announced over multicast DNS on this PC only.
+- **Not run:** Docker was off, so the tests and scenarios that need the CUPS container were skipped, as they were before the move. CI runs them.
+- **End-to-end harness** on Windows, .NET 11: 112 scenarios passed, none failed, 33 skipped.
+- **Native AOT check** on Windows, .NET 10: no trimming or AOT warnings; 25 scenarios passed, none failed, 5 skipped. .NET 11 is left to CI.
+
+**Next:** SC-3, the fake scanner and `Latiprimere.Scanning`. SC-1's captures still wait for the owner's scanners to be on.
+
+---
+
+## 2026-12-26: scanning accepted, SC-1 started (ADR 0091)
+
+**Accepted** (owner: "Accept scanning plan"), on `feature/scanning`: the scanning part of [ADR 0091](decisions/0091-scanning-fax-and-cloud-printing.md), in six work packages, SC-1 to SC-6. Fax and cloud printing are still proposed. The eSCL client is written without Mopria's specification, whose download has a licence agreement.
+
+**SC-1, the trial, partly done:**
+- **The sources:** [scanning-sources.md](scanning-sources.md) records where each part of eSCL was learned. Published captures of a Canon, an HP and a Kyocera already differ in ways the client has to take.
+- **The capture tool:** [tools/scanner-capture](../tools/scanner-capture/README.md) finds scanners, records their answers and makes cleaned copies.
+- **Tested:** the tool against a fake scanner only, with a busy scanner, a refused scan, a job address on another host, a DTD and broken mDNS answers.
+- **Waiting:** the owner's HP and Canon were off, so nothing has been captured from a real scanner yet.
+
+**Next:** the owner turns the scanners on, and their answers are captured. Then SC-2, the shared code.
+
 ---
 
 ## 2026-12-26: designer extras, VD-9, planned, tried and started (ADR 0081)

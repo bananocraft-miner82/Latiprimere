@@ -39,6 +39,7 @@ public sealed class JsonSettingsStoreTests
 				CloseTimeout = TimeSpan.FromSeconds(2),
 				CheckConnectionForStatus = false,
 			},
+			Scanning = new ScanningSettings { Scanners = ["http://192.168.1.20/eSCL"], TrustedCertificateFingerprints = ["AB12"] }
 		};
 
 		await store.SaveAsync(saved, TestContext.Current.CancellationToken);

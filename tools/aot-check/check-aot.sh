@@ -67,7 +67,10 @@
 #     Kerberos, and the message naming CupsOptions.Kerberos without it, on Linux (ADR 0086);
 #   - outbox.printer-off-then-on: a job queued in Latiprimere.Outbox for a printer that is off, its job file written
 #     and read back by hand-written JSON, kept over a restart and sent once the scripted printer is back, so on every
-#     runner (ADR 0088).
+#     runner (ADR 0088);
+#   - scan.feeder-to-pdf-to-printer and scan.security.pinned-certificate: Latiprimere.Scanning.Escl reading a scanner's
+#     XML, saving a scan as one PDF, and trusting a certificate by its fingerprint, against the scripted scanner, so
+#     on every runner (ADR 0091).
 #
 # A scenario whose test printers this machine doesn't have is skipped; one that runs must pass. The first four are
 # the checks this script made with the CLI sample before the harness existed: CI runs only these (ADR 0029). Run every scenario
@@ -113,6 +116,8 @@ scenarios=(
 	ipp.security.kerberos-over-ipps
 	cups.security.kerberos-queue
 	outbox.printer-off-then-on
+	scan.feeder-to-pdf-to-printer
+	scan.security.pinned-certificate
 )
 
 # The ILCompiler finds the Windows linker through vswhere, which Git Bash may not have on its path

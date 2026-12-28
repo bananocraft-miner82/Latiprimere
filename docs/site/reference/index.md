@@ -56,7 +56,7 @@ The interfaces, records, enums and exceptions every package shares, in the `Lati
 - [PrinterStatus](/docs/reference/latiprimere-abstractions/printerstatus/): Describes a printer's state at a point in time.
 - [PrinterSupply](/docs/reference/latiprimere-abstractions/printersupply/): A printer's supply, such as a toner cartridge, an ink tank or a waste tank, and how full it is, as the printer reports it.
 - [PrinterUnreachableException](/docs/reference/latiprimere-abstractions/printerunreachableexception/): The exception thrown when a printer, or the print server in front of it, couldn't be reached: its name didn't resolve, it refused the connection, or it didn't answer within the connect timeout. No connection opened, so nothing of the job reached it.
-- [PrintException](/docs/reference/latiprimere-abstractions/printexception/): The exception thrown when a printing operation fails. Base class for all Latiprimere exceptions.
+- [PrintException](/docs/reference/latiprimere-abstractions/printexception/): The exception thrown when a printing operation fails. Base class of every exception Latiprimere throws for printing.
 - [PrintJobInfo](/docs/reference/latiprimere-abstractions/printjobinfo/): Describes a job in a printer's queue, as [IPrinter.GetJobsAsync](/docs/reference/latiprimere-abstractions/iprinter/#getjobsasync) lists it.
 - [PrintJobQuery](/docs/reference/latiprimere-abstractions/printjobquery/): Says which of a printer's jobs [IPrinter.GetJobsAsync](/docs/reference/latiprimere-abstractions/iprinter/#getjobsasync) lists.
 - [PrintJobState](/docs/reference/latiprimere-abstractions/printjobstate/): Enumerates the states a print job can be in. Modelled on the IPP job states.
@@ -282,3 +282,43 @@ Printing raw data, such as ZPL or ESC/POS, to label, receipt and other printers 
 - [AppSocketPrinterSettings](/docs/reference/latiprimere-appsocket/appsocketprintersettings/): A printer reached over AppSocket: its address, and how it is shown to people.
 - [AppSocketPrintSystemFactory](/docs/reference/latiprimere-appsocket/appsocketprintsystemfactory/): Creates the AppSocket print system, for applications that don't use dependency injection.
 - [LatiprimereAppSocketServiceCollectionExtensions](/docs/reference/latiprimere-appsocket/latiprimereappsocketservicecollectionextensions/): Registers the AppSocket print system with a dependency injection container.
+
+## Latiprimere.Scanning
+
+Scanning: the scanner catalog, and scans from the glass or the feeder, page by page or as one PDF.
+
+- [IScanJob](/docs/reference/latiprimere-scanning/iscanjob/): A scan that has been started.
+- [IScanner](/docs/reference/latiprimere-scanning/iscanner/): A scanner to scan with.
+- [IScannerCatalog](/docs/reference/latiprimere-scanning/iscannercatalog/): Finds the scanners available to the application.
+- [IScanSystem](/docs/reference/latiprimere-scanning/iscansystem/): A way to reach scanners, such as eSCL over the network, implemented by a Latiprimere scanning adapter.
+- [LatiprimereScanningServiceCollectionExtensions](/docs/reference/latiprimere-scanning/latiprimerescanningservicecollectionextensions/): Registers Latiprimere's scanning services with a dependency injection container.
+- [ScanAuthenticationException](/docs/reference/latiprimere-scanning/scanauthenticationexception/): The exception thrown when a scanner needs a user name and password, or doesn't accept the ones it was given.
+- [ScanCertificateException](/docs/reference/latiprimere-scanning/scancertificateexception/): The exception thrown when a scanner's certificate isn't trusted, so no encrypted connection to it was made.
+- [ScanColorMode](/docs/reference/latiprimere-scanning/scancolormode/): Enumerates the colours a scan can have.
+- [ScanException](/docs/reference/latiprimere-scanning/scanexception/): The exception thrown when a scanning operation fails. Base class of every exception Latiprimere throws for scanning.
+- [ScanFailureReason](/docs/reference/latiprimere-scanning/scanfailurereason/): Enumerates the reasons a scan ends without everything scanned that call for something different to be done.
+- [ScanFeederState](/docs/reference/latiprimere-scanning/scanfeederstate/): Enumerates the states a scanner's document feeder can report.
+- [ScanFormat](/docs/reference/latiprimere-scanning/scanformat/): Enumerates the formats a scan can come in.
+- [ScanJobExtensions](/docs/reference/latiprimere-scanning/scanjobextensions/): What applications often do with a scan, for the scans of any scan system.
+- [ScannedDocument](/docs/reference/latiprimere-scanning/scanneddocument/): Something scanned: one side of paper as an image, or a PDF, which may have several pages.
+- [ScannerCapabilities](/docs/reference/latiprimere-scanning/scannercapabilities/): What a scanner can do. The glass and the feeder are apart, as many scanners do less from the feeder: a lower resolution, for one.
+- [ScannerCatalog](/docs/reference/latiprimere-scanning/scannercatalog/): Finds scanners across every scan system supported on the current platform.
+- [ScannerInfo](/docs/reference/latiprimere-scanning/scannerinfo/): Describes a scanner known to a scan system.
+- [ScannerListing](/docs/reference/latiprimere-scanning/scannerlisting/): The scanners found, with the scan systems left out because they failed, from [IScannerCatalog.GetScannerListingAsync](/docs/reference/latiprimere-scanning/iscannercatalog/#getscannerlistingasync).
+- [ScannerNotFoundException](/docs/reference/latiprimere-scanning/scannernotfoundexception/): The exception thrown when a requested scanner does not exist.
+- [ScannerState](/docs/reference/latiprimere-scanning/scannerstate/): Enumerates the states a scanner can report.
+- [ScannerStatus](/docs/reference/latiprimere-scanning/scannerstatus/): Describes a scanner's state at a point in time.
+- [ScannerUnreachableException](/docs/reference/latiprimere-scanning/scannerunreachableexception/): The exception thrown when a scanner couldn't be reached: its name didn't resolve, it refused the connection, or it didn't answer in time, as one that is off doesn't. No connection opened, so no scan was started.
+- [ScanOptions](/docs/reference/latiprimere-scanning/scanoptions/): How to scan. What is left at its default is chosen to suit the scanner, so [ScanOptions.Default](/docs/reference/latiprimere-scanning/scanoptions/#default) works on any that makes JPEGs.
+- [ScanSource](/docs/reference/latiprimere-scanning/scansource/): Enumerates where a scan is taken from.
+- [ScanSourceCapabilities](/docs/reference/latiprimere-scanning/scansourcecapabilities/): What a scanner can do from one place: the glass, or the feeder with one side or both.
+- [ScanSystemUnavailableException](/docs/reference/latiprimere-scanning/scansystemunavailableexception/): The exception thrown when a scan system can't be used: no supported scan system is available on the current platform, usually because no Latiprimere scanning adapter has been registered, or a scan system's own service isn't running.
+- [SkippedScanSystem](/docs/reference/latiprimere-scanning/skippedscansystem/): A scan system a listing of scanners left out because it failed.
+
+## Latiprimere.Scanning.Escl
+
+Scanning from network scanners with eSCL, without a driver, on every platform.
+
+- [EsclOptions](/docs/reference/latiprimere-scanning-escl/escloptions/): Configures scanning from network scanners with eSCL.
+- [EsclScanSystemFactory](/docs/reference/latiprimere-scanning-escl/esclscansystemfactory/): Creates the scan system for network scanners that speak eSCL, for use without dependency injection.
+- [LatiprimereEsclServiceCollectionExtensions](/docs/reference/latiprimere-scanning-escl/latiprimereesclservicecollectionextensions/): Registers scanning over eSCL with a dependency injection container.

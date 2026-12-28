@@ -1,0 +1,27 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<root>
+	<resheader name="resmimetype">
+		<value>text/microsoft-resx</value>
+	</resheader>
+	<resheader name="version">
+		<value>2.0</value>
+	</resheader>
+	<resheader name="reader">
+		<value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+	</resheader>
+	<resheader name="writer">
+		<value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+	</resheader>
+	<data name="TransferStalledSending" xml:space="preserve">
+		<value>Nothing more of the request could be sent for {0} seconds.</value>
+		<comment>{0} is the stall timeout in seconds. The inner exception of IppUploadStalled.</comment>
+	</data>
+	<data name="TransferStalledAwaitingResponse" xml:space="preserve">
+		<value>No answer came within {0} seconds of the request being sent.</value>
+		<comment>{0} is the stall timeout in seconds. The inner exception of IppResponseStalled.</comment>
+	</data>
+	<data name="CertificateFingerprintInvalid" xml:space="preserve">
+		<value>'{0}' isn't a SHA-256 fingerprint: it needs 32 bytes in hexadecimal, such as 3A:7F:… with 32 pairs.</value>
+		<comment>{0} is the value given in IppNetworkOptions.TrustedCertificateFingerprints.</comment>
+	</data>
+</root>

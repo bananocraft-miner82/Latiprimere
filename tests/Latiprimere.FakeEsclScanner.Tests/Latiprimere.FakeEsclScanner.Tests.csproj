@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+	<!-- The fake scanner is what the scanner client is tested against, so it has tests of its own, with a plain
+	     HttpClient. A client that agrees with a wrong fake would pass its tests and fail with a scanner. -->
+
+	<ItemGroup>
+		<FrameworkReference Include="Microsoft.AspNetCore.App" />
+		<ProjectReference Include="..\Latiprimere.FakeEsclScanner\Latiprimere.FakeEsclScanner.csproj" />
+	</ItemGroup>
+
+</Project>

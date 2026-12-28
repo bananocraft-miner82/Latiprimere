@@ -475,7 +475,7 @@ public sealed class SharpIppClientAdapterTests
 		PrintException exception = await Assert.ThrowsAsync<PrintException>(send);
 		Assert.Contains("stopped taking the document", exception.Message, StringComparison.Ordinal);
 		Assert.Contains("1 seconds", exception.Message, StringComparison.Ordinal);
-		IppTransferStalledException stall = Assert.IsType<IppTransferStalledException>(exception.InnerException);
+		TransferStalledException stall = Assert.IsType<TransferStalledException>(exception.InnerException);
 		Assert.False(stall.IsAwaitingResponse);
 		Assert.False(IppConnectionErrors.IsConnectFailure(exception));
 		Assert.False(guard.IsCancellationRequested);
@@ -503,7 +503,7 @@ public sealed class SharpIppClientAdapterTests
 		// Assert
 		PrintException exception = await Assert.ThrowsAsync<PrintException>(send);
 		Assert.Contains("did not answer within 1 seconds", exception.Message, StringComparison.Ordinal);
-		IppTransferStalledException stall = Assert.IsType<IppTransferStalledException>(exception.InnerException);
+		TransferStalledException stall = Assert.IsType<TransferStalledException>(exception.InnerException);
 		Assert.True(stall.IsAwaitingResponse);
 		Assert.False(guard.IsCancellationRequested);
 
@@ -531,7 +531,7 @@ public sealed class SharpIppClientAdapterTests
 		// Assert
 		PrintException exception = await Assert.ThrowsAsync<PrintException>(send);
 		Assert.Contains("did not answer within 1 seconds", exception.Message, StringComparison.Ordinal);
-		IppTransferStalledException stall = Assert.IsType<IppTransferStalledException>(exception.InnerException);
+		TransferStalledException stall = Assert.IsType<TransferStalledException>(exception.InnerException);
 		Assert.True(stall.IsAwaitingResponse);
 		Assert.False(guard.IsCancellationRequested);
 
@@ -1020,7 +1020,7 @@ public sealed class SharpIppClientAdapterTests
 	{
 		// Arrange — the trust refused the printer's self-signed certificate, so the handshake failed
 		using X509Certificate2 certificate = IppCertificateTrustTests.CreateCertificate();
-		IppCertificateTrust trust = new IppCertificateTrust([], callback: null);
+		CertificateTrust trust = new CertificateTrust([], callback: null);
 		_ = trust.Validate(new object(), SharpIppClientAdapterTests.PrinterUri.Host, certificate, null, SslPolicyErrors.RemoteCertificateChainErrors);
 
 		HttpRequestException handshakeFailure = new HttpRequestException
@@ -1040,7 +1040,7 @@ public sealed class SharpIppClientAdapterTests
 
 		// Assert
 		PrintCertificateException exception = await Assert.ThrowsAsync<PrintCertificateException>(request);
-		Assert.Equal(IppCertificateTrust.GetFingerprint(certificate), exception.CertificateFingerprint);
+		Assert.Equal(CertificateTrust.GetFingerprint(certificate), exception.CertificateFingerprint);
 		Assert.Equal(SharpIppClientAdapterTests.PrinterUri, exception.PrinterUri);
 		Assert.Contains(exception.CertificateFingerprint!, exception.Message, StringComparison.Ordinal);
 		Assert.Same(handshakeFailure, exception.InnerException);

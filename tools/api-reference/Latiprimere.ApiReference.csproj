@@ -24,6 +24,8 @@
 		<ProjectReference Include="..\..\src\Latiprimere.Documents.Rendering\Latiprimere.Documents.Rendering.csproj" />
 		<ProjectReference Include="..\..\src\Latiprimere.Documents.Designer\Latiprimere.Documents.Designer.csproj" />
 		<ProjectReference Include="..\..\src\Latiprimere.AppSocket\Latiprimere.AppSocket.csproj" />
+		<ProjectReference Include="..\..\src\Latiprimere.Scanning\Latiprimere.Scanning.csproj" />
+		<ProjectReference Include="..\..\src\Latiprimere.Scanning.Escl\Latiprimere.Scanning.Escl.csproj" />
 	</ItemGroup>
 
 	<ItemGroup>

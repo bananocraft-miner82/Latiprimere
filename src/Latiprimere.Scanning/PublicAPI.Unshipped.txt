@@ -1,0 +1,235 @@
+#nullable enable
+Latiprimere.Scanning.IScanJob
+Latiprimere.Scanning.IScanJob.CancelAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+Latiprimere.Scanning.IScanJob.GetDocumentsAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IAsyncEnumerable<Latiprimere.Scanning.ScannedDocument!>!
+Latiprimere.Scanning.IScanJob.GetFeature<T>() -> T?
+Latiprimere.Scanning.IScanJob.Id.get -> string!
+Latiprimere.Scanning.IScanJob.Options.get -> Latiprimere.Scanning.ScanOptions!
+Latiprimere.Scanning.IScanJob.ScannerId.get -> string!
+Latiprimere.Scanning.IScanner
+Latiprimere.Scanning.IScanner.GetCapabilitiesAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Latiprimere.Scanning.ScannerCapabilities!>!
+Latiprimere.Scanning.IScanner.GetFeature<T>() -> T?
+Latiprimere.Scanning.IScanner.GetStatusAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Latiprimere.Scanning.ScannerStatus!>!
+Latiprimere.Scanning.IScanner.Info.get -> Latiprimere.Scanning.ScannerInfo!
+Latiprimere.Scanning.IScanner.StartScanAsync(Latiprimere.Scanning.ScanOptions! options, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Latiprimere.Scanning.IScanJob!>!
+Latiprimere.Scanning.IScannerCatalog
+Latiprimere.Scanning.IScannerCatalog.GetScannerAsync(string! scannerId, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Latiprimere.Scanning.IScanner!>!
+Latiprimere.Scanning.IScannerCatalog.GetScannerListingAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Latiprimere.Scanning.ScannerListing!>!
+Latiprimere.Scanning.IScannerCatalog.GetScannersAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<Latiprimere.Scanning.ScannerInfo!>!>!
+Latiprimere.Scanning.IScanSystem
+Latiprimere.Scanning.IScanSystem.FindScannerAsync(string! scannerId, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Latiprimere.Scanning.IScanner?>!
+Latiprimere.Scanning.IScanSystem.GetScannersAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<Latiprimere.Scanning.ScannerInfo!>!>!
+Latiprimere.Scanning.IScanSystem.IsSupported.get -> bool
+Latiprimere.Scanning.IScanSystem.Name.get -> string!
+Latiprimere.Scanning.ScanAuthenticationException
+Latiprimere.Scanning.ScanAuthenticationException.ScanAuthenticationException() -> void
+Latiprimere.Scanning.ScanAuthenticationException.ScanAuthenticationException(string! message) -> void
+Latiprimere.Scanning.ScanAuthenticationException.ScanAuthenticationException(string! message, System.Exception! innerException) -> void
+Latiprimere.Scanning.ScanCertificateException
+Latiprimere.Scanning.ScanCertificateException.CertificateFingerprint.get -> string?
+Latiprimere.Scanning.ScanCertificateException.CertificateFingerprint.init -> void
+Latiprimere.Scanning.ScanCertificateException.ScanCertificateException() -> void
+Latiprimere.Scanning.ScanCertificateException.ScanCertificateException(string! message) -> void
+Latiprimere.Scanning.ScanCertificateException.ScanCertificateException(string! message, System.Exception! innerException) -> void
+Latiprimere.Scanning.ScanCertificateException.ScannerUri.get -> System.Uri?
+Latiprimere.Scanning.ScanCertificateException.ScannerUri.init -> void
+Latiprimere.Scanning.ScanColorMode
+Latiprimere.Scanning.ScanColorMode.Automatic = 0 -> Latiprimere.Scanning.ScanColorMode
+Latiprimere.Scanning.ScanColorMode.BlackAndWhite = 1 -> Latiprimere.Scanning.ScanColorMode
+Latiprimere.Scanning.ScanColorMode.Color = 3 -> Latiprimere.Scanning.ScanColorMode
+Latiprimere.Scanning.ScanColorMode.Grayscale = 2 -> Latiprimere.Scanning.ScanColorMode
+Latiprimere.Scanning.ScanException
+Latiprimere.Scanning.ScanException.NativeErrorCode.get -> int?
+Latiprimere.Scanning.ScanException.NativeErrorCode.init -> void
+Latiprimere.Scanning.ScanException.Reason.get -> Latiprimere.Scanning.ScanFailureReason
+Latiprimere.Scanning.ScanException.Reason.init -> void
+Latiprimere.Scanning.ScanException.ScanException() -> void
+Latiprimere.Scanning.ScanException.ScanException(string! message) -> void
+Latiprimere.Scanning.ScanException.ScanException(string! message, System.Exception! innerException) -> void
+Latiprimere.Scanning.ScanFailureReason
+Latiprimere.Scanning.ScanFailureReason.Canceled = 5 -> Latiprimere.Scanning.ScanFailureReason
+Latiprimere.Scanning.ScanFailureReason.FeederEmpty = 2 -> Latiprimere.Scanning.ScanFailureReason
+Latiprimere.Scanning.ScanFailureReason.FeederJam = 3 -> Latiprimere.Scanning.ScanFailureReason
+Latiprimere.Scanning.ScanFailureReason.ScannerBusy = 1 -> Latiprimere.Scanning.ScanFailureReason
+Latiprimere.Scanning.ScanFailureReason.ScannerStopped = 4 -> Latiprimere.Scanning.ScanFailureReason
+Latiprimere.Scanning.ScanFailureReason.Unknown = 0 -> Latiprimere.Scanning.ScanFailureReason
+Latiprimere.Scanning.ScanFeederState
+Latiprimere.Scanning.ScanFeederState.Empty = 1 -> Latiprimere.Scanning.ScanFeederState
+Latiprimere.Scanning.ScanFeederState.Jammed = 4 -> Latiprimere.Scanning.ScanFeederState
+Latiprimere.Scanning.ScanFeederState.Loaded = 2 -> Latiprimere.Scanning.ScanFeederState
+Latiprimere.Scanning.ScanFeederState.Processing = 3 -> Latiprimere.Scanning.ScanFeederState
+Latiprimere.Scanning.ScanFeederState.Unknown = 0 -> Latiprimere.Scanning.ScanFeederState
+Latiprimere.Scanning.ScanFormat
+Latiprimere.Scanning.ScanFormat.Jpeg = 0 -> Latiprimere.Scanning.ScanFormat
+Latiprimere.Scanning.ScanFormat.Pdf = 1 -> Latiprimere.Scanning.ScanFormat
+Latiprimere.Scanning.ScanJobExtensions
+Latiprimere.Scanning.ScannedDocument
+Latiprimere.Scanning.ScannedDocument.Content.get -> System.IO.Stream!
+Latiprimere.Scanning.ScannedDocument.Content.init -> void
+Latiprimere.Scanning.ScannedDocument.Format.get -> Latiprimere.Scanning.ScanFormat
+Latiprimere.Scanning.ScannedDocument.Format.init -> void
+Latiprimere.Scanning.ScannedDocument.Number.get -> int
+Latiprimere.Scanning.ScannedDocument.Number.init -> void
+Latiprimere.Scanning.ScannedDocument.ScannedDocument() -> void
+Latiprimere.Scanning.ScannerCapabilities
+Latiprimere.Scanning.ScannerCapabilities.<Clone>$() -> Latiprimere.Scanning.ScannerCapabilities!
+Latiprimere.Scanning.ScannerCapabilities.Equals(Latiprimere.Scanning.ScannerCapabilities? other) -> bool
+Latiprimere.Scanning.ScannerCapabilities.Feeder.get -> Latiprimere.Scanning.ScanSourceCapabilities?
+Latiprimere.Scanning.ScannerCapabilities.Feeder.init -> void
+Latiprimere.Scanning.ScannerCapabilities.FeederCapacity.get -> int?
+Latiprimere.Scanning.ScannerCapabilities.FeederCapacity.init -> void
+Latiprimere.Scanning.ScannerCapabilities.FeederDuplex.get -> Latiprimere.Scanning.ScanSourceCapabilities?
+Latiprimere.Scanning.ScannerCapabilities.FeederDuplex.init -> void
+Latiprimere.Scanning.ScannerCapabilities.Flatbed.get -> Latiprimere.Scanning.ScanSourceCapabilities?
+Latiprimere.Scanning.ScannerCapabilities.Flatbed.init -> void
+Latiprimere.Scanning.ScannerCapabilities.ScannerCapabilities() -> void
+Latiprimere.Scanning.ScannerCapabilities.SupportsDuplex.get -> bool
+Latiprimere.Scanning.ScannerCatalog
+Latiprimere.Scanning.ScannerCatalog.GetScannerAsync(string! scannerId, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Latiprimere.Scanning.IScanner!>!
+Latiprimere.Scanning.ScannerCatalog.GetScannerListingAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Latiprimere.Scanning.ScannerListing!>!
+Latiprimere.Scanning.ScannerCatalog.GetScannersAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<Latiprimere.Scanning.ScannerInfo!>!>!
+Latiprimere.Scanning.ScannerCatalog.ScannerCatalog(System.Collections.Generic.IEnumerable<Latiprimere.Scanning.IScanSystem!>! scanSystems, Microsoft.Extensions.Logging.ILogger<Latiprimere.Scanning.ScannerCatalog!>? logger = null) -> void
+Latiprimere.Scanning.ScannerInfo
+Latiprimere.Scanning.ScannerInfo.<Clone>$() -> Latiprimere.Scanning.ScannerInfo!
+Latiprimere.Scanning.ScannerInfo.Equals(Latiprimere.Scanning.ScannerInfo? other) -> bool
+Latiprimere.Scanning.ScannerInfo.Id.get -> string!
+Latiprimere.Scanning.ScannerInfo.Id.init -> void
+Latiprimere.Scanning.ScannerInfo.Location.get -> string?
+Latiprimere.Scanning.ScannerInfo.Location.init -> void
+Latiprimere.Scanning.ScannerInfo.MakeAndModel.get -> string?
+Latiprimere.Scanning.ScannerInfo.MakeAndModel.init -> void
+Latiprimere.Scanning.ScannerInfo.Name.get -> string!
+Latiprimere.Scanning.ScannerInfo.Name.init -> void
+Latiprimere.Scanning.ScannerInfo.ScannerInfo() -> void
+Latiprimere.Scanning.ScannerInfo.ScanSystemName.get -> string?
+Latiprimere.Scanning.ScannerInfo.ScanSystemName.init -> void
+Latiprimere.Scanning.ScannerListing
+Latiprimere.Scanning.ScannerListing.<Clone>$() -> Latiprimere.Scanning.ScannerListing!
+Latiprimere.Scanning.ScannerListing.Equals(Latiprimere.Scanning.ScannerListing? other) -> bool
+Latiprimere.Scanning.ScannerListing.ScannerListing() -> void
+Latiprimere.Scanning.ScannerListing.Scanners.get -> System.Collections.Generic.IReadOnlyList<Latiprimere.Scanning.ScannerInfo!>!
+Latiprimere.Scanning.ScannerListing.Scanners.init -> void
+Latiprimere.Scanning.ScannerListing.SkippedScanSystems.get -> System.Collections.Generic.IReadOnlyList<Latiprimere.Scanning.SkippedScanSystem!>!
+Latiprimere.Scanning.ScannerListing.SkippedScanSystems.init -> void
+Latiprimere.Scanning.ScannerNotFoundException
+Latiprimere.Scanning.ScannerNotFoundException.ScannerId.get -> string?
+Latiprimere.Scanning.ScannerNotFoundException.ScannerId.init -> void
+Latiprimere.Scanning.ScannerNotFoundException.ScannerNotFoundException() -> void
+Latiprimere.Scanning.ScannerNotFoundException.ScannerNotFoundException(string! message) -> void
+Latiprimere.Scanning.ScannerNotFoundException.ScannerNotFoundException(string! message, System.Exception! innerException) -> void
+Latiprimere.Scanning.ScannerState
+Latiprimere.Scanning.ScannerState.Idle = 1 -> Latiprimere.Scanning.ScannerState
+Latiprimere.Scanning.ScannerState.Processing = 2 -> Latiprimere.Scanning.ScannerState
+Latiprimere.Scanning.ScannerState.Stopped = 3 -> Latiprimere.Scanning.ScannerState
+Latiprimere.Scanning.ScannerState.Unknown = 0 -> Latiprimere.Scanning.ScannerState
+Latiprimere.Scanning.ScannerStatus
+Latiprimere.Scanning.ScannerStatus.<Clone>$() -> Latiprimere.Scanning.ScannerStatus!
+Latiprimere.Scanning.ScannerStatus.Equals(Latiprimere.Scanning.ScannerStatus? other) -> bool
+Latiprimere.Scanning.ScannerStatus.FeederState.get -> Latiprimere.Scanning.ScanFeederState
+Latiprimere.Scanning.ScannerStatus.FeederState.init -> void
+Latiprimere.Scanning.ScannerStatus.ScannerId.get -> string!
+Latiprimere.Scanning.ScannerStatus.ScannerId.init -> void
+Latiprimere.Scanning.ScannerStatus.ScannerStatus() -> void
+Latiprimere.Scanning.ScannerStatus.State.get -> Latiprimere.Scanning.ScannerState
+Latiprimere.Scanning.ScannerStatus.State.init -> void
+Latiprimere.Scanning.ScannerStatus.Timestamp.get -> System.DateTimeOffset
+Latiprimere.Scanning.ScannerStatus.Timestamp.init -> void
+Latiprimere.Scanning.ScannerUnreachableException
+Latiprimere.Scanning.ScannerUnreachableException.ScannerUnreachableException() -> void
+Latiprimere.Scanning.ScannerUnreachableException.ScannerUnreachableException(string! message) -> void
+Latiprimere.Scanning.ScannerUnreachableException.ScannerUnreachableException(string! message, System.Exception! innerException) -> void
+Latiprimere.Scanning.ScanOptions
+Latiprimere.Scanning.ScanOptions.<Clone>$() -> Latiprimere.Scanning.ScanOptions!
+Latiprimere.Scanning.ScanOptions.ColorMode.get -> Latiprimere.Scanning.ScanColorMode
+Latiprimere.Scanning.ScanOptions.ColorMode.init -> void
+Latiprimere.Scanning.ScanOptions.Duplex.get -> bool
+Latiprimere.Scanning.ScanOptions.Duplex.init -> void
+Latiprimere.Scanning.ScanOptions.Equals(Latiprimere.Scanning.ScanOptions? other) -> bool
+Latiprimere.Scanning.ScanOptions.Format.get -> Latiprimere.Scanning.ScanFormat
+Latiprimere.Scanning.ScanOptions.Format.init -> void
+Latiprimere.Scanning.ScanOptions.MaxDocumentBytes.get -> long
+Latiprimere.Scanning.ScanOptions.MaxDocumentBytes.init -> void
+Latiprimere.Scanning.ScanOptions.MediaSize.get -> Latiprimere.MediaSize?
+Latiprimere.Scanning.ScanOptions.MediaSize.init -> void
+Latiprimere.Scanning.ScanOptions.Resolution.get -> int?
+Latiprimere.Scanning.ScanOptions.Resolution.init -> void
+Latiprimere.Scanning.ScanOptions.ScanOptions() -> void
+Latiprimere.Scanning.ScanOptions.Source.get -> Latiprimere.Scanning.ScanSource
+Latiprimere.Scanning.ScanOptions.Source.init -> void
+Latiprimere.Scanning.ScanSource
+Latiprimere.Scanning.ScanSource.Automatic = 0 -> Latiprimere.Scanning.ScanSource
+Latiprimere.Scanning.ScanSource.Feeder = 2 -> Latiprimere.Scanning.ScanSource
+Latiprimere.Scanning.ScanSource.Flatbed = 1 -> Latiprimere.Scanning.ScanSource
+Latiprimere.Scanning.ScanSourceCapabilities
+Latiprimere.Scanning.ScanSourceCapabilities.<Clone>$() -> Latiprimere.Scanning.ScanSourceCapabilities!
+Latiprimere.Scanning.ScanSourceCapabilities.ColorModes.get -> System.Collections.Generic.IReadOnlyList<Latiprimere.Scanning.ScanColorMode>!
+Latiprimere.Scanning.ScanSourceCapabilities.ColorModes.init -> void
+Latiprimere.Scanning.ScanSourceCapabilities.Equals(Latiprimere.Scanning.ScanSourceCapabilities? other) -> bool
+Latiprimere.Scanning.ScanSourceCapabilities.Fits(Latiprimere.MediaSize! size) -> bool
+Latiprimere.Scanning.ScanSourceCapabilities.Formats.get -> System.Collections.Generic.IReadOnlyList<Latiprimere.Scanning.ScanFormat>!
+Latiprimere.Scanning.ScanSourceCapabilities.Formats.init -> void
+Latiprimere.Scanning.ScanSourceCapabilities.MaximumHeightMillimeters.get -> double
+Latiprimere.Scanning.ScanSourceCapabilities.MaximumHeightMillimeters.init -> void
+Latiprimere.Scanning.ScanSourceCapabilities.MaximumWidthMillimeters.get -> double
+Latiprimere.Scanning.ScanSourceCapabilities.MaximumWidthMillimeters.init -> void
+Latiprimere.Scanning.ScanSourceCapabilities.MinimumHeightMillimeters.get -> double
+Latiprimere.Scanning.ScanSourceCapabilities.MinimumHeightMillimeters.init -> void
+Latiprimere.Scanning.ScanSourceCapabilities.MinimumWidthMillimeters.get -> double
+Latiprimere.Scanning.ScanSourceCapabilities.MinimumWidthMillimeters.init -> void
+Latiprimere.Scanning.ScanSourceCapabilities.Resolutions.get -> System.Collections.Generic.IReadOnlyList<int>!
+Latiprimere.Scanning.ScanSourceCapabilities.Resolutions.init -> void
+Latiprimere.Scanning.ScanSourceCapabilities.ScanSourceCapabilities() -> void
+Latiprimere.Scanning.ScanSystemUnavailableException
+Latiprimere.Scanning.ScanSystemUnavailableException.ScanSystemUnavailableException() -> void
+Latiprimere.Scanning.ScanSystemUnavailableException.ScanSystemUnavailableException(string! message) -> void
+Latiprimere.Scanning.ScanSystemUnavailableException.ScanSystemUnavailableException(string! message, System.Exception! innerException) -> void
+Latiprimere.Scanning.SkippedScanSystem
+Latiprimere.Scanning.SkippedScanSystem.<Clone>$() -> Latiprimere.Scanning.SkippedScanSystem!
+Latiprimere.Scanning.SkippedScanSystem.Equals(Latiprimere.Scanning.SkippedScanSystem? other) -> bool
+Latiprimere.Scanning.SkippedScanSystem.Exception.get -> Latiprimere.Scanning.ScanException!
+Latiprimere.Scanning.SkippedScanSystem.Exception.init -> void
+Latiprimere.Scanning.SkippedScanSystem.ScanSystemName.get -> string!
+Latiprimere.Scanning.SkippedScanSystem.ScanSystemName.init -> void
+Latiprimere.Scanning.SkippedScanSystem.SkippedScanSystem() -> void
+Microsoft.Extensions.DependencyInjection.LatiprimereScanningServiceCollectionExtensions
+override Latiprimere.Scanning.ScannerCapabilities.Equals(object? obj) -> bool
+override Latiprimere.Scanning.ScannerCapabilities.GetHashCode() -> int
+override Latiprimere.Scanning.ScannerCapabilities.ToString() -> string!
+override Latiprimere.Scanning.ScannerInfo.Equals(object? obj) -> bool
+override Latiprimere.Scanning.ScannerInfo.GetHashCode() -> int
+override Latiprimere.Scanning.ScannerInfo.ToString() -> string!
+override Latiprimere.Scanning.ScannerListing.Equals(object? obj) -> bool
+override Latiprimere.Scanning.ScannerListing.GetHashCode() -> int
+override Latiprimere.Scanning.ScannerListing.ToString() -> string!
+override Latiprimere.Scanning.ScannerStatus.Equals(object? obj) -> bool
+override Latiprimere.Scanning.ScannerStatus.GetHashCode() -> int
+override Latiprimere.Scanning.ScannerStatus.ToString() -> string!
+override Latiprimere.Scanning.ScanOptions.Equals(object? obj) -> bool
+override Latiprimere.Scanning.ScanOptions.GetHashCode() -> int
+override Latiprimere.Scanning.ScanOptions.ToString() -> string!
+override Latiprimere.Scanning.ScanSourceCapabilities.Equals(object? obj) -> bool
+override Latiprimere.Scanning.ScanSourceCapabilities.GetHashCode() -> int
+override Latiprimere.Scanning.ScanSourceCapabilities.ToString() -> string!
+override Latiprimere.Scanning.SkippedScanSystem.Equals(object? obj) -> bool
+override Latiprimere.Scanning.SkippedScanSystem.GetHashCode() -> int
+override Latiprimere.Scanning.SkippedScanSystem.ToString() -> string!
+static Latiprimere.Scanning.ScanJobExtensions.SaveAsPdfAsync(this Latiprimere.Scanning.IScanJob! job, System.IO.Stream! output, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+static Latiprimere.Scanning.ScannerCapabilities.operator !=(Latiprimere.Scanning.ScannerCapabilities? left, Latiprimere.Scanning.ScannerCapabilities? right) -> bool
+static Latiprimere.Scanning.ScannerCapabilities.operator ==(Latiprimere.Scanning.ScannerCapabilities? left, Latiprimere.Scanning.ScannerCapabilities? right) -> bool
+static Latiprimere.Scanning.ScannerInfo.operator !=(Latiprimere.Scanning.ScannerInfo? left, Latiprimere.Scanning.ScannerInfo? right) -> bool
+static Latiprimere.Scanning.ScannerInfo.operator ==(Latiprimere.Scanning.ScannerInfo? left, Latiprimere.Scanning.ScannerInfo? right) -> bool
+static Latiprimere.Scanning.ScannerListing.operator !=(Latiprimere.Scanning.ScannerListing? left, Latiprimere.Scanning.ScannerListing? right) -> bool
+static Latiprimere.Scanning.ScannerListing.operator ==(Latiprimere.Scanning.ScannerListing? left, Latiprimere.Scanning.ScannerListing? right) -> bool
+static Latiprimere.Scanning.ScannerNotFoundException.FromScannerId(string! scannerId) -> Latiprimere.Scanning.ScannerNotFoundException!
+static Latiprimere.Scanning.ScannerStatus.operator !=(Latiprimere.Scanning.ScannerStatus? left, Latiprimere.Scanning.ScannerStatus? right) -> bool
+static Latiprimere.Scanning.ScannerStatus.operator ==(Latiprimere.Scanning.ScannerStatus? left, Latiprimere.Scanning.ScannerStatus? right) -> bool
+static Latiprimere.Scanning.ScanOptions.Default.get -> Latiprimere.Scanning.ScanOptions!
+static Latiprimere.Scanning.ScanOptions.operator !=(Latiprimere.Scanning.ScanOptions? left, Latiprimere.Scanning.ScanOptions? right) -> bool
+static Latiprimere.Scanning.ScanOptions.operator ==(Latiprimere.Scanning.ScanOptions? left, Latiprimere.Scanning.ScanOptions? right) -> bool
+static Latiprimere.Scanning.ScanSourceCapabilities.operator !=(Latiprimere.Scanning.ScanSourceCapabilities? left, Latiprimere.Scanning.ScanSourceCapabilities? right) -> bool
+static Latiprimere.Scanning.ScanSourceCapabilities.operator ==(Latiprimere.Scanning.ScanSourceCapabilities? left, Latiprimere.Scanning.ScanSourceCapabilities? right) -> bool
+static Latiprimere.Scanning.SkippedScanSystem.operator !=(Latiprimere.Scanning.SkippedScanSystem? left, Latiprimere.Scanning.SkippedScanSystem? right) -> bool
+static Latiprimere.Scanning.SkippedScanSystem.operator ==(Latiprimere.Scanning.SkippedScanSystem? left, Latiprimere.Scanning.SkippedScanSystem? right) -> bool
+static Microsoft.Extensions.DependencyInjection.LatiprimereScanningServiceCollectionExtensions.AddLatiprimereScanning(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+static readonly Latiprimere.Scanning.ScanOptions.DefaultMaxDocumentBytes -> long
+static readonly Latiprimere.Scanning.ScanOptions.PreferredResolution -> int

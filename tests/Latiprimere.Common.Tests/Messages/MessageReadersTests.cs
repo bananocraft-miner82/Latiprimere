@@ -17,7 +17,8 @@ public sealed class MessageReadersTests
 	{
 		{ typeof(ImageMessages), "Latiprimere.Common.Images.ImageMessages" },
 		{ typeof(PdfMessages), "Latiprimere.Common.Pdf.PdfMessages" },
-		{ typeof(BarcodeMessages), "Latiprimere.Common.Barcodes.BarcodeMessages" }
+		{ typeof(BarcodeMessages), "Latiprimere.Common.Barcodes.BarcodeMessages" },
+		{ typeof(HttpMessages), "Latiprimere.Common.Http.HttpMessages" }
 	};
 
 	[Theory]

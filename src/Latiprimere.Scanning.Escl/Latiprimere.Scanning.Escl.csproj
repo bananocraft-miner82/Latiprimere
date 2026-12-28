@@ -1,0 +1,35 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+	<PropertyGroup>
+		<Description>Scan from network scanners with eSCL, without a driver, on any platform: finds them on the network, and scans from the glass or the feeder as JPEG or PDF. An adapter for Latiprimere.Scanning.</Description>
+		<PackageTags>$(PackageTags);scanning;scanner;adf;escl;mdns;network-scanner</PackageTags>
+		<!-- A new package, with no earlier release to compare with while the shared baseline is the last release before
+		     it, as Latiprimere.Scanning's project says -->
+		<PackageValidationBaselineVersion Condition="'$(PackageValidationBaselineVersion)' == '11.0.15-preview' Or '$(PackageValidationBaselineVersion)' == '11.0.16-preview'"></PackageValidationBaselineVersion>
+	</PropertyGroup>
+
+	<!-- Shared source compiled in from Latiprimere.Common (ADR 0085). Discovery needs Tmds.MDns -->
+	<PropertyGroup>
+		<LatiprimereCommon>Connections;Discovery;Http</LatiprimereCommon>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\Latiprimere.Scanning\Latiprimere.Scanning.csproj" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" />
+		<PackageReference Include="Microsoft.Extensions.Logging.Abstractions" />
+		<PackageReference Include="Tmds.MDns" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<InternalsVisibleTo Include="Latiprimere.Scanning.Escl.Tests" />
+	</ItemGroup>
+
+	<!-- Exception messages; the source generator gives them strongly typed classes the editor sees without a build -->
+	<ItemGroup>
+		<PackageReference Include="Microsoft.CodeAnalysis.ResxSourceGenerator" PrivateAssets="all" />
+	</ItemGroup>
+
+</Project>

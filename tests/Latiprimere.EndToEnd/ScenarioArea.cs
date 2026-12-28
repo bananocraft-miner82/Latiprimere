@@ -53,5 +53,10 @@ public enum ScenarioArea
 	/// <summary>
 	/// Checks a person makes on a printer they name, which may be real: the console harness's manual mode.
 	/// </summary>
-	Manual = 9
+	Manual = 9,
+
+	/// <summary>
+	/// Scanning: finding scanners, scanning to a PDF, and scanners that are empty, busy or jammed.
+	/// </summary>
+	Scanning = 10
 }

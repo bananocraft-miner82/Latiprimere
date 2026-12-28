@@ -4,6 +4,23 @@ What changed in each release of Latiprimere, newest first. All the packages shar
 
 Each release is a heading in the form `## <version> - <yyyy-mm-dd>`, with `###` sections such as Added, Changed, Fixed, Removed and Known limitations. Work not yet released goes under `## Unreleased`, which the website doesn't show.
 
+## Unreleased
+
+### Added
+
+- **Scanning, the new `Latiprimere.Scanning` and `Latiprimere.Scanning.Escl` packages** ([ADR 0091](docs/decisions/0091-scanning-fax-and-cloud-printing.md)): find network scanners and scan from the glass or the feeder, without a driver, on Windows, Linux and macOS. `AddLatiprimereScanning()` registers the scanner catalog, `IScannerCatalog`, and `AddLatiprimereEscl()` the scanners that speak eSCL, as many printers that scan do. Neither needs the printing packages.
+  - `job.SaveAsPdfAsync(stream)` saves a scan as one PDF, each page as the scanner sent it, with one page at a time in memory. `job.GetDocumentsAsync()` gives the pages one by one, as JPEG or as the scanner's own PDF.
+  - Every one of `ScanOptions` has a default: the feeder if there is paper in it, or else the glass, at 300 dpi or the nearest the scanner has. What the scanner can't do is refused with `NotSupportedException` before anything moves. Give `MediaSize` for a feeder, as some scanners otherwise make every page as long as the longest sheet they take.
+  - A scan that fails partway gives the pages before it, then throws a `ScanException`, whose `Reason` tells a busy scanner, an empty feeder, a jam, a stopped scanner and a cancelled scan apart.
+  - Connections can be kept to HTTPS with `RequireEncryption`, and scanners' certificates trusted by their SHA-256 fingerprints. A password is sent only over HTTPS.
+  - Tried on two scanners, an HP ENVY 5540 and a Canon TS7500i. A paper jam, an open cover and two-sided scanning have only been tried on a simulated one.
+- **Scanning in the samples and guides:** the CLI's `scanners`, `scan-caps` and `scan`, with scanners' addresses in `LATIPRIMERE_SCANNERS`; the demo's Scan page, which shows the pages, saves them and hands them to a printer; and the guide "Scanning documents", with a small copier, whose code is in the Examples sample.
+
+### Fixed
+
+- **Network printers are found where their announcements don't arrive.** Printers answer a search to the whole network, which some Wi-Fi networks and access points don't pass on, so a search found nothing though the printers were on. Every search now also asks them to answer this computer directly ([ADR 0093](docs/decisions/0093-searching-without-multicast-replies.md)). It takes no longer, and there is nothing to set.
+- **A network printer that was given no IPv4 address is reached over IPv6.** Such a printer makes up an address starting with `169.254`, which other machines usually can't reach, and Latiprimere chose it over the IPv6 addresses announced beside it. It is now used only when there is no other.
+
 ## 11.0.16-preview - 2026-12-27
 
 ### Added

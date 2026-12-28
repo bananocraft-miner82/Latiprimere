@@ -2378,4 +2378,127 @@
 		<value>Queued at {0:T}</value>
 		<comment>{0} is when the job was queued.</comment>
 	</data>
+	<data name="ScanPageTitle" xml:space="preserve">
+		<value>Scan</value>
+		<comment>The Scan page's tab.</comment>
+	</data>
+	<data name="ScanPageDescription" xml:space="preserve">
+		<value>Scan from the glass or the feeder to one PDF, then look at it, save it or print it</value>
+	</data>
+	<data name="ScanLooking" xml:space="preserve">
+		<value>Looking for scanners…</value>
+	</data>
+	<data name="ScanNoScanners" xml:space="preserve">
+		<value>No scanners found. Add one by its address below, if it speaks eSCL.</value>
+	</data>
+	<data name="ScanAddresses" xml:space="preserve">
+		<value>Scanners by address</value>
+	</data>
+	<data name="ScanAddressesHint" xml:space="preserve">
+		<value>For scanners that aren't found by themselves: one address to a line, such as http://192.168.1.20/eSCL.</value>
+	</data>
+	<data name="ScanSaveAddresses" xml:space="preserve">
+		<value>Save and look again</value>
+	</data>
+	<data name="ScanAddressInvalid" xml:space="preserve">
+		<value>'{0}' isn't an address, such as http://192.168.1.20/eSCL.</value>
+		<comment>{0} is what was typed.</comment>
+	</data>
+	<data name="ScanStatus" xml:space="preserve">
+		<value>{0}. Feeder: {1}.</value>
+		<comment>{0} is the scanner's state, {1} the feeder's.</comment>
+	</data>
+	<data name="ScanStateProcessing" xml:space="preserve">
+		<value>Busy</value>
+	</data>
+	<data name="ScanFeederEmpty" xml:space="preserve">
+		<value>empty</value>
+	</data>
+	<data name="ScanFeederLoaded" xml:space="preserve">
+		<value>has paper</value>
+	</data>
+	<data name="ScanFeederJammed" xml:space="preserve">
+		<value>jammed</value>
+	</data>
+	<data name="ScanAutomatic" xml:space="preserve">
+		<value>Automatic</value>
+	</data>
+	<data name="ScanSourceLabel" xml:space="preserve">
+		<value>From</value>
+	</data>
+	<data name="ScanSourceGlass" xml:space="preserve">
+		<value>Glass</value>
+	</data>
+	<data name="ScanSourceFeeder" xml:space="preserve">
+		<value>Feeder</value>
+	</data>
+	<data name="ScanTwoSided" xml:space="preserve">
+		<value>Both sides</value>
+	</data>
+	<data name="ScanColourLabel" xml:space="preserve">
+		<value>Colours</value>
+	</data>
+	<data name="ScanBlackAndWhite" xml:space="preserve">
+		<value>Black and white</value>
+	</data>
+	<data name="ScanGrey" xml:space="preserve">
+		<value>Grey</value>
+	</data>
+	<data name="ScanResolutionLabel" xml:space="preserve">
+		<value>Resolution (dpi)</value>
+	</data>
+	<data name="ScanPaperLabel" xml:space="preserve">
+		<value>Paper</value>
+	</data>
+	<data name="ScanWholeArea" xml:space="preserve">
+		<value>As much as it scans</value>
+	</data>
+	<data name="ScanPaperHint" xml:space="preserve">
+		<value>Choose the paper's size for the feeder: without it, some scanners make every page as long as the longest sheet they take.</value>
+	</data>
+	<data name="ScanButton" xml:space="preserve">
+		<value>Scan</value>
+	</data>
+	<data name="ScanRunning" xml:space="preserve">
+		<value>Scanning…</value>
+	</data>
+	<data name="ScanDone" xml:space="preserve">
+		<value>Scanned to a PDF of {0} KB.</value>
+		<comment>{0} is its size in kilobytes.</comment>
+	</data>
+	<data name="ScanPartly" xml:space="preserve">
+		<value>The scan failed partway. These are the pages before that.</value>
+	</data>
+	<data name="ScanCanceled" xml:space="preserve">
+		<value>Cancelled.</value>
+	</data>
+	<data name="ScanSaveAs" xml:space="preserve">
+		<value>Save as…</value>
+	</data>
+	<data name="ScanSavedTo" xml:space="preserve">
+		<value>Saved to {0}</value>
+		<comment>{0} is the file's path.</comment>
+	</data>
+	<data name="ScanPrint" xml:space="preserve">
+		<value>Print…</value>
+		<comment>Opens the PDF on a printer's Print tab.</comment>
+	</data>
+	<data name="ScanPageOf" xml:space="preserve">
+		<value>Page {0} of {1}</value>
+	</data>
+	<data name="ScanPreviousPage" xml:space="preserve">
+		<value>Previous page</value>
+	</data>
+	<data name="ScanNextPage" xml:space="preserve">
+		<value>Next page</value>
+	</data>
+	<data name="ScanTrustHint" xml:space="preserve">
+		<value>If you know this scanner, check that this fingerprint matches the one on its own web page, then trust it:</value>
+	</data>
+	<data name="ScanTrust" xml:space="preserve">
+		<value>Trust this certificate</value>
+	</data>
+	<data name="ErrorScanTitle" xml:space="preserve">
+		<value>Scanning failed</value>
+	</data>
 </root>

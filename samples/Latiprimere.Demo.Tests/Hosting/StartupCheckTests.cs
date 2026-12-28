@@ -1,5 +1,6 @@
 using Latiprimere.Demo.Hosting;
 using Latiprimere.Demo.Printing;
+using Latiprimere.Demo.Scanning;
 using Latiprimere.Demo.Settings;
 using Latiprimere.Demo.Tests.Builders;
 using Latiprimere.Demo.Tests.Fakes;
@@ -63,9 +64,10 @@ public sealed class StartupCheckTests
 						"Opened the Printers page.",
 						"Opened the Jobs page.",
 						"Opened the Designer page.",
+						"Opened the Scan page.",
 						"Opened the Settings page.",
 						"Opened the Diagnostics page.",
-						"The demo started, and every page opened.",
+						"The demo started, and every page opened."
 					],
 					output.ToString().Split(Environment.NewLine, StringSplitOptions.RemoveEmptyEntries));
 				Assert.Empty(error.ToString());
@@ -147,7 +149,7 @@ public sealed class StartupCheckTests
 
 		return DemoHost.Create(
 			new DemoPaths(folder.FullPath),
-			services => services.AddSingleton<IPrintServices>(new FakePrintServices(catalog)));
+			services => services.AddSingleton<IPrintServices>(new FakePrintServices(catalog)).AddSingleton<IScanServices>(new FakeScanServices()));
 	}
 
 	private static MainWindowViewModel CreateViewModel(IHost host, PageViewModel page)

@@ -67,10 +67,12 @@ Pages are rendered while they upload, so memory doesn't grow with the number of 
 
 ## Discovery
 
-Printers announce themselves on the local network with DNS-SD, also known as Bonjour or mDNS. Each time you list printers, Latiprimere listens for `DiscoveryDuration`, two seconds by default, and lists every IPP printer that answered.
+Printers announce themselves on the local network with DNS-SD, also known as Bonjour or mDNS. Each time you list printers, Latiprimere asks for them, listens for `DiscoveryDuration`, two seconds by default, and lists every IPP printer that answered.
+
+It asks in two ways at once, so printers are found on more networks. Usually they answer everyone, which some Wi-Fi networks don't pass on; Latiprimere also asks them to answer it alone.
 
 - **Listing doesn't contact the printers,** so a printer that's switched off can still appear, with an `Unknown` state. Looking it up with `GetPrinterAsync` reads its current details.
-- **Discovery stays on the local network.** It doesn't cross routers, and firewalls must let multicast DNS through (UDP port 5353). In containers it often doesn't work at all. Configure those printers by address instead.
+- **Discovery stays on the local network.** It doesn't cross routers, and firewalls must let its questions out to UDP port 5353, and the answers back. In containers it often doesn't work at all. Configure those printers by address instead.
 - **To turn discovery off,** set `EnableDiscovery = false`, for example when you only use printers you've configured.
 
 A discovered printer's ID is its announced name, such as `ipp:dnssd:Office Laser`. The ID survives the printer getting a new IP address: a lookup tries the last address seen for that name, then searches the network if it doesn't answer. Renaming the printer changes its ID. The printer is reached at the IPv4 address it announces, or an IPv6 address that isn't link-local if it announces no IPv4 one, or otherwise at its announced host name, such as `office-laser.local`, which the operating system must be able to look up over mDNS.

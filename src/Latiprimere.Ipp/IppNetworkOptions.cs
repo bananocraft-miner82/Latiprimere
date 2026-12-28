@@ -21,7 +21,7 @@ public sealed class IppNetworkOptions
 	/// <summary>
 	/// The default longest wait for a connection to a printer to open.
 	/// </summary>
-	public static readonly TimeSpan DefaultConnectTimeout = IppHttpClientFactory.DefaultConnectTimeout;
+	public static readonly TimeSpan DefaultConnectTimeout = TcpHttpHandler.DefaultConnectTimeout;
 
 	/// <summary>
 	/// The default longest a printer may go without taking any more of a job's document, or without answering once it
@@ -102,7 +102,7 @@ public sealed class IppNetworkOptions
 
 		set
 		{
-			IppHttpClientFactory.ValidateConnectTimeout(value);
+			TcpHttpHandler.ValidateConnectTimeout(value);
 			this.connectTimeout = value;
 		}
 	}

@@ -88,7 +88,7 @@ internal sealed class CatalogPrintJob : IPrintJob
 		catch (Exception exception)
 		{
 			// Recorded and thrown on as it was
-			CatalogTelemetry.RecordException(activity, exception, cancellationToken);
+			CatalogFailures.RecordException(activity, exception, cancellationToken);
 
 			throw;
 		}
@@ -190,7 +190,7 @@ internal sealed class CatalogPrintJob : IPrintJob
 		catch (Exception exception)
 		{
 			// Recorded and thrown on as it was
-			CatalogTelemetry.RecordException(activity, exception, cancellationToken);
+			CatalogFailures.RecordException(activity, exception, cancellationToken);
 
 			throw;
 		}

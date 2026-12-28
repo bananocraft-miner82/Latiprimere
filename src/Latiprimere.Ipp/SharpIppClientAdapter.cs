@@ -26,9 +26,9 @@ internal sealed class SharpIppClientAdapter : IIppClient, IDisposable
 	/// <summary>
 	/// How long a request other than Print-Job may take, from sending to the whole answer: HttpClient's former
 	/// default. Print-Job uploads the document, which can take much longer, so it has no limit of its own; its answer,
-	/// once the document is sent, has this limit too, from <see cref="Connections.IppStallWatch"/>.
+	/// once the document is sent, has this limit too, from <see cref="StallWatch"/>.
 	/// </summary>
-	internal static readonly TimeSpan DefaultResponseTimeout = TimeSpan.FromSeconds(100);
+	internal static readonly TimeSpan DefaultResponseTimeout = StallWatch.DefaultResponseDeadline;
 
 	/// <summary>The job's paper collection, which takes members the typed request doesn't model.</summary>
 	private const string MediaColName = "media-col";
@@ -77,7 +77,7 @@ internal sealed class SharpIppClientAdapter : IIppClient, IDisposable
 	/// Gets the check of printers' certificates, which remembers the fingerprints it refuses, so a refusal can give
 	/// the fingerprint to pin (ADR 0037); or <see langword="null"/>.
 	/// </summary>
-	internal Connections.IppCertificateTrust? CertificateTrust { get; init; }
+	internal CertificateTrust? CertificateTrust { get; init; }
 
 	/// <summary>
 	/// Initialises a new instance of the <see cref="SharpIppClientAdapter"/> class with a response timeout.
@@ -684,10 +684,10 @@ internal sealed class SharpIppClientAdapter : IIppClient, IDisposable
 		}
 		catch (Exception exception) when (SharpIppClientAdapter.FindStall(exception) is { } stall)
 		{
-			// The printer stopped reading the document, or didn't answer once it had it (IppStallGuardHandler). The
+			// The printer stopped reading the document, or didn't answer once it had it (StallGuardHandler). The
 			// stall is kept as the inner exception, which isn't a connect failure, so a Windows queue's job isn't
 			// sent through the spooler as well
-			string seconds = Connections.IppTransferStalledException.FormatSeconds(stall.StallTimeout);
+			string seconds = TransferStalledException.FormatSeconds(stall.StallTimeout);
 			string message = stall.IsAwaitingResponse
 				? ExceptionMessages.FormatIppResponseStalled(target, seconds)
 				: ExceptionMessages.FormatIppUploadStalled(target, seconds);
@@ -764,7 +764,7 @@ internal sealed class SharpIppClientAdapter : IIppClient, IDisposable
 			// whose certificate was refused, say which, so it can be pinned
 			_ = Uri.TryCreate(target, UriKind.Absolute, out Uri? targetUri);
 
-			Connections.RefusedCertificate? refused = this.CertificateTrust is not null && targetUri is not null
+			RefusedCertificate? refused = this.CertificateTrust is not null && targetUri is not null
 				? this.CertificateTrust.FindRefusal(targetUri.Host)
 				: null;
 
@@ -821,11 +821,11 @@ internal sealed class SharpIppClientAdapter : IIppClient, IDisposable
 	/// </summary>
 	/// <param name="exception">The failure.</param>
 	/// <returns>The stall, or <see langword="null"/> if the request failed for another reason.</returns>
-	private static Connections.IppTransferStalledException? FindStall(Exception exception)
+	private static TransferStalledException? FindStall(Exception exception)
 	{
 		for (Exception? current = exception; current is not null; current = current.InnerException)
 		{
-			if (current is Connections.IppTransferStalledException stall)
+			if (current is TransferStalledException stall)
 			{
 				return stall;
 			}

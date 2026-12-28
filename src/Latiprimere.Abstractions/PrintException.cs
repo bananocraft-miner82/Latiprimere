@@ -3,7 +3,8 @@ using Latiprimere.Resources;
 namespace Latiprimere;
 
 /// <summary>
-/// The exception thrown when a printing operation fails. Base class for all Latiprimere exceptions.
+/// The exception thrown when a printing operation fails. Base class of every exception Latiprimere throws for
+/// printing.
 /// </summary>
 public class PrintException : Exception
 {

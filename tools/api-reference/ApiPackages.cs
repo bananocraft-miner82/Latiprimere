@@ -99,5 +99,17 @@ internal static class ApiPackages
 			Assembly    = typeof(Latiprimere.AppSocket.AppSocketOptions).Assembly,
 			Description = "Printing raw data, such as ZPL or ESC/POS, to label, receipt and other printers on port 9100, with no print queue set up."
 		},
+		new ApiPackage
+		{
+			Name        = "Latiprimere.Scanning",
+			Assembly    = typeof(Latiprimere.Scanning.ScannerCatalog).Assembly,
+			Description = "Scanning: the scanner catalog, and scans from the glass or the feeder, page by page or as one PDF."
+		},
+		new ApiPackage
+		{
+			Name        = "Latiprimere.Scanning.Escl",
+			Assembly    = typeof(Latiprimere.Scanning.Escl.EsclOptions).Assembly,
+			Description = "Scanning from network scanners with eSCL, without a driver, on every platform."
+		}
 	];
 }

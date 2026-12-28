@@ -32,14 +32,6 @@
 		<value>The printer at '{0}' was sent the whole document but did not answer within {1} seconds, so it is not known whether it will print it. Check the printer before printing the job again.</value>
 		<comment>{0} is the printer URI; {1} is IppNetworkOptions.UploadStallTimeout in seconds, or the deadline for the whole answer (100 seconds, or the stall timeout if longer). Raised when no answer comes within the stall timeout of a Print-Job's document being sent, or the whole answer doesn't come within the deadline. "Sent", not "received": the last of it may still be in the network's buffers.</comment>
 	</data>
-	<data name="IppTransferStalledSending" xml:space="preserve">
-		<value>Nothing more of the request could be sent for {0} seconds.</value>
-		<comment>{0} is the stall timeout in seconds. The inner exception of IppUploadStalled.</comment>
-	</data>
-	<data name="IppTransferStalledAwaitingResponse" xml:space="preserve">
-		<value>No answer came within {0} seconds of the request being sent.</value>
-		<comment>{0} is the stall timeout in seconds. The inner exception of IppResponseStalled.</comment>
-	</data>
 	<data name="IppAuthenticationRequired" xml:space="preserve">
 		<value>The print system at '{0}' needs a user name and password for this request.</value>
 		<comment>{0} is the printer or server URI. Raised for HTTP 401 or IPP client-error-not-authenticated when no credentials were configured.</comment>
@@ -183,10 +175,6 @@
 	</data>
 	<data name="IppRequestWithoutPrinterUri" xml:space="preserve">
 		<value>The IPP request has no printer-uri to send it to.</value>
-	</data>
-	<data name="IppCertificateFingerprintInvalid" xml:space="preserve">
-		<value>'{0}' isn't a SHA-256 fingerprint: it needs 32 bytes in hexadecimal, such as 3A:7F:… with 32 pairs.</value>
-		<comment>{0} is the value given in IppNetworkOptions.TrustedCertificateFingerprints.</comment>
 	</data>
 	<data name="IppCredentialsWithoutUserName" xml:space="preserve">
 		<value>Credentials in IppNetworkOptions have no user name. Set its UserName, or leave them unset to send none.</value>
