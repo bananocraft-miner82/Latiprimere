@@ -159,7 +159,7 @@ internal sealed class CatalogPrinter : IPrinter
 		catch (Exception exception)
 		{
 			// Recorded and thrown on as it was
-			CatalogTelemetry.RecordException(activity, exception, cancellationToken);
+			CatalogFailures.RecordException(activity, exception, cancellationToken);
 
 			throw;
 		}
@@ -277,9 +277,9 @@ internal sealed class CatalogPrinter : IPrinter
 		catch (Exception exception)
 		{
 			// Recorded and thrown on as it was
-			CatalogTelemetry.RecordException(activity, exception, cancellationToken);
+			CatalogFailures.RecordException(activity, exception, cancellationToken);
 
-			if (!CatalogTelemetry.IsCanceledByCaller(exception, cancellationToken))
+			if (!CatalogFailures.IsCanceledByCaller(exception, cancellationToken))
 			{
 				CatalogTelemetry.RecordSubmission(startTimestamp, this.printSystemName, format, exception);
 			}
@@ -306,7 +306,7 @@ internal sealed class CatalogPrinter : IPrinter
 		catch (Exception exception)
 		{
 			// Recorded and thrown on as it was
-			CatalogTelemetry.RecordException(activity, exception, cancellationToken);
+			CatalogFailures.RecordException(activity, exception, cancellationToken);
 
 			throw;
 		}

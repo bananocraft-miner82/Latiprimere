@@ -21,6 +21,8 @@
 		<ProjectReference Include="..\..\src\Latiprimere.Outbox\Latiprimere.Outbox.csproj" />
 		<ProjectReference Include="..\..\src\Latiprimere.Preview\Latiprimere.Preview.csproj" />
 		<ProjectReference Include="..\..\src\Latiprimere.Rendering.Pdfium\Latiprimere.Rendering.Pdfium.csproj" />
+		<ProjectReference Include="..\..\src\Latiprimere.Scanning\Latiprimere.Scanning.csproj" />
+		<ProjectReference Include="..\..\src\Latiprimere.Scanning.Escl\Latiprimere.Scanning.Escl.csproj" />
 		<ProjectReference Include="..\..\src\Latiprimere.Windows\Latiprimere.Windows.csproj" />
 		<!-- Latiprimere.Documents' source generator and template checks, which its package carries (ADR 0079, T4) -->
 		<ProjectReference Include="..\..\src\Latiprimere.Documents.Generators\Latiprimere.Documents.Generators.csproj" GlobalPropertiesToRemove="PublishAot;RuntimeIdentifier;SelfContained;PublishTrimmed" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
@@ -39,6 +41,8 @@
 		<PackageReference Include="Latiprimere.Outbox" />
 		<PackageReference Include="Latiprimere.Preview" />
 		<PackageReference Include="Latiprimere.Rendering.Pdfium" />
+		<PackageReference Include="Latiprimere.Scanning" />
+		<PackageReference Include="Latiprimere.Scanning.Escl" />
 		<PackageReference Include="Latiprimere.Windows" />
 	</ItemGroup>
 
@@ -48,6 +52,7 @@
 	</ItemGroup>
 
 	<ItemGroup>
+		<ProjectReference Include="..\Latiprimere.FakeEsclScanner\Latiprimere.FakeEsclScanner.csproj" />
 		<ProjectReference Include="..\Latiprimere.FakeIppPrinter\Latiprimere.FakeIppPrinter.csproj" />
 		<ProjectReference Include="..\Latiprimere.Testing\Latiprimere.Testing.csproj" />
 	</ItemGroup>

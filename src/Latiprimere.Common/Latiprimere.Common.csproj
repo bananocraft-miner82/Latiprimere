@@ -17,6 +17,11 @@
 		<ProjectReference Include="..\Latiprimere.Abstractions\Latiprimere.Abstractions.csproj" />
 	</ItemGroup>
 
+	<!-- The Discovery area's own dependency: a library that links the area references it itself (ADR 0091, S5) -->
+	<ItemGroup>
+		<PackageReference Include="Tmds.MDns" />
+	</ItemGroup>
+
 	<ItemGroup>
 		<InternalsVisibleTo Include="Latiprimere.Common.Tests" />
 	</ItemGroup>

@@ -1,4 +1,3 @@
-using Latiprimere.Ipp.Connections;
 using Xunit;
 
 namespace Latiprimere.Ipp.Tests.Connections;
@@ -11,7 +10,7 @@ public sealed class IppStallWatchTests
 	public async Task GivenWriteNotEndedWhenTimeoutRunsOutThenHasStalled()
 	{
 		// Arrange
-		using IppStallWatch watch = new IppStallWatch(IppStallWatchTests.ShortStall, TestContext.Current.CancellationToken);
+		using StallWatch watch = new StallWatch(IppStallWatchTests.ShortStall, TestContext.Current.CancellationToken);
 
 		// Act
 		watch.StartWrite();
@@ -26,7 +25,7 @@ public sealed class IppStallWatchTests
 	public async Task GivenWriteEndedInTimeWhenTimeoutWouldHaveRunOutThenNotCancelled()
 	{
 		// Arrange
-		using IppStallWatch watch = new IppStallWatch(IppStallWatchTests.ShortStall, TestContext.Current.CancellationToken);
+		using StallWatch watch = new StallWatch(IppStallWatchTests.ShortStall, TestContext.Current.CancellationToken);
 
 		// Act — a write that finishes at once, then a pause well past the timeout, as while a page renders
 		watch.StartWrite();
@@ -42,7 +41,7 @@ public sealed class IppStallWatchTests
 	public async Task GivenBodyEndedWhenNoAnswerComesThenHasStalledAwaitingResponse()
 	{
 		// Arrange
-		using IppStallWatch watch = new IppStallWatch(IppStallWatchTests.ShortStall, TestContext.Current.CancellationToken);
+		using StallWatch watch = new StallWatch(IppStallWatchTests.ShortStall, TestContext.Current.CancellationToken);
 
 		// Act
 		watch.EndBody();
@@ -58,7 +57,7 @@ public sealed class IppStallWatchTests
 	{
 		// Arrange
 		using CancellationTokenSource caller = new CancellationTokenSource();
-		using IppStallWatch watch = new IppStallWatch(TimeSpan.FromHours(1), caller.Token);
+		using StallWatch watch = new StallWatch(TimeSpan.FromHours(1), caller.Token);
 
 		// Act
 		caller.Cancel();
@@ -72,7 +71,7 @@ public sealed class IppStallWatchTests
 	public void GivenDisposedWatchWhenWriteEndsThenDoesNothing()
 	{
 		// Arrange — a write still finishing after the request ended, as when a printer answers early
-		IppStallWatch watch = new IppStallWatch(IppStallWatchTests.ShortStall, TestContext.Current.CancellationToken);
+		StallWatch watch = new StallWatch(IppStallWatchTests.ShortStall, TestContext.Current.CancellationToken);
 		watch.StartWrite();
 		watch.Dispose();
 
@@ -98,7 +97,7 @@ public sealed class IppStallWatchTests
 		TimeSpan stallTimeout = TimeSpan.FromMilliseconds(milliseconds);
 
 		// Act
-		Action validate = () => IppStallWatch.ValidateStallTimeout(stallTimeout);
+		Action validate = () => StallWatch.ValidateStallTimeout(stallTimeout);
 
 		// Assert
 		Assert.Throws<ArgumentOutOfRangeException>(validate);
@@ -111,7 +110,7 @@ public sealed class IppStallWatchTests
 		TimeSpan stallTimeout = TimeSpan.FromDays(30);
 
 		// Act
-		Action validate = () => IppStallWatch.ValidateStallTimeout(stallTimeout);
+		Action validate = () => StallWatch.ValidateStallTimeout(stallTimeout);
 
 		// Assert
 		Assert.Throws<ArgumentOutOfRangeException>(validate);

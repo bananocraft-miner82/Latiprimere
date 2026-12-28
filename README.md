@@ -9,6 +9,7 @@ A cross-platform printing library for .NET: discover printers, read their capabi
 - One API for printer discovery, capabilities, job submission, status and cancellation.
 - Headless first: works in console apps, services, containers and web backends.
 - No UI framework dependency in the core.
+- Scanning too, from network scanners, in packages of its own.
 - IPP-first, using native platform APIs rather than command-line tools.
 - Trimming and Native AOT compatible.
 

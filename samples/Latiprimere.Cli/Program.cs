@@ -3,12 +3,15 @@ using Latiprimere.Cli.Commands;
 using Latiprimere.Cli.Resources;
 using Latiprimere.Ipp;
 using Latiprimere.Preview;
+using Latiprimere.Scanning;
+using Latiprimere.Scanning.Escl;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Latiprimere.Cli;
 
 /// <summary>
-/// A command-line harness for trying Latiprimere: lists printers, shows what they can do, and previews and prints files.
+/// A command-line harness for trying Latiprimere: lists printers, shows what they can do, previews and prints
+/// files, and scans.
 /// </summary>
 internal static class Program
 {
@@ -26,6 +29,12 @@ internal static class Program
 
 	/// <summary>The environment variable listing the SHA-256 thumbprints of CUPS server certificates to trust.</summary>
 	internal const string CupsFingerprintsVariable = "LATIPRIMERE_CUPS_FINGERPRINTS";
+
+	/// <summary>The environment variable listing extra scanner URIs.</summary>
+	private const string ScannersVariable = "LATIPRIMERE_SCANNERS";
+
+	/// <summary>The environment variable listing the SHA-256 fingerprints of scanner certificates to trust over HTTPS.</summary>
+	internal const string ScannerFingerprintsVariable = "LATIPRIMERE_SCANNER_FINGERPRINTS";
 
 	/// <summary>
 	/// Gets the check of the CUPS server's certificate, once the settings are read, so a failure can give the
@@ -47,6 +56,7 @@ internal static class Program
 		services.AddLatiprimereWindows();
 		services.AddLatiprimerePdfium();
 		services.AddLatiprimerePreview();
+		services.AddLatiprimereScanning();
 
 		// The settings are checked as they are registered, so a bad printer address in the environment fails here
 		try
@@ -64,6 +74,7 @@ internal static class Program
 			});
 			services.AddLatiprimereIpp(options => Program.ConfigureIpp(options, kerberos));
 			services.AddLatiprimereAppSocket(Program.ConfigureAppSocket);
+			services.AddLatiprimereEscl(Program.ConfigureEscl);
 		}
 		catch (ArgumentException exception)
 		{
@@ -75,11 +86,12 @@ internal static class Program
 		using ServiceProvider serviceProvider = services.BuildServiceProvider();
 		IPrinterCatalog catalog = serviceProvider.GetRequiredService<IPrinterCatalog>();
 		PrintPreview preview = serviceProvider.GetRequiredService<PrintPreview>();
+		IScannerCatalog scanners = serviceProvider.GetRequiredService<IScannerCatalog>();
 
 		// Run the command, reporting print failures as messages rather than stack traces
 		try
 		{
-			return await Program.RunCommandAsync(catalog, preview, args);
+			return await Program.RunCommandAsync(catalog, preview, scanners, args);
 		}
 		catch (PrintSystemUnavailableException exception)
 		{
@@ -90,6 +102,19 @@ internal static class Program
 		catch (PrintException exception)
 		{
 			ConsoleOutput.WritePrintException(exception);
+
+			return ExitCodes.PrintFailed;
+		}
+		catch (ScanException exception)
+		{
+			ConsoleOutput.WriteScanException(exception);
+
+			return exception is ScanSystemUnavailableException ? ExitCodes.PrintingUnavailable : ExitCodes.PrintFailed;
+		}
+		catch (NotSupportedException exception) when (args is [ScanCommand.Name, ..])
+		{
+			// The scanner can't do what was asked, such as a resolution it hasn't got: the message says what it can
+			ConsoleOutput.WriteError(CliMessages.ScanFailed, exception.Message);
 
 			return ExitCodes.PrintFailed;
 		}
@@ -207,13 +232,44 @@ internal static class Program
 	}
 
 	/// <summary>
+	/// Configures scanning over eSCL: discovery, plus the scanners listed (comma-separated) in
+	/// <c>LATIPRIMERE_SCANNERS</c>, such as <c>http://192.168.1.20/eSCL</c>, and the certificates of scanners reached
+	/// over HTTPS listed by SHA-256 fingerprint in <c>LATIPRIMERE_SCANNER_FINGERPRINTS</c>.
+	/// </summary>
+	/// <param name="options">The options to configure.</param>
+	/// <exception cref="ArgumentException">A value in the first variable isn't an absolute URI. Another scheme, or a
+	/// fingerprint that isn't one, is refused as the options are registered.</exception>
+	private static void ConfigureEscl(EsclOptions options)
+	{
+		string fingerprints = Environment.GetEnvironmentVariable(Program.ScannerFingerprintsVariable) ?? string.Empty;
+
+		foreach (string fingerprint in fingerprints.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+		{
+			options.TrustedCertificateFingerprints.Add(fingerprint);
+		}
+
+		string configuredScanners = Environment.GetEnvironmentVariable(Program.ScannersVariable) ?? string.Empty;
+
+		foreach (string text in configuredScanners.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+		{
+			if (!Uri.TryCreate(text, UriKind.Absolute, out Uri? uri) || uri.Scheme is not ("http" or "https"))
+			{
+				throw new ArgumentException(CliMessages.FormatScannerUriInvalid(Program.ScannersVariable, text));
+			}
+
+			options.ScannerUris.Add(uri);
+		}
+	}
+
+	/// <summary>
 	/// Dispatches to the command named by the first argument.
 	/// </summary>
 	/// <param name="catalog">The printer catalog.</param>
 	/// <param name="preview">Opens print previews.</param>
+	/// <param name="scanners">The scanner catalog.</param>
 	/// <param name="args">The command and its arguments.</param>
 	/// <returns>The process exit code.</returns>
-	private static Task<int> RunCommandAsync(IPrinterCatalog catalog, PrintPreview preview, string[] args)
+	private static Task<int> RunCommandAsync(IPrinterCatalog catalog, PrintPreview preview, IScannerCatalog scanners, string[] args)
 	{
 		string command = args.Length > 0 ? args[0] : ListCommand.Name;
 		string[] commandArguments = args.Skip(1).ToArray();
@@ -232,7 +288,10 @@ internal static class Program
 			JobCommand.PriorityName       => JobCommand.RunPriorityAsync(catalog, commandArguments),
 			PrintCapabilitiesCommand.Name => PrintCapabilitiesCommand.RunAsync(catalog, commandArguments),
 			OutboxCommand.Name            => OutboxCommand.RunAsync(catalog, commandArguments),
-			_                             => Task.FromResult(ConsoleOutput.WriteUsage()),
+			ScannersCommand.Name          => ScannersCommand.RunAsync(scanners),
+			ScanCapabilitiesCommand.Name  => ScanCapabilitiesCommand.RunAsync(scanners, commandArguments),
+			ScanCommand.Name              => ScanCommand.RunAsync(scanners, commandArguments),
+			_                             => Task.FromResult(ConsoleOutput.WriteUsage())
 		};
 	}
 }

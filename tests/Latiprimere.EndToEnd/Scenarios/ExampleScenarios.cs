@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Text;
 using Latiprimere.EndToEnd.Support;
+using Latiprimere.FakeEsclScanner;
 using Latiprimere.FakeIppPrinter;
 using Latiprimere.Testing.Fakes;
 using Latiprimere.Testing.Fixtures;
@@ -131,6 +132,18 @@ public static class ExampleScenarios
 	};
 
 	/// <summary>
+	/// The scanning example scans to a PDF and to files, and copies a page (ADR 0091, S3 and SC-6).
+	/// </summary>
+	public static readonly Scenario Scanning = new Scenario
+	{
+		Id = "samples.examples.scanning",
+		Area = ScenarioArea.Samples,
+		Title = "The scanning example lists the scripted scanner, saves the sheets in its feeder as one PDF and the page on its glass as a JPEG, and copies that page to the scripted printer, which gets it once, as a JPEG",
+		Needs = TargetNeeds.None,
+		RunAsync = ExampleScenarios.ScanningAsync
+	};
+
+	/// <summary>
 	/// "Jobs for printers that are off" (ADR 0088, DO-6).
 	/// </summary>
 	public static readonly Scenario JobsForPrintersThatAreOff = new Scenario
@@ -207,6 +220,26 @@ public static class ExampleScenarios
 	/// Print to PDF would ask where to save, and any other printer may be real.
 	/// </summary>
 	private static readonly string[] SafeDefaultPrinters = [TestPrinters.CupsPdf, TestPrinters.CupsRaw, TestPrinters.CupsVirtualIpp];
+
+	private static async Task ScanningAsync(ScenarioContext context)
+	{
+		await using FakeScanner scanner = await FakeScanners.StartAsync(context);
+		await using FakePrinter printer = await FakePrinters.StartAsync(context);
+		scanner.Behaviour.SheetsInFeeder = 2;
+		string folder = Path.Combine(context.EvidenceDirectory, "scans");
+
+		SampleRun run = await Samples.RunAsync(context, Samples.Examples, ["scan", scanner.ScannerUri.AbsoluteUri, printer.PrinterUri.AbsoluteUri, folder]);
+		await FakeScanners.SaveRequestsAsync(context, scanner);
+		await FakePrinters.SaveRequestsAsync(context, printer);
+		context.CheckEqual("the scanning example exits with 0", 0, run.ExitCode);
+		context.Check("and lists the scanner", run.Output.Contains("escl:" + scanner.ScannerUri.AbsoluteUri, StringComparison.Ordinal), run.Output);
+		context.Check("the sheets in the feeder are one PDF", File.Exists(Path.Combine(folder, "scanned.pdf")) && run.Output.Contains("Scanned everything", StringComparison.Ordinal), run.Output);
+		context.Require("the page on the glass is a JPEG", File.Exists(Path.Combine(folder, "page-1.jpg")));
+
+		IReadOnlyList<RecordedRequest> jobs = printer.GetRequests(IppOperation.PrintJob);
+		context.CheckEqual("the printer gets the copy once", 1, jobs.Count);
+		context.Check("as a JPEG", jobs.Count == 1 && jobs[0].Document.AsSpan().StartsWith((byte[])[0xFF, 0xD8, 0xFF]));
+	}
 
 	/// <summary>
 	/// Runs <see cref="Listing"/>.

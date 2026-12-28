@@ -3,6 +3,7 @@ using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Latiprimere.Demo.Hosting;
 using Latiprimere.Demo.Printing;
+using Latiprimere.Demo.Scanning;
 using Latiprimere.Demo.Settings;
 using Latiprimere.Demo.Tests.Builders;
 using Latiprimere.Demo.Tests.Fakes;
@@ -45,7 +46,7 @@ public sealed class MainWindowTests
 				await MainWindowTests.SettleAsync(viewModel);
 
 				// Assert
-				TabControl pages = Assert.Single(window.GetVisualDescendants().OfType<TabControl>(), tabs => tabs.ItemCount == 5 && tabs.SelectedItem is PageViewModel);
+				TabControl pages = Assert.Single(window.GetVisualDescendants().OfType<TabControl>(), tabs => tabs.ItemCount == 6 && tabs.SelectedItem is PageViewModel);
 				ListBox printers = Assert.Single(window.GetVisualDescendants().OfType<ListBox>());
 
 				Assert.Equal("Latiprimere Demo", window.Title);
@@ -167,11 +168,11 @@ public sealed class MainWindowTests
 				await MainWindowTests.SettleAsync(viewModel);
 
 				// Act
-				viewModel.SelectedPage = viewModel.Pages[3];
-				await viewModel.Pages[3].ActivationTask;
+				viewModel.SelectedPage = viewModel.Pages[4];
+				await viewModel.Pages[4].ActivationTask;
 				Dispatcher.UIThread.RunJobs();
 
-				SettingsPageViewModel page = Assert.IsType<SettingsPageViewModel>(viewModel.Pages[3]);
+				SettingsPageViewModel page = Assert.IsType<SettingsPageViewModel>(viewModel.Pages[4]);
 
 				page.Ipp.DiscoveryDuration.Value = 1;
 				await page.ApplyCommand.ExecuteAsync(null);
@@ -288,7 +289,7 @@ public sealed class MainWindowTests
 				await viewModel.InitializeCommand.ExecuteAsync(null);
 				await MainWindowTests.SettleAsync(viewModel);
 
-				DiagnosticsPageViewModel page = Assert.IsType<DiagnosticsPageViewModel>(viewModel.Pages[4]);
+				DiagnosticsPageViewModel page = Assert.IsType<DiagnosticsPageViewModel>(viewModel.Pages[5]);
 
 				// Act: the page refreshes until it closes, so it is only shown, not waited for; each tab is opened
 				viewModel.SelectedPage = page;
@@ -319,6 +320,45 @@ public sealed class MainWindowTests
 			TestContext.Current.CancellationToken);
 	}
 
+	[Fact]
+	public async Task GivenAScannerWhenTheScanPageIsOpenedAndUsedThenShowsItsViewAndThePage()
+	{
+		await this.headless.Session.Dispatch(
+			async () =>
+			{
+				// Arrange
+				using TemporaryDirectory folder = new TemporaryDirectory();
+				using IHost host = MainWindowTests.CreateHost(folder);
+				MainWindowViewModel viewModel = host.Services.GetRequiredService<MainWindowViewModel>();
+				MainWindow window = new MainWindow { DataContext = viewModel };
+
+				window.Show();
+				await viewModel.InitializeCommand.ExecuteAsync(null);
+				await MainWindowTests.SettleAsync(viewModel);
+
+				// Act
+				ScanPageViewModel page = Assert.IsType<ScanPageViewModel>(viewModel.Pages[3]);
+				viewModel.SelectedPage = page;
+				await page.ActivationTask;
+				await page.SelectionTask;
+				await page.ScanCommand.ExecuteAsync(null);
+				Dispatcher.UIThread.RunJobs();
+
+				// Assert
+				ScanPageView shown = Assert.Single(window.GetVisualDescendants().OfType<ScanPageView>());
+				Assert.Equal(4, shown.GetVisualDescendants().OfType<ComboBox>().Count());
+				Assert.Contains(shown.GetVisualDescendants().OfType<TextBlock>(), text => text.Text == "Hall");
+				Assert.Contains(shown.GetVisualDescendants().OfType<TextBlock>(), text => text.Text == page.Result && text.IsVisible);
+				Assert.Null(page.Error);
+
+				viewModel.SelectedPage = viewModel.Pages[0];
+				window.Close();
+
+				return true;
+			},
+			TestContext.Current.CancellationToken);
+	}
+
 	private static IHost CreateHost(TemporaryDirectory folder, FakePrinterCatalog? catalog = null)
 	{
 		// Fake printers from two print systems, so the test doesn't depend on the machine's
@@ -331,7 +371,7 @@ public sealed class MainWindowTests
 
 		return DemoHost.Create(
 			new DemoPaths(folder.FullPath),
-			services => services.AddSingleton<IPrintServices>(new FakePrintServices(catalog)));
+			services => services.AddSingleton<IPrintServices>(new FakePrintServices(catalog)).AddSingleton<IScanServices>(new FakeScanServices()));
 	}
 
 	private static async Task SettleAsync(MainWindowViewModel viewModel)

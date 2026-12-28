@@ -20,6 +20,8 @@ A cross-platform printing library for .NET: find printers, read their capabiliti
 | `Latiprimere.Documents.Rendering` | Optional: makes documents into ZPL labels or ESC/POS receipts in the printer's own dots |
 | `Latiprimere.AppSocket` | Optional: prints raw data to label, receipt and other printers on port 9100, with no print queue |
 | `Latiprimere.Preview` | Optional: shows each page of a PDF, image or text as it would print, as pixels or PNG, with no UI framework |
+| `Latiprimere.Scanning` | Optional: the scanner catalog, and scanning to one PDF or a file for each page |
+| `Latiprimere.Scanning.Escl` | Optional: scans from network scanners with eSCL, without a driver |
 
 Install `Latiprimere` and the print systems you need:
 

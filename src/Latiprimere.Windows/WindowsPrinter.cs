@@ -1,7 +1,6 @@
 using System.Globalization;
 using System.Xml;
 using Latiprimere.Ipp;
-using Latiprimere.Ipp.Discovery;
 using Latiprimere.Ipp.Documents;
 using Latiprimere.Ipp.Mapping;
 using Latiprimere.Ipp.Raster;
@@ -1262,7 +1261,7 @@ internal sealed class WindowsPrinter : IWindowsPrinter
 	/// <returns>Whether it is the queue's printer; one that doesn't report a UUID isn't trusted.</returns>
 	private static bool IsSamePrinter(string uuid, SharpIpp.Protocol.Models.PrinterDescriptionAttributes? attributes)
 	{
-		string? reported = attributes is null ? null : DnsSdServiceMapper.NormalizeUuid(IppValueReader.ReadReference(attributes.PrinterUUID));
+		string? reported = attributes is null ? null : DnsSdText.NormalizeUuid(IppValueReader.ReadReference(attributes.PrinterUUID));
 
 		return reported == uuid;
 	}

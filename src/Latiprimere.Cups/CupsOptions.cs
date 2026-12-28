@@ -12,7 +12,7 @@ public sealed class CupsOptions
 	/// <summary>
 	/// The default longest wait for a TCP connection to the CUPS server to open.
 	/// </summary>
-	public static readonly TimeSpan DefaultConnectTimeout = IppHttpClientFactory.DefaultConnectTimeout;
+	public static readonly TimeSpan DefaultConnectTimeout = TcpHttpHandler.DefaultConnectTimeout;
 
 	private TimeSpan connectTimeout = CupsOptions.DefaultConnectTimeout; // Backs ConnectTimeout
 	private CupsEncryption encryption = CupsEncryption.Automatic;        // Backs Encryption
@@ -170,7 +170,7 @@ public sealed class CupsOptions
 
 		set
 		{
-			IppHttpClientFactory.ValidateConnectTimeout(value);
+			TcpHttpHandler.ValidateConnectTimeout(value);
 			this.connectTimeout = value;
 		}
 	}

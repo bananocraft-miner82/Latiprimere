@@ -25,7 +25,7 @@ internal sealed partial class MainWindowViewModel : ObservableObject
 	/// <param name="pages">The pages, in the order of their tabs.</param>
 	/// <param name="appInfo">What the demo is running on.</param>
 	/// <param name="prompts">The prompt shown over the window, such as signing in.</param>
-	/// <param name="handoff">The Designer page's hand-off, which opens the Printers page; <see langword="null"/> without one.</param>
+	/// <param name="handoff">The Designer and Scan pages' hand-off, which opens the Printers page; <see langword="null"/> without one.</param>
 	public MainWindowViewModel(
 		ICurrentSettings settings,
 		IPrintServices printServices,
@@ -118,7 +118,7 @@ internal sealed partial class MainWindowViewModel : ObservableObject
 	}
 
 	/// <summary>
-	/// Opens the Printers page, whose printer's Print tab takes the template the Designer page handed over.
+	/// Opens the Printers page, whose printer's Print tab takes the file the Designer or Scan page handed over.
 	/// </summary>
 	/// <param name="sender">The hand-off.</param>
 	/// <param name="e">Nothing.</param>

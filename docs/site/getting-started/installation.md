@@ -24,6 +24,8 @@ Latiprimere is split into small packages: one that finds printers, and one for e
 | `Latiprimere.Documents.Rendering` | Optional: makes the pages of a `Latiprimere.Documents` document into ZPL labels or an ESC/POS receipt, rendered in the printer's own dots, for label and receipt printers. Needs a renderer, such as `Latiprimere.Rendering.Pdfium`. See [Print a document on a label or receipt printer](/docs/guides/labels-and-receipts/#print-a-document-on-a-label-or-receipt-printer). |
 | `Latiprimere.AppSocket` | Optional: prints raw data, such as ZPL or ESC/POS, to label and receipt printers on port 9100, with no print queue set up. See [Printers on port 9100](/docs/guides/printers-on-port-9100/). |
 | `Latiprimere.Preview` | Optional: shows each page of a PDF, image or text as it would print, as pixels or PNG, for a web app, a service or a UI control, with no UI framework. Needs a renderer, such as `Latiprimere.Rendering.Pdfium`. See [Previewing a print](/docs/guides/previewing-a-print/). |
+| `Latiprimere.Scanning` | Optional: scans from the glass or the feeder of a scanner, to one PDF or a file for each page. Needs an adapter, such as `Latiprimere.Scanning.Escl`, but not the `Latiprimere` package. See [Scanning documents](/docs/guides/scanning-documents/). |
+| `Latiprimere.Scanning.Escl` | Optional: finds network scanners that speak eSCL, as many printers that scan do, and scans from them without a driver, on any platform. |
 
 `Latiprimere.Abstractions`, with the interfaces and types, comes with them. Reference it on its own only from a library that should depend on the interfaces and nothing else.
 

@@ -1,4 +1,5 @@
 using Latiprimere.Demo.Resources;
+using Latiprimere.Scanning;
 
 namespace Latiprimere.Demo.Presentation;
 
@@ -47,7 +48,9 @@ internal static class ErrorPresenter
 				DemoStrings.ErrorPrintTitle,
 				DemoStrings.FormatErrorWithNativeCode(exception.Message, code)),
 			PrintException => new ErrorInfo(DemoStrings.ErrorPrintTitle, exception.Message),
-			_ => new ErrorInfo(DemoStrings.ErrorUnexpectedTitle, exception.Message),
+			ScanCertificateException => new ErrorInfo(DemoStrings.ErrorCertificateTitle, exception.Message),
+			ScanException => new ErrorInfo(DemoStrings.ErrorScanTitle, exception.Message),
+			_ => new ErrorInfo(DemoStrings.ErrorUnexpectedTitle, exception.Message)
 		};
 	}
 

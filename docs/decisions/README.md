@@ -90,12 +90,15 @@ Statuses: **Proposed** → **Accepted** / **Rejected**, or later **Superseded by
 | [0082](0082-api-review-designer-models.md) | Public API review of the designer's models | Accepted |
 | [0083](0083-resolution-and-pages-per-sheet.md) | Resolution and pages per sheet as typed options | Accepted |
 | [0084](0084-office-and-label-settings-and-job-accounting.md) | Office and label settings, and job accounting | Accepted |
-| [0085](0085-shared-source-in-latiprimere-common.md) | Shared source in Latiprimere.Common | Accepted |
+| [0085](0085-shared-source-in-latiprimere-common.md) | Shared source in Latiprimere.Common | Accepted; partly amended by 0091 |
 | [0086](0086-kerberos-authentication.md) | Kerberos authentication | Accepted |
 | [0087](0087-several-documents-in-one-job.md) | Several documents in one job | Accepted |
 | [0088](0088-durable-outbox.md) | A durable outbox | Accepted |
 | [0089](0089-embedded-truetype-and-opentype-fonts.md) | Documents stage 2b: embedded TrueType and OpenType fonts | Accepted |
 | [0090](0090-documents-as-zpl-and-esc-pos.md) | Documents stage 3: documents as ZPL and ESC/POS | Accepted |
+| [0091](0091-scanning-fax-and-cloud-printing.md) | Scanning, fax and cloud printing | Scanning accepted; fax and cloud printing proposed |
+| [0092](0092-api-review-scanning.md) | Public API review of scanning | Accepted |
+| [0093](0093-searching-without-multicast-replies.md) | Searching the network where multicast replies don't arrive | Accepted |
 
 ## Template
 

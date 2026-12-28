@@ -1,0 +1,115 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<root>
+	<resheader name="resmimetype">
+		<value>text/microsoft-resx</value>
+	</resheader>
+	<resheader name="version">
+		<value>2.0</value>
+	</resheader>
+	<resheader name="reader">
+		<value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+	</resheader>
+	<resheader name="writer">
+		<value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+	</resheader>
+	<data name="ScanFailed" xml:space="preserve">
+		<value>The scanning operation failed.</value>
+		<comment>Default message of ScanException.</comment>
+	</data>
+	<data name="ScannerNotFound" xml:space="preserve">
+		<value>The scanner was not found.</value>
+		<comment>Default message of ScannerNotFoundException.</comment>
+	</data>
+	<data name="ScannerNotFoundWithId" xml:space="preserve">
+		<value>The scanner '{0}' was not found.</value>
+		<comment>{0} is the scanner ID, without credentials.</comment>
+	</data>
+	<data name="ScannerUnreachable" xml:space="preserve">
+		<value>The scanner couldn't be reached. Check that it is on and connected to the network.</value>
+		<comment>Default message of ScannerUnreachableException.</comment>
+	</data>
+	<data name="AuthenticationRequired" xml:space="preserve">
+		<value>The scanner needs a user name and password, or didn't accept the ones given.</value>
+		<comment>Default message of ScanAuthenticationException.</comment>
+	</data>
+	<data name="CertificateNotTrusted" xml:space="preserve">
+		<value>The scanner's certificate isn't trusted.</value>
+		<comment>Default message of ScanCertificateException.</comment>
+	</data>
+	<data name="ScanSystemUnavailable" xml:space="preserve">
+		<value>No supported scan system is available. Register a Latiprimere scanning adapter, such as Latiprimere.Scanning.Escl.</value>
+		<comment>Default message of ScanSystemUnavailableException.</comment>
+	</data>
+	<data name="ScanSystemFailed" xml:space="preserve">
+		<value>The {0} scan system failed: {1}</value>
+		<comment>{0} is the scan system's name; {1} its failure's message. Wraps a failure that wasn't a ScanException.</comment>
+	</data>
+	<data name="AllScanSystemsFailed" xml:space="preserve">
+		<value>Every scan system failed. The inner exception lists each failure.</value>
+		<comment>Thrown when several scan systems are registered and all of them fail.</comment>
+	</data>
+	<data name="NoSource" xml:space="preserve">
+		<value>The scanner '{0}' lists neither a glass nor a feeder to scan from.</value>
+		<comment>{0} is the scanner ID.</comment>
+	</data>
+	<data name="SourceNotSupported" xml:space="preserve">
+		<value>The scanner '{0}' has no {1} to scan from.</value>
+		<comment>{0} is the scanner ID; {1} is SourceFlatbed or SourceFeeder.</comment>
+	</data>
+	<data name="DuplexFromFlatbed" xml:space="preserve">
+		<value>Both sides of a sheet can't be scanned from the glass. Use the feeder, or turn the sheet over and scan again.</value>
+		<comment>ScanOptions.Duplex with ScanSource.Flatbed.</comment>
+	</data>
+	<data name="DuplexNotSupported" xml:space="preserve">
+		<value>The scanner '{0}' can't scan both sides of a sheet.</value>
+		<comment>{0} is the scanner ID.</comment>
+	</data>
+	<data name="ColorModeNotSupported" xml:space="preserve">
+		<value>The scanner '{0}' can't scan in {1} from the {2}. It offers: {3}.</value>
+		<comment>{0} is the scanner ID; {1} the ScanColorMode; {2} the source; {3} the colour modes it has.</comment>
+	</data>
+	<data name="ResolutionNotSupported" xml:space="preserve">
+		<value>The scanner '{0}' can't scan at {1} dpi from the {2}. It offers: {3}.</value>
+		<comment>{0} is the scanner ID; {1} the resolution; {2} the source; {3} the resolutions it has.</comment>
+	</data>
+	<data name="FormatNotSupported" xml:space="preserve">
+		<value>The scanner '{0}' can't give a scan from the {2} as {1}. It offers: {3}.</value>
+		<comment>{0} is the scanner ID; {1} the ScanFormat; {2} the source; {3} the formats it has.</comment>
+	</data>
+	<data name="MediaSizeNotSupported" xml:space="preserve">
+		<value>The scanner '{0}' can't scan {1} from the {2}: it scans from {3} × {4} mm to {5} × {6} mm.</value>
+		<comment>{0} is the scanner ID; {1} the size's display name; {2} the source; {3} to {6} the smallest and largest areas.</comment>
+	</data>
+	<data name="SourceFlatbed" xml:space="preserve">
+		<value>glass</value>
+		<comment>A place to scan from, within the other messages.</comment>
+	</data>
+	<data name="SourceFeeder" xml:space="preserve">
+		<value>feeder</value>
+		<comment>A place to scan from, within the other messages.</comment>
+	</data>
+	<data name="DocumentsAlreadyRead" xml:space="preserve">
+		<value>This scan's documents have been asked for before. The scanner gives each only once, so start another scan.</value>
+		<comment>IScanJob.GetDocumentsAsync called twice.</comment>
+	</data>
+	<data name="PdfOutputNotWritable" xml:space="preserve">
+		<value>The stream to save the PDF to can't be written.</value>
+		<comment>IScanJob.SaveAsPdfAsync's output.</comment>
+	</data>
+	<data name="PdfPageUnusable" xml:space="preserve">
+		<value>Page {0} of the scan can't go in a PDF: it is damaged, too large, or a kind of JPEG that PDFs can't hold. The inner exception says which.</value>
+		<comment>{0} is the page's number.</comment>
+	</data>
+	<data name="PdfSeveralDocuments" xml:space="preserve">
+		<value>The scanner made more than one document of the scan, and at least one is a PDF, which can't be joined to the others. Scan as JPEG to have one PDF, or read each document with GetDocumentsAsync.</value>
+		<comment>IScanJob.SaveAsPdfAsync, with ScanFormat.Pdf.</comment>
+	</data>
+	<data name="PdfTooLarge" xml:space="preserve">
+		<value>The scan is too large for one PDF, which can hold {0} bytes. It has the pages before page {1}.</value>
+		<comment>{0} is the limit; {1} the number of the page that didn't fit.</comment>
+	</data>
+	<data name="PdfWithoutPages" xml:space="preserve">
+		<value>The scan gave nothing to save.</value>
+		<comment>IScanJob.SaveAsPdfAsync, for a scan that ended without a page or a failure.</comment>
+	</data>
+</root>

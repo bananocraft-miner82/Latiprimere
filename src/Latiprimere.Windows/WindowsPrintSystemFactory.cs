@@ -126,7 +126,7 @@ public static class WindowsPrintSystemFactory
 			WindowsPrintSystemFactory.ValidateIppCredentials(options);
 
 			// Each pinned fingerprint is checked as the trust is made
-			_ = new IppCertificateTrust(options.IppTrustedCertificateFingerprints, options.IppPrinterCertificateFingerprints, callback: null, systemTrustHosts: null);
+			_ = IppCertificateTrust.Create(options.IppTrustedCertificateFingerprints, options.IppPrinterCertificateFingerprints, callback: null, systemTrustHosts: null);
 		}
 	}
 
@@ -173,7 +173,7 @@ public static class WindowsPrintSystemFactory
 		WindowsPrintSystemFactory.ValidateIppCredentials(options);
 
 		// Certificates and passwords as for printers printed to directly (ADR 0037, ADR 0042)
-		IppCertificateTrust trust = IppCertificateTrust.CreateForPrinters
+		CertificateTrust trust = IppCertificateTrust.CreateForPrinters
 		(
 			options.IppTrustedCertificateFingerprints,
 			options.IppPrinterCertificateFingerprints,

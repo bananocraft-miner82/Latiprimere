@@ -8,10 +8,10 @@ internal static class ExitCodes
 	/// <summary>The command succeeded.</summary>
 	internal const int Success = 0;
 
-	/// <summary>A print operation failed.</summary>
+	/// <summary>A print operation or a scan failed.</summary>
 	internal const int PrintFailed = 1;
 
-	/// <summary>No print system is available.</summary>
+	/// <summary>No print system, or no scan system, is available.</summary>
 	internal const int PrintingUnavailable = 2;
 
 	/// <summary>

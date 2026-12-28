@@ -415,7 +415,7 @@ internal sealed class IppNetworkPrintSystem : IPrintSystem
 	/// <returns>Whether the printer is the same, as far as can be told.</returns>
 	private bool IsSamePrinter(DiscoveredIppPrinter known, PrinterDescriptionAttributes attributes)
 	{
-		string? reportedUuid = DnsSdServiceMapper.NormalizeUuid(IppValueReader.ReadReference(attributes.PrinterUUID));
+		string? reportedUuid = DnsSdText.NormalizeUuid(IppValueReader.ReadReference(attributes.PrinterUUID));
 
 		return known.Uuid is null
 			|| known.Uuid == reportedUuid

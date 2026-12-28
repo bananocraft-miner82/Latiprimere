@@ -165,7 +165,7 @@ internal sealed class WindowsIppRoute : IDisposable
 			return null;
 		}
 
-		string? uuid = DnsSdServiceMapper.NormalizeUuid(spool.GetWsdPrinterUuid(portName));
+		string? uuid = DnsSdText.NormalizeUuid(spool.GetWsdPrinterUuid(portName));
 
 		if (uuid is null)
 		{
@@ -253,7 +253,7 @@ internal sealed class WindowsIppRoute : IDisposable
 		return this.discovery is not null
 			&& portName is not null
 			&& !printerName.StartsWith(WindowsIppRoute.PrintServerPrefix, StringComparison.Ordinal)
-			&& DnsSdServiceMapper.NormalizeUuid(spool.GetWsdPrinterUuid(portName)) is not null;
+			&& DnsSdText.NormalizeUuid(spool.GetWsdPrinterUuid(portName)) is not null;
 	}
 
 	/// <summary>

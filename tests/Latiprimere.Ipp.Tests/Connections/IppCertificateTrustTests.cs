@@ -17,7 +17,7 @@ public sealed class IppCertificateTrustTests
 		// Arrange (provided by InlineData above)
 
 		// Act
-		string normalised = IppCertificateTrust.NormalizeFingerprint(fingerprint);
+		string normalised = CertificateTrust.NormalizeFingerprint(fingerprint);
 
 		// Assert
 		Assert.Equal("3A7F00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDD", normalised);
@@ -33,7 +33,7 @@ public sealed class IppCertificateTrustTests
 		// Arrange (provided by InlineData above)
 
 		// Act
-		Action create = () => _ = new IppCertificateTrust([fingerprint], callback: null);
+		Action create = () => _ = new CertificateTrust([fingerprint], callback: null);
 
 		// Assert
 		ArgumentException exception = Assert.Throws<ArgumentException>(create);
@@ -45,7 +45,7 @@ public sealed class IppCertificateTrustTests
 	{
 		// Arrange
 		using X509Certificate2 certificate = IppCertificateTrustTests.CreateCertificate();
-		IppCertificateTrust trust = new IppCertificateTrust([], callback: null);
+		CertificateTrust trust = new CertificateTrust([], callback: null);
 
 		// Act
 		bool trusted = trust.Validate(new object(), certificate, null, SslPolicyErrors.None);
@@ -62,7 +62,7 @@ public sealed class IppCertificateTrustTests
 	{
 		// Arrange — as configured: case and IPv6 brackets don't matter
 		using X509Certificate2 certificate = IppCertificateTrustTests.CreateCertificate();
-		IppCertificateTrust trust = new IppCertificateTrust([], callback: null, systemTrustHosts: ["printer.example.com", "fd00::20"]);
+		CertificateTrust trust = new CertificateTrust([], callback: null, systemTrustHosts: ["printer.example.com", "fd00::20"]);
 
 		// Act
 		bool trusted = trust.Validate(new object(), host, certificate, null, SslPolicyErrors.None);
@@ -76,7 +76,7 @@ public sealed class IppCertificateTrustTests
 	{
 		// Arrange — a printer announced at a host with a certificate from a public authority
 		using X509Certificate2 certificate = IppCertificateTrustTests.CreateCertificate();
-		IppCertificateTrust trust = new IppCertificateTrust([], callback: null, systemTrustHosts: ["printer.example.com"]);
+		CertificateTrust trust = new CertificateTrust([], callback: null, systemTrustHosts: ["printer.example.com"]);
 
 		// Act
 		bool trusted = trust.Validate(new object(), "evil.example.net", certificate, null, SslPolicyErrors.None);
@@ -88,7 +88,7 @@ public sealed class IppCertificateTrustTests
 		RefusedCertificate? refused = trust.FindRefusal("evil.example.net");
 		Assert.NotNull(refused);
 		Assert.True(refused.IsTrustedBySystem);
-		Assert.Equal(IppCertificateTrust.GetFingerprint(certificate), refused.Fingerprint);
+		Assert.Equal(CertificateTrust.GetFingerprint(certificate), refused.Fingerprint);
 	}
 
 	[Fact]
@@ -96,7 +96,7 @@ public sealed class IppCertificateTrustTests
 	{
 		// Arrange
 		using X509Certificate2 certificate = IppCertificateTrustTests.CreateCertificate();
-		IppCertificateTrust trust = new IppCertificateTrust([IppCertificateTrust.GetFingerprint(certificate)], callback: null, systemTrustHosts: []);
+		CertificateTrust trust = new CertificateTrust([CertificateTrust.GetFingerprint(certificate)], callback: null, systemTrustHosts: []);
 
 		// Act
 		bool trusted = trust.Validate(new object(), "192.168.1.20", certificate, null, SslPolicyErrors.None);
@@ -110,7 +110,7 @@ public sealed class IppCertificateTrustTests
 	{
 		// Arrange
 		using X509Certificate2 certificate = IppCertificateTrustTests.CreateCertificate();
-		IppCertificateTrust trust = new IppCertificateTrust([], callback: null);
+		CertificateTrust trust = new CertificateTrust([], callback: null);
 
 		// Act
 		bool trusted = trust.Validate(new object(), "[fd00::20]", certificate, null, SslPolicyErrors.RemoteCertificateChainErrors);
@@ -128,7 +128,7 @@ public sealed class IppCertificateTrustTests
 		// Arrange — the application's check refuses it at first, then accepts it, as after the user said to trust it
 		using X509Certificate2 certificate = IppCertificateTrustTests.CreateCertificate();
 		bool accepts = false;
-		IppCertificateTrust trust = new IppCertificateTrust([], (_, _, _, _) => accepts);
+		CertificateTrust trust = new CertificateTrust([], (_, _, _, _) => accepts);
 		_ = trust.Validate(new object(), "192.168.1.20", certificate, null, SslPolicyErrors.RemoteCertificateChainErrors);
 		RefusedCertificate? refusedFirst = trust.FindRefusal("192.168.1.20");
 		accepts = true;
@@ -147,8 +147,8 @@ public sealed class IppCertificateTrustTests
 	{
 		// Arrange — a printer's self-signed certificate, naming another host, pinned in any case
 		using X509Certificate2 certificate = IppCertificateTrustTests.CreateCertificate();
-		string fingerprint = IppCertificateTrust.GetFingerprint(certificate).ToLowerInvariant();
-		IppCertificateTrust trust = new IppCertificateTrust([fingerprint], callback: null);
+		string fingerprint = CertificateTrust.GetFingerprint(certificate).ToLowerInvariant();
+		CertificateTrust trust = new CertificateTrust([fingerprint], callback: null);
 
 		// Act
 		bool trusted = trust.Validate(new object(), certificate, null, SslPolicyErrors.RemoteCertificateChainErrors | SslPolicyErrors.RemoteCertificateNameMismatch);
@@ -164,7 +164,7 @@ public sealed class IppCertificateTrustTests
 		// Arrange
 		using X509Certificate2 certificate = IppCertificateTrustTests.CreateCertificate();
 		using X509Certificate2 other = IppCertificateTrustTests.CreateCertificate();
-		IppCertificateTrust trust = new IppCertificateTrust([IppCertificateTrust.GetFingerprint(other)], callback: null);
+		CertificateTrust trust = new CertificateTrust([CertificateTrust.GetFingerprint(other)], callback: null);
 
 		// Act
 		bool trusted = trust.Validate(new object(), certificate, null, SslPolicyErrors.RemoteCertificateChainErrors);
@@ -181,7 +181,7 @@ public sealed class IppCertificateTrustTests
 		// Arrange (provided by InlineData above)
 		using X509Certificate2 certificate = IppCertificateTrustTests.CreateCertificate();
 		X509Certificate? seen = null;
-		IppCertificateTrust trust = new IppCertificateTrust([], (sender, cert, chain, errors) => { seen = cert; return answer; });
+		CertificateTrust trust = new CertificateTrust([], (sender, cert, chain, errors) => { seen = cert; return answer; });
 
 		// Act
 		bool trusted = trust.Validate(new object(), certificate, null, SslPolicyErrors.RemoteCertificateChainErrors);
@@ -202,9 +202,9 @@ public sealed class IppCertificateTrustTests
 		// Arrange — one printer's certificate, pinned by its addresses; the same certificate presented anywhere else
 		// (provided by InlineData above), as printers of a model sharing one made at the factory would
 		using X509Certificate2 certificate = IppCertificateTrustTests.CreateCertificate();
-		string fingerprint = IppCertificateTrust.GetFingerprint(certificate);
+		string fingerprint = CertificateTrust.GetFingerprint(certificate);
 
-		IppCertificateTrust trust = new IppCertificateTrust
+		CertificateTrust trust = IppCertificateTrust.Create
 		(
 			[],
 			[
@@ -232,7 +232,7 @@ public sealed class IppCertificateTrustTests
 		KeyValuePair<Uri, string>[] printers = [new KeyValuePair<Uri, string>(new Uri(uri), fingerprint)];
 
 		// Act
-		Action create = () => _ = new IppCertificateTrust([], printers, callback: null, systemTrustHosts: null);
+		Action create = () => _ = IppCertificateTrust.Create([], printers, callback: null, systemTrustHosts: null);
 
 		// Assert
 		Assert.Throws<ArgumentException>(create);
@@ -243,8 +243,8 @@ public sealed class IppCertificateTrustTests
 	{
 		// Arrange — one more host than are remembered, as printers announced on the network could add
 		using X509Certificate2 certificate = IppCertificateTrustTests.CreateCertificate();
-		IppCertificateTrust trust = new IppCertificateTrust([], callback: null);
-		List<string> hosts = Enumerable.Range(1, IppCertificateTrust.MaxRememberedRefusals + 1).Select(host => $"10.0.0.{host}").ToList();
+		CertificateTrust trust = new CertificateTrust([], callback: null);
+		List<string> hosts = Enumerable.Range(1, CertificateTrust.MaxRememberedRefusals + 1).Select(host => $"10.0.0.{host}").ToList();
 
 		// Act
 		foreach (string host in hosts)
@@ -254,7 +254,7 @@ public sealed class IppCertificateTrustTests
 
 		// Assert
 		Assert.NotNull(trust.FindRefusal(hosts[^1]));
-		Assert.Equal(IppCertificateTrust.MaxRememberedRefusals, hosts.Count(host => trust.FindRefusal(host) is not null));
+		Assert.Equal(CertificateTrust.MaxRememberedRefusals, hosts.Count(host => trust.FindRefusal(host) is not null));
 	}
 
 	[Fact]
@@ -262,8 +262,8 @@ public sealed class IppCertificateTrustTests
 	{
 		// Arrange — the limit reached, then a host already remembered refused again
 		using X509Certificate2 certificate = IppCertificateTrustTests.CreateCertificate();
-		IppCertificateTrust trust = new IppCertificateTrust([], callback: null);
-		List<string> hosts = Enumerable.Range(1, IppCertificateTrust.MaxRememberedRefusals).Select(host => $"10.0.0.{host}").ToList();
+		CertificateTrust trust = new CertificateTrust([], callback: null);
+		List<string> hosts = Enumerable.Range(1, CertificateTrust.MaxRememberedRefusals).Select(host => $"10.0.0.{host}").ToList();
 
 		foreach (string host in hosts)
 		{
@@ -281,7 +281,7 @@ public sealed class IppCertificateTrustTests
 	public void GivenNothingBeyondTheSystemWhenAskedThenItDoesntTrustBeyondIt()
 	{
 		// Arrange
-		IppCertificateTrust trust = new IppCertificateTrust([], callback: null);
+		CertificateTrust trust = new CertificateTrust([], callback: null);
 
 		// Act
 		bool beyond = trust.TrustsBeyondSystem;
@@ -297,7 +297,7 @@ public sealed class IppCertificateTrustTests
 		using X509Certificate2 certificate = IppCertificateTrustTests.CreateCertificate();
 
 		// Act
-		string fingerprint = IppCertificateTrust.GetFingerprint(certificate);
+		string fingerprint = CertificateTrust.GetFingerprint(certificate);
 
 		// Assert
 		Assert.Equal(Convert.ToHexString(SHA256.HashData(certificate.RawData)), fingerprint.Replace(":", string.Empty, StringComparison.Ordinal));

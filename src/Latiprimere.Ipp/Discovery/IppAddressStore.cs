@@ -290,7 +290,7 @@ internal sealed class IppAddressStore
 			InstanceName    = stored.Name,
 			PrinterUri      = printerUri,
 			SecureUri       = secureUri,
-			Uuid            = DnsSdServiceMapper.NormalizeUuid(stored.Uuid),
+			Uuid            = DnsSdText.NormalizeUuid(stored.Uuid),
 			MakeAndModel    = stored.MakeAndModel,
 			Location        = stored.Location,
 			LastSeen        = stored.LastSeen,

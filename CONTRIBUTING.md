@@ -95,6 +95,10 @@ copyright in your work. The samples in `samples/` are under the MIT No Attributi
 also allows. Each sample project's folder keeps a copy of `samples/LICENSE`; a new sample project needs one too, or
 its build fails.
 
+**If you work on scanning, don't download Mopria's eSCL specification,** and tell us if you have already read it. Our
+client is written without it, from the sources in [docs/scanning-sources.md](docs/scanning-sources.md), which also says
+which other projects' code not to read for it (ADR 0091).
+
 ---
 
 ## Golden Rules
@@ -903,6 +907,10 @@ Latiprimere is split into packages with a strict, one-way dependency hierarchy. 
   `IPdfRasterizer`, so it carries no renderer: the application registers one, such as `Latiprimere.Rendering.Pdfium`.
 - **Extensions** such as `Latiprimere.HealthChecks` and `Latiprimere.Outbox` reference `Latiprimere.Abstractions` and the Microsoft.Extensions
   packages they extend, and use only its public API, as an application would.
+- **Scanning** is apart from printing. `Latiprimere.Scanning` has its contracts and its catalog, and references only
+  `Latiprimere.Abstractions`, for the types both use, such as `MediaSize`. A scanning adapter, such as
+  `Latiprimere.Scanning.Escl`, references `Latiprimere.Scanning`, and nothing of printing references either
+  ([ADR 0091](docs/decisions/0091-scanning-fax-and-cloud-printing.md)).
 - **Document builders** such as `Latiprimere.Documents.Commands` and `Latiprimere.Documents` reference only
   `Latiprimere.Abstractions`, and make `PrintContent` from its public API. Code they share with an adapter, such as the
   PNG decoder or the PDF writer, is compiled into both from `Latiprimere.Common`, not referenced
@@ -966,8 +974,9 @@ So:
 - **No renames and no removals.** Mark a member `[Obsolete]`, with what to use instead, and remove it in the next
   major version.
 - **New enum values only where the enum says it may grow:** `DocumentFormat`, `ColorMode`, `PageOrientation`,
-  `VendorOptionKind`, `RasterPixelFormat`, `Finishing`, `PrintOptionKinds` and `IdentifyAction`, whose documentation tells callers how to
-  treat a value they don't know. Every print system
+  `VendorOptionKind`, `RasterPixelFormat`, `Finishing`, `PrintOptionKinds` and `IdentifyAction`, and scanning's
+  `ScanFailureReason`, `ScanFeederState`, `ScanSource`, `ScanColorMode` and `ScanFormat`, whose documentation tells
+  callers how to treat a value they don't know. Every print or scan system
   handles the new value, or refuses it as documented, in the same change. The others follow IPP's own states and
   modes, and don't grow before a major version ([ADR 0044](docs/decisions/0044-room-to-grow-after-1-0.md)).
 - **New features go where the rules allow:** new packages, optional interfaces a print system may implement besides
@@ -1048,6 +1057,8 @@ Each source project has a matching test project, and the folder structure inside
 | `src/Latiprimere.AppSocket` | `tests/Latiprimere.AppSocket.Tests` |
 | `src/Latiprimere.Preview` | `tests/Latiprimere.Preview.Tests` |
 | `src/Latiprimere.Outbox` | `tests/Latiprimere.Outbox.Tests` |
+| `src/Latiprimere.Scanning` | `tests/Latiprimere.Scanning.Tests` |
+| `src/Latiprimere.Scanning.Escl` | `tests/Latiprimere.Scanning.Escl.Tests` |
 
 ```
 src/Latiprimere.Cups/

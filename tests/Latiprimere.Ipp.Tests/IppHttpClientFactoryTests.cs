@@ -89,7 +89,7 @@ public sealed class IppHttpClientFactoryTests
 		TimeSpan connectTimeout = TimeSpan.FromMilliseconds(int.MaxValue) + TimeSpan.FromMilliseconds(1);
 
 		// Act
-		Action validate = () => IppHttpClientFactory.ValidateConnectTimeout(connectTimeout);
+		Action validate = () => TcpHttpHandler.ValidateConnectTimeout(connectTimeout);
 
 		// Assert
 		Assert.Throws<ArgumentOutOfRangeException>(validate);

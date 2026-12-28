@@ -119,7 +119,7 @@ Add the `Latiprimere.Rendering.Pdfium` package and call `AddLatiprimerePdfium()`
 Check that the CUPS scheduler is running: `lpstat -r` should say so. In a container, CUPS usually isn't installed; point Latiprimere at a CUPS server with `AddLatiprimereCups(options => options.Server = "host:631")`, or print to network printers directly.
 
 **A network printer isn't found.**
-Discovery only sees printers on the same part of the network, and needs multicast DNS (UDP port 5353) to get through firewalls. Add the printer by its address instead: see [Network printers over IPP](/docs/print-systems/network-printers/). A printer that sleeps may not answer the search: `AddressStorePath` remembers where each printer was last seen.
+Discovery only sees printers on the same part of the network, and needs firewalls to let its questions out to UDP port 5353, and the answers back. Wi-Fi that keeps devices apart, as guest networks do, hides printers too. Add the printer by its address instead: see [Network printers over IPP](/docs/print-systems/network-printers/). A printer that sleeps may not answer the search: `AddressStorePath` remembers where each printer was last seen.
 
 **A network printer's `ipps://` address "presented a certificate that isn't trusted".**
 Printers make their own certificates, which no computer trusts. Check the fingerprint, in the message and in the `PrintCertificateException`'s `CertificateFingerprint`, against the printer's web page, then pin it: see [Secure network printers](/docs/print-systems/secure-printers/).

@@ -136,7 +136,7 @@ internal sealed record IppConnectionSecurity
 	(
 		NetworkCredential?                                credentials,
 		IEnumerable<KeyValuePair<Uri, NetworkCredential>> printerCredentials,
-		IppCertificateTrust                               trust
+		CertificateTrust                               trust
 	)
 	{
 		ArgumentNullException.ThrowIfNull(printerCredentials);

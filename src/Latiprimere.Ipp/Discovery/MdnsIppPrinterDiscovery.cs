@@ -1,5 +1,3 @@
-using Tmds.MDns;
-
 namespace Latiprimere.Ipp.Discovery;
 
 /// <summary>
@@ -14,18 +12,11 @@ internal sealed class MdnsIppPrinterDiscovery : IIppPrinterDiscovery
 		DnsSdServiceMapper.IppsServiceType,
 	};
 
-	/// <summary>
-	/// How long after the first query the second is sent, in milliseconds: the least RFC 6762 (section 5.2) allows.
-	/// The browser otherwise waits 5 seconds, so a search of the default 2 seconds asks once, and a printer that
-	/// misses that query, as one busy with a job may, isn't heard. Later queries keep the browser's own spacing.
-	/// </summary>
-	internal const int SecondQueryDelayMilliseconds = 1000;
-
 	/// <inheritdoc/>
 	public async Task<IReadOnlyList<DiscoveredIppPrinter>> DiscoverAsync(TimeSpan duration, CancellationToken cancellationToken)
 	{
 		AnnouncementCollector collector = new AnnouncementCollector();
-		await MdnsIppPrinterDiscovery.BrowseAsync(collector, duration, stopsWhenFound: true, cancellationToken).ConfigureAwait(false);
+		await DnsSdBrowser.BrowseAsync(MdnsIppPrinterDiscovery.ServiceTypes, collector, duration, stopsWhenFound: true, cancellationToken).ConfigureAwait(false);
 
 		return MdnsIppPrinterDiscovery.ToPrinters(collector.GetServices());
 	}
@@ -44,7 +35,7 @@ internal sealed class MdnsIppPrinterDiscovery : IIppPrinterDiscovery
 			service => MdnsIppPrinterDiscovery.EndsSearch(service, instanceName)
 		);
 
-		await MdnsIppPrinterDiscovery.BrowseAsync(collector, timeout, stopsWhenFound: true, cancellationToken).ConfigureAwait(false);
+		await DnsSdBrowser.BrowseAsync(MdnsIppPrinterDiscovery.ServiceTypes, collector, timeout, stopsWhenFound: true, cancellationToken).ConfigureAwait(false);
 
 		return MdnsIppPrinterDiscovery.FindInstance(collector.GetServices(), instanceName);
 	}
@@ -64,7 +55,7 @@ internal sealed class MdnsIppPrinterDiscovery : IIppPrinterDiscovery
 			service => DnsSdServiceMapper.ToDiscoveredPrinter(service)?.Uuid == uuid
 		);
 
-		await MdnsIppPrinterDiscovery.BrowseAsync(collector, timeout, stopsWhenFound: false, cancellationToken).ConfigureAwait(false);
+		await DnsSdBrowser.BrowseAsync(MdnsIppPrinterDiscovery.ServiceTypes, collector, timeout, stopsWhenFound: false, cancellationToken).ConfigureAwait(false);
 
 		return MdnsIppPrinterDiscovery.ToUuidResult(collector.GetServices(), collector.GetWantedAnnouncements(), uuid);
 	}
@@ -100,21 +91,6 @@ internal sealed class MdnsIppPrinterDiscovery : IIppPrinterDiscovery
 	internal static DiscoveredIppPrinter? FindUuid(IEnumerable<DnsSdService> services, string uuid)
 	{
 		return MdnsIppPrinterDiscovery.ToPrinters(services).FirstOrDefault(printer => printer.Uuid == uuid);
-	}
-
-	/// <summary>
-	/// Sets when a browser sends its queries: the second after <see cref="SecondQueryDelayMilliseconds"/> rather
-	/// than the browser's 5 seconds, so even a short search asks twice.
-	/// </summary>
-	/// <param name="parameters">The browser's query parameters, changed in place.</param>
-	internal static void ConfigureQueries(QueryParameters parameters)
-	{
-		ArgumentNullException.ThrowIfNull(parameters);
-
-		// Two queries this close, then the browser's own interval: RFC 6762 wants at least a second between the
-		// first two, and longer gaps after
-		parameters.StartQueryCount = 2;
-		parameters.StartQueryInterval = MdnsIppPrinterDiscovery.SecondQueryDelayMilliseconds;
 	}
 
 	/// <summary>
@@ -172,51 +148,6 @@ internal sealed class MdnsIppPrinterDiscovery : IIppPrinterDiscovery
 		IEnumerable<DnsSdService> matches = services.Where(service => MdnsIppPrinterDiscovery.IsInstance(service, instanceName));
 
 		return MdnsIppPrinterDiscovery.ToPrinters(matches).FirstOrDefault();
-	}
-
-	/// <summary>
-	/// Browses until the duration passes or the collector finds the service it wants.
-	/// </summary>
-	/// <param name="collector">Collects the announcements.</param>
-	/// <param name="duration">How long to browse at most.</param>
-	/// <param name="stopsWhenFound">Whether to stop once the collector finds the service it wants.</param>
-	/// <param name="cancellationToken">A token to stop browsing early.</param>
-	/// <returns>A task that completes when browsing has stopped.</returns>
-	/// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> was cancelled.</exception>
-	private static async Task BrowseAsync(AnnouncementCollector collector, TimeSpan duration, bool stopsWhenFound, CancellationToken cancellationToken)
-	{
-		// Collect services from the browser's events: its own collection is cleared by StopBrowse, and isn't
-		// safe to read while it is being updated on the browser's threads
-		ServiceBrowser browser = new ServiceBrowser();
-		browser.ServiceAdded += collector.Browser_ServiceAdded;
-		browser.ServiceChanged += collector.Browser_ServiceAdded;
-		browser.ServiceRemoved += collector.Browser_ServiceRemoved;
-
-		// Read by the browser each time it queries, so set before it starts
-		MdnsIppPrinterDiscovery.ConfigureQueries(browser.QueryParameters);
-
-		try
-		{
-			// Inside the try: a start that fails partway leaves the browser browsing, with the network's change events
-			// subscribed, and StopBrowse releases them
-			browser.StartBrowse(MdnsIppPrinterDiscovery.ServiceTypes, useSynchronizationContext: false);
-
-			// Cancelling the delay once the wanted service arrives releases its timer straight away
-			using CancellationTokenSource delayCancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-
-			Task delay = Task.Delay(duration, delayCancellation.Token);
-			await (stopsWhenFound ? Task.WhenAny(delay, collector.WantedServiceFound) : Task.WhenAny(delay)).ConfigureAwait(false);
-			delayCancellation.Cancel();
-			cancellationToken.ThrowIfCancellationRequested();
-		}
-		finally
-		{
-			// StopBrowse reports every known service as removed, so stop listening before stopping the browser
-			browser.ServiceAdded -= collector.Browser_ServiceAdded;
-			browser.ServiceChanged -= collector.Browser_ServiceAdded;
-			browser.ServiceRemoved -= collector.Browser_ServiceRemoved;
-			browser.StopBrowse();
-		}
 	}
 
 	/// <summary>

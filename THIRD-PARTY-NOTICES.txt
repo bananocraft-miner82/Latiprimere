@@ -51,7 +51,8 @@ Microsoft.Extensions packages they depend on
   Licence:   MIT
   Copyright: Copyright (c) .NET Foundation and Contributors
   Used by:   Latiprimere, Latiprimere.AppSocket, Latiprimere.Cups, Latiprimere.HealthChecks, Latiprimere.Ipp,
-             Latiprimere.Outbox, Latiprimere.Preview, Latiprimere.Rendering.Pdfium, Latiprimere.Windows
+             Latiprimere.Outbox, Latiprimere.Preview, Latiprimere.Rendering.Pdfium, Latiprimere.Scanning,
+             Latiprimere.Scanning.Escl, Latiprimere.Windows
   Source:    https://github.com/dotnet/dotnet
   Notices:   each of these packages carries its own THIRD-PARTY-NOTICES.TXT
 
@@ -64,7 +65,8 @@ SharpIppNext
 Tmds.MDns
   Licence:   MIT
   Copyright: Copyright (c) Tom Deseyn
-  Used by:   Latiprimere.Ipp, and so Latiprimere.Cups, Latiprimere.Preview and Latiprimere.Windows
+  Used by:   Latiprimere.Ipp, and so Latiprimere.Cups, Latiprimere.Preview and Latiprimere.Windows; and
+             Latiprimere.Scanning.Escl
   Source:    https://github.com/tmds/Tmds.MDns
 
 PDFium, as built by pdfium-binaries (bblanchon.PDFium.Win32, bblanchon.PDFium.Linux, bblanchon.PDFium.macOS)
