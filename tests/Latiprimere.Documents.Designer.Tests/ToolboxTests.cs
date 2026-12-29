@@ -120,11 +120,7 @@ public sealed class ToolboxTests(HeadlessSessionFixture headless)
 				ListBoxItem item = (ListBoxItem)list.ContainerFromItem(box)!;
 				Point at = item.TranslatePoint(new Point(item.Bounds.Width / 2, item.Bounds.Height / 2), window)!.Value;
 
-				window.MouseDown(at, MouseButton.Left);
-				window.MouseUp(at, MouseButton.Left);
-				window.MouseDown(at, MouseButton.Left);
-				window.MouseUp(at, MouseButton.Left);
-				Dispatcher.UIThread.RunJobs();
+				window.DoubleClick(at);
 				DocumentElement made = designer.ViewModel.Document.Get(ToolboxTests.Text.Parent().Child(1));
 				window.Close();
 

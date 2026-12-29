@@ -274,8 +274,7 @@ public sealed class TypingOnPagesTests(HeadlessSessionFixture headless)
 			Point to = shown.ToWindow(new Point(second.X + 20, second.Bottom + 4));
 
 			// Act
-			await shown.ClickAsync(new Point(first.X + 20, first.Center.Y));
-			shown.Window.MouseDown(from, MouseButton.Left);
+			shown.Window.PressTwice(from);
 			shown.Window.MouseMove(new Point((from.X + to.X) / 2, (from.Y + to.Y) / 2), RawInputModifiers.LeftMouseButton);
 			shown.Window.MouseMove(to, RawInputModifiers.LeftMouseButton);
 			shown.Window.MouseUp(to, MouseButton.Left);
@@ -519,9 +518,7 @@ public sealed class TypingOnPagesTests(HeadlessSessionFixture headless)
 			Point other = shown.ToWindow(new Point(second.X + 6, second.Center.Y));
 			IPointer? pointer = null;
 			shown.Pages.AddHandler(InputElement.PointerPressedEvent, (sender, e) => pointer = e.Pointer, Avalonia.Interactivity.RoutingStrategies.Tunnel, handledEventsToo: true);
-			shown.Window.MouseDown(on, MouseButton.Left);
-			shown.Window.MouseUp(on, MouseButton.Left);
-			shown.Window.MouseDown(on, MouseButton.Left);
+			shown.Window.PressTwice(on);
 			pointer!.Capture(null);
 			Dispatcher.UIThread.RunJobs();
 
@@ -621,8 +618,7 @@ public sealed class TypingOnPagesTests(HeadlessSessionFixture headless)
 			// In sight, as a click is
 			this.Pages.FindAncestorOfType<ScrollViewer>()!.Offset = new Vector(0, point.Y - 60);
 			Dispatcher.UIThread.RunJobs();
-			this.PressAt(point);
-			this.PressAt(point);
+			this.Window.DoubleClick(this.ToWindow(point));
 			await this.SettleAsync().ConfigureAwait(true);
 		}
 
@@ -669,8 +665,7 @@ public sealed class TypingOnPagesTests(HeadlessSessionFixture headless)
 		{
 			Rect place = this.Place(index);
 			Point point = new Point(place.X + across, place.Center.Y);
-			this.PressAt(point);
-			this.PressAt(point);
+			this.Window.DoubleClick(this.ToWindow(point));
 			await this.SettleAsync().ConfigureAwait(true);
 		}
 
