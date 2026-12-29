@@ -13,6 +13,13 @@ public sealed class FakePrinterBehaviour
 	public int BusyPrintJobs { get; set; }
 
 	/// <summary>
+	/// Gets or sets the OAuth access token every request must carry, or <see langword="null"/>, the default, to ask for
+	/// none. Changing it makes the old one count as expired. While it is set, the printer says <c>oauth</c> in
+	/// <c>uri-authentication-supported</c>, and it takes the place of any password or Kerberos (ADR 0094).
+	/// </summary>
+	public string? AcceptedAccessToken { get; set; }
+
+	/// <summary>
 	/// Gets or sets how long the printer waits before answering each request.
 	/// </summary>
 	public TimeSpan ResponseDelay { get; set; }

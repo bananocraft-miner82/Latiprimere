@@ -365,6 +365,14 @@ internal sealed class IppPrintJob : IPrintJob
 	/// </remarks>
 	private async Task<PrintJobStatus> CreateNoLongerListedStatusAsync(CancellationToken cancellationToken)
 	{
+		// The cloud's printers may have given the job up as unknown before deleting it, so nothing is assumed (ADR 0094)
+		if (this.context.ForgottenJobsAreUnknown)
+		{
+			return this.kept.Status is { IsTerminal: true } last
+				? last
+				: IppJobStatusMapper.ToEndNotKnownStatus(this.Id, this.context.TimeProvider.GetUtcNow());
+		}
+
 		PrinterDescriptionAttributes? printer = await IppPrinterQueries
 			.GetAttributesAsync
 			(

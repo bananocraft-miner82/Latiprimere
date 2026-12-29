@@ -151,7 +151,22 @@ public sealed class PrintOutbox : IAsyncDisposable, IDisposable
 		ArgumentNullException.ThrowIfNull(documents);
 		ArgumentNullException.ThrowIfNull(options);
 
-		return this.EnqueueCoreAsync(printerId, documents, options, cancellationToken);
+		return this.EnqueueCoreAsync(printerId, documents, options, reference: null, cancellationToken);
+	}
+
+	/// <summary>
+	/// Adds a job of one document that came from elsewhere, keeping what it is known by there with it, in one write
+	/// (ADR 0094).
+	/// </summary>
+	/// <param name="printerId">The printer it is for, as the catalog knows it.</param>
+	/// <param name="content">The document.</param>
+	/// <param name="options">How to print it.</param>
+	/// <param name="reference">What it is known by where it came from, <see cref="OutboxJob.Reference"/>.</param>
+	/// <param name="cancellationToken">A token to stop adding it; once added, it is kept.</param>
+	/// <returns>The job, on disk.</returns>
+	internal Task<OutboxJob> EnqueueAsync(string printerId, PrintContent content, PrintOptions options, string reference, CancellationToken cancellationToken)
+	{
+		return this.EnqueueCoreAsync(printerId, [content], options, reference, cancellationToken);
 	}
 
 	/// <summary>
@@ -252,12 +267,13 @@ public sealed class PrintOutbox : IAsyncDisposable, IDisposable
 	/// <param name="printerId">The printer it is for.</param>
 	/// <param name="documents">Its documents.</param>
 	/// <param name="options">How to print it.</param>
+	/// <param name="reference">What it is known by where it came from, or <see langword="null"/>.</param>
 	/// <param name="cancellationToken">A token to stop adding it.</param>
 	/// <returns>The job.</returns>
-	private async Task<OutboxJob> EnqueueCoreAsync(string printerId, IReadOnlyList<PrintContent> documents, PrintOptions options, CancellationToken cancellationToken)
+	private async Task<OutboxJob> EnqueueCoreAsync(string printerId, IReadOnlyList<PrintContent> documents, PrintOptions options, string? reference, CancellationToken cancellationToken)
 	{
 		OutboxSender opened = await this.OpenAsync(cancellationToken).ConfigureAwait(false);
-		OutboxJobRecord record = await opened.EnqueueAsync(printerId, documents, options, cancellationToken).ConfigureAwait(false);
+		OutboxJobRecord record = await opened.EnqueueAsync(printerId, documents, options, reference, cancellationToken).ConfigureAwait(false);
 
 		return new OutboxJob(opened, record);
 	}

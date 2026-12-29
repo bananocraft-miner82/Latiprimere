@@ -50,8 +50,8 @@ Microsoft.Extensions.Diagnostics.HealthChecks, Microsoft.Extensions.Hosting.Abst
 Microsoft.Extensions packages they depend on
   Licence:   MIT
   Copyright: Copyright (c) .NET Foundation and Contributors
-  Used by:   Latiprimere, Latiprimere.AppSocket, Latiprimere.Cups, Latiprimere.HealthChecks, Latiprimere.Ipp,
-             Latiprimere.Outbox, Latiprimere.Preview, Latiprimere.Rendering.Pdfium, Latiprimere.Scanning,
+  Used by:   Latiprimere, Latiprimere.AppSocket, Latiprimere.CloudPrinting.Proxy, Latiprimere.CloudPrinting.Server,
+             Latiprimere.Cups, Latiprimere.HealthChecks, Latiprimere.Ipp, Latiprimere.Outbox, Latiprimere.Preview, Latiprimere.Rendering.Pdfium, Latiprimere.Scanning,
              Latiprimere.Scanning.Escl, Latiprimere.Windows
   Source:    https://github.com/dotnet/dotnet
   Notices:   each of these packages carries its own THIRD-PARTY-NOTICES.TXT
@@ -59,14 +59,15 @@ Microsoft.Extensions packages they depend on
 SharpIppNext
   Licence:   MIT
   Copyright: Copyright (c) 2023 Daniel Klecha; Copyright (c) 2020 Evgeny Zelenov
-  Used by:   Latiprimere.Ipp, and so Latiprimere.Cups, Latiprimere.Preview and Latiprimere.Windows
+  Used by:   Latiprimere.Ipp, and so Latiprimere.CloudPrinting.Proxy, Latiprimere.CloudPrinting.Server,
+             Latiprimere.Cups, Latiprimere.Preview and Latiprimere.Windows
   Source:    https://github.com/danielklecha/SharpIppNext
 
 Tmds.MDns
   Licence:   MIT
   Copyright: Copyright (c) Tom Deseyn
-  Used by:   Latiprimere.Ipp, and so Latiprimere.Cups, Latiprimere.Preview and Latiprimere.Windows; and
-             Latiprimere.Scanning.Escl
+  Used by:   Latiprimere.Ipp, and so Latiprimere.CloudPrinting.Proxy, Latiprimere.CloudPrinting.Server,
+             Latiprimere.Cups, Latiprimere.Preview and Latiprimere.Windows; and Latiprimere.Scanning.Escl
   Source:    https://github.com/tmds/Tmds.MDns
 
 PDFium, as built by pdfium-binaries (bblanchon.PDFium.Win32, bblanchon.PDFium.Linux, bblanchon.PDFium.macOS)

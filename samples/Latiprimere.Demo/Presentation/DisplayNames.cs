@@ -264,6 +264,16 @@ internal static class DisplayNames
 		return slowest == fastest ? DemoStrings.FormatPrintSpeed(slowest) : DemoStrings.FormatPrintSpeedRange(slowest, fastest);
 	}
 
+	/// <summary>Names how a job stands: its state, or that it ended without anyone knowing how.</summary>
+	/// <param name="status">The job's status.</param>
+	/// <returns>The name.</returns>
+	public static string For(PrintJobStatus status)
+	{
+		ArgumentNullException.ThrowIfNull(status);
+
+		return status.IsEndUnknown ? DemoStrings.JobStateEndUnknown : DisplayNames.For(status.State);
+	}
+
 	/// <summary>Names a job's state.</summary>
 	/// <param name="state">The state.</param>
 	/// <returns>Its name.</returns>

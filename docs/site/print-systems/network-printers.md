@@ -159,6 +159,7 @@ To avoid refusals altogether, choose settings from the printer's capabilities: s
 | `ServerCertificateValidationCallback` | None | Your own check of a certificate that isn't pinned and the system's trust isn't enough for. |
 | `Credentials`       | None           | A user name and password for every printer, sent only over IPPS, to printers whose certificate is trusted. |
 | `PrinterCredentials` | None          | A user name and password for one printer, by its URI, sent only over IPPS. |
+| `AccessTokenProvider` | None         | Your own function that gives an OAuth access token for a printer in `PrinterUris`, sent only over IPPS. |
 | `AddressStorePath`  | None           | A file in which to remember discovered printers' addresses across restarts. |
 
 The code on this page is in [NetworkPrinters.cs](https://github.com/bananocraft-miner82/Latiprimere/blob/main/samples/Latiprimere.Examples/NetworkPrinters.cs).

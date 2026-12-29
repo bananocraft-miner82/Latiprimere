@@ -34,6 +34,7 @@ public sealed class OutboxStoreTests : IDisposable
 				OutboxStoreTests.PrinterId,
 				[PrintContent.FromText("Cover sheet"), PrintContent.FromPdf(pdfStream)],
 				OutboxJobFileTests.EveryOption,
+				reference: "https://print.example.com/labels#7",
 				TestContext.Current.CancellationToken
 			);
 		}
@@ -43,6 +44,7 @@ public sealed class OutboxStoreTests : IDisposable
 
 		// Assert
 		Assert.Equal(added.Id, loaded.Id);
+		Assert.Equal("https://print.example.com/labels#7", loaded.Reference);
 		Assert.Equal(OutboxRecordState.Waiting, loaded.State);
 		Assert.Equal(OutboxStoreTests.PrinterId, loaded.PrinterId);
 		Assert.Equal(this.clock.GetUtcNow(), loaded.QueuedAt);
@@ -74,7 +76,7 @@ public sealed class OutboxStoreTests : IDisposable
 		using (ForwardOnlyStream stream = new ForwardOnlyStream(data))
 		{
 			// Act
-			added = await store.AddAsync(OutboxStoreTests.PrinterId, [PrintContent.FromRaw(stream)], PrintOptions.Default, TestContext.Current.CancellationToken);
+			added = await store.AddAsync(OutboxStoreTests.PrinterId, [PrintContent.FromRaw(stream)], PrintOptions.Default, reference: null, TestContext.Current.CancellationToken);
 		}
 
 		// Assert
@@ -220,7 +222,7 @@ public sealed class OutboxStoreTests : IDisposable
 		};
 
 		// Act
-		NotSupportedException exception = await Assert.ThrowsAsync<NotSupportedException>(() => store.AddAsync(OutboxStoreTests.PrinterId, [content], options, TestContext.Current.CancellationToken));
+		NotSupportedException exception = await Assert.ThrowsAsync<NotSupportedException>(() => store.AddAsync(OutboxStoreTests.PrinterId, [content], options, reference: null, TestContext.Current.CancellationToken));
 
 		// Assert
 		Assert.Contains(secret, exception.Message, StringComparison.Ordinal);
@@ -241,7 +243,7 @@ public sealed class OutboxStoreTests : IDisposable
 		PrintOptions options = new PrintOptions { VendorOptions = new Dictionary<string, string>(StringComparer.Ordinal) { [key] = "4321" } };
 
 		// Act
-		NotSupportedException exception = await Assert.ThrowsAsync<NotSupportedException>(() => store.AddAsync(OutboxStoreTests.PrinterId, [PrintContent.FromPdf(pdf)], options, TestContext.Current.CancellationToken));
+		NotSupportedException exception = await Assert.ThrowsAsync<NotSupportedException>(() => store.AddAsync(OutboxStoreTests.PrinterId, [PrintContent.FromPdf(pdf)], options, reference: null, TestContext.Current.CancellationToken));
 
 		// Assert
 		Assert.Contains(key, exception.Message, StringComparison.Ordinal);
@@ -258,7 +260,7 @@ public sealed class OutboxStoreTests : IDisposable
 		PrintOptions options = new PrintOptions { VendorOptions = new Dictionary<string, string>(StringComparer.Ordinal) { ["ipp:job-password-encryption"] = "none", ["cups:media-type"] = "labels" } };
 
 		// Act
-		OutboxJobRecord record = await store.AddAsync(OutboxStoreTests.PrinterId, [PrintContent.FromPdf(pdf)], options, TestContext.Current.CancellationToken);
+		OutboxJobRecord record = await store.AddAsync(OutboxStoreTests.PrinterId, [PrintContent.FromPdf(pdf)], options, reference: null, TestContext.Current.CancellationToken);
 
 		// Assert
 		Assert.Equal(2, Assert.Single(store.Load()).Options.VendorOptions.Count);
@@ -273,9 +275,9 @@ public sealed class OutboxStoreTests : IDisposable
 		PrintContent once = PrintContent.FromText("Once");
 
 		// Act and assert
-		await Assert.ThrowsAsync<ArgumentException>(() => store.AddAsync(OutboxStoreTests.PrinterId, [], PrintOptions.Default, TestContext.Current.CancellationToken));
-		await Assert.ThrowsAsync<ArgumentException>(() => store.AddAsync(OutboxStoreTests.PrinterId, [once, once], PrintOptions.Default, TestContext.Current.CancellationToken));
-		await Assert.ThrowsAsync<ArgumentException>(() => store.AddAsync(" ", [once], PrintOptions.Default, TestContext.Current.CancellationToken));
+		await Assert.ThrowsAsync<ArgumentException>(() => store.AddAsync(OutboxStoreTests.PrinterId, [], PrintOptions.Default, reference: null, TestContext.Current.CancellationToken));
+		await Assert.ThrowsAsync<ArgumentException>(() => store.AddAsync(OutboxStoreTests.PrinterId, [once, once], PrintOptions.Default, reference: null, TestContext.Current.CancellationToken));
+		await Assert.ThrowsAsync<ArgumentException>(() => store.AddAsync(" ", [once], PrintOptions.Default, reference: null, TestContext.Current.CancellationToken));
 		Assert.Empty(store.Load());
 	}
 
@@ -409,6 +411,6 @@ public sealed class OutboxStoreTests : IDisposable
 	/// <returns>The job.</returns>
 	private static Task<OutboxJobRecord> AddAsync(OutboxStore store)
 	{
-		return store.AddAsync(OutboxStoreTests.PrinterId, [PrintContent.FromText("Page")], PrintOptions.Default, TestContext.Current.CancellationToken);
+		return store.AddAsync(OutboxStoreTests.PrinterId, [PrintContent.FromText("Page")], PrintOptions.Default, reference: null, TestContext.Current.CancellationToken);
 	}
 }

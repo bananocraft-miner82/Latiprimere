@@ -26,6 +26,8 @@
 		<ProjectReference Include="..\..\src\Latiprimere.AppSocket\Latiprimere.AppSocket.csproj" />
 		<ProjectReference Include="..\..\src\Latiprimere.Scanning\Latiprimere.Scanning.csproj" />
 		<ProjectReference Include="..\..\src\Latiprimere.Scanning.Escl\Latiprimere.Scanning.Escl.csproj" />
+		<ProjectReference Include="..\..\src\Latiprimere.CloudPrinting.Server\Latiprimere.CloudPrinting.Server.csproj" />
+		<ProjectReference Include="..\..\src\Latiprimere.CloudPrinting.Proxy\Latiprimere.CloudPrinting.Proxy.csproj" />
 	</ItemGroup>
 
 	<ItemGroup>

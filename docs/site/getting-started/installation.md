@@ -26,6 +26,8 @@ Latiprimere is split into small packages: one that finds printers, and one for e
 | `Latiprimere.Preview` | Optional: shows each page of a PDF, image or text as it would print, as pixels or PNG, for a web app, a service or a UI control, with no UI framework. Needs a renderer, such as `Latiprimere.Rendering.Pdfium`. See [Previewing a print](/docs/guides/previewing-a-print/). |
 | `Latiprimere.Scanning` | Optional: scans from the glass or the feeder of a scanner, to one PDF or a file for each page. Needs an adapter, such as `Latiprimere.Scanning.Escl`, but not the `Latiprimere` package. See [Scanning documents](/docs/guides/scanning-documents/). |
 | `Latiprimere.Scanning.Escl` | Optional: finds network scanners that speak eSCL, as many printers that scan do, and scans from them without a driver, on any platform. |
+| `Latiprimere.CloudPrinting.Server` | Optional: the cloud end of printing to an office a web app can't reach. Your ASP.NET Core app holds jobs, encrypted, until the office collects them. See [Printing to an office from the cloud](/docs/guides/cloud-printing/). |
+| `Latiprimere.CloudPrinting.Proxy` | Optional: the office end. A service in the office collects jobs from the cloud end over HTTPS, prints them on the printers you share, and reports back. |
 
 `Latiprimere.Abstractions`, with the interfaces and types, comes with them. Reference it on its own only from a library that should depend on the interfaces and nothing else.
 

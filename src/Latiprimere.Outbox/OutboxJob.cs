@@ -58,6 +58,18 @@ public sealed class OutboxJob
 	}
 
 	/// <summary>
+	/// Gets what it is known by where it came from, or <see langword="null"/>: the office end of cloud printing keeps
+	/// the cloud's printer and job here (ADR 0094).
+	/// </summary>
+	internal string? Reference
+	{
+		get
+		{
+			return this.last.Reference;
+		}
+	}
+
+	/// <summary>
 	/// Gets where the job has got to.
 	/// </summary>
 	/// <param name="cancellationToken">A token to stop.</param>

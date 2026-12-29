@@ -12,11 +12,12 @@ internal static class StatusChanges
 	/// </summary>
 	/// <param name="previous">The status last reported, or <see langword="null"/>.</param>
 	/// <param name="current">The status just read.</param>
-	/// <returns>Whether its state, message, reasons or counts differ.</returns>
+	/// <returns>Whether its state, whether it ended, its message, reasons or counts differ.</returns>
 	internal static bool HasChanged(PrintJobStatus? previous, PrintJobStatus current)
 	{
 		return previous is null
 			|| previous.State != current.State
+			|| previous.IsEndUnknown != current.IsEndUnknown
 			|| previous.StateMessage != current.StateMessage
 			|| previous.PagesCompleted != current.PagesCompleted
 			|| previous.ImpressionsCompleted != current.ImpressionsCompleted

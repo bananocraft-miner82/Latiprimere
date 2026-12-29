@@ -45,6 +45,7 @@ internal static class OutboxRetries
 		return exception switch
 		{
 			PrinterUnreachableException                                         => true,
+			PrintAuthenticationException { IsCredentialUnavailable: true }      => true,
 			PrinterNotFoundException                                            => printerId.StartsWith(OutboxRetries.DnsSdPrefix, StringComparison.Ordinal),
 			PrintException { NativeErrorCode: OutboxRetries.Busy or OutboxRetries.NotAcceptingJobs } => OutboxRetries.IsIpp(printerId),
 			_                                                                   => false

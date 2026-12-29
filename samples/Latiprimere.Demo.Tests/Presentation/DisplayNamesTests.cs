@@ -40,6 +40,21 @@ public sealed class DisplayNamesTests
 	}
 
 	[Theory]
+	[InlineData(true, "Ended, may have printed")]
+	[InlineData(false, "Unknown")]
+	public void GivenAJobOfUnknownStateWhenNamedThenTellsWhetherItHasEnded(bool isEndUnknown, string expected)
+	{
+		// Arrange
+		PrintJobStatus status = new PrintJobStatus { JobId = "1", State = PrintJobState.Unknown, Timestamp = DateTimeOffset.UnixEpoch, IsEndUnknown = isEndUnknown };
+
+		// Act
+		string name = DisplayNames.For(status);
+
+		// Assert
+		Assert.Equal(expected, name);
+	}
+
+	[Theory]
 	[InlineData(true, "Yes")]
 	[InlineData(false, "No")]
 	[InlineData(null, "Not reported")]

@@ -911,6 +911,10 @@ Latiprimere is split into packages with a strict, one-way dependency hierarchy. 
   `Latiprimere.Abstractions`, for the types both use, such as `MediaSize`. A scanning adapter, such as
   `Latiprimere.Scanning.Escl`, references `Latiprimere.Scanning`, and nothing of printing references either
   ([ADR 0091](docs/decisions/0091-scanning-fax-and-cloud-printing.md)).
+- **Cloud printing** has an end in each place, and neither references the other: they share only the standard they speak
+  and the raw IPP code in `Latiprimere.Ipp`, whose internals both use (`InternalsVisibleTo`).
+  `Latiprimere.CloudPrinting.Server` is the only library that references ASP.NET Core. `Latiprimere.CloudPrinting.Proxy`
+  prints through `Latiprimere.Outbox` ([ADR 0094](docs/decisions/0094-cloud-printing.md)).
 - **Document builders** such as `Latiprimere.Documents.Commands` and `Latiprimere.Documents` reference only
   `Latiprimere.Abstractions`, and make `PrintContent` from its public API. Code they share with an adapter, such as the
   PNG decoder or the PDF writer, is compiled into both from `Latiprimere.Common`, not referenced
@@ -975,8 +979,8 @@ So:
   major version.
 - **New enum values only where the enum says it may grow:** `DocumentFormat`, `ColorMode`, `PageOrientation`,
   `VendorOptionKind`, `RasterPixelFormat`, `Finishing`, `PrintOptionKinds` and `IdentifyAction`, and scanning's
-  `ScanFailureReason`, `ScanFeederState`, `ScanSource`, `ScanColorMode` and `ScanFormat`, whose documentation tells
-  callers how to treat a value they don't know. Every print or scan system
+  `ScanFailureReason`, `ScanFeederState`, `ScanSource`, `ScanColorMode` and `ScanFormat`, and cloud printing's
+  `SharedPrinterState`, whose documentation tells callers how to treat a value they don't know. Every print or scan system
   handles the new value, or refuses it as documented, in the same change. The others follow IPP's own states and
   modes, and don't grow before a major version ([ADR 0044](docs/decisions/0044-room-to-grow-after-1-0.md)).
 - **New features go where the rules allow:** new packages, optional interfaces a print system may implement besides
@@ -1057,6 +1061,8 @@ Each source project has a matching test project, and the folder structure inside
 | `src/Latiprimere.AppSocket` | `tests/Latiprimere.AppSocket.Tests` |
 | `src/Latiprimere.Preview` | `tests/Latiprimere.Preview.Tests` |
 | `src/Latiprimere.Outbox` | `tests/Latiprimere.Outbox.Tests` |
+| `src/Latiprimere.CloudPrinting.Server` | `tests/Latiprimere.CloudPrinting.Server.Tests` |
+| `src/Latiprimere.CloudPrinting.Proxy` | `tests/Latiprimere.CloudPrinting.Proxy.Tests` |
 | `src/Latiprimere.Scanning` | `tests/Latiprimere.Scanning.Tests` |
 | `src/Latiprimere.Scanning.Escl` | `tests/Latiprimere.Scanning.Escl.Tests` |
 

@@ -58,5 +58,10 @@ public enum ScenarioArea
 	/// <summary>
 	/// Scanning: finding scanners, scanning to a PDF, and scanners that are empty, busy or jammed.
 	/// </summary>
-	Scanning = 10
+	Scanning = 10,
+
+	/// <summary>
+	/// Cloud printing: an application that prints to an office's printers without reaching them itself.
+	/// </summary>
+	Cloud = 11
 }

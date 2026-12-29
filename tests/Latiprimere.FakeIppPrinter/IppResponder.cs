@@ -178,7 +178,7 @@ internal sealed partial class IppResponder
 
 		attributes.Add(new IppAttribute(Tag.Uri, "printer-uri-supported", this.PrinterUri.AbsoluteUri));
 		attributes.Add(new IppAttribute(Tag.Keyword, "uri-security-supported", this.usesTls ? "tls" : "none"));
-		attributes.Add(new IppAttribute(Tag.Keyword, "uri-authentication-supported", this.requiresKerberos ? "negotiate" : this.requiresPassword ? "basic" : "none"));
+		attributes.Add(new IppAttribute(Tag.Keyword, "uri-authentication-supported", this.behaviour.AcceptedAccessToken is not null ? "oauth" : this.requiresKerberos ? "negotiate" : this.requiresPassword ? "basic" : "none"));
 		attributes.Add(new IppAttribute(Tag.Enum, "printer-state", state));
 		attributes.Add(new IppAttribute(Tag.Keyword, "printer-state-reasons", reason));
 		attributes.Add(new IppAttribute(Tag.Boolean, "printer-is-accepting-jobs", true));

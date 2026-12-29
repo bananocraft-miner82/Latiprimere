@@ -1,0 +1,58 @@
+#nullable enable
+Latiprimere.CloudPrinting.Proxy.CloudPrintAccessTokenRequest
+Latiprimere.CloudPrinting.Proxy.CloudPrintAccessTokenRequest.CloudPrintAccessTokenRequest(System.Uri! server, bool isPreviousTokenRefused) -> void
+Latiprimere.CloudPrinting.Proxy.CloudPrintAccessTokenRequest.IsPreviousTokenRefused.get -> bool
+Latiprimere.CloudPrinting.Proxy.CloudPrintAccessTokenRequest.Server.get -> System.Uri!
+Latiprimere.CloudPrinting.Proxy.CloudPrintProxy
+Latiprimere.CloudPrinting.Proxy.CloudPrintProxy.CloudPrintProxy(Latiprimere.IPrinterCatalog! catalog, Latiprimere.CloudPrinting.Proxy.CloudPrintProxyOptions! options, Microsoft.Extensions.Logging.ILoggerFactory? loggerFactory = null, System.TimeProvider? timeProvider = null) -> void
+Latiprimere.CloudPrinting.Proxy.CloudPrintProxy.Dispose() -> void
+Latiprimere.CloudPrinting.Proxy.CloudPrintProxy.DisposeAsync() -> System.Threading.Tasks.ValueTask
+Latiprimere.CloudPrinting.Proxy.CloudPrintProxy.GetPrinters() -> System.Collections.Generic.IReadOnlyList<Latiprimere.CloudPrinting.Proxy.SharedPrinter!>!
+Latiprimere.CloudPrinting.Proxy.CloudPrintProxy.StartAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+Latiprimere.CloudPrinting.Proxy.CloudPrintProxy.StopAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+Latiprimere.CloudPrinting.Proxy.CloudPrintProxyOptions
+Latiprimere.CloudPrinting.Proxy.CloudPrintProxyOptions.AccessTokenProvider.get -> System.Func<Latiprimere.CloudPrinting.Proxy.CloudPrintAccessTokenRequest!, System.Threading.CancellationToken, System.Threading.Tasks.ValueTask<string?>>?
+Latiprimere.CloudPrinting.Proxy.CloudPrintProxyOptions.AccessTokenProvider.set -> void
+Latiprimere.CloudPrinting.Proxy.CloudPrintProxyOptions.CloudPrintProxyOptions() -> void
+Latiprimere.CloudPrinting.Proxy.CloudPrintProxyOptions.Directory.get -> string!
+Latiprimere.CloudPrinting.Proxy.CloudPrintProxyOptions.Directory.set -> void
+Latiprimere.CloudPrinting.Proxy.CloudPrintProxyOptions.MaxDocumentBytes.get -> long
+Latiprimere.CloudPrinting.Proxy.CloudPrintProxyOptions.MaxDocumentBytes.set -> void
+Latiprimere.CloudPrinting.Proxy.CloudPrintProxyOptions.OfficeId.get -> string!
+Latiprimere.CloudPrinting.Proxy.CloudPrintProxyOptions.OfficeId.set -> void
+Latiprimere.CloudPrinting.Proxy.CloudPrintProxyOptions.Printers.get -> System.Collections.Generic.IDictionary<string!, string!>!
+Latiprimere.CloudPrinting.Proxy.CloudPrintProxyOptions.RawPrinters.get -> System.Collections.Generic.IList<string!>!
+Latiprimere.CloudPrinting.Proxy.CloudPrintProxyOptions.RetryFor.get -> System.TimeSpan
+Latiprimere.CloudPrinting.Proxy.CloudPrintProxyOptions.RetryFor.set -> void
+Latiprimere.CloudPrinting.Proxy.CloudPrintProxyOptions.Secret.get -> string!
+Latiprimere.CloudPrinting.Proxy.CloudPrintProxyOptions.Secret.set -> void
+Latiprimere.CloudPrinting.Proxy.CloudPrintProxyOptions.Server.get -> System.Uri?
+Latiprimere.CloudPrinting.Proxy.CloudPrintProxyOptions.Server.set -> void
+Latiprimere.CloudPrinting.Proxy.CloudPrintProxyOptions.TrustedCertificateFingerprints.get -> System.Collections.Generic.IList<string!>!
+Latiprimere.CloudPrinting.Proxy.SharedPrinter
+Latiprimere.CloudPrinting.Proxy.SharedPrinter.<Clone>$() -> Latiprimere.CloudPrinting.Proxy.SharedPrinter!
+Latiprimere.CloudPrinting.Proxy.SharedPrinter.Equals(Latiprimere.CloudPrinting.Proxy.SharedPrinter? other) -> bool
+Latiprimere.CloudPrinting.Proxy.SharedPrinter.Message.get -> string?
+Latiprimere.CloudPrinting.Proxy.SharedPrinter.Message.init -> void
+Latiprimere.CloudPrinting.Proxy.SharedPrinter.Name.get -> string!
+Latiprimere.CloudPrinting.Proxy.SharedPrinter.Name.init -> void
+Latiprimere.CloudPrinting.Proxy.SharedPrinter.PrinterId.get -> string!
+Latiprimere.CloudPrinting.Proxy.SharedPrinter.PrinterId.init -> void
+Latiprimere.CloudPrinting.Proxy.SharedPrinter.SharedPrinter() -> void
+Latiprimere.CloudPrinting.Proxy.SharedPrinter.State.get -> Latiprimere.CloudPrinting.Proxy.SharedPrinterState
+Latiprimere.CloudPrinting.Proxy.SharedPrinter.State.init -> void
+Latiprimere.CloudPrinting.Proxy.SharedPrinter.UnfinishedJobs.get -> int
+Latiprimere.CloudPrinting.Proxy.SharedPrinter.UnfinishedJobs.init -> void
+static Latiprimere.CloudPrinting.Proxy.SharedPrinter.operator !=(Latiprimere.CloudPrinting.Proxy.SharedPrinter? left, Latiprimere.CloudPrinting.Proxy.SharedPrinter? right) -> bool
+static Latiprimere.CloudPrinting.Proxy.SharedPrinter.operator ==(Latiprimere.CloudPrinting.Proxy.SharedPrinter? left, Latiprimere.CloudPrinting.Proxy.SharedPrinter? right) -> bool
+Latiprimere.CloudPrinting.Proxy.SharedPrinterState
+Latiprimere.CloudPrinting.Proxy.SharedPrinterState.Connected = 1 -> Latiprimere.CloudPrinting.Proxy.SharedPrinterState
+Latiprimere.CloudPrinting.Proxy.SharedPrinterState.Connecting = 0 -> Latiprimere.CloudPrinting.Proxy.SharedPrinterState
+Latiprimere.CloudPrinting.Proxy.SharedPrinterState.Refused = 3 -> Latiprimere.CloudPrinting.Proxy.SharedPrinterState
+Latiprimere.CloudPrinting.Proxy.SharedPrinterState.Stopped = 4 -> Latiprimere.CloudPrinting.Proxy.SharedPrinterState
+Latiprimere.CloudPrinting.Proxy.SharedPrinterState.Unreachable = 2 -> Latiprimere.CloudPrinting.Proxy.SharedPrinterState
+Microsoft.Extensions.DependencyInjection.LatiprimereCloudPrintProxyServiceCollectionExtensions
+static Microsoft.Extensions.DependencyInjection.LatiprimereCloudPrintProxyServiceCollectionExtensions.AddLatiprimereCloudPrintProxy(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, System.Action<Latiprimere.CloudPrinting.Proxy.CloudPrintProxyOptions!>! configure) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+override Latiprimere.CloudPrinting.Proxy.SharedPrinter.Equals(object? obj) -> bool
+override Latiprimere.CloudPrinting.Proxy.SharedPrinter.GetHashCode() -> int
+override Latiprimere.CloudPrinting.Proxy.SharedPrinter.ToString() -> string!

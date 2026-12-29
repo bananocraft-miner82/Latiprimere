@@ -1,0 +1,123 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+	<resheader name="resmimetype">
+		<value>text/microsoft-resx</value>
+	</resheader>
+	<resheader name="version">
+		<value>2.0</value>
+	</resheader>
+	<resheader name="reader">
+		<value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+	</resheader>
+	<resheader name="writer">
+		<value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+	</resheader>
+	<data name="StoredFileNotKnown" xml:space="preserve">
+		<value>"{0}" isn't a file of cloud printing that this version can read.</value>
+		<comment>{0} is a path. Only logged.</comment>
+	</data>
+	<data name="StoreInUse" xml:space="preserve">
+		<value>"{0}" can't be opened: another application is using it for cloud printing. One application at a time can, unless it has an ICloudPrintStore of its own.</value>
+		<comment>{0} is a folder.</comment>
+	</data>
+	<data name="NameNotValid" xml:space="preserve">
+		<value>An office's or printer's name is 1 to 64 letters, digits, hyphens, underscores and full stops, beginning and ending with a letter or digit.</value>
+		<comment>Thrown for a name given by the application.</comment>
+	</data>
+	<data name="PrinterIdNotValid" xml:space="preserve">
+		<value>"{0}" isn't the ID of an office's printer. One looks like cloud:amsterdam/labels.</value>
+		<comment>{0} is the ID given.</comment>
+	</data>
+	<data name="JobEndUnknown" xml:space="preserve">
+		<value>The office collected the job and then lost track of it, so whether it printed isn't known. It isn't printed again.</value>
+		<comment>A job's state message, shown to users.</comment>
+	</data>
+	<data name="JobNotCollected" xml:space="preserve">
+		<value>The office didn't collect the job within {0}.</value>
+		<comment>A job's state message, shown to users. {0} is a length of time.</comment>
+	</data>
+	<data name="DocumentMissing" xml:space="preserve">
+		<value>The job's document can no longer be read.</value>
+		<comment>A job's state message, shown to users.</comment>
+	</data>
+	<data name="OfficeRefused" xml:space="preserve">
+		<value>The office can't print the job: {0}.</value>
+		<comment>A job's state message, shown to users. {0} is an IPP status, such as ClientErrorDocumentFormatError.</comment>
+	</data>
+	<data name="OfficeNotConnected" xml:space="preserve">
+		<value>The office isn't connected. Jobs wait until it is.</value>
+		<comment>A printer's state message, shown to users.</comment>
+	</data>
+	<data name="PasswordNotTaken" xml:space="preserve">
+		<value>A job for a cloud printer can't have a PIN or a document password, as the cloud would have to keep it.</value>
+		<comment>Thrown when a job is submitted.</comment>
+	</data>
+	<data name="HoldNotTaken" xml:space="preserve">
+		<value>A job for a cloud printer can't be held or delayed.</value>
+		<comment>Thrown when a job is submitted.</comment>
+	</data>
+	<data name="TooManyJobs" xml:space="preserve">
+		<value>Office "{0}" already has {1} jobs waiting or printing, the most it can (CloudPrintServerOptions.MaxJobsPerOffice).</value>
+		<comment>{0} is the office, {1} a number.</comment>
+	</data>
+	<data name="DocumentTooLarge" xml:space="preserve">
+		<value>The document is larger than {0} bytes, the most that cloud printing takes (CloudPrintServerOptions.MaxDocumentBytes).</value>
+		<comment>{0} is a number.</comment>
+	</data>
+	<data name="DirectoryMissing" xml:space="preserve">
+		<value>CloudPrintServerOptions.Directory must name a folder to keep jobs in.</value>
+		<comment>Thrown when the server is added.</comment>
+	</data>
+	<data name="OfficeClaimTypeMissing" xml:space="preserve">
+		<value>CloudPrintServerOptions.OfficeClaimType can't be empty.</value>
+		<comment>Thrown when the server is added.</comment>
+	</data>
+	<data name="OfflineAfterTooShort" xml:space="preserve">
+		<value>CloudPrintServerOptions.OfflineAfter must be longer than NotificationWait, or an office that is waiting for jobs would be shown as offline.</value>
+		<comment>Thrown when the server is added.</comment>
+	</data>
+	<data name="TimeOutOfRange" xml:space="preserve">
+		<value>CloudPrintServerOptions.{0} must be longer than nothing and at most {1}.</value>
+		<comment>{0} is a setting's name, {1} a length of time.</comment>
+	</data>
+	<data name="ServerNotAdded" xml:space="preserve">
+		<value>Call AddLatiprimereCloudPrintServer on the services before mapping its addresses.</value>
+		<comment>Thrown as the application starts.</comment>
+	</data>
+	<data name="OfficeSignInNotAdded" xml:space="preserve">
+		<value>Offices can't be let in without signing in. Call AddLatiprimereCloudPrintOfficeSignIn on the services, or give MapLatiprimereCloudPrintOffices an authorisation policy of your own.</value>
+		<comment>Thrown as the application starts.</comment>
+	</data>
+	<data name="PolicyNotFound" xml:space="preserve">
+		<value>There is no authorisation policy called "{0}".</value>
+		<comment>{0} is the name given. Thrown as the application starts.</comment>
+	</data>
+	<data name="TooManyClientJobs" xml:space="preserve">
+		<value>Client "{0}" already has {1} jobs waiting or printing at this office, the most it can (CloudPrintServerOptions.MaxJobsPerClient).</value>
+		<comment>{0} is the client, {1} a number. For the application's log; the client gets TooManyJobsWaiting.</comment>
+	</data>
+	<data name="TooManyJobsWaiting" xml:space="preserve">
+		<value>Too many jobs are waiting for this office. Try again when some have printed.</value>
+		<comment>Told to a client over the network, so it names no option.</comment>
+	</data>
+	<data name="ClientDocumentTooLarge" xml:space="preserve">
+		<value>The document is larger than {0} bytes, the most this printer takes.</value>
+		<comment>{0} is a number. Told to a client over the network, so it names no option.</comment>
+	</data>
+	<data name="DocumentEmpty" xml:space="preserve">
+		<value>The job has no document.</value>
+		<comment>Told to a client over the network.</comment>
+	</data>
+	<data name="ClientClaimTypeMissing" xml:space="preserve">
+		<value>CloudPrintServerOptions.ClientClaimType and PrinterClaimType can't be empty.</value>
+		<comment>The names are options in code and aren't translated.</comment>
+	</data>
+	<data name="ClientSignInNotAdded" xml:space="preserve">
+		<value>Clients can't be let in without signing in. Call AddLatiprimereCloudPrintClientSignIn on the services, or give MapLatiprimereCloudPrintClients an authorisation policy of your own.</value>
+		<comment>The names are methods in code and aren't translated.</comment>
+	</data>
+	<data name="SettingsTooLong" xml:space="preserve">
+		<value>One of the job's settings, or all of them together, are longer than can be passed on to the office.</value>
+		<comment>Told to the application, and to a client over the network.</comment>
+	</data>
+</root>

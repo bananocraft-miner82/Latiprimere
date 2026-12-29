@@ -18,7 +18,8 @@ internal static class IppJobStatusMapper
 	/// <remarks>
 	/// The printer's own <c>job-state-message</c> is kept when it gives one. Otherwise the message says what the most
 	/// telling of its <c>job-state-reasons</c> means, as CUPS, which cancels a job its printer refuses, gives no
-	/// message for it.
+	/// message for it. A job with no state, but with a time at which it finished, ended without the printer knowing how,
+	/// which IPP has no state for (ADR 0095).
 	/// </remarks>
 	internal static PrintJobStatus ToPrintJobStatus(JobDescriptionAttributes? attributes, string jobId, DateTimeOffset timestamp)
 	{
@@ -27,10 +28,13 @@ internal static class IppJobStatusMapper
 		int? impressions = IppValueReader.ReadValue(attributes?.JobImpressionsCompleted);
 		(int? color, int? monochrome) = IppJobStatusMapper.SplitImpressions(IppValueReader.ReadReference(attributes?.JobImpressionsCompletedCol), impressions);
 
+		PrintJobState state = IppJobStatusMapper.ToPrintJobState(IppValueReader.ReadValue(attributes?.JobState));
+
 		return new PrintJobStatus
 		{
 			JobId                          = jobId,
-			State                          = IppJobStatusMapper.ToPrintJobState(IppValueReader.ReadValue(attributes?.JobState)),
+			State                          = state,
+			IsEndUnknown                   = state == PrintJobState.Unknown && IppValueReader.ReadValue(attributes?.TimeAtCompleted) > 0,
 			StateMessage                   = string.IsNullOrWhiteSpace(message) ? IppJobStateReasons.Explain(reasons) : message,
 			StateReasons                   = reasons,
 			PagesCompleted                 = impressions,
@@ -162,6 +166,24 @@ internal static class IppJobStatusMapper
 			JobId        = jobId,
 			State        = isCancelRequested ? PrintJobState.Canceled : PrintJobState.Aborted,
 			StateMessage = isCancelRequested ? null : DisplayStrings.JobPrinterGone,
+			Timestamp    = timestamp
+		};
+	}
+
+	/// <summary>
+	/// Creates the status of a job that is no longer kept, and may have printed or not.
+	/// </summary>
+	/// <param name="jobId">The Latiprimere job identifier.</param>
+	/// <param name="timestamp">The time the status was read.</param>
+	/// <returns>The job status, unknown.</returns>
+	internal static PrintJobStatus ToEndNotKnownStatus(string jobId, DateTimeOffset timestamp)
+	{
+		return new PrintJobStatus
+		{
+			JobId        = jobId,
+			State        = PrintJobState.Unknown,
+			IsEndUnknown = true,
+			StateMessage = DisplayStrings.JobEndNotKnown,
 			Timestamp    = timestamp
 		};
 	}

@@ -362,7 +362,7 @@ internal static class IppVendorOptionMapper
 	/// <returns>The text, or <see langword="null"/> for a value vendor options can't express: a collection, no
 	/// value, or text, which <see cref="IppVendorAttributeMapper"/> would send back as a name or keyword, so a strict
 	/// printer would refuse it.</returns>
-	private static string? FormatValue(IppAttribute attribute)
+	internal static string? FormatValue(IppAttribute attribute)
 	{
 		return attribute.Tag switch
 		{
@@ -371,7 +371,7 @@ internal static class IppVendorOptionMapper
 			Tag.Integer or Tag.Enum when attribute.Value is int number => number.ToString(CultureInfo.InvariantCulture),
 			Tag.Boolean when attribute.Value is bool flag => flag ? "true" : "false",
 			Tag.Resolution when attribute.Value is Resolution resolution => IppVendorOptionMapper.FormatResolution(resolution),
-			_ => null,
+			_ => null
 		};
 	}
 

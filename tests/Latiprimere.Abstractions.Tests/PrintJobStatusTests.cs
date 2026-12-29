@@ -52,6 +52,20 @@ public sealed class PrintJobStatusTests
 		Assert.False(isTerminal);
 	}
 
+	[Fact]
+	public void GivenAnEndNobodyKnowsWhenIsTerminalThenReturnsTrueAndTheStateStaysUnknown()
+	{
+		// Arrange
+		PrintJobStatus status = PrintJobStatusTests.CreateStatus(PrintJobState.Unknown) with { IsEndUnknown = true };
+
+		// Act
+		bool isTerminal = status.IsTerminal;
+
+		// Assert
+		Assert.True(isTerminal);
+		Assert.Equal(PrintJobState.Unknown, status.State);
+	}
+
 	/// <summary>
 	/// Creates a status with the given state and fixed values for everything else.
 	/// </summary>

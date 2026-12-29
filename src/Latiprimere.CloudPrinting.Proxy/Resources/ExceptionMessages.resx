@@ -1,0 +1,155 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+	<resheader name="resmimetype">
+		<value>text/microsoft-resx</value>
+	</resheader>
+	<resheader name="version">
+		<value>2.0</value>
+	</resheader>
+	<resheader name="reader">
+		<value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+	</resheader>
+	<resheader name="writer">
+		<value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+	</resheader>
+	<data name="ServerNotValid" xml:space="preserve">
+		<value>The cloud end's address must be a whole https address, such as https://print.example.com/ipp/print, without a user name or query. http is taken only for this computer.</value>
+		<comment>Thrown for an option.</comment>
+	</data>
+	<data name="OfficeIdHasColon" xml:space="preserve">
+		<value>An office's name can't have a colon.</value>
+		<comment>Thrown for an option.</comment>
+	</data>
+	<data name="TwoWaysToSignIn" xml:space="preserve">
+		<value>Set either OfficeId and Secret or AccessTokenProvider, not both.</value>
+		<comment>Thrown for an option.</comment>
+	</data>
+	<data name="NoPrinters" xml:space="preserve">
+		<value>No printers are shared: add at least one to Printers.</value>
+		<comment>Thrown for an option.</comment>
+	</data>
+	<data name="PrinterNotValid" xml:space="preserve">
+		<value>"{0}" can't be shared. A printer's name in the cloud is 1 to 64 lower case letters, digits, hyphens, underscores and full stops, beginning and ending with a letter or digit, and it needs the ID of a printer here.</value>
+		<comment>{0} is the name given.</comment>
+	</data>
+	<data name="RawPrinterNotShared" xml:space="preserve">
+		<value>RawPrinters has "{0}", which isn't the name of a printer in Printers.</value>
+		<comment>{0} is the name given. Thrown for an option.</comment>
+	</data>
+	<data name="StartedBefore" xml:space="preserve">
+		<value>The proxy was started before, and can be started once.</value>
+		<comment>Thrown.</comment>
+	</data>
+	<data name="DeviceFileNotReadable" xml:space="preserve">
+		<value>"{0}" can't be read, so the cloud end wouldn't know this office's printers again. Put it back from a backup, or delete it if no jobs wait in the cloud or here.</value>
+		<comment>{0} is a path.</comment>
+	</data>
+	<data name="ConnectionLost" xml:space="preserve">
+		<value>The connection to the cloud end was lost.</value>
+		<comment>Shown as a printer's message, and logged.</comment>
+	</data>
+	<data name="ServerNotAnswering" xml:space="preserve">
+		<value>{0} doesn't answer in time.</value>
+		<comment>{0} is a host. Shown as a printer's message, and logged.</comment>
+	</data>
+	<data name="ServerUnreachable" xml:space="preserve">
+		<value>{0} can't be reached.</value>
+		<comment>{0} is a host. Shown as a printer's message, and logged.</comment>
+	</data>
+	<data name="ServerHttpError" xml:space="preserve">
+		<value>{0} answered with HTTP status {1}.</value>
+		<comment>{0} is a host, {1} a number. Shown as a printer's message, and logged.</comment>
+	</data>
+	<data name="ServerNotFound" xml:space="preserve">
+		<value>There is nothing at {0}. Check the address that the cloud end takes offices at.</value>
+		<comment>{0} is an address. Shown as a printer's message, and logged.</comment>
+	</data>
+	<data name="ServerNotIpp" xml:space="preserve">
+		<value>{0} doesn't take offices. Check the address that the cloud end takes offices at.</value>
+		<comment>{0} is an address. Shown as a printer's message, and logged.</comment>
+	</data>
+	<data name="ServerUnreadable" xml:space="preserve">
+		<value>{0} gave an answer that can't be read.</value>
+		<comment>{0} is a host. Shown as a printer's message, and logged.</comment>
+	</data>
+	<data name="ServerAnsweredError" xml:space="preserve">
+		<value>{0} was refused: {1}</value>
+		<comment>{0} is an IPP operation, {1} the cloud end's explanation. Shown as a printer's message, and logged.</comment>
+	</data>
+	<data name="SignInRefused" xml:space="preserve">
+		<value>{0} refuses the office's sign-in. Check its name and secret, or its access token.</value>
+		<comment>{0} is a host. Shown as a printer's message, and logged.</comment>
+	</data>
+	<data name="TokenFailed" xml:space="preserve">
+		<value>AccessTokenProvider failed, so the office can't sign in.</value>
+		<comment>Shown as a printer's message, and logged.</comment>
+	</data>
+	<data name="TokenMissing" xml:space="preserve">
+		<value>AccessTokenProvider gave no access token that can be sent, so the office can't sign in.</value>
+		<comment>Shown as a printer's message, and logged.</comment>
+	</data>
+	<data name="CertificateNotTrusted" xml:space="preserve">
+		<value>{0} has a certificate that isn't trusted. If it is the right one, add its fingerprint to TrustedCertificateFingerprints: {1}</value>
+		<comment>{0} is a host, {1} a fingerprint. Shown as a printer's message, and logged.</comment>
+	</data>
+	<data name="SecureConnectionFailed" xml:space="preserve">
+		<value>A secure connection to {0} couldn't be made.</value>
+		<comment>{0} is a host. Shown as a printer's message, and logged.</comment>
+	</data>
+	<data name="SharingFailed" xml:space="preserve">
+		<value>Sharing the printer failed; the log says why.</value>
+		<comment>Shown as a printer's message.</comment>
+	</data>
+	<data name="PrinterNotReachable" xml:space="preserve">
+		<value>The office can't reach the printer at the moment.</value>
+		<comment>A printer's state message in the cloud, shown to users.</comment>
+	</data>
+	<data name="SettingNotApplied" xml:space="preserve">
+		<value>The office's printer can't apply "{0}" as asked, so the job isn't printed.</value>
+		<comment>{0} is an IPP attribute. A job's state message in the cloud, shown to users.</comment>
+	</data>
+	<data name="DocumentTooLarge" xml:space="preserve">
+		<value>The document is larger than the {0} bytes the office takes.</value>
+		<comment>{0} is a number. A job's state message in the cloud, shown to users.</comment>
+	</data>
+	<data name="DocumentFormatNotTaken" xml:space="preserve">
+		<value>The office's printer doesn't take a document of this kind.</value>
+		<comment>A job's state message in the cloud, shown to users.</comment>
+	</data>
+	<data name="RawNotTaken" xml:space="preserve">
+		<value>The office doesn't let the cloud send this printer raw documents. If it should, add the printer to RawPrinters there.</value>
+		<comment>A job's state message in the cloud, shown to users. RawPrinters is an option's name.</comment>
+	</data>
+	<data name="DocumentNotOfItsFormat" xml:space="preserve">
+		<value>The document isn't of the kind it is said to be, so the job isn't printed.</value>
+		<comment>A job's state message in the cloud, shown to users.</comment>
+	</data>
+	<data name="JobCollectedBefore" xml:space="preserve">
+		<value>The office has collected this job before, so it isn't printed again.</value>
+		<comment>A job's state message in the cloud, shown to users.</comment>
+	</data>
+	<data name="JobWaitsForPrinter" xml:space="preserve">
+		<value>Waiting in the office for the printer, which can't be reached or is busy.</value>
+		<comment>A job's state message in the cloud, shown to users.</comment>
+	</data>
+	<data name="JobFailed" xml:space="preserve">
+		<value>Sending the job to the office's printer failed, and it isn't tried again. If the connection was lost partway, some of it may have printed. The office's log says why.</value>
+		<comment>A job's state message in the cloud, shown to users.</comment>
+	</data>
+	<data name="JobExpired" xml:space="preserve">
+		<value>The office couldn't reach the printer in time, so the job wasn't printed.</value>
+		<comment>A job's state message in the cloud, shown to users.</comment>
+	</data>
+	<data name="JobEndNotKnown" xml:space="preserve">
+		<value>Whether the job was printed isn't known. It isn't printed again.</value>
+		<comment>A job's state message in the cloud, shown to users.</comment>
+	</data>
+	<data name="JobNoLongerListed" xml:space="preserve">
+		<value>The printer no longer lists the job, so it has most likely printed.</value>
+		<comment>A job's state message in the cloud, shown to users.</comment>
+	</data>
+	<data name="DocumentNotCollected" xml:space="preserve">
+		<value>The office couldn't collect the job's document, though it tried again and again, so the job isn't printed.</value>
+		<comment>A job's state message in the cloud, shown to users.</comment>
+	</data>
+</root>

@@ -33,7 +33,8 @@ Accepted 2026-12-24, every decision as recommended (owner: "Accept all").
 Only failures where nothing reached the printer (Q2):
 - the printer couldn't be reached: the new `PrinterUnreachableException`, below;
 - the printer wasn't found when it was looked up, for a DNS-SD name (`ipp:dnssd:`) only, as an announced printer that is off stops being announced. Any other printer not found fails the job at once, as its ID is wrong (Q10, after DO-1);
-- the printer was still busy after the busy retry, or isn't accepting jobs.
+- the printer was still busy after the busy retry, or isn't accepting jobs;
+- no access token could be got for the printer, as when the sign-in service can't be reached (`PrintAuthenticationException.IsCredentialUnavailable`, added 2026-12-29 after [ADR 0094](0094-cloud-printing.md)'s review). A token that was refused still fails the job at once.
 
 Anything else fails the job at once: a refusal by the printer, an option it doesn't apply, or a connection lost part way through the upload, which could already have printed. A job is never risked twice on paper.
 

@@ -15,6 +15,16 @@ Each release is a heading in the form `## <version> - <yyyy-mm-dd>`, with `###` 
   - Connections can be kept to HTTPS with `RequireEncryption`, and scanners' certificates trusted by their SHA-256 fingerprints. A password is sent only over HTTPS.
   - Tried on two scanners, an HP ENVY 5540 and a Canon TS7500i. A paper jam, an open cover and two-sided scanning have only been tried on a simulated one.
 - **Scanning in the samples and guides:** the CLI's `scanners`, `scan-caps` and `scan`, with scanners' addresses in `LATIPRIMERE_SCANNERS`; the demo's Scan page, which shows the pages, saves them and hands them to a printer; and the guide "Scanning documents", with a small copier, whose code is in the Examples sample.
+- **Printing to an office from the cloud, the new `Latiprimere.CloudPrinting.Server` and `Latiprimere.CloudPrinting.Proxy` packages** ([ADR 0094](docs/decisions/0094-cloud-printing.md)): a web app prints on printers in an office it can't reach, without a VPN or an open port. You run both ends.
+  - The server goes in your ASP.NET Core app, and holds jobs, encrypted, until their office collects them. Your app prints to a shared printer as to any other, with its own capabilities, and follows the job to its end.
+  - The office end goes in a service in the office. It connects outwards over HTTPS, shares only the printers you name, and keeps jobs for a printer that is off. Raw documents, such as ZPL, are taken only for printers named in `RawPrinters`.
+  - Each office signs in with a secret of its own, or with your app's own sign-in. Other programs, such as a separate print service or CUPS, can print there with IPP too, once you turn that on and name the printers each may use.
+  - No job is printed twice when either end stops or the connection drops. One whose end can't be known says so, with `PrintJobStatus.IsEndUnknown`.
+  - Tried on an HP and a Canon printer with both ends on one computer, and with ippsample and CUPS. Not yet tried across the internet, nor reviewed independently for security.
+- **Cloud printing in the samples and guides:** `Latiprimere.CloudPrinting.Web`, a web app, and `Latiprimere.CloudPrinting.Office`, a service for the office, and the guide "Printing to an office from the cloud".
+- **`PrintJobStatus.IsEndUnknown`:** a job has ended, but nobody can tell whether it printed. `IsTerminal` is then true, so following it ends. Cloud printing sets it, and network printers that say when a job ended but not how. Don't print such a job again without someone looking.
+- **OAuth access tokens for network printers** ([ADR 0094](docs/decisions/0094-cloud-printing.md)): `IppNetworkOptions.AccessTokenProvider`, a function of yours that gives a token for a printer or print server that asks for one. It is sent only over IPPS, and only to the printers in `PrinterUris`. When a printer refuses an expired token, the function is told and asked again. Tried on a simulated printer only.
+- **`PrintAuthenticationException.IsCredentialUnavailable`:** no credentials could be got, as when the service that gives access tokens can't be reached, so nothing was sent. `Latiprimere.Outbox` tries such a job again.
 
 ### Fixed
 

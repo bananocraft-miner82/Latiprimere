@@ -149,7 +149,7 @@ if [[ "$use_xunit" == true ]]; then
 elif [[ "$use_aot" == true ]]; then
 	# The samples run as programs, so they are built as usual first
 	echo "== Building the samples for $framework"
-	for sample in Latiprimere.Cli Latiprimere.Examples; do
+	for sample in Latiprimere.Cli Latiprimere.CloudPrinting.Office Latiprimere.CloudPrinting.Web Latiprimere.Examples; do
 		dotnet build "$repository/samples/$sample" --configuration Release --framework "$framework" -nologo
 	done
 

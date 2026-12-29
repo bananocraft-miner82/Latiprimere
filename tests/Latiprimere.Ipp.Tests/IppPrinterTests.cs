@@ -655,6 +655,32 @@ public sealed class IppPrinterTests
 		Assert.Equal(401, exception.NativeErrorCode);
 	}
 
+	[Theory]
+	[InlineData("IppNetworkOptions.AccessTokenProvider", "It asks for an access token ('oauth'): set IppNetworkOptions.AccessTokenProvider")]
+	[InlineData(null, "It asks for 'oauth' authentication, which Latiprimere can't give")]
+	public async Task GivenRefusalFromPrinterAskingForOAuthWhenNoTokenIsSetUpThenSaysWhatCanBeDone(string? optionName, string expected)
+	{
+		// Arrange — optionName is null for CUPS, which can't be given a token (provided by InlineData above)
+		FakeIppClient client = new FakeIppClient
+		{
+			PrintJobFailureToThrow = new PrintAuthenticationException("Needs a user name and password.") { NativeErrorCode = 401 }
+		};
+
+		IppPrinter printer = IppPrinterTests.CreateValidatingPrinter
+		(
+			client,
+			[IppOperation.PrintJob],
+			requirements: new PrinterUriRequirements { Authentication = "oauth" },
+			security: new Latiprimere.Ipp.Connections.IppConnectionSecurity { AccessTokenOptionName = optionName }
+		);
+
+		// Act
+		PrintAuthenticationException exception = await IppPrinterTests.SubmitExpectingRefusalAsync(printer);
+
+		// Assert
+		Assert.Contains(expected, exception.Message, StringComparison.Ordinal);
+	}
+
 	[Fact]
 	public async Task GivenRefusalFromPrinterAskingForNegotiateWhenKerberosIsOnButKeptToOtherPrintersThenNamesPrinterKerberos()
 	{

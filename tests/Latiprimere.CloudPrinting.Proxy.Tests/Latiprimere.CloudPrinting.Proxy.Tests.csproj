@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+	<ItemGroup>
+		<FrameworkReference Include="Microsoft.AspNetCore.App" />
+		<ProjectReference Include="..\..\src\Latiprimere\Latiprimere.csproj" />
+		<ProjectReference Include="..\..\src\Latiprimere.CloudPrinting.Proxy\Latiprimere.CloudPrinting.Proxy.csproj" />
+		<ProjectReference Include="..\..\src\Latiprimere.CloudPrinting.Server\Latiprimere.CloudPrinting.Server.csproj" />
+		<ProjectReference Include="..\Latiprimere.Testing\Latiprimere.Testing.csproj" />
+	</ItemGroup>
+
+	<!-- The cloud end's tests have the same application, and the outbox's the same folder -->
+	<ItemGroup>
+		<Compile Include="..\Latiprimere.CloudPrinting.Server.Tests\Fakes\CloudTestHost.cs" Link="Fakes\CloudTestHost.cs" />
+		<Compile Include="..\Latiprimere.CloudPrinting.Server.Tests\Fakes\OfficeAnswer.cs" Link="Fakes\OfficeAnswer.cs" />
+		<Compile Include="..\Latiprimere.CloudPrinting.Server.Tests\Fakes\OfficeClient.cs" Link="Fakes\OfficeClient.cs" />
+		<Compile Include="..\Latiprimere.CloudPrinting.Server.Tests\Fakes\PrintClient.cs" Link="Fakes\PrintClient.cs" />
+		<Compile Include="..\Latiprimere.CloudPrinting.Server.Tests\Fakes\RecordingLoggerProvider.cs" Link="Fakes\RecordingLoggerProvider.cs" />
+		<Compile Include="..\Latiprimere.CloudPrinting.Server.Tests\Fakes\TestClientDirectory.cs" Link="Fakes\TestClientDirectory.cs" />
+		<Compile Include="..\Latiprimere.CloudPrinting.Server.Tests\Fakes\TestOfficeDirectory.cs" Link="Fakes\TestOfficeDirectory.cs" />
+		<Compile Include="..\Latiprimere.FakeIppPrinter\SelfSignedCertificate.cs" Link="Fakes\SelfSignedCertificate.cs" />
+		<Compile Include="..\Latiprimere.Outbox.Tests\Fakes\TemporaryFolder.cs" Link="Fakes\TemporaryFolder.cs" />
+	</ItemGroup>
+
+</Project>

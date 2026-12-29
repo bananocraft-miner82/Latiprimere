@@ -206,7 +206,7 @@ try
 	{
 		# The samples run as programs, so they are built as usual first
 		Write-Host "== Building the samples for $Framework"
-		foreach ($sample in 'Latiprimere.Cli', 'Latiprimere.Examples')
+		foreach ($sample in 'Latiprimere.Cli', 'Latiprimere.CloudPrinting.Office', 'Latiprimere.CloudPrinting.Web', 'Latiprimere.Examples')
 		{
 			dotnet build (Join-Path $repository "samples\$sample") --configuration Release --framework $Framework -nologo
 			if ($LASTEXITCODE -ne 0) { throw "Building $sample failed." }

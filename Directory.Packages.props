@@ -57,6 +57,13 @@
 		<PackageVersion Include="Serilog.Sinks.Console" Version="6.1.2" />
 	</ItemGroup>
 
+	<!-- The cloud-printing office sample's dependencies (samples/Latiprimere.CloudPrinting.Office), to run as a Windows
+	     service or under systemd. Nothing in src/ uses them. MIT. -->
+	<ItemGroup>
+		<PackageVersion Include="Microsoft.Extensions.Hosting.Systemd" Version="10.0.16" />
+		<PackageVersion Include="Microsoft.Extensions.Hosting.WindowsServices" Version="10.0.16" />
+	</ItemGroup>
+
 	<!-- Test dependencies -->
 	<ItemGroup>
 		<PackageVersion Include="xunit.v3" Version="4.0.4" />
@@ -74,6 +81,8 @@
 	<ItemGroup Condition="'$(LatiprimereFromPackages)' != '' and '$(LatiprimerePackageVersion)' != ''">
 		<PackageVersion Include="Latiprimere" Version="$(LatiprimerePackageVersion)" />
 		<PackageVersion Include="Latiprimere.AppSocket" Version="$(LatiprimerePackageVersion)" />
+		<PackageVersion Include="Latiprimere.CloudPrinting.Proxy" Version="$(LatiprimerePackageVersion)" />
+		<PackageVersion Include="Latiprimere.CloudPrinting.Server" Version="$(LatiprimerePackageVersion)" />
 		<PackageVersion Include="Latiprimere.Cups" Version="$(LatiprimerePackageVersion)" />
 		<PackageVersion Include="Latiprimere.Documents" Version="$(LatiprimerePackageVersion)" />
 		<PackageVersion Include="Latiprimere.Documents.Commands" Version="$(LatiprimerePackageVersion)" />

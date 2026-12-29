@@ -25,6 +25,7 @@ exist, or if a library adds a `ProjectReference` to this project.
 | `Checks` | Argument checks, as extension members on .NET's exception types: `ThrowIfUndefined`, `ThrowIfNotFinite`, `ThrowIfAnyNotFinite`, `ThrowIfNotPositive`, `ThrowIfNotComponent` and `ThrowIfControlCharacter` | Abstractions, Ipp (and so Cups, Windows and Preview), Documents (and so the designer), Documents.Commands, Scanning |
 | `Connections` | Opening a TCP connection, IPv6 and IPv4 together, to an address a printer can have | Ipp (and so Cups and Windows), AppSocket, Scanning.Escl |
 | `Discovery` | Browsing for devices announced over multicast DNS, asking from its port and from ports of our own ([ADR 0093](../../docs/decisions/0093-searching-without-multicast-replies.md)), reading what they announce, and making a URI of an address they may have. Needs `Connections`, and the package Tmds.MDns, which a library that links it references itself | Ipp (and so Windows), Scanning.Escl |
+| `Files` | `PrivateFiles`: folders and files only the current user can use, for jobs kept on disk | Outbox, Ipp (for CloudPrinting.Server) |
 | `Http` | HTTP connections to devices: the handler, the stall guard, certificates trusted by fingerprint and Basic authentication, with their messages. Needs `Connections` | Ipp (and so Cups and Windows), Scanning.Escl |
 | `Images` | Reading PNG and EXIF, with their messages | Ipp, Documents, Documents.Commands, Scanning |
 | `Jobs` | `DocumentListChecks`, the checks of a job's documents every print system makes, with their messages | Abstractions, Latiprimere |
@@ -58,9 +59,10 @@ Not here:
 
 ## Which libraries may link it
 
-A library that sees another library's internals doesn't link Common: it uses that library's copy. Cups, Windows and
-Preview use `Latiprimere.Ipp`'s, and the designer uses `Latiprimere.Documents`'. If one of them linked an area, it
-would hold a second copy of `LatiprimereCommon`, and its build would fail with CS0436.
+A library that sees another library's internals doesn't link Common: it uses that library's copy. Cups, Windows,
+Preview, CloudPrinting.Server and CloudPrinting.Proxy use `Latiprimere.Ipp`'s, and the designer uses
+`Latiprimere.Documents`'. If one of them linked an area, it would hold a second copy of `LatiprimereCommon`, and its
+build would fail with CS0436.
 
 ## Writing a shared file
 

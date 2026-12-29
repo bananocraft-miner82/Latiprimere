@@ -203,7 +203,7 @@ Follows the job until it reaches a final state, reporting each change of its sta
 
 The Windows spooler signals each change to its queue, so a job there is read when one comes, rather than every `pollInterval`, and at least every 30 seconds in case a change goes unsignalled. CUPS and network printers are read every `pollInterval`; a read that fails, as when a printer drops off the network for a moment, is tried again at the next interval, so a job it then finishes isn't lost.
 
-Arguments are checked when enumeration starts. A job whose state the print system doesn't report is [PrintJobState.Unknown](/docs/reference/latiprimere-abstractions/printjobstate/#values), which isn't final, so following it goes on until `cancellationToken` is cancelled: pass one with a timeout when that matters. The default implementation reads [IPrintJob.GetStatusAsync](/docs/reference/latiprimere-abstractions/iprintjob/#getstatusasync) every `pollInterval`.
+Arguments are checked when enumeration starts. A job whose state the print system doesn't report is [PrintJobState.Unknown](/docs/reference/latiprimere-abstractions/printjobstate/#values), which isn't final, so following it goes on until `cancellationToken` is cancelled: pass one with a timeout when that matters. One that has ended, but not known how ([PrintJobStatus.IsEndUnknown](/docs/reference/latiprimere-abstractions/printjobstatus/#isendunknown)), ends it. The default implementation reads [IPrintJob.GetStatusAsync](/docs/reference/latiprimere-abstractions/iprintjob/#getstatusasync) every `pollInterval`.
 
 **Parameters**
 

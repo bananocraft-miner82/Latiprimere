@@ -680,7 +680,7 @@ internal sealed class SharpIppClientAdapter : IIppClient, IDisposable
 
 		try
 		{
-			return await send(responseTimeout?.Token ?? cancellationToken).ConfigureAwait(false);
+			return await this.SendWithFreshTokenAsync(printerUri?.Value, send, isUpload, responseTimeout?.Token ?? cancellationToken).ConfigureAwait(false);
 		}
 		catch (Exception exception) when (SharpIppClientAdapter.FindStall(exception) is { } stall)
 		{
@@ -699,6 +699,15 @@ internal sealed class SharpIppClientAdapter : IIppClient, IDisposable
 			// No Kerberos token could be made, so nothing was sent (IppConnectionHandler). Its message says why and
 			// what to do, at the address the caller gave, as every other message does
 			throw new PrintAuthenticationException(kerberos.Describe(target), kerberos);
+		}
+		catch (Exception exception) when (SharpIppClientAdapter.FindAccessTokenFailure(exception) is { } accessToken)
+		{
+			// The application gave no access token that could be sent, so nothing was (IppConnectionHandler). Its own
+			// failure is the inner exception
+			throw new PrintAuthenticationException(accessToken.Describe(target), accessToken.InnerException ?? accessToken)
+			{
+				IsCredentialUnavailable = accessToken.IsProviderFailure
+			};
 		}
 		catch (Exception exception) when (SharpIppClientAdapter.FindKerberosChallenge(exception) is not null)
 		{
@@ -814,6 +823,93 @@ internal sealed class SharpIppClientAdapter : IIppClient, IDisposable
 
 			throw new PrintException(message, exception);
 		}
+	}
+
+	/// <summary>
+	/// Sends a request, and once more if the printer refuses its access token, as one that has expired: the
+	/// application is asked for another, and told why (ADR 0094). A request with a document isn't sent again, as its
+	/// stream has been read; the refusal is still noted, so the application is told the next time it is asked.
+	/// </summary>
+	/// <typeparam name="TResponse">The response type.</typeparam>
+	/// <param name="printerUri">The URI the request is sent to, or <see langword="null"/>.</param>
+	/// <param name="send">Sends the request with the token it is given.</param>
+	/// <param name="isUpload">Whether the request uploads a document.</param>
+	/// <param name="cancellationToken">A token to cancel the request.</param>
+	/// <returns>The response.</returns>
+	private async Task<TResponse> SendWithFreshTokenAsync<TResponse>
+	(
+		Uri?                                     printerUri,
+		Func<CancellationToken, Task<TResponse>> send,
+		bool                                     isUpload,
+		CancellationToken                        cancellationToken
+	)
+	{
+		if (printerUri is null || this.Security?.FindAccessTokensToSend(printerUri) is not { } tokens)
+		{
+			return await send(cancellationToken).ConfigureAwait(false);
+		}
+
+		try
+		{
+			return await send(cancellationToken).ConfigureAwait(false);
+		}
+		catch (Exception exception) when (SharpIppClientAdapter.IsNotAuthenticated(exception))
+		{
+			if (!tokens.MarkRefused(printerUri) || isUpload)
+			{
+				throw;
+			}
+		}
+
+		try
+		{
+			return await send(cancellationToken).ConfigureAwait(false);
+		}
+		catch (Exception exception) when (SharpIppClientAdapter.IsNotAuthenticated(exception))
+		{
+			tokens.MarkRefused(printerUri);
+
+			throw;
+		}
+	}
+
+	/// <summary>
+	/// Checks whether a failure is a refusal of who sent the request: HTTP 401, or IPP's own status for it, however
+	/// SharpIppNext wrapped it.
+	/// </summary>
+	/// <param name="exception">The failure.</param>
+	/// <returns>Whether it is.</returns>
+	private static bool IsNotAuthenticated(Exception exception)
+	{
+		for (Exception? current = exception; current is not null; current = current.InnerException)
+		{
+			if (current is HttpRequestException { StatusCode: HttpStatusCode.Unauthorized }
+				or IppResponseException { ResponseMessage.StatusCode: IppStatusCode.ClientErrorNotAuthenticated })
+			{
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	/// <summary>
+	/// Finds the access token the application couldn't give, however SharpIppNext or the HTTP client wrapped it.
+	/// </summary>
+	/// <param name="exception">The failure.</param>
+	/// <returns>The failure to get a token, or <see langword="null"/> if the request failed for another
+	/// reason.</returns>
+	private static Connections.AccessTokenException? FindAccessTokenFailure(Exception exception)
+	{
+		for (Exception? current = exception; current is not null; current = current.InnerException)
+		{
+			if (current is Connections.AccessTokenException accessToken)
+			{
+				return accessToken;
+			}
+		}
+
+		return null;
 	}
 
 	/// <summary>
@@ -1046,6 +1142,8 @@ internal sealed class SharpIppClientAdapter : IIppClient, IDisposable
 	/// <returns>The exception to throw.</returns>
 	private PrintAuthenticationException CreateAuthenticationException(string target, int nativeErrorCode, Exception innerException)
 	{
+		string? accessTokenMessage = null;
+		bool targetHasAccessTokens = false;
 		bool sent = this.sendsCredentials;
 		bool withheld = false;
 		bool sentKerberos = false;
@@ -1060,6 +1158,10 @@ internal sealed class SharpIppClientAdapter : IIppClient, IDisposable
 			withheldKerberos = hasKerberos && !sentKerberos;
 			sent = this.Security.FindCredentialsToSend(targetUri) is not null;
 			withheld = !sent && this.Security.FindCredentials(targetUri) is not null;
+
+			// Only what was really sent is said to be refused: shared credentials go when the application gives no token
+			targetHasAccessTokens = this.Security.FindAccessTokens(targetUri) is not null;
+			accessTokenMessage = this.DescribeAccessTokenRefusal(targetUri, target, sent || hasKerberos);
 		}
 
 		// A server that asked only for Kerberos, and wasn't sent a token because it isn't on (IppConnectionHandler)
@@ -1067,21 +1169,59 @@ internal sealed class SharpIppClientAdapter : IIppClient, IDisposable
 			&& this.Security?.KerberosOptionName is not null
 			&& SharpIppClientAdapter.FindKerberosChallenge(innerException) is not null;
 
-		string message = sentKerberos
-			? ExceptionMessages.FormatIppKerberosRejected(target)
-			: withheldKerberos
-				? ExceptionMessages.FormatIppKerberosNeedsIpps(target)
-				: asksForKerberos
-					? this.Security!.DescribeKerberosNotSent(target)
-					: sent
-						? ExceptionMessages.FormatIppCredentialsRejected(target)
-						: withheld
-							? ExceptionMessages.FormatIppCredentialsNeedIpps(target)
-							: ExceptionMessages.FormatIppAuthenticationRequired(target);
+		// A printer that asked only for an access token (IppConnectionHandler): the application gave none, or has no
+		// provider, or didn't name this printer
+		if (accessTokenMessage is null
+			&& this.Security?.AccessTokenOptionName is { } accessTokenOption
+			&& Connections.IppConnectionHandler.IsAccessTokenChallenge(innerException))
+		{
+			accessTokenMessage = targetHasAccessTokens
+				? ExceptionMessages.FormatIppAccessTokenNotGiven(target)
+				: ExceptionMessages.FormatIppAccessTokenNotOn(target, accessTokenOption);
+		}
+
+		string message = accessTokenMessage
+			?? (sentKerberos
+				? ExceptionMessages.FormatIppKerberosRejected(target)
+				: withheldKerberos
+					? ExceptionMessages.FormatIppKerberosNeedsIpps(target)
+					: asksForKerberos
+						? this.Security!.DescribeKerberosNotSent(target)
+						: sent
+							? ExceptionMessages.FormatIppCredentialsRejected(target)
+							: withheld
+								? ExceptionMessages.FormatIppCredentialsNeedIpps(target)
+								: ExceptionMessages.FormatIppAuthenticationRequired(target));
 
 		return new PrintAuthenticationException(message, innerException)
 		{
 			NativeErrorCode = nativeErrorCode
+		};
+	}
+
+	/// <summary>
+	/// Says what became of the access token for a printer that refused a request, where that is why it was refused.
+	/// </summary>
+	/// <param name="targetUri">The URI the request was sent to.</param>
+	/// <param name="target">The same, for the message.</param>
+	/// <param name="hasOther">Whether shared credentials or Kerberos go to the printer when there is no token.</param>
+	/// <returns>The message, or <see langword="null"/> when access tokens have nothing to do with it.</returns>
+	private string? DescribeAccessTokenRefusal(Uri targetUri, string target, bool hasOther)
+	{
+		if (this.Security?.FindAccessTokens(targetUri) is not { } tokens)
+		{
+			return null;
+		}
+
+		if (this.Security.FindAccessTokensToSend(targetUri) is null)
+		{
+			return ExceptionMessages.FormatIppAccessTokenNeedsIpps(target);
+		}
+
+		return tokens.GetLastState(targetUri) switch
+		{
+			Connections.AccessTokenState.Given or Connections.AccessTokenState.Refused => ExceptionMessages.FormatIppAccessTokenRejected(target),
+			_ => hasOther ? null : ExceptionMessages.FormatIppAccessTokenNotGiven(target)
 		};
 	}
 

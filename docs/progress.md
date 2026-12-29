@@ -13,6 +13,161 @@ Newest entries first. Each entry records what was done, what was learned, and wh
 | Blockers | The sign-off waits on the HP being on and on access to a Mac; 1.0 also waits on the completed licence, whose Cover Page needs the KvK number once the business is registered. Owner: delete the leftover branches `post-release/v11.0.4-preview` and `post-release/v11.0.6-preview`, and reserve the `Latiprimere.` ID prefix on nuget.org ([releasing.md](releasing.md#one-time-setup-owner)). |
 ---
 
+## 2026-12-29: Cloud printing reviewed, and ten bugs fixed (ADR 0094)
+
+**Reviewed** (owner: "please also add your own review"), then **fixed** (owner: "Fix all 10"), on `feature/cloud-printing`: ten bugs in the cloud packages and the outbox, each with a test that fails without its fix. The worst three let a signed-in client block a printer for everyone, fill the server's memory, or send a printer commands that the office hadn't allowed. [ADR 0094](decisions/0094-cloud-printing.md#what-the-code-review-found-2026-12-29) lists them all.
+
+**API changes:** `ICloudPrintStore.AddJobAsync` can return `null`, `CloudPrintServerOptions.MaxFinishedJobsPerPrinter`, and `PrintAuthenticationException.IsCredentialUnavailable`.
+
+**Checks:** every suite this could affect passes on .NET 10 and 11, the CUPS tests against the container too; both cloud packages (240 tests) and the outbox also pass on Linux. The harness, on packed packages with the CUPS container (.NET 11): 143 passed, 13 skipped. Native AOT (.NET 10), this time with the container: no warnings, 32 passed, 3 skipped. A real CUPS raw queue refused a PDF from the cloud until it was in `RawPrinters`. The website builds.
+
+**Learned:** SharpIppNext reads values that are longer than IPP allows, but refuses to write them. Whatever is passed on has to be checked as it comes in.
+
+**Next:** as before, a trial across the internet. The reviewer wrote the code, so an independent security review is still recommended before 1.0.
+
+---
+
+## 2026-12-29: CP-7, samples, guide and packaging (ADR 0094, ADR 0095)
+
+**Built** (owner: "Accept on all five, proceed"), on `feature/cloud-printing`: the five accepted API changes ([ADR 0095](decisions/0095-api-review-cloud-printing.md)), a sample for each end, four harness scenarios, the guide, the API reference, and the packaging. The owner confirmed that both of the trial's pages printed.
+
+**Published with the next preview** (owner: "Switch on publishing"): both packages. An independent security review of the server is still recommended before 1.0.
+
+**Checks:** every suite this could affect passes on .NET 10 and 11; both cloud packages also pass on Linux. The harness, on packed packages with the CUPS container (.NET 11): 143 passed, 13 skipped. Native AOT (.NET 10): no warnings, 30 passed, 5 skipped. The website builds with the new pages.
+
+**Found on the way:** with both samples in containers, a job waited for a printer the office end couldn't reach, and only the `Debug` log said so. It now warns once when a printer stops answering, and says when it is back.
+
+**Next:** a trial across the internet, which needs a server outside the owner's network. CP-8, Universal Print, waits for a tenant.
+
+---
+
+## 2026-12-29: CP-7 started, the API review and the first real printers (ADR 0094)
+
+**Tried** (owner: "Start CP-7"), on `feature/cloud-printing`: one page through the cloud to each of the owner's printers, a Canon and an HP. Both reported it as printed. The cloud end and the office end ran on one computer, so the internet is still to be tried. No code was changed.
+
+**Reviewed:** the public API of both cloud packages, in [api-review-cloud-printing.md](api-review-cloud-printing.md). The shape holds, with five decisions for the owner.
+
+**Next:** the accepted changes, then the samples, guides, harness and Native AOT check, a trial over the internet, and making the packages publishable.
+
+---
+
+## 2026-12-28: CP-6, printing to the cloud from any IPP client (ADR 0094)
+
+**Built** (owner: "Start CP-6"), on `feature/cloud-printing`: other programs can now print to the cloud's printers with IPP, so a print service can be separate from the web application. It is off until the application asks for it. Each program signs in, can use only the printers named for it, and sees only its own jobs. [ADR 0094](decisions/0094-cloud-printing.md#what-building-found-cp-6) says how it behaves.
+
+**Also:** `CloudOfficeSecret` is now `CloudPrintSecret`, as clients have one too. The package isn't published, so nobody is affected.
+
+**Found and fixed:** a job from CUPS with a driver was refused in the office, as it names the paper's margins. Three refusals ended in a server error, two of them for offices since CP-3. The conformance tests found four details of the standard that were missing.
+
+**Checked:**
+
+- **The cloud suites, .NET 10 and 11, and .NET 11 on Linux:** Server 108 and Proxy 101, all passed.
+- **Suites, .NET 10 and 11:** Outbox (111), IPP (1,658, 19 skipped), CUPS (133, 33 skipped), Windows (688, 13 skipped), Preview (90), Common (214), eSCL (100) and Examples (18), none failed.
+- **Software we didn't write:** the IPP/1.1 conformance tests of CUPS and ippsample, all passed; ippsample's for IPP/2.0, 39 passed and 2 failed, for details the stand-in printer didn't give; printing from CUPS 2.4.2, over HTTPS, through nginx, and with a driver; and ippsample's proxy again.
+- **End-to-end harness, .NET 11, with the container:** 139 passed, 13 skipped. **Native AOT, .NET 10:** no warnings; 28 passed, 5 skipped. Neither covers cloud printing until CP-7; both ends were also compiled with Native AOT and tried by hand.
+- **Not tried:** Windows' and macOS's own IPP clients, a real printer and the internet.
+
+**Next:** CP-7, once the owner has seen this: the API review, samples, guides, harness and AOT check, and a trial on the owner's printers.
+
+---
+
+## 2026-12-28: CP-5, failure and security testing of cloud printing (ADR 0094)
+
+**Done** (owner: "Start CP-5"), on `feature/cloud-printing`: both ends attacked along ADR 0094's threat table, and killed, cut off, stalled and left without disk space partway through jobs. [ADR 0094](decisions/0094-cloud-printing.md#what-testing-found-cp-5) has the results.
+
+**Found and fixed:** nine weaknesses, four in the office end and five in the server. The most serious: a cloud end that was taken over could send a shared printer any command. Raw documents now need the new option `CloudPrintProxyOptions.RawPrinters`, which label printers that take only their own language have to be in. No job was lost or printed twice in any trial.
+
+**Checked:**
+
+- **Kills, with real processes on Windows:** 136 cases, one for each step, moment and end, and 172 kills at random times. Stalled connections at 5 steps. Full disks in a Linux container.
+- **Attack tests, kept in the suites:** 9 for the server (`HostileOfficeTests`) and 17 for the office end (`HostileCloudTests`). Four of the office end's fixes were undone for a moment, and its tests failed as they should.
+- **The cloud suites, .NET 10 and 11, and .NET 11 on Linux:** Proxy 96 and Server 87, all passed. One older test failed once, as it didn't wait for a file to be deleted, and was mended.
+- **Suites, .NET 10 and 11:** Outbox (111), IPP (1,658), CUPS (133), Windows (688, 13 skipped), Preview (90), Common (214), eSCL (100) and Examples (18), none failed. With the test container, on .NET 10, all of IPP's ran, and all but 6 of CUPS's.
+- **ippsample's server:** three documents, up to 20 MB, and a cancelled job, also with Native AOT.
+- **End-to-end harness, .NET 11, with the container:** 139 passed, 13 skipped. **Native AOT, .NET 10:** no warnings; 28 passed, 5 skipped. Neither covers cloud printing until CP-7.
+- **Not tried:** a power cut, a real printer, the internet, macOS, and an independent review.
+
+**Next:** CP-6, printing to the server from any IPP client, once the owner has seen this.
+
+---
+
+## 2026-12-28: CP-4, the office end of cloud printing (ADR 0094)
+
+**Built** (owner: "Start CP-4"), on `feature/cloud-printing`: `Latiprimere.CloudPrinting.Proxy`, which shares an office's printers with the cloud end, collects their jobs over HTTPS, prints them through the outbox and reports how they went. The package isn't published until CP-7. [ADR 0094](decisions/0094-cloud-printing.md#what-building-found-cp-4) says how it behaves.
+
+**Also:** the outbox can keep a reference with a job, internally, so a job is recognised after a restart; and the code that reads and writes raw IPP attributes moved from the server to `Latiprimere.Ipp`, as both ends need it.
+
+**Testing found and fixed:** a landscape PDF was refused, for a scaling that Latiprimere itself asks for; trays with a number or an accent in their identifier couldn't be chosen properly from the cloud; a job for a printer that had been off waited up to 5 minutes after it was back; and a job cancelled on ippsample's server went on printing, as that server announces it with another event.
+
+**Checked:**
+
+- **The new package, .NET 10 and 11, and .NET 11 on Linux:** 79 tests on each, against our own server. The connection is broken at each step of a job, with and without restarting the office end, and the job prints once each time.
+- **ippsample's server:** three documents, up to 20 MB, arrived unchanged with their settings, and a cancelled job was cancelled on the printer; also with Native AOT, which gave no warnings. The printer was a stand-in.
+- **Suites, .NET 10 and 11:** CloudPrinting.Server (78), Outbox (111), IPP (1,658), CUPS (133), Windows (688, 13 skipped), Preview (90), Common (214) and eSCL (100), none failed. CloudPrinting.Server and Outbox passed on Linux as well. With the test container, on .NET 10, all of IPP's ran, and all but 6 of CUPS's.
+- **End-to-end harness, .NET 11, with the container:** 139 passed, 13 skipped. It doesn't cover cloud printing until CP-7.
+- **Native AOT, .NET 10:** no warnings; 28 passed, 5 skipped.
+- **Not tried:** a real printer, the internet, macOS, and either end killed outright rather than stopped (CP-5, CP-7).
+
+**Next:** CP-5, failure and security testing, once the owner has seen this.
+
+---
+
+## 2026-12-28: CP-3, the cloud end of cloud printing (ADR 0094)
+
+**Built** (owner: "Start CP-3"), on `feature/cloud-printing`: `Latiprimere.CloudPrinting.Server`, which holds an application's print jobs, encrypted, until an office collects them over HTTPS. Offices' printers are in the catalog as `cloud:` printers. The package isn't published until CP-7. [ADR 0094](decisions/0094-cloud-printing.md#what-building-found-cp-3) says how it behaves.
+
+**Also:** the outbox's code for folders and files only the current user can use moved to `Latiprimere.Common`, as both need it.
+
+**Testing found and fixed:** a printer described with nonsense made the whole `cloud:` list fail, for every office; a request over the size limit, or with a negative number, was answered with HTTP 500, and in the second case after it had been acted on; and a connected office's printer was shown with the wrong state.
+
+**Checked:**
+
+- **The new package, .NET 10 and 11:** 77 tests on each, over HTTP, with two offices kept apart for every operation, and 600 requests with random bytes changed.
+- **ippsample's proxy:** collected and printed two small jobs and one of 40 MB, and left a cancelled one, from the server on .NET 10 and from the same compiled with Native AOT, which gave no warnings.
+- **Suites, .NET 10 and 11:** Common (214), Outbox (111), IPP (1,658), CUPS (133), Windows (688, 13 skipped), Preview (90) and eSCL (100), none failed. With the test container, on .NET 10, all of IPP's ran, and all but 6 of CUPS's.
+- **End-to-end harness, .NET 11, with the container:** 139 passed, 13 skipped. It doesn't cover cloud printing until CP-7.
+- **Native AOT, .NET 10:** no warnings; 28 passed, 5 skipped.
+- **Not tried:** TLS of its own or the internet, Linux and macOS, a crash part way through a request, and a store other than the files (CP-5, CP-7).
+
+**Next:** CP-4, the office end, once the owner has seen this.
+
+---
+
+## 2026-12-28: CP-2, the cloud printing trial (ADR 0094)
+
+**Tried** (owner: "Start CP-2"), in throwaway code outside the repository: SharpIppNext's server inside ASP.NET Core is fit for the cloud end, so CP-3 can go ahead as designed. Jobs passed both ways between our trial and ippsample's server and proxy. [ADR 0094](decisions/0094-cloud-printing.md#what-the-trial-found-cp-2) has the results, and what CP-3 and CP-4 have to do because of them.
+
+**Learned:** SharpIppNext reads documents into memory unless told not to, refuses two valid requests in its typed form, and can't write back a collection it has read without its names being blanked first.
+
+**Next:** CP-3, the server, once the owner has seen this.
+
+---
+
+## 2026-12-28: CP-1, access tokens for network printers (ADR 0094)
+
+**Built** (owner: "Accept, no tenant yet"), on `feature/cloud-printing`: `IppNetworkOptions.AccessTokenProvider`, which sends an application's OAuth access token over IPPS to the printers in `PrinterUris`. [ADR 0094](decisions/0094-cloud-printing.md#what-building-found-cp-1) says how it behaves.
+
+**Also:** the changelog's first section is `Unreleased` again, after the merge had renamed it.
+
+**Checked:**
+
+- **Suites, .NET 10 and 11:** IPP (1,657 tests on each, 19 skipped), CUPS (133, 33 skipped), Windows (688, 13 skipped), Outbox (111), Preview (90) and the examples (18), none failed. On .NET 10, the demo's and API reference's.
+- **End-to-end harness, .NET 11:** 119 passed, 33 skipped, with two new scenarios: a token over IPPS that expires before a job, and none over plain IPP. Docker was off, so the container's scenarios skipped.
+- **Native AOT, .NET 10:** no warnings; 28 passed, 5 skipped, the token over IPPS among them.
+- **Not tried:** a real printer or print server that asks for OAuth.
+
+---
+
+## 2026-12-28: Cloud printing planned (ADR 0094)
+
+**Proposed, and accepted the same day** with every recommendation, on `feature/cloud-printing`: [ADR 0094](decisions/0094-cloud-printing.md), in work packages CP-1 to CP-8. A package in the customer's web application holds jobs, and one in the office connects out, fetches them and prints them, over the PWG's standard protocol. Universal Print follows when there is a tenant to test against.
+
+**Learned:** SharpIppNext 5.0.3 lacks the attributes for waiting on notifications and for OAuth, which ADR 0091 had taken to be there.
+
+**Universal Print (CP-8) waits:** the owner has no tenant to test it with yet.
+
+---
+
 ## 2026-12-28: Scanning is to be published (ADR 0091)
 
 **Decided** (owner: "Lift the hold"): `Latiprimere.Scanning` and `Latiprimere.Scanning.Escl` go out with the next release ([ADR 0091](decisions/0091-scanning-fax-and-cloud-printing.md#what-building-found-sc-6)).

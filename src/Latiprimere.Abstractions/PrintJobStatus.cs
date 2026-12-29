@@ -94,14 +94,26 @@ public sealed record PrintJobStatus
 	public required DateTimeOffset Timestamp { get; init; }
 
 	/// <summary>
-	/// Gets a value indicating whether the job has reached a final state and will not change again.
+	/// Gets a value indicating whether the job has ended without the print system knowing how: it may have printed or
+	/// not, so someone has to look before it is printed again. <see cref="State"/> is then
+	/// <see cref="PrintJobState.Unknown"/>.
+	/// </summary>
+	/// <remarks>
+	/// Jobs printed through <c>Latiprimere.CloudPrinting.Server</c> can end so, as when an office's computer loses power
+	/// while it prints one. The Windows spooler and CUPS don't report it.
+	/// </remarks>
+	public bool IsEndUnknown { get; init; }
+
+	/// <summary>
+	/// Gets a value indicating whether the job has reached a final state and will not change again, or has ended without
+	/// anyone knowing how (<see cref="IsEndUnknown"/>).
 	/// </summary>
 	public bool IsTerminal
 	{
 		get
 		{
 			// Completed, cancelled and aborted jobs never change state again
-			return this.State is PrintJobState.Completed or PrintJobState.Canceled or PrintJobState.Aborted;
+			return this.IsEndUnknown || this.State is PrintJobState.Completed or PrintJobState.Canceled or PrintJobState.Aborted;
 		}
 	}
 }

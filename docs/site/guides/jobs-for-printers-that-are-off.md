@@ -59,6 +59,7 @@ Only failures where nothing reached the printer, so a job can't print twice:
 | ------- | -------- |
 | `PrinterUnreachableException`: the printer or the CUPS server in front of it refused the connection, didn't answer within the connect timeout, or its name didn't resolve | Yes |
 | An IPP printer or a CUPS queue is busy, or isn't accepting jobs | Yes |
+| No access token could be got, because `AccessTokenProvider` failed, as when the sign-in service can't be reached: `PrintAuthenticationException.IsCredentialUnavailable` is true | Yes |
 | A printer found by its DNS-SD name, such as `ipp:dnssd:Office Laser`, isn't announced: it may be off | Yes |
 | Any other `PrinterNotFoundException`: the ID is wrong, or isn't configured | No: the job fails at once |
 | A refusal, such as an option the printer doesn't take, or a sign-in it needs | No |

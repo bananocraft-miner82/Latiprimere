@@ -51,6 +51,7 @@ internal static class OutboxJobFile
 			writer.WriteNumber("sequence", record.Sequence);
 			writer.WriteString("printerId", record.PrinterId);
 			writer.WriteString("queuedAt", OutboxJobFile.FormatTime(record.QueuedAt));
+			OutboxJobFile.WriteText(writer, "reference", record.Reference);
 			writer.WriteString("state", record.State.ToString());
 			writer.WriteNumber("attempts", record.Attempts);
 			OutboxJobFile.WriteTime(writer, "lastAttemptAt", record.LastAttemptAt);
@@ -125,6 +126,7 @@ internal static class OutboxJobFile
 				Sequence      = OutboxJobFile.Required(root, "sequence", path).GetInt64(),
 				PrinterId     = OutboxJobFile.RequiredText(root, "printerId", path),
 				QueuedAt      = OutboxJobFile.ParseTime(OutboxJobFile.RequiredText(root, "queuedAt", path)),
+				Reference     = OutboxJobFile.Optional(root, "reference")?.GetString(),
 				State         = OutboxJobFile.ReadEnum<OutboxRecordState>(OutboxJobFile.Required(root, "state", path)),
 				Attempts      = OutboxJobFile.Required(root, "attempts", path).GetInt32(),
 				LastAttemptAt = OutboxJobFile.ReadTime(root, "lastAttemptAt"),

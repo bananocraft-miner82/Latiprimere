@@ -85,6 +85,11 @@ internal sealed record IppPrintContext
 	/// (ADR 0084).</summary>
 	public bool IsCups { get; init; }
 
+	/// <summary>Gets a value indicating whether a job that is no longer listed ended in a way that isn't known, as for
+	/// the cloud's printers, which keep finished jobs for a time and may have given one up as unknown (ADR 0094). A
+	/// printer's own short history is taken to mean that the job has finished.</summary>
+	public bool ForgottenJobsAreUnknown { get; init; }
+
 	/// <summary>
 	/// Gets how requests are protected, so a refusal's hint can say whether Kerberos is on for the printer, and a
 	/// printer's queue of jobs can count a job's owner given as the whole principal, <c>name@REALM</c>, as CUPS gives

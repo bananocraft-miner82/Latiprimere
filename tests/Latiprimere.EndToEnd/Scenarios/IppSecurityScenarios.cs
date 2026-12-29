@@ -108,6 +108,31 @@ public static class IppSecurityScenarios
 	};
 
 	/// <summary>
+	/// A printer that asks for OAuth gets the application's access token over IPPS, and a new one when it expires
+	/// (ADR 0094).
+	/// </summary>
+	public static readonly Scenario AccessTokenOverIpps = new Scenario
+	{
+		Id = "ipp.security.access-token-over-ipps",
+		Area = ScenarioArea.Security,
+		Title = "An ipps printer that asks for OAuth, its certificate pinned, gets the application's access token with every request; when the token expires, the application is asked for a new one before the document is sent, and the job completes",
+		Needs = TargetNeeds.None,
+		RunAsync = IppSecurityScenarios.AccessTokenOverIppsAsync
+	};
+
+	/// <summary>
+	/// An access token is never sent over plain IPP (ADR 0094).
+	/// </summary>
+	public static readonly Scenario AccessTokenNotSentInClear = new Scenario
+	{
+		Id = "ipp.security.access-token-not-sent-in-clear",
+		Area = ScenarioArea.Security,
+		Title = "A plain ipp printer that asks for OAuth is sent no access token: the application isn't asked for one, and the PrintAuthenticationException says to use its ipps address",
+		Needs = TargetNeeds.None,
+		RunAsync = IppSecurityScenarios.AccessTokenNotSentInClearAsync
+	};
+
+	/// <summary>
 	/// Runs <see cref="PasswordRequired"/>.
 	/// </summary>
 	/// <param name="context">The scenario's context.</param>
@@ -289,6 +314,91 @@ public static class IppSecurityScenarios
 			fake.Requests.Count > 0 && fake.Requests.All(request => request.AuthorizationScheme == "Negotiate"),
 			string.Join(", ", fake.Requests.Select(request => request.AuthorizationScheme ?? "none").Distinct())
 		);
+	}
+
+	/// <summary>
+	/// Runs <see cref="AccessTokenOverIpps"/>.
+	/// </summary>
+	/// <param name="context">The scenario's context.</param>
+	/// <returns>A task that completes when the scenario has run.</returns>
+	private static async Task AccessTokenOverIppsAsync(ScenarioContext context)
+	{
+		await using FakePrinter fake = await FakePrinters.StartAsync(context, new FakePrinterOptions { UseTls = true });
+		fake.Behaviour.AcceptedAccessToken = "first-token";
+		string cached = "first-token";
+		int refusals = 0;
+
+		await using CatalogFixture fixture = FakePrinters.CreateCatalog
+		(
+			fake.PrinterUri,
+			options =>
+			{
+				options.TrustedCertificateFingerprints.Add(fake.CertificateFingerprint!);
+				options.AccessTokenProvider = (request, _) =>
+				{
+					// As a sign-in library's cache does: the same token until it's told the printer refused it
+					if (request.IsPreviousTokenRefused)
+					{
+						refusals++;
+						cached = "second-token";
+					}
+
+					return ValueTask.FromResult<string?>(cached);
+				};
+			}
+		);
+
+		IPrinter printer = await fixture.Catalog.GetPrinterAsync(FakePrinters.GetPrinterId(fake), context.CancellationToken);
+		context.CheckEqual("the first token was taken", 0, refusals);
+
+		// The first token expires while the application still holds the printer
+		fake.Behaviour.AcceptedAccessToken = "second-token";
+		using FileStream document = TestDocuments.Open(TestDocuments.ThreePages);
+		IPrintJob job = await printer.SubmitAsync(PrintContent.FromPdf(document), PrintOptions.Default, context.CancellationToken);
+		PrintJobStatus status = await JobFollower.WaitUntilFinishedAsync(context, job);
+		await FakePrinters.SaveRequestsAsync(context, fake);
+
+		context.CheckEqual("the job completes", PrintJobState.Completed, status.State);
+		context.CheckEqual("the application was told once that its token was refused", 1, refusals);
+		context.CheckEqual("the document was sent once", 1, fake.GetRequests(SharpIpp.Protocol.Models.IppOperation.PrintJob).Count);
+		context.Check
+		(
+			"every request carried an access token",
+			fake.Requests.Count > 0 && fake.Requests.All(request => request.AuthorizationScheme == "Bearer"),
+			string.Join(", ", fake.Requests.Select(request => request.AuthorizationScheme ?? "none").Distinct())
+		);
+	}
+
+	/// <summary>
+	/// Runs <see cref="AccessTokenNotSentInClear"/>.
+	/// </summary>
+	/// <param name="context">The scenario's context.</param>
+	/// <returns>A task that completes when the scenario has run.</returns>
+	private static async Task AccessTokenNotSentInClearAsync(ScenarioContext context)
+	{
+		await using FakePrinter fake = await FakePrinters.StartAsync(context, new FakePrinterOptions());
+		fake.Behaviour.AcceptedAccessToken = "test-token";
+		int asked = 0;
+
+		await using CatalogFixture fixture = FakePrinters.CreateCatalog
+		(
+			fake.PrinterUri,
+			options => options.AccessTokenProvider = (_, _) =>
+			{
+				asked++;
+
+				return ValueTask.FromResult<string?>("test-token");
+			}
+		);
+
+		PrintException? exception = await IppSecurityScenarios.LookUpExpectingFailureAsync(context, fake, fixture);
+
+		context.Require("looking it up throws", exception is not null);
+		context.Note($"{exception!.GetType().Name}: {exception.Message}");
+		context.Check("it is a PrintAuthenticationException", exception is PrintAuthenticationException, exception.GetType().Name);
+		context.Check("it says to use the ipps address", exception.Message.Contains("ipps://", StringComparison.Ordinal), exception.Message);
+		context.CheckEqual("the application wasn't asked for a token", 0, asked);
+		context.Check("nothing was sent to authenticate", fake.Requests.Count > 0 && fake.Requests.All(request => !request.HasAuthorization));
 	}
 
 	/// <summary>

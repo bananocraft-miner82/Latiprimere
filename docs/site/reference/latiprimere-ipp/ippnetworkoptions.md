@@ -22,6 +22,20 @@ public IppNetworkOptions()
 
 ## Properties
 
+### AccessTokenProvider
+
+```csharp
+public Func<IppAccessTokenRequest, CancellationToken, ValueTask<string?>>? AccessTokenProvider { get; set; }
+```
+
+Gets or sets a function that gives an OAuth access token for a printer, or `null`, the default, to send none.
+
+For printers and print servers that ask for OAuth. The token goes with every request, as `Authorization: Bearer`, to the printers in [IppNetworkOptions.PrinterUris](/docs/reference/latiprimere-ipp/ippnetworkoptions/#printeruris) only, matched by host and port, and only over IPPS: whoever holds a bearer token can use it, so one never goes to a printer that was only found on the network. A printer that asks for one over plain IPP is refused with a [PrintAuthenticationException](/docs/reference/latiprimere-abstractions/printauthenticationexception/) saying to use its `ipps://` address.
+
+Latiprimere signs nobody in, and neither keeps nor logs tokens. The function is called before every request, so take the token from a cache, as sign-in libraries such as MSAL do. When a printer refuses a token, the function is called again with [IppAccessTokenRequest.IsPreviousTokenRefused](/docs/reference/latiprimere-ipp/ippaccesstokenrequest/#isprevioustokenrefused) set, and the request is sent once more if it has no document. It can be called from several threads at once. If it throws, the request isn't sent, and fails with a [PrintAuthenticationException](/docs/reference/latiprimere-abstractions/printauthenticationexception/).
+
+A printer in [IppNetworkOptions.PrinterCredentials](/docs/reference/latiprimere-ipp/ippnetworkoptions/#printercredentials) or [IppNetworkOptions.PrinterKerberos](/docs/reference/latiprimere-ipp/ippnetworkoptions/#printerkerberos) gets those, and the function isn't asked. When it returns `null`, [IppNetworkOptions.Kerberos](/docs/reference/latiprimere-ipp/ippnetworkoptions/#kerberos) or [IppNetworkOptions.Credentials](/docs/reference/latiprimere-ipp/ippnetworkoptions/#credentials) are sent, if set.
+
 ### AddressStorePath
 
 ```csharp

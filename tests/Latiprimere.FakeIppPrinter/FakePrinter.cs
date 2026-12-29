@@ -276,7 +276,7 @@ public sealed class FakePrinter : IAsyncDisposable
 		{
 			this.Record(request, document, authorizationScheme, StatusCodes.Status401Unauthorized, statusCode: null);
 			context.Response.StatusCode = StatusCodes.Status401Unauthorized;
-			context.Response.Headers.WWWAuthenticate = this.options.RequiresKerberos ? "Negotiate" : "Basic realm=\"Latiprimere fake printer\"";
+			context.Response.Headers.WWWAuthenticate = this.Behaviour.AcceptedAccessToken is not null ? "Bearer" : this.options.RequiresKerberos ? "Negotiate" : "Basic realm=\"Latiprimere fake printer\"";
 
 			return;
 		}
@@ -387,6 +387,11 @@ public sealed class FakePrinter : IAsyncDisposable
 	/// <returns><see langword="true"/> if no credentials are required, or the right ones were sent.</returns>
 	private bool IsAuthorized(HttpRequest request, IppOperation operation)
 	{
+		if (this.Behaviour.AcceptedAccessToken is { } token)
+		{
+			return string.Equals(request.Headers.Authorization.ToString(), $"Bearer {token}", StringComparison.Ordinal);
+		}
+
 		NetworkCredential? required = this.options.RequiredCredentials;
 		bool isJob = operation is IppOperation.PrintJob or IppOperation.ValidateJob or IppOperation.CreateJob or IppOperation.SendDocument;
 
