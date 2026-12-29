@@ -67,7 +67,7 @@ public sealed record PrintOptions
 	/// <summary>
 	/// The prefixes a <see cref="VendorOptions"/> key may start with, one for each print system that reads them.
 	/// </summary>
-	private static readonly string[] VendorOptionPrefixes = ["ipp:", "cups:", "windows:"];
+	private static readonly string[] VendorOptionPrefixes = [PrintSystemPrefixes.Ipp, PrintSystemPrefixes.Cups, PrintSystemPrefixes.Windows];
 
 	/// <summary>
 	/// The empty vendor options every new instance starts with. Declared before <see cref="Default"/>, which uses it.

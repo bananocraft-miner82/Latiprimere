@@ -80,7 +80,7 @@ internal sealed unsafe class GdiRasterPrinter : IGdiPrinter
 									&& request.Pages.Count > 0
 									&& request.Document.GetPageSize(request.Pages[0]).IsLandscape;
 
-		byte[] devModeBuffer = GdiRasterPrinter.CreateDevMode(request, isFirstPageLandscape);
+		(_, byte[] devModeBuffer) = GdiRasterPrinter.CreateDevMode(request, isFirstPageLandscape);
 
 		fixed (byte* devModeData = devModeBuffer)
 		{
@@ -622,8 +622,9 @@ internal sealed unsafe class GdiRasterPrinter : IGdiPrinter
 	/// <param name="request">The printer, the print options, the paper and tray chosen, and any saved DEVMODE and
 	/// Print Ticket.</param>
 	/// <param name="isFirstPageLandscape">Whether the first page is landscape.</param>
-	/// <returns>A buffer holding the DEVMODE and the driver's private data.</returns>
-	private static byte[] CreateDevMode(GdiPrintRequest request, bool isFirstPageLandscape)
+	/// <returns>The DEVMODE before the options were applied and the one to print with, each with the driver's private
+	/// data.</returns>
+	private static (byte[] Start, byte[] Merged) CreateDevMode(GdiJobSettings request, bool isFirstPageLandscape)
 	{
 		string printerName = request.PrinterName;
 		using SafePrinterHandle printerHandle = PrinterHandles.Open(printerName);
@@ -663,7 +664,36 @@ internal sealed unsafe class GdiRasterPrinter : IGdiPrinter
 			SpoolerErrors.ThrowIfFailed(result > 0, nameof(WinSpoolNative.DocumentProperties), printerName);
 		}
 
-		return merged;
+		return (start, merged);
+	}
+
+	/// <inheritdoc/>
+	public DriverSettings? ShowSettings(GdiJobSettings settings, nint ownerWindow, CancellationToken cancellationToken)
+	{
+		ArgumentNullException.ThrowIfNull(settings);
+		cancellationToken.ThrowIfCancellationRequested();
+
+		string printerName = settings.PrinterName;
+		(byte[] start, byte[] before) = GdiRasterPrinter.CreateDevMode(settings, isFirstPageLandscape: false);
+		byte[] after = new byte[before.Length];
+		using SafePrinterHandle printerHandle = PrinterHandles.Open(printerName);
+		using DriverWindowCloser closer = new DriverWindowCloser(cancellationToken);
+		int result;
+
+		fixed (byte* beforeData = before)
+		fixed (byte* afterData = after)
+		{
+			result = WinSpoolNative.DocumentProperties
+			(
+				ownerWindow, printerHandle, printerName, (DevMode*)afterData, (DevMode*)beforeData,
+				DevModeConstants.ModeInBuffer | DevModeConstants.ModeInPrompt | DevModeConstants.ModeOutBuffer
+			);
+		}
+
+		SpoolerErrors.ThrowIfFailed(result > 0, nameof(WinSpoolNative.DocumentProperties), printerName);
+		cancellationToken.ThrowIfCancellationRequested();
+
+		return result == DevModeConstants.ResultOk ? new DriverSettings(start, before, after) : null;
 	}
 
 	/// <summary>

@@ -411,20 +411,6 @@ internal sealed partial class OptionsViewModel : ObservableObject
 	}
 
 	/// <summary>
-	/// Gets the printer's capabilities for the preview, with <see cref="Area"/> first among their printable areas, as
-	/// the preview finds the paper's margins there.
-	/// </summary>
-	public PrinterCapabilities PreviewCapabilities
-	{
-		get
-		{
-			return this.Area is PrintableArea area
-				? this.capabilities with { PrintableAreas = [area, .. this.capabilities.PrintableAreas] }
-				: this.capabilities;
-		}
-	}
-
-	/// <summary>
 	/// Gets or sets where on the paper the job goes the printer can print, as the Print tab reads it for
 	/// <see cref="EffectivePaperSize"/>; null when the printer doesn't say.
 	/// </summary>
@@ -492,15 +478,6 @@ internal sealed partial class OptionsViewModel : ObservableObject
 		get
 		{
 			return this.Orientation.Value as PageOrientation? ?? PageOrientation.PrinterDefault;
-		}
-	}
-
-	/// <summary>Gets the colour mode chosen, or the printer's default colour mode when none is.</summary>
-	public ColorMode SelectedColorMode
-	{
-		get
-		{
-			return this.ColorMode.Value as ColorMode? ?? this.capabilities.DefaultColorMode ?? Latiprimere.ColorMode.PrinterDefault;
 		}
 	}
 

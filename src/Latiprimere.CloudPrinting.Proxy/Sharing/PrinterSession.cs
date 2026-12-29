@@ -983,7 +983,7 @@ internal sealed class PrinterSession : IDisposable
 			}
 
 			using CheckedDocumentStream? checkedDocument = this.isRawTaken ? null : new CheckedDocumentStream(reply.Document, format);
-			PrintContent content = DocumentFormats.ToContent(format, checkedDocument ?? reply.Document);
+			PrintContent content = PrintContents.Create(format, checkedDocument ?? reply.Document);
 
 			try
 			{

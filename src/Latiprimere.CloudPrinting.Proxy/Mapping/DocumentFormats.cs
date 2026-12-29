@@ -1,5 +1,3 @@
-using System.Text;
-
 namespace Latiprimere.CloudPrinting.Proxy.Mapping;
 
 /// <summary>
@@ -41,26 +39,6 @@ internal static class DocumentFormats
 			"IMAGE/PNG"                => DocumentFormat.Png,
 			"TEXT/PLAIN"               => DocumentFormat.Text,
 			_                          => null
-		};
-	}
-
-	/// <summary>
-	/// Makes a document of a format to print.
-	/// </summary>
-	/// <param name="format">The format.</param>
-	/// <param name="document">The document.</param>
-	/// <returns>The document to print.</returns>
-	/// <exception cref="ArgumentOutOfRangeException">The format isn't one that <see cref="FromMimeType"/> gives.</exception>
-	internal static PrintContent ToContent(DocumentFormat format, Stream document)
-	{
-		return format switch
-		{
-			DocumentFormat.Pdf  => PrintContent.FromPdf(document),
-			DocumentFormat.Raw  => PrintContent.FromRaw(document),
-			DocumentFormat.Jpeg => PrintContent.FromJpeg(document),
-			DocumentFormat.Png  => PrintContent.FromPng(document),
-			DocumentFormat.Text => PrintContent.FromText(document, new UTF8Encoding(encoderShouldEmitUTF8Identifier: false)),
-			_                   => throw new ArgumentOutOfRangeException(nameof(format), format, message: null)
 		};
 	}
 }

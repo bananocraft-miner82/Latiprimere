@@ -95,6 +95,12 @@ internal static class ApiPackages
 		},
 		new ApiPackage
 		{
+			Name        = "Latiprimere.Dialogs.Avalonia",
+			Assembly    = typeof(Latiprimere.Dialogs.Avalonia.PrintDialog).Assembly,
+			Description = "A print dialog for Avalonia apps, the same on Windows, Linux and macOS: every printer Latiprimere finds, the settings each one has, and a preview, which is also a control of its own."
+		},
+		new ApiPackage
+		{
 			Name        = "Latiprimere.AppSocket",
 			Assembly    = typeof(Latiprimere.AppSocket.AppSocketOptions).Assembly,
 			Description = "Printing raw data, such as ZPL or ESC/POS, to label, receipt and other printers on port 9100, with no print queue set up."

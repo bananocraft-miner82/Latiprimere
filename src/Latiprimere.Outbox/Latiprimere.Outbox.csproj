@@ -11,7 +11,7 @@
 
 	<!-- Shared source compiled in from Latiprimere.Common (ADR 0085) -->
 	<PropertyGroup>
-		<LatiprimereCommon>Files</LatiprimereCommon>
+		<LatiprimereCommon>Contents;Files;PrinterIds</LatiprimereCommon>
 	</PropertyGroup>
 
 	<ItemGroup>

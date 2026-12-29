@@ -1,5 +1,5 @@
-using Latiprimere.Preview.Tests.Fakes;
 using Latiprimere.Rendering;
+using Latiprimere.Testing.Fakes;
 using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 

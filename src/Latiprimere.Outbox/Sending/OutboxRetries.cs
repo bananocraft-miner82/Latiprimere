@@ -22,16 +22,6 @@ internal static class OutboxRetries
 	internal const string DnsSdPrefix = "ipp:dnssd:";
 
 	/// <summary>
-	/// The prefix of a printer reached directly over IPP.
-	/// </summary>
-	internal const string IppPrefix = "ipp:";
-
-	/// <summary>
-	/// The prefix of a CUPS queue.
-	/// </summary>
-	internal const string CupsPrefix = "cups:";
-
-	/// <summary>
 	/// Gets whether an attempt that failed is worth trying again.
 	/// </summary>
 	/// <param name="exception">What the attempt threw.</param>
@@ -89,6 +79,6 @@ internal static class OutboxRetries
 	/// <returns>Whether its print system is IPP or CUPS.</returns>
 	private static bool IsIpp(string printerId)
 	{
-		return printerId.StartsWith(OutboxRetries.IppPrefix, StringComparison.Ordinal) || printerId.StartsWith(OutboxRetries.CupsPrefix, StringComparison.Ordinal);
+		return printerId.StartsWith(PrintSystemPrefixes.Ipp, StringComparison.Ordinal) || printerId.StartsWith(PrintSystemPrefixes.Cups, StringComparison.Ordinal);
 	}
 }

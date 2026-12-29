@@ -1,7 +1,9 @@
 using System.Globalization;
+using Avalonia.Controls;
 using Avalonia.Threading;
 using Latiprimere.Designer.Resources;
 using Latiprimere.Designer.Starters;
+using Latiprimere.Dialogs.Avalonia;
 using Latiprimere.Documents;
 using Latiprimere.Documents.Designer;
 using Latiprimere.Documents.Elements;
@@ -14,7 +16,8 @@ namespace Latiprimere.Designer.Hosting;
 /// <summary>
 /// The start-up check (ADR 0081, D13), run with <c>--startup-check</c> by CI on each published build, as the demo's
 /// is: it opens a template with placeholders and a repeated table, shows it designed and filled, writes both as PDF,
-/// opens each example New offers, draws a page with PDFium, and sets up the printer catalog, then exits with 0, or with 1 and why.
+/// opens each example New offers, draws a page with PDFium, and opens the print dialog and closes it, then exits with 0,
+/// or with 1 and why.
 /// </summary>
 /// <param name="output">Where each step done is written.</param>
 /// <param name="error">Where a failure is written.</param>
@@ -80,16 +83,18 @@ internal sealed class StartupCheck(TextWriter output, TextWriter error)
 	}
 
 	/// <summary>
-	/// Runs the check on the shown designer.
+	/// Runs the check on the shown window.
 	/// </summary>
-	/// <param name="designer">The designer control.</param>
-	/// <param name="makePrinting">Sets up printing.</param>
+	/// <param name="window">The main window.</param>
+	/// <param name="makePrintDialog">Makes the print dialog.</param>
 	/// <param name="cancellationToken">Ends it at the time limit.</param>
 	/// <returns>The exit code: 0 if every step passed.</returns>
-	public async Task<int> RunAsync(DocumentDesigner designer, Func<object> makePrinting, CancellationToken cancellationToken)
+	public async Task<int> RunAsync(MainWindow window, Func<PrintDialog> makePrintDialog, CancellationToken cancellationToken)
 	{
-		ArgumentNullException.ThrowIfNull(designer);
-		ArgumentNullException.ThrowIfNull(makePrinting);
+		ArgumentNullException.ThrowIfNull(window);
+		ArgumentNullException.ThrowIfNull(makePrintDialog);
+
+		DocumentDesigner designer = window.DesignerControl;
 
 		try
 		{
@@ -125,15 +130,8 @@ internal sealed class StartupCheck(TextWriter output, TextWriter error)
 
 			await output.WriteLineAsync(AppStrings.StartupCheckDrawn);
 
-			_ = makePrinting();
-			await output.WriteLineAsync(AppStrings.StartupCheckPrinting);
-
-			if (this.unhandled.Count > 0)
-			{
-				await error.WriteLineAsync(string.Format(CultureInfo.CurrentCulture, AppStrings.StartupCheckFailed, this.unhandled[0]));
-
-				return 1;
-			}
+			await StartupCheck.OpenAndCloseAsync(makePrintDialog(), window, filled, cancellationToken);
+			await this.StepAsync(AppStrings.StartupCheckPrinting, cancellationToken);
 
 			await output.WriteLineAsync(AppStrings.StartupCheckPassed);
 
@@ -151,6 +149,30 @@ internal sealed class StartupCheck(TextWriter output, TextWriter error)
 			await error.WriteLineAsync(string.Format(CultureInfo.CurrentCulture, AppStrings.StartupCheckFailed, exception));
 
 			return 1;
+		}
+	}
+
+	/// <summary>
+	/// Opens the print dialog on a document, gives it time to look for printers and draw, and closes it.
+	/// </summary>
+	/// <param name="dialog">The dialog.</param>
+	/// <param name="owner">The window it belongs to.</param>
+	/// <param name="pdf">The document.</param>
+	/// <param name="cancellationToken">Ends it at the time limit.</param>
+	/// <returns>A task that completes when it is closed.</returns>
+	private static async Task OpenAndCloseAsync(PrintDialog dialog, Window owner, byte[] pdf, CancellationToken cancellationToken)
+	{
+		using MemoryStream stream = new MemoryStream(pdf, writable: false);
+		using CancellationTokenSource closing = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+		closing.CancelAfter(StartupCheck.DrawWait);
+
+		try
+		{
+			await dialog.ChooseAsync(owner, PrintSource.FromContent(PrintContent.FromPdf(stream)), closing.Token);
+		}
+		catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+		{
+			// Closed, as it was to be
 		}
 	}
 

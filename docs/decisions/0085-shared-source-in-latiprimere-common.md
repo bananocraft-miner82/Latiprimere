@@ -1,6 +1,6 @@
 # 0085: Shared source in Latiprimere.Common
 
-- Status: Accepted; D3 amended by [ADR 0091](0091-scanning-fax-and-cloud-printing.md) (S5, 2026-12-26): an area may need a package
+- Status: Accepted; D3 amended by [ADR 0091](0091-scanning-fax-and-cloud-printing.md) (S5, 2026-12-26): an area may need a package; and on 2026-12-29: a general helper goes in Common from the start
 - Date: 2026-12-23
 
 ## Context
@@ -63,7 +63,7 @@ Owner, 2026-12-23, on a proposal to share these helpers as linked files or exten
 **Belongs here:** code with no dependency beyond .NET and Abstractions' public types, which two or more libraries need, and whose behaviour must be the same in each.
 
 **Doesn't belong here:**
-- **Code one library uses:** it stays private to that library.
+- **Code one library uses:** it stays private to that library. **Amended 2026-12-29** (owner, on ADR 0096's first code: helpers "can be placed in the Common project so they're re-usable, unless there's a very good reason to keep them as private static"): only code about what that library does stays private. A helper that would read the same in any library goes in Common from the start.
 - **Code that needs another library's internals,** such as IPP's office settings. It goes in that library, where `InternalsVisibleTo` already shares it. ADR 0084's copies in the IPP and Windows printers are tidied up that way (step CO-5), not in Common.
 - **Thin wrappers** that pass a library's own messages to shared code, such as each factory's `ValidateCredentials`.
 - **Code that only shares a name,** such as `ToOrientation` and `ToPrintQuality`, which translate each print system's own values.

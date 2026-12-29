@@ -1,5 +1,4 @@
 using Latiprimere.Designer.Dialogs;
-using Latiprimere.Designer.Printing;
 using Latiprimere.Designer.Starters;
 
 namespace Latiprimere.Designer.Tests.Fakes;
@@ -38,23 +37,12 @@ internal sealed class FakeDialogs : IDialogs
 	/// <summary>Gets the name offered when asked where to export a PDF, or <see langword="null"/>.</summary>
 	public string? PdfSuggested { get; private set; }
 
-	/// <summary>Gets the print dialogs shown.</summary>
-	public List<PrintDialogViewModel> PrintShown { get; } = new List<PrintDialogViewModel>();
-
 	/// <inheritdoc/>
 	public Task<string?> PickPdfToSaveAsync(string suggestedName)
 	{
 		this.PdfSuggested = suggestedName;
 
 		return Task.FromResult(this.PdfPath);
-	}
-
-	/// <inheritdoc/>
-	public Task<bool> ShowPrintAsync(PrintDialogViewModel viewModel)
-	{
-		this.PrintShown.Add(viewModel);
-
-		return Task.FromResult(false);
 	}
 
 	/// <inheritdoc/>

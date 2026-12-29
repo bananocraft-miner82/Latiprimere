@@ -101,6 +101,8 @@ Statuses: **Proposed** → **Accepted** / **Rejected**, or later **Superseded by
 | [0093](0093-searching-without-multicast-replies.md) | Searching the network where multicast replies don't arrive | Accepted |
 | [0094](0094-cloud-printing.md) | Cloud printing | Accepted; Universal Print waits for a tenant |
 | [0095](0095-api-review-cloud-printing.md) | Public API review of cloud printing | Accepted |
+| [0096](0096-print-dialog-for-avalonia.md) | A print dialog for Avalonia | Accepted |
+| [0097](0097-api-review-print-dialog.md) | Public API review of the print dialog | Accepted |
 
 ## Template
 

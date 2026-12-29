@@ -51,23 +51,44 @@ Microsoft.Extensions packages they depend on
   Licence:   MIT
   Copyright: Copyright (c) .NET Foundation and Contributors
   Used by:   Latiprimere, Latiprimere.AppSocket, Latiprimere.CloudPrinting.Proxy, Latiprimere.CloudPrinting.Server,
-             Latiprimere.Cups, Latiprimere.HealthChecks, Latiprimere.Ipp, Latiprimere.Outbox, Latiprimere.Preview, Latiprimere.Rendering.Pdfium, Latiprimere.Scanning,
+             Latiprimere.Cups, Latiprimere.Dialogs.Avalonia, Latiprimere.HealthChecks, Latiprimere.Ipp,
+             Latiprimere.Outbox, Latiprimere.Preview, Latiprimere.Rendering.Pdfium, Latiprimere.Scanning,
              Latiprimere.Scanning.Escl, Latiprimere.Windows
   Source:    https://github.com/dotnet/dotnet
   Notices:   each of these packages carries its own THIRD-PARTY-NOTICES.TXT
+
+Avalonia, Avalonia.Controls.ColorPicker, Avalonia.Remote.Protocol, Avalonia.BuildServices
+  Licence:   MIT
+  Copyright: Copyright 2013-2026 (c) The AvaloniaUI Project; Avalonia.BuildServices, Copyright 2023-2026
+  Used by:   Latiprimere.Dialogs.Avalonia and Latiprimere.Documents.Designer, the only one that uses
+             Avalonia.Controls.ColorPicker
+  Source:    https://github.com/AvaloniaUI/Avalonia and https://github.com/AvaloniaUI/Avalonia.BuildServices
+
+MicroCom.Runtime
+  Licence:   MIT
+  Copyright: Copyright 2021 (c) Nikita Tsukanov
+  Used by:   Avalonia, and so Latiprimere.Dialogs.Avalonia and Latiprimere.Documents.Designer
+  Source:    https://github.com/kekekeks/MicroCom
+
+CommunityToolkit.Mvvm
+  Licence:   MIT
+  Copyright: (c) .NET Foundation and Contributors. All rights reserved.
+  Used by:   Latiprimere.Dialogs.Avalonia and Latiprimere.Documents.Designer
+  Source:    https://github.com/CommunityToolkit/dotnet
 
 SharpIppNext
   Licence:   MIT
   Copyright: Copyright (c) 2023 Daniel Klecha; Copyright (c) 2020 Evgeny Zelenov
   Used by:   Latiprimere.Ipp, and so Latiprimere.CloudPrinting.Proxy, Latiprimere.CloudPrinting.Server,
-             Latiprimere.Cups, Latiprimere.Preview and Latiprimere.Windows
+             Latiprimere.Cups, Latiprimere.Dialogs.Avalonia, Latiprimere.Preview and Latiprimere.Windows
   Source:    https://github.com/danielklecha/SharpIppNext
 
 Tmds.MDns
   Licence:   MIT
   Copyright: Copyright (c) Tom Deseyn
   Used by:   Latiprimere.Ipp, and so Latiprimere.CloudPrinting.Proxy, Latiprimere.CloudPrinting.Server,
-             Latiprimere.Cups, Latiprimere.Preview and Latiprimere.Windows; and Latiprimere.Scanning.Escl
+             Latiprimere.Cups, Latiprimere.Dialogs.Avalonia, Latiprimere.Preview and Latiprimere.Windows; and
+             Latiprimere.Scanning.Escl
   Source:    https://github.com/tmds/Tmds.MDns
 
 PDFium, as built by pdfium-binaries (bblanchon.PDFium.Win32, bblanchon.PDFium.Linux, bblanchon.PDFium.macOS)
@@ -109,8 +130,8 @@ PDFium, as built by pdfium-binaries (bblanchon.PDFium.Win32, bblanchon.PDFium.Li
 THE MIT LICENCE
 --------------------------------------------------------------------------------------------------------------------
 
-The .NET components, NuSeal, SharpIppNext and Tmds.MDns are under these terms, each with its own copyright line, given above,
-in place of "<copyright holders>":
+The .NET components, NuSeal, Avalonia, MicroCom.Runtime, CommunityToolkit.Mvvm, SharpIppNext and Tmds.MDns are under
+these terms, each with its own copyright line, given above, in place of "<copyright holders>":
 
 Copyright (c) <copyright holders>
 

@@ -30,4 +30,7 @@ internal sealed record PrinterViewServices(
 	/// Gets the outbox a Print tab can queue jobs in, for a printer that is off; <see langword="null"/> without one.
 	/// </summary>
 	public IDemoOutbox? Outbox { get; init; }
+
+	/// <summary>Gets Latiprimere's print dialog, which a Print tab can print with; <see langword="null"/> without one.</summary>
+	public IPrintDialogs? PrintDialogs { get; init; }
 }

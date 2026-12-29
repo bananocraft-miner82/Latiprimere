@@ -45,7 +45,7 @@ internal sealed class OutboxStore : IDisposable
 	private const string DocumentPrefix = "document-";                    // A document's file, before its place
 	private const string TemporarySuffix = ".tmp";                        // A job file being saved
 
-	private static readonly HashSet<string> IppPrefixes = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "ipp:", "cups:" }; // The vendor option prefixes IPP and CUPS read
+	private static readonly HashSet<string> IppPrefixes = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { PrintSystemPrefixes.Ipp, PrintSystemPrefixes.Cups }; // The vendor option prefixes IPP and CUPS read
 	private static readonly HashSet<string> SecretAttributes = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "job-password", "job-account-id", "job-accounting-user-id" }; // IPP's attributes for a PIN or an account
 
 	private readonly FileStream lockFile;                                  // Held open, shared with no one, while in use
@@ -255,15 +255,7 @@ internal sealed class OutboxStore : IDisposable
 
 		try
 		{
-			return document.Format switch
-			{
-				DocumentFormat.Pdf  => PrintContent.FromPdf(stream),
-				DocumentFormat.Raw  => PrintContent.FromRaw(stream),
-				DocumentFormat.Jpeg => PrintContent.FromJpeg(stream),
-				DocumentFormat.Png  => PrintContent.FromPng(stream),
-				DocumentFormat.Text => PrintContent.FromText(stream, Encoding.GetEncoding(document.TextEncoding ?? Encoding.UTF8.WebName)),
-				_                   => throw new InvalidOperationException($"No document of format {document.Format} can be read.")
-			};
+			return PrintContents.Create(document.Format, stream, document.TextEncoding is string name ? Encoding.GetEncoding(name) : null);
 		}
 		catch
 		{

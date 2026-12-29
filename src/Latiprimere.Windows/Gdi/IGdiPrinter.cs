@@ -27,4 +27,16 @@ internal interface IGdiPrinter
 	/// <returns>The margins, or <see langword="null"/> if the information context couldn't be opened.</returns>
 	/// <exception cref="PrintException">The printer can't be opened, or its driver refuses the settings.</exception>
 	PageMargins? ReadMargins(string printerName, short? paperId, (short Width, short Length)? customPaper);
+
+	/// <summary>
+	/// Shows the driver's settings window. Blocks until the user closes it, so it needs a thread of its own, in a
+	/// single-threaded apartment, as drivers expect (ADR 0096).
+	/// </summary>
+	/// <param name="settings">The settings to start from.</param>
+	/// <param name="ownerWindow">The window it belongs to, on any thread, or zero.</param>
+	/// <param name="cancellationToken">Closes the window.</param>
+	/// <returns>The settings before and after, or <see langword="null"/> if the user cancelled.</returns>
+	/// <exception cref="PrintException">The driver couldn't show it.</exception>
+	/// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> was cancelled.</exception>
+	DriverSettings? ShowSettings(GdiJobSettings settings, nint ownerWindow, CancellationToken cancellationToken);
 }

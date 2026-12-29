@@ -1,32 +1,26 @@
 using System.Text;
 using CommunityToolkit.Mvvm.ComponentModel;
-using CommunityToolkit.Mvvm.Input;
-using Latiprimere.Demo.Presentation;
 using Latiprimere.Demo.Resources;
+using Latiprimere.Dialogs.Avalonia;
 using Latiprimere.Preview;
 using Latiprimere.Rendering;
 
 namespace Latiprimere.Demo.ViewModels.Printing;
 
 /// <summary>
-/// The Print tab's Preview: each page as it would print, on the chosen paper in the chosen orientation, with where
-/// the printer can print on it. Latiprimere.Preview lays the document out with the code that prints it, so a PDF,
-/// an image or text looks as the printout will (ADR 0074).
+/// The Print tab's Preview: what Latiprimere's <see cref="PrintPreviewView"/> shows, the pages as they would print with
+/// the options chosen (ADR 0096, D6). Raw data, which only the printer can lay out, is shown as text instead.
 /// </summary>
-internal sealed partial class PreviewViewModel : ObservableObject, IDisposable
+internal sealed partial class PreviewViewModel : ObservableObject
 {
-	/// <summary>The width a page is rendered at, in pixels; the view scales it.</summary>
-	public const int RenderWidth = 600;
-
 	/// <summary>The most raw data shown as text.</summary>
 	public const int MaxRawBytes = 4096;
 
-	private const double MillimetresPerPoint = 25.4 / 72;
 	private const byte LineFeed = 0x0A;                    // Kept as a line break when raw data is shown
 	private const byte CarriageReturn = 0x0D;              // Left out when raw data is shown
 
 	private readonly Func<IPdfRasterizer?> rasterizer;    // Latiprimere's rasteriser, or null without PDFium
-	private PreviewDocument? document;                     // The document shown, open while it is
+	private IPdfRasterizer? drawnWith;                     // The rasteriser the renderer was made with
 
 	/// <summary>
 	/// Initialises a new instance of the <see cref="PreviewViewModel"/> class.
@@ -39,138 +33,82 @@ internal sealed partial class PreviewViewModel : ObservableObject, IDisposable
 		this.rasterizer = rasterizer;
 	}
 
-	/// <summary>Gets or sets the page shown, or null when there is nothing to show.</summary>
+	/// <summary>Gets what draws the pages, or null until there is a document to draw.</summary>
 	[ObservableProperty]
-	public partial PreviewPicture? Picture { get; set; }
+	public partial PrintPreview? Renderer { get; private set; }
 
-	/// <summary>Gets or sets the page shown, from 1.</summary>
+	/// <summary>Gets the document whose pages are shown, or null when there is none, or it is shown as text.</summary>
 	[ObservableProperty]
-	[NotifyPropertyChangedFor(nameof(PageText))]
-	[NotifyCanExecuteChangedFor(nameof(PreviousPageCommand), nameof(NextPageCommand))]
-	public partial int PageNumber { get; set; }
+	public partial PrintSource? Source { get; private set; }
 
-	/// <summary>Gets or sets the number of pages.</summary>
+	/// <summary>Gets the printer, for its default paper and its margins, or null for a document with paper of its own.</summary>
 	[ObservableProperty]
-	[NotifyPropertyChangedFor(nameof(PageText))]
-	[NotifyCanExecuteChangedFor(nameof(PreviousPageCommand), nameof(NextPageCommand))]
-	public partial int PageCount { get; set; }
+	public partial IPrinter? Printer { get; private set; }
 
-	/// <summary>Gets "Page 2 of 5", or empty with one page or none.</summary>
-	public string PageText
-	{
-		get
-		{
-			return this.PageCount > 1 ? DemoStrings.FormatPreviewPage(this.PageNumber, this.PageCount) : string.Empty;
-		}
-	}
-
-	/// <summary>Gets or sets why there is no preview, such as there being no PDFium, or null.</summary>
+	/// <summary>Gets the job's options.</summary>
 	[ObservableProperty]
-	public partial string? Message { get; set; }
+	public partial PrintOptions Options { get; private set; } = PrintOptions.Default;
 
-	/// <summary>Gets or sets a remark about the preview, such as raw data's being shown as text, or null.</summary>
+	/// <summary>Gets why there is no preview, such as there being no PDFium, or null.</summary>
 	[ObservableProperty]
-	public partial string? Note { get; set; }
+	public partial string? Message { get; private set; }
 
-	/// <summary>Gets or sets raw data, shown as text with its control characters escaped, or null.</summary>
+	/// <summary>Gets a remark about the preview, such as raw data's being shown as text, or null.</summary>
 	[ObservableProperty]
-	public partial string? RawText { get; set; }
+	public partial string? Note { get; private set; }
+
+	/// <summary>Gets raw data, shown as text with its control characters escaped, or null.</summary>
+	[ObservableProperty]
+	public partial string? RawText { get; private set; }
 
 	/// <summary>
-	/// Shows a document, from its first page.
+	/// Sets the job the document is shown for. The page shown stays.
 	/// </summary>
-	/// <param name="request">The document and the options that change how it looks.</param>
-	/// <param name="cancellationToken">Cancelled when another preview is asked for, or the tab closes.</param>
-	/// <returns>A task that completes once the first page is shown.</returns>
-	public async Task ShowAsync(PreviewRequest request, CancellationToken cancellationToken)
+	/// <param name="printer">The printer, or null for paper with no margins of its own.</param>
+	/// <param name="options">The options chosen.</param>
+	public void UseJob(IPrinter? printer, PrintOptions options)
 	{
-		ArgumentNullException.ThrowIfNull(request);
+		ArgumentNullException.ThrowIfNull(options);
 
-		this.Clear();
+		this.Printer = printer;
+		this.Options = options;
+	}
 
-		try
+	/// <summary>
+	/// Shows another document, from its first page.
+	/// </summary>
+	/// <param name="document">The document, or null for none.</param>
+	/// <param name="cancellationToken">Cancelled when another is asked for, or the tab closes.</param>
+	/// <returns>A task that completes once it is given to the view, which draws it, or shown as text.</returns>
+	public async Task OpenAsync(JobDocumentViewModel? document, CancellationToken cancellationToken)
+	{
+		this.Source = null;
+		this.Message = null;
+		this.Note = null;
+		this.RawText = null;
+
+		if (document == null)
 		{
-			if (request.Kind == ContentKind.Raw)
+			return;
+		}
+
+		if (document.Format == DocumentFormat.Raw)
+		{
+			// The printer's own language, which only the printer can lay out
+			try
 			{
-				// The printer's own language, which only the printer can lay out
-				this.RawText = request.Open == null ? null : PreviewViewModel.Escape(await PreviewViewModel.ReadAsync(request.Open, PreviewViewModel.MaxRawBytes, cancellationToken));
+				this.RawText = PreviewViewModel.Escape(await PreviewViewModel.ReadAsync(document, PreviewViewModel.MaxRawBytes, cancellationToken));
 				this.Note = DemoStrings.PreviewRaw;
 			}
-			else
+			catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
 			{
-				await this.OpenAsync(request, cancellationToken);
+				this.Message = exception.Message;
 			}
-		}
-		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
-		{
-			this.Message = exception.Message;
-		}
-		catch (Exception exception) when (exception is PrintException or NotSupportedException)
-		{
-			// Not a document the rasteriser reads, or a PDF's password missing or wrong
-			this.Message = ErrorPresenter.Describe(exception).Message;
+
+			return;
 		}
 
-		this.PageNumber = this.PageCount > 0 ? 1 : 0;
-		await this.ShowPageAsync(cancellationToken);
-	}
-
-	/// <inheritdoc/>
-	public void Dispose()
-	{
-		this.Clear();
-	}
-
-	/// <summary>
-	/// Shows the page before.
-	/// </summary>
-	/// <returns>A task that completes once it is shown.</returns>
-	[RelayCommand(CanExecute = nameof(HasPreviousPage))]
-	private Task PreviousPageAsync()
-	{
-		this.PageNumber--;
-
-		return this.ShowPageAsync(CancellationToken.None);
-	}
-
-	/// <summary>
-	/// Shows the page after.
-	/// </summary>
-	/// <returns>A task that completes once it is shown.</returns>
-	[RelayCommand(CanExecute = nameof(HasNextPage))]
-	private Task NextPageAsync()
-	{
-		this.PageNumber++;
-
-		return this.ShowPageAsync(CancellationToken.None);
-	}
-
-	/// <summary>Says whether there is a page before.</summary>
-	/// <returns>Whether there is.</returns>
-	private bool HasPreviousPage()
-	{
-		return this.PageNumber > 1;
-	}
-
-	/// <summary>Says whether there is a page after.</summary>
-	/// <returns>Whether there is.</returns>
-	private bool HasNextPage()
-	{
-		return this.PageNumber < this.PageCount;
-	}
-
-	/// <summary>
-	/// Opens the document's preview with the job's options: its paper, orientation, colour, scaling, borders and page
-	/// ranges, and the printer's capabilities for its margins.
-	/// </summary>
-	/// <param name="request">The document.</param>
-	/// <param name="cancellationToken">Cancels opening it.</param>
-	/// <returns>A task that completes once it is open.</returns>
-	private async Task OpenAsync(PreviewRequest request, CancellationToken cancellationToken)
-	{
-		IPdfRasterizer? pdf = this.rasterizer();
-
-		if (pdf == null)
+		if (this.rasterizer() is not IPdfRasterizer pdf)
 		{
 			// Images and text are laid out as PDF, as they print, so every preview needs the renderer
 			this.Message = DemoStrings.PreviewNeedsPdfium;
@@ -178,95 +116,26 @@ internal sealed partial class PreviewViewModel : ObservableObject, IDisposable
 			return;
 		}
 
-		string? typed = request.Kind == ContentKind.Text ? request.Text : null;
-
-		if (typed == null && request.Open == null)
+		if (!ReferenceEquals(pdf, this.drawnWith))
 		{
-			return;
+			this.drawnWith = pdf;
+			this.Renderer = new PrintPreview(pdf);
 		}
 
-		PrintOptions options = new PrintOptions
-		{
-			MediaSize   = request.Paper ?? MediaSize.A4,
-			Orientation = request.Orientation,
-			ColorMode   = request.ColorMode,
-			Scaling     = request.Scaling,
-			Borderless  = request.Borderless,
-			PageRanges  = request.PageRanges,
-		};
-
-		// Read while the preview opens; it doesn't need the stream after
-		await using Stream? stream = typed == null ? request.Open!() : null;
-
-		PrintContent content = request.Kind switch
-		{
-			ContentKind.Pdf when !string.IsNullOrEmpty(request.Password) => PrintContent.FromPdf(stream!, request.Password),
-			ContentKind.Pdf or ContentKind.Document => PrintContent.FromPdf(stream!),
-			ContentKind.Png  => PrintContent.FromPng(stream!),
-			ContentKind.Jpeg => PrintContent.FromJpeg(stream!),
-			_                => typed != null ? PrintContent.FromText(typed) : PrintContent.FromText(stream!, request.Encoding),
-		};
-
-		this.document = await new PrintPreview(pdf).OpenAsync(content, options, request.Capabilities, cancellationToken);
-		this.PageCount = this.document.PageCount;
-	}
-
-	/// <summary>
-	/// Draws the page chosen: rendered upright on its paper, in grey for monochrome and in black and white only
-	/// without smoothing, as the printer gets it; faded when the page ranges leave it out.
-	/// </summary>
-	/// <param name="cancellationToken">Cancels rendering it.</param>
-	/// <returns>A task that completes once it is drawn.</returns>
-	private async Task ShowPageAsync(CancellationToken cancellationToken)
-	{
-		if (this.document is not PreviewDocument shown || this.PageNumber < 1)
-		{
-			this.Picture = null;
-
-			return;
-		}
-
-		int index = this.PageNumber - 1;
-		PageSize size = shown.GetPageSize(index);
-		int width = PreviewViewModel.RenderWidth;
-		int height = Math.Max(1, (int)Math.Round(width * size.HeightPoints / size.WidthPoints));
-
-		// 32-bit whatever the job's colour, which the view draws; a grey page is widened. Rendering is CPU-bound and
-		// synchronous, so off the UI thread
-		RasterBand band = RasterBand.Create(width, height, 0, height, RasterPixelFormat.Bgra32);
-		byte[] pixels = await Task.Run(
-			() =>
-			{
-				byte[] rendered = new byte[band.ByteCount];
-
-				shown.RenderBand(index, band, rendered);
-
-				return rendered;
-			},
-			cancellationToken);
-
-		this.Picture = new PreviewPicture
-		{
-			PaperWidth = size.WidthPoints * PreviewViewModel.MillimetresPerPoint,
-			PaperHeight = size.HeightPoints * PreviewViewModel.MillimetresPerPoint,
-			Margins = shown.GetPrinterMargins(index),
-			Pixels = pixels,
-			PixelWidth = width,
-			PixelHeight = height,
-			Dimmed = !shown.IsPrinted(index),
-		};
+		this.Source = document.ToSource();
 	}
 
 	/// <summary>
 	/// Reads at most so many bytes of a document.
 	/// </summary>
-	/// <param name="open">Opens the document.</param>
+	/// <param name="document">The document.</param>
 	/// <param name="limit">The most to read.</param>
 	/// <param name="cancellationToken">Cancels reading.</param>
 	/// <returns>The bytes read.</returns>
-	private static async Task<byte[]> ReadAsync(Func<Stream> open, int limit, CancellationToken cancellationToken)
+	private static async Task<byte[]> ReadAsync(JobDocumentViewModel document, int limit, CancellationToken cancellationToken)
 	{
-		await using Stream stream = open();
+		using OpenedContent opened = document.Open();
+		Stream stream = opened.Content.Content;
 		byte[] buffer = new byte[limit];
 		int total = 0;
 		int read;
@@ -302,20 +171,5 @@ internal sealed partial class PreviewViewModel : ObservableObject, IDisposable
 		}
 
 		return text.ToString();
-	}
-
-	/// <summary>
-	/// Lets go of what was shown, closing an open document.
-	/// </summary>
-	private void Clear()
-	{
-		this.document?.Dispose();
-		this.document = null;
-		this.Picture = null;
-		this.Message = null;
-		this.Note = null;
-		this.RawText = null;
-		this.PageCount = 0;
-		this.PageNumber = 0;
 	}
 }

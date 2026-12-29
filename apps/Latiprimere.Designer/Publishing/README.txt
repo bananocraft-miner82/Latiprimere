@@ -25,8 +25,8 @@ line opens at start.
 PRINTING
 
 Print... lists the printers Latiprimere finds: on Windows those Windows knows, on Linux and macOS those CUPS manages,
-and printers on the network that announce themselves. Export as PDF... writes the document as it is shown: filled with
-the sample data, or with its placeholders.
+and printers on the network that announce themselves. It shows a preview, and the settings each printer has. Export as
+PDF... writes the document as it is shown: filled with the sample data, or with its placeholders.
 
 LICENCES
 

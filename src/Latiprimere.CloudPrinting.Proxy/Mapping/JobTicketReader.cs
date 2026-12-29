@@ -356,9 +356,8 @@ internal static class JobTicketReader
 		return option.Kind switch
 		{
 			VendorOptionKind.Choice => option.Choices.Any(choice => choice.Value == value),
-			VendorOptionKind.Number => long.TryParse(value, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out long number)
-									   && number >= (option.MinValue ?? long.MinValue)
-									   && number <= (option.MaxValue ?? long.MaxValue),
+			VendorOptionKind.Number => WholeNumbers.Read<long>(value) is long number
+									   && WholeNumbers.IsWithin(number, option.MinValue, option.MaxValue),
 			_                       => false
 		};
 	}

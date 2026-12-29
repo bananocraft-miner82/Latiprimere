@@ -145,6 +145,6 @@ A job's settings are built up in this order, each step overriding the one before
 3. the `windows:feature:` and `windows:parameter:` keys;
 4. the typed options, which always win.
 
-A `windows:devmode` is a whole DEVMODE, the driver's binary settings, saved from the driver, for example from an application's own print dialog, and given in base64. It's checked to be a DEVMODE whose sizes add up, then passed to the driver, which drops or adjusts anything it can't do. Prefer a Print Ticket where you can: it's readable, and the same ticket works with any driver that knows its features.
+A `windows:devmode` is a whole DEVMODE, the driver's binary settings, saved from the driver and given in base64. `printer.GetFeature<IPrinterSettingsWindow>()` gets one: its `ShowSettingsAsync` opens the driver's settings window, and gives the job's options with what the user chose. It's checked to be a DEVMODE whose sizes add up, then passed to the driver, which drops or adjusts anything it can't do. It holds everything the user typed in that window, a PIN for secure printing included, so store it with care. Prefer a Print Ticket where you can: it's readable, and the same ticket works with any driver that knows its features.
 
 The code on this page is in [VendorOptions.cs](https://github.com/bananocraft-miner82/Latiprimere/blob/main/samples/Latiprimere.Examples/VendorOptions.cs). Run it against a printer with `dotnet run --project samples/Latiprimere.Examples -f net10.0 -- vendor-options <printer-id>`.
