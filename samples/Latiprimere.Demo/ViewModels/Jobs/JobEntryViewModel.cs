@@ -403,14 +403,14 @@ internal sealed partial class JobEntryViewModel : ObservableObject, IDisposable
 
 		if (before == null)
 		{
-			return DemoStrings.FormatChangeFirst(DisplayNames.For(after.State));
+			return DemoStrings.FormatChangeFirst(DisplayNames.For(after));
 		}
 
 		List<string> changes = [];
 
-		if (before.State != after.State)
+		if (before.State != after.State || before.IsEndUnknown != after.IsEndUnknown)
 		{
-			changes.Add(DemoStrings.FormatChangeState(DisplayNames.For(before.State), DisplayNames.For(after.State)));
+			changes.Add(DemoStrings.FormatChangeState(DisplayNames.For(before), DisplayNames.For(after)));
 		}
 
 		if (before.StateMessage != after.StateMessage)
@@ -510,7 +510,7 @@ internal sealed partial class JobEntryViewModel : ObservableObject, IDisposable
 			JobLookup.Reconnecting => DemoStrings.JobReconnecting,
 			JobLookup.NoLongerKnown => DemoStrings.JobNoLongerKnown,
 			JobLookup.Unreachable => DemoStrings.JobUnreachable,
-			_ => status == null ? DemoStrings.JobNotReadYet : DisplayNames.For(status.State),
+			_ => status == null ? DemoStrings.JobNotReadYet : DisplayNames.For(status)
 		};
 
 		this.PagesText = JobEntryViewModel.DescribePages(status?.PagesCompleted);

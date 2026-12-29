@@ -36,6 +36,12 @@ internal sealed record OutboxJobRecord
 	public required DateTimeOffset QueuedAt { get; init; }
 
 	/// <summary>
+	/// Gets what the job is known by where it came from, or <see langword="null"/>: kept with the job, so the two
+	/// can't be parted, for the office end of cloud printing (ADR 0094).
+	/// </summary>
+	public string? Reference { get; init; }
+
+	/// <summary>
 	/// Gets where the job has got to.
 	/// </summary>
 	public OutboxRecordState State { get; init; }

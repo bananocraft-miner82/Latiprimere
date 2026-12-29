@@ -110,6 +110,18 @@ internal static class ApiPackages
 			Name        = "Latiprimere.Scanning.Escl",
 			Assembly    = typeof(Latiprimere.Scanning.Escl.EsclOptions).Assembly,
 			Description = "Scanning from network scanners with eSCL, without a driver, on every platform."
+		},
+		new ApiPackage
+		{
+			Name        = "Latiprimere.CloudPrinting.Server",
+			Assembly    = typeof(Latiprimere.CloudPrinting.Server.CloudPrintServer).Assembly,
+			Description = "The cloud end of printing to an office: an ASP.NET Core app holds print jobs, encrypted, until the office collects them."
+		},
+		new ApiPackage
+		{
+			Name        = "Latiprimere.CloudPrinting.Proxy",
+			Assembly    = typeof(Latiprimere.CloudPrinting.Proxy.CloudPrintProxy).Assembly,
+			Description = "The office end of printing to an office: a service collects print jobs from the cloud end over HTTPS, prints them and reports back."
 		}
 	];
 }

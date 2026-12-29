@@ -42,13 +42,23 @@ Gets the number of sides of paper printed so far, if the print system reports it
 
 IPP's `job-impressions-completed`, and the Windows spooler's pages printed, which on Latiprimere's GDI path are sides. A Windows job of raw data, or one found with [IPrinter.GetJobAsync](/docs/reference/latiprimere-abstractions/iprinter/#getjobasync) or a job listing, has none, as its pages may not be sides. Copies count each time they print. A job the print system no longer lists keeps the counts read once it had finished, and has none if it was last read while it still printed, as those would undercount it.
 
+### IsEndUnknown
+
+```csharp
+public bool IsEndUnknown { get; init; }
+```
+
+Gets a value indicating whether the job has ended without the print system knowing how: it may have printed or not, so someone has to look before it is printed again. [PrintJobStatus.State](/docs/reference/latiprimere-abstractions/printjobstatus/#state) is then [PrintJobState.Unknown](/docs/reference/latiprimere-abstractions/printjobstate/#values).
+
+Jobs printed through `Latiprimere.CloudPrinting.Server` can end so, as when an office's computer loses power while it prints one. The Windows spooler and CUPS don't report it.
+
 ### IsTerminal
 
 ```csharp
 public bool IsTerminal { get; }
 ```
 
-Gets a value indicating whether the job has reached a final state and will not change again.
+Gets a value indicating whether the job has reached a final state and will not change again, or has ended without anyone knowing how ([PrintJobStatus.IsEndUnknown](/docs/reference/latiprimere-abstractions/printjobstatus/#isendunknown)).
 
 ### JobId
 

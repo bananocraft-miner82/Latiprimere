@@ -24,6 +24,11 @@ public static class IppNetworkPrintSystemFactory
 	private const string PrinterKerberosOptionName = "IppNetworkOptions.PrinterKerberos";
 
 	/// <summary>
+	/// The option that turns access tokens on, as messages name it.
+	/// </summary>
+	private const string AccessTokenOptionName = "IppNetworkOptions.AccessTokenProvider";
+
+	/// <summary>
 	/// Creates a print system that prints directly to IPP printers on the network.
 	/// </summary>
 	/// <param name="options">The configuration, or <see langword="null"/> for discovery only.</param>
@@ -216,7 +221,11 @@ public static class IppNetworkPrintSystemFactory
 		{
 			RequiresTls               = options.RequireEncryption,
 			KerberosOptionName        = IppNetworkPrintSystemFactory.KerberosOptionName,
-			PrinterKerberosOptionName = IppNetworkPrintSystemFactory.PrinterKerberosOptionName
+			PrinterKerberosOptionName = IppNetworkPrintSystemFactory.PrinterKerberosOptionName,
+			AccessTokenOptionName     = IppNetworkPrintSystemFactory.AccessTokenOptionName,
+			AccessTokens              = options.AccessTokenProvider is null
+				? null
+				: new AccessTokenAuthentication(options.AccessTokenProvider, options.PrinterUris)
 		};
 
 		return options.Kerberos is null && options.PrinterKerberos.Count == 0

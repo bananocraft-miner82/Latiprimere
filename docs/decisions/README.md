@@ -99,6 +99,8 @@ Statuses: **Proposed** → **Accepted** / **Rejected**, or later **Superseded by
 | [0091](0091-scanning-fax-and-cloud-printing.md) | Scanning, fax and cloud printing | Scanning accepted; fax and cloud printing proposed |
 | [0092](0092-api-review-scanning.md) | Public API review of scanning | Accepted |
 | [0093](0093-searching-without-multicast-replies.md) | Searching the network where multicast replies don't arrive | Accepted |
+| [0094](0094-cloud-printing.md) | Cloud printing | Accepted; Universal Print waits for a tenant |
+| [0095](0095-api-review-cloud-printing.md) | Public API review of cloud printing | Accepted |
 
 ## Template
 

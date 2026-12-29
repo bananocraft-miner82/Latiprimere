@@ -63,14 +63,19 @@
 #   - ipp.security.kerberos-over-ipps: a Kerberos token from the test container's realm, made through the system's
 #     GSSAPI library, with every request to the scripted printer over IPPS, on Linux, where CI sets the realm up
 #     (ADR 0086);
-#   - cups.security.kerberos-queue: the same through the test container's CUPS, to its queue that takes only
+#   - ipp.security.access-token-over-ipps: the application's OAuth access token with every request to the scripted
+#     printer over IPPS, and a new one when it expires, so on every runner (ADR 0094);
+#   - cups.security.kerberos-queue: Kerberos through the test container's CUPS, to its queue that takes only
 #     Kerberos, and the message naming CupsOptions.Kerberos without it, on Linux (ADR 0086);
 #   - outbox.printer-off-then-on: a job queued in Latiprimere.Outbox for a printer that is off, its job file written
 #     and read back by hand-written JSON, kept over a restart and sent once the scripted printer is back, so on every
 #     runner (ADR 0088);
 #   - scan.feeder-to-pdf-to-printer and scan.security.pinned-certificate: Latiprimere.Scanning.Escl reading a scanner's
 #     XML, saving a scan as one PDF, and trusting a certificate by its fingerprint, against the scripted scanner, so
-#     on every runner (ADR 0091).
+#     on every runner (ADR 0091);
+#   - cloud.print-to-office and cloud.print-service-over-ipp: both ends of cloud printing, the server in ASP.NET Core
+#     over HTTPS and the office end with its jobs on disk, to the scripted printer, and a separate program printing to
+#     the server over IPPS, so on every runner (ADR 0094).
 #
 # A scenario whose test printers this machine doesn't have is skipped; one that runs must pass. The first four are
 # the checks this script made with the CLI sample before the harness existed: CI runs only these (ADR 0029). Run every scenario
@@ -114,10 +119,13 @@ scenarios=(
 	preview.pages.match-the-printout
 	ipp.security.kerberos-not-on
 	ipp.security.kerberos-over-ipps
+	ipp.security.access-token-over-ipps
 	cups.security.kerberos-queue
 	outbox.printer-off-then-on
 	scan.feeder-to-pdf-to-printer
 	scan.security.pinned-certificate
+	cloud.print-to-office
+	cloud.print-service-over-ipp
 )
 
 # The ILCompiler finds the Windows linker through vswhere, which Git Bash may not have on its path

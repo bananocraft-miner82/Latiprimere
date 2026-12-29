@@ -1,7 +1,4 @@
 using System.Globalization;
-using System.Runtime.Versioning;
-using System.Security.AccessControl;
-using System.Security.Principal;
 using System.Text;
 using Latiprimere.Outbox.Resources;
 using Microsoft.Extensions.Logging;
@@ -47,9 +44,6 @@ internal sealed class OutboxStore : IDisposable
 
 	private const string DocumentPrefix = "document-";                    // A document's file, before its place
 	private const string TemporarySuffix = ".tmp";                        // A job file being saved
-
-	private const UnixFileMode FolderMode = UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute;
-	private const UnixFileMode FileMode = UnixFileMode.UserRead | UnixFileMode.UserWrite;
 
 	private static readonly HashSet<string> IppPrefixes = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "ipp:", "cups:" }; // The vendor option prefixes IPP and CUPS read
 	private static readonly HashSet<string> SecretAttributes = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "job-password", "job-account-id", "job-accounting-user-id" }; // IPP's attributes for a PIN or an account
@@ -101,7 +95,7 @@ internal sealed class OutboxStore : IDisposable
 
 		if (!System.IO.Directory.Exists(folder))
 		{
-			OutboxStore.CreateFolderForCurrentUser(folder);
+			PrivateFiles.CreateFolder(folder);
 		}
 
 		FileStream lockFile;
@@ -157,13 +151,14 @@ internal sealed class OutboxStore : IDisposable
 	/// <param name="printerId">The printer it is for.</param>
 	/// <param name="documents">Its documents.</param>
 	/// <param name="options">How to print it.</param>
+	/// <param name="reference">What it is known by where it came from, or <see langword="null"/>.</param>
 	/// <param name="cancellationToken">A token to stop; nothing is left behind.</param>
 	/// <returns>The job, waiting.</returns>
 	/// <exception cref="ArgumentException">The printer ID is empty, there are no documents, or one is given
 	/// twice.</exception>
 	/// <exception cref="NotSupportedException">The job has a secret that would be kept on disk: a PDF's password, a
 	/// release PIN or an account.</exception>
-	public async Task<OutboxJobRecord> AddAsync(string printerId, IReadOnlyList<PrintContent> documents, PrintOptions options, CancellationToken cancellationToken)
+	public async Task<OutboxJobRecord> AddAsync(string printerId, IReadOnlyList<PrintContent> documents, PrintOptions options, string? reference, CancellationToken cancellationToken)
 	{
 		ArgumentException.ThrowIfNullOrWhiteSpace(printerId);
 		ArgumentNullException.ThrowIfNull(documents);
@@ -180,7 +175,8 @@ internal sealed class OutboxStore : IDisposable
 			PrinterId = printerId,
 			Options   = options,
 			Documents = documents.Select(document => new OutboxDocumentRecord(document.Format, document.TextEncoding?.WebName)).ToList(),
-			QueuedAt  = now
+			QueuedAt  = now,
+			Reference = reference
 		};
 
 		// Written to a folder of its own, renamed once all of it is on disk, so a crash leaves all of it or nothing
@@ -191,7 +187,7 @@ internal sealed class OutboxStore : IDisposable
 		{
 			for (int index = 0; index < documents.Count; index++)
 			{
-				FileStream file = OutboxStore.CreateFile(Path.Combine(partial, OutboxStore.DocumentPrefix + index.ToString(CultureInfo.InvariantCulture)));
+				FileStream file = PrivateFiles.CreateFile(Path.Combine(partial, OutboxStore.DocumentPrefix + index.ToString(CultureInfo.InvariantCulture)));
 
 				await using (file.ConfigureAwait(false))
 				{
@@ -200,7 +196,7 @@ internal sealed class OutboxStore : IDisposable
 				}
 			}
 
-			await OutboxStore.WriteFileAsync(Path.Combine(partial, OutboxStore.JobFileName), OutboxJobFile.Write(record), cancellationToken).ConfigureAwait(false);
+			await PrivateFiles.WriteAsync(Path.Combine(partial, OutboxStore.JobFileName), OutboxJobFile.Write(record), cancellationToken).ConfigureAwait(false);
 			System.IO.Directory.Move(partial, this.GetJobFolder(record));
 		}
 		catch
@@ -229,7 +225,7 @@ internal sealed class OutboxStore : IDisposable
 
 		try
 		{
-			await OutboxStore.WriteFileAsync(temporary, OutboxJobFile.Write(record), cancellationToken).ConfigureAwait(false);
+			await PrivateFiles.WriteAsync(temporary, OutboxJobFile.Write(record), cancellationToken).ConfigureAwait(false);
 			File.Move(temporary, jobFile, overwrite: true);
 		}
 		catch
@@ -397,89 +393,6 @@ internal sealed class OutboxStore : IDisposable
 		return colon > 0
 			&& OutboxStore.IppPrefixes.Contains(key[..(colon + 1)])
 			&& OutboxStore.SecretAttributes.Contains(key[(colon + 1)..]);
-	}
-
-	/// <summary>
-	/// Creates the outbox's folder, and any above it, so only the current user can use it.
-	/// </summary>
-	/// <param name="folder">The folder.</param>
-	private static void CreateFolderForCurrentUser(string folder)
-	{
-		string? parent = Path.GetDirectoryName(folder);
-
-		if (parent is not null)
-		{
-			System.IO.Directory.CreateDirectory(parent);
-		}
-
-		if (OperatingSystem.IsWindows())
-		{
-			OutboxStore.CreateFolderForCurrentUserOnWindows(folder);
-		}
-		else
-		{
-			System.IO.Directory.CreateDirectory(folder, OutboxStore.FolderMode);
-		}
-	}
-
-	/// <summary>
-	/// Creates a folder on Windows whose access list gives the current user alone full control, inheriting nothing
-	/// from the folder above, and passing it on to everything inside.
-	/// </summary>
-	/// <param name="folder">The folder.</param>
-	[SupportedOSPlatform("windows")]
-	private static void CreateFolderForCurrentUserOnWindows(string folder)
-	{
-		using WindowsIdentity identity = WindowsIdentity.GetCurrent();
-		SecurityIdentifier user = identity.User ?? throw new InvalidOperationException("The current user has no security identifier.");
-
-		DirectorySecurity security = new DirectorySecurity();
-		security.SetAccessRuleProtection(isProtected: true, preserveInheritance: false);
-		security.AddAccessRule(new FileSystemAccessRule(user, FileSystemRights.FullControl, InheritanceFlags.ContainerInherit | InheritanceFlags.ObjectInherit, PropagationFlags.None, AccessControlType.Allow));
-
-		new DirectoryInfo(folder).Create(security);
-	}
-
-	/// <summary>
-	/// Creates a new file, readable by the current user only where the system has modes.
-	/// </summary>
-	/// <param name="path">The file.</param>
-	/// <returns>The file, open for writing.</returns>
-	private static FileStream CreateFile(string path)
-	{
-		FileStreamOptions options = new FileStreamOptions
-		{
-			Mode       = System.IO.FileMode.CreateNew,
-			Access     = FileAccess.Write,
-			Share      = FileShare.None,
-			Options    = FileOptions.Asynchronous,
-			BufferSize = 81920
-		};
-
-		if (!OperatingSystem.IsWindows())
-		{
-			options.UnixCreateMode = OutboxStore.FileMode;
-		}
-
-		return new FileStream(path, options);
-	}
-
-	/// <summary>
-	/// Writes a new file and flushes it to the disk.
-	/// </summary>
-	/// <param name="path">The file.</param>
-	/// <param name="bytes">What it holds.</param>
-	/// <param name="cancellationToken">A token to stop.</param>
-	/// <returns>A task that completes once it is on disk.</returns>
-	private static async Task WriteFileAsync(string path, byte[] bytes, CancellationToken cancellationToken)
-	{
-		FileStream file = OutboxStore.CreateFile(path);
-
-		await using (file.ConfigureAwait(false))
-		{
-			await file.WriteAsync(bytes, cancellationToken).ConfigureAwait(false);
-			file.Flush(flushToDisk: true);
-		}
 	}
 
 	/// <summary>

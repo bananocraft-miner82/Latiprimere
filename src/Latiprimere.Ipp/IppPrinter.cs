@@ -1341,6 +1341,22 @@ internal sealed class IppPrinter : IPrinter
 				: ExceptionMessages.FormatIppAuthenticationSecureAddressForKerberos(requirements.SecureAlternative);
 		}
 
+		// An access token, where the print system can send it (ADR 0094)
+		if (requirements.AsksForAccessToken && this.context.Security is { AccessTokenOptionName: { } tokenOption } tokenSecurity)
+		{
+			if (tokenSecurity.FindAccessTokens(this.printerUri) is null)
+			{
+				// Unless the refusal already says so, from the printer's own challenge
+				return Connections.IppConnectionHandler.IsAccessTokenChallenge(refusal)
+					? null
+					: ExceptionMessages.FormatIppAuthenticationAccessTokenNotOn(tokenOption);
+			}
+
+			return requirements.SecureAlternative is null
+				? null
+				: ExceptionMessages.FormatIppAuthenticationSecureAddressForKerberos(requirements.SecureAlternative);
+		}
+
 		if (requirements.AsksForUnsupportedAuthentication)
 		{
 			return ExceptionMessages.FormatIppAuthenticationMethodNotSupported(requirements.Authentication);
@@ -2238,7 +2254,7 @@ internal sealed class IppPrinter : IPrinter
 
 					throw new PrintException(message, exception) { NativeErrorCode = exception.NativeErrorCode };
 				}
-				catch (PrinterUnreachableException exception) when (index > 0)
+				catch (PrintException exception) when (index > 0 && exception is PrinterUnreachableException or PrintAuthenticationException { IsCredentialUnavailable: true })
 				{
 					// The printer took the documents before this one, so part of the job may be on it: not a failure
 					// that left nothing sent, which a caller such as the outbox could safely send again (ADR 0088)

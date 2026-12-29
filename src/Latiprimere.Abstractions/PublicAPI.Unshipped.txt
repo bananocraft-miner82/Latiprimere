@@ -1,1 +1,5 @@
 #nullable enable
+Latiprimere.PrintAuthenticationException.IsCredentialUnavailable.get -> bool
+Latiprimere.PrintAuthenticationException.IsCredentialUnavailable.init -> void
+Latiprimere.PrintJobStatus.IsEndUnknown.get -> bool
+Latiprimere.PrintJobStatus.IsEndUnknown.init -> void

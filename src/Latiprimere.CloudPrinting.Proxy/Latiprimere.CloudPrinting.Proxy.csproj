@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+	<PropertyGroup>
+		<Description>The office end of printing to an office with Latiprimere: a service in the office collects print jobs from the cloud end over HTTPS, prints them, and reports back, without a VPN or an open port.</Description>
+		<PackageTags>$(PackageTags);cloud;outbox;infrastructure-printer</PackageTags>
+		<!-- A new package, with no earlier release to compare with while the shared baseline is the last release before
+		     it. post-release.sh moves that baseline on after the first release that includes it, and from then on this
+		     no longer applies, so the package is compared with its own last release like every other -->
+		<PackageValidationBaselineVersion Condition="'$(PackageValidationBaselineVersion)' == '11.0.15-preview' Or '$(PackageValidationBaselineVersion)' == '11.0.16-preview'"></PackageValidationBaselineVersion>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\Latiprimere.Abstractions\Latiprimere.Abstractions.csproj" />
+		<ProjectReference Include="..\Latiprimere.Ipp\Latiprimere.Ipp.csproj" />
+		<!-- Named as well, as it and Latiprimere.Ipp both have the private files of Latiprimere.Common -->
+		<ProjectReference Include="..\Latiprimere.Outbox\Latiprimere.Outbox.csproj" Aliases="global,outbox" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<InternalsVisibleTo Include="Latiprimere.CloudPrinting.Proxy.Tests" />
+	</ItemGroup>
+
+	<!-- Exception messages; the source generator gives them strongly typed classes the editor sees without a build -->
+	<ItemGroup>
+		<PackageReference Include="Microsoft.CodeAnalysis.ResxSourceGenerator" PrivateAssets="all" />
+	</ItemGroup>
+
+</Project>

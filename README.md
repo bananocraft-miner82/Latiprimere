@@ -10,6 +10,7 @@ A cross-platform printing library for .NET: discover printers, read their capabi
 - Headless first: works in console apps, services, containers and web backends.
 - No UI framework dependency in the core.
 - Scanning too, from network scanners, in packages of its own.
+- Printing from the cloud to an office's printers, without a VPN, in packages of its own.
 - IPP-first, using native platform APIs rather than command-line tools.
 - Trimming and Native AOT compatible.
 

@@ -91,6 +91,7 @@ The printer catalog, which brings the print systems together, and following a jo
 
 Printing straight to network printers over IPP and IPPS, on every platform.
 
+- [IppAccessTokenRequest](/docs/reference/latiprimere-ipp/ippaccesstokenrequest/): What [IppNetworkOptions.AccessTokenProvider](/docs/reference/latiprimere-ipp/ippnetworkoptions/#accesstokenprovider) is asked for: a token for one printer.
 - [IppNetworkOptions](/docs/reference/latiprimere-ipp/ippnetworkoptions/): Configures printing directly to IPP network printers, without CUPS or the Windows spooler.
 - [IppNetworkPrintSystemFactory](/docs/reference/latiprimere-ipp/ippnetworkprintsystemfactory/): Creates the IPP network print system, for applications that don't use dependency injection.
 - [IppRasterFormat](/docs/reference/latiprimere-ipp/ipprasterformat/): The raster formats Latiprimere can render a PDF into for a printer that can't take PDF, for [IppNetworkOptions.RasterFormats](/docs/reference/latiprimere-ipp/ippnetworkoptions/#rasterformats).
@@ -322,3 +323,33 @@ Scanning from network scanners with eSCL, without a driver, on every platform.
 - [EsclOptions](/docs/reference/latiprimere-scanning-escl/escloptions/): Configures scanning from network scanners with eSCL.
 - [EsclScanSystemFactory](/docs/reference/latiprimere-scanning-escl/esclscansystemfactory/): Creates the scan system for network scanners that speak eSCL, for use without dependency injection.
 - [LatiprimereEsclServiceCollectionExtensions](/docs/reference/latiprimere-scanning-escl/latiprimereesclservicecollectionextensions/): Registers scanning over eSCL with a dependency injection container.
+
+## Latiprimere.CloudPrinting.Server
+
+The cloud end of printing to an office: an ASP.NET Core app holds print jobs, encrypted, until the office collects them.
+
+- [CloudPrintClient](/docs/reference/latiprimere-cloudprinting-server/cloudprintclient/): Software that can print to the cloud's printers, such as a separate print service.
+- [CloudPrintClientSignInDefaults](/docs/reference/latiprimere-cloudprinting-server/cloudprintclientsignindefaults/): The names used by the sign-in for clients that this package includes.
+- [CloudPrintOffice](/docs/reference/latiprimere-cloudprinting-server/cloudprintoffice/): An office that can share its printers and collect their jobs.
+- [CloudPrintOfficeSignInDefaults](/docs/reference/latiprimere-cloudprinting-server/cloudprintofficesignindefaults/): The names used by the sign-in for offices that this package includes.
+- [CloudPrintSecret](/docs/reference/latiprimere-cloudprinting-server/cloudprintsecret/): A secret an office, or a client that prints, signs in with. Create one for each, give them its [CloudPrintSecret.Secret](/docs/reference/latiprimere-cloudprinting-server/cloudprintsecret/#secret), and keep only its [CloudPrintSecret.Hash](/docs/reference/latiprimere-cloudprinting-server/cloudprintsecret/#hash).
+- [CloudPrintServer](/docs/reference/latiprimere-cloudprinting-server/cloudprintserver/): The cloud's printers, for the application to manage. Get it from the service provider; printing goes through [IPrinterCatalog](/docs/reference/latiprimere-abstractions/iprintercatalog/), as with any printer.
+- [CloudPrintServerOptions](/docs/reference/latiprimere-cloudprinting-server/cloudprintserveroptions/): Settings for holding offices' print jobs until each office collects them.
+- [ICloudPrintClientDirectory](/docs/reference/latiprimere-cloudprinting-server/icloudprintclientdirectory/): The application's record of which clients can print to the cloud's printers, with what secret, and to which printers. A client is any software that prints with IPP, such as a separate print service.
+- [ICloudPrintOfficeDirectory](/docs/reference/latiprimere-cloudprinting-server/icloudprintofficedirectory/): The application's record of which offices can sign in, and with what.
+- [ICloudPrintStore](/docs/reference/latiprimere-cloudprinting-server/icloudprintstore/): Where offices' printers, jobs and documents are kept. The package includes a store in files, for an application on one server. An application on several servers implements this over a database or blob storage they share.
+- [LatiprimereCloudPrintingEndpointRouteBuilderExtensions](/docs/reference/latiprimere-cloudprinting-server/latiprimerecloudprintingendpointroutebuilderextensions/): Lets offices in to collect their print jobs, and clients in to print.
+- [LatiprimereCloudPrintingServiceCollectionExtensions](/docs/reference/latiprimere-cloudprinting-server/latiprimerecloudprintingservicecollectionextensions/): Adds the cloud end of printing to an office to a service collection.
+- [StoredCloudJob](/docs/reference/latiprimere-cloudprinting-server/storedcloudjob/): A print job, as an [ICloudPrintStore](/docs/reference/latiprimere-cloudprinting-server/icloudprintstore/) keeps it.
+- [StoredCloudPrinter](/docs/reference/latiprimere-cloudprinting-server/storedcloudprinter/): An office's printer, as an [ICloudPrintStore](/docs/reference/latiprimere-cloudprinting-server/icloudprintstore/) keeps it.
+
+## Latiprimere.CloudPrinting.Proxy
+
+The office end of printing to an office: a service collects print jobs from the cloud end over HTTPS, prints them and reports back.
+
+- [CloudPrintAccessTokenRequest](/docs/reference/latiprimere-cloudprinting-proxy/cloudprintaccesstokenrequest/): What [CloudPrintProxyOptions.AccessTokenProvider](/docs/reference/latiprimere-cloudprinting-proxy/cloudprintproxyoptions/#accesstokenprovider) is asked for: a token for the cloud end.
+- [CloudPrintProxy](/docs/reference/latiprimere-cloudprinting-proxy/cloudprintproxy/): The office end of cloud printing: shares printers of an office with an application elsewhere that uses `Latiprimere.CloudPrinting.Server`, collects the jobs it prints to them, prints them, and reports how they went.
+- [CloudPrintProxyOptions](/docs/reference/latiprimere-cloudprinting-proxy/cloudprintproxyoptions/): What an office shares with its cloud end, and how it signs in there.
+- [LatiprimereCloudPrintProxyServiceCollectionExtensions](/docs/reference/latiprimere-cloudprinting-proxy/latiprimerecloudprintproxyservicecollectionextensions/): Registers the office end of cloud printing.
+- [SharedPrinter](/docs/reference/latiprimere-cloudprinting-proxy/sharedprinter/): A printer an office shares, and how it stands with the cloud end.
+- [SharedPrinterState](/docs/reference/latiprimere-cloudprinting-proxy/sharedprinterstate/): How a shared printer stands with the cloud end.

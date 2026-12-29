@@ -129,6 +129,8 @@ await foreach (ScannedDocument document in job.GetDocumentsAsync(cancellationTok
 
 ### Cloud printing
 
+**Replaced by [ADR 0094](0094-cloud-printing.md)** (proposed 2026-12-28). What follows is the outline it grew from.
+
 There are two needs, and one feature doesn't meet both:
 
 | Need | Met by |

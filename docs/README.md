@@ -10,6 +10,7 @@
 | [api-review-0.1.md](api-review-0.1.md) | Review of the public API before the first preview package: decisions for the owner, additive changes, documentation fixes |
 | [api-review-designer-models.md](api-review-designer-models.md) | Review of the visual designer's models: `DocumentTemplate.WithModelName`, the generator's `.lpdm` model description and its MSBuild properties, the designer control's model methods, and the additions decided with them: `DocumentModelProperty.ValueType` and `Summary`, and `DocumentModelDescription` (decided, [ADR 0082](decisions/0082-api-review-designer-models.md)) |
 | [api-review-scanning.md](api-review-scanning.md) | Review of scanning's public API, before its packages are first published: six decisions, accepted in ADR 0092 |
+| [api-review-cloud-printing.md](api-review-cloud-printing.md) | Review of cloud printing's public API, before its packages are first published: five decisions, accepted in ADR 0095 |
 | [releasing.md](releasing.md) | How packages are published to nuget.org: one-time setup and the steps for each release |
 | [feasibility.md](feasibility.md) | Market and technical feasibility research, with sources |
 | [scanning-sources.md](scanning-sources.md) | Where our knowledge of eSCL scanning comes from, as it is built without Mopria's specification |

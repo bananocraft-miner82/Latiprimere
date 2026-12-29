@@ -173,7 +173,8 @@ public interface IPrintJob
 	/// <para>
 	/// Arguments are checked when enumeration starts. A job whose state the print system doesn't report is
 	/// <see cref="PrintJobState.Unknown"/>, which isn't final, so following it goes on until
-	/// <paramref name="cancellationToken"/> is cancelled: pass one with a timeout when that matters. The default
+	/// <paramref name="cancellationToken"/> is cancelled: pass one with a timeout when that matters. One that has ended,
+	/// but not known how (<see cref="PrintJobStatus.IsEndUnknown"/>), ends it. The default
 	/// implementation reads <see cref="GetStatusAsync"/> every <paramref name="pollInterval"/>.
 	/// </para>
 	/// </remarks>

@@ -342,7 +342,7 @@ static async Task PrintChargedAsync(IPrinter printer, string pdfPath, string acc
 | `Completed`  | Printed                                                          | Yes   |
 | `Canceled`   | Cancelled                                                        | Yes   |
 | `Aborted`    | Ended by the print system because of an error                    | Yes   |
-| `Unknown`    | The print system didn't say                                      |       |
+| `Unknown`    | The print system didn't say                                      | Only with `IsEndUnknown` |
 
 Each `PrintJobStatus` also has:
 
@@ -350,7 +350,8 @@ Each `PrintJobStatus` also has:
 - **`StateReasons`:** why the job is in its state, as IPP `job-state-reasons` keywords such as `job-canceled-at-device`, `aborted-by-system` or `printer-stopped`, for code to act on. Network printers and CUPS give them; the Windows spooler doesn't, except for jobs it sends to a queue's IPP printer, so the list is empty there;
 - **`PagesCompleted`:** pages printed so far, or `null` if the print system doesn't count them;
 - **`ImpressionsCompleted`**, **`SheetsCompleted`**, **`ColorImpressionsCompleted`** and **`MonochromeImpressionsCompleted`:** what the job used: sides printed, sheets of paper, and the sides printed in colour and in black alone, each `null` where the print system doesn't count it. A job the printer or spooler no longer lists keeps the counts read once it had finished, and has none if it was last read while it still printed, as those would undercount it. The Windows spooler removes a job as soon as it prints, so a Windows job's counts are often `null` once it has gone;
-- **`IsTerminal`:** whether the state is final.
+- **`IsTerminal`:** whether the state is final;
+- **`IsEndUnknown`:** whether an `Unknown` job has ended without anyone knowing how. `IsTerminal` is then `true` as well, and following it ends. It may have printed, so have someone look before printing it again. Only jobs [printed to an office from the cloud](/docs/guides/cloud-printing/), and network printers that say a job ended but not how, give it.
 
 Where each count comes from:
 

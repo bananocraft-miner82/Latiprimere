@@ -1,0 +1,137 @@
+#nullable enable
+Latiprimere.CloudPrinting.Server.CloudPrintClient
+Latiprimere.CloudPrinting.Server.CloudPrintClient.CloudPrintClient() -> void
+Latiprimere.CloudPrinting.Server.CloudPrintClient.Name.get -> string!
+Latiprimere.CloudPrinting.Server.CloudPrintClient.Name.init -> void
+Latiprimere.CloudPrinting.Server.CloudPrintClient.Printers.get -> System.Collections.Generic.IReadOnlyList<string!>!
+Latiprimere.CloudPrinting.Server.CloudPrintClient.Printers.init -> void
+Latiprimere.CloudPrinting.Server.CloudPrintClient.SecretHashes.get -> System.Collections.Generic.IReadOnlyList<string!>!
+Latiprimere.CloudPrinting.Server.CloudPrintClient.SecretHashes.init -> void
+Latiprimere.CloudPrinting.Server.CloudPrintClientSignInDefaults
+const Latiprimere.CloudPrinting.Server.CloudPrintClientSignInDefaults.AuthenticationScheme = "LatiprimereClient" -> string!
+const Latiprimere.CloudPrinting.Server.CloudPrintClientSignInDefaults.ClientClaimType = "latiprimere:client" -> string!
+const Latiprimere.CloudPrinting.Server.CloudPrintClientSignInDefaults.PolicyName = "LatiprimereClient" -> string!
+const Latiprimere.CloudPrinting.Server.CloudPrintClientSignInDefaults.PrinterClaimType = "latiprimere:printer" -> string!
+Latiprimere.CloudPrinting.Server.CloudPrintOffice
+Latiprimere.CloudPrinting.Server.CloudPrintOffice.CloudPrintOffice() -> void
+Latiprimere.CloudPrinting.Server.CloudPrintOffice.SecretHashes.get -> System.Collections.Generic.IReadOnlyList<string!>!
+Latiprimere.CloudPrinting.Server.CloudPrintOffice.SecretHashes.init -> void
+Latiprimere.CloudPrinting.Server.CloudPrintOfficeSignInDefaults
+const Latiprimere.CloudPrinting.Server.CloudPrintOfficeSignInDefaults.AuthenticationScheme = "LatiprimereOffice" -> string!
+const Latiprimere.CloudPrinting.Server.CloudPrintOfficeSignInDefaults.OfficeClaimType = "latiprimere:office" -> string!
+const Latiprimere.CloudPrinting.Server.CloudPrintOfficeSignInDefaults.PolicyName = "LatiprimereOffice" -> string!
+Latiprimere.CloudPrinting.Server.CloudPrintSecret
+static Latiprimere.CloudPrinting.Server.CloudPrintSecret.Create() -> Latiprimere.CloudPrinting.Server.CloudPrintSecret!
+Latiprimere.CloudPrinting.Server.CloudPrintSecret.Hash.get -> string!
+Latiprimere.CloudPrinting.Server.CloudPrintSecret.Secret.get -> string!
+Latiprimere.CloudPrinting.Server.CloudPrintServer
+static Latiprimere.CloudPrinting.Server.CloudPrintServer.GetPrinterId(string! officeId, string! printerName) -> string!
+Latiprimere.CloudPrinting.Server.CloudPrintServer.RemoveOfficeAsync(string! officeId, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
+Latiprimere.CloudPrinting.Server.CloudPrintServer.RemovePrinterAsync(string! printerId, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+Latiprimere.CloudPrinting.Server.CloudPrintServerOptions
+Latiprimere.CloudPrinting.Server.CloudPrintServerOptions.AllowHttp.get -> bool
+Latiprimere.CloudPrinting.Server.CloudPrintServerOptions.AllowHttp.set -> void
+Latiprimere.CloudPrinting.Server.CloudPrintServerOptions.ClientClaimType.get -> string!
+Latiprimere.CloudPrinting.Server.CloudPrintServerOptions.ClientClaimType.set -> void
+Latiprimere.CloudPrinting.Server.CloudPrintServerOptions.CloudPrintServerOptions() -> void
+Latiprimere.CloudPrinting.Server.CloudPrintServerOptions.Directory.get -> string!
+Latiprimere.CloudPrinting.Server.CloudPrintServerOptions.Directory.set -> void
+Latiprimere.CloudPrinting.Server.CloudPrintServerOptions.ExpireAfter.get -> System.TimeSpan
+Latiprimere.CloudPrinting.Server.CloudPrintServerOptions.ExpireAfter.set -> void
+Latiprimere.CloudPrinting.Server.CloudPrintServerOptions.KeepFinishedFor.get -> System.TimeSpan
+Latiprimere.CloudPrinting.Server.CloudPrintServerOptions.KeepFinishedFor.set -> void
+Latiprimere.CloudPrinting.Server.CloudPrintServerOptions.MaxDocumentBytes.get -> long
+Latiprimere.CloudPrinting.Server.CloudPrintServerOptions.MaxDocumentBytes.set -> void
+Latiprimere.CloudPrinting.Server.CloudPrintServerOptions.MaxFinishedJobsPerPrinter.get -> int
+Latiprimere.CloudPrinting.Server.CloudPrintServerOptions.MaxFinishedJobsPerPrinter.set -> void
+Latiprimere.CloudPrinting.Server.CloudPrintServerOptions.MaxJobsPerClient.get -> int
+Latiprimere.CloudPrinting.Server.CloudPrintServerOptions.MaxJobsPerClient.set -> void
+Latiprimere.CloudPrinting.Server.CloudPrintServerOptions.MaxJobsPerOffice.get -> int
+Latiprimere.CloudPrinting.Server.CloudPrintServerOptions.MaxJobsPerOffice.set -> void
+Latiprimere.CloudPrinting.Server.CloudPrintServerOptions.MaxPrintersPerOffice.get -> int
+Latiprimere.CloudPrinting.Server.CloudPrintServerOptions.MaxPrintersPerOffice.set -> void
+Latiprimere.CloudPrinting.Server.CloudPrintServerOptions.MaxUploadsPerClient.get -> int
+Latiprimere.CloudPrinting.Server.CloudPrintServerOptions.MaxUploadsPerClient.set -> void
+Latiprimere.CloudPrinting.Server.CloudPrintServerOptions.MaxWaitsPerOffice.get -> int
+Latiprimere.CloudPrinting.Server.CloudPrintServerOptions.MaxWaitsPerOffice.set -> void
+Latiprimere.CloudPrinting.Server.CloudPrintServerOptions.NotificationWait.get -> System.TimeSpan
+Latiprimere.CloudPrinting.Server.CloudPrintServerOptions.NotificationWait.set -> void
+Latiprimere.CloudPrinting.Server.CloudPrintServerOptions.OfficeClaimType.get -> string!
+Latiprimere.CloudPrinting.Server.CloudPrintServerOptions.OfficeClaimType.set -> void
+Latiprimere.CloudPrinting.Server.CloudPrintServerOptions.OfflineAfter.get -> System.TimeSpan
+Latiprimere.CloudPrinting.Server.CloudPrintServerOptions.OfflineAfter.set -> void
+Latiprimere.CloudPrinting.Server.CloudPrintServerOptions.PrinterClaimType.get -> string!
+Latiprimere.CloudPrinting.Server.CloudPrintServerOptions.PrinterClaimType.set -> void
+Latiprimere.CloudPrinting.Server.CloudPrintServerOptions.UserName.get -> string?
+Latiprimere.CloudPrinting.Server.CloudPrintServerOptions.UserName.set -> void
+Latiprimere.CloudPrinting.Server.ICloudPrintClientDirectory
+Latiprimere.CloudPrinting.Server.ICloudPrintClientDirectory.FindClientAsync(string! name, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Latiprimere.CloudPrinting.Server.CloudPrintClient?>!
+Latiprimere.CloudPrinting.Server.ICloudPrintOfficeDirectory
+Latiprimere.CloudPrinting.Server.ICloudPrintOfficeDirectory.FindOfficeAsync(string! officeId, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Latiprimere.CloudPrinting.Server.CloudPrintOffice?>!
+Latiprimere.CloudPrinting.Server.ICloudPrintStore
+Latiprimere.CloudPrinting.Server.ICloudPrintStore.AddDocumentAsync(string! officeId, string! printerName, string! key, System.IO.Stream! document, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+Latiprimere.CloudPrinting.Server.ICloudPrintStore.AddJobAsync(Latiprimere.CloudPrinting.Server.StoredCloudJob! job, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Latiprimere.CloudPrinting.Server.StoredCloudJob?>!
+Latiprimere.CloudPrinting.Server.ICloudPrintStore.DeleteDocumentAsync(string! officeId, string! printerName, string! key, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+Latiprimere.CloudPrinting.Server.ICloudPrintStore.DeleteJobAsync(string! officeId, string! printerName, int jobId, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+Latiprimere.CloudPrinting.Server.ICloudPrintStore.DeletePrinterAsync(string! officeId, string! printerName, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+Latiprimere.CloudPrinting.Server.ICloudPrintStore.FindJobAsync(string! officeId, string! printerName, int jobId, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Latiprimere.CloudPrinting.Server.StoredCloudJob?>!
+Latiprimere.CloudPrinting.Server.ICloudPrintStore.FindPrinterAsync(string! officeId, string! printerName, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Latiprimere.CloudPrinting.Server.StoredCloudPrinter?>!
+Latiprimere.CloudPrinting.Server.ICloudPrintStore.GetJobsAsync(string! officeId, string! printerName, bool includeFinished, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<Latiprimere.CloudPrinting.Server.StoredCloudJob!>!>!
+Latiprimere.CloudPrinting.Server.ICloudPrintStore.GetPrintersAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<Latiprimere.CloudPrinting.Server.StoredCloudPrinter!>!>!
+Latiprimere.CloudPrinting.Server.ICloudPrintStore.OpenDocumentAsync(string! officeId, string! printerName, string! key, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.IO.Stream?>!
+Latiprimere.CloudPrinting.Server.ICloudPrintStore.SaveJobAsync(Latiprimere.CloudPrinting.Server.StoredCloudJob! job, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Latiprimere.CloudPrinting.Server.StoredCloudJob?>!
+Latiprimere.CloudPrinting.Server.ICloudPrintStore.SavePrinterAsync(Latiprimere.CloudPrinting.Server.StoredCloudPrinter! printer, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<bool>!
+Latiprimere.CloudPrinting.Server.ICloudPrintStore.WaitForChangeAsync(string! officeId, string! printerName, int after, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<int>!
+Latiprimere.CloudPrinting.Server.StoredCloudJob
+Latiprimere.CloudPrinting.Server.StoredCloudJob.<Clone>$() -> Latiprimere.CloudPrinting.Server.StoredCloudJob!
+Latiprimere.CloudPrinting.Server.StoredCloudJob.ChangedAt.get -> System.DateTimeOffset
+Latiprimere.CloudPrinting.Server.StoredCloudJob.ChangedAt.init -> void
+Latiprimere.CloudPrinting.Server.StoredCloudJob.Data.get -> System.ReadOnlyMemory<byte>
+Latiprimere.CloudPrinting.Server.StoredCloudJob.Data.init -> void
+Latiprimere.CloudPrinting.Server.StoredCloudJob.Equals(Latiprimere.CloudPrinting.Server.StoredCloudJob? other) -> bool
+Latiprimere.CloudPrinting.Server.StoredCloudJob.IsFinished.get -> bool
+Latiprimere.CloudPrinting.Server.StoredCloudJob.IsFinished.init -> void
+Latiprimere.CloudPrinting.Server.StoredCloudJob.JobId.get -> int
+Latiprimere.CloudPrinting.Server.StoredCloudJob.JobId.init -> void
+Latiprimere.CloudPrinting.Server.StoredCloudJob.Key.get -> string!
+Latiprimere.CloudPrinting.Server.StoredCloudJob.Key.init -> void
+Latiprimere.CloudPrinting.Server.StoredCloudJob.OfficeId.get -> string!
+Latiprimere.CloudPrinting.Server.StoredCloudJob.OfficeId.init -> void
+Latiprimere.CloudPrinting.Server.StoredCloudJob.PrinterName.get -> string!
+Latiprimere.CloudPrinting.Server.StoredCloudJob.PrinterName.init -> void
+Latiprimere.CloudPrinting.Server.StoredCloudJob.StoredCloudJob() -> void
+Latiprimere.CloudPrinting.Server.StoredCloudJob.Version.get -> int
+Latiprimere.CloudPrinting.Server.StoredCloudJob.Version.init -> void
+static Latiprimere.CloudPrinting.Server.StoredCloudJob.operator !=(Latiprimere.CloudPrinting.Server.StoredCloudJob? left, Latiprimere.CloudPrinting.Server.StoredCloudJob? right) -> bool
+static Latiprimere.CloudPrinting.Server.StoredCloudJob.operator ==(Latiprimere.CloudPrinting.Server.StoredCloudJob? left, Latiprimere.CloudPrinting.Server.StoredCloudJob? right) -> bool
+Latiprimere.CloudPrinting.Server.StoredCloudPrinter
+Latiprimere.CloudPrinting.Server.StoredCloudPrinter.<Clone>$() -> Latiprimere.CloudPrinting.Server.StoredCloudPrinter!
+Latiprimere.CloudPrinting.Server.StoredCloudPrinter.Data.get -> System.ReadOnlyMemory<byte>
+Latiprimere.CloudPrinting.Server.StoredCloudPrinter.Data.init -> void
+Latiprimere.CloudPrinting.Server.StoredCloudPrinter.Equals(Latiprimere.CloudPrinting.Server.StoredCloudPrinter? other) -> bool
+Latiprimere.CloudPrinting.Server.StoredCloudPrinter.OfficeId.get -> string!
+Latiprimere.CloudPrinting.Server.StoredCloudPrinter.OfficeId.init -> void
+Latiprimere.CloudPrinting.Server.StoredCloudPrinter.PrinterName.get -> string!
+Latiprimere.CloudPrinting.Server.StoredCloudPrinter.PrinterName.init -> void
+Latiprimere.CloudPrinting.Server.StoredCloudPrinter.StoredCloudPrinter() -> void
+Latiprimere.CloudPrinting.Server.StoredCloudPrinter.Version.get -> int
+Latiprimere.CloudPrinting.Server.StoredCloudPrinter.Version.init -> void
+static Latiprimere.CloudPrinting.Server.StoredCloudPrinter.operator !=(Latiprimere.CloudPrinting.Server.StoredCloudPrinter? left, Latiprimere.CloudPrinting.Server.StoredCloudPrinter? right) -> bool
+static Latiprimere.CloudPrinting.Server.StoredCloudPrinter.operator ==(Latiprimere.CloudPrinting.Server.StoredCloudPrinter? left, Latiprimere.CloudPrinting.Server.StoredCloudPrinter? right) -> bool
+Microsoft.AspNetCore.Builder.LatiprimereCloudPrintingEndpointRouteBuilderExtensions
+static Microsoft.AspNetCore.Builder.LatiprimereCloudPrintingEndpointRouteBuilderExtensions.MapLatiprimereCloudPrintClients(this Microsoft.AspNetCore.Routing.IEndpointRouteBuilder! endpoints, string! pattern = "/ipp/cloud", string? authorizationPolicy = null) -> Microsoft.AspNetCore.Builder.IEndpointConventionBuilder!
+static Microsoft.AspNetCore.Builder.LatiprimereCloudPrintingEndpointRouteBuilderExtensions.MapLatiprimereCloudPrintOffices(this Microsoft.AspNetCore.Routing.IEndpointRouteBuilder! endpoints, string! pattern = "/ipp/print", string? authorizationPolicy = null) -> Microsoft.AspNetCore.Builder.IEndpointConventionBuilder!
+Microsoft.Extensions.DependencyInjection.LatiprimereCloudPrintingServiceCollectionExtensions
+static Microsoft.Extensions.DependencyInjection.LatiprimereCloudPrintingServiceCollectionExtensions.AddLatiprimereCloudPrintClientSignIn<TDirectory>(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+static Microsoft.Extensions.DependencyInjection.LatiprimereCloudPrintingServiceCollectionExtensions.AddLatiprimereCloudPrintOfficeSignIn<TDirectory>(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+static Microsoft.Extensions.DependencyInjection.LatiprimereCloudPrintingServiceCollectionExtensions.AddLatiprimereCloudPrintServer(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, System.Action<Latiprimere.CloudPrinting.Server.CloudPrintServerOptions!>! configure) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+static Microsoft.Extensions.DependencyInjection.LatiprimereCloudPrintingServiceCollectionExtensions.AddLatiprimereCloudPrintServer<TStore>(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, System.Action<Latiprimere.CloudPrinting.Server.CloudPrintServerOptions!>? configure = null) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+override Latiprimere.CloudPrinting.Server.CloudPrintSecret.ToString() -> string!
+override Latiprimere.CloudPrinting.Server.StoredCloudJob.Equals(object? obj) -> bool
+override Latiprimere.CloudPrinting.Server.StoredCloudJob.GetHashCode() -> int
+override Latiprimere.CloudPrinting.Server.StoredCloudJob.ToString() -> string!
+override Latiprimere.CloudPrinting.Server.StoredCloudPrinter.Equals(object? obj) -> bool
+override Latiprimere.CloudPrinting.Server.StoredCloudPrinter.GetHashCode() -> int
+override Latiprimere.CloudPrinting.Server.StoredCloudPrinter.ToString() -> string!
+static readonly Latiprimere.CloudPrinting.Server.CloudPrintServerOptions.MaximumNotificationWait -> System.TimeSpan
+static readonly Latiprimere.CloudPrinting.Server.CloudPrintServerOptions.MaximumTime -> System.TimeSpan

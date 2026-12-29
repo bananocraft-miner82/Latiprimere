@@ -68,6 +68,21 @@ public sealed class CupsPrintSystemIntegrationTests
 	}
 
 	[Fact]
+	public async Task GivenAQueueWithoutADriverWhenOpenedThenItsModelSaysSo()
+	{
+		// Arrange
+		await using CatalogFixture fixture = CupsPrintSystemIntegrationTests.CreateCatalog();
+
+		// Act
+		IPrinter raw = await fixture.Catalog.GetPrinterAsync(CupsPrintSystemIntegrationTests.RawId, TestContext.Current.CancellationToken);
+		IPrinter virtualIpp = await fixture.Catalog.GetPrinterAsync(CupsPrintSystemIntegrationTests.VirtualIppId, TestContext.Current.CancellationToken);
+
+		// Assert: cloud printing's office end goes by it, as such a queue passes on any command unread (ADR 0094)
+		Assert.Equal("Local Raw Printer", raw.Info.MakeAndModel);
+		Assert.NotEqual("Local Raw Printer", virtualIpp.Info.MakeAndModel);
+	}
+
+	[Fact]
 	public async Task GivenUnknownQueueWhenGetPrinterThenThrowsPrinterNotFoundException()
 	{
 		// Arrange

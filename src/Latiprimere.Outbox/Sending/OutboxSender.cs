@@ -203,14 +203,15 @@ internal sealed class OutboxSender : IAsyncDisposable
 	/// <param name="printerId">The printer it is for.</param>
 	/// <param name="documents">Its documents.</param>
 	/// <param name="options">How to print it.</param>
+	/// <param name="reference">What it is known by where it came from, or <see langword="null"/>.</param>
 	/// <param name="cancellationToken">A token to stop adding it.</param>
 	/// <returns>The job.</returns>
 	/// <exception cref="InvalidOperationException">The sender has been stopped.</exception>
-	public async Task<OutboxJobRecord> EnqueueAsync(string printerId, IReadOnlyList<PrintContent> documents, PrintOptions options, CancellationToken cancellationToken)
+	public async Task<OutboxJobRecord> EnqueueAsync(string printerId, IReadOnlyList<PrintContent> documents, PrintOptions options, string? reference, CancellationToken cancellationToken)
 	{
 		this.ThrowIfStopped();
 
-		OutboxJobRecord record = await this.store.AddAsync(printerId, documents, options, cancellationToken).ConfigureAwait(false);
+		OutboxJobRecord record = await this.store.AddAsync(printerId, documents, options, reference, cancellationToken).ConfigureAwait(false);
 
 		// On disk now, so it is kept whatever the token says; one added while starting may be loaded already
 		await this.gate.WaitAsync(CancellationToken.None).ConfigureAwait(false);

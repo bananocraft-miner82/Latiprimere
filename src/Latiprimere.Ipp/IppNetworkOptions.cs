@@ -459,6 +459,33 @@ public sealed class IppNetworkOptions
 	public IDictionary<Uri, KerberosOptions> PrinterKerberos { get; } = new Dictionary<Uri, KerberosOptions>();
 
 	/// <summary>
+	/// Gets or sets a function that gives an OAuth access token for a printer, or <see langword="null"/>, the default,
+	/// to send none.
+	/// </summary>
+	/// <remarks>
+	/// <para>
+	/// For printers and print servers that ask for OAuth. The token goes with every request, as
+	/// <c>Authorization: Bearer</c>, to the printers in <see cref="PrinterUris"/> only, matched by host and port, and
+	/// only over IPPS: whoever holds a bearer token can use it, so one never goes to a printer that was only found on
+	/// the network. A printer that asks for one over plain IPP is refused with a
+	/// <see cref="PrintAuthenticationException"/> saying to use its <c>ipps://</c> address.
+	/// </para>
+	/// <para>
+	/// Latiprimere signs nobody in, and neither keeps nor logs tokens. The function is called before every request, so
+	/// take the token from a cache, as sign-in libraries such as MSAL do. When a printer refuses a token, the function
+	/// is called again with <see cref="IppAccessTokenRequest.IsPreviousTokenRefused"/> set, and the request is sent once
+	/// more if it has no document. It can be called from several threads at once. If it throws, the request isn't sent,
+	/// and fails with a <see cref="PrintAuthenticationException"/>.
+	/// </para>
+	/// <para>
+	/// A printer in <see cref="PrinterCredentials"/> or <see cref="PrinterKerberos"/> gets those, and the function isn't
+	/// asked. When it returns <see langword="null"/>, <see cref="Kerberos"/> or <see cref="Credentials"/> are sent, if
+	/// set.
+	/// </para>
+	/// </remarks>
+	public Func<IppAccessTokenRequest, CancellationToken, ValueTask<string?>>? AccessTokenProvider { get; set; }
+
+	/// <summary>
 	/// Gets or sets a file in which to remember where each printer found on the network was last seen, so it is
 	/// found there after the application restarts even if it doesn't answer the search, as a sleeping printer may
 	/// not. Defaults to <see langword="null"/>: remembered only while the print system lives.

@@ -9,6 +9,11 @@
 		<PackageValidationBaselineVersion Condition="'$(PackageValidationBaselineVersion)' == '11.0.15-preview'"></PackageValidationBaselineVersion>
 	</PropertyGroup>
 
+	<!-- Shared source compiled in from Latiprimere.Common (ADR 0085) -->
+	<PropertyGroup>
+		<LatiprimereCommon>Files</LatiprimereCommon>
+	</PropertyGroup>
+
 	<ItemGroup>
 		<ProjectReference Include="..\Latiprimere.Abstractions\Latiprimere.Abstractions.csproj" />
 	</ItemGroup>
@@ -20,6 +25,8 @@
 	</ItemGroup>
 
 	<ItemGroup>
+		<InternalsVisibleTo Include="Latiprimere.CloudPrinting.Proxy" />
+		<InternalsVisibleTo Include="Latiprimere.CloudPrinting.Proxy.Tests" />
 		<InternalsVisibleTo Include="Latiprimere.Outbox.Tests" />
 	</ItemGroup>
 
