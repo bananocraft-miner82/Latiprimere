@@ -1106,13 +1106,13 @@ public sealed class ScanDialogTests(HeadlessSessionFixture headless)
 	{
 		for (int repeat = 0; repeat < 6 && window.IsVisible; repeat++)
 		{
-			window.KeyPressQwerty(key, RawInputModifiers.None);
-
-			if (isReleasedForEachRepeat)
+			// At the same moment, however busy the computer is
+			if (isReleasedForEachRepeat && repeat > 0)
 			{
 				window.KeyReleaseQwerty(key, RawInputModifiers.None);
 			}
 
+			window.KeyPressQwerty(key, RawInputModifiers.None);
 			window.UpdateLayout();
 			await Task.Delay(15, TestContext.Current.CancellationToken);
 		}

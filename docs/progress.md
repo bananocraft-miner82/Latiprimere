@@ -17,7 +17,7 @@ Newest entries first. Each entry records what was done, what was learned, and wh
 
 **Fixed** (owner: "Fix all six"), on `feature/scan-duplex-manually`: a held key presses one button only, the memory limit ends the two passes, a scan that gives nothing leaves the buttons for the backs, a screen reader hears what those buttons did, both sides can be scanned again when a front is missing, and all the fronts are counted. [ADR 0102](decisions/0102-both-sides-on-a-one-sided-feeder.md#after-the-review-2026-12-30) has the details. No public API was added.
 
-**Tested:** RESULTS
+**Tested:** 15 more tests, and 12 rules broken on purpose, each caught. Every suite passed on Windows (13,836 tests, 450 of them skipped for want of a printer). On Linux (in WSL) one of the new tests failed once under load: it waited between a held key's release and its next press, which come at the same moment on Linux. The test is corrected, and the dialog's suite then passed there three times at once. Every other suite passed.
 
 **Not tried:** two passes on the Canon, a screen reader, and a Linux or Mac desktop.
 
