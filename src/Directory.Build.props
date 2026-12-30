@@ -62,11 +62,11 @@
 		<None Include="$(SbomDirectory)/$(PackageId).cdx.json" Pack="true" PackagePath="sbom/" Visible="false" />
 	</ItemGroup>
 
-	<!-- The designer's control library and the print dialog use Avalonia (ADR 0081, D2; ADR 0096, D2). Every Avalonia package brings
+	<!-- The designer's control library and the print and scan dialogs use Avalonia (ADR 0081, D2; ADR 0096, D2; ADR 0099, D1). Every Avalonia package brings
 	     Avalonia.BuildServices, whose build task sends telemetry about each build to Avalonia; referencing it directly
 	     without its build assets keeps that task out of every build, as for the demo (ADR 0068, D1). PrivateAssets keeps
 	     the exclusion out of the package, so it doesn't decide for the package's users. -->
-	<ItemGroup Condition="'$(MSBuildProjectName)' == 'Latiprimere.Documents.Designer' Or '$(MSBuildProjectName)' == 'Latiprimere.Dialogs.Avalonia'">
+	<ItemGroup Condition="'$(MSBuildProjectName)' == 'Latiprimere.Documents.Designer' Or '$(MSBuildProjectName)' == 'Latiprimere.Dialogs.Avalonia' Or '$(MSBuildProjectName)' == 'Latiprimere.Scanning.Dialogs.Avalonia'">
 		<PackageReference Include="Avalonia.BuildServices" ExcludeAssets="build;buildTransitive;analyzers" PrivateAssets="all" />
 	</ItemGroup>
 

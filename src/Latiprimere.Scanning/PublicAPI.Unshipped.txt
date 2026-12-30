@@ -156,6 +156,13 @@ Latiprimere.Scanning.ScanOptions.Resolution.init -> void
 Latiprimere.Scanning.ScanOptions.ScanOptions() -> void
 Latiprimere.Scanning.ScanOptions.Source.get -> Latiprimere.Scanning.ScanSource
 Latiprimere.Scanning.ScanOptions.Source.init -> void
+Latiprimere.Scanning.ScanPdfWriter
+Latiprimere.Scanning.ScanPdfWriter.AddAsync(Latiprimere.Scanning.IScanJob! job, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+Latiprimere.Scanning.ScanPdfWriter.AddPageAsync(System.IO.Stream! jpeg, int? resolution = null, Latiprimere.Rendering.RasterRotation rotation = Latiprimere.Rendering.RasterRotation.None, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+Latiprimere.Scanning.ScanPdfWriter.CompleteAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+Latiprimere.Scanning.ScanPdfWriter.DisposeAsync() -> System.Threading.Tasks.ValueTask
+Latiprimere.Scanning.ScanPdfWriter.PageCount.get -> int
+Latiprimere.Scanning.ScanPdfWriter.ScanPdfWriter(System.IO.Stream! output) -> void
 Latiprimere.Scanning.ScanSource
 Latiprimere.Scanning.ScanSource.Automatic = 0 -> Latiprimere.Scanning.ScanSource
 Latiprimere.Scanning.ScanSource.Feeder = 2 -> Latiprimere.Scanning.ScanSource

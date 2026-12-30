@@ -1948,6 +1948,14 @@
 		<value>The start-up check didn't finish within {0} seconds.</value>
 		<comment>Written by --startup-check when it ran out of time. {0} is its time limit.</comment>
 	</data>
+	<data name="StartupCheckScanDialog" xml:space="preserve">
+		<value>Opened the scan dialog, and closed it.</value>
+		<comment>Written by --startup-check.</comment>
+	</data>
+	<data name="StartupCheckScanDialogClosed" xml:space="preserve">
+		<value>The scan dialog didn't open, or closed by itself.</value>
+		<comment>Written by --startup-check when it failed.</comment>
+	</data>
 	<data name="StartupCheckPassed" xml:space="preserve">
 		<value>The demo started, and every page opened.</value>
 		<comment>Written by --startup-check when it passed.</comment>
@@ -2470,6 +2478,14 @@
 	</data>
 	<data name="ScanButton" xml:space="preserve">
 		<value>Scan</value>
+	</data>
+	<data name="ScanWithDialogButton" xml:space="preserve">
+		<value>Scan with the dialog…</value>
+		<comment>A button under Scan, which opens Latiprimere.Scanning.Dialogs.Avalonia's scan dialog.</comment>
+	</data>
+	<data name="ScanWithDialogHint" xml:space="preserve">
+		<value>Opens Latiprimere's scan dialog, as your own app can, starting from this scanner. Scan as often as you like, and put the pages in order. It has its own settings, not those chosen here.</value>
+		<comment>The button's tooltip.</comment>
 	</data>
 	<data name="ScanRunning" xml:space="preserve">
 		<value>Scanning…</value>

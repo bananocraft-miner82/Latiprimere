@@ -3,11 +3,9 @@ using Latiprimere.Dialogs.Avalonia.Resources;
 namespace Latiprimere.Dialogs.Avalonia.Printing;
 
 /// <summary>
-/// What went wrong, in plain words, and in the detail its exception gives (ADR 0096, D8).
+/// Puts what a printer or print system failed with in plain words (ADR 0096, D8).
 /// </summary>
-/// <param name="Title">What went wrong.</param>
-/// <param name="Detail">More about it, or <see langword="null"/>.</param>
-internal sealed record DialogMessage(string Title, string? Detail = null)
+internal static class PrintFailure
 {
 	/// <summary>
 	/// Describes a printer or print system that failed.

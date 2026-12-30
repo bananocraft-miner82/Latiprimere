@@ -1,7 +1,6 @@
 using Latiprimere.FakeEsclScanner;
-using Latiprimere.Rendering;
-using Latiprimere.Rendering.Pdfium;
 using Latiprimere.Scanning.Tests.Fakes;
+using Latiprimere.Scanning.Tests.Fixtures;
 using Xunit;
 
 namespace Latiprimere.Scanning.Tests;
@@ -25,13 +24,13 @@ public sealed class ScanJobExtensionsTests
 
 		// Assert
 		byte[] pdf = output.ToArray();
-		Assert.Equal([(595, 842), (595, 420)], ScanJobExtensionsTests.GetPageSizes(pdf));
+		Assert.Equal([(595, 842), (595, 420)], ScannedPdf.GetPageSizes(pdf));
 		Assert.True(pdf.AsSpan().IndexOf(first) > 0);
 		Assert.True(pdf.AsSpan().IndexOf(second) > pdf.AsSpan().IndexOf(first));
 		Assert.True(output.IsFlushed);
 		Assert.False(job.IsDisposed);
-		Assert.InRange(ScanJobExtensionsTests.GetMiddleGrey(pdf, 0), FakePages.GetShade(1) - 2, FakePages.GetShade(1) + 2);
-		Assert.InRange(ScanJobExtensionsTests.GetMiddleGrey(pdf, 1), FakePages.GetShade(2) - 2, FakePages.GetShade(2) + 2);
+		Assert.InRange(ScannedPdf.GetMiddleGrey(pdf, 0), FakePages.GetShade(1) - 2, FakePages.GetShade(1) + 2);
+		Assert.InRange(ScannedPdf.GetMiddleGrey(pdf, 1), FakePages.GetShade(2) - 2, FakePages.GetShade(2) + 2);
 	}
 
 	[Theory]
@@ -47,7 +46,7 @@ public sealed class ScanJobExtensionsTests
 		await job.SaveAsPdfAsync(output, TestContext.Current.CancellationToken);
 
 		// Assert
-		Assert.Equal(expectedWidth, Assert.Single(ScanJobExtensionsTests.GetPageSizes(output.ToArray())).Width);
+		Assert.Equal(expectedWidth, Assert.Single(ScannedPdf.GetPageSizes(output.ToArray())).Width);
 	}
 
 	[Fact]
@@ -64,7 +63,7 @@ public sealed class ScanJobExtensionsTests
 		await job.SaveAsPdfAsync(output, TestContext.Current.CancellationToken);
 
 		// Assert
-		Assert.Equal([(144, 288)], ScanJobExtensionsTests.GetPageSizes(output.ToArray()));
+		Assert.Equal([(144, 288)], ScannedPdf.GetPageSizes(output.ToArray()));
 	}
 
 	[Fact]
@@ -115,7 +114,7 @@ public sealed class ScanJobExtensionsTests
 
 		// Assert
 		Assert.Same(jam, exception);
-		Assert.Equal(2, ScanJobExtensionsTests.GetPageSizes(output.ToArray()).Count);
+		Assert.Equal(2, ScannedPdf.GetPageSizes(output.ToArray()).Count);
 	}
 
 	[Theory]
@@ -134,7 +133,7 @@ public sealed class ScanJobExtensionsTests
 		// Assert
 		Assert.IsType<PrintException>(exception.InnerException);
 		Assert.Contains("Page 2", exception.Message, StringComparison.Ordinal);
-		Assert.Single(ScanJobExtensionsTests.GetPageSizes(output.ToArray()));
+		Assert.Single(ScannedPdf.GetPageSizes(output.ToArray()));
 	}
 
 	[Theory]
@@ -170,7 +169,7 @@ public sealed class ScanJobExtensionsTests
 		);
 
 		// Assert
-		int pages = ScanJobExtensionsTests.GetPageSizes(output.ToArray()).Count;
+		int pages = ScannedPdf.GetPageSizes(output.ToArray()).Count;
 		Assert.InRange(pages, 1, 3);
 		Assert.Contains("before page " + (pages + 1), exception.Message, StringComparison.Ordinal);
 	}
@@ -217,36 +216,5 @@ public sealed class ScanJobExtensionsTests
 			Options   = new ScanOptions { Resolution = resolution },
 			Documents = pages.Select(page => (ScanFormat.Jpeg, page)).ToList()
 		};
-	}
-
-	/// <summary>
-	/// Reads a PDF's page sizes, as PDFium has them.
-	/// </summary>
-	/// <param name="pdf">The PDF.</param>
-	/// <returns>Each page's size, in whole points.</returns>
-	private static List<(int Width, int Height)> GetPageSizes(byte[] pdf)
-	{
-		using IRasterDocument document = new PdfiumRasterizer().Open(new MemoryStream(pdf));
-
-		return Enumerable.Range(0, document.PageCount)
-			.Select(document.GetPageSize)
-			.Select(size => ((int)Math.Round(size.WidthPoints), (int)Math.Round(size.HeightPoints)))
-			.ToList();
-	}
-
-	/// <summary>
-	/// Renders a page small, and reads the grey in its middle.
-	/// </summary>
-	/// <param name="pdf">The PDF.</param>
-	/// <param name="pageIndex">The page, from 0.</param>
-	/// <returns>The grey.</returns>
-	private static int GetMiddleGrey(byte[] pdf, int pageIndex)
-	{
-		using IRasterDocument document = new PdfiumRasterizer().Open(new MemoryStream(pdf));
-		RasterBand band = RasterBand.Create(50, 50, 0, 50);
-		byte[] pixels = new byte[band.ByteCount];
-		document.RenderBand(pageIndex, band, pixels);
-
-		return pixels[(25 * band.Stride) + (25 * 4)];
 	}
 }

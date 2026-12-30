@@ -106,6 +106,7 @@ Statuses: **Proposed** → **Accepted** / **Rejected**, or later **Superseded by
 | [0098](0098-save-as-pdf-in-the-print-dialog.md) | Save as PDF in the print dialog | Accepted |
 | [0099](0099-scan-dialog-for-avalonia.md) | A scan dialog for Avalonia | Accepted |
 | [0100](0100-api-review-save-as-pdf.md) | Public API review of Save as PDF | Accepted |
+| [0101](0101-api-review-scan-dialog.md) | Public API review of the scan dialog | Accepted |
 
 ## Template
 

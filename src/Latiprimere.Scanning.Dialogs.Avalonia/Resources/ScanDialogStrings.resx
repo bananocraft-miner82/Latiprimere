@@ -1,0 +1,263 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<root>
+	<resheader name="resmimetype">
+		<value>text/microsoft-resx</value>
+	</resheader>
+	<resheader name="version">
+		<value>2.0</value>
+	</resheader>
+	<resheader name="reader">
+		<value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+	</resheader>
+	<resheader name="writer">
+		<value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+	</resheader>
+	<data name="SourceAutomatic" xml:space="preserve">
+		<value>Feeder, else the glass</value>
+		<comment>Where to scan from: the feeder, or the glass if the feeder is empty. Keep it short, as it is in a narrow list.</comment>
+	</data>
+	<data name="SourceGlass" xml:space="preserve">
+		<value>Glass</value>
+	</data>
+	<data name="SourceFeeder" xml:space="preserve">
+		<value>Feeder</value>
+	</data>
+	<data name="ColorColor" xml:space="preserve">
+		<value>Colour</value>
+	</data>
+	<data name="ColorGrayscale" xml:space="preserve">
+		<value>Greyscale</value>
+	</data>
+	<data name="ColorBlackAndWhite" xml:space="preserve">
+		<value>Black and white</value>
+		<comment>No greys: one bit for each dot.</comment>
+	</data>
+	<data name="ResolutionDpi" xml:space="preserve">
+		<value>{0} dpi</value>
+		<comment>{0} is the dots per inch, such as 300.</comment>
+	</data>
+	<data name="PaperAllGlass" xml:space="preserve">
+		<value>Everything on the glass</value>
+		<comment>In the list of paper sizes, for no size.</comment>
+	</data>
+	<data name="PaperAllFeeder" xml:space="preserve">
+		<value>As long as the feeder takes</value>
+		<comment>As PaperAllGlass, from the feeder: some scanners then make every page that long.</comment>
+	</data>
+	<data name="PaperAll" xml:space="preserve">
+		<value>Everything the scanner sees</value>
+		<comment>As PaperAllGlass, where it may be the glass or the feeder.</comment>
+	</data>
+	<data name="ScannerGone" xml:space="preserve">
+		<value>The scanner used before wasn't found. Choose another.</value>
+	</data>
+	<data name="ScannerNoJpeg" xml:space="preserve">
+		<value>This scanner can't make JPEG images, which are needed here. Choose another.</value>
+	</data>
+	<data name="ScannersSkipped" xml:space="preserve">
+		<value>Scanners from {0} aren't in the list. {1}</value>
+		<comment>{0} is a scan system, such as eSCL; {1} why, as a sentence.</comment>
+	</data>
+	<data name="ScannersNotFound" xml:space="preserve">
+		<value>Scanners couldn't be looked for. {0}</value>
+		<comment>{0} is why, as a sentence.</comment>
+	</data>
+	<data name="ScannersNone" xml:space="preserve">
+		<value>No scanners were found. Check that one is on and connected to the network, and search again. A scanner connected by USB isn't found.</value>
+	</data>
+	<data name="ProgressPage" xml:space="preserve">
+		<value>Scanning page {0}…</value>
+		<comment>{0} is the number of the page in this scan.</comment>
+	</data>
+	<data name="ProgressBusy" xml:space="preserve">
+		<value>The scanner is busy. Trying again…</value>
+	</data>
+	<data name="ProgressStopping" xml:space="preserve">
+		<value>Stopping the scanner…</value>
+	</data>
+	<data name="FailureUnreachable" xml:space="preserve">
+		<value>The scanner can't be reached.</value>
+	</data>
+	<data name="FailureSignIn" xml:space="preserve">
+		<value>The scanner needs a sign-in, or refused the one it was given.</value>
+	</data>
+	<data name="FailureCertificate" xml:space="preserve">
+		<value>The scanner's certificate isn't trusted.</value>
+	</data>
+	<data name="FailureNotFound" xml:space="preserve">
+		<value>The scanner isn't there any more.</value>
+	</data>
+	<data name="FailureNoScanSystem" xml:space="preserve">
+		<value>Scanning isn't available on this computer now.</value>
+	</data>
+	<data name="FailureRefused" xml:space="preserve">
+		<value>This scanner can't scan as it is set.</value>
+	</data>
+	<data name="FailureScanning" xml:space="preserve">
+		<value>Scanning failed.</value>
+	</data>
+	<data name="FailureBusy" xml:space="preserve">
+		<value>The scanner is busy.</value>
+	</data>
+	<data name="FailureBusyDetail" xml:space="preserve">
+		<value>Wait until it has finished, and scan again.</value>
+	</data>
+	<data name="FailureFeederEmpty" xml:space="preserve">
+		<value>There is no paper in the feeder.</value>
+	</data>
+	<data name="FailureFeederEmptyDetail" xml:space="preserve">
+		<value>Put paper in it, or scan from the glass.</value>
+	</data>
+	<data name="FailureJam" xml:space="preserve">
+		<value>Paper is stuck in the feeder.</value>
+	</data>
+	<data name="FailureJamDetail" xml:space="preserve">
+		<value>Take it out, and put back the sheets that have not been scanned.</value>
+	</data>
+	<data name="FailureStopped" xml:space="preserve">
+		<value>The scanner has stopped, and needs attention.</value>
+	</data>
+	<data name="FailureStoppedDetail" xml:space="preserve">
+		<value>Its own screen usually says why.</value>
+	</data>
+	<data name="FailureCanceled" xml:space="preserve">
+		<value>The scan was cancelled at the scanner.</value>
+	</data>
+	<data name="FailureNoPages" xml:space="preserve">
+		<value>The scanner gave no pages.</value>
+	</data>
+	<data name="FailureLimit" xml:space="preserve">
+		<value>The scan was stopped, as the pages would together take more than {0} MB.</value>
+		<comment>{0} is the limit, in megabytes.</comment>
+	</data>
+	<data name="FailureLimitDetail" xml:space="preserve">
+		<value>Finish with these pages, and scan the rest separately.</value>
+	</data>
+	<data name="PagesKept" xml:space="preserve">
+		<value>The pages scanned before that are kept.</value>
+		<comment>Under why a scan ended early.</comment>
+	</data>
+	<data name="PageUnusable" xml:space="preserve">
+		<value>Page {0} is damaged, too large, or a kind of JPEG that can't be used.</value>
+		<comment>{0} is the number of the page in this scan.</comment>
+	</data>
+	<data name="PageNotJpeg" xml:space="preserve">
+		<value>The scanner sent something other than a JPEG image.</value>
+	</data>
+	<data name="AlreadyOpen" xml:space="preserve">
+		<value>This scan dialog is already open.</value>
+		<comment>For the app's developer.</comment>
+	</data>
+	<data name="DialogTitle" xml:space="preserve">
+		<value>Scan</value>
+		<comment>The window's title.</comment>
+	</data>
+	<data name="DialogScanner" xml:space="preserve">
+		<value>Scanner</value>
+	</data>
+	<data name="DialogChooseScanner" xml:space="preserve">
+		<value>Choose a scanner</value>
+	</data>
+	<data name="DialogSearch" xml:space="preserve">
+		<value>Search again</value>
+		<comment>Looks for scanners again.</comment>
+	</data>
+	<data name="DialogSearching" xml:space="preserve">
+		<value>Looking for scanners…</value>
+	</data>
+	<data name="DialogScan" xml:space="preserve">
+		<value>Scan</value>
+		<comment>The button, before there are any pages.</comment>
+	</data>
+	<data name="DialogScanMore" xml:space="preserve">
+		<value>Scan more</value>
+		<comment>The button, once there are pages: new ones come after them.</comment>
+	</data>
+	<data name="DialogDone" xml:space="preserve">
+		<value>Done</value>
+		<comment>The button that gives the pages to the app.</comment>
+	</data>
+	<data name="DialogCancel" xml:space="preserve">
+		<value>Cancel</value>
+		<comment>The button.</comment>
+	</data>
+	<data name="DialogStop" xml:space="preserve">
+		<value>Stop</value>
+		<comment>The Cancel button during a scan: it stops the scanner, and keeps the pages.</comment>
+	</data>
+	<data name="SettingSource" xml:space="preserve">
+		<value>Scan from</value>
+	</data>
+	<data name="SettingDuplex" xml:space="preserve">
+		<value>Both sides of the paper</value>
+	</data>
+	<data name="SettingColor" xml:space="preserve">
+		<value>Colour</value>
+	</data>
+	<data name="SettingResolution" xml:space="preserve">
+		<value>Resolution</value>
+	</data>
+	<data name="SettingPaper" xml:space="preserve">
+		<value>Paper size</value>
+	</data>
+	<data name="PagesName" xml:space="preserve">
+		<value>Scanned pages</value>
+		<comment>What a screen reader calls the list of pages.</comment>
+	</data>
+	<data name="PagesNone" xml:space="preserve">
+		<value>No pages yet. Put paper on the glass or in the feeder, and choose Scan.</value>
+		<comment>Where the pages will be.</comment>
+	</data>
+	<data name="PageName" xml:space="preserve">
+		<value>Page {0} of {1}</value>
+	</data>
+	<data name="PageTurnedRight" xml:space="preserve">
+		<value>{0}, turned right</value>
+		<comment>{0} is PageName.</comment>
+	</data>
+	<data name="PageTurnedLeft" xml:space="preserve">
+		<value>{0}, turned left</value>
+		<comment>{0} is PageName.</comment>
+	</data>
+	<data name="PageTurnedHalf" xml:space="preserve">
+		<value>{0}, turned upside down</value>
+		<comment>{0} is PageName.</comment>
+	</data>
+	<data name="PageNotShown" xml:space="preserve">
+		<value>This page can't be shown, but it is kept.</value>
+	</data>
+	<data name="PageTurnLeft" xml:space="preserve">
+		<value>Turn left</value>
+	</data>
+	<data name="PageTurnRight" xml:space="preserve">
+		<value>Turn right</value>
+	</data>
+	<data name="PageMoveEarlier" xml:space="preserve">
+		<value>Move earlier</value>
+		<comment>Moves the page before the one in front of it.</comment>
+	</data>
+	<data name="PageMoveLater" xml:space="preserve">
+		<value>Move later</value>
+	</data>
+	<data name="PageDelete" xml:space="preserve">
+		<value>Delete</value>
+	</data>
+	<data name="ProgressDone" xml:space="preserve">
+		<value>Pages scanned: {0}</value>
+		<comment>After a scan. {0} is how many it gave.</comment>
+	</data>
+	<data name="DiscardTitle" xml:space="preserve">
+		<value>Close without the scanned pages?</value>
+	</data>
+	<data name="DiscardDetail" xml:space="preserve">
+		<value>They would have to be scanned again.</value>
+	</data>
+	<data name="DiscardYes" xml:space="preserve">
+		<value>Close without them</value>
+		<comment>The button.</comment>
+	</data>
+	<data name="DiscardNo" xml:space="preserve">
+		<value>Go back</value>
+		<comment>The button.</comment>
+	</data>
+</root>

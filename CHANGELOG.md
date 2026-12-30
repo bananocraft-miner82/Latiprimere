@@ -9,12 +9,20 @@ Each release is a heading in the form `## <version> - <yyyy-mm-dd>`, with `###` 
 ### Added
 
 - **Scanning, the new `Latiprimere.Scanning` and `Latiprimere.Scanning.Escl` packages** ([ADR 0091](docs/decisions/0091-scanning-fax-and-cloud-printing.md)): find network scanners and scan from the glass or the feeder, without a driver, on Windows, Linux and macOS. `AddLatiprimereScanning()` registers the scanner catalog, `IScannerCatalog`, and `AddLatiprimereEscl()` the scanners that speak eSCL, as many printers that scan do. Neither needs the printing packages.
-  - `job.SaveAsPdfAsync(stream)` saves a scan as one PDF, each page as the scanner sent it, with one page at a time in memory. `job.GetDocumentsAsync()` gives the pages one by one, as JPEG or as the scanner's own PDF.
+  - `job.SaveAsPdfAsync(stream)` saves a scan as one PDF, each page as the scanner sent it, with one page at a time in memory. `ScanPdfWriter` puts several scans in one PDF, such as sheets scanned one by one on the glass, and single JPEGs, turned if you like, without changing the images. `job.GetDocumentsAsync()` gives the pages one by one, as JPEG or as the scanner's own PDF.
   - Every one of `ScanOptions` has a default: the feeder if there is paper in it, or else the glass, at 300 dpi or the nearest the scanner has. What the scanner can't do is refused with `NotSupportedException` before anything moves. Give `MediaSize` for a feeder, as some scanners otherwise make every page as long as the longest sheet they take.
   - A scan that fails partway gives the pages before it, then throws a `ScanException`, whose `Reason` tells a busy scanner, an empty feeder, a jam, a stopped scanner and a cancelled scan apart.
   - Connections can be kept to HTTPS with `RequireEncryption`, and scanners' certificates trusted by their SHA-256 fingerprints. A password is sent only over HTTPS.
   - Tried on two scanners, an HP ENVY 5540 and a Canon TS7500i. A paper jam, an open cover and two-sided scanning have only been tried on a simulated one.
 - **Scanning in the samples and guides:** the CLI's `scanners`, `scan-caps` and `scan`, with scanners' addresses in `LATIPRIMERE_SCANNERS`; the demo's Scan page, which shows the pages, saves them and hands them to a printer; and the guide "Scanning documents", with a small copier, whose code is in the Examples sample.
+- **A scan dialog for Avalonia, the new `Latiprimere.Scanning.Dialogs.Avalonia` package** ([ADR 0099](docs/decisions/0099-scan-dialog-for-avalonia.md)), the same on Windows, Linux and macOS. It needs none of the printing packages:
+  - `new ScanDialog(scannerCatalog).ScanAsync(window)` shows every scanner found and the settings each one has. The user scans as often as they want, so sheets laid on the glass one by one become one document, and can turn, delete and reorder the pages, also from the keyboard.
+  - Your app gets `ScannedPages`: each page as the JPEG the scanner sent, or all as one PDF with `SaveAsPdfAsync`; or `null` if the user cancelled.
+  - If a scan fails, as when paper jams, the pages before it stay. Pages are kept in memory only, up to 512 MiB unless you set `MaxTotalBytes`.
+  - It starts from the scanner and settings used last while the app runs. Store `ScannerId` to keep the scanner longer.
+  - It is in English and Dutch, and follows the app's language.
+  - Your app can make a `ScannedPages` itself, to test what it does with one without a scanner.
+  - Tried on a Canon TS7500i, from its glass. The demo's Scan page has a button for it, and the guide "A scan dialog in Avalonia" shows how to use it, with its code in the Examples sample.
 - **Printing to an office from the cloud, the new `Latiprimere.CloudPrinting.Server` and `Latiprimere.CloudPrinting.Proxy` packages** ([ADR 0094](docs/decisions/0094-cloud-printing.md)): a web app prints on printers in an office it can't reach, without a VPN or an open port. You run both ends.
   - The server goes in your ASP.NET Core app, and holds jobs, encrypted, until their office collects them. Your app prints to a shared printer as to any other, with its own capabilities, and follows the job to its end.
   - The office end goes in a service in the office. It connects outwards over HTTPS, shares only the printers you name, and keeps jobs for a printer that is off. Raw documents, such as ZPL, are taken only for printers named in `RawPrinters`.
@@ -40,6 +48,7 @@ Each release is a heading in the form `## <version> - <yyyy-mm-dd>`, with `###` 
 
 ### Fixed
 
+- **Drawing a PDF's pages with PDFium no longer ends the whole app now and then,** with "Invalid Program: attempted to call a UnmanagedCallersOnly method from managed code". It could happen on every system, in previews, printing and labels, when .NET collected garbage at the moment PDFium asked whether its time was up. It was rare, and likeliest on pages with many shapes, such as large barcodes. Every version since 11.0.11-preview has it.
 - **Network printers are found where their announcements don't arrive.** Printers answer a search to the whole network, which some Wi-Fi networks and access points don't pass on, so a search found nothing though the printers were on. Every search now also asks them to answer this computer directly ([ADR 0093](docs/decisions/0093-searching-without-multicast-replies.md)). It takes no longer, and there is nothing to set.
 - **A Windows job with a `windows:devmode` keeps the paper chosen in it** where the driver lists one size more than once, such as A4 with and without margins. With `MediaSize` set too, the first of them was used.
 - **A network printer that was given no IPv4 address is reached over IPv6.** Such a printer makes up an address starting with `169.254`, which other machines usually can't reach, and Latiprimere chose it over the IPv6 addresses announced beside it. It is now used only when there is no other.

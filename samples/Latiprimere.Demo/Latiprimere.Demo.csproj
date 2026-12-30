@@ -28,6 +28,7 @@
 		<ProjectReference Include="..\..\src\Latiprimere.Rendering.Pdfium\Latiprimere.Rendering.Pdfium.csproj" />
 		<ProjectReference Include="..\..\src\Latiprimere.Scanning\Latiprimere.Scanning.csproj" />
 		<ProjectReference Include="..\..\src\Latiprimere.Scanning.Escl\Latiprimere.Scanning.Escl.csproj" />
+		<ProjectReference Include="..\..\src\Latiprimere.Scanning.Dialogs.Avalonia\Latiprimere.Scanning.Dialogs.Avalonia.csproj" />
 		<ProjectReference Include="..\..\src\Latiprimere.Windows\Latiprimere.Windows.csproj" />
 	</ItemGroup>
 

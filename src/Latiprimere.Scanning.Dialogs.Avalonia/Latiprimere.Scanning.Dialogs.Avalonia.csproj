@@ -1,0 +1,40 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+	<!-- The scan dialog for Avalonia apps (ADR 0099). Choices/, what it offers for each scanner, Pages/, the pages scanned,
+	     and Scans/, the dialog's logic, use no Avalonia types, so a dialog for another framework can share them (D1);
+	     Views/ is its window. It references nothing of printing, and no scan system: the app registers one. -->
+
+	<PropertyGroup>
+		<Description>A scan dialog for Avalonia apps, over Latiprimere.Scanning: scan from the glass or the feeder as often as needed, turn, delete and reorder the pages, and get them as JPEGs or one PDF, the same on Windows, Linux and macOS.</Description>
+		<LatiprimereCommon>Checks;Dialogs;Errors;Images;Papers;Pdf;Units</LatiprimereCommon>
+		<PackageTags>$(PackageTags);scanning;scan-dialog;avalonia</PackageTags>
+		<!-- Bindings are compiled, so they need no reflection and survive trimming and Native AOT -->
+		<AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
+		<!-- The controls load their XAML themselves, so Avalonia needn't generate InitializeComponent, which it would make
+		     public, outside the package's reviewed API -->
+		<AvaloniaNameGeneratorIsEnabled>false</AvaloniaNameGeneratorIsEnabled>
+		<!-- A new package, with no earlier release to compare with while the shared baseline is the last release before
+		     it. post-release.sh moves that baseline on after the first release that includes it, and from then on this
+		     no longer applies, so the package is compared with its own last release like every other -->
+		<PackageValidationBaselineVersion Condition="'$(PackageValidationBaselineVersion)' == '11.0.16-preview'"></PackageValidationBaselineVersion>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\Latiprimere.Scanning\Latiprimere.Scanning.csproj" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<PackageReference Include="Avalonia" />
+		<PackageReference Include="CommunityToolkit.Mvvm" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<InternalsVisibleTo Include="Latiprimere.Scanning.Dialogs.Avalonia.Tests" />
+	</ItemGroup>
+
+	<!-- The dialog's text; the source generator gives it a strongly typed class the editor sees without a build -->
+	<ItemGroup>
+		<PackageReference Include="Microsoft.CodeAnalysis.ResxSourceGenerator" PrivateAssets="all" />
+	</ItemGroup>
+
+</Project>

@@ -74,6 +74,7 @@ internal static class DemoHost
 		services.AddSingleton<IClipboardWriter, AvaloniaClipboardWriter>();
 		services.AddSingleton<IFileDialogs, AvaloniaFileDialogs>();
 		services.AddSingleton<IPrintDialogs, AvaloniaPrintDialogs>();
+		services.AddSingleton<IScanDialogs, AvaloniaScanDialogs>();
 
 		// The jobs printed in this session, for the Jobs page
 		services.AddSingleton<ISessionJobs, SessionJobs>();

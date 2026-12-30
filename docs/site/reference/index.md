@@ -290,6 +290,14 @@ A print dialog for Avalonia apps, the same on Windows, Linux and macOS: every pr
 - [PrintSource](/docs/reference/latiprimere-dialogs-avalonia/printsource/): The document a preview shows and a print dialog prints, which is read again for each.
 - [SavedPdf](/docs/reference/latiprimere-dialogs-avalonia/savedpdf/): The file the user saved instead of printing, from [IPrintJob.GetFeature](/docs/reference/latiprimere-abstractions/iprintjob/#getfeature) on the job [PrintDialog.PrintAsync](/docs/reference/latiprimere-dialogs-avalonia/printdialog/#printasync) gives. A job sent to a printer has none.
 
+## Latiprimere.Scanning.Dialogs.Avalonia
+
+A scan dialog for Avalonia apps, the same on Windows, Linux and macOS: scan as often as needed, turn, delete and reorder the pages, and get them as JPEGs or one PDF.
+
+- [ScanDialog](/docs/reference/latiprimere-scanning-dialogs-avalonia/scandialog/): A scan dialog, the same on Windows, Linux and macOS: every scanner Latiprimere finds, the settings each one has, and the pages, which the user can turn, delete and put in order before the app gets them.
+- [ScannedPage](/docs/reference/latiprimere-scanning-dialogs-avalonia/scannedpage/): A page the user scanned, from [ScannedPages](/docs/reference/latiprimere-scanning-dialogs-avalonia/scannedpages/).
+- [ScannedPages](/docs/reference/latiprimere-scanning-dialogs-avalonia/scannedpages/): The pages the user scanned, in the order they put them in.
+
 ## Latiprimere.AppSocket
 
 Printing raw data, such as ZPL or ESC/POS, to label, receipt and other printers on port 9100, with no print queue set up.
@@ -326,6 +334,7 @@ Scanning: the scanner catalog, and scans from the glass or the feeder, page by p
 - [ScannerStatus](/docs/reference/latiprimere-scanning/scannerstatus/): Describes a scanner's state at a point in time.
 - [ScannerUnreachableException](/docs/reference/latiprimere-scanning/scannerunreachableexception/): The exception thrown when a scanner couldn't be reached: its name didn't resolve, it refused the connection, or it didn't answer in time, as one that is off doesn't. No connection opened, so no scan was started.
 - [ScanOptions](/docs/reference/latiprimere-scanning/scanoptions/): How to scan. What is left at its default is chosen to suit the scanner, so [ScanOptions.Default](/docs/reference/latiprimere-scanning/scanoptions/#default) works on any that makes JPEGs.
+- [ScanPdfWriter](/docs/reference/latiprimere-scanning/scanpdfwriter/): Puts the pages of any number of scans in one PDF, such as several sheets scanned one by one on the glass.
 - [ScanSource](/docs/reference/latiprimere-scanning/scansource/): Enumerates where a scan is taken from.
 - [ScanSourceCapabilities](/docs/reference/latiprimere-scanning/scansourcecapabilities/): What a scanner can do from one place: the glass, or the feeder with one side or both.
 - [ScanSystemUnavailableException](/docs/reference/latiprimere-scanning/scansystemunavailableexception/): The exception thrown when a scan system can't be used: no supported scan system is available on the current platform, usually because no Latiprimere scanning adapter has been registered, or a scan system's own service isn't running.

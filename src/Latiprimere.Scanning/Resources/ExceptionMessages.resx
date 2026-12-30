@@ -94,11 +94,31 @@
 	</data>
 	<data name="PdfOutputNotWritable" xml:space="preserve">
 		<value>The stream to save the PDF to can't be written.</value>
-		<comment>IScanJob.SaveAsPdfAsync's output.</comment>
+		<comment>The output of IScanJob.SaveAsPdfAsync and ScanPdfWriter.</comment>
 	</data>
 	<data name="PdfPageUnusable" xml:space="preserve">
 		<value>Page {0} of the scan can't go in a PDF: it is damaged, too large, or a kind of JPEG that PDFs can't hold. The inner exception says which.</value>
 		<comment>{0} is the page's number.</comment>
+	</data>
+	<data name="PdfImageUnusable" xml:space="preserve">
+		<value>The page can't go in a PDF: it isn't a JPEG, or is damaged, too large, or a kind of JPEG that PDFs can't hold. The inner exception says which.</value>
+		<comment>ScanPdfWriter.AddPageAsync.</comment>
+	</data>
+	<data name="PdfNotJoinable" xml:space="preserve">
+		<value>The scanner made a PDF of the scan, which can't be joined to other pages. Scan as JPEG instead.</value>
+		<comment>ScanPdfWriter.AddAsync, for a scan with ScanFormat.Pdf.</comment>
+	</data>
+	<data name="PdfNothingAdded" xml:space="preserve">
+		<value>No page has been added, and a PDF needs at least one.</value>
+		<comment>ScanPdfWriter.CompleteAsync.</comment>
+	</data>
+	<data name="PdfAlreadyComplete" xml:space="preserve">
+		<value>The PDF is complete already. Start another ScanPdfWriter for another PDF.</value>
+		<comment>ScanPdfWriter used after CompleteAsync.</comment>
+	</data>
+	<data name="PdfWritingFailed" xml:space="preserve">
+		<value>The PDF can't be gone on with: writing it to its stream failed or was cancelled, or is still going on. Wait for each call before the next, or start again.</value>
+		<comment>ScanPdfWriter used after a failed write, or by two calls at once.</comment>
 	</data>
 	<data name="PdfSeveralDocuments" xml:space="preserve">
 		<value>The scanner made more than one document of the scan, and at least one is a PDF, which can't be joined to the others. Scan as JPEG to have one PDF, or read each document with GetDocumentsAsync.</value>
@@ -110,6 +130,6 @@
 	</data>
 	<data name="PdfWithoutPages" xml:space="preserve">
 		<value>The scan gave nothing to save.</value>
-		<comment>IScanJob.SaveAsPdfAsync, for a scan that ended without a page or a failure.</comment>
+		<comment>IScanJob.SaveAsPdfAsync and ScanPdfWriter.AddAsync, for a scan that ended without a page or a failure.</comment>
 	</data>
 </root>

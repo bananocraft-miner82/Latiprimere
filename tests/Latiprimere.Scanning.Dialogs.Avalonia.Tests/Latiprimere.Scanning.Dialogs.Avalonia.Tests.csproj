@@ -1,0 +1,37 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+	<!-- The scan dialog's tests (ADR 0099, D10): what it offers for each scanner, its pages, and scanning, also from the
+	     fake eSCL scanner -->
+
+	<ItemGroup>
+		<FrameworkReference Include="Microsoft.AspNetCore.App" />
+		<ProjectReference Include="..\..\src\Latiprimere.Rendering.Pdfium\Latiprimere.Rendering.Pdfium.csproj" />
+		<ProjectReference Include="..\..\src\Latiprimere.Scanning.Dialogs.Avalonia\Latiprimere.Scanning.Dialogs.Avalonia.csproj" />
+		<ProjectReference Include="..\..\src\Latiprimere.Scanning.Escl\Latiprimere.Scanning.Escl.csproj" />
+		<ProjectReference Include="..\Latiprimere.FakeEsclScanner\Latiprimere.FakeEsclScanner.csproj" />
+		<ProjectReference Include="..\Latiprimere.Testing\Latiprimere.Testing.csproj" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<PackageReference Include="Avalonia.Headless" />
+		<PackageReference Include="Avalonia.Themes.Fluent" />
+	</ItemGroup>
+
+	<!-- Reads a PDF made from scans back with PDFium -->
+	<ItemGroup>
+		<Compile Include="..\Latiprimere.Scanning.Tests\Fixtures\ScannedPdf.cs" Link="Fixtures\ScannedPdf.cs" />
+	</ItemGroup>
+
+	<!-- The code a dialog for another framework is to share, which a test reads to check it uses no Avalonia types -->
+	<ItemGroup>
+		<None Include="..\..\src\Latiprimere.Scanning.Dialogs.Avalonia\Choices\*.cs" LinkBase="Files\Shared" CopyToOutputDirectory="PreserveNewest" />
+		<None Include="..\..\src\Latiprimere.Scanning.Dialogs.Avalonia\Pages\*.cs" LinkBase="Files\Shared" CopyToOutputDirectory="PreserveNewest" />
+		<None Include="..\..\src\Latiprimere.Scanning.Dialogs.Avalonia\Scans\*.cs" LinkBase="Files\Shared" CopyToOutputDirectory="PreserveNewest" />
+	</ItemGroup>
+
+	<!-- The English text, whose comments say which entries only an app's developer reads, so aren't translated -->
+	<ItemGroup>
+		<None Include="..\..\src\Latiprimere.Scanning.Dialogs.Avalonia\Resources\ScanDialogStrings.resx" LinkBase="Files" CopyToOutputDirectory="PreserveNewest" />
+	</ItemGroup>
+
+</Project>

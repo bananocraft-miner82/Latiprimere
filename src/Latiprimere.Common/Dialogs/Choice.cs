@@ -1,10 +1,11 @@
-namespace Latiprimere.Dialogs.Avalonia.Choices;
+namespace Latiprimere;
 
 /// <summary>
-/// One choice of a setting, such as A4 for the paper.
+/// One choice of a setting in a dialog, such as A4 for the paper.
 /// </summary>
 /// <param name="Label">What the user sees.</param>
-/// <param name="Value">The value it stands for, or <see langword="null"/> for the printer's default.</param>
+/// <param name="Value">The value it stands for, or <see langword="null"/> for the one that is no value of its own, such as
+/// the printer's default.</param>
 internal sealed record Choice(string Label, object? Value)
 {
 	/// <summary>

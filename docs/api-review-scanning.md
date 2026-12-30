@@ -12,7 +12,7 @@ Neither package has been published, so everything here can still change freely. 
 |---|---|
 | Finding scanners | `IScannerCatalog`, `ScannerCatalog`, `ScannerListing`, `SkippedScanSystem`, `ScannerInfo`, `IScanSystem` |
 | A scanner | `IScanner`, `ScannerCapabilities`, `ScanSourceCapabilities`, `ScannerStatus`, `ScannerState`, `ScanFeederState` |
-| A scan | `ScanOptions`, `ScanSource`, `ScanColorMode`, `ScanFormat`, `IScanJob`, `ScannedDocument`, and `ScanJobExtensions.SaveAsPdfAsync`, new in SC-5 |
+| A scan | `ScanOptions`, `ScanSource`, `ScanColorMode`, `ScanFormat`, `IScanJob`, `ScannedDocument`, and `ScanJobExtensions.SaveAsPdfAsync`, new in SC-5. `ScanPdfWriter` came after this review, with [ADR 0099](decisions/0099-scan-dialog-for-avalonia.md#sd-1-as-built), and is reviewed in [ADR 0101](decisions/0101-api-review-scan-dialog.md) |
 | Failures | `ScanException` with `ScanFailureReason`, and its five more particular kinds |
 | Registration | `AddLatiprimereScanning` |
 | eSCL | `EsclOptions`, `EsclScanSystemFactory`, `AddLatiprimereEscl` |

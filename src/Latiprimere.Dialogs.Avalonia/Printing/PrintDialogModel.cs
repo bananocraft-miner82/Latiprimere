@@ -901,7 +901,7 @@ internal sealed partial class PrintDialogModel : ObservableObject
 			{
 				// It may be off, and its queue still take the job; and if not, printing says why
 				capabilities = new PrinterCapabilities();
-				problem = DialogMessage.Describe(exception);
+				problem = PrintFailure.Describe(exception);
 				problem = problem with { Detail = DialogStrings.FormatPrinterUnread(problem.Detail) };
 			}
 
@@ -918,7 +918,7 @@ internal sealed partial class PrintDialogModel : ObservableObject
 		{
 			this.Facts = null;
 			this.Form = null;
-			this.PrinterProblem = DialogMessage.Describe(exception);
+			this.PrinterProblem = PrintFailure.Describe(exception);
 		}
 		finally
 		{
@@ -1200,7 +1200,7 @@ internal sealed partial class PrintDialogModel : ObservableObject
 		{
 			// The document is the app's to make, and may fail with anything
 			this.Message = Volatile.Read(ref isOpened)
-				? DialogMessage.Describe(exception)
+				? PrintFailure.Describe(exception)
 				: new DialogMessage(DialogStrings.FailureDocument, ErrorText.Describe(exception));
 		}
 		finally

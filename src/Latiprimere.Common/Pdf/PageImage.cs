@@ -21,6 +21,12 @@ internal sealed record PageImage
 	/// <summary>Gets how the stored image is turned or mirrored for showing, 1 to 8 as EXIF numbers them.</summary>
 	public int Orientation { get; init; } = 1;
 
+	/// <summary>
+	/// Gets a value indicating whether it is a JPEG stored in several scans, as a progressive one is. Whoever decodes it
+	/// holds all of it in memory, however small it is to be shown.
+	/// </summary>
+	public bool HasSeveralScans { get; init; }
+
 	/// <summary>Gets the samples, as an image the PDF writer draws.</summary>
 	public required PdfImage Image { get; init; }
 }
