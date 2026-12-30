@@ -1,5 +1,6 @@
 using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
+using Latiprimere.Rendering.Pdfium.Tests.Builders;
 using Latiprimere.Testing.Fixtures;
 using Xunit;
 
@@ -88,6 +89,25 @@ public sealed partial class PdfiumPageDrawingTests
 		Assert.InRange(Math.Abs(red - green), 0, 3);
 		Assert.InRange(Math.Abs(red - blue), 0, 3);
 		Assert.Equal((0, 0, 0), canvas.ReadPixel(515, 592));
+	}
+
+	[Fact]
+	[SupportedOSPlatform("windows")]
+	public void GivenAFilledInFormWhenPageDrawnThenItsFieldsAreOnIt()
+	{
+		// Arrange
+		Assert.SkipUnless(OperatingSystem.IsWindows(), "Pages are drawn onto device contexts only on Windows.");
+		using IRasterDocument document = new PdfiumRasterizer().Open(new MemoryStream(FormPdf.Create(hasLayer: true)));
+		using MemoryCanvas canvas = new MemoryCanvas(400, 300);
+
+		// Act
+		((IPdfPageDrawer)document).DrawPage(0, canvas.DeviceContext, 0, 0, 400, 300, RasterRotation.None, grayscale: false);
+
+		// Assert
+		Assert.Equal((0, 0, 255), canvas.ReadPixel(FormPdf.Field.X, FormPdf.Field.Y));
+		Assert.Equal((0, 0, 255), canvas.ReadPixel(FormPdf.TickedBox.X, FormPdf.TickedBox.Y));
+		Assert.InRange(FormPdf.CountText(canvas.ReadPixel), 500, 5000);
+		Assert.All([FormPdf.HiddenField, FormPdf.ScreenOnlyField, FormPdf.LayeredField], place => Assert.Equal((255, 255, 255), canvas.ReadPixel(place.X, place.Y)));
 	}
 
 	[Theory]

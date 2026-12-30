@@ -5,7 +5,7 @@ sidebar:
   order: 11
 ---
 
-`Latiprimere.Dialogs.Avalonia` is a print dialog for Avalonia apps. It lists every printer Latiprimere finds, shows the settings each one has, previews the pages, and prints. It looks the same on Windows, Linux and macOS, follows your app's theme, and is in English and Dutch.
+`Latiprimere.Dialogs.Avalonia` is a print dialog for Avalonia apps. It lists every printer Latiprimere finds, shows the settings each one has, previews the pages, and prints them or saves them as a PDF. It looks the same on Windows, Linux and macOS, follows your app's theme, and is in English and Dutch.
 
 ```sh
 dotnet add package Latiprimere.Dialogs.Avalonia --prerelease
@@ -46,7 +46,7 @@ IPrintJob? job = await dialog.PrintAsync(owner, PrintSource.FromContent(PrintCon
 return job is not null; // Null when the user cancelled
 ```
 
-The dialog stays open until the job is sent. If that fails, it says why, and the user can change something or choose another printer and try again. The job it returns can be [followed](/docs/guides/print-options-and-jobs/) like any other.
+The dialog stays open until the job is sent. If that fails, it says why, and the user can change something or choose another printer and try again. The job it returns can be [followed](/docs/guides/print-options-and-jobs/) like any other. It may also be a file the user [saved instead](#save-as-pdf).
 
 It prints PDFs, images, text and raw data. Raw data, such as ZPL, has no preview, and only the settings that suit it are shown.
 
@@ -73,6 +73,42 @@ return await dialog.PrintAsync(owner, source);
 
 If the function gives something other than a PDF, say so: `PrintSource.Create(function, DocumentFormat.Png)`.
 
+## Save as PDF
+
+**Save as PDF…**, at the bottom of the dialog, saves the document instead of printing it. It works without a printer. The arrow beside it opens a menu with a second way:
+
+| | Save as PDF… | Save with selected print settings… |
+|---|---|---|
+| **What is saved** | The whole document. A PDF is copied byte for byte | What the preview shows: the pages chosen, their paper and orientation, several to a sheet, a booklet, in grey |
+| **Links, bookmarks, title, accessibility tags** | Kept | Lost |
+| **Signature and password** | Kept | A signature is no longer valid. A PDF with a password, or protected against changes or copying, can't be saved this way |
+| **What it needs** | Nothing more | A printer, and `Latiprimere.Rendering.Pdfium` |
+
+Text stays text in both. An image or text has no paper of its own, so it is saved on the paper chosen in the dialog. A document your app makes for the paper is made for it with `PrintOptions.Default`, but for the paper and the job's name.
+
+Saving gives your app a job too, so code that only checks for `null` keeps working. The job has already finished, and its printer isn't in the catalog. Ask it for `SavedPdf` to tell the two apart:
+
+```csharp
+IPrintJob? job = await dialog.PrintAsync(owner, source);
+
+// Saved as a PDF instead: a job too, which has finished
+if (job?.GetFeature<SavedPdf>() is SavedPdf saved)
+{
+	return $"Saved as {saved.FileName}"; // saved.LocalPath is where, if the system says
+}
+
+return job is null ? "Nothing was printed" : $"Sent to the printer as job {job.Id}";
+```
+
+Set `OffersSaveAsPdf` to `false` in an app whose documents shouldn't be left behind as files, or that insists on settings. A user with a printer that makes PDFs can still print to it. `ChooseAsync` never offers it, nor does raw data.
+
+Good to know about **Save with selected print settings…**:
+
+- **Sheets are saved upright.** Two pages to a sheet lie on their side on portrait paper; the file is turned, so they can be read on a screen.
+- **Colours are hidden in a grey file, not removed.** Someone who takes the file apart can find them.
+- **A PDF with a hidden layer is refused,** as the layer would show in the new file.
+- **Copies, two-sided, trays and staples** mean nothing in a file, and are left out.
+
 ## Choose what the user can change
 
 The dialog offers the usual settings, where the printer has them: copies, pages, paper, orientation, colour, two-sided, and under **More settings** the tray, paper type, quality and so on. Office settings such as a PIN, a label printer's settings and the printer's own are left out, as most users would find them confusing. Add them to `OfferedOptions` if yours need them:
@@ -87,6 +123,9 @@ dialog.OfferedOptions |= PrintOptionKinds.ReleasePin;
 
 // The driver's own window could change anything, so leave its button out
 dialog.OffersPrinterSettings = false;
+
+// Payslips shouldn't be left behind as files, which would have none of these settings either
+dialog.OffersSaveAsPdf = false;
 ```
 
 What happens to a setting depends on whether it is offered too:

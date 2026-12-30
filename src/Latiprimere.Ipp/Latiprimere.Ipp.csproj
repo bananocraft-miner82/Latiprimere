@@ -7,7 +7,7 @@
 
 	<!-- Shared source compiled in from Latiprimere.Common (ADR 0085) -->
 	<PropertyGroup>
-		<LatiprimereCommon>Checks;Connections;Discovery;Files;Http;Images;Jobs;Numbers;Pdf;PrinterIds;Status;Units</LatiprimereCommon>
+		<LatiprimereCommon>Checks;Connections;Discovery;Files;Http;Images;Jobs;Numbers;Papers;Pdf;PrinterIds;Status;Units</LatiprimereCommon>
 	</PropertyGroup>
 
 	<ItemGroup>

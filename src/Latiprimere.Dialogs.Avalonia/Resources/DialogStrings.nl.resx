@@ -425,4 +425,49 @@
 	<data name="FailureSettings" xml:space="preserve">
 		<value>De instellingen van de printer kunnen niet worden getoond.</value>
 	</data>
+	<data name="DialogSavePdf" xml:space="preserve">
+		<value>Opslaan als PDF…</value>
+	</data>
+	<data name="DialogSavePdfSettings" xml:space="preserve">
+		<value>Opslaan met gekozen afdrukinstellingen…</value>
+	</data>
+	<data name="SavePdfMenuUnavailable" xml:space="preserve">
+		<value>In het menu is “Opslaan met gekozen afdrukinstellingen” niet beschikbaar. {0}</value>
+	</data>
+	<data name="SettingsPdfUnavailable" xml:space="preserve">
+		<value>Deze app kan niet opslaan met afdrukinstellingen.</value>
+	</data>
+	<data name="SettingsPdfNoPrinter" xml:space="preserve">
+		<value>Kies eerst een printer.</value>
+	</data>
+	<data name="SettingsPdfPassword" xml:space="preserve">
+		<value>Het document heeft een wachtwoord, dat het nieuwe bestand niet zou hebben.</value>
+	</data>
+	<data name="SettingsPdfNoPaper" xml:space="preserve">
+		<value>Deze printer geeft niet aan welk papier er wordt gebruikt. Kies eerst een papierformaat.</value>
+	</data>
+	<data name="SaveTitle" xml:space="preserve">
+		<value>Opslaan als PDF</value>
+	</data>
+	<data name="SaveTitleExists" xml:space="preserve">
+		<value>{0} bestaat al. Sla nogmaals op om het te vervangen, of typ een andere naam</value>
+	</data>
+	<data name="PdfFiles" xml:space="preserve">
+		<value>PDF-bestanden</value>
+	</data>
+	<data name="DocumentName" xml:space="preserve">
+		<value>Document</value>
+	</data>
+	<data name="Saving" xml:space="preserve">
+		<value>PDF opslaan…</value>
+	</data>
+	<data name="SavedAs" xml:space="preserve">
+		<value>Opgeslagen als {0}.</value>
+	</data>
+	<data name="FailureSaving" xml:space="preserve">
+		<value>De PDF kon niet worden opgeslagen.</value>
+	</data>
+	<data name="FailureSavingPart" xml:space="preserve">
+		<value>De PDF kon niet worden opgeslagen, en het bestand is misschien onvolledig.</value>
+	</data>
 </root>

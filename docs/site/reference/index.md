@@ -23,6 +23,7 @@ The interfaces, records, enums and exceptions every package shares, in the `Lati
 - [IdentifyAction](/docs/reference/latiprimere-abstractions/identifyaction/): Enumerates the ways a printer can make itself known when asked to with [IPrinter.IdentifyAsync](/docs/reference/latiprimere-abstractions/iprinter/#identifyasync), as IPP's `identify-actions` has them.
 - [InputTray](/docs/reference/latiprimere-abstractions/inputtray/): A paper source on a printer, such as a tray or the manual feed.
 - [IPdfCombiner](/docs/reference/latiprimere-abstractions/ipdfcombiner/): Combines several PDFs into one, so several documents can print as one job.
+- [IPdfComposer](/docs/reference/latiprimere-abstractions/ipdfcomposer/): Makes a new PDF whose pages have pages of another PDF placed on them, such as two side by side, as text and shapes rather than as pictures.
 - [IPdfPageDrawer](/docs/reference/latiprimere-abstractions/ipdfpagedrawer/): An opened document that can also draw its pages straight onto a Windows device context, as text, shapes and images rather than one picture of the page.
 - [IPdfRasterizer](/docs/reference/latiprimere-abstractions/ipdfrasterizer/): Turns PDF documents into pixels, for print systems that need images rather than PDF, such as the Windows spooler.
 - [IPrinter](/docs/reference/latiprimere-abstractions/iprinter/): A printer that can accept print jobs.
@@ -42,7 +43,10 @@ The interfaces, records, enums and exceptions every package shares, in the `Lati
 - [PageRange](/docs/reference/latiprimere-abstractions/pagerange/): A run of pages to print, counted from 1, both ends included, as [PrintOptions.PageRanges](/docs/reference/latiprimere-abstractions/printoptions/#pageranges) takes them. One page is a range whose first and last are the same: `new PageRange(3, 3)`.
 - [PageSize](/docs/reference/latiprimere-abstractions/pagesize/): The size of a document page.
 - [PdfCombineOptions](/docs/reference/latiprimere-abstractions/pdfcombineoptions/): How [IPdfCombiner.Combine](/docs/reference/latiprimere-abstractions/ipdfcombiner/#combine) combines PDFs.
+- [PdfComposeOptions](/docs/reference/latiprimere-abstractions/pdfcomposeoptions/): How [IPdfComposer.Compose](/docs/reference/latiprimere-abstractions/ipdfcomposer/#compose) makes a PDF.
 - [PdfOpenOptions](/docs/reference/latiprimere-abstractions/pdfopenoptions/): Describes how a PDF is opened for rasterising.
+- [PdfPlacement](/docs/reference/latiprimere-abstractions/pdfplacement/): Where a page of a document goes on a [PdfSheet](/docs/reference/latiprimere-abstractions/pdfsheet/), in points (1/72 inch). The page is stretched to fill the rectangle, so give one of its own shape, turned if the page is.
+- [PdfSheet](/docs/reference/latiprimere-abstractions/pdfsheet/): A page of the PDF [IPdfComposer.Compose](/docs/reference/latiprimere-abstractions/ipdfcomposer/#compose) makes, and what is placed on it.
 - [PrintableArea](/docs/reference/latiprimere-abstractions/printablearea/): Where on one paper size a printer can print, and whether it can print to the edge.
 - [PrintAuthenticationException](/docs/reference/latiprimere-abstractions/printauthenticationexception/): The exception thrown when a print system needs a user name and password for a request, or doesn't accept the ones it was given.
 - [PrintCertificateException](/docs/reference/latiprimere-abstractions/printcertificateexception/): The exception thrown when a printer's certificate isn't trusted, so no encrypted connection to it was made.
@@ -284,6 +288,7 @@ A print dialog for Avalonia apps, the same on Windows, Linux and macOS: every pr
 - [PrintDialog](/docs/reference/latiprimere-dialogs-avalonia/printdialog/): A print dialog, the same on Windows, Linux and macOS: every printer Latiprimere finds, the settings each one has, and a preview of the pages.
 - [PrintPreviewView](/docs/reference/latiprimere-dialogs-avalonia/printpreviewview/): Shows a document as a printer would print it, one page at a time, with buttons to go to the others.
 - [PrintSource](/docs/reference/latiprimere-dialogs-avalonia/printsource/): The document a preview shows and a print dialog prints, which is read again for each.
+- [SavedPdf](/docs/reference/latiprimere-dialogs-avalonia/savedpdf/): The file the user saved instead of printing, from [IPrintJob.GetFeature](/docs/reference/latiprimere-abstractions/iprintjob/#getfeature) on the job [PrintDialog.PrintAsync](/docs/reference/latiprimere-dialogs-avalonia/printdialog/#printasync) gives. A job sent to a printer has none.
 
 ## Latiprimere.AppSocket
 

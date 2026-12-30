@@ -28,12 +28,14 @@ exist, or if a library adds a `ProjectReference` to this project.
 | `Contents` | `PrintContents`, making a document to print from its format and bytes | Outbox (and so CloudPrinting.Proxy), Dialogs.Avalonia |
 | `Discovery` | Browsing for devices announced over multicast DNS, asking from its port and from ports of our own ([ADR 0093](../../docs/decisions/0093-searching-without-multicast-replies.md)), reading what they announce, and making a URI of an address they may have. Needs `Connections`, and the package Tmds.MDns, which a library that links it references itself | Ipp (and so Windows), Scanning.Escl |
 | `Errors` | `ErrorText`, a refused value's message without the names of code .NET adds | Dialogs.Avalonia |
+| `FileNames` | `SafeFileName`: a file name to suggest, from a name people gave something else, such as a job's | Dialogs.Avalonia |
 | `Files` | `PrivateFiles`: folders and files only the current user can use, for jobs kept on disk | Outbox, Ipp (for CloudPrinting.Server) |
 | `Http` | HTTP connections to devices: the handler, the stall guard, certificates trusted by fingerprint and Basic authentication, with their messages. Needs `Connections` | Ipp (and so Cups and Windows), Scanning.Escl |
 | `Images` | Reading PNG and EXIF, with their messages | Ipp, Documents, Documents.Commands, Scanning |
 | `Jobs` | `DocumentListChecks`, the checks of a job's documents every print system makes, with their messages | Abstractions, Latiprimere |
 | `Numbers` | `WholeNumbers`: reading whole numbers as printers and protocols write them, and checking their limits | Ipp (and so Windows and CloudPrinting.Proxy), Scanning.Escl, Dialogs.Avalonia |
 | `Options` | Working with whole `PrintOptions`: `PrintOptionComparer`, which settings of two differ, or a job sets, and `PrintOptionCopier`, taking some settings from others | Latiprimere, Dialogs.Avalonia |
+| `Papers` | `UsualPaper`: A4 or Letter, whichever is usual in a country, for a document whose paper neither the job nor a printer gives | Ipp (for Windows), Dialogs.Avalonia |
 | `Pdf` | The PDF writer and what it embeds: JPEGs, decoded PNGs and the standard fonts, with its messages. Needs `Checks`, `Images` and `Units` | Ipp (and so Cups, Windows and Preview), Documents, Scanning |
 | `PrinterIds` | `PrintSystemPrefixes`, the `ipp:`, `cups:` and `windows:` that start printer IDs and settings' keys, and `PrinterIdRedaction`, leaving credentials out of printer and scanner IDs | Abstractions, Ipp (and so Cups and Windows), Latiprimere, Outbox, Scanning, Dialogs.Avalonia |
 | `Status` | `StatusChanges.HasChanged`, whether a job's or printer's status has changed enough to report | Abstractions, Ipp (and so Windows) |

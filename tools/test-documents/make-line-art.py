@@ -1,10 +1,11 @@
-"""Writes line-art.pdf and line-art-password.pdf: the same A4 page of black text, a diagonal line and a filled
-circle, the second encrypted with the PDF standard security handler (revision 3, 128-bit RC4).
+"""Writes line-art.pdf, line-art-password.pdf and line-art-protected.pdf: the same A4 page of black text, a diagonal
+line and a filled circle, the last two encrypted with the PDF standard security handler (revision 3, 128-bit RC4).
 
 Uses Python's standard library only. Run it from this folder: python make-line-art.py
 
 The page has only black on white, so a rendering without smoothing has no grey at all (ADR 0054). The encrypted
-copy opens with the password test-password, or the owner password test-owner.
+copy opens with the password test-password, or the owner password test-owner. The protected one opens without a
+password, but only printing it is allowed.
 """
 
 import hashlib
@@ -13,6 +14,7 @@ import struct
 USER_PASSWORD = b'test-password'
 OWNER_PASSWORD = b'test-owner'
 PERMISSIONS = -4  # Every permission (bits 3 to 32 set), as a signed 32-bit integer
+PRINT_ONLY = -3900  # Printing (bits 3 and 12) and what is reserved
 DOCUMENT_ID = hashlib.md5(b'Latiprimere line-art test document').digest()
 
 # The padding string of ISO 32000-1, 7.6.3.3
@@ -57,14 +59,14 @@ def pad(password):
 	return (password + PADDING)[:32]
 
 
-def owner_value():
+def owner_value(user_password):
 	"""Algorithm 3, revision 3."""
 	digest = hashlib.md5(pad(OWNER_PASSWORD)).digest()
 
 	for _ in range(50):
 		digest = hashlib.md5(digest).digest()
 
-	value = pad(USER_PASSWORD)
+	value = pad(user_password)
 
 	for round_number in range(20):
 		value = rc4(bytes(byte ^ round_number for byte in digest), value)
@@ -72,9 +74,9 @@ def owner_value():
 	return value
 
 
-def file_key(owner):
+def file_key(owner, user_password, permissions):
 	"""Algorithm 2, revision 3, 128 bits."""
-	digest = hashlib.md5(pad(USER_PASSWORD) + owner + struct.pack('<i', PERMISSIONS) + DOCUMENT_ID).digest()
+	digest = hashlib.md5(pad(user_password) + owner + struct.pack('<i', permissions) + DOCUMENT_ID).digest()
 
 	for _ in range(50):
 		digest = hashlib.md5(digest).digest()
@@ -97,10 +99,10 @@ def object_key(key, number):
 	return hashlib.md5(key + struct.pack('<i', number)[:3] + b'\x00\x00').digest()[:16]
 
 
-def write(path, encrypted):
+def write(path, encrypted, user_password=USER_PASSWORD, permissions=PERMISSIONS):
 	"""Writes the page, encrypted or not."""
-	owner = owner_value()
-	key = file_key(owner)
+	owner = owner_value(user_password)
+	key = file_key(owner, user_password, permissions)
 	content = rc4(object_key(key, 4), CONTENT) if encrypted else CONTENT
 
 	objects = [
@@ -114,7 +116,7 @@ def write(path, encrypted):
 
 	if encrypted:
 		objects.append(
-			b'<< /Filter /Standard /V 2 /R 3 /Length 128 /P ' + str(PERMISSIONS).encode()
+			b'<< /Filter /Standard /V 2 /R 3 /Length 128 /P ' + str(permissions).encode()
 			+ b' /O <' + owner.hex().encode() + b'> /U <' + user_value(key).hex().encode() + b'> >>')
 
 	output = bytearray(b'%PDF-1.4\n%\xe2\xe3\xcf\xd3\n')
@@ -144,3 +146,4 @@ def write(path, encrypted):
 
 write('line-art.pdf', encrypted=False)
 write('line-art-password.pdf', encrypted=True)
+write('line-art-protected.pdf', encrypted=True, user_password=b'', permissions=PRINT_ONLY)

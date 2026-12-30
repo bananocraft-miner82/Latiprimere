@@ -489,4 +489,60 @@
 	<data name="FailureSettings" xml:space="preserve">
 		<value>The printer's settings can't be shown.</value>
 	</data>
+	<data name="DialogSavePdf" xml:space="preserve">
+		<value>Save as PDF…</value>
+		<comment>The button. It opens the system's save window.</comment>
+	</data>
+	<data name="DialogSavePdfSettings" xml:space="preserve">
+		<value>Save with selected print settings…</value>
+		<comment>In the menu of the Save as PDF button. It opens the system's save window too.</comment>
+	</data>
+	<data name="SavePdfMenuUnavailable" xml:space="preserve">
+		<value>In its menu, “Save with selected print settings” isn't available. {0}</value>
+		<comment>Read by a screen reader after DialogSavePdf, which can still be used. {0} is why, a whole sentence such as SettingsPdfNoPrinter.</comment>
+	</data>
+	<data name="SettingsPdfUnavailable" xml:space="preserve">
+		<value>This app can't save with print settings.</value>
+		<comment>Why DialogSavePdfSettings can't be chosen: the app has nothing to make the PDF with.</comment>
+	</data>
+	<data name="SettingsPdfNoPrinter" xml:space="preserve">
+		<value>Choose a printer first.</value>
+		<comment>Why DialogSavePdfSettings can't be chosen, as the settings are a printer's.</comment>
+	</data>
+	<data name="SettingsPdfPassword" xml:space="preserve">
+		<value>The document has a password, which the new file wouldn't have.</value>
+		<comment>Why DialogSavePdfSettings can't be chosen, or the PDF couldn't be saved.</comment>
+	</data>
+	<data name="SettingsPdfNoPaper" xml:space="preserve">
+		<value>This printer doesn't say which paper it uses. Choose a paper size first.</value>
+	</data>
+	<data name="SaveTitle" xml:space="preserve">
+		<value>Save as PDF</value>
+		<comment>The title of the save window.</comment>
+	</data>
+	<data name="SaveTitleExists" xml:space="preserve">
+		<value>{0} already exists. Save again to replace it, or type another name</value>
+		<comment>The title of the save window when it opens again. {0} is the file's name.</comment>
+	</data>
+	<data name="PdfFiles" xml:space="preserve">
+		<value>PDF files</value>
+		<comment>The kind of file, in the save window.</comment>
+	</data>
+	<data name="DocumentName" xml:space="preserve">
+		<value>Document</value>
+		<comment>The file name suggested when the document has no name.</comment>
+	</data>
+	<data name="Saving" xml:space="preserve">
+		<value>Saving the PDF…</value>
+	</data>
+	<data name="SavedAs" xml:space="preserve">
+		<value>Saved as {0}.</value>
+		<comment>{0} is the file's name.</comment>
+	</data>
+	<data name="FailureSaving" xml:space="preserve">
+		<value>The PDF couldn't be saved.</value>
+	</data>
+	<data name="FailureSavingPart" xml:space="preserve">
+		<value>The PDF couldn't be saved, and the file may be incomplete.</value>
+	</data>
 </root>

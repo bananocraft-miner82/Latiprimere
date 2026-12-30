@@ -1,3 +1,5 @@
+using Latiprimere.Preview;
+
 namespace Latiprimere.Dialogs.Avalonia.Printing;
 
 /// <summary>
@@ -22,6 +24,12 @@ internal sealed record PrintDialogSetup
 
 	/// <summary>Gets a value indicating whether the user can open the settings window of the printer's driver.</summary>
 	public bool OffersPrinterSettings { get; init; } = true;
+
+	/// <summary>Gets a value indicating whether the user can save the document as a PDF instead of printing it.</summary>
+	public bool OffersSaveAsPdf { get; init; } = true;
+
+	/// <summary>Gets what lays the document out as it prints, or <see langword="null"/> without a PDF rasteriser.</summary>
+	public PrintPreview? Preview { get; init; }
 
 	/// <summary>Gets what is kept from one time to the next.</summary>
 	public required DialogMemory Memory { get; init; }

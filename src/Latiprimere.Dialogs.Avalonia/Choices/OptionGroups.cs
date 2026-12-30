@@ -14,6 +14,17 @@ internal static class OptionGroups
 										 | PrintOptionKinds.ColorMode
 										 | PrintOptionKinds.Duplex;
 
+	/// <summary>The settings a page's look depends on, which a PDF saved with the print settings has (ADR 0098, D2).
+	/// The others are for the printer only.</summary>
+	public const PrintOptionKinds OnPages = PrintOptionKinds.PageRanges
+											| PrintOptionKinds.MediaSize
+											| PrintOptionKinds.Orientation
+											| PrintOptionKinds.PagesPerSheet
+											| PrintOptionKinds.Booklet
+											| PrintOptionKinds.Borderless
+											| PrintOptionKinds.Scaling
+											| PrintOptionKinds.ColorMode;
+
 	/// <summary>The settings under More settings.</summary>
 	public const PrintOptionKinds More = PrintOptionKinds.InputTray
 										 | PrintOptionKinds.MediaType

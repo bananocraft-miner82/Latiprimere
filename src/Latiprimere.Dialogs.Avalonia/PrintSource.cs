@@ -19,15 +19,25 @@ public sealed class PrintSource
 	/// Initialises a new instance of the <see cref="PrintSource"/> class.
 	/// </summary>
 	/// <param name="format">The document's format.</param>
+	/// <param name="needsPaper">Whether its pages depend on the paper it is given.</param>
 	/// <param name="open">Opens the document with a job's options.</param>
-	private PrintSource(DocumentFormat format, Func<PrintOptions, CancellationToken, Task<OpenedDocument>> open)
+	private PrintSource(DocumentFormat format, bool needsPaper, Func<PrintOptions, CancellationToken, Task<OpenedDocument>> open)
 	{
 		this.Format = format;
+		this.NeedsPaper = needsPaper;
 		this.open = open;
 	}
 
 	/// <summary>Gets the document's format, known before it is opened, as it decides which settings are offered.</summary>
 	internal DocumentFormat Format { get; }
+
+	/// <summary>Gets a value indicating whether its pages depend on the paper it is given: all but a PDF the app has
+	/// already made.</summary>
+	internal bool NeedsPaper { get; }
+
+	/// <summary>Gets a value indicating whether the document is known to have a password. One an app makes may turn out
+	/// to have one.</summary>
+	internal bool HasPassword { get; private init; }
 
 	/// <summary>
 	/// Uses one document, the same whatever the options.
@@ -46,7 +56,10 @@ public sealed class PrintSource
 
 		SharedDocument document = new SharedDocument(content);
 
-		return new PrintSource(content.Format, (_, cancellationToken) => document.OpenAsync(cancellationToken));
+		return new PrintSource(content.Format, content.Format != DocumentFormat.Pdf, (_, cancellationToken) => document.OpenAsync(cancellationToken))
+		{
+			HasPassword = content.Password is not null
+		};
 	}
 
 	/// <summary>
@@ -68,6 +81,7 @@ public sealed class PrintSource
 		return new PrintSource
 		(
 			format,
+			true,
 			async (options, cancellationToken) =>
 			{
 				// Making it may take a while, and the caller is the UI thread

@@ -1745,7 +1745,7 @@ internal sealed class WindowsPrinter : IWindowsPrinter, IPrinterSettingsWindow
 		}
 
 		return WindowsCapabilitiesMapper.ToCapabilities(record).DefaultMediaSize
-			?? (RegionInfo.CurrentRegion.IsMetric ? MediaSize.A4 : MediaSize.Letter);
+			?? this.context.UsualPaper;
 	}
 
 	/// <summary>

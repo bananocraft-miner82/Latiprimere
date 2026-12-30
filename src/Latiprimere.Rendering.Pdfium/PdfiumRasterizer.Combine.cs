@@ -16,7 +16,9 @@ public sealed unsafe partial class PdfiumRasterizer
 	/// <see cref="PdfiumOptions.MaxOpenDocumentBytes"/> together, so a PDF that can't be read fails before anything is
 	/// written. The combined PDF is put together in memory, then copied to <paramref name="destination"/>, so a slow
 	/// stream doesn't hold up other documents' rendering. A password-protected PDF's pages are written without its
-	/// password.
+	/// password. PDFium doesn't copy which layers are hidden, so each page of a PDF that may have a hidden one is rendered
+	/// and compared, within <see cref="PdfiumOptions.RenderTimeout"/>, and one that would show something hidden is refused.
+	/// So is such a PDF with a form field on a layer, as PDFium can't tell whether that is the hidden one.
 	/// </remarks>
 	public int Combine(IReadOnlyList<PrintContent> documents, Stream destination, PdfCombineOptions? options = null)
 	{
@@ -32,8 +34,24 @@ public sealed unsafe partial class PdfiumRasterizer
 				opened.Add((PdfiumDocument)this.Open(document.Content, new PdfOpenOptions { Password = document.Password }));
 			}
 
+			bool[] mayHide = [.. opened.Select(PdfiumRasterizer.MayHideLayers)];
+
+			for (int index = 0; index < opened.Count; index++)
+			{
+				this.PrepareFields(opened[index], index, mayHide[index]);
+			}
+
 			using MemoryStream combined = new MemoryStream();
 			int pages = PdfiumRasterizer.WriteCombined(opened, options.PageMultiple, combined);
+
+			// After, as comparing pages changes their fields in the open documents
+			for (int index = 0; index < opened.Count; index++)
+			{
+				if (mayHide[index])
+				{
+					this.CheckLayers(opened[index], index);
+				}
+			}
 
 			combined.Position = 0;
 			combined.CopyTo(destination);
@@ -128,7 +146,10 @@ public sealed unsafe partial class PdfiumRasterizer
 					}
 				}
 
-				PdfiumRasterizer.Save(target, combined);
+				if (!PdfiumRasterizer.TrySave(target, combined))
+				{
+					throw PdfiumRasterizer.CreateCombineException(ExceptionMessages.PdfCombineStepSave);
+				}
 
 				return pages;
 			}
@@ -179,10 +200,11 @@ public sealed unsafe partial class PdfiumRasterizer
 	/// Writes a document out as a new file.
 	/// </summary>
 	/// <param name="document">The document.</param>
-	/// <param name="combined">Where it is written.</param>
-	private static void Save(IntPtr document, MemoryStream combined)
+	/// <param name="destination">Where it is written, which holds up every other PDF, so not a slow stream.</param>
+	/// <returns>Whether it was written.</returns>
+	private static bool TrySave(IntPtr document, Stream destination)
 	{
-		GCHandle state = GCHandle.Alloc(combined);
+		GCHandle state = GCHandle.Alloc(destination);
 
 		try
 		{
@@ -193,10 +215,7 @@ public sealed unsafe partial class PdfiumRasterizer
 				State      = GCHandle.ToIntPtr(state)
 			};
 
-			if (PdfiumNative.SaveAsCopy(document, &fileWrite, new CULong(0)) == 0)
-			{
-				throw PdfiumRasterizer.CreateCombineException(ExceptionMessages.PdfCombineStepSave);
-			}
+			return PdfiumNative.SaveAsCopy(document, &fileWrite, new CULong(0)) != 0;
 		}
 		finally
 		{
@@ -217,8 +236,8 @@ public sealed unsafe partial class PdfiumRasterizer
 	{
 		try
 		{
-			MemoryStream combined = (MemoryStream)GCHandle.FromIntPtr(fileWrite->State).Target!;
-			combined.Write(new ReadOnlySpan<byte>(data, checked((int)size.Value)));
+			Stream destination = (Stream)GCHandle.FromIntPtr(fileWrite->State).Target!;
+			destination.Write(new ReadOnlySpan<byte>(data, checked((int)size.Value)));
 
 			return 1;
 		}
@@ -236,5 +255,59 @@ public sealed unsafe partial class PdfiumRasterizer
 	private static PrintException CreateCombineException(string step)
 	{
 		return new PrintException(ExceptionMessages.FormatPdfCombineFailed(step));
+	}
+
+	/// <summary>
+	/// Gives a form's fields the look of what is filled in, as the form itself isn't copied.
+	/// </summary>
+	/// <param name="source">The PDF.</param>
+	/// <param name="index">Its index, for the message.</param>
+	/// <param name="mayHideLayers">Whether it may have a hidden layer. One with a field on a layer is then refused.</param>
+	private void PrepareFields(PdfiumDocument source, int index, bool mayHideLayers)
+	{
+		for (int pageIndex = 0; pageIndex < source.PageCount; pageIndex++)
+		{
+			lock (PdfiumLibrary.Lock)
+			{
+				PdfiumLibrary.ReleasePending();
+
+				if (PdfiumNative.GetFormType(source.Handle) == 0)
+				{
+					return;
+				}
+
+				IntPtr page = PdfiumRasterizer.LoadPage(source.Handle, pageIndex);
+
+				try
+				{
+					if (mayHideLayers && PdfiumFields.HasLayered(page))
+					{
+						throw new PrintException(ExceptionMessages.FormatPdfCombineLayeredField(index + 1, pageIndex + 1));
+					}
+
+					_ = PdfiumFields.Prepare(page, pageIndex, this.renderTimeout);
+				}
+				finally
+				{
+					PdfiumNative.ClosePage(page);
+				}
+			}
+		}
+	}
+
+	/// <summary>
+	/// Refuses a PDF with a page that would show a hidden layer once combined.
+	/// </summary>
+	/// <param name="source">The PDF.</param>
+	/// <param name="index">Its index, for the message.</param>
+	private void CheckLayers(PdfiumDocument source, int index)
+	{
+		for (int pageIndex = 0; pageIndex < source.PageCount; pageIndex++)
+		{
+			if (!this.LooksTheSameCopied(source, pageIndex))
+			{
+				throw new PrintException(ExceptionMessages.FormatPdfCombineHiddenLayer(index + 1, pageIndex + 1));
+			}
+		}
 	}
 }

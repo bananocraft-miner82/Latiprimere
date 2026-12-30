@@ -25,6 +25,10 @@ internal sealed record WindowsPrintContext
 	/// <summary>Gets the clock used to timestamp job statuses.</summary>
 	public TimeProvider TimeProvider { get; init; } = TimeProvider.System;
 
+	/// <summary>Gets the paper to lay a document out on when neither the job nor the driver gives one: the one usual in this
+	/// computer's country.</summary>
+	public MediaSize UsualPaper { get; init; } = Latiprimere.UsualPaper.GetForThisComputer();
+
 	/// <summary>Gets where to log what the caller isn't told, such as a driver's Print Capabilities that couldn't
 	/// be read.</summary>
 	public ILogger Logger { get; init; } = NullLogger.Instance;

@@ -289,11 +289,11 @@ So when a job is accepted in spite of the cancel, the dialog cancels it with `IP
 ### Suggestions, not in this ADR
 
 Each can be added later without breaking anything.
-- **Save as PDF** as a destination in the printer list, as browsers have. Useful on Linux and for sharing. It needs a public way to turn images and text into a PDF, which ADR 0074 kept internal. **I'd do this first after release.**
+- **Save as PDF** as a destination in the printer list, as browsers have. Useful on Linux and for sharing. It needs a public way to turn images and text into a PDF, which ADR 0074 kept internal. **I'd do this first after release.** Proposed since in [ADR 0098](0098-save-as-pdf-in-the-print-dialog.md).
 - **Presets,** such as "Two-sided, black and white", which an app offers or a user saves.
 - **Ink and toner levels** beside the printer, from `PrinterStatus.Supplies`.
 - **Several documents in one job** ([ADR 0087](0087-several-documents-in-one-job.md)).
-- **A scan dialog,** over `Latiprimere.Scanning`, in the same package or one beside it.
+- **A scan dialog,** over `Latiprimere.Scanning`, in the same package or one beside it. Proposed since in [ADR 0099](0099-scan-dialog-for-avalonia.md).
 - **WPF/WinForms, then MAUI.** Each needs an ADR of its own.
 
 ## Questions for the owner
