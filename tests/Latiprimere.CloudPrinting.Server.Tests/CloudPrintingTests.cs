@@ -1,4 +1,5 @@
 using System.Text;
+using System.Text.Json;
 using Latiprimere.CloudPrinting.Server.Tests.Fakes;
 using Latiprimere.Outbox.Tests.Fakes;
 using Microsoft.AspNetCore.Builder;
@@ -58,7 +59,9 @@ public sealed class CloudPrintingTests : IDisposable
 		}
 
 		string[] files = Directory.GetFiles(Path.Combine(this.folder.Path, "jobs"), "*", SearchOption.AllDirectories);
-		string everything = string.Concat(files.Select(file => Encoding.Latin1.GetString(File.ReadAllBytes(file))));
+		string documentFile = Encoding.Latin1.GetString(File.ReadAllBytes(Assert.Single(files, file => file.EndsWith(".document", StringComparison.Ordinal))));
+		string jobFile = CloudPrintingTests.ReadStored(Assert.Single(files, file => file.EndsWith(".job", StringComparison.Ordinal)));
+		string printerFile = CloudPrintingTests.ReadStored(Assert.Single(files, file => file.EndsWith("printer.json", StringComparison.Ordinal)));
 
 		// Act
 		await using CloudTestHost second = await CloudTestHost.StartAsync(this.folder, clock: clock);
@@ -71,9 +74,10 @@ public sealed class CloudPrintingTests : IDisposable
 		Assert.Equal(PrintJobState.Pending, (await job.GetStatusAsync(TestContext.Current.CancellationToken)).State);
 		Assert.Equal("Payslip Janssen", listed.Name);
 		Assert.Equal(4, files.Length);
-		Assert.DoesNotContain("PDF", everything, StringComparison.Ordinal);
-		Assert.DoesNotContain("Janssen", everything, StringComparison.Ordinal);
-		Assert.DoesNotContain("LaserPrinter", everything, StringComparison.Ordinal);
+		Assert.DoesNotContain("%PDF-", documentFile, StringComparison.Ordinal);
+		Assert.DoesNotContain("Janssen", jobFile, StringComparison.Ordinal);
+		Assert.DoesNotContain("\"documentKey\"", jobFile, StringComparison.Ordinal);
+		Assert.DoesNotContain("\"attributes\"", printerFile, StringComparison.Ordinal);
 		Assert.DoesNotContain(second.Log.Entries, entry => entry.Message.Contains("Janssen", StringComparison.Ordinal));
 	}
 
@@ -270,6 +274,20 @@ public sealed class CloudPrintingTests : IDisposable
 	public void Dispose()
 	{
 		this.folder.Dispose();
+	}
+
+	/// <summary>
+	/// Reads a printer's or job's file as someone looking for what is in it would: as it is, and with its data decoded
+	/// from base64, which would hide text that wasn't encrypted, and can spell a short word by chance.
+	/// </summary>
+	/// <param name="file">The file's path.</param>
+	/// <returns>The file's text, then its data's.</returns>
+	private static string ReadStored(string file)
+	{
+		byte[] json = File.ReadAllBytes(file);
+		using JsonDocument document = JsonDocument.Parse(json);
+
+		return Encoding.Latin1.GetString(json) + Encoding.Latin1.GetString(document.RootElement.GetProperty("data").GetBytesFromBase64());
 	}
 
 	private static void Set(CloudPrintServerOptions options, Action change)
