@@ -4,6 +4,7 @@ using Latiprimere.Demo.Tests.Builders;
 using Latiprimere.Demo.Tests.Fakes;
 using Latiprimere.Demo.ViewModels.Printers;
 using Latiprimere.Demo.ViewModels.Printing;
+using Latiprimere.Dialogs.Avalonia;
 using Latiprimere.Rendering.Pdfium;
 using Xunit;
 
@@ -204,33 +205,73 @@ public sealed class PrintTabViewModelTests
 	}
 
 	[Fact]
-	public async Task GivenAPdfChosenWhenTheFormSettlesThenThePreviewIsDrawnWithTheRasteriser()
+	public async Task GivenADocumentPreviewedWhenAnOptionChangesThenThePageStaysAndAnotherDocumentStartsAgain()
 	{
 		// Arrange
 		FakePrinter printer = PrintTabViewModelTests.Printer();
-		FakeRasterizer rasterizer = new FakeRasterizer();
-		FakePrintServices printServices = new FakePrintServices { Rasterizer = rasterizer };
-		using PrintTabViewModel tab = new PrintTabViewModel(printer, TestPrinters.ViewServices(new FakeViewServices(), printServices: printServices));
-		string path = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".pdf");
+		using PrintTabViewModel tab = await PrintTabViewModelTests.OpenAsync(printer);
+		tab.Content.SelectedKind = tab.Content.Kinds.Single(choice => (ContentKind)choice.Value! == ContentKind.Text);
+		tab.Content.UseTypedText = true;
+		tab.Content.TypedText = "Hello";
+		await tab.PreviewTask;
+		PrintSource? first = tab.Preview.Source;
 
-		await File.WriteAllTextAsync(path, "%PDF-1.7", TestContext.Current.CancellationToken);
+		// Act
+		tab.Options!.PageRangesText = "2";
+		await tab.PreviewTask;
+		(PrintSource? Source, IReadOnlyList<PageRange> Pages) afterOption = (tab.Preview.Source, tab.Preview.Options.PageRanges);
+		tab.Options.PageRangesText = "2-";
+		tab.Options.PageRangesText = "2-1";
+		await tab.PreviewTask;
+		IReadOnlyList<PageRange> afterMistake = tab.Preview.Options.PageRanges;
+		tab.Content.TypedText = "Hello again";
+		tab.Options.PageRangesText = string.Empty;
+		await tab.PreviewTask;
+
+		// Assert
+		Assert.NotNull(first);
+		Assert.Same(printer, tab.Preview.Printer);
+		Assert.Same(first, afterOption.Source);
+		Assert.Equal([new PageRange(2, 2)], afterOption.Pages);
+		Assert.NotEmpty(afterMistake);
+		Assert.NotNull(tab.Preview.Source);
+		Assert.NotSame(first, tab.Preview.Source);
+		Assert.Empty(tab.Preview.Options.PageRanges);
+	}
+
+	[Fact]
+	public async Task GivenADocumentSentAsZplWhenPreviewedThenItIsShownOnItsOwnPaperRatherThanThePrinters()
+	{
+		// Arrange
+		using PrintTabViewModel tab = await PrintTabViewModelTests.OpenAsync(PrintTabViewModelTests.Printer());
+		tab.Content.SelectedKind = tab.Content.Kinds.Single(choice => (ContentKind)choice.Value! == ContentKind.Document);
+		tab.Content.SelectedDocumentSource = tab.Content.DocumentSources.First(source => source.Value is string);
+
+		// Act
+		tab.Content.SelectedDocumentOutput = tab.Content.DocumentOutputs[1];
+		await tab.PreviewTask;
+
+		// Assert
+		Assert.NotNull(tab.Content.RawPaper);
+		Assert.Equal(tab.Content.RawPaper, tab.Preview.Options.MediaSize);
+		Assert.Null(tab.Preview.Printer);
+		Assert.NotNull(tab.Preview.Source);
+	}
+
+	/// <summary>
+	/// Opens a printer's Print tab, with PDFium.
+	/// </summary>
+	/// <param name="printer">The printer.</param>
+	/// <returns>The tab.</returns>
+	private static async Task<PrintTabViewModel> OpenAsync(FakePrinter printer)
+	{
+		FakePrintServices printServices = new FakePrintServices { Rasterizer = new PdfiumRasterizer() };
+		PrintTabViewModel tab = new PrintTabViewModel(printer, TestPrinters.ViewServices(new FakeViewServices(), printServices: printServices));
+
 		tab.Activate();
 		await tab.ActivationTask;
 
-		try
-		{
-			// Act
-			tab.Content.SetFile(path);
-			await tab.PreviewTask;
-
-			// Assert
-			Assert.NotEmpty(rasterizer.Rendered);
-			Assert.Equal(2, tab.Preview.PageCount);
-		}
-		finally
-		{
-			File.Delete(path);
-		}
+		return tab;
 	}
 
 	private static FakePrinter Printer()

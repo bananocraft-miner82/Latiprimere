@@ -1,0 +1,42 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+	<!-- The print dialog for Avalonia apps (ADR 0096). What it offers for each printer, and the PrintOptions it makes, are
+	     in Choices/, which uses no Avalonia types, so a dialog for another framework can share it (D2);
+	     nor do Sources/, which reads the document, Previewing/, which draws its pages, but for PageView, and Printing/, the
+	     dialog's logic, but for its window. -->
+
+	<PropertyGroup>
+		<Description>A print dialog for Avalonia apps, over Latiprimere: every printer Latiprimere finds, the settings each one has, and a preview of the pages, the same on Windows, Linux and macOS.</Description>
+		<LatiprimereCommon>Choices;Contents;Errors;Numbers;Options;PrinterIds;Streams;Units;Values</LatiprimereCommon>
+		<PackageTags>$(PackageTags);print-dialog;preview;avalonia</PackageTags>
+		<!-- Bindings are compiled, so they need no reflection and survive trimming and Native AOT -->
+		<AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
+		<!-- The controls load their XAML themselves, so Avalonia needn't generate InitializeComponent, which it would make
+		     public, outside the package's reviewed API -->
+		<AvaloniaNameGeneratorIsEnabled>false</AvaloniaNameGeneratorIsEnabled>
+		<!-- A new package, with no earlier release to compare with while the shared baseline is the last release before
+		     it. post-release.sh moves that baseline on after the first release that includes it, and from then on this
+		     no longer applies, so the package is compared with its own last release like every other -->
+		<PackageValidationBaselineVersion Condition="'$(PackageValidationBaselineVersion)' == '11.0.16-preview'"></PackageValidationBaselineVersion>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\Latiprimere.Abstractions\Latiprimere.Abstractions.csproj" />
+		<ProjectReference Include="..\Latiprimere.Preview\Latiprimere.Preview.csproj" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<PackageReference Include="Avalonia" />
+		<PackageReference Include="CommunityToolkit.Mvvm" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<InternalsVisibleTo Include="Latiprimere.Dialogs.Avalonia.Tests" />
+	</ItemGroup>
+
+	<!-- The dialog's text; the source generator gives it a strongly typed class the editor sees without a build -->
+	<ItemGroup>
+		<PackageReference Include="Microsoft.CodeAnalysis.ResxSourceGenerator" PrivateAssets="all" />
+	</ItemGroup>
+
+</Project>

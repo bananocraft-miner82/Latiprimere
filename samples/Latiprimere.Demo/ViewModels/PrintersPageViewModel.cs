@@ -39,6 +39,7 @@ internal sealed partial class PrintersPageViewModel : PageViewModel
 	/// <param name="jobs">The jobs printed in this session.</param>
 	/// <param name="handoff">The Designer page's hand-off, whose template a printer's Print tab opens; <see langword="null"/> without one.</param>
 	/// <param name="outbox">The outbox a printer's Print tab can queue jobs in; <see langword="null"/> without one.</param>
+	/// <param name="printDialogs">Latiprimere's print dialog, for a printer's Print tab; <see langword="null"/> without one.</param>
 	public PrintersPageViewModel(
 		IPrintServices printServices,
 		ICurrentSettings settings,
@@ -48,7 +49,8 @@ internal sealed partial class PrintersPageViewModel : PageViewModel
 		IFileDialogs fileDialogs,
 		ISessionJobs jobs,
 		DesignHandoff? handoff = null,
-		IDemoOutbox? outbox = null)
+		IDemoOutbox? outbox = null,
+		IPrintDialogs? printDialogs = null)
 		: base(DemoStrings.PrintersPageTitle, DemoStrings.PrintersPageDescription)
 	{
 		ArgumentNullException.ThrowIfNull(printServices);
@@ -56,7 +58,14 @@ internal sealed partial class PrintersPageViewModel : PageViewModel
 
 		this.printServices = printServices;
 		this.settings = settings;
-		this.viewServices = new PrinterViewServices(iconLoader, linkOpener, clipboard, fileDialogs, jobs, printServices, settings) { Handoff = handoff, Outbox = outbox };
+
+		this.viewServices = new PrinterViewServices(iconLoader, linkOpener, clipboard, fileDialogs, jobs, printServices, settings)
+		{
+			Handoff = handoff,
+			Outbox = outbox,
+			PrintDialogs = printDialogs
+		};
+
 		this.printServices.Changed += this.OnPrintServicesChanged;
 	}
 

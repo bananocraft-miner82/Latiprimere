@@ -34,4 +34,9 @@
 		<PackageReference Include="Avalonia.BuildServices" ExcludeAssets="build;buildTransitive;analyzers" PrivateAssets="all" />
 	</ItemGroup>
 
+	<!-- The Examples show the print dialog for Avalonia (ADR 0096, D12), so they and their tests need the same exclusion -->
+	<ItemGroup Condition="$(MSBuildProjectName.StartsWith('Latiprimere.Examples'))">
+		<PackageReference Include="Avalonia.BuildServices" ExcludeAssets="build;buildTransitive;analyzers" PrivateAssets="all" />
+	</ItemGroup>
+
 </Project>

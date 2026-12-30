@@ -15,7 +15,7 @@ namespace Latiprimere.Demo.ViewModels.Printers;
 /// preview, and printing it with <see cref="IPrinter.SubmitAsync(PrintContent, PrintOptions, CancellationToken)"/>, or a test page with
 /// <see cref="IPrinter.PrintTestPageAsync"/>, following the last job until it ends. Documents added to the job print
 /// together, as one job, with <see cref="IPrinter.SubmitAsync(IReadOnlyList{PrintContent}, PrintOptions, CancellationToken)"/>
-/// (ADR 0087).
+/// (ADR 0087). It also prints with Latiprimere's print dialog, as an app can that has no such form (ADR 0096).
 /// </summary>
 internal sealed partial class PrintTabViewModel : PrinterTabViewModel
 {
@@ -28,6 +28,7 @@ internal sealed partial class PrintTabViewModel : PrinterTabViewModel
 	private CancellationTokenSource? previewCancellation; // Cancelled when another preview is asked for
 	private CancellationTokenSource? areaCancellation;    // Cancelled when another paper is chosen
 	private MediaSize? areaAskedFor;                       // The paper whose printable area was last asked for
+	private bool previewIsStale;                           // Whether the preview shows a document since changed
 
 	/// <summary>
 	/// Initialises a new instance of the <see cref="PrintTabViewModel"/> class.
@@ -71,7 +72,7 @@ internal sealed partial class PrintTabViewModel : PrinterTabViewModel
 	[ObservableProperty]
 	public partial string? JobDocumentsHint { get; set; }
 
-	/// <summary>Gets the work of drawing the preview last started, which the tests wait for.</summary>
+	/// <summary>Gets the work of giving the preview what to show last started, which the tests wait for.</summary>
 	public Task PreviewTask { get; private set; } = Task.CompletedTask;
 
 	/// <summary>Gets the work of reading the chosen paper's printable area last started, which the tests wait for.</summary>
@@ -79,7 +80,7 @@ internal sealed partial class PrintTabViewModel : PrinterTabViewModel
 
 	/// <summary>Gets or sets the Options column, once the printer's capabilities are read.</summary>
 	[ObservableProperty]
-	[NotifyCanExecuteChangedFor(nameof(PrintCommand), nameof(PrintTestPageCommand), nameof(AddToJobCommand))]
+	[NotifyCanExecuteChangedFor(nameof(PrintCommand), nameof(PrintWithDialogCommand), nameof(PrintTestPageCommand), nameof(AddToJobCommand))]
 	public partial OptionsViewModel? Options { get; set; }
 
 	/// <summary>Gets or sets a value indicating whether the capabilities are being read.</summary>
@@ -88,7 +89,7 @@ internal sealed partial class PrintTabViewModel : PrinterTabViewModel
 
 	/// <summary>Gets or sets a value indicating whether a job is being submitted.</summary>
 	[ObservableProperty]
-	[NotifyCanExecuteChangedFor(nameof(PrintCommand), nameof(PrintTestPageCommand), nameof(AddToJobCommand))]
+	[NotifyCanExecuteChangedFor(nameof(PrintCommand), nameof(PrintWithDialogCommand), nameof(PrintTestPageCommand), nameof(AddToJobCommand))]
 	public partial bool IsPrinting { get; set; }
 
 	/// <summary>Gets or sets a warning about the document's format for this printer, or null.</summary>
@@ -177,7 +178,6 @@ internal sealed partial class PrintTabViewModel : PrinterTabViewModel
 			PrintTabViewModel.Cancel(ref this.previewCancellation);
 			PrintTabViewModel.Cancel(ref this.areaCancellation);
 			this.LastJob?.Dispose();
-			this.Preview.Dispose();
 		}
 
 		base.Dispose(disposing);
@@ -371,6 +371,7 @@ internal sealed partial class PrintTabViewModel : PrinterTabViewModel
 	{
 		this.OnPropertyChanged(nameof(this.HasJobDocuments));
 		this.PrintCommand.NotifyCanExecuteChanged();
+		this.PrintWithDialogCommand.NotifyCanExecuteChanged();
 	}
 
 	/// <summary>
@@ -383,6 +384,56 @@ internal sealed partial class PrintTabViewModel : PrinterTabViewModel
 		return this.SubmitAsync(
 			DemoStrings.TestPageName,
 			options => this.printer.PrintTestPageAsync(options, CancellationToken.None));
+	}
+
+	/// <summary>
+	/// Prints the Content column's document with Latiprimere's print dialog, starting from this printer, on whichever
+	/// the user chooses there.
+	/// </summary>
+	/// <returns>A task that completes once the dialog has closed.</returns>
+	[RelayCommand(CanExecute = nameof(CanPrintWithDialog))]
+	private async Task PrintWithDialogAsync()
+	{
+		this.PrintError = null;
+		this.OutboxResult = null;
+
+		// The dialog says itself what goes wrong, and stays open
+		JobDocumentViewModel document = this.Content.CaptureForJob();
+		IPrintJob? job = await this.services.PrintDialogs!.PrintAsync(document.ToSource(), this.printer.Info.Id, document.Name); // The command is off without it
+
+		if (job != null)
+		{
+			this.Follow(job, await this.FindPrinterAsync(job.PrinterId), document.Name);
+		}
+	}
+
+	/// <summary>Says whether the print dialog can be opened: it prints one document, not those added to the job.</summary>
+	/// <returns>Whether it can.</returns>
+	private bool CanPrintWithDialog()
+	{
+		return this.services.PrintDialogs != null && this.CanPrintTestPage() && this.Content.IsReady && !this.HasJobDocuments;
+	}
+
+	/// <summary>
+	/// Finds the printer the user chose in the dialog, for its name.
+	/// </summary>
+	/// <param name="printerId">Its ID.</param>
+	/// <returns>The printer, named by its ID if it can't be found now.</returns>
+	private async Task<PrinterInfo> FindPrinterAsync(string printerId)
+	{
+		if (printerId == this.printer.Info.Id)
+		{
+			return this.printer.Info;
+		}
+
+		try
+		{
+			return (await this.services.PrintServices.Catalog.GetPrinterAsync(printerId)).Info;
+		}
+		catch (PrintException)
+		{
+			return new PrinterInfo { Id = printerId, Name = printerId };
+		}
 	}
 
 	/// <summary>Says whether the document, or the documents added to the job, can be printed.</summary>
@@ -426,14 +477,7 @@ internal sealed partial class PrintTabViewModel : PrinterTabViewModel
 		{
 			IPrintJob job = await submit(options);
 
-			this.services.Jobs.Add(new SessionJob(job, this.printer.Info.Name, this.printer.Info.PrintSystemName, contentName, DateTimeOffset.Now));
-			this.LastJob?.Dispose();
-			this.LastJob = new LastJobViewModel(job, contentName);
-
-			if (this.IsActive)
-			{
-				this.LastJob.Activate();
-			}
+			this.Follow(job, this.printer.Info, contentName);
 		}
 		catch (PrinterUnreachableException exception) when (this.HasOutbox)
 		{
@@ -456,6 +500,24 @@ internal sealed partial class PrintTabViewModel : PrinterTabViewModel
 	}
 
 	/// <summary>
+	/// Records a job for the Jobs page, and follows it here until it ends.
+	/// </summary>
+	/// <param name="job">The job.</param>
+	/// <param name="printedOn">The printer it went to.</param>
+	/// <param name="contentName">What is printed.</param>
+	private void Follow(IPrintJob job, PrinterInfo printedOn, string contentName)
+	{
+		this.services.Jobs.Add(new SessionJob(job, printedOn.Name, printedOn.PrintSystemName, contentName, DateTimeOffset.Now));
+		this.LastJob?.Dispose();
+		this.LastJob = new LastJobViewModel(job, contentName);
+
+		if (this.IsActive)
+		{
+			this.LastJob.Activate();
+		}
+	}
+
+	/// <summary>
 	/// Follows a change in the document or the options: the warning about the format, the paper's printable area,
 	/// whether printing can start, and, after a moment, the preview.
 	/// </summary>
@@ -464,7 +526,11 @@ internal sealed partial class PrintTabViewModel : PrinterTabViewModel
 	private void OnFormChanged(object? sender, EventArgs e)
 	{
 		this.PrintCommand.NotifyCanExecuteChanged();
+		this.PrintWithDialogCommand.NotifyCanExecuteChanged();
 		this.AddToJobCommand.NotifyCanExecuteChanged();
+
+		// Another option keeps the page shown; another document, or coming back to the tab, starts at the first
+		this.previewIsStale |= sender != this.Options;
 
 		if (this.Options == null)
 		{
@@ -544,42 +610,35 @@ internal sealed partial class PrintTabViewModel : PrinterTabViewModel
 	}
 
 	/// <summary>
-	/// Draws the preview, after a moment in case more changes follow.
+	/// Gives the preview the job and, when it has changed, the document, after a moment in case more is typed.
 	/// </summary>
 	/// <param name="cancellationToken">Cancelled by the next change, or when the tab closes.</param>
-	/// <returns>A task that completes once it is drawn.</returns>
+	/// <returns>A task that completes once the preview has them; it draws them after.</returns>
 	private async Task ShowPreviewAsync(CancellationToken cancellationToken)
 	{
 		try
 		{
-			await Task.Delay(PrintTabViewModel.PreviewDelay, cancellationToken);
+			if (this.previewIsStale)
+			{
+				await Task.Delay(PrintTabViewModel.PreviewDelay, cancellationToken);
+			}
 
-			OptionsViewModel options = this.Options!;
-			ContentViewModel content = this.Content;
-			string? path = content.FilePath;
-			object? sample = content.SelectedRawSource.Value;
+			if (this.Content.RawPaper is MediaSize paper)
+			{
+				// Sent in the printer's own language, which none of the options change
+				this.Preview.UseJob(null, new PrintOptions { MediaSize = paper });
+			}
+			else
+			{
+				// While something typed is wrong, the options stay as they were
+				this.Preview.UseJob(this.printer, this.Options!.Build(this.Content.ContentName).Options ?? this.Preview.Options);
+			}
 
-			await this.Preview.ShowAsync(
-				new PreviewRequest
-				{
-					Kind = content.Kind,
-					Open = !content.IsReady ? null
-						: content.IsText && content.UseTypedText ? null
-						: content.IsDocument ? () => new MemoryStream(content.BuildDocument(), writable: false)
-						: content.IsRaw && sample is string resource ? () => new MemoryStream(RawSamples.Read(resource), writable: false)
-						: () => File.OpenRead(path!),
-					Text = content.IsText && content.UseTypedText ? content.TypedText : null,
-					Encoding = (System.Text.Encoding)content.SelectedEncoding.Value!,
-					Password = content.Password,
-					Paper = content.RawPaper ?? options.EffectivePaperSize,
-					Capabilities = content.RawPaper == null ? options.PreviewCapabilities : null,
-					Orientation = options.SelectedOrientation,
-					ColorMode = options.SelectedColorMode,
-					Scaling = options.SelectedScaling,
-					Borderless = options.BorderlessAllowed && options.Borderless,
-					PageRanges = OptionsViewModel.ParsePageRanges(options.PageRangesText).Ranges,
-				},
-				cancellationToken);
+			if (this.previewIsStale)
+			{
+				await this.Preview.OpenAsync(this.Content.CaptureForPreview(), cancellationToken);
+				this.previewIsStale = false;
+			}
 		}
 		catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
 		{

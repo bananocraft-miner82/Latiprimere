@@ -929,6 +929,9 @@ Latiprimere is split into packages with a strict, one-way dependency hierarchy. 
   references it: a library names the areas it uses in its `LatiprimereCommon` property, and `src/Directory.Build.targets`
   compiles them in. A library that sees another library's internals, such as `Latiprimere.Windows`, uses that library's
   copy and links none. Its [README](src/Latiprimere.Common/README.md) says what belongs there.
+  **Before writing a `private static` helper, look for one there and in the other libraries.** If yours would read the
+  same in any library, such as reading a number or a printer ID's prefix, put it in `Latiprimere.Common`, with its
+  tests, even if only one library needs it yet.
 - **`Latiprimere`** references only `Latiprimere.Abstractions`, with the logging and dependency injection
   abstractions, and no adapter. Each adapter registers its print system through its own `AddLatiprimere…()`
   extension, and the catalog uses every registered print system that reports `IsSupported`; so an application
@@ -954,12 +957,18 @@ Latiprimere is split into packages with a strict, one-way dependency hierarchy. 
 ### No UI Types in Core Packages
 
 UI framework types (WinForms, WPF, Avalonia, MAUI) are **prohibited** in every package listed above, including in
-interface signatures. Print dialogs and previews will live in separate, optional add-on packages.
+interface signatures. UI lives in separate, optional add-on packages, which no other package references:
+- **`Latiprimere.Dialogs.Avalonia`,** the print dialog ([ADR 0096](docs/decisions/0096-print-dialog-for-avalonia.md)). Its
+  `Choices` folder, which decides what the dialog offers and makes the `PrintOptions`, uses no Avalonia types either. Nor
+  do `Sources` and `Previewing`, which read and draw the document, but for `PageView`, nor `Printing`, the dialog's logic,
+  but for its window. So a dialog for another framework can share them. A test checks that.
+- **`Latiprimere.Documents.Designer`,** the document designer
+  ([ADR 0081](docs/decisions/0081-visual-document-designer.md)).
 
-The demo app, `samples/Latiprimere.Demo`, is the one place that uses Avalonia today. Every Avalonia package brings
-`Avalonia.BuildServices`, whose build task sends Avalonia telemetry about each build. `samples/Directory.Build.props`
-keeps that task out of every project whose name starts with `Latiprimere.Demo`. **Any other project that references
-Avalonia needs the same exclusion**, and CI sets `AVALONIA_TELEMETRY_OPTOUT` as a backstop.
+The demo and Latiprimere Designer use Avalonia too. Every Avalonia package brings `Avalonia.BuildServices`, whose build
+task sends Avalonia telemetry about each build. The `Directory.Build.props` files in `src/`, `tests/`, `samples/` and
+`apps/` keep that task out of the projects they name. **Any other project that references Avalonia needs the same
+exclusion**, and CI sets `AVALONIA_TELEMETRY_OPTOUT` as a backstop.
 
 ### Changing the Public API
 
@@ -1061,6 +1070,7 @@ Each source project has a matching test project, and the folder structure inside
 | `src/Latiprimere.AppSocket` | `tests/Latiprimere.AppSocket.Tests` |
 | `src/Latiprimere.Preview` | `tests/Latiprimere.Preview.Tests` |
 | `src/Latiprimere.Outbox` | `tests/Latiprimere.Outbox.Tests` |
+| `src/Latiprimere.Dialogs.Avalonia` | `tests/Latiprimere.Dialogs.Avalonia.Tests` |
 | `src/Latiprimere.CloudPrinting.Server` | `tests/Latiprimere.CloudPrinting.Server.Tests` |
 | `src/Latiprimere.CloudPrinting.Proxy` | `tests/Latiprimere.CloudPrinting.Proxy.Tests` |
 | `src/Latiprimere.Scanning` | `tests/Latiprimere.Scanning.Tests` |

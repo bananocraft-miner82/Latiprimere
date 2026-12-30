@@ -2,7 +2,7 @@ name: Designer app
 
 # Builds Latiprimere Designer for each platform with Native AOT, starts each build with its start-up check, and keeps
 # the downloads as this run's artifacts for a few days (ADR 0081, D13), as demo.yml does the demo. They aren't attached
-# to releases. Pull requests run this when they change the app, the designer control or how the app is published.
+# to releases. Pull requests run this when they change the app, the designer control, the print dialog or how the app is published.
 on:
   push:
     branches: [main]
@@ -12,6 +12,7 @@ on:
       - tools/designer-publishing/**
       - apps/**
       - src/Latiprimere.Documents.Designer/**
+      - src/Latiprimere.Dialogs.Avalonia/**
   workflow_dispatch:
 
 permissions:

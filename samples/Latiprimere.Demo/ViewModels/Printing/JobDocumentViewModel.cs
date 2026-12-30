@@ -1,8 +1,10 @@
+using Latiprimere.Dialogs.Avalonia;
+
 namespace Latiprimere.Demo.ViewModels.Printing;
 
 /// <summary>
-/// A document added to the job on the Print tab, as it was set up then, to print with the others in one job
-/// (ADR 0087).
+/// A document on the Print tab, as it was set up then: to print with others in one job (ADR 0087), to preview, or to
+/// print with the print dialog.
 /// </summary>
 internal sealed class JobDocumentViewModel
 {
@@ -46,5 +48,14 @@ internal sealed class JobDocumentViewModel
 	public OpenedContent Open()
 	{
 		return this.open();
+	}
+
+	/// <summary>
+	/// Gives it to Latiprimere's preview or print dialog, which open it each time they need it and close it after.
+	/// </summary>
+	/// <returns>The source.</returns>
+	public PrintSource ToSource()
+	{
+		return PrintSource.Create((_, _) => Task.FromResult(this.Open().Content), this.Format);
 	}
 }

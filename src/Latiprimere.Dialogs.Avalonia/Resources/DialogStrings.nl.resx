@@ -1,0 +1,428 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<root>
+	<!-- DRAFT: not to be released until someone whose own language is Dutch has checked it (CONTRIBUTING.md, "Strings
+	     and Localisation"; ADR 0096, D10). Take this comment out then. -->
+	<resheader name="resmimetype">
+		<value>text/microsoft-resx</value>
+	</resheader>
+	<resheader name="version">
+		<value>2.0</value>
+	</resheader>
+	<resheader name="reader">
+		<value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+	</resheader>
+	<resheader name="writer">
+		<value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+	</resheader>
+	<data name="PrinterDefault" xml:space="preserve">
+		<value>Standaard</value>
+	</data>
+	<data name="PrinterDefaultNamed" xml:space="preserve">
+		<value>Standaard ({0})</value>
+	</data>
+	<data name="OptionCopies" xml:space="preserve">
+		<value>Exemplaren</value>
+	</data>
+	<data name="OptionCollate" xml:space="preserve">
+		<value>Sorteren</value>
+	</data>
+	<data name="CollateOn" xml:space="preserve">
+		<value>Gesorteerd: 1, 2, 3, 1, 2, 3</value>
+	</data>
+	<data name="CollateOff" xml:space="preserve">
+		<value>Niet gesorteerd: 1, 1, 2, 2, 3, 3</value>
+	</data>
+	<data name="OptionPages" xml:space="preserve">
+		<value>Pagina's</value>
+	</data>
+	<data name="OptionPaper" xml:space="preserve">
+		<value>Papierformaat</value>
+	</data>
+	<data name="PaperCustom" xml:space="preserve">
+		<value>Aangepast formaat…</value>
+	</data>
+	<data name="OptionOrientation" xml:space="preserve">
+		<value>Afdrukstand</value>
+	</data>
+	<data name="OptionColor" xml:space="preserve">
+		<value>Kleur</value>
+	</data>
+	<data name="OptionSides" xml:space="preserve">
+		<value>Dubbelzijdig</value>
+	</data>
+	<data name="OptionTray" xml:space="preserve">
+		<value>Papierbron</value>
+	</data>
+	<data name="OptionPaperType" xml:space="preserve">
+		<value>Papiersoort</value>
+	</data>
+	<data name="OptionQuality" xml:space="preserve">
+		<value>Kwaliteit</value>
+	</data>
+	<data name="OptionResolution" xml:space="preserve">
+		<value>Resolutie</value>
+	</data>
+	<data name="ResolutionDpi" xml:space="preserve">
+		<value>{0} dpi</value>
+	</data>
+	<data name="OptionPagesPerSheet" xml:space="preserve">
+		<value>Pagina's per vel</value>
+	</data>
+	<data name="OptionBooklet" xml:space="preserve">
+		<value>Als boekje afdrukken</value>
+	</data>
+	<data name="OptionBorderless" xml:space="preserve">
+		<value>Tot de rand van het papier afdrukken</value>
+	</data>
+	<data name="OptionScaling" xml:space="preserve">
+		<value>Afbeeldingsgrootte</value>
+	</data>
+	<data name="OptionFinishings" xml:space="preserve">
+		<value>Afwerking</value>
+	</data>
+	<data name="OptionOutputBin" xml:space="preserve">
+		<value>Uitvoerlade</value>
+	</data>
+	<data name="OptionReleasePin" xml:space="preserve">
+		<value>Pincode</value>
+	</data>
+	<data name="OptionAccountId" xml:space="preserve">
+		<value>Account</value>
+	</data>
+	<data name="OptionAccountingUserId" xml:space="preserve">
+		<value>In rekening brengen bij</value>
+	</data>
+	<data name="OptionBannerPages" xml:space="preserve">
+		<value>Voorblad en sluitblad</value>
+	</data>
+	<data name="OptionOptimizeFor" xml:space="preserve">
+		<value>Optimaliseren voor</value>
+	</data>
+	<data name="OptionHold" xml:space="preserve">
+		<value>Taak vasthouden tot deze wordt vrijgegeven</value>
+	</data>
+	<data name="OptionPriority" xml:space="preserve">
+		<value>Prioriteit</value>
+	</data>
+	<data name="OptionDarkness" xml:space="preserve">
+		<value>Zwarting</value>
+	</data>
+	<data name="OptionPrintSpeed" xml:space="preserve">
+		<value>Snelheid</value>
+	</data>
+	<data name="OptionMediaTracking" xml:space="preserve">
+		<value>Labeldetectie</value>
+	</data>
+	<data name="OptionVendorOptions" xml:space="preserve">
+		<value>Eigen instellingen van de printer</value>
+	</data>
+	<data name="OptionOutputFile" xml:space="preserve">
+		<value>Afdrukken naar een bestand</value>
+	</data>
+	<data name="OrientationPortrait" xml:space="preserve">
+		<value>Staand</value>
+	</data>
+	<data name="OrientationLandscape" xml:space="preserve">
+		<value>Liggend</value>
+	</data>
+	<data name="OrientationReverseLandscape" xml:space="preserve">
+		<value>Liggend, omgekeerd</value>
+	</data>
+	<data name="OrientationReversePortrait" xml:space="preserve">
+		<value>Staand, omgekeerd</value>
+	</data>
+	<data name="ColorColor" xml:space="preserve">
+		<value>Kleur</value>
+	</data>
+	<data name="ColorMonochrome" xml:space="preserve">
+		<value>Zwart-wit</value>
+	</data>
+	<data name="ColorAuto" xml:space="preserve">
+		<value>Automatisch</value>
+	</data>
+	<data name="ColorBiLevel" xml:space="preserve">
+		<value>Alleen zwart, geen grijstinten</value>
+	</data>
+	<data name="SidesOne" xml:space="preserve">
+		<value>Enkelzijdig</value>
+	</data>
+	<data name="SidesLongEdge" xml:space="preserve">
+		<value>Dubbelzijdig, lange zijde</value>
+	</data>
+	<data name="SidesShortEdge" xml:space="preserve">
+		<value>Dubbelzijdig, korte zijde</value>
+	</data>
+	<data name="QualityDraft" xml:space="preserve">
+		<value>Concept</value>
+	</data>
+	<data name="QualityNormal" xml:space="preserve">
+		<value>Normaal</value>
+	</data>
+	<data name="QualityHigh" xml:space="preserve">
+		<value>Hoog</value>
+	</data>
+	<data name="ScalingFit" xml:space="preserve">
+		<value>Passend op het papier</value>
+	</data>
+	<data name="ScalingFill" xml:space="preserve">
+		<value>Papier vullen</value>
+	</data>
+	<data name="ScalingNone" xml:space="preserve">
+		<value>Ware grootte</value>
+	</data>
+	<data name="FinishingStaple" xml:space="preserve">
+		<value>Nieten</value>
+	</data>
+	<data name="FinishingStapleTopLeft" xml:space="preserve">
+		<value>Nietje linksboven</value>
+	</data>
+	<data name="FinishingStapleBottomLeft" xml:space="preserve">
+		<value>Nietje linksonder</value>
+	</data>
+	<data name="FinishingStapleTopRight" xml:space="preserve">
+		<value>Nietje rechtsboven</value>
+	</data>
+	<data name="FinishingStapleBottomRight" xml:space="preserve">
+		<value>Nietje rechtsonder</value>
+	</data>
+	<data name="FinishingStapleDualLeft" xml:space="preserve">
+		<value>Twee nietjes links</value>
+	</data>
+	<data name="FinishingStapleDualTop" xml:space="preserve">
+		<value>Twee nietjes boven</value>
+	</data>
+	<data name="FinishingPunch" xml:space="preserve">
+		<value>Perforeren</value>
+	</data>
+	<data name="FinishingPunchDualLeft" xml:space="preserve">
+		<value>Twee gaten links</value>
+	</data>
+	<data name="FinishingPunchDualTop" xml:space="preserve">
+		<value>Twee gaten boven</value>
+	</data>
+	<data name="FinishingFold" xml:space="preserve">
+		<value>Vouwen</value>
+	</data>
+	<data name="BannerNone" xml:space="preserve">
+		<value>Geen</value>
+	</data>
+	<data name="BannerStart" xml:space="preserve">
+		<value>Vóór de taak</value>
+	</data>
+	<data name="BannerEnd" xml:space="preserve">
+		<value>Na de taak</value>
+	</data>
+	<data name="BannerBoth" xml:space="preserve">
+		<value>Vóór en na de taak</value>
+	</data>
+	<data name="OptimizeAuto" xml:space="preserve">
+		<value>Automatisch</value>
+	</data>
+	<data name="OptimizeText" xml:space="preserve">
+		<value>Tekst</value>
+	</data>
+	<data name="OptimizeGraphics" xml:space="preserve">
+		<value>Illustraties</value>
+	</data>
+	<data name="OptimizeTextAndGraphics" xml:space="preserve">
+		<value>Tekst en illustraties</value>
+	</data>
+	<data name="OptimizePhoto" xml:space="preserve">
+		<value>Foto's</value>
+	</data>
+	<data name="TrackingContinuous" xml:space="preserve">
+		<value>Doorlopende rol, zonder losse labels</value>
+	</data>
+	<data name="TrackingGap" xml:space="preserve">
+		<value>De ruimte tussen de labels</value>
+	</data>
+	<data name="TrackingMark" xml:space="preserve">
+		<value>Een zwarte markering</value>
+	</data>
+	<data name="TrackingWeb" xml:space="preserve">
+		<value>Het rugpapier tussen de labels</value>
+	</data>
+	<data name="SpeedRange" xml:space="preserve">
+		<value>{0} tot {1} mm/s</value>
+	</data>
+	<data name="SpeedOne" xml:space="preserve">
+		<value>{0} mm/s</value>
+	</data>
+	<data name="ProblemWholeNumber" xml:space="preserve">
+		<value>{0}: typ een geheel getal van {1} tot en met {2}.</value>
+	</data>
+	<data name="ProblemWholeNumberMin" xml:space="preserve">
+		<value>{0}: typ een geheel getal van {1} of hoger.</value>
+	</data>
+	<data name="ProblemWholeNumberMax" xml:space="preserve">
+		<value>{0}: typ een geheel getal van {1} of lager.</value>
+	</data>
+	<data name="ProblemWholeNumberAny" xml:space="preserve">
+		<value>{0}: typ een geheel getal.</value>
+	</data>
+	<data name="ProblemSpeed" xml:space="preserve">
+		<value>{0}: deze printer ondersteunt {1}.</value>
+	</data>
+	<data name="ProblemPagesInvalid" xml:space="preserve">
+		<value>“{0}” is geen pagina of paginabereik. Typ pagina's zoals 1-3, 7 of 5-.</value>
+	</data>
+	<data name="ProblemPagesOrder" xml:space="preserve">
+		<value>“{0}” komt al voor of hoort eerder te staan. Typ de pagina's op volgorde.</value>
+	</data>
+	<data name="ProblemPaperMissing" xml:space="preserve">
+		<value>Typ de breedte en hoogte van het papier in millimeters.</value>
+	</data>
+	<data name="ProblemPaperOutside" xml:space="preserve">
+		<value>Deze printer ondersteunt geen papier van {0}.</value>
+	</data>
+	<data name="ProblemTextTooLong" xml:space="preserve">
+		<value>{0}: maximaal {1} tekens.</value>
+	</data>
+	<data name="ProblemTextCharacter" xml:space="preserve">
+		<value>{0}: bevat een teken dat niet naar de printer kan worden gestuurd, zoals een tab of een regeleinde.</value>
+	</data>
+	<data name="ProblemQueueOnly" xml:space="preserve">
+		<value>{0} kan niet samen worden gebruikt met: {1}. Stel het een of het ander in.</value>
+	</data>
+	<data name="NoticeUnavailable" xml:space="preserve">
+		<value>Deze printer kan niet wat hiervoor was ingesteld, dus wordt de standaard van de printer gebruikt: {0}.</value>
+	</data>
+	<data name="NoticeMistyped" xml:space="preserve">
+		<value>Wat hier is ingevuld, kon niet worden gebruikt. Controleer dit: {0}.</value>
+	</data>
+	<data name="PreviewName" xml:space="preserve">
+		<value>Afdrukvoorbeeld</value>
+	</data>
+	<data name="PreviewPage" xml:space="preserve">
+		<value>Pagina {0} van {1}</value>
+	</data>
+	<data name="PreviewPageNotPrinted" xml:space="preserve">
+		<value>Pagina {0} van {1}, wordt niet afgedrukt</value>
+	</data>
+	<data name="PreviewPrevious" xml:space="preserve">
+		<value>Vorige pagina</value>
+	</data>
+	<data name="PreviewNext" xml:space="preserve">
+		<value>Volgende pagina</value>
+	</data>
+	<data name="PreviewRaw" xml:space="preserve">
+		<value>Van dit document is geen afdrukvoorbeeld: het is in de eigen taal van de printer.</value>
+	</data>
+	<data name="PreviewNoPaper" xml:space="preserve">
+		<value>Deze printer geeft niet aan welk papier er wordt gebruikt. Kies een papierformaat om een afdrukvoorbeeld te zien.</value>
+	</data>
+	<data name="DialogTitle" xml:space="preserve">
+		<value>Afdrukken</value>
+	</data>
+	<data name="DialogPrint" xml:space="preserve">
+		<value>Afdrukken</value>
+	</data>
+	<data name="DialogCancel" xml:space="preserve">
+		<value>Annuleren</value>
+	</data>
+	<data name="DialogPrinter" xml:space="preserve">
+		<value>Printer</value>
+	</data>
+	<data name="DialogSearch" xml:space="preserve">
+		<value>Opnieuw zoeken</value>
+	</data>
+	<data name="DialogSearching" xml:space="preserve">
+		<value>Printers zoeken…</value>
+	</data>
+	<data name="DialogChoosePrinter" xml:space="preserve">
+		<value>Kies een printer</value>
+	</data>
+	<data name="DialogMore" xml:space="preserve">
+		<value>Meer instellingen</value>
+	</data>
+	<data name="PagesHint" xml:space="preserve">
+		<value>Alle, of pagina's zoals 1-3, 7</value>
+	</data>
+	<data name="PaperWidth" xml:space="preserve">
+		<value>Breedte in mm</value>
+	</data>
+	<data name="PaperHeight" xml:space="preserve">
+		<value>Hoogte in mm</value>
+	</data>
+	<data name="SectionOffice" xml:space="preserve">
+		<value>Kantoor</value>
+	</data>
+	<data name="SectionLabel" xml:space="preserve">
+		<value>Labelprinter</value>
+	</data>
+	<data name="PrinterIsDefault" xml:space="preserve">
+		<value>Standaard</value>
+	</data>
+	<data name="PrinterIdle" xml:space="preserve">
+		<value>Gereed</value>
+	</data>
+	<data name="PrinterProcessing" xml:space="preserve">
+		<value>Bezig met afdrukken</value>
+	</data>
+	<data name="PrinterStopped" xml:space="preserve">
+		<value>Aandacht nodig</value>
+	</data>
+	<data name="PrinterGone" xml:space="preserve">
+		<value>De eerder gebruikte printer is niet gevonden. Kies een andere.</value>
+	</data>
+	<data name="PrinterGoneDefault" xml:space="preserve">
+		<value>De eerder gebruikte printer is niet gevonden, dus is de standaardprinter gekozen.</value>
+	</data>
+	<data name="PrinterUnread" xml:space="preserve">
+		<value>{0} Alleen de gebruikelijke instellingen worden getoond. Afdrukken lukt misschien toch.</value>
+	</data>
+	<data name="PrintersSkipped" xml:space="preserve">
+		<value>Printers van {0} staan niet in de lijst. {1}</value>
+	</data>
+	<data name="PrintersNotFound" xml:space="preserve">
+		<value>Er kon niet naar printers worden gezocht. {0}</value>
+	</data>
+	<data name="PrintersNone" xml:space="preserve">
+		<value>Er zijn geen printers gevonden. Controleer of er een aanstaat en verbonden is, en zoek opnieuw.</value>
+	</data>
+	<data name="Sending" xml:space="preserve">
+		<value>Naar de printer sturen…</value>
+	</data>
+	<data name="Cancelling" xml:space="preserve">
+		<value>Annuleren…</value>
+	</data>
+	<data name="FailureUnreachable" xml:space="preserve">
+		<value>De printer is niet bereikbaar.</value>
+	</data>
+	<data name="FailureSignIn" xml:space="preserve">
+		<value>De printer vraagt om aanmelding, of heeft de aanmelding geweigerd.</value>
+	</data>
+	<data name="FailureCertificate" xml:space="preserve">
+		<value>Het certificaat van de printer wordt niet vertrouwd.</value>
+	</data>
+	<data name="FailureNotFound" xml:space="preserve">
+		<value>De printer is er niet meer.</value>
+	</data>
+	<data name="FailureNoPrintSystem" xml:space="preserve">
+		<value>Afdrukken is nu niet mogelijk op deze computer.</value>
+	</data>
+	<data name="FailureRefused" xml:space="preserve">
+		<value>Deze printer kan de taak niet afdrukken zoals die is ingesteld.</value>
+	</data>
+	<data name="FailurePrinting" xml:space="preserve">
+		<value>Het afdrukken is mislukt.</value>
+	</data>
+	<data name="FailureDocument" xml:space="preserve">
+		<value>Het document kon niet worden geopend.</value>
+	</data>
+	<data name="DialogPrinterSettings" xml:space="preserve">
+		<value>Printerinstellingen…</value>
+	</data>
+	<data name="DialogResetSettings" xml:space="preserve">
+		<value>Herstellen</value>
+	</data>
+	<data name="SettingsInUse" xml:space="preserve">
+		<value>Wat u bij Printerinstellingen hebt gekozen, wordt ook gebruikt.</value>
+	</data>
+	<data name="SettingsKept" xml:space="preserve">
+		<value>Deze app stelt dit zelf in, dus uw wijziging hiervan wordt niet gebruikt: {0}.</value>
+	</data>
+	<data name="FailureSettings" xml:space="preserve">
+		<value>De instellingen van de printer kunnen niet worden getoond.</value>
+	</data>
+</root>

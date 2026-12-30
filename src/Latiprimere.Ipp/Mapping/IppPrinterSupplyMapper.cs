@@ -1,4 +1,3 @@
-using System.Globalization;
 using System.Text;
 using SharpIpp.Protocol.Models;
 
@@ -36,7 +35,7 @@ internal static class IppPrinterSupplyMapper
 		IppPrinterSupplyMapper.MarkerNames,
 		IppPrinterSupplyMapper.MarkerTypes,
 		IppPrinterSupplyMapper.MarkerColors,
-		IppPrinterSupplyMapper.MarkerLevels,
+		IppPrinterSupplyMapper.MarkerLevels
 	];
 
 	private const string OtherType = "other";              // A supply whose type isn't given
@@ -49,7 +48,7 @@ internal static class IppPrinterSupplyMapper
 		["black"]   = "#000000",
 		["cyan"]    = "#00FFFF",
 		["magenta"] = "#FF00FF",
-		["yellow"]  = "#FFFF00",
+		["yellow"]  = "#FFFF00"
 	};
 
 	/// <summary>
@@ -150,9 +149,11 @@ internal static class IppPrinterSupplyMapper
 		List<string?> names = IppPrinterSupplyMapper.ReadTexts(byName, IppPrinterSupplyMapper.MarkerNames);
 		List<string?> types = IppPrinterSupplyMapper.ReadTexts(byName, IppPrinterSupplyMapper.MarkerTypes);
 		List<string?> colors = IppPrinterSupplyMapper.ReadTexts(byName, IppPrinterSupplyMapper.MarkerColors);
+
 		List<int?> levels = byName.TryGetValue(IppPrinterSupplyMapper.MarkerLevels, out List<IppAttribute>? levelValues)
 			? levelValues.Select(attribute => attribute.Value is int level ? (int?)level : null).ToList()
 			: [];
+
 		int count = names.Count > 0 ? names.Count : types.Count;
 		List<PrinterSupply> supplies = [];
 
@@ -214,8 +215,8 @@ internal static class IppPrinterSupplyMapper
 	/// <returns>The level, 0 to 100, or <see langword="null"/> when it is unknown, or only "some remaining".</returns>
 	private static int? ToPercent(Dictionary<string, string> fields)
 	{
-		int? level = IppPrinterSupplyMapper.ParseInteger(fields.GetValueOrDefault("level"));
-		int? capacity = IppPrinterSupplyMapper.ParseInteger(fields.GetValueOrDefault("maxcapacity"));
+		int? level = WholeNumbers.Read<int>(fields.GetValueOrDefault("level"));
+		int? capacity = WholeNumbers.Read<int>(fields.GetValueOrDefault("maxcapacity"));
 
 		if (level is not >= 0)
 		{
@@ -251,15 +252,6 @@ internal static class IppPrinterSupplyMapper
 			.ToArray();
 	}
 
-	/// <summary>
-	/// Reads a whole number.
-	/// </summary>
-	/// <param name="text">The text, or <see langword="null"/>.</param>
-	/// <returns>The number, or <see langword="null"/>.</returns>
-	private static int? ParseInteger(string? text)
-	{
-		return int.TryParse(text, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out int value) ? value : null;
-	}
 
 	/// <summary>
 	/// Reads an attribute's values as text: text, names, keywords and octet strings, which SharpIppNext reads as
@@ -284,7 +276,7 @@ internal static class IppPrinterSupplyMapper
 					StringWithLanguage text            => text.Value,
 					OctetString { Value: byte[] data } => Encoding.UTF8.GetString(data),
 					byte[] octets                      => Encoding.UTF8.GetString(octets),
-					_                                  => (string?)null,
+					_                                  => (string?)null
 				}
 			)
 			.ToList();

@@ -1,0 +1,207 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:ch="using:Latiprimere.Dialogs.Avalonia.Choices"
+        xmlns:dialogs="using:Latiprimere.Dialogs.Avalonia"
+        xmlns:pr="using:Latiprimere.Dialogs.Avalonia.Printing"
+        xmlns:res="using:Latiprimere.Dialogs.Avalonia.Resources"
+        x:Class="Latiprimere.Dialogs.Avalonia.Printing.PrintDialogWindow"
+        x:DataType="pr:PrintDialogModel"
+        Title="{x:Static res:DialogStrings.DialogTitle}"
+        Width="460" Height="600" MinWidth="400" MinHeight="420"
+        CanMinimize="False"
+        ShowInTaskbar="False"
+        WindowStartupLocation="CenterOwner">
+
+	<!-- The print dialog (ADR 0096): the preview, the printer and its settings, and what goes wrong beside the buttons. Its
+	     colours are the app's theme's. -->
+	<Window.Styles>
+		<!-- The keyboard is in the text box inside a number box, which has no name of its own for a screen reader to say -->
+		<Style Selector="NumericUpDown /template/ TextBox#PART_TextBox">
+			<Setter Property="AutomationProperties.Name" Value="{Binding $parent[NumericUpDown].(AutomationProperties.Name)}" />
+			<Setter Property="AutomationProperties.HelpText" Value="{Binding $parent[NumericUpDown].(AutomationProperties.HelpText)}" />
+		</Style>
+	</Window.Styles>
+
+	<Window.DataTemplates>
+		<!-- The first that fits is used, so the paper's comes before the list's it derives from -->
+		<DataTemplate x:DataType="ch:PaperOption">
+			<StackPanel Margin="0,0,0,8" Spacing="8" IsVisible="{Binding IsOffered}" IsEnabled="{Binding IsEnabled}">
+				<Grid ColumnDefinitions="130,*">
+					<TextBlock Text="{Binding Title}" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,8,0" />
+					<ComboBox Grid.Column="1" HorizontalAlignment="Stretch" ItemsSource="{Binding Choices}" SelectedItem="{Binding Selected}"
+					          AutomationProperties.Name="{Binding Title}" />
+				</Grid>
+				<Grid ColumnDefinitions="130,*,*" ColumnSpacing="0" IsVisible="{Binding IsCustom}">
+					<StackPanel Grid.Column="1" Spacing="4" Margin="0,0,4,0">
+						<TextBlock Text="{x:Static res:DialogStrings.PaperWidth}" />
+						<NumericUpDown Value="{Binding CustomWidth}" FormatString="0.##" Minimum="0" ClipValueToMinMax="True"
+						               AutomationProperties.Name="{x:Static res:DialogStrings.PaperWidth}" />
+					</StackPanel>
+					<StackPanel Grid.Column="2" Spacing="4" Margin="4,0,0,0">
+						<TextBlock Text="{x:Static res:DialogStrings.PaperHeight}" />
+						<NumericUpDown Value="{Binding CustomHeight}" FormatString="0.##" Minimum="0" ClipValueToMinMax="True"
+						               AutomationProperties.Name="{x:Static res:DialogStrings.PaperHeight}" />
+					</StackPanel>
+				</Grid>
+			</StackPanel>
+		</DataTemplate>
+		<DataTemplate x:DataType="ch:ListOption">
+			<Grid ColumnDefinitions="130,*" Margin="0,0,0,8" IsVisible="{Binding IsOffered}" IsEnabled="{Binding IsEnabled}">
+				<TextBlock Text="{Binding Title}" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,8,0" />
+				<ComboBox Grid.Column="1" HorizontalAlignment="Stretch" ItemsSource="{Binding Choices}" SelectedItem="{Binding Selected}"
+				          AutomationProperties.Name="{Binding Title}" />
+			</Grid>
+		</DataTemplate>
+		<DataTemplate x:DataType="ch:FlagOption">
+			<CheckBox Margin="0,0,0,8" Content="{Binding Title}" IsChecked="{Binding IsTicked}" IsVisible="{Binding IsOffered}"
+			          IsEnabled="{Binding IsEnabled}" />
+		</DataTemplate>
+		<DataTemplate x:DataType="ch:NumberOption">
+			<Grid ColumnDefinitions="130,*" Margin="0,0,0,8" IsVisible="{Binding IsOffered}" IsEnabled="{Binding IsEnabled}">
+				<TextBlock Text="{Binding Title}" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,8,0" />
+				<NumericUpDown Grid.Column="1" HorizontalAlignment="Left" MinWidth="130" Minimum="{Binding Min}" Maximum="{Binding Max}"
+				               ClipValueToMinMax="True" FormatString="0.##" Value="{Binding Number}" PlaceholderText="{Binding Hint}"
+				               AutomationProperties.Name="{Binding Title}" />
+			</Grid>
+		</DataTemplate>
+		<DataTemplate x:DataType="ch:PagesOption">
+			<Grid ColumnDefinitions="130,*" Margin="0,0,0,8" IsVisible="{Binding IsOffered}" IsEnabled="{Binding IsEnabled}">
+				<TextBlock Text="{Binding Title}" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,8,0" />
+				<TextBox Grid.Column="1" Text="{Binding Text}" PlaceholderText="{x:Static res:DialogStrings.PagesHint}"
+				         AutomationProperties.Name="{Binding Title}" AutomationProperties.HelpText="{x:Static res:DialogStrings.PagesHint}" />
+			</Grid>
+		</DataTemplate>
+		<DataTemplate x:DataType="ch:TextOption">
+			<Grid ColumnDefinitions="130,*" Margin="0,0,0,8" IsVisible="{Binding IsOffered}" IsEnabled="{Binding IsEnabled}">
+				<TextBlock Text="{Binding Title}" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,8,0" />
+				<!-- The class is the theme's own, for a button that shows what was typed -->
+				<TextBox Grid.Column="1" Text="{Binding Text}" PasswordChar="{Binding Mask}" Classes.revealPasswordButton="{Binding IsSecret}"
+				         AutomationProperties.Name="{Binding Title}" />
+			</Grid>
+		</DataTemplate>
+		<DataTemplate x:DataType="ch:SpeedOption">
+			<Grid ColumnDefinitions="130,*" Margin="0,0,0,8" IsVisible="{Binding IsOffered}" IsEnabled="{Binding IsEnabled}">
+				<TextBlock Text="{Binding Title}" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,8,0" />
+				<NumericUpDown Grid.Column="1" FormatString="0.##" Value="{Binding Speed}" PlaceholderText="{Binding SpeedsText}"
+				               AutomationProperties.Name="{Binding Title}" AutomationProperties.HelpText="{Binding SpeedsText}" />
+			</Grid>
+		</DataTemplate>
+		<DataTemplate x:DataType="ch:TicksOption">
+			<Grid ColumnDefinitions="130,*" Margin="0,0,0,8" IsVisible="{Binding IsOffered}" IsEnabled="{Binding IsEnabled}">
+				<TextBlock Text="{Binding Title}" TextWrapping="Wrap" Margin="0,8,8,0" />
+				<ItemsControl Grid.Column="1" ItemsSource="{Binding Choices}" AutomationProperties.Name="{Binding Title}" />
+			</Grid>
+		</DataTemplate>
+		<DataTemplate x:DataType="ch:TickChoice">
+			<CheckBox Content="{Binding Label}" IsChecked="{Binding IsTicked}" />
+		</DataTemplate>
+		<DataTemplate x:DataType="ch:VendorSettingsOption">
+			<ItemsControl ItemsSource="{Binding Settings}" IsVisible="{Binding IsOffered}" IsEnabled="{Binding IsEnabled}" />
+		</DataTemplate>
+		<DataTemplate x:DataType="ch:VendorSetting">
+			<Grid ColumnDefinitions="130,*" Margin="0,0,0,8">
+				<TextBlock Text="{Binding Option.DisplayName}" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,8,0" />
+				<ComboBox Grid.Column="1" HorizontalAlignment="Stretch" IsVisible="{Binding IsList}" ItemsSource="{Binding Choices}"
+				          SelectedItem="{Binding Selected}" AutomationProperties.Name="{Binding Option.DisplayName}" />
+				<ItemsControl Grid.Column="1" IsVisible="{Binding IsTicks}" ItemsSource="{Binding Ticks}"
+				              AutomationProperties.Name="{Binding Option.DisplayName}" />
+				<NumericUpDown Grid.Column="1" IsVisible="{Binding IsNumber}" FormatString="0.##" Value="{Binding Number}"
+				               PlaceholderText="{x:Static res:DialogStrings.PrinterDefault}"
+				               AutomationProperties.Name="{Binding Option.DisplayName}" />
+				<TextBox Grid.Column="1" IsVisible="{Binding IsText}" Text="{Binding Text}"
+				         PlaceholderText="{x:Static res:DialogStrings.PrinterDefault}"
+				         AutomationProperties.Name="{Binding Option.DisplayName}" />
+			</Grid>
+		</DataTemplate>
+		<DataTemplate x:DataType="ch:FormSection">
+			<StackPanel IsVisible="{Binding IsShown}">
+				<TextBlock Text="{Binding Title}" FontWeight="SemiBold" Margin="0,8,0,8" AutomationProperties.HeadingLevel="2"
+				           IsVisible="{Binding Title, Converter={x:Static ObjectConverters.IsNotNull}}" />
+				<ItemsControl ItemsSource="{Binding Options}" />
+			</StackPanel>
+		</DataTemplate>
+	</Window.DataTemplates>
+
+	<Grid x:Name="Root" Margin="16" ColumnDefinitions="*" ColumnSpacing="16">
+		<dialogs:PrintPreviewView x:Name="Preview" IsVisible="False" />
+
+		<DockPanel x:Name="Settings">
+			<StackPanel DockPanel.Dock="Top" Spacing="6" Margin="0,0,0,12">
+				<TextBlock Text="{x:Static res:DialogStrings.DialogPrinter}" />
+				<Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+					<ComboBox x:Name="PrinterBox" HorizontalAlignment="Stretch" ItemsSource="{Binding Printers}"
+					          SelectedItem="{Binding Selected}" IsEnabled="{Binding CanChoosePrinter}"
+					          PlaceholderText="{x:Static res:DialogStrings.DialogChoosePrinter}"
+					          AutomationProperties.Name="{x:Static res:DialogStrings.DialogPrinter}">
+						<ComboBox.ItemTemplate>
+							<DataTemplate x:DataType="pr:PrinterEntry">
+								<StackPanel>
+									<TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+									<TextBlock Text="{Binding Detail}" FontSize="12" Opacity="0.75" TextTrimming="CharacterEllipsis"
+									           IsVisible="{Binding Detail, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+								</StackPanel>
+							</DataTemplate>
+						</ComboBox.ItemTemplate>
+					</ComboBox>
+					<Button Grid.Column="1" VerticalAlignment="Center" Content="{x:Static res:DialogStrings.DialogSearch}"
+					        Command="{Binding SearchCommand}" />
+				</Grid>
+				<StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding HasSettingsWindow}">
+					<Button x:Name="SettingsButton" Content="{x:Static res:DialogStrings.DialogPrinterSettings}"
+					        Command="{Binding ShowSettingsCommand}" />
+					<Button Content="{x:Static res:DialogStrings.DialogResetSettings}" Command="{Binding ResetSettingsCommand}"
+					        AutomationProperties.HelpText="{x:Static res:DialogStrings.SettingsInUse}"
+					        IsVisible="{Binding HasDriverSettings}" />
+				</StackPanel>
+				<TextBlock Text="{x:Static res:DialogStrings.SettingsInUse}" TextWrapping="Wrap"
+				           IsVisible="{Binding HasDriverSettings}"
+				           AutomationProperties.LiveSetting="Polite" />
+				<TextBlock Text="{x:Static res:DialogStrings.DialogSearching}" IsVisible="{Binding IsSearching}"
+				           AutomationProperties.LiveSetting="Polite" />
+				<TextBlock Text="{Binding ListProblem}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"
+				           IsVisible="{Binding ListProblem, Converter={x:Static ObjectConverters.IsNotNull}}" />
+				<StackPanel IsVisible="{Binding PrinterProblem, Converter={x:Static ObjectConverters.IsNotNull}}">
+					<TextBlock Text="{Binding PrinterProblem.Title}" FontWeight="SemiBold" TextWrapping="Wrap"
+					           AutomationProperties.LiveSetting="Polite" />
+					<TextBlock Text="{Binding PrinterProblem.Detail}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"
+					           IsVisible="{Binding PrinterProblem.Detail, Converter={x:Static ObjectConverters.IsNotNull}}" />
+				</StackPanel>
+				<TextBlock Text="{Binding Form.Notice}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"
+				           IsVisible="{Binding Form.Notice, Converter={x:Static ObjectConverters.IsNotNull}, FallbackValue=False}" />
+			</StackPanel>
+
+			<StackPanel DockPanel.Dock="Bottom" Spacing="8" Margin="0,12,0,0">
+				<ScrollViewer MaxHeight="140" IsVisible="{Binding Message, Converter={x:Static ObjectConverters.IsNotNull}}">
+					<StackPanel>
+						<TextBlock Text="{Binding Message.Title}" FontWeight="SemiBold" TextWrapping="Wrap"
+						           AutomationProperties.LiveSetting="Assertive" />
+						<TextBlock Text="{Binding Message.Detail}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Assertive"
+						           IsVisible="{Binding Message.Detail, Converter={x:Static ObjectConverters.IsNotNull}}" />
+					</StackPanel>
+				</ScrollViewer>
+				<StackPanel Spacing="4" IsVisible="{Binding IsSending}">
+					<TextBlock Text="{Binding SendingText}" AutomationProperties.LiveSetting="Polite" />
+					<ProgressBar IsIndeterminate="True" />
+				</StackPanel>
+				<StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+					<Button x:Name="PrintButton" Classes="accent" MinWidth="88" HorizontalContentAlignment="Center" IsDefault="True"
+					        Content="{x:Static res:DialogStrings.DialogPrint}" Command="{Binding SubmitCommand}" />
+					<Button x:Name="CancelButton" MinWidth="88" HorizontalContentAlignment="Center" IsCancel="True"
+					        Content="{x:Static res:DialogStrings.DialogCancel}" Command="{Binding CancelCommand}" />
+				</StackPanel>
+			</StackPanel>
+
+			<!-- The bar at the right has a margin of its own, so it covers no setting -->
+			<ScrollViewer x:Name="Options" IsEnabled="{Binding CanChange}">
+				<StackPanel Margin="0,0,16,0">
+					<ItemsControl ItemsSource="{Binding Form.Main.All}" />
+					<Expander HorizontalAlignment="Stretch" Header="{x:Static res:DialogStrings.DialogMore}" IsExpanded="{Binding IsMoreOpen}"
+					          IsVisible="{Binding Form.HasMore, FallbackValue=False}">
+						<ItemsControl ItemsSource="{Binding Form.MoreSections}" />
+					</Expander>
+				</StackPanel>
+			</ScrollViewer>
+		</DockPanel>
+	</Grid>
+
+</Window>

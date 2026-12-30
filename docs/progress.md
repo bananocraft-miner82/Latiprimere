@@ -7,10 +7,108 @@ Newest entries first. Each entry records what was done, what was learned, and wh
 | Item | Value |
 |---|---|
 | Phase | 4: PCLm, images and text, and events, before 1.0 ([phase-4-plan.md](phase-4-plan.md), accepted 2026-11-20). P4-1 to P4-6 and P4-8 to P4-10 done ([ADR 0045](decisions/0045-pdf-writer.md) to [ADR 0049](decisions/0049-following-printers-and-jobs.md), [ADR 0054](decisions/0054-rasteriser-options.md) to [ADR 0057](decisions/0057-api-review-phase-4.md)), with printable area and borderless printing brought into 1.0 ([ADR 0061](decisions/0061-printable-area-and-borderless-printing.md), [ADR 0062](decisions/0062-api-review-printable-area.md)). P4-7, the sign-off's additions, to come. Phase 3 ([phase-3-plan.md](phase-3-plan.md)) is done but for its checks on the HP, the Mac (P3-8) and the stable switch, which wait for the sign-off |
-| Released | `11.0.15-preview`, tagged 2026-12-17, with everything merged since `11.0.14-preview`: the visual designer, VD-1 to VD-6 and VD-7a's right-click menu (#78, #81, #82), the designer's Add Image fix (#80) and the pen test review's high and medium points (#79). The next release is a preview, or the first stable one, 1.0, after the sign-off ([releasing.md](releasing.md#the-first-stable-release-10)) |
-| State | Merged into `main` since `11.0.15-preview`, not yet released: resolution and pages per sheet, tier 2's item 6 ([ADR 0083](decisions/0083-resolution-and-pages-per-sheet.md), #84, 2026-12-18); the designer's rework, VD-7b to VD-7h, P1, VD-8, and table lines, column alignment and `PrintAsync` (#87, 2026-12-23); and P2, a panel's flow modes (#88, 2026-12-23). Unmerged: `feature/code-deduplication-and-tidy`, committed, with office and label settings and job accounting, OL-1 to OL-6 ([ADR 0084](decisions/0084-office-and-label-settings-and-job-accounting.md)), and shared source in `Latiprimere.Common`, CO-1 to CO-6 ([ADR 0085](decisions/0085-shared-source-in-latiprimere-common.md)); and `feature/kerberos-authentication`, cut from it, with nothing on it yet. The builders and AppSocket are not yet tried on paper. |
-| Next step | The owner's review of `feature/code-deduplication-and-tidy`: OL-2 to OL-6 ([ADR 0084](decisions/0084-office-and-label-settings-and-job-accounting.md)) and CO-1 to CO-6 ([ADR 0085](decisions/0085-shared-source-in-latiprimere-common.md)). Then ADR 0084's CUPS scenarios and the PIN and account through a Windows queue's IPP route, with the virtual printers' container, which needs Docker. Kerberos authentication, tier 2's item 8 ([ADR 0086](decisions/0086-kerberos-authentication.md), accepted), on `feature/kerberos-authentication`: KB-1, the spike, KB-2, the realm in the virtual printers' container, KB-1 to KB-5 done: item 8 is built, waiting on the owner's review. Documents stage 2b ([ADR 0089](decisions/0089-embedded-truetype-and-opentype-fonts.md), accepted 2026-12-25), on `feature/embedded-truetype-opentype-fonts`: EF-1 to EF-6 built: stage 2b is built, waiting on the owner's review. Scanning ([ADR 0091](decisions/0091-scanning-fax-and-cloud-printing.md), S1 to S7 accepted 2026-12-26), on `feature/scanning`: SC-1 to SC-6 built and to be published with the next release, waiting on the owner's review |
+| Released | `11.0.16-preview`, tagged 2026-12-27, with everything merged since `11.0.15-preview`: resolution and pages per sheet (#84); the designer's rework, the Panel and its flow modes (#87, #88); office and label settings and job accounting (#90); shared source in `Latiprimere.Common` (#91); Kerberos (#92); several documents in one job (#93); the outbox (#95); embedded fonts (#96); documents as ZPL and ESC/POS (#97); and typing on the designer's pages (#98). The next release is a preview, or the first stable one, 1.0, after the sign-off ([releasing.md](releasing.md#the-first-stable-release-10)) |
+| State | Merged into `main` since `11.0.16-preview`, not yet released: scanning ([ADR 0091](decisions/0091-scanning-fax-and-cloud-printing.md), #101, 2026-12-28). In review: `feature/cloud-printing`, CP-1 to CP-7 ([ADR 0094](decisions/0094-cloud-printing.md)). `feature/print-dialog-avalonia` was cut from it, so cloud printing is merged first. Not yet tried on paper: the ZPL and ESC/POS builders, documents as either, and AppSocket |
+| Next step | The print dialog for Avalonia is built, PD-1 to PD-6 ([ADR 0096](decisions/0096-print-dialog-for-avalonia.md)). Its API review is accepted ([ADR 0097](decisions/0097-api-review-print-dialog.md)). Before its release: its Dutch checked by a native speaker, and printing by hand. Still open on finished work: cloud printing's trial across the internet and an independent security review before 1.0; and a PIN and an account through a Windows queue's IPP route ([ADR 0084](decisions/0084-office-and-label-settings-and-job-accounting.md)). Universal Print (CP-8) waits for a tenant |
 | Blockers | The sign-off waits on the HP being on and on access to a Mac; 1.0 also waits on the completed licence, whose Cover Page needs the KvK number once the business is registered. Owner: delete the leftover branches `post-release/v11.0.4-preview` and `post-release/v11.0.6-preview`, and reserve the `Latiprimere.` ID prefix on nuget.org ([releasing.md](releasing.md#one-time-setup-owner)). |
+---
+
+## 2026-12-29: A review of the print dialog's changes, and its fixes (ADR 0096)
+
+**Reviewed** (owner: "Run a sweep for potential bugs introduced, vulnerabilities, accessibility/performance/security issues, deviations from architecture or standards etc in the changed files"), and all eight findings fixed (owner: "Fix all 8"), on `feature/print-dialog-avalonia`. What changed is in [ADR 0096](decisions/0096-print-dialog-for-avalonia.md#pd-6-as-built-2026-12-29). The driver's settings are no longer remembered from one job to the next, as they can hold a PIN.
+
+**Tested:** the suites of the dialog (346 tests), Common (304) and Windows (708, 14 skipped), on .NET 10 and .NET 11, the Designer (53, 1 skipped), the demo (432, 1 skipped), the Examples and the API reference's. Sixteen rules broken on purpose each failed a test, one of them only after a test was added for it. The findings were tried again in a running dialog, with simulated printers. Going back to a driver's default was checked on eight of this computer's drivers, without printing.
+
+**Two new texts,** in English and Dutch, are for the Dutch checker too.
+
+---
+
+## 2026-12-29: The print dialog's API review, guide and Dutch text (ADR 0096, PD-6; ADR 0097)
+
+**Built** (owner: "Delete, start PD-6"), on `feature/print-dialog-avalonia`: the API review, [ADR 0097](decisions/0097-api-review-print-dialog.md), accepted the same day (owner: "Accept"); the guide "A print dialog in Avalonia", with its code in the Examples sample; the API reference; the package lists; and the Dutch text. Details are in [ADR 0096](decisions/0096-print-dialog-for-avalonia.md#pd-6-as-built-2026-12-29).
+
+**Fixed by the review:** an app that printed the document itself after `ChooseAsync` would have sent an empty job, as the preview had read its stream to the end. `PrintChoice.OpenDocumentAsync` opens it again. And a binding without options no longer breaks the preview.
+
+**Tested:** the suites of the dialog (333 tests) and Common (303), on .NET 10 and .NET 11, the Designer (53, 1 skipped), the demo (432, 1 skipped), the Examples and the API reference's. Nine rules broken on purpose each failed a test; one had made its test wait without end, so the tests that wait now have a limit. The packed package was tried in an app published with Native AOT, on .NET 10 and .NET 11, in Dutch and English. Two pages were printed through the dialog to a PDF file with Microsoft Print to PDF.
+
+**Removed** (owner: "Delete"): the Designer's own print dialog, with its tests and texts, and a record the demo no longer used.
+
+**Not done yet:** the Dutch is a draft until a native speaker has checked it, and isn't to be released before. A page on paper, cancelling on a real printer, a real screen reader, Linux, a Mac and the Simple theme.
+
+**Next:** those checks, with the owner. Then the pull request, after cloud printing's.
+
+---
+
+## 2026-12-29: Latiprimere Designer and the demo use the print dialog (ADR 0096, PD-5)
+
+**Built** (owner: "Start PD-5"), on `feature/print-dialog-avalonia`: Latiprimere Designer prints with `PrintDialog` in place of its own dialog, and the demo has **Print with the dialog…** and uses `PrintPreviewView` on its Print tab. What each does with it is in [the ADR](decisions/0096-print-dialog-for-avalonia.md#pd-5-as-built-2026-12-29).
+
+**Tested:** the suites of the Designer (80 tests, 1 skipped), the demo (432, 1 skipped), the dialog (325, on .NET 10 and .NET 11), Preview, the Examples and the API reference's. In both apps a test prints through the real dialog in a window without a screen. Thirteen rules broken on purpose each failed a test. Both apps were published with Native AOT for `win-x64`, without a trimming or AOT warning, and passed their start-up checks; the Designer's now opens the dialog. Looked at both with this computer's printers, without printing. Not tried yet: a page on paper, a real screen reader, Linux and a Mac.
+
+**Fixed on the way:** `PrintDialog`'s documentation named an exception for a job name that it never throws.
+
+**Next:** PD-6, the API review, the guide and its sample, the Dutch text and its check, printing by hand and packaging.
+
+---
+
+## 2026-12-29: The driver's settings window on Windows (ADR 0096, PD-4)
+
+**Built** (owner: "Start PD-4"), on `feature/print-dialog-avalonia`, after a trial with six drivers: the dialog's **Printer settings…** button, over the new `IPrinterSettingsWindow` in `Latiprimere.Abstractions`, which `Latiprimere.Windows` implements. The trial's results, what was left open and the known limits are in [the ADR](decisions/0096-print-dialog-for-avalonia.md#pd-4-as-built-2026-12-29). `Latiprimere.Common` gained `PrintOptionComparer`, which finds the settings that differ; the catalog uses it too, in place of its own list. It and `PrintOptionCopier` are in a new area, `Options`.
+
+**Tested:** the suites of Windows (704 tests, 14 skipped), the dialog (325), Common (300), Abstractions, the catalog, Preview and Outbox, on .NET 10 and .NET 11, and the API reference's. One of the 14, closing a real driver's window by cancelling, was then run on its own and passed. Fifteen rules broken on purpose each failed a test. Opened with the finished dialog, without printing, on an HP ENVY 5540 and Microsoft Print to PDF: landscape, chosen in the driver's window, came back into the dialog and its preview. Not tried yet: a page on paper with a driver's own settings, a real screen reader and Native AOT.
+
+**Next:** PD-5, Latiprimere Designer and the demo use the dialog.
+
+---
+
+## 2026-12-29: The print dialog (ADR 0096, PD-3)
+
+**Built** (owner: "Start PD-3"), on `feature/print-dialog-avalonia`: `PrintDialog`, which finds the printers, shows each one's settings and the preview, and prints, or only gives what was chosen. What was left open, and what cancelling leaves in each print system, is in [the ADR](decisions/0096-print-dialog-for-avalonia.md#pd-3-as-built-2026-12-29). `Latiprimere.Common` gained `PrintOptionCopier`, which copies chosen settings from one `PrintOptions` to another.
+
+**Tested:** the package's 314 tests and Common's 300, on .NET 10 and .NET 11, the dialog's in a window without a screen, with the keyboard. Eight rules broken on purpose each failed a test, two of them only after their test was made stricter. Opened, without printing, on 8 of the 12 printers this computer has: the first could be used after about 0.6 seconds. Looked at in the Fluent theme, light and dark. Not tried yet: a page on paper, cancelling on a real printer, a real screen reader, Linux, a Mac, the Simple theme and Native AOT.
+
+**Fixed on the way:** collating was offered on printers that make no copies; the text box inside a number box had no name for a screen reader; and the dialog could take the keyboard from a setting just clicked.
+
+**Next:** PD-4, the driver's settings on Windows.
+
+---
+
+## 2026-12-29: The print preview control, and general helpers in one place (ADR 0096, PD-2; ADR 0085)
+
+**General helpers moved to `Latiprimere.Common`** (owner: helpers such as `SetOrNull` and `GetValueOr` "can be placed in the Common project so they're re-usable, unless there's a very good reason to keep them as private static"). The print dialog's were private, and several repeated code that other libraries had too. Common now has them, with tests: reading and checking whole numbers, values that fall back to a default, the prefixes of printer ids, the paper sizes and pages per sheet a printer offers, page ranges as text, content made from a stream, and an exception's message for the user. The print dialog, Abstractions, Ipp, Cups, Windows, Outbox, Scanning.Escl and CloudPrinting.Proxy use them in place of their own. The rule is in [Common's README](../src/Latiprimere.Common/README.md), CONTRIBUTING.md and [ADR 0085](decisions/0085-shared-source-in-latiprimere-common.md).
+
+**Built,** on `feature/print-dialog-avalonia`: `PrintSource`, which opens the document for each preview and again to print, and `PrintPreviewView`, which shows it a page at a time. What D4 and D6 left open is settled in [the ADR](decisions/0096-print-dialog-for-avalonia.md#pd-2-as-built-2026-12-29).
+
+**Tested:** the print dialog's 268 tests on .NET 10 and .NET 11, the preview's in a window without a screen. Seven rules broken on purpose each failed a test, two of them only after their tests were made stricter. Looked at with PDFium and real PDFs, in the Fluent theme, light and dark. Not tried with a printer, on Linux, with the Simple theme or under Native AOT yet.
+
+**Next:** PD-3, the dialog.
+
+---
+
+## 2026-12-29: What the print dialog offers, and the options it makes (ADR 0096, PD-1)
+
+**Built** (owner: "Start PD-1"), on `feature/print-dialog-avalonia`: the package `Latiprimere.Dialogs.Avalonia`, with no window and nothing public yet. For one printer, it works out which settings to offer from its capabilities and what the app asks for, checks what is typed, keeps apart choices that exclude each other, and makes the `PrintOptions`. What D5 left open is settled in [the ADR](decisions/0096-print-dialog-for-avalonia.md#pd-1-as-built-2026-12-29).
+
+**Tested:** 268 tests on .NET 10 and .NET 11, with each of the 28 settings on a printer that has it, one whose print system doesn't apply it, and one that doesn't say. Six rules broken on purpose each failed a test. One test fails when `PrintOptions` gains a setting the dialog doesn't know. Not tried on real printers' capabilities yet, nor under Native AOT.
+
+**Fixed on the way:** [THIRD-PARTY-NOTICES.txt](../THIRD-PARTY-NOTICES.txt) didn't name Avalonia, MicroCom.Runtime or CommunityToolkit.Mvvm, which `Latiprimere.Documents.Designer` has brought in since its first release. CONTRIBUTING.md still said the demo was the only place that uses Avalonia.
+
+**Next:** PD-2, `PrintSource` and `PrintPreviewView`.
+
+---
+
+## 2026-12-29: A print dialog for Avalonia proposed and accepted (ADR 0096)
+
+**Drafted** (owner: "Update the plan and put together a new ADR for the avalonia print dialog"), on `feature/print-dialog-avalonia`: [ADR 0096](decisions/0096-print-dialog-for-avalonia.md), in work packages PD-1 to PD-6. No code has been changed.
+
+**Accepted the same day,** every decision as recommended, with Dutch beside English (owner: "Accept, add Dutch"). Who checks the Dutch is to be settled by PD-6.
+
+**Also:** [plan.md](plan.md) and the table above are brought up to date. Embedded fonts, documents as ZPL and ESC/POS, the designer and the shared source were still open there, though released in `11.0.16-preview`, and the plan's package table lacked every package since the health checks.
+
+**Learned:** Avalonia 12.2.2 has no printing in its documented API.
+
+**Next:** PD-1, the package and what it offers, with no window yet.
+
 ---
 
 ## 2026-12-29: Cloud printing reviewed, and ten bugs fixed (ADR 0094)

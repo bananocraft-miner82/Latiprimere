@@ -34,6 +34,30 @@ internal sealed class FakeGdiPrinter : IGdiPrinter
 		return this.NextJobId;
 	}
 
+	/// <summary>Gets or sets what the user does in the settings window: gives the settings after, from those before, or
+	/// <see langword="null"/> to cancel.</summary>
+	public Func<byte[], byte[]?> ChangeSettings { get; set; } = before => before;
+
+	/// <summary>Gets or sets the DEVMODE the settings window starts from.</summary>
+	public byte[] StartingDevMode { get; set; } = [];
+
+	/// <summary>Gets the settings the window was last shown with, the window it belonged to, and the kind of thread it was on.</summary>
+	public (GdiJobSettings Settings, nint OwnerWindow, bool IsPoolThread, ApartmentState Apartment)? LastShown { get; private set; }
+
+	/// <summary>Records the settings and does what <see cref="ChangeSettings"/> says.</summary>
+	/// <param name="settings">The settings.</param>
+	/// <param name="ownerWindow">The owner.</param>
+	/// <param name="cancellationToken">Not used.</param>
+	/// <returns>The settings before and after, or <see langword="null"/>.</returns>
+	public DriverSettings? ShowSettings(GdiJobSettings settings, nint ownerWindow, CancellationToken cancellationToken)
+	{
+		this.LastShown = (settings, ownerWindow, Thread.CurrentThread.IsThreadPoolThread, Thread.CurrentThread.GetApartmentState());
+
+		return this.ChangeSettings(this.StartingDevMode) is byte[] after
+			? new DriverSettings(this.StartingDevMode, this.StartingDevMode, after)
+			: null;
+	}
+
 	/// <summary>Gets or sets the margins <see cref="ReadMargins"/> gives.</summary>
 	public PageMargins? Margins { get; set; } = new PageMargins { TopMillimeters = 3.3, BottomMillimeters = 16, LeftMillimeters = 3.3, RightMillimeters = 3.3 };
 

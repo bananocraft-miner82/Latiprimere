@@ -1,4 +1,3 @@
-using System.Globalization;
 using System.Xml;
 using System.Xml.Linq;
 
@@ -73,6 +72,6 @@ internal static class EsclXml
 	/// <returns>The number, or <see langword="null"/> if there is none, or it is negative or too large.</returns>
 	internal static int? GetNumber(XElement parent, string name)
 	{
-		return int.TryParse(EsclXml.GetText(parent, name), NumberStyles.None, CultureInfo.InvariantCulture, out int number) ? number : null;
+		return WholeNumbers.ReadDigits<int>(EsclXml.GetText(parent, name));
 	}
 }

@@ -958,10 +958,6 @@
 		<value>Preview</value>
 		<comment>The Print tab's third column.</comment>
 	</data>
-	<data name="PreviewPage" xml:space="preserve">
-		<value>Page {0} of {1}</value>
-		<comment>{0} is the page shown, {1} the number of pages.</comment>
-	</data>
 	<data name="PreviewRaw" xml:space="preserve">
 		<value>Raw data can't be previewed; here it is as text, its other bytes in angle brackets.</value>
 	</data>
@@ -970,6 +966,14 @@
 	</data>
 	<data name="PrintButton" xml:space="preserve">
 		<value>Print</value>
+	</data>
+	<data name="PrintWithDialogButton" xml:space="preserve">
+		<value>Print with the dialog…</value>
+		<comment>A button beside Print, which opens Latiprimere.Dialogs.Avalonia's print dialog.</comment>
+	</data>
+	<data name="PrintWithDialogHint" xml:space="preserve">
+		<value>Opens Latiprimere's print dialog, as your own app can, starting from this printer. It has its own settings, not those chosen here.</value>
+		<comment>The button's tooltip.</comment>
 	</data>
 	<data name="PrintTestPageButton" xml:space="preserve">
 		<value>Print test page</value>

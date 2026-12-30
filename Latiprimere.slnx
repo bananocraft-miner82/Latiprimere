@@ -20,6 +20,7 @@
     <Project Path="src/Latiprimere.CloudPrinting.Server/Latiprimere.CloudPrinting.Server.csproj" />
     <Project Path="src/Latiprimere.Common/Latiprimere.Common.csproj" />
     <Project Path="src/Latiprimere.Cups/Latiprimere.Cups.csproj" />
+    <Project Path="src/Latiprimere.Dialogs.Avalonia/Latiprimere.Dialogs.Avalonia.csproj" />
     <Project Path="src/Latiprimere.Documents/Latiprimere.Documents.csproj" />
     <Project Path="src/Latiprimere.Documents.Commands/Latiprimere.Documents.Commands.csproj" />
     <Project Path="src/Latiprimere.Documents.Designer/Latiprimere.Documents.Designer.csproj" />
@@ -43,6 +44,7 @@
     <Project Path="tests/Latiprimere.CloudPrinting.Server.Tests/Latiprimere.CloudPrinting.Server.Tests.csproj" />
     <Project Path="tests/Latiprimere.Common.Tests/Latiprimere.Common.Tests.csproj" />
     <Project Path="tests/Latiprimere.Cups.Tests/Latiprimere.Cups.Tests.csproj" />
+    <Project Path="tests/Latiprimere.Dialogs.Avalonia.Tests/Latiprimere.Dialogs.Avalonia.Tests.csproj" />
     <Project Path="tests/Latiprimere.Documents.Tests/Latiprimere.Documents.Tests.csproj" />
     <Project Path="tests/Latiprimere.Documents.Commands.Tests/Latiprimere.Documents.Commands.Tests.csproj" />
     <Project Path="tests/Latiprimere.Documents.Designer.Tests/Latiprimere.Documents.Designer.Tests.csproj" />

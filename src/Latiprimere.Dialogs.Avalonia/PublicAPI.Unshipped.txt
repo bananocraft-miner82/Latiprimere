@@ -1,0 +1,44 @@
+#nullable enable
+Latiprimere.Dialogs.Avalonia.PrintChoice
+Latiprimere.Dialogs.Avalonia.PrintChoice.Options.get -> Latiprimere.PrintOptions!
+Latiprimere.Dialogs.Avalonia.PrintChoice.OpenDocumentAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Latiprimere.PrintContent!>!
+Latiprimere.Dialogs.Avalonia.PrintChoice.PrintChoice(Latiprimere.IPrinter! printer, Latiprimere.PrintOptions! options, Latiprimere.Dialogs.Avalonia.PrintSource? source = null) -> void
+Latiprimere.Dialogs.Avalonia.PrintChoice.Printer.get -> Latiprimere.IPrinter!
+Latiprimere.Dialogs.Avalonia.PrintDialog
+Latiprimere.Dialogs.Avalonia.PrintDialog.ChooseAsync(Avalonia.Controls.Window! owner, Latiprimere.Dialogs.Avalonia.PrintSource? source = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Latiprimere.Dialogs.Avalonia.PrintChoice?>!
+Latiprimere.Dialogs.Avalonia.PrintDialog.JobName.get -> string?
+Latiprimere.Dialogs.Avalonia.PrintDialog.JobName.set -> void
+Latiprimere.Dialogs.Avalonia.PrintDialog.OfferedOptions.get -> Latiprimere.PrintOptionKinds
+Latiprimere.Dialogs.Avalonia.PrintDialog.OfferedOptions.set -> void
+Latiprimere.Dialogs.Avalonia.PrintDialog.OffersPrinterSettings.get -> bool
+Latiprimere.Dialogs.Avalonia.PrintDialog.OffersPrinterSettings.set -> void
+Latiprimere.Dialogs.Avalonia.PrintDialog.Options.get -> Latiprimere.PrintOptions!
+Latiprimere.Dialogs.Avalonia.PrintDialog.Options.set -> void
+Latiprimere.Dialogs.Avalonia.PrintDialog.PrintAsync(Avalonia.Controls.Window! owner, Latiprimere.Dialogs.Avalonia.PrintSource! source, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Latiprimere.IPrintJob?>!
+Latiprimere.Dialogs.Avalonia.PrintDialog.PrintDialog(Latiprimere.IPrinterCatalog! catalog, Latiprimere.Preview.PrintPreview? preview = null) -> void
+Latiprimere.Dialogs.Avalonia.PrintDialog.PrinterId.get -> string?
+Latiprimere.Dialogs.Avalonia.PrintDialog.PrinterId.set -> void
+Latiprimere.Dialogs.Avalonia.PrintPreviewView
+Latiprimere.Dialogs.Avalonia.PrintPreviewView.Error.get -> System.Exception?
+Latiprimere.Dialogs.Avalonia.PrintPreviewView.Options.get -> Latiprimere.PrintOptions!
+Latiprimere.Dialogs.Avalonia.PrintPreviewView.Options.set -> void
+Latiprimere.Dialogs.Avalonia.PrintPreviewView.PageCount.get -> int
+Latiprimere.Dialogs.Avalonia.PrintPreviewView.PageNumber.get -> int
+Latiprimere.Dialogs.Avalonia.PrintPreviewView.PageNumber.set -> void
+Latiprimere.Dialogs.Avalonia.PrintPreviewView.Preview.get -> Latiprimere.Preview.PrintPreview?
+Latiprimere.Dialogs.Avalonia.PrintPreviewView.Preview.set -> void
+Latiprimere.Dialogs.Avalonia.PrintPreviewView.Printer.get -> Latiprimere.IPrinter?
+Latiprimere.Dialogs.Avalonia.PrintPreviewView.Printer.set -> void
+Latiprimere.Dialogs.Avalonia.PrintPreviewView.PrintPreviewView() -> void
+Latiprimere.Dialogs.Avalonia.PrintPreviewView.Source.get -> Latiprimere.Dialogs.Avalonia.PrintSource?
+Latiprimere.Dialogs.Avalonia.PrintPreviewView.Source.set -> void
+Latiprimere.Dialogs.Avalonia.PrintSource
+static Latiprimere.Dialogs.Avalonia.PrintSource.Create(System.Func<Latiprimere.PrintOptions!, System.Threading.CancellationToken, System.Threading.Tasks.Task<Latiprimere.PrintContent!>!>! create, Latiprimere.DocumentFormat format = Latiprimere.DocumentFormat.Pdf) -> Latiprimere.Dialogs.Avalonia.PrintSource!
+static Latiprimere.Dialogs.Avalonia.PrintSource.FromContent(Latiprimere.PrintContent! content) -> Latiprimere.Dialogs.Avalonia.PrintSource!
+static readonly Latiprimere.Dialogs.Avalonia.PrintPreviewView.ErrorProperty -> Avalonia.DirectProperty<Latiprimere.Dialogs.Avalonia.PrintPreviewView!, System.Exception?>!
+static readonly Latiprimere.Dialogs.Avalonia.PrintPreviewView.OptionsProperty -> Avalonia.StyledProperty<Latiprimere.PrintOptions!>!
+static readonly Latiprimere.Dialogs.Avalonia.PrintPreviewView.PageCountProperty -> Avalonia.DirectProperty<Latiprimere.Dialogs.Avalonia.PrintPreviewView!, int>!
+static readonly Latiprimere.Dialogs.Avalonia.PrintPreviewView.PageNumberProperty -> Avalonia.StyledProperty<int>!
+static readonly Latiprimere.Dialogs.Avalonia.PrintPreviewView.PreviewProperty -> Avalonia.StyledProperty<Latiprimere.Preview.PrintPreview?>!
+static readonly Latiprimere.Dialogs.Avalonia.PrintPreviewView.PrinterProperty -> Avalonia.StyledProperty<Latiprimere.IPrinter?>!
+static readonly Latiprimere.Dialogs.Avalonia.PrintPreviewView.SourceProperty -> Avalonia.StyledProperty<Latiprimere.Dialogs.Avalonia.PrintSource?>!

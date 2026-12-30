@@ -192,50 +192,6 @@ internal sealed class CatalogPrinter : IPrinter
 	}
 
 	/// <summary>
-	/// Gets the settings a job sets to other than their defaults.
-	/// </summary>
-	/// <param name="options">The job's options.</param>
-	/// <returns>Those settings.</returns>
-	internal static PrintOptionKinds GetSetOptions(PrintOptions options)
-	{
-		PrintOptions defaults = PrintOptions.Default;
-		PrintOptionKinds set = PrintOptionKinds.None;
-
-		set |= options.JobName is not null ? PrintOptionKinds.JobName : PrintOptionKinds.None;
-		set |= options.Copies != defaults.Copies ? PrintOptionKinds.Copies : PrintOptionKinds.None;
-		set |= options.Duplex != defaults.Duplex ? PrintOptionKinds.Duplex : PrintOptionKinds.None;
-		set |= options.Orientation != defaults.Orientation ? PrintOptionKinds.Orientation : PrintOptionKinds.None;
-		set |= options.MediaSize is not null ? PrintOptionKinds.MediaSize : PrintOptionKinds.None;
-		set |= options.ColorMode != defaults.ColorMode ? PrintOptionKinds.ColorMode : PrintOptionKinds.None;
-		set |= options.Scaling != defaults.Scaling ? PrintOptionKinds.Scaling : PrintOptionKinds.None;
-		set |= options.InputTray is not null ? PrintOptionKinds.InputTray : PrintOptionKinds.None;
-		set |= options.VendorOptions.Count > 0 ? PrintOptionKinds.VendorOptions : PrintOptionKinds.None;
-		set |= options.OutputFile is not null ? PrintOptionKinds.OutputFile : PrintOptionKinds.None;
-		set |= options.PageRanges.Count > 0 ? PrintOptionKinds.PageRanges : PrintOptionKinds.None;
-		set |= options.Collate is not null ? PrintOptionKinds.Collate : PrintOptionKinds.None;
-		set |= options.Quality != defaults.Quality ? PrintOptionKinds.Quality : PrintOptionKinds.None;
-		set |= options.Finishings.Count > 0 ? PrintOptionKinds.Finishings : PrintOptionKinds.None;
-		set |= options.OutputBin is not null ? PrintOptionKinds.OutputBin : PrintOptionKinds.None;
-		set |= options.MediaType is not null ? PrintOptionKinds.MediaType : PrintOptionKinds.None;
-		set |= options.Borderless ? PrintOptionKinds.Borderless : PrintOptionKinds.None;
-		set |= options.Hold ? PrintOptionKinds.Hold : PrintOptionKinds.None;
-		set |= options.Priority is not null ? PrintOptionKinds.Priority : PrintOptionKinds.None;
-		set |= options.Resolution is not null ? PrintOptionKinds.Resolution : PrintOptionKinds.None;
-		set |= options.PagesPerSheet != defaults.PagesPerSheet ? PrintOptionKinds.PagesPerSheet : PrintOptionKinds.None;
-		set |= options.ReleasePin is not null ? PrintOptionKinds.ReleasePin : PrintOptionKinds.None;
-		set |= options.AccountId is not null ? PrintOptionKinds.AccountId : PrintOptionKinds.None;
-		set |= options.AccountingUserId is not null ? PrintOptionKinds.AccountingUserId : PrintOptionKinds.None;
-		set |= options.BannerPages != defaults.BannerPages ? PrintOptionKinds.BannerPages : PrintOptionKinds.None;
-		set |= options.OptimizeFor != defaults.OptimizeFor ? PrintOptionKinds.OptimizeFor : PrintOptionKinds.None;
-		set |= options.Booklet != defaults.Booklet ? PrintOptionKinds.Booklet : PrintOptionKinds.None;
-		set |= options.Darkness != defaults.Darkness ? PrintOptionKinds.Darkness : PrintOptionKinds.None;
-		set |= options.PrintSpeed != defaults.PrintSpeed ? PrintOptionKinds.PrintSpeed : PrintOptionKinds.None;
-		set |= options.MediaTracking != defaults.MediaTracking ? PrintOptionKinds.MediaTracking : PrintOptionKinds.None;
-
-		return set;
-	}
-
-	/// <summary>
 	/// Submits a job in a span, recording how long it took and whether it failed. A setting the print system's printer
 	/// doesn't apply fails it as any other failure does; the caller's cancellation isn't a failure, and isn't measured.
 	/// </summary>
@@ -320,7 +276,7 @@ internal sealed class CatalogPrinter : IPrinter
 	/// <exception cref="NotSupportedException">It sets one.</exception>
 	private void ThrowIfNotApplied(PrintOptions options)
 	{
-		PrintOptionKinds notApplied = CatalogPrinter.GetSetOptions(options) & ~this.printer.AppliedOptions;
+		PrintOptionKinds notApplied = PrintOptionComparer.FindDifferences(options, PrintOptions.Default) & ~this.printer.AppliedOptions;
 
 		if (notApplied != PrintOptionKinds.None)
 		{

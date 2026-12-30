@@ -10,7 +10,7 @@
 
 	<!-- Shared source compiled in from Latiprimere.Common (ADR 0085). Discovery needs Tmds.MDns -->
 	<PropertyGroup>
-		<LatiprimereCommon>Connections;Discovery;Http</LatiprimereCommon>
+		<LatiprimereCommon>Connections;Discovery;Http;Numbers</LatiprimereCommon>
 	</PropertyGroup>
 
 	<ItemGroup>

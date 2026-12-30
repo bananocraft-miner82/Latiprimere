@@ -28,7 +28,7 @@ namespace Latiprimere.Ipp;
 internal sealed class IppNetworkPrintSystem : IPrintSystem
 {
 	/// <summary>The prefix of every printer identifier from this print system.</summary>
-	internal const string PrinterIdPrefix = "ipp:";
+	internal const string PrinterIdPrefix = PrintSystemPrefixes.Ipp;
 
 	/// <summary>The prefix of identifiers that name a discovered printer rather than give its URI.</summary>
 	internal const string DnsSdPrinterIdPrefix = "ipp:dnssd:";

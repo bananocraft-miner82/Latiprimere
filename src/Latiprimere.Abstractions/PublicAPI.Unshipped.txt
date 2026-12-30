@@ -1,4 +1,6 @@
 #nullable enable
+Latiprimere.IPrinterSettingsWindow
+Latiprimere.IPrinterSettingsWindow.ShowSettingsAsync(Latiprimere.PrintOptions! options, nint ownerWindow = 0, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Latiprimere.PrintOptions?>!
 Latiprimere.PrintAuthenticationException.IsCredentialUnavailable.get -> bool
 Latiprimere.PrintAuthenticationException.IsCredentialUnavailable.init -> void
 Latiprimere.PrintJobStatus.IsEndUnknown.get -> bool

@@ -86,7 +86,7 @@ The model panel lists the properties as a tree; dragging one onto text inserts a
 
 **D11. Printing, saving and opening.** Recommended:
 - **Open and save** `.lpdt` files, with `DocumentTemplate`'s default limits on opening. Save as PDF, through `Document.WritePdf`, filled or not.
-- **Print** through Latiprimere, in the app, to any printer the catalog finds, with the demo's print options left to the demo: the app's print dialog has the printer, paper, copies and page range only.
+- **Print** through Latiprimere, in the app, to any printer the catalog finds, with the demo's print options left to the demo: the app's print dialog has the printer, paper, copies and page range only. **Since built** ([ADR 0096](0096-print-dialog-for-avalonia.md), D12): the app uses Latiprimere's own print dialog, with a preview and each printer's settings.
 - **Model name:** a template saved with a model description or a `DocumentModelType` names that model in its manifest, so `Load` checks it. This needs one addition to `Latiprimere.Documents`: `DocumentTemplate.WithModelName(string?)`, as no public member sets a model name without its type today. It goes through an API review with the generator's description output (D9).
 
 **D12. Accessible and translatable.** Recommended: every command reachable from the keyboard, with arrow keys moving absolute items by 0.5 mm, or 0.1 mm with Shift; screen-reader names on every control; every string in `.resx`, English only for now, as the demo's are (ADR 0068, D4); light and dark as the system is.

@@ -15,7 +15,7 @@ namespace Latiprimere.Windows.Spooler;
 internal static partial class WindowsVendorOptions
 {
 	/// <summary>The prefix the Windows print system reads.</summary>
-	internal const string Prefix = "windows:";
+	internal const string Prefix = PrintSystemPrefixes.Windows;
 
 	/// <summary>A whole DEVMODE saved from the printer's driver, in base64.</summary>
 	internal const string DevModeKey = "windows:devmode";
@@ -103,6 +103,25 @@ internal static partial class WindowsVendorOptions
 		return devMode is null && printTicket is null && features.Count == 0
 			? WindowsVendorSettings.None
 			: new WindowsVendorSettings { DevMode = devMode, PrintTicket = printTicket, Features = features };
+	}
+
+	/// <summary>
+	/// Reads the paper a saved DEVMODE chooses.
+	/// </summary>
+	/// <param name="devMode">The DEVMODE, checked by <see cref="Read"/>, or <see langword="null"/>.</param>
+	/// <returns>Its DMPAPER_* number, or <see langword="null"/> if it chooses none by number.</returns>
+	internal static short? ReadPaperId(byte[]? devMode)
+	{
+		if (devMode is null)
+		{
+			return null;
+		}
+
+		uint fields = BinaryPrimitives.ReadUInt32LittleEndian(devMode.AsSpan((int)Marshal.OffsetOf<DevMode>(nameof(DevMode.Fields))));
+
+		return (fields & DevModeConstants.FieldPaperSize) == 0
+			? null
+			: BinaryPrimitives.ReadInt16LittleEndian(devMode.AsSpan((int)Marshal.OffsetOf<DevMode>(nameof(DevMode.PaperSize))));
 	}
 
 	/// <summary>

@@ -19,10 +19,10 @@ namespace Latiprimere.Ipp.Mapping;
 internal static partial class IppVendorAttributeMapper
 {
 	/// <summary>The prefix every IPP print system reads.</summary>
-	internal const string IppPrefix = "ipp:";
+	internal const string IppPrefix = PrintSystemPrefixes.Ipp;
 
 	/// <summary>The prefix only CUPS reads.</summary>
-	internal const string CupsPrefix = "cups:";
+	internal const string CupsPrefix = PrintSystemPrefixes.Cups;
 
 	/// <summary>The PIN that releases a job at the printer (PWG 5100.11), sent only over protected connections.</summary>
 	internal const string JobPassword = "job-password";

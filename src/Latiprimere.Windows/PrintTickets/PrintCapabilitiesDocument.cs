@@ -257,8 +257,8 @@ internal sealed class PrintCapabilitiesDocument
 				DisplayName  = PrintCapabilitiesDocument.ReadDisplayName(parameter) ?? PrintCapabilitiesDocument.DescribeName(name),
 				Kind         = isNumber ? VendorOptionKind.Number : VendorOptionKind.Text,
 				DefaultValue = defaultValues.GetValueOrDefault(name) ?? PrintCapabilitiesDocument.ReadProperty(parameter, PrintCapabilitiesDocument.DefaultValueProperty),
-				MinValue = isNumber ? PrintCapabilitiesDocument.ParseLong(PrintCapabilitiesDocument.ReadProperty(parameter, PrintCapabilitiesDocument.MinValueProperty)) : null,
-				MaxValue = isNumber ? PrintCapabilitiesDocument.ParseLong(PrintCapabilitiesDocument.ReadProperty(parameter, PrintCapabilitiesDocument.MaxValueProperty)) : null
+				MinValue = isNumber ? WholeNumbers.Read<long>(PrintCapabilitiesDocument.ReadProperty(parameter, PrintCapabilitiesDocument.MinValueProperty)) : null,
+				MaxValue = isNumber ? WholeNumbers.Read<long>(PrintCapabilitiesDocument.ReadProperty(parameter, PrintCapabilitiesDocument.MaxValueProperty)) : null
 			});
 		}
 
@@ -403,16 +403,6 @@ internal sealed class PrintCapabilitiesDocument
 		string text = words.ToString().Trim();
 
 		return text.Length == 0 ? name : char.ToUpperInvariant(text[0]) + text[1..];
-	}
-
-	/// <summary>
-	/// Parses a whole number, or returns <see langword="null"/>.
-	/// </summary>
-	/// <param name="text">The text.</param>
-	/// <returns>The number.</returns>
-	private static long? ParseLong(string? text)
-	{
-		return long.TryParse(text, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out long value) ? value : null;
 	}
 
 	/// <summary>
@@ -717,9 +707,9 @@ internal sealed class PrintCapabilitiesDocument
 
 		if (PrintCapabilitiesDocument.IsInteger(parameter))
 		{
-			long? number = PrintCapabilitiesDocument.ParseLong(value);
-			long? minimum = PrintCapabilitiesDocument.ParseLong(PrintCapabilitiesDocument.ReadProperty(parameter, PrintCapabilitiesDocument.MinValueProperty));
-			long? maximum = PrintCapabilitiesDocument.ParseLong(PrintCapabilitiesDocument.ReadProperty(parameter, PrintCapabilitiesDocument.MaxValueProperty));
+			long? number = WholeNumbers.Read<long>(value);
+			long? minimum = WholeNumbers.Read<long>(PrintCapabilitiesDocument.ReadProperty(parameter, PrintCapabilitiesDocument.MinValueProperty));
+			long? maximum = WholeNumbers.Read<long>(PrintCapabilitiesDocument.ReadProperty(parameter, PrintCapabilitiesDocument.MaxValueProperty));
 
 			if (number is null || number < minimum || number > maximum)
 			{

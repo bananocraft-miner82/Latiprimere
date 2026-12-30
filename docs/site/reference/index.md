@@ -27,6 +27,7 @@ The interfaces, records, enums and exceptions every package shares, in the `Lati
 - [IPdfRasterizer](/docs/reference/latiprimere-abstractions/ipdfrasterizer/): Turns PDF documents into pixels, for print systems that need images rather than PDF, such as the Windows spooler.
 - [IPrinter](/docs/reference/latiprimere-abstractions/iprinter/): A printer that can accept print jobs.
 - [IPrinterCatalog](/docs/reference/latiprimere-abstractions/iprintercatalog/): Finds the printers available to the application.
+- [IPrinterSettingsWindow](/docs/reference/latiprimere-abstractions/iprintersettingswindow/): A printer whose driver has a settings window of its own, as printers on Windows do. It is the only way to reach some drivers' features.
 - [IPrintJob](/docs/reference/latiprimere-abstractions/iprintjob/): A job that has been submitted to a printer.
 - [IPrintSystem](/docs/reference/latiprimere-abstractions/iprintsystem/): A platform print system, such as the Windows spooler or CUPS, implemented by a Latiprimere platform adapter.
 - [IRasterDocument](/docs/reference/latiprimere-abstractions/irasterdocument/): An opened document whose pages can be rendered to pixels, one horizontal band at a time.
@@ -274,6 +275,15 @@ A visual designer for document templates, as an Avalonia control to host in your
 - [DocumentDesigner](/docs/reference/latiprimere-documents-designer/documentdesigner/): A visual designer for documents and templates, as an Avalonia control: the pages as they print, the outline of a document's elements, a panel to change the chosen one's properties, and a model's properties to place. Open a template in it, let the user change it, then save what [DocumentDesigner.ToTemplate](/docs/reference/latiprimere-documents-designer/documentdesigner/#totemplate) gives, or print what [DocumentDesigner.ToDocument](/docs/reference/latiprimere-documents-designer/documentdesigner/#todocument) gives. Changes the user makes that couldn't print are refused as they're made.
 - [SavedBlock](/docs/reference/latiprimere-documents-designer/savedblock/): A block in the designer's toolbox under **Your blocks**: elements to put in any document, saved by the user, or given by the application that hosts the designer.
 - [SavedBlocksChangedEventArgs](/docs/reference/latiprimere-documents-designer/savedblockschangedeventargs/): What the user changed in the designer's saved blocks: one saved, renamed, replaced or deleted. For a new block [SavedBlocksChangedEventArgs.Removed](/docs/reference/latiprimere-documents-designer/savedblockschangedeventargs/#removed) is `null`, and for a deleted one [SavedBlocksChangedEventArgs.Added](/docs/reference/latiprimere-documents-designer/savedblockschangedeventargs/#added) is; renaming and replacing give both.
+
+## Latiprimere.Dialogs.Avalonia
+
+A print dialog for Avalonia apps, the same on Windows, Linux and macOS: every printer Latiprimere finds, the settings each one has, and a preview, which is also a control of its own.
+
+- [PrintChoice](/docs/reference/latiprimere-dialogs-avalonia/printchoice/): The printer and settings the user chose in a [PrintDialog](/docs/reference/latiprimere-dialogs-avalonia/printdialog/), and the document to print with them.
+- [PrintDialog](/docs/reference/latiprimere-dialogs-avalonia/printdialog/): A print dialog, the same on Windows, Linux and macOS: every printer Latiprimere finds, the settings each one has, and a preview of the pages.
+- [PrintPreviewView](/docs/reference/latiprimere-dialogs-avalonia/printpreviewview/): Shows a document as a printer would print it, one page at a time, with buttons to go to the others.
+- [PrintSource](/docs/reference/latiprimere-dialogs-avalonia/printsource/): The document a preview shows and a print dialog prints, which is read again for each.
 
 ## Latiprimere.AppSocket
 

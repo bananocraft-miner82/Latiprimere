@@ -27,6 +27,7 @@ namespace Latiprimere.Testing.Fakes;
 public sealed class FakeSocketPrinter : IAsyncDisposable
 {
 	private static readonly bool CanHoldPortWhileRefusing = !OperatingSystem.IsMacOS(); // Whether a held port is refused
+	private static readonly TimeSpan QuietTime = TimeSpan.FromMilliseconds(200); // How long nothing comes before it checks
 
 	private readonly CancellationTokenSource stopping = new CancellationTokenSource(); // Stops the accept loop
 	private readonly Lock gate = new Lock();                                     // Guards the connection list and the loop
@@ -315,7 +316,7 @@ public sealed class FakeSocketPrinter : IAsyncDisposable
 					await Task.Delay(20, stop).ConfigureAwait(false);
 				}
 
-				int read = await socket.ReceiveAsync(buffer, SocketFlags.None, stop).ConfigureAwait(false);
+				int read = await this.ReceiveAsync(socket, buffer, stop).ConfigureAwait(false);
 
 				if (read == 0)
 				{
@@ -364,5 +365,31 @@ public sealed class FakeSocketPrinter : IAsyncDisposable
 			// The client reset the connection, or the printer is stopping
 			connection.End(wasReset: exception is SocketException, sawEnd: false);
 		}
+	}
+
+	/// <summary>
+	/// Receives the next part of what a connection sends.
+	/// </summary>
+	/// <remarks>
+	/// A client's reset can go unseen when it comes while reading is held back and the buffers are full. The connection
+	/// then only looks quiet, and would be waited on for ever. So one whose reading was held back is sent a status byte
+	/// whenever it is quiet, as printers that send status do: a client that has gone answers it with another reset, and
+	/// one that hasn't ignores it. Others aren't sent any, as they get only what their test says.
+	/// </remarks>
+	/// <param name="socket">The connection.</param>
+	/// <param name="buffer">Where to put it.</param>
+	/// <param name="stop">Cancelled when the printer stops.</param>
+	/// <returns>How many bytes came; 0 once the client has sent everything.</returns>
+	/// <exception cref="SocketException">The client reset the connection.</exception>
+	private async Task<int> ReceiveAsync(Socket socket, byte[] buffer, CancellationToken stop)
+	{
+		Task<int> receiving = socket.ReceiveAsync(buffer, SocketFlags.None, stop).AsTask();
+
+		while (this.Options.PauseReading && await Task.WhenAny(receiving, Task.Delay(FakeSocketPrinter.QuietTime, stop)).ConfigureAwait(false) != receiving)
+		{
+			await socket.SendAsync(new byte[] { 0 }, SocketFlags.None, stop).ConfigureAwait(false);
+		}
+
+		return await receiving.ConfigureAwait(false);
 	}
 }
