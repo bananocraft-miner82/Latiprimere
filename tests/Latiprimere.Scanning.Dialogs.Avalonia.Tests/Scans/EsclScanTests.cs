@@ -77,6 +77,37 @@ public sealed class EsclScanTests(HeadlessSessionFixture headless)
 	}
 
 	[Fact]
+	public async Task GivenAOneSidedFeederWhenBothSidesAreScannedThenItIsAskedForOneSideTwice()
+	{
+		await using FakeScanner scanner = await FakeScanner.StartAsync
+		(
+			new FakeScannerOptions { Profile = FakeScannerProfile.Office with { FeederDuplex = null } },
+			TestContext.Current.CancellationToken
+		);
+
+		await using ServiceProvider services = EsclScanTests.MakeServices(scanner);
+
+		await headless.RunAsync(async () =>
+		{
+			// Arrange
+			scanner.Behaviour.SheetsInFeeder = 3;
+			ScanDialogModel model = await EsclScanTests.OpenAsync(services, scanner);
+			model.Form!.IsDuplex = true;
+
+			// Act — the second time the feeder is still empty
+			await model.ScanCommand.ExecuteAsync(null);
+			await model.ScanCommand.ExecuteAsync(null);
+			(string?, TwoPassStep) empty = (model.Message?.Title, model.TwoPass);
+			scanner.Behaviour.SheetsInFeeder = 3;
+			await model.ScanCommand.ExecuteAsync(null);
+
+			// Assert
+			Assert.Equal(("There is no paper in the feeder.", TwoPassStep.Backs), empty);
+			Assert.Equal((null, TwoPassStep.InOrder, 6), (model.Message, model.TwoPass, model.Pages.Items.Count));
+		});
+	}
+
+	[Fact]
 	public async Task GivenABusyScannerWhenScannedThenItWaitsForIt()
 	{
 		await using FakeScanner scanner = await FakeScanner.StartAsync

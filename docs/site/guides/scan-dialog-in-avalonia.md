@@ -81,6 +81,24 @@ On a Mac, it is Command instead of Ctrl.
 
 New pages come after those already there. If a scan fails, as when paper jams, the dialog says what to do, and the pages before it stay. Closing the dialog with pages in it asks first.
 
+## Both sides with a one-sided feeder
+
+**Both sides of the paper** is there for every scanner with a feeder. If the feeder does both sides itself, that is one scan. If it does one side at a time, the dialog leads the user through two passes:
+
+1. **Scan** scans the fronts.
+2. The dialog asks for the backs. The user puts the whole stack back in the feeder, with the other side to be scanned, the sheets in the same order and the same edge going in first.
+3. **Scan the backs** scans the other sides, and the dialog puts each one behind its front.
+
+Your app does nothing for this, and gets the pages in their final order. To have the setting ticked from the start, set `Duplex` in the dialog's `Options`.
+
+- **Backs in the wrong order or upside down:** **Reverse the backs** and **Turn the backs upside down** put them all right at once. The dialog remembers that for the scanner until your app closes.
+- **Different numbers of fronts and backs:** nothing is put in order, as two sheets may have gone through together. The user can scan the backs again, or both sides if a front seems to be missing, or keep the pages and arrange them by hand.
+- **A jam or a stop:** the pages so far stay, and the user scans the rest.
+- **A stack larger than the feeder:** do both sides of the first part, then both sides of the next.
+- **No backs after all:** **Leave out the backs** keeps the fronts. **Done** can't be used before that, so the backs aren't forgotten.
+
+**Have the user look through the pages.** If as many sheets went through together in both passes, the numbers match and the dialog can't tell.
+
 ## Start from your own settings
 
 ```csharp

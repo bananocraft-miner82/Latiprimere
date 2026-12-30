@@ -72,13 +72,13 @@ internal sealed class ScanForm : ObservableObject
 		}
 	}
 
-	/// <summary>Gets a value indicating whether both sides can be asked for: from the feeder, and never from the
+	/// <summary>Gets a value indicating whether both sides can be asked for: from any feeder, and never from the
 	/// glass.</summary>
 	public bool IsDuplexOffered
 	{
 		get
 		{
-			return this.feederDuplex is not null && this.ChosenSource != ScanSource.Flatbed;
+			return this.feeder is not null && this.ChosenSource != ScanSource.Flatbed;
 		}
 	}
 
@@ -99,6 +99,16 @@ internal sealed class ScanForm : ObservableObject
 		}
 	}
 
+	/// <summary>Gets a value indicating whether both sides are wanted from a feeder that does one at a time, so the user
+	/// has to put the stack back for the backs (ADR 0102, D1).</summary>
+	public bool NeedsTwoPasses
+	{
+		get
+		{
+			return this.IsDuplex && this.feederDuplex is null;
+		}
+	}
+
 	/// <summary>Gets where the scan is from.</summary>
 	private ScanSource ChosenSource
 	{
@@ -111,13 +121,13 @@ internal sealed class ScanForm : ObservableObject
 	/// <summary>
 	/// Makes the options to scan with.
 	/// </summary>
-	/// <returns>The options, always as JPEG.</returns>
+	/// <returns>The options, always as JPEG. Of two passes, they are each one's: one side, from the feeder.</returns>
 	public ScanOptions Build()
 	{
 		return this.Wanted with
 		{
-			Source     = this.ChosenSource,
-			Duplex     = this.IsDuplex,
+			Source     = this.NeedsTwoPasses ? ScanSource.Feeder : this.ChosenSource,
+			Duplex     = this.IsDuplex && !this.NeedsTwoPasses,
 			ColorMode  = this.ReadColor(),
 			Resolution = this.ReadResolution(),
 			MediaSize  = this.Paper.Selected?.Value as MediaSize,
@@ -207,6 +217,7 @@ internal sealed class ScanForm : ObservableObject
 	{
 		this.OnPropertyChanged(nameof(this.IsDuplexOffered));
 		this.OnPropertyChanged(nameof(this.IsDuplex));
+		this.OnPropertyChanged(nameof(this.NeedsTwoPasses));
 
 		IReadOnlyList<ScanSourceCapabilities> places = this.ListPlaces();
 		this.ShowColors(places);
@@ -220,7 +231,7 @@ internal sealed class ScanForm : ObservableObject
 	/// <returns>What the scanner does from each: a setting has to suit them all.</returns>
 	private IReadOnlyList<ScanSourceCapabilities> ListPlaces()
 	{
-		ScanSourceCapabilities? fed = this.IsDuplex ? this.feederDuplex : this.feeder;
+		ScanSourceCapabilities? fed = this.IsDuplex ? this.feederDuplex ?? this.feeder : this.feeder;
 
 		// Both sides are always from the feeder
 		ScanSourceCapabilities?[] places = this.ChosenSource switch

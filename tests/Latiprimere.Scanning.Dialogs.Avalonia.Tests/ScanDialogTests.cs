@@ -7,6 +7,7 @@ using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Input;
 using Avalonia.VisualTree;
+using Latiprimere.Rendering;
 using Latiprimere.Scanning.Dialogs.Avalonia.Pages;
 using Latiprimere.Scanning.Dialogs.Avalonia.Scans;
 using Latiprimere.Scanning.Dialogs.Avalonia.Tests.Fakes;
@@ -43,12 +44,12 @@ public sealed class ScanDialogTests(HeadlessSessionFixture headless)
 			(Window owner, ScanDialogWindow window, Task<ScannedPages?> scanning) = await OpenAsync(dialog);
 
 			// Act — the button that scans has the keyboard, also after a scan
-			PressSpace(window);
+			await PressAsync(window, PhysicalKey.Space);
 			await WaitAsync(() => Find<Button>(window, "ScanButton").IsFocused && Model(window).Pages.Items.Count == 1);
-			PressSpace(window);
+			await PressAsync(window, PhysicalKey.Space);
 			await WaitAsync(() => Find<Button>(window, "ScanButton").IsFocused && Model(window).Pages.Items.Count == 2);
 			Find<Button>(window, "DoneButton").Focus();
-			PressSpace(window);
+			await PressAsync(window, PhysicalKey.Space);
 			using ScannedPages? pages = await scanning;
 
 			// Assert
@@ -95,13 +96,13 @@ public sealed class ScanDialogTests(HeadlessSessionFixture headless)
 			window.Close();
 			await WaitAsync(() => Find<Button>(window, "KeepButton").IsFocused);
 			(bool, bool) asked = (window.IsVisible, Find<Button>(window, "CancelButton").IsEffectivelyVisible);
-			window.KeyPressQwerty(PhysicalKey.Escape, RawInputModifiers.None);
+			await PressAsync(window, PhysicalKey.Escape);
 			await WaitAsync(() => Find<Button>(window, "DoneButton").IsFocused);
 			(bool, int, bool) kept = (window.IsVisible, Model(window).Pages.Items.Count, Model(window).IsAskingToDiscard);
-			window.KeyPressQwerty(PhysicalKey.Escape, RawInputModifiers.None);
+			await PressAsync(window, PhysicalKey.Escape);
 			await WaitAsync(() => Find<Button>(window, "KeepButton").IsFocused);
 			Find<Button>(window, "DiscardButton").Focus();
-			PressSpace(window);
+			await PressAsync(window, PhysicalKey.Space);
 
 			// Assert
 			Assert.Equal((true, false), asked);
@@ -148,7 +149,7 @@ public sealed class ScanDialogTests(HeadlessSessionFixture headless)
 			this.office.Scans.Enqueue(slow);
 			ScanDialog dialog = new ScanDialog(new OfficeScannerCatalog(this.office));
 			(Window owner, ScanDialogWindow window, Task<ScannedPages?> scanning) = await OpenAsync(dialog);
-			PressSpace(window);
+			await PressAsync(window, PhysicalKey.Space);
 			await WaitAsync(() => Find<Button>(window, "CancelButton").IsFocused && Model(window).HasPages);
 
 			// Act
@@ -407,7 +408,7 @@ public sealed class ScanDialogTests(HeadlessSessionFixture headless)
 			Find<Button>(window, "LaterButton").Focus();
 
 			// Act — it is the last page then
-			PressSpace(window);
+			await PressAsync(window, PhysicalKey.Space);
 			await WaitForPageFocusAsync(window, 1);
 
 			// Assert
@@ -534,11 +535,14 @@ public sealed class ScanDialogTests(HeadlessSessionFixture headless)
 			Select(window, "SourceBox", ScanSource.Feeder);
 			Select(window, "ColorBox", ScanColorMode.Grayscale);
 			Select(window, "PaperBox", null);
-			Find<CheckBox>(window, "DuplexBox").IsChecked = true;
+			CheckBox duplex = Find<CheckBox>(window, "DuplexBox");
+			duplex.IsChecked = true;
+			bool isExplained = Find<TextBlock>(window, "TwoPassesText").IsEffectivelyVisible || AutomationProperties.GetHelpText(duplex) is not null;
 			await Model(window).ScanCommand.ExecuteAsync(null);
 
-			// Assert
+			// Assert — the feeder does both sides in one pass
 			Assert.False(hasDuplex);
+			Assert.False(isExplained);
 
 			Assert.Equal
 			(
@@ -556,6 +560,308 @@ public sealed class ScanDialogTests(HeadlessSessionFixture headless)
 			);
 
 			owner.Close();
+		});
+	}
+
+	[Fact]
+	public async Task GivenAOneSidedFeederWhenBothSidesAreScannedByKeyboardThenEachStepIsShownAndSaid()
+	{
+		await headless.RunAsync(async () =>
+		{
+			// Arrange
+			(Window owner, ScanDialogWindow window, Task<ScannedPages?> scanning) = await this.OpenOneSidedAsync([1, 3], [4, 2]);
+			Button scan = Find<Button>(window, "ScanButton");
+			Button done = Find<Button>(window, "DoneButton");
+
+			string explained = Find<TextBlock>(window, "TwoPassesText").IsEffectivelyVisible
+				? AutomationProperties.GetHelpText(Find<CheckBox>(window, "DuplexBox")) ?? ""
+				: "";
+
+			string[] before = ListStackButtons(window);
+
+			// Act
+			await PressAsync(window, PhysicalKey.Space);
+			await WaitAsync(() => scan.IsFocused && Model(window).TwoPass == TwoPassStep.Backs);
+			window.UpdateLayout();
+			(string[], object?, bool, bool, bool) between = (ListStackButtons(window), scan.Content, scan.Classes.Contains("accent"), done.Classes.Contains("accent"), done.IsEffectivelyEnabled);
+			string prompt = AutomationProperties.GetName(Find<ScrollViewer>(window, "PromptBox")) ?? "";
+			await PressAsync(window, PhysicalKey.Space);
+			await WaitAsync(() => scan.IsFocused && Model(window).TwoPass == TwoPassStep.InOrder);
+			window.UpdateLayout();
+			string[] after = ListStackButtons(window);
+			Find<Button>(window, "TurnBacksButton").Focus();
+			await PressAsync(window, PhysicalKey.Space);
+			bool stays = Find<Button>(window, "TurnBacksButton").IsFocused;
+			done.Focus();
+			await PressAsync(window, PhysicalKey.Space);
+			using ScannedPages? pages = await scanning;
+
+			// Assert
+			Assert.Equal("In two passes: first the fronts, then the backs.", explained);
+			Assert.Empty(before);
+			Assert.Equal(["LeaveBacksButton"], between.Item1);
+			Assert.Equal(("Scan the backs", true, false, false), (between.Item2, between.Item3, between.Item4, between.Item5));
+			Assert.Equal("Now the backs.", prompt);
+			Assert.Equal(["ReverseBacksButton", "TurnBacksButton"], after);
+			Assert.True(stays);
+			Assert.Equal([RasterRotation.None, RasterRotation.Half, RasterRotation.None, RasterRotation.Half], pages?.Select(page => page.Rotation) ?? []);
+			owner.Close();
+		});
+	}
+
+	[Fact]
+	public async Task GivenTheBacksLeftOutWhenEnterIsHeldThenTheDialogStaysAndDoneHasTheKeyboard()
+	{
+		await headless.RunAsync(async () =>
+		{
+			// Arrange
+			(Window owner, ScanDialogWindow window, Task<ScannedPages?> scanning) = await this.OpenOneSidedAsync([1, 3]);
+			await Model(window).ScanCommand.ExecuteAsync(null);
+			await WaitAsync(() => Find<Button>(window, "ScanButton").IsFocused);
+			window.UpdateLayout();
+			Find<Button>(window, "LeaveBacksButton").Focus();
+
+			// Act
+			window.KeyPressQwerty(PhysicalKey.Enter, RawInputModifiers.None);
+			await WaitAsync(() => Find<Button>(window, "DoneButton").IsFocused);
+			window.KeyPressQwerty(PhysicalKey.Enter, RawInputModifiers.None);
+			bool isHeldBack = !scanning.IsCompleted && window.IsVisible;
+			window.KeyReleaseQwerty(PhysicalKey.Enter, RawInputModifiers.None);
+			await Task.Delay(80, TestContext.Current.CancellationToken);
+			window.KeyPressQwerty(PhysicalKey.Enter, RawInputModifiers.None);
+			using ScannedPages? pages = await scanning;
+
+			// Assert
+			Assert.True(isHeldBack);
+			Assert.Equal(2, pages?.Count);
+			owner.Close();
+		});
+	}
+
+	[Fact]
+	public async Task GivenFrontsThatEndedEarlyWhenShownThenTheBacksCanBeScannedToo()
+	{
+		await headless.RunAsync(async () =>
+		{
+			// Arrange
+			(Window owner, ScanDialogWindow window, _) = await this.OpenOneSidedAsync();
+			this.office.Scans.Enqueue(new OfficeScanJob { Failure = new ScanException("Stuck.") { Reason = ScanFailureReason.FeederJam } });
+			this.office.Scans.Enqueue(new ScanException("Empty.") { Reason = ScanFailureReason.FeederEmpty });
+
+			// Act
+			await Model(window).ScanCommand.ExecuteAsync(null);
+			window.UpdateLayout();
+			(bool, bool) shown = (Find<ScrollViewer>(window, "MessageBox").IsEffectivelyVisible, Find<ScrollViewer>(window, "PromptBox").IsEffectivelyVisible);
+			Find<Button>(window, "ScanBacksButton").Focus();
+			await PressAsync(window, PhysicalKey.Space);
+			await Model(window).Scanning;
+
+			// Assert — the glass is no way out now
+			Assert.Equal((true, true), shown);
+			Assert.Equal(("There is no paper in the feeder.", null), (Model(window).Message?.Title, Model(window).Message?.Detail));
+			owner.Close();
+		});
+	}
+
+	[Fact]
+	public async Task GivenTheBacksStillToComeWhenTheUserGoesBackFromClosingThenTheNextStepHasTheKeyboard()
+	{
+		await headless.RunAsync(async () =>
+		{
+			// Arrange
+			(Window owner, ScanDialogWindow window, _) = await this.OpenOneSidedAsync([1, 3]);
+			await Model(window).ScanCommand.ExecuteAsync(null);
+			await WaitAsync(() => Find<Button>(window, "ScanButton").IsFocused);
+
+			// Act
+			await PressAsync(window, PhysicalKey.Escape);
+			await WaitAsync(() => Find<Button>(window, "KeepButton").IsFocused);
+			window.UpdateLayout();
+			(string[], bool) asked = (ListStackButtons(window), Find<ScrollViewer>(window, "PromptBox").IsEffectivelyVisible);
+			await PressAsync(window, PhysicalKey.Space);
+			await WaitAsync(() => !Find<Button>(window, "KeepButton").IsEffectivelyVisible);
+			await WaitAsync(() => Find<Button>(window, "ScanButton").IsFocused);
+			window.UpdateLayout();
+
+			// Assert — the question has the place of what to do next
+			Assert.Empty(asked.Item1);
+			Assert.False(asked.Item2);
+			Assert.Equal(["LeaveBacksButton"], ListStackButtons(window));
+			Assert.Equal(TwoPassStep.Backs, Model(window).TwoPass);
+			owner.Close();
+		});
+	}
+
+	[Theory]
+	[InlineData(PhysicalKey.Enter, false)]
+	[InlineData(PhysicalKey.Enter, true)]
+	[InlineData(PhysicalKey.Space, true)]
+	[InlineData(PhysicalKey.Escape, false)]
+	public async Task GivenPagesWhenTheKeyThatCancelsIsHeldThenTheAppDoesNotGetThem(PhysicalKey key, bool isReleasedForEachRepeat)
+	{
+		await headless.RunAsync(async () =>
+		{
+			// Arrange — it asks first, and "Go back" and "Done" would follow
+			(Window owner, ScanDialogWindow window, Task<ScannedPages?> scanning) = await this.OpenWithPagesAsync(2);
+			Find<Button>(window, "CancelButton").Focus();
+
+			// Act
+			await HoldAsync(window, key, isReleasedForEachRepeat);
+
+			// Assert
+			Assert.False(scanning.IsCompleted);
+			Assert.True(Model(window).IsAskingToDiscard);
+			owner.Close();
+		});
+	}
+
+	[Fact]
+	public async Task GivenTheBacksStillToComeWhenEnterIsHeldOnGoBackThenNothingIsScanned()
+	{
+		await headless.RunAsync(async () =>
+		{
+			// Arrange
+			(Window owner, ScanDialogWindow window, _) = await this.OpenOneSidedAsync([1, 3], [4, 2]);
+			await Model(window).ScanCommand.ExecuteAsync(null);
+			await PressAsync(window, PhysicalKey.Escape);
+			await WaitAsync(() => Find<Button>(window, "KeepButton").IsFocused);
+
+			// Act
+			await HoldAsync(window, PhysicalKey.Enter);
+			bool isNext = Find<Button>(window, "ScanButton").IsFocused;
+			int held = this.office.Asked.Count;
+			await PressAsync(window, PhysicalKey.Enter);
+			await Model(window).Scanning;
+
+			// Assert — once it is let go of, it scans
+			Assert.Equal((true, 1), (isNext, held));
+			Assert.Equal(TwoPassStep.InOrder, Model(window).TwoPass);
+			owner.Close();
+		});
+	}
+
+	[Fact]
+	public async Task GivenEnterHeldOnScanWhenTheKeyboardGoesToStopThenTheScanGoesOn()
+	{
+		await headless.RunAsync(async () =>
+		{
+			// Arrange
+			this.office.Scans.Enqueue(new OfficeScanJob { Hangs = true });
+			(Window owner, ScanDialogWindow window, _) = await OpenAsync(new ScanDialog(new OfficeScannerCatalog(this.office)));
+
+			// Act
+			await HoldAsync(window, PhysicalKey.Enter);
+
+			// Assert
+			Assert.True(Find<Button>(window, "CancelButton").IsFocused);
+			Assert.Equal((true, false), (Model(window).IsScanning, Model(window).IsCancelling));
+			Model(window).AbandonForApp();
+			await Model(window).Scanning;
+			owner.Close();
+		});
+	}
+
+	[Theory]
+	[InlineData("ReverseBacksButton", "The backs are now in the order they were scanned.", "The backs are now in the reverse of the order they were scanned.")]
+	[InlineData("TurnBacksButton", "The backs are now turned upside down.", "The backs are now the way up they were scanned.")]
+	public async Task GivenPagesInOrderWhenTheBacksArePutAnotherWayThenAScreenReaderIsToldEachTime(string button, string first, string second)
+	{
+		await headless.RunAsync(async () =>
+		{
+			// Arrange
+			(Window owner, ScanDialogWindow window, _) = await this.OpenOneSidedAsync([1, 3], [4, 2]);
+			await Model(window).ScanCommand.ExecuteAsync(null);
+			await Model(window).ScanCommand.ExecuteAsync(null);
+			await WaitAsync(() => Find<Button>(window, "ScanButton").IsFocused);
+			window.UpdateLayout();
+			Find<Button>(window, button).Focus();
+
+			// Act
+			await PressAsync(window, PhysicalKey.Space);
+			string[] once = ListSaid(window);
+			await PressAsync(window, PhysicalKey.Space);
+			string[] twice = ListSaid(window);
+
+			// Assert
+			Assert.Contains(first, once);
+			Assert.Contains(second, twice);
+			Assert.DoesNotContain(first, twice);
+			owner.Close();
+		});
+	}
+
+	[Fact]
+	public async Task GivenTheBacksStillToComeWhenAPageIsDraggedThenItStays()
+	{
+		await headless.RunAsync(async () =>
+		{
+			// Arrange
+			(Window owner, ScanDialogWindow window, _) = await this.OpenOneSidedAsync([1, 3]);
+			await Model(window).ScanCommand.ExecuteAsync(null);
+			await WaitAsync(() => Find<Button>(window, "ScanButton").IsFocused);
+			window.UpdateLayout();
+
+			// Act
+			window.MouseDown(FindPoint(window, 0, 0.5), MouseButton.Left);
+			window.MouseMove(FindPoint(window, 1, 0.8), RawInputModifiers.LeftMouseButton);
+			bool isLineShown = Find<Border>(window, "DropLine").IsVisible;
+			window.MouseUp(FindPoint(window, 1, 0.8), MouseButton.Left);
+
+			// Assert
+			Assert.False(isLineShown);
+			Assert.Equal("1 3", Describe(Model(window)));
+			owner.Close();
+		});
+	}
+
+	[Theory]
+	[InlineData("en")]
+	[InlineData("nl")]
+	public async Task GivenASmallScreenWhenAPassEndsEarlyThenTheButtonsAreStillInSight(string language)
+	{
+		await headless.RunAsync(async () =>
+		{
+			CultureInfo before = CultureInfo.CurrentUICulture;
+
+			try
+			{
+				// Arrange — the longest message, with what to do next
+				CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo(language);
+				this.office.Capabilities = this.office.Capabilities with { FeederDuplex = null };
+				this.office.Scans.Enqueue(new OfficeScanJob { Failure = new ScanException(string.Join(' ', Enumerable.Repeat("It could not be reached.", 20))) });
+
+				ScanDialogModel model = new ScanDialogModel(new ScanDialogSetup
+				{
+					Catalog = new OfficeScannerCatalog(this.office),
+					Options = new ScanOptions { Duplex = true },
+					Memory  = new ScanDialogMemory()
+				});
+
+				ScanDialogWindow window = new ScanDialogWindow(model);
+
+				// Act
+				window.LimitTo(new Size(960, 492));
+				window.Show();
+				await WaitAsync(() => model.ScanCommand.CanExecute(null));
+				await model.ScanCommand.ExecuteAsync(null);
+				window.UpdateLayout();
+
+				// Assert
+				Assert.Equal(TwoPassStep.Fronts, model.TwoPass);
+
+				Assert.All(["ScanButton", "ScanBacksButton", "LeaveBacksButton", "DoneButton", "CancelButton"], name =>
+				{
+					Button button = Find<Button>(window, name);
+					Assert.InRange(button.TranslatePoint(new Point(0, button.Bounds.Height), window)!.Value.Y, 1, window.ClientSize.Height); // It is in the window
+					Assert.InRange(button.TranslatePoint(new Point(button.Bounds.Width, 0), window)!.Value.X, 1, window.ClientSize.Width);
+				});
+
+				window.Close();
+			}
+			finally
+			{
+				CultureInfo.CurrentUICulture = before;
+			}
 		});
 	}
 
@@ -704,6 +1010,19 @@ public sealed class ScanDialogTests(HeadlessSessionFixture headless)
 		return (owner, window, scanning);
 	}
 
+	/// <summary>Opens the dialog for both sides on a scanner whose feeder does one, which gives scans of these pages.</summary>
+	private Task<(Window Owner, ScanDialogWindow Window, Task<ScannedPages?> Scanning)> OpenOneSidedAsync(params int[][] scans)
+	{
+		this.office.Capabilities = this.office.Capabilities with { FeederDuplex = null };
+
+		foreach (int[] pages in scans)
+		{
+			this.office.Scans.Enqueue(new OfficeScanJob { Pages = [.. pages.Select(OfficeScanJob.MakePage)] });
+		}
+
+		return OpenAsync(new ScanDialog(new OfficeScannerCatalog(this.office)) { Options = new ScanOptions { Duplex = true } });
+	}
+
 	/// <summary>Opens the dialog, and scans pages that are 101, 102 and so on pixels high.</summary>
 	private async Task<(Window Owner, ScanDialogWindow Window, Task<ScannedPages?> Scanning)> OpenWithPagesAsync(int count)
 	{
@@ -729,6 +1048,28 @@ public sealed class ScanDialogTests(HeadlessSessionFixture headless)
 		return window.FindControl<T>(name)!; // In the window's own XAML
 	}
 
+	/// <summary>Lists the buttons shown that are only for a stack scanned in two passes.</summary>
+	private static string[] ListStackButtons(ScanDialogWindow window)
+	{
+		string[] names = ["ScanBacksButton", "LeaveBacksButton", "ReverseBacksButton", "TurnBacksButton"];
+
+		return [.. names.Where(name => Find<Button>(window, name).IsEffectivelyVisible)];
+	}
+
+	/// <summary>Lists the texts shown that a screen reader says when they change.</summary>
+	private static string[] ListSaid(ScanDialogWindow window)
+	{
+		window.UpdateLayout();
+
+		return
+		[
+			.. window.GetVisualDescendants()
+				.OfType<TextBlock>()
+				.Where(text => text.IsEffectivelyVisible && AutomationProperties.GetLiveSetting(text) != AutomationLiveSetting.Off)
+				.Select(text => text.Text ?? "")
+		];
+	}
+
 	/// <summary>Gives what a screen reader calls a control.</summary>
 	private static string NameOf(Control control)
 	{
@@ -750,13 +1091,6 @@ public sealed class ScanDialogTests(HeadlessSessionFixture headless)
 		box.SelectedItem = box.ItemsSource!.Cast<Choice>().Single(choice => Equals(choice.Value, value)); // It has choices
 	}
 
-	/// <summary>Presses the button that has the keyboard.</summary>
-	private static void PressSpace(Window window)
-	{
-		window.KeyPressQwerty(PhysicalKey.Space, RawInputModifiers.None);
-		window.KeyReleaseQwerty(PhysicalKey.Space, RawInputModifiers.None);
-	}
-
 	/// <summary>Presses a key and lets go of it, not at once after another time.</summary>
 	private static async Task PressAsync(Window window, PhysicalKey key)
 	{
@@ -764,6 +1098,24 @@ public sealed class ScanDialogTests(HeadlessSessionFixture headless)
 		await Task.Delay(80, TestContext.Current.CancellationToken);
 		window.KeyPressQwerty(key, RawInputModifiers.None);
 		window.KeyReleaseQwerty(key, RawInputModifiers.None);
+	}
+
+	/// <summary>Holds a key down long enough to repeat, without letting go of it. On Linux, each repeat comes with a release
+	/// of its own.</summary>
+	private static async Task HoldAsync(ScanDialogWindow window, PhysicalKey key, bool isReleasedForEachRepeat = false)
+	{
+		for (int repeat = 0; repeat < 6 && window.IsVisible; repeat++)
+		{
+			window.KeyPressQwerty(key, RawInputModifiers.None);
+
+			if (isReleasedForEachRepeat)
+			{
+				window.KeyReleaseQwerty(key, RawInputModifiers.None);
+			}
+
+			window.UpdateLayout();
+			await Task.Delay(15, TestContext.Current.CancellationToken);
+		}
 	}
 
 	/// <summary>Writes the pages' first numbers, in the order they are in now.</summary>

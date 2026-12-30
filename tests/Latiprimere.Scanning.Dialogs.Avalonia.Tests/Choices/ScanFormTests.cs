@@ -114,6 +114,49 @@ public sealed class ScanFormTests
 		Assert.Contains(nameof(form.IsDuplexOffered), changed);
 	}
 
+	[Theory]
+	[InlineData(ScanSource.Automatic)]
+	[InlineData(ScanSource.Feeder)]
+	public void GivenAOneSidedFeederWhenBothSidesAreChosenThenEachPassIsOneSideFromTheFeeder(ScanSource source)
+	{
+		// Arrange
+		ScannerCapabilities oneSided = ScanFormTests.Everything with { FeederDuplex = null };
+		ScanForm form = new ScanForm(oneSided, ScanFormTests.OnA4 with { Source = source, Resolution = 600 });
+		bool isOffered = form.IsDuplexOffered;
+		bool before = form.NeedsTwoPasses;
+
+		// Act
+		form.IsDuplex = true;
+
+		// Assert — the feeder has no 600 dpi, which the glass has
+		Assert.Equal((true, false, true), (isOffered, before, form.NeedsTwoPasses));
+		Assert.Equal((ScanSource.Feeder, false, 300), (form.Build().Source, form.Build().Duplex, form.Build().Resolution));
+		Assert.Equal((source, true), (form.Wanted.Source, form.Wanted.Duplex));
+	}
+
+	[Fact]
+	public void GivenAFeederThatDoesBothSidesWhenTheyAreChosenThenOnePassWillDo()
+	{
+		// Act
+		ScanForm form = new ScanForm(ScanFormTests.Everything, ScanFormTests.OnA4 with { Duplex = true });
+
+		// Assert
+		Assert.Equal((false, true), (form.NeedsTwoPasses, form.Build().Duplex));
+	}
+
+	[Fact]
+	public void GivenAFeederThatDoesBothSidesOnlyAsPdfWhenTheyAreChosenThenItTakesTwoPasses()
+	{
+		// Arrange
+		ScannerCapabilities pdfOnly = ScanFormTests.Everything with { FeederDuplex = OfficeScanner.SheetFeeder with { Formats = [ScanFormat.Pdf] } };
+
+		// Act
+		ScanForm form = new ScanForm(pdfOnly, ScanFormTests.OnA4 with { Duplex = true });
+
+		// Assert
+		Assert.True(form.NeedsTwoPasses);
+	}
+
 	[Fact]
 	public void GivenNoPaperSizeWhenShownThenEverythingIsChosen()
 	{

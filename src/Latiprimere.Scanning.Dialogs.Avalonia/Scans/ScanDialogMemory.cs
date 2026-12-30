@@ -14,6 +14,9 @@ internal sealed class ScanDialogMemory
 	/// <summary>Gets or sets the settings chosen last, or <see langword="null"/> to start from the app's.</summary>
 	public ScanOptions? Choices { get; set; }
 
+	/// <summary>Gets how the backs come out of each scanner, by its ID, where the user has said so.</summary>
+	public Dictionary<string, BacksPlacement> Backs { get; } = new Dictionary<string, BacksPlacement>(StringComparer.Ordinal);
+
 	/// <summary>
 	/// Gives the settings to start from.
 	/// </summary>

@@ -134,8 +134,10 @@ Each is shown to the owner before the next starts.
 ### Suggestions, not in this ADR
 
 - **Cropping,** and scanning only part of the glass. The scanning API can't yet scan an area away from the corner.
-- **Two sides on a one-sided feeder,** such as the Canon's: the fronts, then the backs, put in order. **I'd do this first.**
+- **Two sides on a one-sided feeder,** such as the Canon's: the fronts, then the backs, put in order. **I'd do this first.** Proposed since in [ADR 0102](0102-both-sides-on-a-one-sided-feeder.md).
 - **Leaving out blank pages.**
+- **More tools for a page,** asked for by the owner on 2026-12-30: besides cropping, straightening one that went in crooked, and brightness and contrast. Proposed in [ADR 0103](0103-page-tools-in-the-scan-dialog.md), as what is cut off must not stay hidden in the file.
+- **Reading the text (OCR),** asked for by the owner on 2026-12-30 as a later development: a PDF that can be searched, or plain text. It needs an ADR and a trial.
 - **One page only,** for an app that wants a photo or a card.
 - **WIA and SANE,** for USB scanners.
 

@@ -18,6 +18,7 @@ Each release is a heading in the form `## <version> - <yyyy-mm-dd>`, with `###` 
 - **A scan dialog for Avalonia, the new `Latiprimere.Scanning.Dialogs.Avalonia` package** ([ADR 0099](docs/decisions/0099-scan-dialog-for-avalonia.md)), the same on Windows, Linux and macOS. It needs none of the printing packages:
   - `new ScanDialog(scannerCatalog).ScanAsync(window)` shows every scanner found and the settings each one has. The user scans as often as they want, so sheets laid on the glass one by one become one document, and can turn, delete and reorder the pages, also from the keyboard.
   - Your app gets `ScannedPages`: each page as the JPEG the scanner sent, or all as one PDF with `SaveAsPdfAsync`; or `null` if the user cancelled.
+  - It scans both sides with a feeder that only does one ([ADR 0102](docs/decisions/0102-both-sides-on-a-one-sided-feeder.md)): first the fronts, then the backs once the user has put the stack back, and it puts the pages in order. If the backs come out reversed or upside down, one button puts them all right.
   - If a scan fails, as when paper jams, the pages before it stay. Pages are kept in memory only, up to 512 MiB unless you set `MaxTotalBytes`.
   - It starts from the scanner and settings used last while the app runs. Store `ScannerId` to keep the scanner longer.
   - It is in English and Dutch, and follows the app's language.

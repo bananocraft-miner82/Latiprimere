@@ -150,6 +150,78 @@ public sealed class PageListTests
 	}
 
 	[Fact]
+	public void GivenLockedPagesWhenMovedOrDeletedThenTheyStayButCanBeTurned()
+	{
+		// Arrange
+		PageList list = PageListTests.MakeList(3);
+		list.Selected = list.Items[1];
+		int rearranged = 0;
+		list.Rearranged += (_, _) => rearranged++;
+
+		// Act
+		list.IsLocked = true;
+		bool[] locked = PageListTests.ListCommands(list);
+		list.Move(list.Items[0], 2);
+		list.IsLocked = false;
+		bool[] unlocked = PageListTests.ListCommands(list);
+
+		// Assert
+		Assert.Equal([false, false, false, true], locked);
+		Assert.Equal([true, true, true, true], unlocked);
+		Assert.Equal(("1:1 2:2 3:3", 0), (PageListTests.Describe(list), rearranged));
+	}
+
+	[Fact]
+	public void GivenPagesWhenArrangedThenOnlyThoseMoveAndTheUserIsNotTheOneWhoDidIt()
+	{
+		// Arrange
+		PageList list = PageListTests.MakeList(5);
+		PageItem[] pages = [.. list.Items];
+		list.Selected = pages[4];
+		int rearranged = 0;
+		list.Rearranged += (_, _) => rearranged++;
+
+		// Act
+		list.Arrange([pages[1], pages[4], pages[2], pages[3]], null);
+
+		// Assert
+		Assert.Equal(("1:1 2:2 5:3 3:4 4:5", 0), (PageListTests.Describe(list), rearranged));
+		Assert.Same(pages[4], list.Selected);
+		Assert.Equal(15, list.TotalBytes);
+	}
+
+	[Fact]
+	public void GivenPagesWhenTheUserMovesOrDeletesOneThenItIsSaid()
+	{
+		// Arrange
+		PageList list = PageListTests.MakeList(3);
+		int rearranged = 0;
+		list.Rearranged += (_, _) => rearranged++;
+
+		// Act
+		list.Move(list.Items[0], 2);
+		list.DeleteCommand.Execute(null);
+
+		// Assert
+		Assert.Equal(2, rearranged);
+	}
+
+	[Fact]
+	public void GivenPagesWhenRemovedThenTheirRoomIsFreeAndAnotherIsChosen()
+	{
+		// Arrange
+		PageList list = PageListTests.MakeList(4);
+		list.Selected = list.Items[3];
+
+		// Act
+		list.Remove([list.Items[2], list.Items[3]]);
+
+		// Assert
+		Assert.Equal(("1:1 2:2", 3), (PageListTests.Describe(list), list.TotalBytes));
+		Assert.Same(list.Items[1], list.Selected);
+	}
+
+	[Fact]
 	public void GivenAPageThatIsGoneWhenMovedOrChosenThenNothingChanges()
 	{
 		// Arrange
@@ -177,6 +249,18 @@ public sealed class PageListTests
 		}
 
 		return list;
+	}
+
+	/// <summary>Lists whether the page chosen can be deleted, moved earlier, moved later and turned.</summary>
+	private static bool[] ListCommands(PageList list)
+	{
+		return
+		[
+			list.DeleteCommand.CanExecute(null),
+			list.MoveEarlierCommand.CanExecute(null),
+			list.MoveLaterCommand.CanExecute(null),
+			list.TurnLeftCommand.CanExecute(null)
+		];
 	}
 
 	/// <summary>Writes each page as it was first numbered, and its number now.</summary>

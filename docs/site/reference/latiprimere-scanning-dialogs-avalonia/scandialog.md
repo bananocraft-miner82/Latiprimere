@@ -60,7 +60,7 @@ public ScanOptions Options { get; set; }
 
 Gets or sets the settings to start from. The user can change them, and one the scanner hasn't got becomes the nearest it has. Setting it forgets what the user chose before.
 
-Without a [ScanOptions.MediaSize](/docs/reference/latiprimere-scanning/scanoptions/#mediasize), the paper starts as A4, or as Letter in the countries that use it. The pages are always JPEGs, whatever [ScanOptions.Format](/docs/reference/latiprimere-scanning/scanoptions/#format) says. [ScanOptions.MaxDocumentBytes](/docs/reference/latiprimere-scanning/scanoptions/#maxdocumentbytes) limits each page.
+Without a [ScanOptions.MediaSize](/docs/reference/latiprimere-scanning/scanoptions/#mediasize), the paper starts as A4, or as Letter in the countries that use it. The pages are always JPEGs, whatever [ScanOptions.Format](/docs/reference/latiprimere-scanning/scanoptions/#format) says. [ScanOptions.MaxDocumentBytes](/docs/reference/latiprimere-scanning/scanoptions/#maxdocumentbytes) limits each page. With [ScanOptions.Duplex](/docs/reference/latiprimere-scanning/scanoptions/#duplex) and a feeder that does one side at a time, the user is led through two passes, and your app gets the pages in order.
 
 **Exceptions**
 
