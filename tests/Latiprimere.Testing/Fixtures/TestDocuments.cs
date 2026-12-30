@@ -27,6 +27,9 @@ public static class TestDocuments
 	/// <summary>The password that opens <see cref="LineArtWithPassword"/>.</summary>
 	public const string LineArtPassword = "test-password";
 
+	/// <summary>The same page, encrypted too. It opens without a password, but only printing it is allowed.</summary>
+	public const string LineArtProtected = "line-art-protected.pdf";
+
 	/// <summary>Three pages of plain text, small enough for quick print jobs.</summary>
 	public const string ThreePages = "three-pages.pdf";
 

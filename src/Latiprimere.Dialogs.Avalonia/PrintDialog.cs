@@ -57,7 +57,7 @@ public sealed class PrintDialog
 
 	/// <summary>
 	/// Gets or sets the ID of the printer to start from, or <see langword="null"/> for the default printer. After the user
-	/// has printed or chosen, it is the printer they used.
+	/// has printed or chosen, it is the printer they used; after they have saved a PDF, the one that was shown.
 	/// </summary>
 	public string? PrinterId
 	{
@@ -124,7 +124,30 @@ public sealed class PrintDialog
 	public bool OffersPrinterSettings { get; set; } = true;
 
 	/// <summary>
-	/// Shows the dialog and prints the document. It stays open until the job is sent, so if that fails the user can change
+	/// Gets or sets a value indicating whether the user can save the document as a PDF instead of printing it, also
+	/// without a printer. <see langword="true"/> by default. Set it to <see langword="false"/> in an app whose documents
+	/// shouldn't leave it as files, or that insists on settings, as a file can be made without them. A user with a printer
+	/// that makes PDFs can still print to it.
+	/// </summary>
+	/// <remarks>
+	/// <para>
+	/// A PDF is saved as it is, with its links, signature and password. An image or text is saved with all its pages, on the
+	/// paper shown in the dialog. A document from <see cref="PrintSource.Create"/> is made for that paper too, with
+	/// <see cref="PrintOptions.Default"/> but for the paper and the job's name. Raw data can't be saved, and
+	/// <see cref="ChooseAsync"/> never offers it.
+	/// </para>
+	/// <para>
+	/// The button's menu saves it with the print settings chosen instead, as the preview shows it: only the pages chosen,
+	/// several to a sheet, or in grey. That needs a printer, and a preview whose rasteriser is an
+	/// <see cref="Latiprimere.Rendering.IPdfComposer"/>, as <c>PdfiumRasterizer</c> is. The new file has no links,
+	/// bookmarks, title or accessibility tags, and it can't be made of a PDF with a password.
+	/// </para>
+	/// </remarks>
+	public bool OffersSaveAsPdf { get; set; } = true;
+
+	/// <summary>
+	/// Shows the dialog and prints the document, or saves it as a PDF if the user chooses that
+	/// (<see cref="OffersSaveAsPdf"/>). It stays open until the job is sent or saved, so if that fails the user can change
 	/// something and try again.
 	/// </summary>
 	/// <param name="owner">The window it belongs to, which can't be used while it is open.</param>
@@ -140,6 +163,11 @@ public sealed class PrintDialog
 	/// Cancelling while the job is being sent stops it where that is still possible. If the printer has already taken the
 	/// job, it is asked to cancel it; if it can't, the job is returned, as it prints. On a printer that has no queue, such
 	/// as one on port 9100, or that prints as the data arrives, some pages may print.
+	/// <para>
+	/// A saved PDF is a job that is <see cref="PrintJobState.Completed"/> from the start. Its
+	/// <see cref="IPrintJob.GetFeature{T}"/> gives a <see cref="SavedPdf"/>, with the file's name, and no catalog has its
+	/// <see cref="IPrintJob.PrinterId"/>.
+	/// </para>
 	/// </remarks>
 	public async Task<IPrintJob?> PrintAsync(Window owner, PrintSource source, CancellationToken cancellationToken = default)
 	{
@@ -208,6 +236,8 @@ public sealed class PrintDialog
 			Options = this.Options with { JobName = this.JobName ?? this.Options.JobName },
 			Offered = this.OfferedOptions,
 			OffersPrinterSettings = this.OffersPrinterSettings,
+			OffersSaveAsPdf = this.OffersSaveAsPdf,
+			Preview = this.preview,
 			Memory = this.memory
 		});
 
@@ -216,7 +246,7 @@ public sealed class PrintDialog
 		try
 		{
 			PrintDialogWindow window = new PrintDialogWindow(model, source, this.preview);
-			CancellationTokenRegistration registration = cancellationToken.Register(() => Dispatcher.UIThread.Post(model.Abandon));
+			CancellationTokenRegistration registration = cancellationToken.Register(() => Dispatcher.UIThread.Post(model.AbandonForApp));
 
 			await using (registration.ConfigureAwait(true))
 			{
@@ -225,6 +255,7 @@ public sealed class PrintDialog
 
 			// The window may be closed over a job still being sent, as when the app closes
 			await model.Sending.ConfigureAwait(true);
+			await model.Saving.ConfigureAwait(true);
 
 			// The app may dispose its document, or read it, as soon as this returns
 			await window.Previewing.ConfigureAwait(true);

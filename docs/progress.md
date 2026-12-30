@@ -8,9 +8,101 @@ Newest entries first. Each entry records what was done, what was learned, and wh
 |---|---|
 | Phase | 4: PCLm, images and text, and events, before 1.0 ([phase-4-plan.md](phase-4-plan.md), accepted 2026-11-20). P4-1 to P4-6 and P4-8 to P4-10 done ([ADR 0045](decisions/0045-pdf-writer.md) to [ADR 0049](decisions/0049-following-printers-and-jobs.md), [ADR 0054](decisions/0054-rasteriser-options.md) to [ADR 0057](decisions/0057-api-review-phase-4.md)), with printable area and borderless printing brought into 1.0 ([ADR 0061](decisions/0061-printable-area-and-borderless-printing.md), [ADR 0062](decisions/0062-api-review-printable-area.md)). P4-7, the sign-off's additions, to come. Phase 3 ([phase-3-plan.md](phase-3-plan.md)) is done but for its checks on the HP, the Mac (P3-8) and the stable switch, which wait for the sign-off |
 | Released | `11.0.16-preview`, tagged 2026-12-27, with everything merged since `11.0.15-preview`: resolution and pages per sheet (#84); the designer's rework, the Panel and its flow modes (#87, #88); office and label settings and job accounting (#90); shared source in `Latiprimere.Common` (#91); Kerberos (#92); several documents in one job (#93); the outbox (#95); embedded fonts (#96); documents as ZPL and ESC/POS (#97); and typing on the designer's pages (#98). The next release is a preview, or the first stable one, 1.0, after the sign-off ([releasing.md](releasing.md#the-first-stable-release-10)) |
-| State | Merged into `main` since `11.0.16-preview`, not yet released: scanning ([ADR 0091](decisions/0091-scanning-fax-and-cloud-printing.md), #101, 2026-12-28). In review: `feature/cloud-printing`, CP-1 to CP-7 ([ADR 0094](decisions/0094-cloud-printing.md)). `feature/print-dialog-avalonia` was cut from it, so cloud printing is merged first. Not yet tried on paper: the ZPL and ESC/POS builders, documents as either, and AppSocket |
-| Next step | The print dialog for Avalonia is built, PD-1 to PD-6 ([ADR 0096](decisions/0096-print-dialog-for-avalonia.md)). Its API review is accepted ([ADR 0097](decisions/0097-api-review-print-dialog.md)). Before its release: its Dutch checked by a native speaker, and printing by hand. Still open on finished work: cloud printing's trial across the internet and an independent security review before 1.0; and a PIN and an account through a Windows queue's IPP route ([ADR 0084](decisions/0084-office-and-label-settings-and-job-accounting.md)). Universal Print (CP-8) waits for a tenant |
+| State | Merged into `main` since `11.0.16-preview`, not yet released: scanning ([ADR 0091](decisions/0091-scanning-fax-and-cloud-printing.md), #101, 2026-12-28), and cloud printing, CP-1 to CP-7 ([ADR 0094](decisions/0094-cloud-printing.md), #102, 2026-12-29). Not yet merged: the print dialog, on `feature/print-dialog-avalonia`. `feature/print-dialog-save-as-pdf` was cut from it, so the dialog is merged first. Not yet tried on paper: the ZPL and ESC/POS builders, documents as either, and AppSocket |
+| Next step | SD-1 of the scan dialog, `ScanPdfWriter` ([ADR 0099](decisions/0099-scan-dialog-for-avalonia.md), accepted 2026-12-30), once the owner has made its branch. Save as PDF in the print dialog is built, SP-1 to SP-3 ([ADR 0098](decisions/0098-save-as-pdf-in-the-print-dialog.md)), and its API review accepted ([ADR 0100](decisions/0100-api-review-save-as-pdf.md)). The print dialog for Avalonia is built, PD-1 to PD-6 ([ADR 0096](decisions/0096-print-dialog-for-avalonia.md)). Its API review is accepted ([ADR 0097](decisions/0097-api-review-print-dialog.md)). Before its release: its Dutch checked by a native speaker, and printing by hand. Still open on finished work: cloud printing's trial across the internet and an independent security review before 1.0; and a PIN and an account through a Windows queue's IPP route ([ADR 0084](decisions/0084-office-and-label-settings-and-job-accounting.md)). Universal Print (CP-8) waits for a tenant |
 | Blockers | The sign-off waits on the HP being on and on access to a Mac; 1.0 also waits on the completed licence, whose Cover Page needs the KvK number once the business is registered. Owner: delete the leftover branches `post-release/v11.0.4-preview` and `post-release/v11.0.6-preview`, and reserve the `Latiprimere.` ID prefix on nuget.org ([releasing.md](releasing.md#one-time-setup-owner)). |
+---
+
+## 2026-12-30: Save as PDF reviewed (ADR 0098)
+
+**Reviewed,** at the owner's request, before the scan dialog is begun: everything on `feature/print-dialog-save-as-pdf`.
+
+**Fixed** (owner: "Fix all seven"), none of it released yet:
+
+- **Saving with print settings removed a PDF's protection** against changes and copying. Such a PDF is now refused.
+- **On Linux, an existing PDF could be replaced without asking,** when its name was typed without `.pdf`.
+- **A form field on a visible layer was left blank** when several documents were combined.
+- **Combining or saving a long PDF with layers took up to a minute.** Pages are now compared only when a layer may be hidden.
+- **A cancel hid that a file was left incomplete.**
+- **A screen reader gave the wrong reason** on the Save as PDF button.
+- **A suggested file name could be too long for Linux.**
+
+Details are in [ADR 0098](decisions/0098-save-as-pdf-in-the-print-dialog.md#after-the-review-2026-12-30).
+
+**Tested:** every suite in the solution, on Windows and on Linux (in WSL), on .NET 10 and .NET 11 where it targets it, with no failures; the end-to-end tests and some others skip without their printers. With the fixes undone on purpose, each one's own test failed. Native AOT wasn't tried again.
+
+**Not done yet:** the save window on a Linux desktop, where the second fix was only tried with a stand-in for it. Two more Dutch texts need checking. The rest is as in the entry below.
+
+**Next:** SD-1, `ScanPdfWriter`, on a branch of its own.
+
+---
+
+## 2026-12-30: Hidden layers, form fields, and Save as PDF finished (ADR 0098, SP-3; ADR 0100)
+
+**Fixed** (owner: "Fix them, then SP-3"), on `feature/print-dialog-save-as-pdf`, both in code already released:
+
+- **Several documents in one job** are refused when one is a PDF with a hidden layer, which would have been printed. The message names the document and page.
+- **Filled-in form fields** are drawn in the preview, in raster jobs and on Windows. They were left out, so a filled-in form came out empty.
+
+**Changed:** a file saved with two pages per sheet has them upright. The preview and the printout stay as they were.
+
+**Built:** SP-3. The demo says where the file is; the guide, the Examples sample, the API reference and the changelog cover Save as PDF; and the API review, [ADR 0100](decisions/0100-api-review-save-as-pdf.md), was accepted the same day (owner: "Accept ADR 0100"). Details are in [ADR 0098](decisions/0098-save-as-pdf-in-the-print-dialog.md#sp-3-as-built-2026-12-30).
+
+**Tested:** every suite in the solution, on Windows and on Linux (in WSL), on .NET 10 and .NET 11 where it targets it, with no failures; the end-to-end tests and some others skip without their printers. Eight rules broken on purpose each failed a test, one of them only after a test was added for it. The demo and Latiprimere Designer were published with Native AOT for Windows, and their start-up checks passed. On Windows, a grey file of two pages per sheet was saved through the dialog's menu and the system's save window. A grey file with colours in it is grey in Firefox and in Windows' own PDF engine.
+
+**Known limits,** as before these changes: a form field on a layer of its own is never drawn, and another annotation on a hidden layer, such as a stamp, always is, as PDFium doesn't say whether an annotation's layer is hidden.
+
+**Not done yet:** a Mac, the dialog on a Linux desktop, a real screen reader, a grey file in Adobe Acrobat, and a filled-in form on paper. Its Dutch still needs checking.
+
+**Accepted** (owner: "Accept ADR 0099"): the scan dialog, [ADR 0099](decisions/0099-scan-dialog-for-avalonia.md), every decision as recommended.
+
+**Next:** SD-1, `ScanPdfWriter`, on a branch of its own.
+
+---
+
+## 2026-12-30: Saving with the print settings, and the usual paper on Windows (ADR 0098, SP-2)
+
+**Built** (owner: "Start SP-2"), on `feature/print-dialog-save-as-pdf`: Save as PDF is now a split button, whose menu has **Save with selected print settings…**. The file is what the preview shows, and text stays text. New in the public API: `IPdfComposer`, `PdfSheet`, `PdfPlacement` and `PdfComposeOptions`, which `PdfiumRasterizer` implements. How it works, and what was left open, is in [the ADR](decisions/0098-save-as-pdf-in-the-print-dialog.md#sp-2-as-built-2026-12-30).
+
+**Fixed** (owner: "For the bug, apply the new country check to fix it"): when a Windows printer gives no default paper, an image or text goes on Letter in every country that uses it, Canada and Mexico among them, with `UsualPaper`. Windows gets it through `Latiprimere.Ipp`.
+
+**Tested:** every suite in the solution, on .NET 10 and .NET 11 where it targets it, with no failures; the end-to-end tests and some others skip without their printers. New are 13 tests of the dialog, and those of the composer and the preview's PDF. Eight rules broken on purpose each failed a test, two of them only after their tests were made stricter. On Windows, in a throwaway app, a file of two pages per sheet in grey was saved through the menu and the system's save window, driven by UI Automation as a screen reader would. The footer was looked at in Dutch at the narrowest width.
+
+**Found, in code already released,** and fixed the same day, at the owner's request (entry above):
+
+- **Several documents in one job show a PDF's hidden layers.** `IPdfCombiner` copies pages with PDFium, which forgets which layers are hidden. In a trial, something hidden was printed.
+- **A form's filled-in fields are missing where Latiprimere draws the page itself,** in the preview and in raster jobs, as PDFium's page drawing leaves them out unless asked.
+
+**Not done yet:** Linux and a Mac, a real screen reader, and a grey file in other PDF viewers. Five more new texts are for the Dutch checker.
+
+**Next:** the owner looks at SP-2 and decides on the two bugs, then SP-3.
+
+---
+
+## 2026-12-30: Save as PDF in the print dialog (ADR 0098, SP-1)
+
+**Built** (owner: "Accept and start SP-1"), on `feature/print-dialog-save-as-pdf`: the button **Save as PDF…** in the dialog's footer, which needs no printer and no PDFium. A PDF is saved byte for byte; an image or text on the paper shown. `PrintAsync` gives a finished job, with the file in `SavedPdf`, and `OffersSaveAsPdf` turns the button off. What was left open is settled in [the ADR](decisions/0098-save-as-pdf-in-the-print-dialog.md#sp-1-as-built-2026-12-30). `Latiprimere.Common` gained `UsualPaper` and `SafeFileName`.
+
+**Tested:** the suites of the dialog (386 tests), Common (332) and Preview (103), on .NET 10 and .NET 11, the Designer (53, 1 skipped), the demo (432, 1 skipped), the Examples and the API reference's. Twelve rules broken on purpose each failed a test. On Windows, in a throwaway app, a file was saved through the system's save window, and another replaced after it asked. The footer was looked at in English and Dutch.
+
+**Not done yet:** Linux and a Mac, and a real screen reader. Eight new texts are for the Dutch checker too.
+
+**Found:** for an image on a Windows queue that gives no paper, `WindowsPrinter` takes Letter only where the country isn't metric, so Canada and Mexico get A4. Fixed the same day, at the owner's request (entry above).
+
+**Next:** the owner looks at SP-1, then SP-2.
+
+---
+
+## 2026-12-30: Save as PDF and a scan dialog, proposed (ADR 0098, ADR 0099)
+
+**Proposed** (owner: "Let's do the Save as PDF in the print dialog first … The ADR for the scan dialog can still be written now"), on `feature/print-dialog-save-as-pdf`: [ADR 0098](decisions/0098-save-as-pdf-in-the-print-dialog.md) and [ADR 0099](decisions/0099-scan-dialog-for-avalonia.md). Nothing is built yet. Save as PDF was first proposed as an entry in the list of printers; the owner asked for a split button in the footer instead.
+
+**Learned:** PDFium can lay a PDF's pages out anew, several to a sheet and in grey, and keep the text as text; links, bookmarks, the title, the form and accessibility tags are lost. So **Save as PDF** saves a PDF unchanged, and its menu has **Save with selected print settings** for the rest. Tried in throwaway code outside the repository.
+
+**Corrected:** the plan and this page still said cloud printing was in review. It was merged as #102 on 2026-12-29.
+
+**Next:** the owner's answers, then SP-1.
+
 ---
 
 ## 2026-12-29: A review of the print dialog's changes, and its fixes (ADR 0096)

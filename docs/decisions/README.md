@@ -103,6 +103,9 @@ Statuses: **Proposed** → **Accepted** / **Rejected**, or later **Superseded by
 | [0095](0095-api-review-cloud-printing.md) | Public API review of cloud printing | Accepted |
 | [0096](0096-print-dialog-for-avalonia.md) | A print dialog for Avalonia | Accepted |
 | [0097](0097-api-review-print-dialog.md) | Public API review of the print dialog | Accepted |
+| [0098](0098-save-as-pdf-in-the-print-dialog.md) | Save as PDF in the print dialog | Accepted |
+| [0099](0099-scan-dialog-for-avalonia.md) | A scan dialog for Avalonia | Accepted |
+| [0100](0100-api-review-save-as-pdf.md) | Public API review of Save as PDF | Accepted |
 
 ## Template
 

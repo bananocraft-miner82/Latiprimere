@@ -42,4 +42,4 @@ The number of pages written, blank ones included.
 
 - [ArgumentNullException](https://learn.microsoft.com/dotnet/api/system.argumentnullexception): `documents` or `destination` is `null`.
 - [ArgumentException](https://learn.microsoft.com/dotnet/api/system.argumentexception): `documents` is empty, holds `null`, or holds a document that isn't a PDF; or `destination` can't be written.
-- [PrintException](/docs/reference/latiprimere-abstractions/printexception/): A PDF couldn't be read, or the combined one couldn't be written.
+- [PrintException](/docs/reference/latiprimere-abstractions/printexception/): A PDF couldn't be read, or has a hidden layer that would show in the combined one, or the combined one couldn't be written.

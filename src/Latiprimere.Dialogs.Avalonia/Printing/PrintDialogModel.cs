@@ -5,12 +5,13 @@ using Latiprimere.Dialogs.Avalonia.Choices;
 using Latiprimere.Dialogs.Avalonia.Previewing;
 using Latiprimere.Dialogs.Avalonia.Resources;
 using Latiprimere.Dialogs.Avalonia.Sources;
+using Latiprimere.Preview;
 
 namespace Latiprimere.Dialogs.Avalonia.Printing;
 
 /// <summary>
 /// The print dialog without its window: finds the printers, offers the chosen one's settings, and sends the job
-/// (ADR 0096, D3, D8 and D9).
+/// (ADR 0096, D3, D8 and D9), or saves the document as a PDF (ADR 0098).
 /// </summary>
 /// <remarks>
 /// Used from the UI thread; printers and documents are read on others. It uses no UI framework's types, so a dialog for
@@ -60,6 +61,12 @@ internal sealed partial class PrintDialogModel : ObservableObject
 
 	/// <summary>Cancels sending the job, while it is being sent.</summary>
 	private CancellationTokenSource? sending;
+
+	/// <summary>Cancels saving a PDF, while the user is asked where or it is being made.</summary>
+	private CancellationTokenSource? saving;
+
+	/// <summary>Whether the app has asked for the dialog to close, whatever there is to tell the user.</summary>
+	private bool mustClose;
 
 	/// <summary>What the printer of <see cref="Form"/> can do.</summary>
 	private PrinterCapabilities capabilities = new PrinterCapabilities();
@@ -119,8 +126,8 @@ internal sealed partial class PrintDialogModel : ObservableObject
 	/// <summary>Gets the chosen printer's settings, or <see langword="null"/> before the first is read. The last
 	/// printer's stay until the next one is read.</summary>
 	[ObservableProperty]
-	[NotifyPropertyChangedFor(nameof(CanChange))]
-	[NotifyCanExecuteChangedFor(nameof(SubmitCommand), nameof(ShowSettingsCommand), nameof(ResetSettingsCommand))]
+	[NotifyPropertyChangedFor(nameof(CanChange), nameof(SettingsPdfProblem), nameof(SavePdfHelp))]
+	[NotifyCanExecuteChangedFor(nameof(SubmitCommand), nameof(ShowSettingsCommand), nameof(ResetSettingsCommand), nameof(SavePdfWithSettingsCommand))]
 	public partial PrintForm? Form { get; private set; }
 
 	/// <summary>Gets what the printer of <see cref="Form"/> says about itself.</summary>
@@ -138,19 +145,33 @@ internal sealed partial class PrintDialogModel : ObservableObject
 	/// <summary>Gets a value indicating whether the chosen printer is being read.</summary>
 	[ObservableProperty]
 	[NotifyPropertyChangedFor(nameof(CanChange))]
-	[NotifyCanExecuteChangedFor(nameof(SubmitCommand), nameof(ShowSettingsCommand), nameof(ResetSettingsCommand))]
+	[NotifyCanExecuteChangedFor(nameof(SubmitCommand), nameof(ShowSettingsCommand), nameof(ResetSettingsCommand), nameof(SavePdfWithSettingsCommand))]
 	public partial bool IsReading { get; private set; }
 
 	/// <summary>Gets a value indicating whether the job is being sent.</summary>
 	[ObservableProperty]
-	[NotifyPropertyChangedFor(nameof(CanChange), nameof(CanChoosePrinter))]
-	[NotifyCanExecuteChangedFor(nameof(SubmitCommand), nameof(SearchCommand), nameof(ShowSettingsCommand), nameof(ResetSettingsCommand))]
+	[NotifyPropertyChangedFor(nameof(CanChange), nameof(CanChoosePrinter), nameof(IsWorking), nameof(ProgressText))]
+	[NotifyCanExecuteChangedFor(nameof(SubmitCommand), nameof(SearchCommand), nameof(SavePdfCommand), nameof(SavePdfWithSettingsCommand))]
+	[NotifyCanExecuteChangedFor(nameof(ShowSettingsCommand), nameof(ResetSettingsCommand))]
 	public partial bool IsSending { get; private set; }
+
+	/// <summary>Gets a value indicating whether the user is being asked where to save a PDF, or it is being saved.</summary>
+	[ObservableProperty]
+	[NotifyPropertyChangedFor(nameof(CanChange), nameof(CanChoosePrinter))]
+	[NotifyCanExecuteChangedFor(nameof(SubmitCommand), nameof(SearchCommand), nameof(SavePdfCommand), nameof(SavePdfWithSettingsCommand))]
+	[NotifyCanExecuteChangedFor(nameof(ShowSettingsCommand), nameof(ResetSettingsCommand))]
+	public partial bool IsSaving { get; private set; }
+
+	/// <summary>Gets a value indicating whether the PDF is being made and written, once the user has said where.</summary>
+	[ObservableProperty]
+	[NotifyPropertyChangedFor(nameof(IsWorking), nameof(ProgressText))]
+	public partial bool IsWritingPdf { get; private set; }
 
 	/// <summary>Gets a value indicating whether the driver's settings window is open.</summary>
 	[ObservableProperty]
 	[NotifyPropertyChangedFor(nameof(CanChange), nameof(CanChoosePrinter))]
-	[NotifyCanExecuteChangedFor(nameof(SubmitCommand), nameof(SearchCommand), nameof(ShowSettingsCommand), nameof(ResetSettingsCommand))]
+	[NotifyCanExecuteChangedFor(nameof(SubmitCommand), nameof(SearchCommand), nameof(SavePdfCommand), nameof(SavePdfWithSettingsCommand))]
+	[NotifyCanExecuteChangedFor(nameof(ShowSettingsCommand), nameof(ResetSettingsCommand))]
 	public partial bool IsShowingSettings { get; private set; }
 
 	/// <summary>Gets a value indicating whether the printer's driver has a settings window the user can open.</summary>
@@ -161,9 +182,10 @@ internal sealed partial class PrintDialogModel : ObservableObject
 	[ObservableProperty]
 	public partial bool HasDriverSettings { get; private set; }
 
-	/// <summary>Gets a value indicating whether sending the job, or the driver's window, is being cancelled.</summary>
+	/// <summary>Gets a value indicating whether sending the job, saving it, or the driver's window, is being
+	/// cancelled.</summary>
 	[ObservableProperty]
-	[NotifyPropertyChangedFor(nameof(SendingText))]
+	[NotifyPropertyChangedFor(nameof(ProgressText))]
 	[NotifyCanExecuteChangedFor(nameof(CancelCommand))]
 	public partial bool IsCancelling { get; private set; }
 
@@ -179,19 +201,66 @@ internal sealed partial class PrintDialogModel : ObservableObject
 	[ObservableProperty]
 	public partial DialogMessage? PrinterProblem { get; private set; }
 
-	/// <summary>Gets why the job wasn't sent, or <see langword="null"/>.</summary>
+	/// <summary>Gets why the job wasn't sent or saved, or <see langword="null"/>.</summary>
 	[ObservableProperty]
 	public partial DialogMessage? Message { get; private set; }
 
 	/// <summary>Gets or sets the native handle of the dialog's window, for the driver's window to belong to, or zero.</summary>
 	public nint OwnerWindow { get; set; }
 
+	/// <summary>Gets or sets the system's save window, or <see langword="null"/> without one.</summary>
+	[ObservableProperty]
+	[NotifyPropertyChangedFor(nameof(HasSavePdf))]
+	[NotifyCanExecuteChangedFor(nameof(SavePdfCommand), nameof(SavePdfWithSettingsCommand))]
+	public partial IPdfFilePicker? FilePicker { get; set; }
+
+	/// <summary>Gets a value indicating whether the document can be saved as a PDF, with or without a printer.</summary>
+	public bool HasSavePdf
+	{
+		get
+		{
+			return this.setup is { IsPrinting: true, OffersSaveAsPdf: true, Source: PrintSource source }
+				&& StandardPdf.CanMake(source.Format)
+				&& this.FilePicker is { CanPick: true };
+		}
+	}
+
+	/// <summary>Gets why the document can't be saved with the print settings, in words for the user, or
+	/// <see langword="null"/> if it can.</summary>
+	public string? SettingsPdfProblem
+	{
+		get
+		{
+			if (this.setup.Preview is not { CanMakePdf: true })
+			{
+				return DialogStrings.SettingsPdfUnavailable;
+			}
+
+			if (this.setup.Source is { HasPassword: true })
+			{
+				return DialogStrings.SettingsPdfPassword;
+			}
+
+			return this.Form is null ? DialogStrings.SettingsPdfNoPrinter : null;
+		}
+	}
+
+	/// <summary>Gets what a screen reader adds to the button that saves: that its menu's entry can't be used, and why; or
+	/// <see langword="null"/>.</summary>
+	public string? SavePdfHelp
+	{
+		get
+		{
+			return this.SettingsPdfProblem is string problem ? DialogStrings.FormatSavePdfMenuUnavailable(problem) : null;
+		}
+	}
+
 	/// <summary>Gets a value indicating whether another printer can be chosen.</summary>
 	public bool CanChoosePrinter
 	{
 		get
 		{
-			return !this.IsSending && !this.IsShowingSettings;
+			return !this.IsSending && !this.IsSaving && !this.IsShowingSettings;
 		}
 	}
 
@@ -200,23 +269,38 @@ internal sealed partial class PrintDialogModel : ObservableObject
 	{
 		get
 		{
-			return this.Form is not null && !this.IsReading && !this.IsSending && !this.IsShowingSettings;
+			return this.Form is not null && !this.IsReading && this.CanChoosePrinter;
 		}
 	}
 
-	/// <summary>Gets what is happening to the job while it is being sent.</summary>
-	public string SendingText
+	/// <summary>Gets a value indicating whether the job is being sent or written, which may take a while.</summary>
+	public bool IsWorking
 	{
 		get
 		{
-			return this.IsCancelling ? DialogStrings.Cancelling : DialogStrings.Sending;
+			return this.IsSending || this.IsWritingPdf;
+		}
+	}
+
+	/// <summary>Gets what is happening while <see cref="IsWorking"/>.</summary>
+	public string ProgressText
+	{
+		get
+		{
+			if (this.IsCancelling)
+			{
+				return DialogStrings.Cancelling;
+			}
+
+			return this.IsWritingPdf ? DialogStrings.Saving : DialogStrings.Sending;
 		}
 	}
 
 	/// <summary>Gets what was chosen, once the dialog is done, or <see langword="null"/>.</summary>
 	public PrintChoice? Choice { get; private set; }
 
-	/// <summary>Gets the job sent, once the dialog is done, or <see langword="null"/>.</summary>
+	/// <summary>Gets the job sent, or the finished one of a PDF saved, once the dialog is done; or
+	/// <see langword="null"/>.</summary>
 	public IPrintJob? Job { get; private set; }
 
 	/// <summary>Gets reading the chosen printer, which never fails.</summary>
@@ -231,6 +315,25 @@ internal sealed partial class PrintDialogModel : ObservableObject
 		get
 		{
 			return this.SubmitCommand.ExecutionTask ?? Task.CompletedTask;
+		}
+	}
+
+	/// <summary>Gets saving a PDF, which never fails, or a completed task.</summary>
+	public Task Saving
+	{
+		get
+		{
+			return Task.WhenAll(this.SavePdfCommand.ExecutionTask ?? Task.CompletedTask, this.SavePdfWithSettingsCommand.ExecutionTask ?? Task.CompletedTask);
+		}
+	}
+
+	/// <summary>Gets the paper for a PDF of a document without its own: the one shown, or before a printer is read the one
+	/// wanted; else the one usual where the user is.</summary>
+	private MediaSize PdfPaper
+	{
+		get
+		{
+			return (this.Form is PrintForm form ? form.EffectivePaper : this.wanted.MediaSize) ?? UsualPaper.GetForThisComputer();
 		}
 	}
 
@@ -276,6 +379,15 @@ internal sealed partial class PrintDialogModel : ObservableObject
 	}
 
 	/// <summary>
+	/// Closes the dialog as <see cref="Abandon"/> does, but whatever there is to tell the user, as the app asks for it.
+	/// </summary>
+	public void AbandonForApp()
+	{
+		this.mustClose = true;
+		this.Abandon();
+	}
+
+	/// <summary>
 	/// Cancels what is still being read or sent, as the window has closed.
 	/// </summary>
 	public void Stop()
@@ -284,6 +396,7 @@ internal sealed partial class PrintDialogModel : ObservableObject
 		this.reading?.Cancel();
 		this.showing?.Cancel();
 		this.sending?.Cancel();
+		this.saving?.Cancel();
 	}
 
 	/// <summary>
@@ -357,7 +470,127 @@ internal sealed partial class PrintDialogModel : ObservableObject
 		else
 		{
 			this.Choice = new PrintChoice(facts.Printer, options, this.setup.Source) { Paper = form.EffectivePaper };
-			this.Finish(facts.Printer);
+			this.Finish(facts.Printer.Info.Id);
+		}
+	}
+
+	/// <summary>
+	/// Saves the document as a standard PDF, where the user says. The dialog stays open if they cancel that, or it fails.
+	/// </summary>
+	/// <returns>A task that completes when it is saved, cancelled or has failed, which never fails.</returns>
+	[RelayCommand(CanExecute = nameof(CanSavePdf))]
+	private async Task SavePdfAsync()
+	{
+		this.Message = null;
+		this.isListingProblems = false;
+
+		// No other setting counts, so nothing else has to be put right
+		if (this.setup.Source is { NeedsPaper: true } && this.Form?.Main.Paper.FindProblem() is string problem)
+		{
+			this.Message = new DialogMessage(problem);
+			this.ProblemFound?.Invoke(this, PrintOptionKinds.MediaSize);
+
+			return;
+		}
+
+		await this.SaveAsync(this.PdfPaper, null).ConfigureAwait(true);
+	}
+
+	/// <summary>
+	/// Saves the document as the preview shows it, unless a setting that shows on its pages has to be put right first.
+	/// </summary>
+	/// <returns>A task that completes when it is saved, cancelled or has failed, which never fails.</returns>
+	[RelayCommand(CanExecute = nameof(CanSavePdfWithSettings))]
+	private async Task SavePdfWithSettingsAsync()
+	{
+		if (this.Form is not PrintForm form || this.Facts is not PrinterFacts facts || this.setup.Preview is not PrintPreview preview)
+		{
+			return;
+		}
+
+		this.Message = null;
+		this.isListingProblems = false;
+		IReadOnlyList<OptionProblem> problems = form.Build().Problems;
+
+		// How many copies, say, doesn't show on a page
+		OptionProblem[] applied = [.. problems.Where(problem => (OptionGroups.OnPages & problem.Kind) != 0)];
+
+		if (applied.Length > 0)
+		{
+			this.ShowProblems(applied);
+
+			return;
+		}
+
+		if (form.ReadUsable() is not PrintOptions usable)
+		{
+			this.ShowProblems(problems);
+
+			return;
+		}
+
+		if (form.EffectivePaper is not MediaSize paper)
+		{
+			this.Message = new DialogMessage(DialogStrings.SettingsPdfNoPaper);
+			this.ProblemFound?.Invoke(this, PrintOptionKinds.MediaSize);
+
+			return;
+		}
+
+		PrintOptions options = this.NameDefaultPaper(usable, facts.Printer);
+		PrinterCapabilities known = this.capabilities;
+
+		await this.SaveAsync
+		(
+			paper,
+			async cancellationToken => new PdfPrintSettings(preview, options, await facts.AddAreaAsync(known, paper, cancellationToken).ConfigureAwait(true))
+		).ConfigureAwait(true);
+	}
+
+	/// <summary>
+	/// Saves the document as a PDF, where the user says.
+	/// </summary>
+	/// <param name="paper">The paper, for a document without its own.</param>
+	/// <param name="readSettings">Gives the print settings to make it with, or <see langword="null"/> for a standard
+	/// PDF.</param>
+	/// <returns>A task that completes when it is saved, cancelled or has failed, which never fails.</returns>
+	private async Task SaveAsync(MediaSize paper, Func<CancellationToken, Task<PdfPrintSettings>>? readSettings)
+	{
+		if (this.setup.Source is not PrintSource source || this.FilePicker is not IPdfFilePicker picker)
+		{
+			return;
+		}
+
+		using CancellationTokenSource save = new CancellationTokenSource();
+		this.saving = save;
+		this.IsSaving = true;
+		bool isFileIncomplete = false;
+
+		try
+		{
+			isFileIncomplete = await this.AskAndSaveAsync(new PdfSaver(source, this.setup.Options.JobName), picker, paper, readSettings, save.Token).ConfigureAwait(true);
+		}
+		catch (Exception) when (save.IsCancellationRequested)
+		{
+			// Whatever it ended with, the user asked for it
+		}
+		catch (Exception exception)
+		{
+			// The system's save window is behind this
+			this.Message = new DialogMessage(DialogStrings.FailureSaving, ErrorText.Describe(exception));
+		}
+		finally
+		{
+			this.saving = null;
+			this.IsWritingPdf = false;
+			this.IsSaving = false;
+			this.IsCancelling = false;
+		}
+
+		// The user has to know that a file is spoilt, and can close the dialog after that
+		if (save.IsCancellationRequested && this.Job is null && (!isFileIncomplete || this.mustClose))
+		{
+			this.CloseRequested?.Invoke(this, EventArgs.Empty);
 		}
 	}
 
@@ -443,15 +676,15 @@ internal sealed partial class PrintDialogModel : ObservableObject
 	}
 
 	/// <summary>
-	/// Closes the dialog; or, while the job is being sent or the driver's window is open, cancels that first.
+	/// Closes the dialog; or, while the job is being sent or saved, or the driver's window is open, cancels that first.
 	/// </summary>
 	[RelayCommand(CanExecute = nameof(CanCancel))]
 	private void Cancel()
 	{
-		if (this.sending is CancellationTokenSource send)
+		if ((this.sending ?? this.saving) is CancellationTokenSource work)
 		{
 			this.IsCancelling = true;
-			send.Cancel();
+			work.Cancel();
 		}
 		else if (this.showing is CancellationTokenSource show)
 		{
@@ -470,7 +703,7 @@ internal sealed partial class PrintDialogModel : ObservableObject
 	/// <returns>Whether they can.</returns>
 	private bool CanSearch()
 	{
-		return !this.IsSearching && !this.IsSending && !this.IsShowingSettings;
+		return !this.IsSearching && this.CanChoosePrinter;
 	}
 
 	/// <summary>
@@ -480,6 +713,24 @@ internal sealed partial class PrintDialogModel : ObservableObject
 	private bool CanSubmit()
 	{
 		return this.CanChange;
+	}
+
+	/// <summary>
+	/// Says whether the document can be saved now, whatever the printer is doing.
+	/// </summary>
+	/// <returns>Whether it can.</returns>
+	private bool CanSavePdf()
+	{
+		return this.HasSavePdf && this.CanChoosePrinter;
+	}
+
+	/// <summary>
+	/// Says whether the document can be saved with the print settings now.
+	/// </summary>
+	/// <returns>Whether it can.</returns>
+	private bool CanSavePdfWithSettings()
+	{
+		return this.CanSavePdf() && this.CanChange && this.SettingsPdfProblem is null;
 	}
 
 	/// <summary>
@@ -937,7 +1188,7 @@ internal sealed partial class PrintDialogModel : ObservableObject
 			else
 			{
 				this.Job = job;
-				this.Finish(printer);
+				this.Finish(printer.Info.Id);
 			}
 		}
 		catch (Exception) when (send.IsCancellationRequested)
@@ -961,6 +1212,47 @@ internal sealed partial class PrintDialogModel : ObservableObject
 	}
 
 	/// <summary>
+	/// Asks where to save the PDF, and saves it.
+	/// </summary>
+	/// <param name="saver">Makes and writes it.</param>
+	/// <param name="picker">The system's save window.</param>
+	/// <param name="paper">The paper for a document without its own.</param>
+	/// <param name="readSettings">Gives the print settings to make it with, or <see langword="null"/>.</param>
+	/// <param name="cancellationToken">Stops waiting for the user, or making the PDF.</param>
+	/// <returns>Whether it failed and left the file incomplete.</returns>
+	private async Task<bool> AskAndSaveAsync
+	(
+		PdfSaver                                          saver,
+		IPdfFilePicker                                    picker,
+		MediaSize                                         paper,
+		Func<CancellationToken, Task<PdfPrintSettings>>? readSettings,
+		CancellationToken                                 cancellationToken
+	)
+	{
+		// The save window can't be closed from here, but it goes when the dialog's window does
+		IPdfFile? file = await picker.PickAsync(saver.SuggestedName).WaitAsync(cancellationToken).ConfigureAwait(true);
+
+		if (file is null)
+		{
+			return false;
+		}
+
+		this.IsWritingPdf = true;
+		PdfPrintSettings? settings = readSettings is null ? null : await readSettings(cancellationToken).ConfigureAwait(true);
+		PdfSaveResult result = await Task.Run(() => saver.SaveAsync(file, paper, settings, cancellationToken), CancellationToken.None).ConfigureAwait(true);
+		this.Message = result.Problem;
+
+		// Cancelled too late, the file is there, and the app has to know
+		if (result.Job is IPrintJob job)
+		{
+			this.Job = job;
+			this.Finish(this.Selected?.Info.Id);
+		}
+
+		return result.IsFileIncomplete;
+	}
+
+	/// <summary>
 	/// Cancels a job already sent.
 	/// </summary>
 	/// <param name="job">The job.</param>
@@ -980,13 +1272,14 @@ internal sealed partial class PrintDialogModel : ObservableObject
 	/// <summary>
 	/// Remembers what was used, and closes the dialog.
 	/// </summary>
-	/// <param name="printer">The printer used.</param>
-	private void Finish(IPrinter printer)
+	/// <param name="printerId">The ID of the printer used, or chosen when a PDF was saved; or <see langword="null"/> to
+	/// keep the one remembered.</param>
+	private void Finish(string? printerId)
 	{
 		this.KeepChoices();
 
 		DialogMemory memory = this.setup.Memory;
-		memory.PrinterId = printer.Info.Id;
+		memory.PrinterId = printerId ?? memory.PrinterId;
 
 		// The PIN is for one job, so it isn't kept in memory after it
 		memory.Choices = PrintOptionCopier.Take(this.wanted, PrintOptions.Default, PrintOptionKinds.ReleasePin);

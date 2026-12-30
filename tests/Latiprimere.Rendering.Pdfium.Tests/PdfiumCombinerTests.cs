@@ -1,3 +1,4 @@
+using Latiprimere.Rendering.Pdfium.Tests.Builders;
 using Latiprimere.Testing.Fixtures;
 using Xunit;
 
@@ -23,6 +24,7 @@ public sealed class PdfiumCombinerTests
 		// Assert
 		Assert.Equal(4, pages);
 		List<PageSize> sizes = PdfiumCombinerTests.ReadSizes(rasterizer, combined);
+
 		Assert.Equal
 		(
 			[.. PdfiumCombinerTests.ReadSizes(rasterizer, TestDocuments.MixedOnePage), .. PdfiumCombinerTests.ReadSizes(rasterizer, TestDocuments.ThreePages)],
@@ -251,6 +253,155 @@ public sealed class PdfiumCombinerTests
 		Assert.Throws<PrintException>(combine);
 		Assert.Equal(0, rasterizer.Budget!.Held); // Not null: MaxOpenDocumentBytes is set above
 		Assert.Equal(0, combined.Length);
+	}
+
+	[Theory]
+	[InlineData(false)]
+	[InlineData(true)]
+	public void GivenADocumentWithAHiddenLayerWhenCombinedThenItIsNamedAndNothingIsWritten(bool isCompressed)
+	{
+		// Arrange
+		PdfiumRasterizer rasterizer = new PdfiumRasterizer();
+		using FileStream cover = TestDocuments.Open(TestDocuments.MixedOnePage);
+		using MemoryStream layers = new MemoryStream(LayeredPdf.Create("/OFF[5 0 R]", isCompressed));
+		using MemoryStream combined = new MemoryStream();
+
+		// Act
+		Action combine = () => rasterizer.Combine([PrintContent.FromPdf(cover), PrintContent.FromPdf(layers)], combined);
+
+		// Assert
+		PrintException exception = Assert.Throws<PrintException>(combine);
+		Assert.Contains("Document 2 can't be combined with the others: its page 1 has a hidden layer", exception.Message, StringComparison.Ordinal);
+		Assert.Equal(0, combined.Length);
+	}
+
+	[Fact]
+	public void GivenADocumentWhoseLayersAllShowWhenCombinedThenItsPagesAreIncluded()
+	{
+		// Arrange
+		PdfiumRasterizer rasterizer = new PdfiumRasterizer();
+		using FileStream cover = TestDocuments.Open(TestDocuments.MixedOnePage);
+		using MemoryStream layers = new MemoryStream(LayeredPdf.Create("", isCompressed: false));
+		using MemoryStream combined = new MemoryStream();
+
+		// Act
+		int pages = rasterizer.Combine([PrintContent.FromPdf(cover), PrintContent.FromPdf(layers)], combined);
+
+		// Assert
+		Assert.Equal(2, pages);
+		Assert.Equal((255, 0, 0), PdfiumCombinerTests.ReadPixel(rasterizer, combined, 1, 225, 125));
+	}
+
+	[Fact]
+	public void GivenAFilledInFormWhenCombinedThenItsFieldsAreStillFieldsAndShowWhatWasFilledIn()
+	{
+		// Arrange
+		PdfiumRasterizer rasterizer = new PdfiumRasterizer();
+		using FileStream cover = TestDocuments.Open(TestDocuments.MixedOnePage);
+		using MemoryStream form = new MemoryStream(FormPdf.Create(hasLayer: true, isHidden: false));
+		using MemoryStream combined = new MemoryStream();
+
+		// Act
+		rasterizer.Combine([PrintContent.FromPdf(cover), PrintContent.FromPdf(form)], combined);
+
+		// Assert: a printer that takes PDFs draws them itself, so they have to be real fields
+		(int Red, int Green, int Blue)[,] pixels = PdfiumCombinerTests.Render(rasterizer, combined, 1);
+		Assert.Contains("/Widget", PdfFile.ReadText(combined.ToArray()), StringComparison.Ordinal);
+		Assert.DoesNotContain("/Subtype(Stamp)", PdfFile.ReadText(combined.ToArray()), StringComparison.Ordinal);
+		Assert.Equal((0, 0, 255), pixels[FormPdf.Field.X, FormPdf.Field.Y]);
+		Assert.InRange(FormPdf.CountText((x, y) => pixels[x, y]), 500, 5000);
+	}
+
+	[Fact]
+	public void GivenAFieldOnALayerThatShowsWhenCombinedThenItIsNotMarkedAsHidden()
+	{
+		// Arrange
+		PdfiumRasterizer rasterizer = new PdfiumRasterizer();
+		using MemoryStream form = new MemoryStream(FormPdf.Create(hasLayer: true, isHidden: false));
+		using MemoryStream combined = new MemoryStream();
+
+		// Act
+		rasterizer.Combine([PrintContent.FromPdf(form)], combined);
+
+		// Assert: 4 is for printing, and 6 would be hidden too
+		string field = Assert.Single(PdfFile.ReadText(combined.ToArray()).Split("endobj"), written => written.Contains("/T(F)", StringComparison.Ordinal));
+		Assert.Matches("/F 4[^0-9]", field);
+	}
+
+	[Fact]
+	public void GivenAFieldOnALayerThatMayBeHiddenWhenCombinedThenItsDocumentIsNamedAndNothingIsWritten()
+	{
+		// Arrange
+		PdfiumRasterizer rasterizer = new PdfiumRasterizer();
+		using FileStream cover = TestDocuments.Open(TestDocuments.MixedOnePage);
+		using MemoryStream form = new MemoryStream(FormPdf.Create(hasLayer: true));
+		using MemoryStream combined = new MemoryStream();
+
+		// Act
+		Action combine = () => rasterizer.Combine([PrintContent.FromPdf(cover), PrintContent.FromPdf(form)], combined);
+
+		// Assert
+		PrintException exception = Assert.Throws<PrintException>(combine);
+		Assert.Contains("Document 2 can't be combined with the others: its page 1 has a form field on a layer", exception.Message, StringComparison.Ordinal);
+		Assert.Equal(0, combined.Length);
+	}
+
+	[Theory]
+	[InlineData("/OFF[]", true)]
+	[InlineData("", true)]
+	[InlineData("/OFF[]/BaseState/OFF", false)]
+	[InlineData("/OFF[4 0 R]", false)]
+	public void GivenLayersWhenCombinedThenPagesAreComparedOnlyIfOneMayBeHidden(string state, bool isCombined)
+	{
+		// Arrange: a comparison would take longer than this allows
+		PdfiumRasterizer rasterizer = new PdfiumRasterizer(new PdfiumOptions { RenderTimeout = TimeSpan.FromTicks(1) });
+		using MemoryStream layers = new MemoryStream(LayeredPdf.Create(state, isCompressed: false));
+		using MemoryStream combined = new MemoryStream();
+
+		// Act
+		Exception? refused = Record.Exception(() => rasterizer.Combine([PrintContent.FromPdf(layers)], combined));
+
+		// Assert
+		Assert.Equal(isCombined, refused is null);
+		Assert.True(refused is null or PrintException);
+	}
+
+	/// <summary>
+	/// Reads the colour of a point on a page of 400 by 300 points.
+	/// </summary>
+	/// <param name="rasterizer">The rasterizer.</param>
+	/// <param name="content">The PDF.</param>
+	/// <param name="pageIndex">The page.</param>
+	/// <param name="x">How far across.</param>
+	/// <param name="y">How far down.</param>
+	/// <returns>Its red, green and blue.</returns>
+	private static (int Red, int Green, int Blue) ReadPixel(PdfiumRasterizer rasterizer, MemoryStream content, int pageIndex, int x, int y)
+	{
+		return PdfiumCombinerTests.Render(rasterizer, content, pageIndex)[x, y];
+	}
+
+	/// <summary>
+	/// Renders a page of 400 by 300 points, a pixel to a point.
+	/// </summary>
+	/// <param name="rasterizer">The rasterizer.</param>
+	/// <param name="content">The PDF.</param>
+	/// <param name="pageIndex">The page.</param>
+	/// <returns>Each pixel's red, green and blue, by how far across and down it is.</returns>
+	private static (int Red, int Green, int Blue)[,] Render(PdfiumRasterizer rasterizer, MemoryStream content, int pageIndex)
+	{
+		content.Position = 0;
+		using IRasterDocument document = rasterizer.Open(content);
+		RasterBand band = RasterBand.Create(400, 300, 0, 300, RasterPixelFormat.Bgra32);
+		byte[] bytes = new byte[band.ByteCount];
+		document.RenderBand(pageIndex, band, bytes);
+		(int Red, int Green, int Blue)[,] pixels = new (int Red, int Green, int Blue)[400, 300];
+
+		for (int index = 0; index < 400 * 300; index++)
+		{
+			pixels[index % 400, index / 400] = (bytes[(index * 4) + 2], bytes[(index * 4) + 1], bytes[index * 4]);
+		}
+
+		return pixels;
 	}
 
 	/// <summary>

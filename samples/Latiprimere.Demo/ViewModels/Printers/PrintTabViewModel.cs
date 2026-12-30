@@ -6,6 +6,7 @@ using Latiprimere.Demo.Presentation;
 using Latiprimere.Demo.Printing;
 using Latiprimere.Demo.Resources;
 using Latiprimere.Demo.ViewModels.Printing;
+using Latiprimere.Dialogs.Avalonia;
 using Latiprimere.Outbox;
 
 namespace Latiprimere.Demo.ViewModels.Printers;
@@ -117,9 +118,10 @@ internal sealed partial class PrintTabViewModel : PrinterTabViewModel
 	[ObservableProperty]
 	public partial bool UseOutbox { get; set; }
 
-	/// <summary>Gets or sets what queueing the last job in the outbox did, or null.</summary>
+	/// <summary>Gets or sets what became of the last document that wasn't sent to a printer: queued in the outbox, or
+	/// saved as a PDF; or null.</summary>
 	[ObservableProperty]
-	public partial string? OutboxResult { get; set; }
+	public partial string? Outcome { get; set; }
 
 	/// <inheritdoc/>
 	protected override async Task OnActivatedAsync(CancellationToken cancellationToken)
@@ -272,7 +274,7 @@ internal sealed partial class PrintTabViewModel : PrinterTabViewModel
 	private async Task QueueAsync(IDemoOutbox outbox, string contentName, IReadOnlyList<Func<OpenedContent>> openers)
 	{
 		this.PrintError = null;
-		this.OutboxResult = null;
+		this.Outcome = null;
 
 		OptionsBuildResult built = this.Options!.Build(contentName);
 
@@ -304,7 +306,7 @@ internal sealed partial class PrintTabViewModel : PrinterTabViewModel
 			}
 
 			OutboxJob job = await outbox.EnqueueAsync(this.printer.Info.Id, [.. opened.Select(content => content.Content)], options, CancellationToken.None);
-			this.OutboxResult = DemoStrings.FormatOutboxQueued(job.Id);
+			this.Outcome = DemoStrings.FormatOutboxQueued(job.Id);
 		}
 		catch (Exception exception) when (exception is NotSupportedException or ArgumentException)
 		{
@@ -395,13 +397,18 @@ internal sealed partial class PrintTabViewModel : PrinterTabViewModel
 	private async Task PrintWithDialogAsync()
 	{
 		this.PrintError = null;
-		this.OutboxResult = null;
+		this.Outcome = null;
 
 		// The dialog says itself what goes wrong, and stays open
 		JobDocumentViewModel document = this.Content.CaptureForJob();
 		IPrintJob? job = await this.services.PrintDialogs!.PrintAsync(document.ToSource(), this.printer.Info.Id, document.Name); // The command is off without it
 
-		if (job != null)
+		// Saving gives a job too, already finished and of no printer there is to follow it on
+		if (job?.GetFeature<SavedPdf>() is SavedPdf saved)
+		{
+			this.Outcome = DemoStrings.FormatDialogSavedPdf(saved.LocalPath ?? saved.FileName);
+		}
+		else if (job != null)
 		{
 			this.Follow(job, await this.FindPrinterAsync(job.PrinterId), document.Name);
 		}
@@ -460,7 +467,7 @@ internal sealed partial class PrintTabViewModel : PrinterTabViewModel
 	private async Task SubmitAsync(string contentName, Func<PrintOptions, Task<IPrintJob>> submit)
 	{
 		this.PrintError = null;
-		this.OutboxResult = null;
+		this.Outcome = null;
 
 		OptionsBuildResult built = this.Options!.Build(contentName);
 

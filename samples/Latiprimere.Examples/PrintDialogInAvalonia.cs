@@ -41,7 +41,7 @@ internal static class PrintDialogInAvalonia
 	/// <param name="dialog">The app's print dialog.</param>
 	/// <param name="owner">The window the dialog belongs to.</param>
 	/// <param name="path">The PDF.</param>
-	/// <returns>Whether it was sent to a printer.</returns>
+	/// <returns>Whether it was printed, or saved as a PDF.</returns>
 	public static async Task<bool> PrintFileAsync(PrintDialog dialog, Window owner, string path)
 	{
 		// Open until the dialog closes: it is read for the preview, and again to print
@@ -51,6 +51,26 @@ internal static class PrintDialogInAvalonia
 		IPrintJob? job = await dialog.PrintAsync(owner, PrintSource.FromContent(PrintContent.FromPdf(pdf)));
 
 		return job is not null; // Null when the user cancelled
+	}
+
+	/// <summary>
+	/// Shows the dialog for a document, and says what became of it.
+	/// </summary>
+	/// <param name="dialog">The app's print dialog.</param>
+	/// <param name="owner">The window the dialog belongs to.</param>
+	/// <param name="source">The document.</param>
+	/// <returns>What to show in the app's status bar.</returns>
+	public static async Task<string> PrintOrSaveAsync(PrintDialog dialog, Window owner, PrintSource source)
+	{
+		IPrintJob? job = await dialog.PrintAsync(owner, source);
+
+		// Saved as a PDF instead: a job too, which has finished
+		if (job?.GetFeature<SavedPdf>() is SavedPdf saved)
+		{
+			return $"Saved as {saved.FileName}"; // saved.LocalPath is where, if the system says
+		}
+
+		return job is null ? "Nothing was printed" : $"Sent to the printer as job {job.Id}";
 	}
 
 	/// <summary>
@@ -77,7 +97,7 @@ internal static class PrintDialogInAvalonia
 	}
 
 	/// <summary>
-	/// Sets the dialog up for payslips: always two-sided, and with a PIN the user can type.
+	/// Sets the dialog up for payslips: always two-sided, with a PIN the user can type, and never saved as a file.
 	/// </summary>
 	/// <param name="dialog">The app's print dialog.</param>
 	public static void SetUpForPayslips(PrintDialog dialog)
@@ -91,6 +111,9 @@ internal static class PrintDialogInAvalonia
 
 		// The driver's own window could change anything, so leave its button out
 		dialog.OffersPrinterSettings = false;
+
+		// Payslips shouldn't be left behind as files, which would have none of these settings either
+		dialog.OffersSaveAsPdf = false;
 	}
 
 	/// <summary>

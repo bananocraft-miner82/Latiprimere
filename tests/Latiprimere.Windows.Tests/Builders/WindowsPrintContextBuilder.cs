@@ -17,6 +17,7 @@ internal sealed class WindowsPrintContextBuilder
 	private Microsoft.Extensions.Logging.ILogger logger = Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance; // Where to log
 	private TimeProvider timeProvider = TimeProvider.System; // The clock
 	private WindowsQualityWithResolution qualityWithResolution = WindowsQualityWithResolution.Resolution; // Which the driver is sent
+	private MediaSize usualPaper = MediaSize.A4;             // The paper usual in the computer's country
 
 	/// <summary>Sets the spooler.</summary>
 	/// <param name="spool">The spooler.</param>
@@ -88,6 +89,16 @@ internal sealed class WindowsPrintContextBuilder
 		return this;
 	}
 
+	/// <summary>Sets the paper usual in the computer's country.</summary>
+	/// <param name="usualPaper">The paper.</param>
+	/// <returns>This builder.</returns>
+	public WindowsPrintContextBuilder WithUsualPaper(MediaSize usualPaper)
+	{
+		this.usualPaper = usualPaper;
+
+		return this;
+	}
+
 	/// <summary>Builds the context.</summary>
 	/// <returns>The context.</returns>
 	public WindowsPrintContext Build()
@@ -100,6 +111,7 @@ internal sealed class WindowsPrintContextBuilder
 			IppRoute      = this.ippRoute,
 			Logger        = this.logger,
 			TimeProvider  = this.timeProvider,
+			UsualPaper    = this.usualPaper,
 			QualityWithResolution = this.qualityWithResolution
 		};
 	}

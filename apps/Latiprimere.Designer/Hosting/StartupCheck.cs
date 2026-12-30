@@ -16,7 +16,7 @@ namespace Latiprimere.Designer.Hosting;
 /// <summary>
 /// The start-up check (ADR 0081, D13), run with <c>--startup-check</c> by CI on each published build, as the demo's
 /// is: it opens a template with placeholders and a repeated table, shows it designed and filled, writes both as PDF,
-/// opens each example New offers, draws a page with PDFium, and opens the print dialog and closes it, then exits with 0,
+/// opens each example New offers, lays a page out anew and draws it with PDFium, and opens the print dialog and closes it, then exits with 0,
 /// or with 1 and why.
 /// </summary>
 /// <param name="output">Where each step done is written.</param>
@@ -121,7 +121,8 @@ internal sealed class StartupCheck(TextWriter output, TextWriter error)
 			byte[] designed = designer.ToDocument(filled: false).ToPdf();
 			await output.WriteLineAsync(string.Format(CultureInfo.CurrentCulture, AppStrings.StartupCheckPdf, filled.Length, designed.Length));
 
-			using (MemoryStream pdf = new MemoryStream(filled, writable: false))
+			// Laid out anew first, as the print dialog does to save with the print settings
+			using (MemoryStream pdf = new MemoryStream(StartupCheck.LayOut(filled), writable: false))
 			using (IRasterDocument document = new PdfiumRasterizer().Open(pdf))
 			{
 				byte[] pixels = new byte[64 * 64 * 4];
@@ -150,6 +151,27 @@ internal sealed class StartupCheck(TextWriter output, TextWriter error)
 
 			return 1;
 		}
+	}
+
+	/// <summary>
+	/// Makes a PDF with a document's first page twice on one page, in grey.
+	/// </summary>
+	/// <param name="pdf">The document.</param>
+	/// <returns>The new PDF.</returns>
+	private static byte[] LayOut(byte[] pdf)
+	{
+		using MemoryStream source = new MemoryStream(pdf, writable: false);
+		using MemoryStream made = new MemoryStream();
+
+		PdfSheet sheet = new PdfSheet
+		{
+			Size = new PageSize(842, 595),
+			Placements = [new PdfPlacement(0, 0, 0, 421, 595), new PdfPlacement(0, 421, 0, 421, 595)]
+		};
+
+		new PdfiumRasterizer().Compose(PrintContent.FromPdf(source), [sheet], made, new PdfComposeOptions { IsGrayscale = true });
+
+		return made.ToArray();
 	}
 
 	/// <summary>

@@ -971,6 +971,10 @@
 		<value>Print with the dialog…</value>
 		<comment>A button beside Print, which opens Latiprimere.Dialogs.Avalonia's print dialog.</comment>
 	</data>
+	<data name="DialogSavedPdf" xml:space="preserve">
+		<value>Saved as {0}. Nothing was printed.</value>
+		<comment>{0} is the file's path, or its name. Shown when the user saves the document as a PDF in the print dialog.</comment>
+	</data>
 	<data name="PrintWithDialogHint" xml:space="preserve">
 		<value>Opens Latiprimere's print dialog, as your own app can, starting from this printer. It has its own settings, not those chosen here.</value>
 		<comment>The button's tooltip.</comment>

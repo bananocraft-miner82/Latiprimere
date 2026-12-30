@@ -3,6 +3,7 @@ using Latiprimere.Demo.Tests.Builders;
 using Latiprimere.Demo.Tests.Fakes;
 using Latiprimere.Demo.ViewModels.Printers;
 using Latiprimere.Demo.ViewModels.Printing;
+using Latiprimere.Dialogs.Avalonia;
 using Xunit;
 
 namespace Latiprimere.Demo.Tests.ViewModels.Printers;
@@ -49,6 +50,27 @@ public sealed class PrintTabDialogTests : IDisposable
 		Assert.Equal(printedOn == "labels" ? "IPP" : null, printedOn == "office" ? null : job.PrintSystemName);
 		Assert.Equal("7", tab.LastJob?.JobId);
 		Assert.True(tab.LastJob?.IsActive);
+	}
+
+	[Theory]
+	[InlineData("/home/me/Hello.pdf", "Saved as /home/me/Hello.pdf. Nothing was printed.")]
+	[InlineData(null, "Saved as Hello.pdf. Nothing was printed.")]
+	public async Task GivenADocumentSavedInTheDialogWhenItClosesThenTheTabSaysWhereAndFollowsNoJob(string? path, string expected)
+	{
+		// Arrange
+		this.dialogs.Job = new FakePrintJob("1", "pdf:file") { Saved = new SavedPdf { FileName = "Hello.pdf", LocalPath = path } };
+		using PrintTabViewModel tab = await this.OpenAsync("Hello");
+
+		// Act
+		await tab.PrintWithDialogCommand.ExecuteAsync(null);
+		string? outcome = tab.Outcome;
+		this.dialogs.Job = null;
+		await tab.PrintWithDialogCommand.ExecuteAsync(null);
+
+		// Assert
+		Assert.Equal((expected, null), (outcome, tab.Outcome));
+		Assert.Empty(this.jobs.Jobs);
+		Assert.Null(tab.LastJob);
 	}
 
 	[Fact]

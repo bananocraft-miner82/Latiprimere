@@ -21,6 +21,8 @@
 	</ItemGroup>
 
 	<ItemGroup>
+		<!-- StandardPdf, for the dialog's Save as PDF (ADR 0098, D7) -->
+		<InternalsVisibleTo Include="Latiprimere.Dialogs.Avalonia" />
 		<InternalsVisibleTo Include="Latiprimere.Preview.Tests" />
 	</ItemGroup>
 

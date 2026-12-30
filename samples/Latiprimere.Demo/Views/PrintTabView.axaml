@@ -312,8 +312,8 @@
 				          ToolTip.Tip="{x:Static res:DemoStrings.UseOutboxHint}" />
 				<ProgressBar IsIndeterminate="True" Width="120" IsVisible="{Binding IsPrinting}" VerticalAlignment="Center" />
 			</StackPanel>
-			<TextBlock Text="{Binding OutboxResult}" TextWrapping="Wrap"
-			           IsVisible="{Binding OutboxResult, Converter={x:Static ObjectConverters.IsNotNull}}" />
+			<TextBlock Text="{Binding Outcome}" TextWrapping="Wrap"
+			           IsVisible="{Binding Outcome, Converter={x:Static ObjectConverters.IsNotNull}}" />
 			<Border Classes="chip" HorizontalAlignment="Left" Padding="12,6"
 			        IsVisible="{Binding LastJob, Converter={x:Static ObjectConverters.IsNotNull}}">
 				<ContentControl Content="{Binding LastJob}">

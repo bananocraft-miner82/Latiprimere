@@ -1,5 +1,6 @@
 using System.Runtime.CompilerServices;
 using System.Threading.Channels;
+using Latiprimere.Dialogs.Avalonia;
 
 namespace Latiprimere.Demo.Tests.Fakes;
 
@@ -24,6 +25,9 @@ internal sealed class FakePrintJob : IPrintJob
 
 	/// <inheritdoc/>
 	public string PrinterId { get; }
+
+	/// <summary>Gets the file, for a job that was saved as a PDF instead of printed.</summary>
+	public SavedPdf? Saved { get; init; }
 
 	/// <summary>Gets or sets what reading the status once answers: a waiting job unless the test sets one.</summary>
 	public PrintJobStatus? StatusAnswer { get; set; }
@@ -54,6 +58,13 @@ internal sealed class FakePrintJob : IPrintJob
 
 	/// <summary>Gets or sets what holding, releasing, restarting and reordering throw, or null.</summary>
 	public Exception? ChangeFailure { get; set; }
+
+	/// <inheritdoc/>
+	public T? GetFeature<T>()
+		where T : class
+	{
+		return this.Saved as T ?? this as T;
+	}
 
 	/// <summary>
 	/// Records a change, then throws <see cref="ChangeFailure"/> if set, or answers <see cref="ChangeAnswer"/>.

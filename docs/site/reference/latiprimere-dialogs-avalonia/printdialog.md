@@ -65,6 +65,18 @@ Gets or sets a value indicating whether the user can open the settings window of
 
 What the user changes there is shown in the dialog where it has the setting too. A setting the app gives and doesn't offer stays as the app gives it. A job with the driver's settings always goes through the Windows queue, so a PIN and the other office settings can't be used with them, and the dialog says so.
 
+### OffersSaveAsPdf
+
+```csharp
+public bool OffersSaveAsPdf { get; set; }
+```
+
+Gets or sets a value indicating whether the user can save the document as a PDF instead of printing it, also without a printer. `true` by default. Set it to `false` in an app whose documents shouldn't leave it as files, or that insists on settings, as a file can be made without them. A user with a printer that makes PDFs can still print to it.
+
+A PDF is saved as it is, with its links, signature and password. An image or text is saved with all its pages, on the paper shown in the dialog. A document from [PrintSource.Create](/docs/reference/latiprimere-dialogs-avalonia/printsource/#create) is made for that paper too, with [PrintOptions.Default](/docs/reference/latiprimere-abstractions/printoptions/#default) but for the paper and the job's name. Raw data can't be saved, and [PrintDialog.ChooseAsync](/docs/reference/latiprimere-dialogs-avalonia/printdialog/#chooseasync) never offers it.
+
+The button's menu saves it with the print settings chosen instead, as the preview shows it: only the pages chosen, several to a sheet, or in grey. That needs a printer, and a preview whose rasteriser is an [IPdfComposer](/docs/reference/latiprimere-abstractions/ipdfcomposer/), as `PdfiumRasterizer` is. The new file has no links, bookmarks, title or accessibility tags, and it can't be made of a PDF with a password.
+
 ### Options
 
 ```csharp
@@ -85,7 +97,7 @@ A setting that isn't in [PrintDialog.OfferedOptions](/docs/reference/latiprimere
 public string? PrinterId { get; set; }
 ```
 
-Gets or sets the ID of the printer to start from, or `null` for the default printer. After the user has printed or chosen, it is the printer they used.
+Gets or sets the ID of the printer to start from, or `null` for the default printer. After the user has printed or chosen, it is the printer they used; after they have saved a PDF, the one that was shown.
 
 ## Methods
 
@@ -119,9 +131,11 @@ The printer and options, or `null` if the user cancelled.
 public Task<IPrintJob?> PrintAsync(Window owner, PrintSource source, CancellationToken cancellationToken = default)
 ```
 
-Shows the dialog and prints the document. It stays open until the job is sent, so if that fails the user can change something and try again.
+Shows the dialog and prints the document, or saves it as a PDF if the user chooses that ([PrintDialog.OffersSaveAsPdf](/docs/reference/latiprimere-dialogs-avalonia/printdialog/#offerssaveaspdf)). It stays open until the job is sent or saved, so if that fails the user can change something and try again.
 
 Cancelling while the job is being sent stops it where that is still possible. If the printer has already taken the job, it is asked to cancel it; if it can't, the job is returned, as it prints. On a printer that has no queue, such as one on port 9100, or that prints as the data arrives, some pages may print.
+
+A saved PDF is a job that is [PrintJobState.Completed](/docs/reference/latiprimere-abstractions/printjobstate/#values) from the start. Its [IPrintJob.GetFeature](/docs/reference/latiprimere-abstractions/iprintjob/#getfeature) gives a [SavedPdf](/docs/reference/latiprimere-dialogs-avalonia/savedpdf/), with the file's name, and no catalog has its [IPrintJob.PrinterId](/docs/reference/latiprimere-abstractions/iprintjob/#printerid).
 
 **Parameters**
 

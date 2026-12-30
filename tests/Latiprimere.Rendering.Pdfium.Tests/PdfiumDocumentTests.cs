@@ -14,6 +14,32 @@ public sealed class PdfiumDocumentTests
 	private const int PageHeight = 842;
 
 	[Fact]
+	public void GivenAFilledInFormWhenRenderedThenItsFieldsThatPrintAreOnThePage()
+	{
+		// Arrange
+		using IRasterDocument document = new PdfiumRasterizer().Open(new MemoryStream(FormPdf.Create(hasLayer: true)));
+		RasterBand band = RasterBand.Create(400, 300, 0, 300, RasterPixelFormat.Bgra32);
+		byte[] pixels = new byte[band.ByteCount];
+
+		(int Red, int Green, int Blue) read(int x, int y)
+		{
+			int start = ((y * 400) + x) * 4;
+
+			return (pixels[start + 2], pixels[start + 1], pixels[start]);
+		}
+
+		// Act
+		document.RenderBand(0, band, pixels);
+
+		// Assert
+		Assert.Equal((0, 0, 255), read(FormPdf.Field.X, FormPdf.Field.Y));
+		Assert.Equal((0, 0, 255), read(FormPdf.TickedBox.X, FormPdf.TickedBox.Y));
+		Assert.Equal((255, 255, 0), read(FormPdf.Highlight.X, FormPdf.Highlight.Y));
+		Assert.InRange(FormPdf.CountText(read), 500, 5000);
+		Assert.All([FormPdf.HiddenField, FormPdf.ScreenOnlyField, FormPdf.LayeredField], place => Assert.Equal((255, 255, 255), read(place.X, place.Y)));
+	}
+
+	[Fact]
 	public void GivenWholePageBandWhenRenderBandThenDrawsContentInPlaceOnWhite()
 	{
 		// Arrange

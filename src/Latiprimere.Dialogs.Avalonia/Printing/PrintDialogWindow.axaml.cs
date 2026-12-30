@@ -5,6 +5,7 @@ using Avalonia.Markup.Xaml;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Latiprimere.Dialogs.Avalonia.Choices;
+using Latiprimere.Dialogs.Avalonia.Files;
 using Latiprimere.Preview;
 
 namespace Latiprimere.Dialogs.Avalonia.Printing;
@@ -32,6 +33,9 @@ internal sealed class PrintDialogWindow : Window
 	/// <summary>The button that cancels.</summary>
 	private readonly Button cancel;
 
+	/// <summary>The button that saves the document as a PDF, with a menu to do so with the print settings.</summary>
+	private readonly SplitButton save;
+
 	/// <summary>The button that opens the driver's settings window.</summary>
 	private readonly Button settings;
 
@@ -49,6 +53,7 @@ internal sealed class PrintDialogWindow : Window
 		this.view = this.FindControl<PrintPreviewView>("Preview")!;
 		this.print = this.FindControl<Button>("PrintButton")!;
 		this.cancel = this.FindControl<Button>("CancelButton")!;
+		this.save = this.FindControl<SplitButton>("SaveButton")!;
 		this.settings = this.FindControl<Button>("SettingsButton")!;
 	}
 
@@ -64,6 +69,7 @@ internal sealed class PrintDialogWindow : Window
 		ArgumentNullException.ThrowIfNull(model);
 
 		this.model = model;
+		model.FilePicker = new StoragePdfFilePicker(this.StorageProvider, completesNames: !OperatingSystem.IsLinux());
 		this.DataContext = model;
 
 		// Raw data has no pages to show
@@ -108,14 +114,15 @@ internal sealed class PrintDialogWindow : Window
 	{
 		ArgumentNullException.ThrowIfNull(e);
 
-		// Closing the window cancels the job, as the button does, and waits to know whether it was sent. When the app or the
+		// Closing the window cancels the job, as the button does, and waits to know whether it was sent or saved. When the app or the
 		// computer is closing, there is no time for that
-		if (this.model is { IsSending: true } sending
+		if (this.model is PrintDialogModel current
+			&& (current.IsSending || current.IsSaving)
 			&& !this.isDone
 			&& e.CloseReason is WindowCloseReason.WindowClosing or WindowCloseReason.Undefined)
 		{
 			e.Cancel = true;
-			sending.Abandon();
+			current.Abandon();
 		}
 
 		base.OnClosing(e);
@@ -177,6 +184,15 @@ internal sealed class PrintDialogWindow : Window
 			case nameof(PrintDialogModel.IsSending):
 				// The button that had the keyboard can't be used now, and a screen reader would lose its place
 				Dispatcher.UIThread.Post(() => (current.IsSending ? this.cancel : this.print).Focus());
+				break;
+
+			case nameof(PrintDialogModel.IsWritingPdf) when current.IsWritingPdf:
+				Dispatcher.UIThread.Post(() => this.cancel.Focus());
+				break;
+
+			case nameof(PrintDialogModel.IsSaving) when !current.IsSaving:
+				// Back to where the user was, as for the driver's window
+				Dispatcher.UIThread.Post(() => this.save.Focus(), DispatcherPriority.Send);
 				break;
 
 			case nameof(PrintDialogModel.IsShowingSettings):

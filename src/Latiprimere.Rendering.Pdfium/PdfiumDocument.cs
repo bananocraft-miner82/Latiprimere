@@ -184,37 +184,6 @@ internal sealed unsafe class PdfiumDocument : IRasterDocument, IPdfPageDrawer
 	}
 
 	/// <summary>
-	/// Checks a band's geometry.
-	/// </summary>
-	/// <param name="band">The band.</param>
-	/// <exception cref="ArgumentOutOfRangeException">The band's geometry is invalid.</exception>
-	/// <exception cref="NotSupportedException">The band's pixel format isn't one this version knows.</exception>
-	private static void ValidateBand(RasterBand band)
-	{
-		// First, as the stride check below needs the format's size
-		int bytesPerPixel = band.BytesPerPixel;
-
-		bool isInsidePage = band.PageWidth > 0
-								&& band.PageHeight > 0
-								&& band.Top >= 0
-								&& band.Height > 0
-								&& band.Top + band.Height <= band.PageHeight
-								&& band.Rotation is >= RasterRotation.None and <= RasterRotation.Counterclockwise90;
-
-		if (!isInsidePage)
-		{
-			throw new ArgumentOutOfRangeException(nameof(band), band, ExceptionMessages.BandOutsidePage);
-		}
-
-		// In long: a page wider than about 537 million pixels would wrap an int negative and let any stride through, so
-		// PDFium alone would stand between the band and a write past the caller's pixels
-		if (band.Stride < (long)band.PageWidth * bytesPerPixel)
-		{
-			throw new ArgumentOutOfRangeException(nameof(band), band, ExceptionMessages.StrideTooSmall);
-		}
-	}
-
-	/// <summary>
 	/// Renders a band of a loaded page into the caller's pixels. Call while holding the PDFium lock.
 	/// </summary>
 	/// <param name="page">The loaded page.</param>
@@ -225,7 +194,7 @@ internal sealed unsafe class PdfiumDocument : IRasterDocument, IPdfPageDrawer
 	/// <param name="timeout">The longest the band may take, or <see cref="Timeout.InfiniteTimeSpan"/>.</param>
 	/// <exception cref="PrintException">PDFium could not create the bitmap, or the band took longer than
 	/// <paramref name="timeout"/>.</exception>
-	private static void RenderInto
+	internal static void RenderInto
 	(
 		IntPtr              page,
 		int                 pageIndex,
@@ -259,6 +228,37 @@ internal sealed unsafe class PdfiumDocument : IRasterDocument, IPdfPageDrawer
 		finally
 		{
 			PdfiumNative.DestroyBitmap(bitmap);
+		}
+	}
+
+	/// <summary>
+	/// Checks a band's geometry.
+	/// </summary>
+	/// <param name="band">The band.</param>
+	/// <exception cref="ArgumentOutOfRangeException">The band's geometry is invalid.</exception>
+	/// <exception cref="NotSupportedException">The band's pixel format isn't one this version knows.</exception>
+	private static void ValidateBand(RasterBand band)
+	{
+		// First, as the stride check below needs the format's size
+		int bytesPerPixel = band.BytesPerPixel;
+
+		bool isInsidePage = band.PageWidth > 0
+								&& band.PageHeight > 0
+								&& band.Top >= 0
+								&& band.Height > 0
+								&& band.Top + band.Height <= band.PageHeight
+								&& band.Rotation is >= RasterRotation.None and <= RasterRotation.Counterclockwise90;
+
+		if (!isInsidePage)
+		{
+			throw new ArgumentOutOfRangeException(nameof(band), band, ExceptionMessages.BandOutsidePage);
+		}
+
+		// In long: a page wider than about 537 million pixels would wrap an int negative and let any stride through, so
+		// PDFium alone would stand between the band and a write past the caller's pixels
+		if (band.Stride < (long)band.PageWidth * bytesPerPixel)
+		{
+			throw new ArgumentOutOfRangeException(nameof(band), band, ExceptionMessages.StrideTooSmall);
 		}
 	}
 
@@ -338,7 +338,7 @@ internal sealed unsafe class PdfiumDocument : IRasterDocument, IPdfPageDrawer
 	/// </summary>
 	/// <param name="pageIndex">The zero-based page index.</param>
 	/// <returns>The page handle.</returns>
-	/// <exception cref="PrintException">PDFium could not load the page.</exception>
+	/// <exception cref="PrintException">PDFium could not load the page, or its form fields took too long.</exception>
 	private IntPtr LoadPage(int pageIndex)
 	{
 		if (this.loadedPageIndex == pageIndex)
@@ -354,6 +354,17 @@ internal sealed unsafe class PdfiumDocument : IRasterDocument, IPdfPageDrawer
 			string message = ExceptionMessages.FormatPageLoadFailed(pageIndex + 1);
 
 			throw new PrintException(message);
+		}
+
+		try
+		{
+			_ = PdfiumFields.Show(page, pageIndex, this.RenderTimeout);
+		}
+		catch
+		{
+			PdfiumNative.ClosePage(page);
+
+			throw;
 		}
 
 		this.loadedPage = page;

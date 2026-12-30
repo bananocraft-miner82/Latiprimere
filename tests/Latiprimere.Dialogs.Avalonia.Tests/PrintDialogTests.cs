@@ -1,3 +1,5 @@
+using System.Globalization;
+using Avalonia;
 using Avalonia.Automation.Peers;
 using Avalonia.Controls;
 using Avalonia.Headless;
@@ -5,6 +7,7 @@ using Avalonia.Input;
 using Avalonia.VisualTree;
 using Latiprimere.Dialogs.Avalonia.Choices;
 using Latiprimere.Dialogs.Avalonia.Printing;
+using Latiprimere.Dialogs.Avalonia.Resources;
 using Latiprimere.Dialogs.Avalonia.Tests.Choices.Builders;
 using Latiprimere.Dialogs.Avalonia.Tests.Fakes;
 using Latiprimere.Dialogs.Avalonia.Tests.Fixtures;
@@ -319,6 +322,158 @@ public sealed class PrintDialogTests(HeadlessSessionFixture headless)
 	}
 
 	[Fact]
+	public async Task GivenSaveAsPdfWhenUsedWithTheKeyboardThenTheAppGetsTheFile()
+	{
+		await headless.RunAsync(async () =>
+		{
+			// Arrange — the user cancels the save window the first time
+			MemoryPdfFilePicker picker = new MemoryPdfFilePicker { File = null };
+			PrintDialog dialog = new PrintDialog(new OfficeCatalog(this.office)) { JobName = "Invoice" };
+			(Window owner, PrintDialogWindow window, Task<IPrintJob?> printing) = await OpenAsync(dialog);
+			PrintDialogModel model = (PrintDialogModel)window.DataContext!; // Every dialog's window has one
+			model.FilePicker = picker;
+			SplitButton save = window.FindControl<SplitButton>("SaveButton")!; // In the window's own XAML
+			save.Focus();
+
+			// Act
+			window.KeyPressQwerty(PhysicalKey.Space, RawInputModifiers.None);
+			window.KeyReleaseQwerty(PhysicalKey.Space, RawInputModifiers.None);
+			await model.Saving;
+			await Task.Delay(50, TestContext.Current.CancellationToken);
+			object? focused = window.FocusManager?.GetFocusedElement();
+			picker.File = new MemoryPdfFile();
+			window.KeyPressQwerty(PhysicalKey.Space, RawInputModifiers.None);
+			window.KeyReleaseQwerty(PhysicalKey.Space, RawInputModifiers.None);
+			IPrintJob? job = await printing;
+
+			// Assert
+			Assert.Same(save, focused);
+			Assert.Equal("Invoice.pdf", job?.GetFeature<SavedPdf>()?.FileName);
+			Assert.Equal([1, 2, 3], picker.File.Content);
+			Assert.Empty(this.office.Submitted);
+			Assert.False(window.IsVisible);
+			owner.Close();
+		});
+	}
+
+	[Fact]
+	public async Task GivenTheMenuOfSaveAsPdfWhenUsedWithTheKeyboardThenThePdfHasTheSettings()
+	{
+		await headless.RunAsync(async () =>
+		{
+			// Arrange
+			ComposingRasterizer rasterizer = new ComposingRasterizer(new PageSize(595.28, 841.89));
+			PrintDialog dialog = new PrintDialog(new OfficeCatalog(this.office), new PrintPreview(rasterizer));
+			(Window owner, PrintDialogWindow window, Task<IPrintJob?> printing) = await OpenAsync(dialog);
+			MemoryPdfFilePicker picker = new MemoryPdfFilePicker();
+			((PrintDialogModel)window.DataContext!).FilePicker = picker; // Likewise
+			SplitButton save = window.FindControl<SplitButton>("SaveButton")!; // Likewise
+			save.Focus();
+
+			// Act: as Windows' own split buttons open theirs
+			window.KeyPressQwerty(PhysicalKey.ArrowDown, RawInputModifiers.Alt);
+			window.KeyReleaseQwerty(PhysicalKey.ArrowDown, RawInputModifiers.Alt);
+			await WaitAsync(() => save.Flyout!.IsOpen); // It has one
+			window.KeyPressQwerty(PhysicalKey.ArrowDown, RawInputModifiers.None);
+			window.KeyPressQwerty(PhysicalKey.Enter, RawInputModifiers.None);
+			IPrintJob? job = await printing;
+
+			// Assert
+			Assert.NotNull(job?.GetFeature<SavedPdf>());
+			Assert.Equal(ComposingRasterizer.Composed, picker.File!.Content);
+			Assert.Empty(this.office.Submitted);
+			owner.Close();
+		});
+	}
+
+	[Fact]
+	public async Task GivenNoRasterizerWhenTheMenuIsOpenedThenItsEntryIsGreyedOutAndTheButtonSaysWhy()
+	{
+		await headless.RunAsync(async () =>
+		{
+			// Arrange
+			(Window owner, PrintDialogWindow window, _) = await OpenAsync(new PrintDialog(new OfficeCatalog(this.office)));
+			((PrintDialogModel)window.DataContext!).FilePicker = new MemoryPdfFilePicker(); // Likewise
+			SplitButton save = window.FindControl<SplitButton>("SaveButton")!; // Likewise
+
+			// Act
+			save.Flyout!.ShowAt(save); // It has one
+			window.UpdateLayout();
+
+			// Assert
+			MenuItem entry = Assert.IsType<MenuItem>(Assert.Single(((MenuFlyout)save.Flyout).Items));
+			Assert.Equal((true, false), (save.IsEffectivelyEnabled, entry.IsEffectivelyEnabled));
+			Assert.Equal(DialogStrings.FormatSavePdfMenuUnavailable(DialogStrings.SettingsPdfUnavailable), ControlAutomationPeer.CreatePeerForElement(save).GetHelpText());
+			Assert.Equal(DialogStrings.SettingsPdfUnavailable, ControlAutomationPeer.CreatePeerForElement(entry).GetHelpText());
+			Assert.Equal(DialogStrings.DialogSavePdfSettings, ControlAutomationPeer.CreatePeerForElement(entry).GetName());
+			owner.Close();
+		});
+	}
+
+	[Theory]
+	[InlineData(true)]
+	[InlineData(false)]
+	public async Task GivenAnAppWhenItTurnsSaveAsPdfOffThenThereIsNoButton(bool isOffered)
+	{
+		await headless.RunAsync(async () =>
+		{
+			// Arrange
+			PrintDialog dialog = new PrintDialog(new OfficeCatalog(this.office)) { OffersSaveAsPdf = isOffered };
+			(Window owner, PrintDialogWindow window, _) = await OpenAsync(dialog);
+
+			// Act
+			((PrintDialogModel)window.DataContext!).FilePicker = new MemoryPdfFilePicker(); // Likewise
+			bool isShown = window.FindControl<SplitButton>("SaveButton")!.IsEffectivelyVisible; // Likewise
+
+			// Assert
+			Assert.Equal(isOffered, isShown);
+			owner.Close();
+		});
+	}
+
+	[Theory]
+	[InlineData("en", 460, true, false)]
+	[InlineData("en", 400, false, false)]
+	[InlineData("nl", 400, true, true)]
+	[InlineData("nl", 700, true, false)]
+	public async Task GivenAWindowWhenItIsTooNarrowForTheButtonsThenSaveAsPdfGoesAboveTheOthers(string language, double width, bool canSave, bool isAbove)
+	{
+		await headless.RunAsync(async () =>
+		{
+			CultureInfo before = CultureInfo.CurrentUICulture;
+
+			try
+			{
+				// Arrange — the tests' font is some twice as wide as a real one, as large text is
+				CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo(language);
+				(Window owner, PrintDialogWindow window, _) = await OpenAsync(new PrintDialog(new OfficeCatalog(this.office)));
+				((PrintDialogModel)window.DataContext!).FilePicker = canSave ? new MemoryPdfFilePicker() : null; // Likewise
+
+				// Act
+				window.Width = width;
+				await WaitAsync(() => window.Bounds.Width == width);
+				window.UpdateLayout();
+				Rect save = FindPlace(window, "SaveButton");
+				Rect print = FindPlace(window, "PrintButton");
+				Rect cancel = FindPlace(window, "CancelButton");
+
+				// Assert — every button is whole and in the window, and the last two are where they were without the first
+				Assert.Equal((canSave, isAbove), (save.Width > 0, canSave && save.Bottom <= print.Top));
+				Assert.Equal(16, canSave ? save.X : 16);
+				Assert.True(isAbove || save.Right + 8 <= print.X, $"Save as PDF ends at {save.Right}, and Print starts at {print.X}.");
+				Assert.Equal(print.Right + 8, cancel.X);
+				Assert.True(cancel.Right <= width - 16, $"Cancel ends at {cancel.Right}.");
+				Assert.True(isAbove || cancel.Right == width - 16, $"Cancel ends at {cancel.Right}.");
+				owner.Close();
+			}
+			finally
+			{
+				CultureInfo.CurrentUICulture = before;
+			}
+		});
+	}
+
+	[Fact]
 	public async Task GivenOtherOptionsWhenSetThenTheLastChoicesAreForgotten()
 	{
 		await headless.RunAsync(async () =>
@@ -351,6 +506,14 @@ public sealed class PrintDialogTests(HeadlessSessionFixture headless)
 	private static PrintSource MakeSource()
 	{
 		return PrintSource.FromContent(PrintContent.FromPdf(new MemoryStream([1, 2, 3])));
+	}
+
+	/// <summary>Finds where a button is in the window.</summary>
+	private static Rect FindPlace(Window window, string name)
+	{
+		Control button = window.FindControl<Control>(name)!; // In the window's own XAML
+
+		return new Rect(button.TranslatePoint(default, window) ?? default, button.Bounds.Size);
 	}
 
 	/// <summary>Opens the dialog, and waits until its printer can be used.</summary>
