@@ -34,8 +34,12 @@ public sealed class HostileOfficeTests : IDisposable
 		await host.Connect("utrecht").ShareAsync(HostileOfficeTests.Labels, TestContext.Current.CancellationToken);
 		byte[] request = HostileOfficeTests.CreateSharing(attributes => HostileOfficeTests.AddNested(attributes, depth));
 
+		// One too large is refused unread, and a client that is still sending then may miss the answer, so this one asks first
+		OfficeClient office = host.Connect();
+		office.Http.DefaultRequestHeaders.ExpectContinue = true;
+
 		// Act
-		OfficeAnswer answer = await host.Connect().SendAsync(request, "nested", TestContext.Current.CancellationToken);
+		OfficeAnswer answer = await office.SendAsync(request, "nested", TestContext.Current.CancellationToken);
 
 		// Assert
 		Assert.Equal(httpStatus, answer.HttpStatus);

@@ -16,6 +16,8 @@ internal sealed class OfficeClient : IDisposable
 	/// </summary>
 	internal const string DeviceId = "urn:uuid:5c3a7f0e-1111-4222-8333-444455556666";
 
+	private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(30); // The longest wait for an answer
+
 	private readonly HttpClient http;   // The connection
 	private readonly string device;     // The device it says it is
 	private readonly string root;       // The path that a printer's name follows
@@ -31,7 +33,9 @@ internal sealed class OfficeClient : IDisposable
 	/// <param name="handler">Makes the connection, or <see langword="null"/> for the usual one.</param>
 	internal OfficeClient(Uri address, string? officeId, string secret, string device = OfficeClient.DeviceId, string root = "ipp/print", HttpMessageHandler? handler = null)
 	{
-		this.http = new HttpClient(handler ?? new HttpClientHandler()) { BaseAddress = address, Timeout = TimeSpan.FromSeconds(30) };
+		// A request that asks first is sent only once the server says so, however slow it is: by default it is sent anyway
+		// after a second
+		this.http = new HttpClient(handler ?? new SocketsHttpHandler { Expect100ContinueTimeout = OfficeClient.Timeout }) { BaseAddress = address, Timeout = OfficeClient.Timeout };
 		this.device = device;
 		this.root = root;
 
