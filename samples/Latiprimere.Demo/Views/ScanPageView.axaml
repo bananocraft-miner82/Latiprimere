@@ -91,6 +91,9 @@
 					<Button Content="{x:Static res:DemoStrings.PromptCancel}" Command="{Binding ScanCancelCommand}" />
 					<ProgressBar IsIndeterminate="True" Width="80" VerticalAlignment="Center" IsVisible="{Binding ScanCommand.IsRunning}" />
 				</StackPanel>
+				<Button Content="{x:Static res:DemoStrings.ScanWithDialogButton}"
+				        ToolTip.Tip="{x:Static res:DemoStrings.ScanWithDialogHint}"
+				        Command="{Binding ScanWithDialogCommand}" />
 			</StackPanel>
 		</ScrollViewer>
 

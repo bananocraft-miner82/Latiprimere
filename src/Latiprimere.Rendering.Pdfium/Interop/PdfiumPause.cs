@@ -43,6 +43,19 @@ internal unsafe struct PdfiumPause
 	[UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
 	private static int IsPastDeadline(PdfiumPause* pause)
 	{
-		return Stopwatch.GetTimestamp() >= *pause->Deadline ? 1 : 0;
+		return PdfiumPause.HasPassed(*pause->Deadline) ? 1 : 0;
+	}
+
+	/// <summary>
+	/// Determines whether a deadline has passed. It must stay a method of its own: reading the clock makes .NET check
+	/// afterwards for a garbage collection, and in a method called by native code it does so too late, after the thread is
+	/// handed back. A collection at that moment then ends the process at PDFium's next call.
+	/// </summary>
+	/// <param name="deadline">The deadline, a <see cref="Stopwatch"/> timestamp.</param>
+	/// <returns>Whether it has passed.</returns>
+	[MethodImpl(MethodImplOptions.NoInlining)]
+	private static bool HasPassed(long deadline)
+	{
+		return Stopwatch.GetTimestamp() >= deadline;
 	}
 }

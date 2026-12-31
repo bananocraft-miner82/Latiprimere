@@ -28,6 +28,8 @@ Scanned as [ScanFormat.Jpeg](/docs/reference/latiprimere-scanning/scanformat/#va
 
 If a scan fails partway, as with a paper jam, a PDF of the pages before it is finished first, and the failure thrown then, so a long stack isn't lost: keep it or delete it. Where there was no page before the failure, where the scanner was making the PDF, or if you cancel, what was written isn't a whole PDF.
 
+To put several scans in one PDF, use [ScanPdfWriter](/docs/reference/latiprimere-scanning/scanpdfwriter/).
+
 **Parameters**
 
 - `job`: The scan. Its documents mustn't have been asked for yet, and it isn't disposed.

@@ -14,6 +14,7 @@ namespace Latiprimere;
 internal static class JpegReader
 {
 	private const byte MarkerPrefix = 0xFF;
+	private const byte ProgressiveFrame = 0xC2;
 	private const byte StartOfImage = 0xD8;
 	private const byte StartOfScan = 0xDA;
 	private const byte EndOfImage = 0xD9;
@@ -41,6 +42,7 @@ internal static class JpegReader
 		double? jfifDpiX = null;
 		double? jfifDpiY = null;
 		bool adobe = false;
+		bool isProgressive = false;
 		(int Width, int Height, int Components)? frame = null;
 
 		while (true)
@@ -65,6 +67,7 @@ internal static class JpegReader
 			if (JpegReader.IsFrame(marker))
 			{
 				frame = JpegReader.ReadFrame(marker, segment);
+				isProgressive = marker == JpegReader.ProgressiveFrame;
 			}
 			else if (marker == JpegReader.App0 && segment.Length >= 12 && segment.StartsWith("JFIF\0"u8))
 			{
@@ -89,12 +92,14 @@ internal static class JpegReader
 
 		return new PageImage
 		{
-			Width       = width,
-			Height      = height,
-			DpiX        = exif.DpiX ?? jfifDpiX,
-			DpiY        = exif.DpiY ?? jfifDpiY,
-			Orientation = exif.Orientation,
-			Image       = new PdfImage
+			Width           = width,
+			Height          = height,
+			DpiX            = exif.DpiX ?? jfifDpiX,
+			DpiY            = exif.DpiY ?? jfifDpiY,
+			Orientation     = exif.Orientation,
+			// The scan's header has its length, and then how many of the components it holds
+			HasSeveralScans = isProgressive || position + 2 >= data.Length || data[position + 2] < components,
+			Image           = new PdfImage
 			{
 				Width      = width,
 				Height     = height,
@@ -163,23 +168,29 @@ internal static class JpegReader
 	/// </returns>
 	private static (byte Marker, int Start, int Length, int Next)? FindSegment(ReadOnlySpan<byte> data, int position)
 	{
-		// Markers may be padded with any number of 0xFF bytes
-		while (position < data.Length && data[position] != JpegReader.MarkerPrefix)
-		{
-			position++;
-		}
+		byte marker;
 
-		while (position < data.Length && data[position] == JpegReader.MarkerPrefix)
+		do
 		{
-			position++;
-		}
+			// Markers may be padded with any number of 0xFF bytes
+			while (position < data.Length && data[position] != JpegReader.MarkerPrefix)
+			{
+				position++;
+			}
 
-		if (position >= data.Length)
-		{
-			return null;
-		}
+			while (position < data.Length && data[position] == JpegReader.MarkerPrefix)
+			{
+				position++;
+			}
 
-		byte marker = data[position++];
+			if (position >= data.Length)
+			{
+				return null;
+			}
+
+			marker = data[position++];
+		}
+		while (marker == 0); // Not a marker: taken as one, it could hide the frame header a decoder goes by
 
 		// Restart markers and TEM stand alone, without a length, as do the markers that end the header
 		if (marker is (>= 0xD0 and <= 0xD7) or 0x01 or JpegReader.StartOfScan or JpegReader.EndOfImage)

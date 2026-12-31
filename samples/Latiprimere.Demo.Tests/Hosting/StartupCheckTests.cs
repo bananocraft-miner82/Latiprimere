@@ -1,4 +1,6 @@
+using Avalonia.Controls;
 using Latiprimere.Demo.Hosting;
+using Latiprimere.Demo.Presentation;
 using Latiprimere.Demo.Printing;
 using Latiprimere.Demo.Scanning;
 using Latiprimere.Demo.Settings;
@@ -55,7 +57,7 @@ public sealed class StartupCheckTests
 				window.Show();
 
 				// Act
-				int exitCode = await check.RunAsync(viewModel, TestContext.Current.CancellationToken);
+				int exitCode = await check.RunAsync(viewModel, StartupCheckTests.OpenDialogAsync, TestContext.Current.CancellationToken);
 
 				// Assert
 				Assert.Equal(0, exitCode);
@@ -67,6 +69,7 @@ public sealed class StartupCheckTests
 						"Opened the Scan page.",
 						"Opened the Settings page.",
 						"Opened the Diagnostics page.",
+						"Opened the scan dialog, and closed it.",
 						"The demo started, and every page opened."
 					],
 					output.ToString().Split(Environment.NewLine, StringSplitOptions.RemoveEmptyEntries));
@@ -96,7 +99,7 @@ public sealed class StartupCheckTests
 				StartupCheck check = new StartupCheck(output, error, StartupCheckTests.PageWait);
 
 				// Act
-				int exitCode = await check.RunAsync(viewModel, TestContext.Current.CancellationToken);
+				int exitCode = await check.RunAsync(viewModel, StartupCheckTests.OpenDialogAsync, TestContext.Current.CancellationToken);
 
 				// Assert
 				Assert.Equal(1, exitCode);
@@ -126,7 +129,7 @@ public sealed class StartupCheckTests
 				check.RecordUnhandled(new InvalidOperationException("A view failed to load."));
 
 				// Act
-				int exitCode = await check.RunAsync(viewModel, TestContext.Current.CancellationToken);
+				int exitCode = await check.RunAsync(viewModel, StartupCheckTests.OpenDialogAsync, TestContext.Current.CancellationToken);
 
 				// Assert
 				Assert.Equal(1, exitCode);
@@ -138,6 +141,48 @@ public sealed class StartupCheckTests
 				return true;
 			},
 			TestContext.Current.CancellationToken);
+	}
+
+	[Fact]
+	public async Task GivenAScanDialogThatClosesByItselfWhenTheCheckRunsThenExitsWithOne()
+	{
+		await this.headless.Session.Dispatch(
+			async () =>
+			{
+				// Arrange
+				using TemporaryDirectory folder = new TemporaryDirectory();
+				using IHost host = StartupCheckTests.CreateHost(folder);
+				MainWindowViewModel viewModel = host.Services.GetRequiredService<MainWindowViewModel>();
+				using StringWriter output = new StringWriter();
+				using StringWriter error = new StringWriter();
+				StartupCheck check = new StartupCheck(output, error, StartupCheckTests.PageWait);
+
+				// Act
+				int exitCode = await check.RunAsync(viewModel, _ => Task.CompletedTask, TestContext.Current.CancellationToken);
+
+				// Assert
+				Assert.Equal(1, exitCode);
+				Assert.Contains("The scan dialog didn't open", error.ToString(), StringComparison.Ordinal);
+
+				return true;
+			},
+			TestContext.Current.CancellationToken);
+	}
+
+	/// <summary>Opens the scan dialog over a window of its own, as the app does over its main one.</summary>
+	private static async Task OpenDialogAsync(CancellationToken cancellationToken)
+	{
+		Window owner = new Window();
+		owner.Show();
+
+		try
+		{
+			await new AvaloniaScanDialogs(() => owner).ScanAsync(new FakeScanServices(), null, cancellationToken);
+		}
+		finally
+		{
+			owner.Close();
+		}
 	}
 
 	private static IHost CreateHost(TemporaryDirectory folder)

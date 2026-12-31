@@ -473,6 +473,44 @@ public sealed class PdfiumDocumentTests
 		Assert.Equal((255, 255, 255), PdfiumDocumentTests.ReadPixel(pixels, band, 5, 5));
 	}
 
+	/// <summary>
+	/// A garbage collection that starts as PDFium asks whether to pause must not harm the process. Without
+	/// <c>PdfiumPause.HasPassed</c> this ends the test process with "attempted to call a UnmanagedCallersOnly method from
+	/// managed code", in a Release build only, as .NET must have optimised the code.
+	/// </summary>
+	[Fact]
+	public void GivenConstantGarbageCollectionsWhenABusyPageIsRenderedThenTheProcessLivesOn()
+	{
+		// Arrange
+		using MemoryStream content = new MemoryStream(BusyPagePdf.Create());
+		using IRasterDocument document = new PdfiumRasterizer().Open(content);
+		RasterBand band = RasterBand.Create(PdfiumDocumentTests.PageWidth, PdfiumDocumentTests.PageHeight, 0, PdfiumDocumentTests.PageHeight);
+		byte[] pixels = new byte[band.ByteCount];
+		Thread collector = new Thread(PdfiumDocumentTests.CollectManyTimes) { IsBackground = true };
+		collector.Start();
+
+		// Act
+		do
+		{
+			document.RenderBand(0, band, pixels);
+		}
+		while (collector.IsAlive);
+
+		// Assert
+		Assert.Equal((0, 0, 0), PdfiumDocumentTests.ReadPixel(pixels, band, 21, PdfiumDocumentTests.PageHeight - 22));
+	}
+
+	/// <summary>
+	/// Collects garbage thousands of times, one straight after another.
+	/// </summary>
+	private static void CollectManyTimes()
+	{
+		for (int collection = 0; collection < 5000; collection++)
+		{
+			GC.Collect(0);
+		}
+	}
+
 	private static IRasterDocument OpenOnePage()
 	{
 		using FileStream content = TestDocuments.Open(TestDocuments.MixedOnePage);

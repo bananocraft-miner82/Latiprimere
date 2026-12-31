@@ -5,7 +5,7 @@ sidebar:
   order: 16
 ---
 
-Many printers scan too, and many of those speak eSCL over the network, so no driver is needed. `Latiprimere.Scanning` finds scanners and scans from them, and `Latiprimere.Scanning.Escl` speaks eSCL. They are apart from printing: an application that only scans needs neither the printer catalog nor a print system.
+Many printers scan too, and many of those speak eSCL over the network, so no driver is needed. `Latiprimere.Scanning` finds scanners and scans from them, and `Latiprimere.Scanning.Escl` speaks eSCL. They are apart from printing: an application that only scans needs neither the printer catalog nor a print system. For an Avalonia app, there is [a scan dialog](/docs/guides/scan-dialog-in-avalonia/) that does all of this.
 
 ```sh
 dotnet add package Latiprimere.Scanning --prerelease
@@ -77,6 +77,31 @@ catch (ScanException exception) when (exception.Reason == ScanFailureReason.Feed
 - **Dispose the job.** If the scan hasn't ended, that stops the scanner.
 
 The pages are pictures: there is no text in the PDF to search or copy.
+
+## Several scans in one PDF
+
+A scan from the glass is one page. To put several sheets in one PDF, add each scan to a `ScanPdfWriter`:
+
+```csharp
+ScanOptions options = new ScanOptions { Source = ScanSource.Flatbed, MediaSize = MediaSize.A4 };
+
+await using FileStream output = File.Create(path);
+await using ScanPdfWriter pdf = new ScanPdfWriter(output);
+
+do
+{
+	await using IScanJob job = await scanner.StartScanAsync(options, cancellationToken);
+	await pdf.AddAsync(job, cancellationToken);
+}
+while (hasAnother());
+
+await pdf.CompleteAsync(cancellationToken);    // Without this, it isn't a whole PDF
+```
+
+- **Always call `CompleteAsync`.** Disposing the writer doesn't finish the PDF.
+- **If a scan fails, the pages before it stay.** After a paper jam, scan the rest and add that, or complete the PDF as it is.
+- **For a page you kept from before,** use `AddPageAsync`. It takes a JPEG, the resolution it was scanned at and how far to turn it. The image itself isn't changed, so it loses no quality.
+- **Scan as JPEG,** which is the default. A PDF the scanner made itself can't be added.
 
 ## A file for each page
 

@@ -7,7 +7,7 @@
 
 	<PropertyGroup>
 		<Description>A print dialog for Avalonia apps, over Latiprimere: every printer Latiprimere finds, the settings each one has, and a preview of the pages, the same on Windows, Linux and macOS.</Description>
-		<LatiprimereCommon>Choices;Contents;Errors;FileNames;Numbers;Options;Papers;PrinterIds;Streams;Units;Values</LatiprimereCommon>
+		<LatiprimereCommon>Choices;Contents;Dialogs;Errors;FileNames;Numbers;Options;Papers;PrinterIds;Streams;Units;Values</LatiprimereCommon>
 		<PackageTags>$(PackageTags);print-dialog;preview;avalonia</PackageTags>
 		<!-- Bindings are compiled, so they need no reflection and survive trimming and Native AOT -->
 		<AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>

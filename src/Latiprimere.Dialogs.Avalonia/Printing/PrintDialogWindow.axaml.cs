@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Markup.Xaml;
@@ -94,6 +95,20 @@ internal sealed class PrintDialogWindow : Window
 		}
 	}
 
+	/// <summary>
+	/// Makes the window no larger than the screen has room for, as with large scaling: Avalonia only moves it there. Its
+	/// settings scroll, so the buttons stay in sight.
+	/// </summary>
+	/// <param name="screen">The size of the screen without its taskbar, in the window's own units.</param>
+	public void LimitTo(Size screen)
+	{
+		(double width, double height) = DialogRoom.Find(screen.Width, screen.Height);
+		this.MinWidth = Math.Min(this.MinWidth, width);
+		this.MinHeight = Math.Min(this.MinHeight, height);
+		this.Width = Math.Min(this.Width, width);
+		this.Height = Math.Min(this.Height, height);
+	}
+
 	/// <inheritdoc/>
 	protected override void OnOpened(EventArgs e)
 	{
@@ -149,7 +164,7 @@ internal sealed class PrintDialogWindow : Window
 			new ColumnDefinition(PrintDialogWindow.SettingsWidth, GridUnitType.Pixel)
 		};
 
-		Grid.SetColumn(this.FindControl<DockPanel>("Settings")!, 1); // Likewise
+		Grid.SetColumn(this.FindControl<Grid>("Settings")!, 1); // Likewise
 		this.view.IsVisible = true;
 		this.Width = 920;
 		this.Height = 660;

@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.ComponentModel;
 using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -10,12 +11,14 @@ using Latiprimere.Demo.Settings;
 using Latiprimere.Demo.ViewModels.Printing;
 using Latiprimere.Rendering;
 using Latiprimere.Scanning;
+using Latiprimere.Scanning.Dialogs.Avalonia;
 
 namespace Latiprimere.Demo.ViewModels;
 
 /// <summary>
 /// The Scan page (ADR 0091): the scanners found, what the one chosen can do, and a scan saved as one PDF, to look at,
-/// save, or hand to a printer's Print tab, as a copier does.
+/// save, or hand to a printer's Print tab, as a copier does. Latiprimere's scan dialog does the same, with several scans
+/// in one PDF.
 /// </summary>
 /// <remarks>
 /// A scan goes on when another page is opened, as a stack of paper takes a while, and stops with its Cancel button or
@@ -41,6 +44,7 @@ internal sealed partial class ScanPageViewModel : PageViewModel
 	private readonly IDemoPaths paths;             // Where the scan is kept
 	private readonly IFileDialogs dialogs;         // Asks where to save it
 	private readonly DesignHandoff handoff;        // Opens it on the Printers page
+	private readonly IScanDialogs scanDialogs;     // Latiprimere's scan dialog
 
 	/// <summary>
 	/// Initialises a new instance of the <see cref="ScanPageViewModel"/> class.
@@ -51,13 +55,15 @@ internal sealed partial class ScanPageViewModel : PageViewModel
 	/// <param name="paths">Where the demo keeps its files.</param>
 	/// <param name="dialogs">The file dialogs.</param>
 	/// <param name="handoff">The hand-off to the Printers page.</param>
+	/// <param name="scanDialogs">Latiprimere's scan dialog.</param>
 	public ScanPageViewModel(
 		IScanServices scanServices,
 		IPrintServices printServices,
 		ICurrentSettings settings,
 		IDemoPaths paths,
 		IFileDialogs dialogs,
-		DesignHandoff handoff)
+		DesignHandoff handoff,
+		IScanDialogs scanDialogs)
 		: base(DemoStrings.ScanPageTitle, DemoStrings.ScanPageDescription)
 	{
 		ArgumentNullException.ThrowIfNull(scanServices);
@@ -66,6 +72,7 @@ internal sealed partial class ScanPageViewModel : PageViewModel
 		ArgumentNullException.ThrowIfNull(paths);
 		ArgumentNullException.ThrowIfNull(dialogs);
 		ArgumentNullException.ThrowIfNull(handoff);
+		ArgumentNullException.ThrowIfNull(scanDialogs);
 
 		this.scanServices = scanServices;
 		this.printServices = printServices;
@@ -73,7 +80,9 @@ internal sealed partial class ScanPageViewModel : PageViewModel
 		this.paths = paths;
 		this.dialogs = dialogs;
 		this.handoff = handoff;
+		this.scanDialogs = scanDialogs;
 		this.ShowOptions(null);
+		this.ScanCommand.PropertyChanged += this.OnScanCommandChanged;
 	}
 
 	/// <summary>Gets the scanners found.</summary>
@@ -269,8 +278,6 @@ internal sealed partial class ScanPageViewModel : PageViewModel
 	[RelayCommand(CanExecute = nameof(ScanPageViewModel.CanScan), IncludeCancelCommand = true)]
 	private async Task ScanAsync(CancellationToken cancellationToken)
 	{
-		this.RefreshCommand.NotifyCanExecuteChanged();
-		this.SaveAddressesCommand.NotifyCanExecuteChanged();
 		this.Result = DemoStrings.ScanRunning;
 		this.StatusText = null; // As it was before this scan, which takes the paper from the feeder
 		this.Error = null;
@@ -329,6 +336,42 @@ internal sealed partial class ScanPageViewModel : PageViewModel
 	}
 
 	/// <summary>
+	/// Scans with Latiprimere's scan dialog, starting from the scanner chosen, and shows the pages it gives as one PDF.
+	/// </summary>
+	/// <returns>A task that completes when the pages are shown, or the user cancelled.</returns>
+	[RelayCommand(CanExecute = nameof(ScanPageViewModel.CanChangeScanner))]
+	private Task ScanWithDialogAsync()
+	{
+		return this.RunAsync(async () =>
+		{
+			IScannerCatalog catalog = this.scanServices.GetCatalog(this.settings.Current.Scanning);
+			using ScannedPages? pages = await this.scanDialogs.ScanAsync(catalog, this.SelectedScanner?.Id, CancellationToken.None);
+
+			if (pages == null)
+			{
+				return;
+			}
+
+			string path = Path.Combine(this.paths.DataDirectory, ScanPageViewModel.ScannedFileName);
+			long length;
+
+			this.ShowNoPages();
+			this.StatusText = null; // As it was before, and the paper is out of the feeder now
+			Directory.CreateDirectory(this.paths.DataDirectory);
+
+			await using (FileStream output = File.Create(path))
+			{
+				await pages.SaveAsPdfAsync(output);
+				length = output.Length;
+			}
+
+			this.ScannedFile = path;
+			await this.OpenPagesAsync(CancellationToken.None);
+			this.Result = DemoStrings.FormatScanDone(Math.Ceiling(length / 1024.0).ToString("N0", CultureInfo.CurrentCulture));
+		});
+	}
+
+	/// <summary>
 	/// Saves the PDF where the user says.
 	/// </summary>
 	/// <returns>A task that completes when it is saved.</returns>
@@ -379,6 +422,22 @@ internal sealed partial class ScanPageViewModel : PageViewModel
 	private bool CanChangeScanner()
 	{
 		return !this.ScanCommand.IsRunning;
+	}
+
+	/// <summary>
+	/// Has the buttons that can't be used during a scan look again when one starts or ends.
+	/// </summary>
+	/// <param name="sender">The scan's command.</param>
+	/// <param name="e">What changed.</param>
+	private void OnScanCommandChanged(object? sender, PropertyChangedEventArgs e)
+	{
+		if (e.PropertyName == nameof(this.ScanCommand.IsRunning))
+		{
+			this.RefreshCommand.NotifyCanExecuteChanged();
+			this.SaveAddressesCommand.NotifyCanExecuteChanged();
+			this.ScanWithDialogCommand.NotifyCanExecuteChanged();
+			this.TrustCommand.NotifyCanExecuteChanged();
+		}
 	}
 
 	/// <summary>Says whether a certificate was refused, and can be trusted.</summary>

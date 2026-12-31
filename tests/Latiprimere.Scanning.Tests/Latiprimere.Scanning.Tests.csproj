@@ -8,4 +8,9 @@
 		<ProjectReference Include="..\Latiprimere.Testing\Latiprimere.Testing.csproj" />
 	</ItemGroup>
 
+	<!-- A JPEG whose quarters differ, to see which way a page is turned -->
+	<ItemGroup>
+		<None Include="..\Latiprimere.Ipp.Tests\Data\quadrants-64x48.jpg" Link="Data\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+	</ItemGroup>
+
 </Project>

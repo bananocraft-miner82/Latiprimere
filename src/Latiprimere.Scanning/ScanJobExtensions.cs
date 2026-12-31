@@ -32,6 +32,9 @@ public static class ScanJobExtensions
 	/// thrown then, so a long stack isn't lost: keep it or delete it. Where there was no page before the failure, where
 	/// the scanner was making the PDF, or if you cancel, what was written isn't a whole PDF.
 	/// </para>
+	/// <para>
+	/// To put several scans in one PDF, use <see cref="ScanPdfWriter"/>.
+	/// </para>
 	/// </remarks>
 	public static Task SaveAsPdfAsync(this IScanJob job, Stream output, CancellationToken cancellationToken = default)
 	{
@@ -44,6 +47,6 @@ public static class ScanJobExtensions
 			throw new ArgumentException(ExceptionMessages.PdfOutputNotWritable, nameof(output));
 		}
 
-		return ScanPdf.SaveAsync(job, output, ScanPdf.MaxBytes, cancellationToken);
+		return ScanPdf.SaveAsync(job, output, ScanPdfWriter.MaxBytes, cancellationToken);
 	}
 }

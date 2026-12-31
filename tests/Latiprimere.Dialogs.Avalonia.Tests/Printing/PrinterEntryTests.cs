@@ -25,5 +25,9 @@ public sealed class PrinterEntryTests
 		Assert.Equal($"{DialogStrings.PrinterIsDefault} · {DialogStrings.PrinterIdle} · A", entries[0].Detail);
 		Assert.Equal($"{DialogStrings.PrinterStopped} · Hall", entries[1].Detail);
 		Assert.Equal("B", entries[2].Detail);
+
+		// What a screen reader says
+		Assert.Equal("Office, B", entries[2].ToString());
+		Assert.Equal("Attic", new PrinterEntry(new PrinterInfo { Id = "c:1", Name = "Attic" }, false, false).ToString());
 	}
 }

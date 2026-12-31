@@ -204,6 +204,77 @@ public sealed class PrintDialogTests(HeadlessSessionFixture headless)
 		});
 	}
 
+	[Theory]
+	[InlineData(false, 460)]
+	[InlineData(true, 920)]
+	public async Task GivenASmallScreenWhenOpenedThenTheButtonsAreInSightAndTheSettingsScroll(bool hasPreview, double expectedWidth)
+	{
+		await headless.RunAsync(async () =>
+		{
+			// Arrange — 1920 by 1080 at 200%, less the taskbar
+			Size screen = new Size(960, 492);
+			string detail = string.Join(' ', Enumerable.Repeat("It could not be reached.", 20));
+			this.office.Submitting = _ => Task.FromException<IPrintJob>(new PrintException(detail));
+			PrintSource source = MakeSource();
+			PrintPreview? preview = hasPreview ? new PrintPreview(new ComposingRasterizer(new PageSize(595, 842))) : null;
+
+			PrintDialogModel model = new PrintDialogModel(new PrintDialogSetup
+			{
+				Catalog    = new OfficeCatalog(this.office),
+				Source     = source,
+				IsPrinting = true,
+				Offered    = OptionGroups.All,
+				Preview    = preview,
+				Memory     = new DialogMemory()
+			});
+
+			PrintDialogWindow window = new PrintDialogWindow(model, source, preview);
+
+			// Act
+			window.LimitTo(screen);
+			window.Show();
+			await WaitAsync(() => model.CanChange);
+			await model.SubmitCommand.ExecuteAsync(null);
+			window.UpdateLayout();
+
+			// Assert — with room for the title bar, and the longest message
+			Assert.NotNull(model.Message);
+			Assert.True(window.Height <= screen.Height - 40, $"{window.Height} high");
+			Assert.Equal(expectedWidth, window.Width);
+			Assert.All(["SaveButton", "PrintButton", "CancelButton"], name => Assert.InRange(FindPlace(window, name).Bottom, 1, window.ClientSize.Height));
+			Assert.True(window.FindControl<ScrollViewer>("Options")!.ScrollBarMaximum.Y > 0); // In the window's own XAML
+			window.Close();
+		});
+	}
+
+	[Theory]
+	[InlineData(1, false)]
+	[InlineData(30, true)]
+	public async Task GivenAMessageWhenItDoesNotFitThenTheKeyboardCanScrollIt(int sentences, bool isScrolled)
+	{
+		await headless.RunAsync(async () =>
+		{
+			// Arrange
+			string detail = string.Join(' ', Enumerable.Repeat("It could not be reached.", sentences));
+			this.office.Submitting = _ => Task.FromException<IPrintJob>(new PrintException(detail));
+			(Window owner, PrintDialogWindow window, _) = await OpenAsync(new PrintDialog(new OfficeCatalog(this.office)));
+			PrintDialogModel model = (PrintDialogModel)window.DataContext!;
+			await model.SubmitCommand.ExecuteAsync(null);
+			await WaitAsync(() => window.FindControl<Button>("PrintButton")!.IsFocused); // It gets the keyboard back
+			window.UpdateLayout();
+			ScrollViewer message = window.FindControl<ScrollViewer>("MessageBox")!; // In the window's own XAML
+
+			// Act
+			bool isFocused = message.Focus(NavigationMethod.Tab);
+			window.KeyPressQwerty(PhysicalKey.PageDown, RawInputModifiers.None);
+
+			// Assert
+			Assert.NotNull(model.Message);
+			Assert.Equal((isScrolled, isScrolled), (isFocused, message.Offset.Y > 0));
+			owner.Close();
+		});
+	}
+
 	[Fact]
 	public async Task GivenTheDriversWindowWhenItClosesThenTheKeyboardIsBackOnItsButton()
 	{

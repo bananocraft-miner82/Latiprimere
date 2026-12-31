@@ -1,3 +1,4 @@
+using CommunityToolkit.Mvvm.Input;
 using Latiprimere.Demo.Printing;
 using Latiprimere.Demo.Settings;
 using Latiprimere.Demo.Tests.Builders;
@@ -5,6 +6,7 @@ using Latiprimere.Demo.Tests.Fakes;
 using Latiprimere.Demo.Tests.Fixtures;
 using Latiprimere.Demo.ViewModels;
 using Latiprimere.Scanning;
+using Latiprimere.Scanning.Dialogs.Avalonia;
 using Xunit;
 
 namespace Latiprimere.Demo.Tests.ViewModels;
@@ -18,6 +20,7 @@ public sealed class ScanPageViewModelTests : IDisposable
 	private readonly FakeScanServices scanning = new FakeScanServices();   // The scanner
 	private readonly FakeViewServices view = new FakeViewServices();       // The save dialog
 	private readonly DesignHandoff handoff = new DesignHandoff();          // What the Print tab takes
+	private readonly FakeScanDialogs dialogs = new FakeScanDialogs();      // The scan dialog
 	private readonly CurrentSettings settings = TestPrinters.Settings(new FakeSettingsStore());
 
 	private readonly FakePrintServices printing = new FakePrintServices { Rasterizer = new FakeRasterizer() };
@@ -177,6 +180,33 @@ public sealed class ScanPageViewModelTests : IDisposable
 	}
 
 	[Fact]
+	public async Task GivenAScanWhenItStartsAndEndsThenTheOtherButtonsAreToldEachTime()
+	{
+		// Arrange — a button asks whether it can be used only when it is told to
+		this.scanning.Job = new FakeScanJob { Waits = true };
+		using ScanPageViewModel page = this.CreatePage();
+		await ScanPageViewModelTests.OpenAsync(page);
+		IRelayCommand[] commands = [page.RefreshCommand, page.SaveAddressesCommand, page.ScanWithDialogCommand, page.TrustCommand];
+		bool[] shown = [true, true, true, true];
+
+		for (int index = 0; index < commands.Length; index++)
+		{
+			int button = index;
+			commands[button].CanExecuteChanged += (_, _) => shown[button] = commands[button].CanExecute(null);
+		}
+
+		// Act
+		Task scan = page.ScanCommand.ExecuteAsync(null);
+		bool[] during = [.. shown];
+		page.ScanCancelCommand.Execute(null);
+		await scan;
+
+		// Assert — no certificate was refused, so there is none to trust
+		Assert.Equal([false, false, false, false], during);
+		Assert.Equal([true, true, true, false], shown);
+	}
+
+	[Fact]
 	public async Task GivenAddressesTypedWhenSavedThenTheyAreKeptAndThoseRefusedAreNot()
 	{
 		// Arrange
@@ -232,12 +262,50 @@ public sealed class ScanPageViewModelTests : IDisposable
 		await page.SelectionTask;
 	}
 
+	[Fact]
+	public async Task GivenTheDialogWhenPagesAreScannedThenTheyAreShownAsOnePdf()
+	{
+		// Arrange
+		this.dialogs.Pages = new ScannedPages([new ScannedPage(FakeScanJob.Page, 100), new ScannedPage(FakeScanJob.Page, 100)]);
+		using ScanPageViewModel page = this.CreatePage();
+		await ScanPageViewModelTests.OpenAsync(page);
+
+		// Act
+		await page.ScanWithDialogCommand.ExecuteAsync(null);
+
+		// Assert
+		Assert.Null(page.Error);
+		Assert.Equal([FakeScanServices.ScannerId], this.dialogs.Shown);
+		Assert.True(page.PrintCommand.CanExecute(null));
+		Assert.StartsWith("Scanned to a PDF of", page.Result, StringComparison.Ordinal);
+		Assert.StartsWith("%PDF", await File.ReadAllTextAsync(page.ScannedFile!, TestContext.Current.CancellationToken), StringComparison.Ordinal);
+		Assert.Throws<ObjectDisposedException>(() => this.dialogs.Pages[0].Jpeg);
+	}
+
+	[Fact]
+	public async Task GivenAScanWhenTheDialogIsCancelledThenTheScanStays()
+	{
+		// Arrange
+		using ScanPageViewModel page = this.CreatePage();
+		await ScanPageViewModelTests.OpenAsync(page);
+		await page.ScanCommand.ExecuteAsync(null);
+		(string? File, string? Result) before = (page.ScannedFile, page.Result);
+
+		// Act
+		await page.ScanWithDialogCommand.ExecuteAsync(null);
+
+		// Assert
+		Assert.NotNull(before.File);
+		Assert.Equal(before, (page.ScannedFile, page.Result));
+		Assert.Null(page.Error);
+	}
+
 	/// <summary>
 	/// Makes the page.
 	/// </summary>
 	/// <returns>The page.</returns>
 	private ScanPageViewModel CreatePage()
 	{
-		return new ScanPageViewModel(this.scanning, this.printing, this.settings, new DemoPaths(this.folder.FullPath), this.view, this.handoff);
+		return new ScanPageViewModel(this.scanning, this.printing, this.settings, new DemoPaths(this.folder.FullPath), this.view, this.handoff, this.dialogs);
 	}
 }

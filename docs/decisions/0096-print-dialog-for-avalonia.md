@@ -286,6 +286,8 @@ So when a job is accepted in spite of the cancel, the dialog cancels it with `IP
 - a page on paper, on the HP and the Canon, and a job cancelled while it is sent;
 - Linux, the Simple theme and a screen reader. A Mac waits, as the sign-off does.
 
+**Changed 2026-12-30,** after a review of the scan dialog ([ADR 0099](0099-scan-dialog-for-avalonia.md#changed-after-a-review)): the window opens no larger than the screen has room for, and the printer scrolls with the settings, so the buttons stay in sight; a long message can be scrolled from the keyboard; and a screen reader says a printer's state and location after its name.
+
 ### Suggestions, not in this ADR
 
 Each can be added later without breaking anything.

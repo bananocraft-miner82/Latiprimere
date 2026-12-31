@@ -66,12 +66,13 @@ internal sealed class PrinterEntry
 	}
 
 	/// <summary>
-	/// Gives the name, by which a list is searched as the user types.
+	/// Gives the name and the detail: a list is searched by how it starts as the user types, and a screen reader says all of
+	/// it, so printers of one name can be told apart.
 	/// </summary>
-	/// <returns>The name.</returns>
+	/// <returns>The name, and the detail if there is any.</returns>
 	public override string ToString()
 	{
-		return this.Name;
+		return this.Detail.Length == 0 ? this.Name : $"{this.Name}, {this.Detail}";
 	}
 
 	/// <summary>

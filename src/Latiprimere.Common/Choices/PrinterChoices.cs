@@ -5,14 +5,6 @@ namespace Latiprimere;
 /// </summary>
 internal static class PrinterChoices
 {
-	/// <summary>The paper sizes people use, for a printer that lists none.</summary>
-	private static readonly MediaSize[] CommonPaper =
-	[
-		MediaSize.A4, MediaSize.Letter, MediaSize.A3, MediaSize.A5, MediaSize.A6, MediaSize.Legal, MediaSize.Tabloid,
-		MediaSize.Executive, MediaSize.EnvelopeDL, MediaSize.EnvelopeC5, MediaSize.Envelope10, MediaSize.Photo4x6,
-		MediaSize.Photo5x7
-	];
-
 	/// <summary>The counts of pages on each sheet that people use.</summary>
 	private static readonly int[] CommonPagesPerSheet = [2, 4, 6, 9, 16];
 
@@ -32,8 +24,8 @@ internal static class PrinterChoices
 		}
 
 		return capabilities.CustomMediaSizes.Count == 0
-			? PrinterChoices.CommonPaper
-			: PrinterChoices.CommonPaper.Where(size => capabilities.CustomMediaSizes.Any(range => range.Contains(size)));
+			? CommonPapers.Sizes
+			: CommonPapers.Sizes.Where(size => capabilities.CustomMediaSizes.Any(range => range.Contains(size)));
 	}
 
 	/// <summary>

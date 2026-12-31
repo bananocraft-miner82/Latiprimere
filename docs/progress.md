@@ -8,9 +8,98 @@ Newest entries first. Each entry records what was done, what was learned, and wh
 |---|---|
 | Phase | 4: PCLm, images and text, and events, before 1.0 ([phase-4-plan.md](phase-4-plan.md), accepted 2026-11-20). P4-1 to P4-6 and P4-8 to P4-10 done ([ADR 0045](decisions/0045-pdf-writer.md) to [ADR 0049](decisions/0049-following-printers-and-jobs.md), [ADR 0054](decisions/0054-rasteriser-options.md) to [ADR 0057](decisions/0057-api-review-phase-4.md)), with printable area and borderless printing brought into 1.0 ([ADR 0061](decisions/0061-printable-area-and-borderless-printing.md), [ADR 0062](decisions/0062-api-review-printable-area.md)). P4-7, the sign-off's additions, to come. Phase 3 ([phase-3-plan.md](phase-3-plan.md)) is done but for its checks on the HP, the Mac (P3-8) and the stable switch, which wait for the sign-off |
 | Released | `11.0.16-preview`, tagged 2026-12-27, with everything merged since `11.0.15-preview`: resolution and pages per sheet (#84); the designer's rework, the Panel and its flow modes (#87, #88); office and label settings and job accounting (#90); shared source in `Latiprimere.Common` (#91); Kerberos (#92); several documents in one job (#93); the outbox (#95); embedded fonts (#96); documents as ZPL and ESC/POS (#97); and typing on the designer's pages (#98). The next release is a preview, or the first stable one, 1.0, after the sign-off ([releasing.md](releasing.md#the-first-stable-release-10)) |
-| State | Merged into `main` since `11.0.16-preview`, not yet released: scanning ([ADR 0091](decisions/0091-scanning-fax-and-cloud-printing.md), #101, 2026-12-28), and cloud printing, CP-1 to CP-7 ([ADR 0094](decisions/0094-cloud-printing.md), #102, 2026-12-29). Not yet merged: the print dialog, on `feature/print-dialog-avalonia`. `feature/print-dialog-save-as-pdf` was cut from it, so the dialog is merged first. Not yet tried on paper: the ZPL and ESC/POS builders, documents as either, and AppSocket |
-| Next step | SD-1 of the scan dialog, `ScanPdfWriter` ([ADR 0099](decisions/0099-scan-dialog-for-avalonia.md), accepted 2026-12-30), once the owner has made its branch. Save as PDF in the print dialog is built, SP-1 to SP-3 ([ADR 0098](decisions/0098-save-as-pdf-in-the-print-dialog.md)), and its API review accepted ([ADR 0100](decisions/0100-api-review-save-as-pdf.md)). The print dialog for Avalonia is built, PD-1 to PD-6 ([ADR 0096](decisions/0096-print-dialog-for-avalonia.md)). Its API review is accepted ([ADR 0097](decisions/0097-api-review-print-dialog.md)). Before its release: its Dutch checked by a native speaker, and printing by hand. Still open on finished work: cloud printing's trial across the internet and an independent security review before 1.0; and a PIN and an account through a Windows queue's IPP route ([ADR 0084](decisions/0084-office-and-label-settings-and-job-accounting.md)). Universal Print (CP-8) waits for a tenant |
+| State | Merged into `main` since `11.0.16-preview`, not yet released: scanning ([ADR 0091](decisions/0091-scanning-fax-and-cloud-printing.md), #101, 2026-12-28), and cloud printing, CP-1 to CP-7 ([ADR 0094](decisions/0094-cloud-printing.md), #102, 2026-12-29). Not yet merged: the print dialog, on `feature/print-dialog-avalonia`. `feature/print-dialog-save-as-pdf` was cut from it, and `feature/scan-dialog-avalonia` from that, so they are merged in that order. Not yet tried on paper: the ZPL and ESC/POS builders, documents as either, and AppSocket |
+| Next step | Merging the scan dialog's branch. The dialog is built, SD-1 to SD-4 ([ADR 0099](decisions/0099-scan-dialog-for-avalonia.md), accepted 2026-12-30), and reviewed, and its API review accepted ([ADR 0101](decisions/0101-api-review-scan-dialog.md)). Before its release: its Dutch checked by someone fluent, and paper in a real feeder. The crash while PDFium draws a page is fixed (see the entry below); every release since 11.0.11-preview has it. Save as PDF in the print dialog is built, SP-1 to SP-3 ([ADR 0098](decisions/0098-save-as-pdf-in-the-print-dialog.md)), and its API review accepted ([ADR 0100](decisions/0100-api-review-save-as-pdf.md)). The print dialog for Avalonia is built, PD-1 to PD-6 ([ADR 0096](decisions/0096-print-dialog-for-avalonia.md)). Its API review is accepted ([ADR 0097](decisions/0097-api-review-print-dialog.md)). Before its release: its Dutch checked by a native speaker, and printing by hand. Still open on finished work: cloud printing's trial across the internet and an independent security review before 1.0; and a PIN and an account through a Windows queue's IPP route ([ADR 0084](decisions/0084-office-and-label-settings-and-job-accounting.md)). Universal Print (CP-8) waits for a tenant |
 | Blockers | The sign-off waits on the HP being on and on access to a Mac; 1.0 also waits on the completed licence, whose Cover Page needs the KvK number once the business is registered. Owner: delete the leftover branches `post-release/v11.0.4-preview` and `post-release/v11.0.6-preview`, and reserve the `Latiprimere.` ID prefix on nuget.org ([releasing.md](releasing.md#one-time-setup-owner)). |
+---
+
+## 2026-12-30: Review of the scan dialog's branch
+
+**Reviewed** (owner: "Review the changes made in the branch"), and all seven findings **fixed** (owner: "Fix all seven"), on `feature/scan-dialog-avalonia`. None had been released. [ADR 0099](decisions/0099-scan-dialog-for-avalonia.md#changed-after-a-review) lists them: memory for progressive JPEGs, the window on a small screen, holding Delete, the list jumping back, a setting lost while a scanner is read, scanners of one name to a screen reader, and long messages from the keyboard. The last two are fixed in the print dialog too, and so is the window on a small screen (owner: "Fix the print dialog"): its printer and settings now scroll together, and Print, Cancel and Save as PDF stay in sight.
+
+**Fixed on the way:** the JPEG reader took the bytes FF 00 for a marker, which could hide the size a decoder goes by. It now passes over them, as decoders do.
+
+**Tested:** a test for each, which fails without its fix, and every suite in the solution on Windows and on Linux (in WSL). The largest progressive page still shown took 298 MB. In a real window on Windows, at 150%, both dialogs' buttons stay in sight with the room a 1920 by 1080 screen has at 200%.
+
+**Not tried:** a real screen at 200%, a held key on a Linux desktop, and a screen reader.
+
+---
+
+## 2026-12-30: The crash while PDFium draws a page
+
+**Fixed** (owner: "Fix it on this branch"), on `feature/scan-dialog-avalonia`: now and then the whole process ended with "Invalid Program: attempted to call a UnmanagedCallersOnly method from managed code". It was released in 11.0.11-preview to 11.0.16-preview, and hits Windows and Linux, .NET 10 and 11, and Native AOT.
+
+**The cause,** read from two crash dumps: PDFium calls `PdfiumPause.IsPastDeadline` while it draws ([ADR 0058](decisions/0058-hardening-after-security-review.md)), which read the clock and returned in one step. After reading the clock, .NET checks whether a garbage collection is waiting. Here it did so after the thread was handed back to PDFium, and that left the thread marked as running .NET code, which PDFium's next call isn't allowed from. It looks like a fault in .NET; no report of it was found, and none has been made.
+
+**The fix:** the clock is read in a method of its own, `HasPassed`, which .NET may not merge into the callback. A method that native code calls must not read the clock itself. The library's two other callbacks don't, and what .NET makes of `WriteBlock` was checked.
+
+**Tested:** a new test draws a busy page during constant collections. With the library as it was, it ended the process in 19 of 20 runs on .NET 10, on Windows and Linux, and an earlier form of it did so on .NET 11 too. It needs a Release build, as CI uses: a Debug build never had the fault. Every suite in the solution passes, 53 runs each on Windows and on Linux (in WSL).
+
+---
+
+## 2026-12-30: The scan dialog in the demo and guide, and on a real scanner (ADR 0099, SD-4)
+
+**Built** (owner: "Start SD-4"), on `feature/scan-dialog-avalonia`: a "Scan with the dialog…" button in the demo, the guide "A scan dialog in Avalonia" with its code in the Examples sample, and the API review, which also covers `ScanPdfWriter` ([ADR 0101](decisions/0101-api-review-scan-dialog.md), accepted the same day). [ADR 0099](decisions/0099-scan-dialog-for-avalonia.md#sd-4-as-built) says what it settled, and what was tried.
+
+**Fixed on the way,** none of it released yet:
+
+- **A page whose JPEG says it is stored on its side** looked turned in the dialog, but not in the PDF.
+- **The demo's Refresh and Save addresses buttons stayed usable during a scan,** though pressing them did nothing.
+
+**Tried:** the Canon TS7500i, from its glass, stopped halfway, and with an empty feeder. The HP ENVY 5540 reported itself as stopped, so nothing could be scanned with it. Native AOT builds of the demo, the Designer and the dialog on its own start on Windows.
+
+**Tested:** every suite in the solution, on Windows and on Linux (in WSL), on .NET 10 and .NET 11 where it targets it: 53 runs on each, with no failures. The end-to-end tests and some others skip without their printers.
+
+**Found: a rare crash while PDFium draws,** first seen on Linux. The entry above has its cause and the fix.
+
+**Not done yet:** paper in a real feeder, a Linux or Mac desktop, and a screen reader. The Dutch texts are a draft, to be checked by someone fluent.
+
+**Next:** merging the branch, as ADR 0101 is accepted.
+
+---
+
+## 2026-12-30: The scan dialog's window (ADR 0099, SD-3)
+
+**Built** (owner: "Start SD-3"), on `feature/scan-dialog-avalonia`: the window, and the public `ScanDialog` that an app opens. It shows the pages small and large beside the scanner's settings. Pages can be turned, moved and deleted with buttons, keys or, for moving, the mouse. [ADR 0099](decisions/0099-scan-dialog-for-avalonia.md#sd-3-as-built) says what building it settled.
+
+**The package can now be published.** It is in the API reference, on the installation page and in the changelog.
+
+**Tested:** every suite in the solution. On Windows all 53 runs passed. On Linux (in WSL) one run crashed, in code this didn't touch (see SD-4). The window was also drawn off-screen with A4 pages at 300 dpi, in English, Dutch and dark, at its usual and smallest size. With 23 of the window's rules broken on purpose, one at a time, a test failed for each, two of them after the tests were improved.
+
+**Not done yet:** the window on a real desktop, with a real scanner or a screen reader, and Native AOT, which SD-4 tries. The Dutch texts are a draft, to be checked by someone fluent.
+
+**Next:** SD-4, once the owner has seen this.
+
+---
+
+## 2026-12-30: The scan dialog's logic (ADR 0099, SD-2)
+
+**Built** (owner: "Start SD-2"), on `feature/scan-dialog-avalonia`: the package `Latiprimere.Scanning.Dialogs.Avalonia` with everything the dialog does, but no window yet. It finds the scanners, offers each one's settings, scans as often as wanted, and turns, deletes and moves pages. It keeps the pages when a scan fails, is cancelled or reaches the memory limit. `ScannedPages`, which the app gets, saves them as one PDF. [ADR 0099](decisions/0099-scan-dialog-for-avalonia.md#sd-2-as-built) says what building it settled.
+
+**The package can't be published yet,** so scanning can be released before the dialog has its window. That is why the changelog and the website don't mention it.
+
+**Also:** `Choice`, `DialogMessage` and the usual paper sizes moved from the print dialog to `Latiprimere.Common`, for both dialogs.
+
+**Tested:** every suite in the solution, on Windows and on Linux (in WSL), on .NET 10 and .NET 11 where it targets it, with no failures; the end-to-end tests and some others skip without their printers. The simulated scanner was used for three scans from the glass, a jam, a busy scanner and a cancelled page. With 30 rules broken on purpose, one at a time, a test failed for 29; the other, ignoring a scanner's late answer, is guarded twice.
+
+**Not done yet:** a real scanner, and Native AOT, which SD-4 tries. The Dutch texts are a draft, to be checked by someone fluent.
+
+**Next:** SD-3, the window, once the owner has seen this.
+
+---
+
+## 2026-12-30: Several scans in one PDF (ADR 0099, SD-1)
+
+**Built** (owner: "Make a start on the scan dialog"), on `feature/scan-dialog-avalonia`: the public `ScanPdfWriter` in `Latiprimere.Scanning`. It puts any number of scans in one PDF, and single JPEGs, turned if wanted. `job.SaveAsPdfAsync` now uses it, and does what it did. [ADR 0099](decisions/0099-scan-dialog-for-avalonia.md#sd-1-as-built) says what building it settled.
+
+**Also:** a section in the guide "Scanning documents" and its code in the Examples sample, the changelog and the API reference.
+
+**Tested:** every suite in the solution, on Windows and on Linux (in WSL), on .NET 10 and .NET 11 where it targets it, with no failures; the end-to-end tests and some others skip without their printers. PDFium reads the PDFs back: page sizes, order, and which way a page is turned. Three sheets, one by one, from the simulated scanner's glass become one PDF. With 15 rules broken on purpose, one at a time, a test failed for each.
+
+**Not done yet:** several sheets on a real scanner's glass, which SD-4 tries.
+
+**Next:** SD-2, once the owner has seen this.
+
 ---
 
 ## 2026-12-30: Save as PDF reviewed (ADR 0098)

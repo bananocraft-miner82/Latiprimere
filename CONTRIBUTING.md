@@ -962,6 +962,10 @@ interface signatures. UI lives in separate, optional add-on packages, which no o
   `Choices` folder, which decides what the dialog offers and makes the `PrintOptions`, uses no Avalonia types either. Nor
   do `Sources` and `Previewing`, which read and draw the document, but for `PageView`, nor `Printing`, the dialog's logic,
   but for its window. So a dialog for another framework can share them. A test checks that.
+- **`Latiprimere.Scanning.Dialogs.Avalonia`,** the scan dialog ([ADR 0099](docs/decisions/0099-scan-dialog-for-avalonia.md)).
+  It references `Latiprimere.Scanning`, and nothing of printing. Its `Choices`, `Pages` and `Scans` folders, which hold
+  the dialog's logic, use no Avalonia types either, and a test checks that. The window is in `Views`. What both dialogs
+  need is in `Latiprimere.Common`.
 - **`Latiprimere.Documents.Designer`,** the document designer
   ([ADR 0081](docs/decisions/0081-visual-document-designer.md)).
 
@@ -1075,6 +1079,7 @@ Each source project has a matching test project, and the folder structure inside
 | `src/Latiprimere.CloudPrinting.Proxy` | `tests/Latiprimere.CloudPrinting.Proxy.Tests` |
 | `src/Latiprimere.Scanning` | `tests/Latiprimere.Scanning.Tests` |
 | `src/Latiprimere.Scanning.Escl` | `tests/Latiprimere.Scanning.Escl.Tests` |
+| `src/Latiprimere.Scanning.Dialogs.Avalonia` | `tests/Latiprimere.Scanning.Dialogs.Avalonia.Tests` |
 
 ```
 src/Latiprimere.Cups/

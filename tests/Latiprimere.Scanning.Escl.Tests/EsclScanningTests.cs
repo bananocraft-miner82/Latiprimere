@@ -116,6 +116,36 @@ public sealed class EsclScanningTests
 	}
 
 	[Fact]
+	public async Task GivenSheetsOnTheGlassOneByOneWhenPutInOnePdfThenAPageForEach()
+	{
+		// Arrange
+		await using FakeScanner fake = await FakeScanner.StartAsync(cancellationToken: TestContext.Current.CancellationToken);
+		using EsclSetup setup = EsclSetup.For(fake);
+		IScanner scanner = await setup.GetScannerAsync(fake);
+		ScanOptions options = new ScanOptions { Source = ScanSource.Flatbed, MediaSize = MediaSize.A4 };
+		using MemoryStream output = new MemoryStream();
+
+		// Act — each scan ended before the next, as a scanner does one at a time
+		await using (ScanPdfWriter writer = new ScanPdfWriter(output))
+		{
+			for (int sheet = 1; sheet <= 3; sheet++)
+			{
+				await using IScanJob job = await scanner.StartScanAsync(options, TestContext.Current.CancellationToken);
+				await writer.AddAsync(job, TestContext.Current.CancellationToken);
+			}
+
+			await writer.CompleteAsync(TestContext.Current.CancellationToken);
+		}
+
+		// Assert
+		using IRasterDocument pdf = new PdfiumRasterizer().Open(new MemoryStream(output.ToArray()));
+		Assert.Equal(3, fake.Requests.Count(request => request.Method == "POST"));
+		Assert.Equal(3, pdf.PageCount);
+		Assert.InRange(pdf.GetPageSize(2).WidthPoints, 594, 597);
+		Assert.InRange(pdf.GetPageSize(2).HeightPoints, 841, 843);
+	}
+
+	[Fact]
 	public async Task GivenAnEmptyFeederWhenScannedFromItThenItIsRefusedWithoutAskingTheScanner()
 	{
 		// Arrange — a scanner that stops when asked to scan from an empty feeder

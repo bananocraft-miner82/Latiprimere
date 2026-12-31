@@ -10,8 +10,8 @@ using Microsoft.Extensions.DependencyInjection;
 namespace LatiprimereExamples;
 
 /// <summary>
-/// The examples from "Scanning documents": finding scanners, saving a scan as one PDF or a file for each page, and a
-/// copier, with Latiprimere.Scanning and Latiprimere.Scanning.Escl.
+/// The examples from "Scanning documents": finding scanners, saving one scan or several as one PDF, or a file for each
+/// page, and a copier, with Latiprimere.Scanning and Latiprimere.Scanning.Escl.
 /// </summary>
 internal static class ScanningDocuments
 {
@@ -88,6 +88,33 @@ internal static class ScanningDocuments
 	}
 
 	/// <summary>
+	/// Scans sheets on the glass one by one, to one PDF.
+	/// </summary>
+	/// <param name="scanner">The scanner.</param>
+	/// <param name="path">The PDF.</param>
+	/// <param name="hasAnother">Asks the user for the next sheet, and says whether there is one.</param>
+	/// <param name="cancellationToken">A token to stop.</param>
+	/// <returns>How many pages the PDF has.</returns>
+	public static async Task<int> SaveSheetsAsync(IScanner scanner, string path, Func<bool> hasAnother, CancellationToken cancellationToken)
+	{
+		ScanOptions options = new ScanOptions { Source = ScanSource.Flatbed, MediaSize = MediaSize.A4 };
+
+		await using FileStream output = File.Create(path);
+		await using ScanPdfWriter pdf = new ScanPdfWriter(output);
+
+		do
+		{
+			await using IScanJob job = await scanner.StartScanAsync(options, cancellationToken);
+			await pdf.AddAsync(job, cancellationToken);
+		}
+		while (hasAnother());
+
+		await pdf.CompleteAsync(cancellationToken);    // Without this, it isn't a whole PDF
+
+		return pdf.PageCount;
+	}
+
+	/// <summary>
 	/// Saves each page as a JPEG of its own, as it arrives.
 	/// </summary>
 	/// <param name="scanner">The scanner.</param>
@@ -140,7 +167,8 @@ internal static class ScanningDocuments
 	}
 
 	/// <summary>
-	/// Lists the scanners, scans to a PDF and to a file for each page, then copies the page on the glass.
+	/// Lists the scanners, scans to a PDF, sheet by sheet to another, and to a file for each page, then copies the page
+	/// on the glass.
 	/// </summary>
 	/// <param name="scannerUri">The scanner's address.</param>
 	/// <param name="printerUri">The printer's address.</param>
@@ -158,11 +186,25 @@ internal static class ScanningDocuments
 		bool isWhole = await ScanningDocuments.SavePdfAsync(scanner, Path.Combine(folder, "scanned.pdf"), CancellationToken.None);
 		Console.WriteLine(isWhole ? "Scanned everything to scanned.pdf." : "Scanned part of it to scanned.pdf.");
 
+		int sheets = await ScanningDocuments.SaveSheetsAsync(scanner, Path.Combine(folder, "sheets.pdf"), ScanningDocuments.HasAnotherSheet, CancellationToken.None);
+		Console.WriteLine($"Scanned {sheets} sheet(s) to sheets.pdf.");
+
 		IReadOnlyList<string> pages = await ScanningDocuments.SavePagesAsync(scanner, folder, CancellationToken.None);
 		Console.WriteLine($"Saved {pages.Count} page(s).");
 
 		IPrinter printer = await services.GetRequiredService<IPrinterCatalog>().GetPrinterAsync("ipp:" + printerUri.AbsoluteUri);
 		IPrintJob copy = await ScanningDocuments.CopyAsync(scanner, printer, CancellationToken.None);
 		Console.WriteLine($"Copied as job {copy.Id}.");
+	}
+
+	/// <summary>
+	/// Asks for the next sheet at the console.
+	/// </summary>
+	/// <returns>Whether there is one.</returns>
+	private static bool HasAnotherSheet()
+	{
+		Console.Write("For another page, put it on the glass and type y, then Enter. Enter alone ends: ");
+
+		return string.Equals(Console.ReadLine()?.Trim(), "y", StringComparison.OrdinalIgnoreCase);
 	}
 }

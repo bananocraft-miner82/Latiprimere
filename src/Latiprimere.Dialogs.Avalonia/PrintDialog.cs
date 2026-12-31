@@ -246,6 +246,12 @@ public sealed class PrintDialog
 		try
 		{
 			PrintDialogWindow window = new PrintDialogWindow(model, source, this.preview);
+
+			if (owner.Screens.ScreenFromWindow(owner) is { } screen)
+			{
+				window.LimitTo(screen.WorkingArea.Size.ToSize(owner.DesktopScaling));
+			}
+
 			CancellationTokenRegistration registration = cancellationToken.Register(() => Dispatcher.UIThread.Post(model.AbandonForApp));
 
 			await using (registration.ConfigureAwait(true))

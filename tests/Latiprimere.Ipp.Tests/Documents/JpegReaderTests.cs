@@ -42,6 +42,41 @@ public sealed class JpegReaderTests
 	}
 
 	[Theory]
+	[InlineData(0xC0, 3, 3, false)]
+	[InlineData(0xC0, 1, 1, false)]
+	[InlineData(0xC0, 3, 1, true)]
+	[InlineData(0xC2, 3, 3, true)]
+	[InlineData(0xC2, 1, 1, true)]
+	public void GivenHowAJpegIsStoredWhenReadThenItSaysWhetherItIsInSeveralScans(byte frame, int components, int inFirstScan, bool expected)
+	{
+		// Arrange — progressive, or with the colours apart
+		byte[] jpeg = [.. JpegReaderTests.Headers(frame, 8, components, false), (byte)inFirstScan];
+
+		// Act
+		PageImage image = JpegReader.Read(jpeg);
+
+		// Assert
+		Assert.Equal(expected, image.HasSeveralScans);
+	}
+
+	[Fact]
+	public void GivenAFrameHeaderBehindBytesThatAreNoMarkerWhenReadThenItIsTheOneDecodersGoBy()
+	{
+		// Arrange — FF 00 with a length would skip the frame header, up to another that is smaller
+		byte[] headers = JpegReaderTests.Headers(0xC0, 8, 1, false);
+		byte[] frame = headers[2..^4];
+		byte[] other = [.. frame];
+		other[6] = 1;
+		byte[] jpeg = [0xFF, 0xD8, 0xFF, 0x00, 0x00, (byte)(frame.Length + 2), .. frame, .. headers[^4..], 1, .. other, .. headers[^4..], 1];
+
+		// Act
+		PageImage image = JpegReader.Read(jpeg);
+
+		// Assert
+		Assert.Equal((40, 30), (image.Width, image.Height));
+	}
+
+	[Theory]
 	[InlineData(1, 200, 200.0)]
 	[InlineData(2, 100, 254.0)]
 	[InlineData(0, 1, null)]

@@ -8,8 +8,8 @@ namespace Latiprimere.Demo.Tests.Fakes;
 /// </summary>
 internal sealed class FakeScanJob : IScanJob
 {
-	// A JPEG's headers, at 100 dpi and 1 by 1 pixels in grey, with no picture: all that saving it in a PDF reads
-	private static readonly byte[] Page = Convert.FromHexString
+	/// <summary>A JPEG's headers, at 100 dpi and 1 by 1 pixels in grey, with no picture: all that saving it in a PDF reads.</summary>
+	public static readonly byte[] Page = Convert.FromHexString
 	(
 		"FFD8"
 		+ "FFE000104A46494600010101006400640000"
