@@ -91,7 +91,7 @@ internal sealed class PageDragger
 	{
 		this.Cancel();
 
-		if (e.Pointer.Type != PointerType.Touch && e.GetCurrentPoint(this.list).Properties.IsLeftButtonPressed)
+		if (!this.pages.IsLocked && e.Pointer.Type != PointerType.Touch && e.GetCurrentPoint(this.list).Properties.IsLeftButtonPressed)
 		{
 			this.held = (e.Source as StyledElement)?.DataContext as PageItem;
 			this.start = e.GetPosition(this.list);

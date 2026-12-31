@@ -46,8 +46,8 @@ internal sealed class ScanDialogWindow : Window
 	/// <summary>Drags pages, or <see langword="null"/> in a designer.</summary>
 	private readonly PageDragger? dragger;
 
-	/// <summary>The key that has just deleted a page, until it is let go of.</summary>
-	private readonly KeyHold deleting = new KeyHold();
+	/// <summary>The key that has just pressed a button, deleted a page or cancelled something, until it is let go of.</summary>
+	private readonly KeyHold holding = new KeyHold();
 
 	/// <summary>Whether the logic has asked for the window to close.</summary>
 	private bool isDone;
@@ -167,25 +167,30 @@ internal sealed class ScanDialogWindow : Window
 	}
 
 	/// <summary>
-	/// Lets Escape put a page that is dragged back, rather than cancel the dialog, and a key that is held delete one page
-	/// only. After the last page, the keyboard is on the button that scans, which that key would press too.
+	/// Lets Escape put a page that is dragged back, rather than cancel the dialog, and a key that is held do one thing only.
+	/// Many buttons give the keyboard to another one, which that key would press too: it would scan, stop the scan, or give
+	/// the app the pages that the user was cancelling.
 	/// </summary>
 	/// <param name="sender">The window.</param>
 	/// <param name="e">The key.</param>
 	private void Window_KeyDown(object? sender, KeyEventArgs e)
 	{
+		if (this.holding.IsRepeat(e.Key))
+		{
+			e.Handled = true;
+
+			return;
+		}
+
+		if (e.Key == Key.Escape || (e.Key is Key.Enter or Key.Space && e.Source is Button))
+		{
+			this.holding.Start(e.Key);
+		}
+
 		if (e.Key == Key.Escape && this.dragger is { IsDragging: true } dragging)
 		{
 			dragging.Cancel();
 			e.Handled = true;
-		}
-		else if (this.deleting.IsRepeat(e.Key))
-		{
-			e.Handled = true;
-		}
-		else if (e.Key is Key.Enter or Key.Space && ReferenceEquals(e.Source, this.delete))
-		{
-			this.deleting.Start(e.Key);
 		}
 	}
 
@@ -196,7 +201,7 @@ internal sealed class ScanDialogWindow : Window
 	/// <param name="e">The key.</param>
 	private void Window_KeyUp(object? sender, KeyEventArgs e)
 	{
-		this.deleting.End(e.Key);
+		this.holding.End(e.Key);
 	}
 
 	/// <summary>
@@ -206,7 +211,7 @@ internal sealed class ScanDialogWindow : Window
 	/// <param name="e">Nothing.</param>
 	private void Window_Deactivated(object? sender, EventArgs e)
 	{
-		this.deleting.Clear();
+		this.holding.Clear();
 	}
 
 	/// <summary>
@@ -227,7 +232,7 @@ internal sealed class ScanDialogWindow : Window
 
 			if (ReferenceEquals(command, this.delete.Command))
 			{
-				this.deleting.Start(e.Key);
+				this.holding.Start(e.Key);
 			}
 
 			if (command.CanExecute(null))
@@ -254,13 +259,19 @@ internal sealed class ScanDialogWindow : Window
 		switch (e.PropertyName)
 		{
 			case nameof(ScanDialogModel.IsAskingToDiscard):
-				Dispatcher.UIThread.Post(() => (current.IsAskingToDiscard ? this.keep : this.done).Focus(NavigationMethod.Directional));
+				// Between two passes, the button that ends the dialog can't be used
+				Dispatcher.UIThread.Post(() => (current.IsAskingToDiscard ? this.keep : current.IsBetweenPasses ? this.scan : this.done)
+					.Focus(NavigationMethod.Directional));
 				break;
 
 			case nameof(ScanDialogModel.IsScanning):
 				// The button that stopped the scan closes the dialog after it, and is no longer the one to be on
 				bool wasStop = !current.IsScanning && ReferenceEquals(this.FocusManager?.GetFocusedElement(), this.cancel);
 				Dispatcher.UIThread.Post(() => this.FocusButton(wasStop));
+				break;
+
+			case nameof(ScanDialogModel.TwoPass):
+				Dispatcher.UIThread.Post(this.FocusDone);
 				break;
 
 			case nameof(ScanDialogModel.IsReading):
@@ -315,6 +326,18 @@ internal sealed class ScanDialogWindow : Window
 		if (this.model is ScanDialogModel current && (isAlways || this.HasLostFocus()))
 		{
 			(current.IsScanning ? this.cancel : this.scan).Focus(NavigationMethod.Directional);
+		}
+	}
+
+	/// <summary>
+	/// Gives the keyboard to the button that ends the dialog once a stack is finished, if that has gone with the button
+	/// that left out its backs.
+	/// </summary>
+	private void FocusDone()
+	{
+		if (this.model is { IsScanning: false, IsBetweenPasses: false, HasPages: true } && this.HasLostFocus())
+		{
+			this.done.Focus(NavigationMethod.Directional);
 		}
 	}
 

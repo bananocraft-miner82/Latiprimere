@@ -71,7 +71,8 @@ public sealed class ScanDialog
 	/// <remarks>
 	/// Without a <see cref="ScanOptions.MediaSize"/>, the paper starts as A4, or as Letter in the countries that use it. The
 	/// pages are always JPEGs, whatever <see cref="ScanOptions.Format"/> says. <see cref="ScanOptions.MaxDocumentBytes"/>
-	/// limits each page.
+	/// limits each page. With <see cref="ScanOptions.Duplex"/> and a feeder that does one side at a time, the user is led
+	/// through two passes, and your app gets the pages in order.
 	/// </remarks>
 	/// <exception cref="ArgumentNullException">The value is <see langword="null"/>.</exception>
 	public ScanOptions Options

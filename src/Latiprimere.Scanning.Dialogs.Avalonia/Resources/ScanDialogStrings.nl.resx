@@ -230,4 +230,82 @@
 	<data name="DiscardNo" xml:space="preserve">
 		<value>Terug</value>
 	</data>
+	<data name="DialogScanBacks" xml:space="preserve">
+		<value>Achterkanten scannen</value>
+	</data>
+	<data name="DialogScanRestOfFronts" xml:space="preserve">
+		<value>Rest van de voorkanten scannen</value>
+	</data>
+	<data name="DialogScanRestOfBacks" xml:space="preserve">
+		<value>Rest van de achterkanten scannen</value>
+	</data>
+	<data name="DialogScanBacksAgain" xml:space="preserve">
+		<value>Achterkanten opnieuw scannen</value>
+	</data>
+	<data name="DialogLeaveBacks" xml:space="preserve">
+		<value>Achterkanten weglaten</value>
+	</data>
+	<data name="DialogKeepAsScanned" xml:space="preserve">
+		<value>Pagina's zo laten</value>
+	</data>
+	<data name="DialogReverseBacks" xml:space="preserve">
+		<value>Achterkanten omkeren</value>
+	</data>
+	<data name="DialogTurnBacks" xml:space="preserve">
+		<value>Achterkanten op zijn kop draaien</value>
+	</data>
+	<data name="SettingTwoPasses" xml:space="preserve">
+		<value>In twee keer: eerst de voorkanten, dan de achterkanten.</value>
+	</data>
+	<data name="PromptFronts" xml:space="preserve">
+		<value>De voorkanten zijn nog niet klaar.</value>
+	</data>
+	<data name="PromptFrontsDetail" xml:space="preserve">
+		<value>Scan de rest, of ga verder met de achterkanten van wat er al is.</value>
+	</data>
+	<data name="PromptBacks" xml:space="preserve">
+		<value>Nu de achterkanten.</value>
+	</data>
+	<data name="PromptBacksDetail" xml:space="preserve">
+		<value>Leg de hele stapel terug in de documentinvoer, zodat van elk vel de andere kant wordt gescand. Houd de vellen op volgorde, met dezelfde rand als eerste erin.</value>
+	</data>
+	<data name="PromptRestOfBacks" xml:space="preserve">
+		<value>De achterkanten zijn nog niet klaar.</value>
+	</data>
+	<data name="PromptRestOfBacksDetail" xml:space="preserve">
+		<value>Leg de vellen terug waarvan de achterkant nog niet is gescand, in dezelfde volgorde.</value>
+	</data>
+	<data name="PromptDiffer" xml:space="preserve">
+		<value>Het aantal voorkanten ({0}) en achterkanten ({1}) verschilt, dus ze zijn niet op volgorde gezet.</value>
+	</data>
+	<data name="PromptDifferDetail" xml:space="preserve">
+		<value>Misschien zijn er twee vellen tegelijk doorgevoerd. Leg de hele stapel terug en scan de achterkanten opnieuw, of laat de pagina's zo en zet ze zelf op volgorde.</value>
+	</data>
+	<data name="PromptInOrder" xml:space="preserve">
+		<value>Beide zijden staan op volgorde.</value>
+	</data>
+	<data name="PromptInOrderDetail" xml:space="preserve">
+		<value>Vellen: {0}. Kijk de pagina's na, want er kunnen twee vellen tegelijk zijn doorgevoerd.</value>
+	</data>
+	<data name="DialogScanBothAgain" xml:space="preserve">
+		<value>Beide zijden opnieuw scannen</value>
+	</data>
+	<data name="PromptFrontMissingDetail" xml:space="preserve">
+		<value>Misschien zijn er bij de voorkanten twee vellen tegelijk doorgevoerd. Leg de stapel erin zoals de eerste keer en scan beide zijden opnieuw, of laat de pagina's zo en zet ze zelf op volgorde.</value>
+	</data>
+	<data name="FailureLimitBacks" xml:space="preserve">
+		<value>Eerst komen de voorkanten en dan de achterkanten, dus ze staan niet op volgorde.</value>
+	</data>
+	<data name="StatusBacksReversed" xml:space="preserve">
+		<value>De achterkanten staan nu in de omgekeerde volgorde van het scannen.</value>
+	</data>
+	<data name="StatusBacksAsScanned" xml:space="preserve">
+		<value>De achterkanten staan nu in de volgorde van het scannen.</value>
+	</data>
+	<data name="StatusBacksTurned" xml:space="preserve">
+		<value>De achterkanten zijn nu op hun kop gedraaid.</value>
+	</data>
+	<data name="StatusBacksUnturned" xml:space="preserve">
+		<value>De achterkanten staan nu weer zoals ze zijn gescand.</value>
+	</data>
 </root>

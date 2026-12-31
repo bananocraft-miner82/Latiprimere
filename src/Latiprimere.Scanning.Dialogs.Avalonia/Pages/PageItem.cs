@@ -134,6 +134,14 @@ internal sealed partial class PageItem : ObservableObject
 	}
 
 	/// <summary>
+	/// Turns it upside down.
+	/// </summary>
+	public void TurnHalf()
+	{
+		this.Rotation = (RasterRotation)(((int)this.Rotation + (PageItem.QuarterTurns / 2)) % PageItem.QuarterTurns);
+	}
+
+	/// <summary>
 	/// Makes the page the app gets.
 	/// </summary>
 	/// <returns>The page.</returns>

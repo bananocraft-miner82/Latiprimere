@@ -9,8 +9,66 @@ Newest entries first. Each entry records what was done, what was learned, and wh
 | Phase | 4: PCLm, images and text, and events, before 1.0 ([phase-4-plan.md](phase-4-plan.md), accepted 2026-11-20). P4-1 to P4-6 and P4-8 to P4-10 done ([ADR 0045](decisions/0045-pdf-writer.md) to [ADR 0049](decisions/0049-following-printers-and-jobs.md), [ADR 0054](decisions/0054-rasteriser-options.md) to [ADR 0057](decisions/0057-api-review-phase-4.md)), with printable area and borderless printing brought into 1.0 ([ADR 0061](decisions/0061-printable-area-and-borderless-printing.md), [ADR 0062](decisions/0062-api-review-printable-area.md)). P4-7, the sign-off's additions, to come. Phase 3 ([phase-3-plan.md](phase-3-plan.md)) is done but for its checks on the HP, the Mac (P3-8) and the stable switch, which wait for the sign-off |
 | Released | `11.0.16-preview`, tagged 2026-12-27, with everything merged since `11.0.15-preview`: resolution and pages per sheet (#84); the designer's rework, the Panel and its flow modes (#87, #88); office and label settings and job accounting (#90); shared source in `Latiprimere.Common` (#91); Kerberos (#92); several documents in one job (#93); the outbox (#95); embedded fonts (#96); documents as ZPL and ESC/POS (#97); and typing on the designer's pages (#98). The next release is a preview, or the first stable one, 1.0, after the sign-off ([releasing.md](releasing.md#the-first-stable-release-10)) |
 | State | Merged into `main` since `11.0.16-preview`, not yet released: scanning ([ADR 0091](decisions/0091-scanning-fax-and-cloud-printing.md), #101, 2026-12-28), and cloud printing, CP-1 to CP-7 ([ADR 0094](decisions/0094-cloud-printing.md), #102, 2026-12-29). Not yet merged: the print dialog, on `feature/print-dialog-avalonia`. `feature/print-dialog-save-as-pdf` was cut from it, and `feature/scan-dialog-avalonia` from that, so they are merged in that order. Not yet tried on paper: the ZPL and ESC/POS builders, documents as either, and AppSocket |
-| Next step | Merging the scan dialog's branch. The dialog is built, SD-1 to SD-4 ([ADR 0099](decisions/0099-scan-dialog-for-avalonia.md), accepted 2026-12-30), and reviewed, and its API review accepted ([ADR 0101](decisions/0101-api-review-scan-dialog.md)). Before its release: its Dutch checked by someone fluent, and paper in a real feeder. The crash while PDFium draws a page is fixed (see the entry below); every release since 11.0.11-preview has it. Save as PDF in the print dialog is built, SP-1 to SP-3 ([ADR 0098](decisions/0098-save-as-pdf-in-the-print-dialog.md)), and its API review accepted ([ADR 0100](decisions/0100-api-review-save-as-pdf.md)). The print dialog for Avalonia is built, PD-1 to PD-6 ([ADR 0096](decisions/0096-print-dialog-for-avalonia.md)). Its API review is accepted ([ADR 0097](decisions/0097-api-review-print-dialog.md)). Before its release: its Dutch checked by a native speaker, and printing by hand. Still open on finished work: cloud printing's trial across the internet and an independent security review before 1.0; and a PIN and an account through a Windows queue's IPP route ([ADR 0084](decisions/0084-office-and-label-settings-and-job-accounting.md)). Universal Print (CP-8) waits for a tenant |
+| Next step | Trying both sides in two passes on the Canon ([ADR 0102](decisions/0102-both-sides-on-a-one-sided-feeder.md), built on `feature/scan-duplex-manually`), then merging the scan dialog's branches. The dialog is built, SD-1 to SD-4 ([ADR 0099](decisions/0099-scan-dialog-for-avalonia.md), accepted 2026-12-30), and reviewed, and its API review accepted ([ADR 0101](decisions/0101-api-review-scan-dialog.md)). Before its release: its Dutch checked by someone fluent, and paper in a real feeder. The crash while PDFium draws a page is fixed (see the entry below); every release since 11.0.11-preview has it. Save as PDF in the print dialog is built, SP-1 to SP-3 ([ADR 0098](decisions/0098-save-as-pdf-in-the-print-dialog.md)), and its API review accepted ([ADR 0100](decisions/0100-api-review-save-as-pdf.md)). The print dialog for Avalonia is built, PD-1 to PD-6 ([ADR 0096](decisions/0096-print-dialog-for-avalonia.md)). Its API review is accepted ([ADR 0097](decisions/0097-api-review-print-dialog.md)). Before its release: its Dutch checked by a native speaker, and printing by hand. Still open on finished work: cloud printing's trial across the internet and an independent security review before 1.0; and a PIN and an account through a Windows queue's IPP route ([ADR 0084](decisions/0084-office-and-label-settings-and-job-accounting.md)). Universal Print (CP-8) waits for a tenant |
 | Blockers | The sign-off waits on the HP being on and on access to a Mac; 1.0 also waits on the completed licence, whose Cover Page needs the KvK number once the business is registered. Owner: delete the leftover branches `post-release/v11.0.4-preview` and `post-release/v11.0.6-preview`, and reserve the `Latiprimere.` ID prefix on nuget.org ([releasing.md](releasing.md#one-time-setup-owner)). |
+---
+
+## 2026-12-30: Both sides on a one-sided feeder, the review's findings fixed (ADR 0102)
+
+**Fixed** (owner: "Fix all six"), on `feature/scan-duplex-manually`: a held key presses one button only, the memory limit ends the two passes, a scan that gives nothing leaves the buttons for the backs, a screen reader hears what those buttons did, both sides can be scanned again when a front is missing, and all the fronts are counted. [ADR 0102](decisions/0102-both-sides-on-a-one-sided-feeder.md#after-the-review-2026-12-30) has the details. No public API was added.
+
+**Tested:** 15 more tests, and 12 rules broken on purpose, each caught. Every suite passed on Windows (13,836 tests, 450 of them skipped for want of a printer). On Linux (in WSL) one of the new tests failed once under load: it waited between a held key's release and its next press, which come at the same moment on Linux. The test is corrected, and the dialog's suite then passed there three times at once. Every other suite passed.
+
+**Not tried:** two passes on the Canon, a screen reader, and a Linux or Mac desktop.
+
+**Next:** the owner tries three numbered sheets on the Canon. The 7 new Dutch texts, with the 19 from TS-2, have to be checked by someone fluent.
+
+---
+
+## 2026-12-30: Page tools in the scan dialog, proposed (ADR 0103)
+
+**Proposed** (owner: "Write the ADR for the page tools"): [ADR 0103](decisions/0103-page-tools-in-the-scan-dialog.md) lets the user crop, straighten and brighten a page in the scan dialog. An adjusted page is made again as a new JPEG, so what is cut off is gone. No code yet.
+
+**Learned:** Avalonia 12 saves JPEGs itself, so no new package is needed. On made-up A4 pages, making one again took about a quarter of a second at 300 dpi and three quarters at 600 dpi. Whether small text stays sharp enough has to be tried on real scans.
+
+**Next:** the owner's answers to its four questions.
+
+---
+
+## 2026-12-30: Both sides on a one-sided feeder, the window (ADR 0102, TS-3)
+
+**Built** (owner: "Start TS-3"), on `feature/scan-duplex-manually`: the scan dialog's window says what to do between the two passes, and has the buttons to scan or leave out the backs, to reverse them and to turn them upside down. The keyboard goes to the next step, and a screen reader is told. [ADR 0102](decisions/0102-both-sides-on-a-one-sided-feeder.md#ts-3-as-built-2026-12-30) says what was settled on the way. The guide has a section on it, and the changelog names it. With this, what the TS-2 entry held back from release is complete.
+
+**Tested:** 7 new window tests, and 18 rules broken on purpose, each caught. In the full runs, every suite passed on Linux (in WSL, 53 runs). On Windows 60 of 61 runs passed; tests that need a printer were skipped. The other was `GivenJobsLeftTooLongWhenCleanedUpThenEachEndsAsItShould` in the cloud printing server's suite, which this change doesn't touch: a document was still there after the clean-up. That suite then passed all 6 times it was run again. The cause isn't known.
+
+**Reviewed** the same day (owner: "run a review of the changes made in this branch"): six findings, since fixed (see the entry above). They are about a held Enter key, the memory limit between passes, a failed scan that takes the buttons for the backs away, a screen reader that hears nothing when the backs are reversed or turned, advice that can't help when a front is missing, and the number of fronts shown after a jam.
+
+**Not tried:** two passes on the Canon, a screen reader, and a Linux or Mac desktop.
+
+**Next:** the owner tries three numbered sheets on the Canon. The 19 Dutch texts from TS-2 have to be checked by someone fluent. The page tools are proposed in an ADR (see the entry above).
+
+---
+
+## 2026-12-30: Both sides on a one-sided feeder, the logic (ADR 0102, TS-2)
+
+**Built** (owner: "Accept, start TS-2"), on `feature/scan-duplex-manually`: the scan dialog's logic scans the fronts, waits for the stack to be put back, scans the backs and puts each behind its front. The backs can be reversed or turned, and that is remembered for the scanner while the app runs. When the numbers differ, nothing is paired. [ADR 0102](decisions/0102-both-sides-on-a-one-sided-feeder.md#ts-2-as-built-2026-12-30) says what was settled on the way. No public API was added.
+
+**Tested:** 30 new tests, one of them over eSCL with the simulated scanner. Of 26 rules broken on purpose, the tests catch every one. Every suite in the solution passes on Windows and on Linux (in WSL); tests that need a printer were skipped.
+
+**Not to be released yet:** the window shows "Both sides of the paper" for a one-sided feeder, but not yet what to do between the passes.
+
+**Next:** TS-3, the window, once the owner has seen this. The 19 new Dutch texts have to be checked by someone fluent.
+
+---
+
+## 2026-12-30: Both sides on a one-sided feeder, proposed (ADR 0102)
+
+**Proposed** (owner: "Write the ADR"): [ADR 0102](decisions/0102-both-sides-on-a-one-sided-feeder.md) lets the scan dialog scan both sides with a feeder that only does one, in two passes, and puts the pages in order. No code yet. The Canon TS7500i was asked what it can do, and reports a one-sided feeder for up to 35 sheets.
+
+**Tried by the owner on the Canon** (TS-1): the backs came last page first, as the ADR takes them, and the same way up only when the stack was put back with the same edge first.
+
+**Accepted** the same day (owner: "Accept, start TS-2"), every decision as recommended. The owner also asked for page tools, such as cropping, and for OCR later; each needs an ADR ([ADR 0099](decisions/0099-scan-dialog-for-avalonia.md#suggestions-not-in-this-adr)).
+
 ---
 
 ## 2026-12-30: Review of the scan dialog's branch

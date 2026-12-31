@@ -25,11 +25,20 @@ internal sealed partial class PageList : ObservableObject
 		this.Items = new ReadOnlyObservableCollection<PageItem>(this.items);
 	}
 
+	/// <summary>Occurs when the user has moved or deleted a page.</summary>
+	public event EventHandler? Rearranged;
+
 	/// <summary>Gets the pages, in order.</summary>
 	public ReadOnlyObservableCollection<PageItem> Items { get; }
 
 	/// <summary>Gets how many bytes the pages take together.</summary>
 	public long TotalBytes { get; private set; }
+
+	/// <summary>Gets or sets a value indicating whether pages can't be moved or deleted for now, as the backs of the fronts
+	/// among them are still to come.</summary>
+	[ObservableProperty]
+	[NotifyCanExecuteChangedFor(nameof(DeleteCommand), nameof(MoveEarlierCommand), nameof(MoveLaterCommand))]
+	public partial bool IsLocked { get; set; }
 
 	/// <summary>
 	/// Gets or sets the page chosen, or <see langword="null"/> without pages. A list may set <see langword="null"/> while a
@@ -76,7 +85,7 @@ internal sealed partial class PageList : ObservableObject
 	}
 
 	/// <summary>
-	/// Moves a page, as by dragging it.
+	/// Moves a page, as by dragging it, unless they are locked.
 	/// </summary>
 	/// <param name="page">The page.</param>
 	/// <param name="index">Its new place, from 0; one past either end is taken as that end.</param>
@@ -85,7 +94,7 @@ internal sealed partial class PageList : ObservableObject
 		int from = this.items.IndexOf(page);
 		int to = Math.Clamp(index, 0, Math.Max(this.items.Count - 1, 0));
 
-		if (from < 0 || from == to)
+		if (this.IsLocked || from < 0 || from == to)
 		{
 			return;
 		}
@@ -95,6 +104,57 @@ internal sealed partial class PageList : ObservableObject
 
 		// A list lets go of a page as it moves
 		this.Select(page);
+		this.Rearranged?.Invoke(this, EventArgs.Empty);
+	}
+
+	/// <summary>
+	/// Puts pages that follow each other in another order.
+	/// </summary>
+	/// <param name="order">Those pages, in their new order.</param>
+	/// <param name="chosen">The page to choose, or <see langword="null"/> to keep the one there is.</param>
+	public void Arrange(IReadOnlyList<PageItem> order, PageItem? chosen)
+	{
+		ArgumentNullException.ThrowIfNull(order);
+
+		PageItem? selected = chosen ?? this.selected;
+		int start = order.Count == 0 ? 0 : order.Min(this.items.IndexOf);
+
+		for (int index = 0; index < order.Count; index++)
+		{
+			int from = this.items.IndexOf(order[index]);
+
+			if (from != start + index)
+			{
+				this.items.Move(from, start + index);
+			}
+		}
+
+		this.Renumber();
+		this.Select(selected);
+	}
+
+	/// <summary>
+	/// Takes pages away, as they are to be replaced.
+	/// </summary>
+	/// <param name="pages">The pages.</param>
+	public void Remove(IReadOnlyList<PageItem> pages)
+	{
+		ArgumentNullException.ThrowIfNull(pages);
+
+		foreach (PageItem page in pages)
+		{
+			if (this.items.Remove(page))
+			{
+				this.TotalBytes -= page.Jpeg.Length;
+			}
+		}
+
+		this.Renumber();
+
+		if (this.selected is PageItem chosen && !this.items.Contains(chosen))
+		{
+			this.Select(this.items.LastOrDefault());
+		}
 	}
 
 	/// <summary>
@@ -110,7 +170,7 @@ internal sealed partial class PageList : ObservableObject
 	/// <summary>
 	/// Deletes the page chosen, and chooses the one after it, or the last.
 	/// </summary>
-	[RelayCommand(CanExecute = nameof(HasSelected))]
+	[RelayCommand(CanExecute = nameof(CanDelete))]
 	private void Delete()
 	{
 		if (this.selected is not PageItem page)
@@ -123,6 +183,7 @@ internal sealed partial class PageList : ObservableObject
 		this.TotalBytes -= page.Jpeg.Length;
 		this.Renumber();
 		this.Select(this.items.ElementAtOrDefault(index) ?? this.items.LastOrDefault());
+		this.Rearranged?.Invoke(this, EventArgs.Empty);
 	}
 
 	/// <summary>
@@ -171,21 +232,30 @@ internal sealed partial class PageList : ObservableObject
 	}
 
 	/// <summary>
+	/// Says whether there is a page to delete.
+	/// </summary>
+	/// <returns>Whether there is, and it can go.</returns>
+	private bool CanDelete()
+	{
+		return !this.IsLocked && this.HasSelected();
+	}
+
+	/// <summary>
 	/// Says whether there is a page before the one chosen.
 	/// </summary>
-	/// <returns>Whether there is.</returns>
+	/// <returns>Whether there is, and the page can be moved.</returns>
 	private bool CanMoveEarlier()
 	{
-		return this.selected is { Number: > 1 };
+		return !this.IsLocked && this.selected is { Number: > 1 };
 	}
 
 	/// <summary>
 	/// Says whether there is a page after the one chosen.
 	/// </summary>
-	/// <returns>Whether there is.</returns>
+	/// <returns>Whether there is, and the page can be moved.</returns>
 	private bool CanMoveLater()
 	{
-		return this.selected is PageItem page && page.Number < this.items.Count;
+		return !this.IsLocked && this.selected is PageItem page && page.Number < this.items.Count;
 	}
 
 	/// <summary>

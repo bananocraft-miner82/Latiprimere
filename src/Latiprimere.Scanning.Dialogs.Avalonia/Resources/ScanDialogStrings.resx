@@ -260,4 +260,100 @@
 		<value>Go back</value>
 		<comment>The button.</comment>
 	</data>
+	<data name="DialogScanBacks" xml:space="preserve">
+		<value>Scan the backs</value>
+		<comment>The button that scans, once the fronts of a stack are scanned and the user has put it back in the feeder.</comment>
+	</data>
+	<data name="DialogScanRestOfFronts" xml:space="preserve">
+		<value>Scan the rest of the fronts</value>
+		<comment>Likewise, when a scan of the fronts ended early.</comment>
+	</data>
+	<data name="DialogScanRestOfBacks" xml:space="preserve">
+		<value>Scan the rest of the backs</value>
+		<comment>Likewise, when a scan of the backs ended early.</comment>
+	</data>
+	<data name="DialogScanBacksAgain" xml:space="preserve">
+		<value>Scan the backs again</value>
+		<comment>Likewise, when there are more or fewer backs than fronts. The new ones replace those there.</comment>
+	</data>
+	<data name="DialogLeaveBacks" xml:space="preserve">
+		<value>Leave out the backs</value>
+		<comment>A button that goes on with only the fronts.</comment>
+	</data>
+	<data name="DialogKeepAsScanned" xml:space="preserve">
+		<value>Keep the pages as they are</value>
+		<comment>A button that goes on with the fronts and the backs that are there, not in order.</comment>
+	</data>
+	<data name="DialogReverseBacks" xml:space="preserve">
+		<value>Reverse the backs</value>
+		<comment>A button for when the backs are behind the wrong fronts, as they came in the other order.</comment>
+	</data>
+	<data name="DialogTurnBacks" xml:space="preserve">
+		<value>Turn the backs upside down</value>
+		<comment>A button that turns every back by half.</comment>
+	</data>
+	<data name="SettingTwoPasses" xml:space="preserve">
+		<value>In two passes: first the fronts, then the backs.</value>
+		<comment>Under "Both sides of the paper", for a feeder that does one side at a time.</comment>
+	</data>
+	<data name="PromptFronts" xml:space="preserve">
+		<value>The fronts aren't finished.</value>
+	</data>
+	<data name="PromptFrontsDetail" xml:space="preserve">
+		<value>Scan the rest of them, or go on with the backs of those that are there.</value>
+	</data>
+	<data name="PromptBacks" xml:space="preserve">
+		<value>Now the backs.</value>
+	</data>
+	<data name="PromptBacksDetail" xml:space="preserve">
+		<value>Put the whole stack back in the feeder, so that the other side of each sheet is scanned. Keep the sheets in order, with the same edge going in first.</value>
+	</data>
+	<data name="PromptRestOfBacks" xml:space="preserve">
+		<value>The backs aren't finished.</value>
+	</data>
+	<data name="PromptRestOfBacksDetail" xml:space="preserve">
+		<value>Put back the sheets whose backs have not been scanned, in the same order.</value>
+	</data>
+	<data name="PromptDiffer" xml:space="preserve">
+		<value>The numbers of fronts ({0}) and backs ({1}) differ, so they weren't put in order.</value>
+		<comment>{0} and {1} are numbers.</comment>
+	</data>
+	<data name="PromptDifferDetail" xml:space="preserve">
+		<value>Two sheets may have gone through together. Put the whole stack back and scan the backs again, or keep the pages as they are and put them in order yourself.</value>
+	</data>
+	<data name="PromptInOrder" xml:space="preserve">
+		<value>Both sides are in order.</value>
+	</data>
+	<data name="PromptInOrderDetail" xml:space="preserve">
+		<value>Sheets: {0}. Look through the pages, as two sheets may have gone through together.</value>
+		<comment>{0} is how many.</comment>
+	</data>
+	<data name="DialogScanBothAgain" xml:space="preserve">
+		<value>Scan both sides again</value>
+		<comment>The button that scans, when there are fewer fronts than backs. The new pages replace both.</comment>
+	</data>
+	<data name="PromptFrontMissingDetail" xml:space="preserve">
+		<value>Two sheets may have gone through together while the fronts were scanned. Put the stack in as you did the first time and scan both sides again, or keep the pages as they are and put them in order yourself.</value>
+		<comment>Under PromptDiffer, when there are fewer fronts than backs.</comment>
+	</data>
+	<data name="FailureLimitBacks" xml:space="preserve">
+		<value>The fronts come first and then the backs, so they are not in order.</value>
+		<comment>After FailureLimitDetail, when backs were being scanned.</comment>
+	</data>
+	<data name="StatusBacksReversed" xml:space="preserve">
+		<value>The backs are now in the reverse of the order they were scanned.</value>
+		<comment>After "Reverse the backs". Also read by a screen reader.</comment>
+	</data>
+	<data name="StatusBacksAsScanned" xml:space="preserve">
+		<value>The backs are now in the order they were scanned.</value>
+		<comment>Likewise, the other way round.</comment>
+	</data>
+	<data name="StatusBacksTurned" xml:space="preserve">
+		<value>The backs are now turned upside down.</value>
+		<comment>After "Turn the backs upside down". Also read by a screen reader.</comment>
+	</data>
+	<data name="StatusBacksUnturned" xml:space="preserve">
+		<value>The backs are now the way up they were scanned.</value>
+		<comment>Likewise, the other way round.</comment>
+	</data>
 </root>

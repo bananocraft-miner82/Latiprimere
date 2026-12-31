@@ -52,6 +52,12 @@ internal sealed partial class ScanDialogModel : ObservableObject
 	/// <summary>How many pages this scan has given.</summary>
 	private int scanned;
 
+	/// <summary>Whether this scan was stopped as the pages take up all the room there is.</summary>
+	private bool isFull;
+
+	/// <summary>The scan, which never fails.</summary>
+	private Task scanning = Task.CompletedTask;
+
 	/// <summary>Whether the user has closed the window during a scan, so the dialog goes once that has ended.</summary>
 	private bool isLeaving;
 
@@ -69,6 +75,7 @@ internal sealed partial class ScanDialogModel : ObservableObject
 		this.setup = setup;
 		this.wanted = setup.Memory.GetStart(setup.Options);
 		((INotifyCollectionChanged)this.Pages.Items).CollectionChanged += this.Pages_CollectionChanged;
+		this.Pages.Rearranged += this.Pages_Rearranged;
 	}
 
 	/// <summary>Occurs when the dialog is done, and its window should close.</summary>
@@ -104,7 +111,7 @@ internal sealed partial class ScanDialogModel : ObservableObject
 	/// <summary>Gets the chosen scanner's settings, or <see langword="null"/> while there is none that can be used. The
 	/// last scanner's stay until the next one is read.</summary>
 	[ObservableProperty]
-	[NotifyCanExecuteChangedFor(nameof(ScanCommand))]
+	[NotifyCanExecuteChangedFor(nameof(ScanCommand), nameof(ScanBacksCommand))]
 	public partial ScanForm? Form { get; private set; }
 
 	/// <summary>Gets a value indicating whether the scanners are being looked for.</summary>
@@ -114,13 +121,15 @@ internal sealed partial class ScanDialogModel : ObservableObject
 
 	/// <summary>Gets a value indicating whether the chosen scanner is being read.</summary>
 	[ObservableProperty]
-	[NotifyCanExecuteChangedFor(nameof(ScanCommand))]
+	[NotifyCanExecuteChangedFor(nameof(ScanCommand), nameof(ScanBacksCommand))]
 	public partial bool IsReading { get; private set; }
 
 	/// <summary>Gets a value indicating whether there is a scan going on, until the scanner is free again.</summary>
 	[ObservableProperty]
-	[NotifyPropertyChangedFor(nameof(CanChange), nameof(CancelText), nameof(ProgressText))]
+	[NotifyPropertyChangedFor(nameof(CanChange), nameof(CancelText), nameof(ProgressText), nameof(ScanText), nameof(Prompt))]
+	[NotifyPropertyChangedFor(nameof(CanScanBacks), nameof(CanLeaveBacks), nameof(CanAdjustBacks))]
 	[NotifyCanExecuteChangedFor(nameof(ScanCommand), nameof(SearchCommand), nameof(DoneCommand))]
+	[NotifyCanExecuteChangedFor(nameof(ScanBacksCommand), nameof(LeaveBacksCommand), nameof(ReverseBacksCommand), nameof(TurnBacksCommand))]
 	public partial bool IsScanning { get; private set; }
 
 	/// <summary>Gets a value indicating whether the scanner is busy, and is being asked again.</summary>
@@ -137,7 +146,9 @@ internal sealed partial class ScanDialogModel : ObservableObject
 	/// <summary>Gets a value indicating whether the user is being asked if the pages can go, as they would have to be
 	/// scanned again.</summary>
 	[ObservableProperty]
+	[NotifyPropertyChangedFor(nameof(Prompt), nameof(CanScanBacks), nameof(CanLeaveBacks), nameof(CanAdjustBacks))]
 	[NotifyCanExecuteChangedFor(nameof(CancelCommand), nameof(DiscardCommand), nameof(KeepCommand))]
+	[NotifyCanExecuteChangedFor(nameof(ScanBacksCommand), nameof(LeaveBacksCommand), nameof(ReverseBacksCommand), nameof(TurnBacksCommand))]
 	public partial bool IsAskingToDiscard { get; private set; }
 
 	/// <summary>Gets why scanners may be missing from the list, or <see langword="null"/>.</summary>
@@ -148,7 +159,8 @@ internal sealed partial class ScanDialogModel : ObservableObject
 	[ObservableProperty]
 	public partial DialogMessage? ScannerProblem { get; private set; }
 
-	/// <summary>Gets how many pages the last scan gave, once it has ended well, or <see langword="null"/>.</summary>
+	/// <summary>Gets how many pages the last scan gave, once it has ended well, or how the backs are now, once the user has
+	/// put them another way; or <see langword="null"/>.</summary>
 	[ObservableProperty]
 	public partial string? StatusText { get; private set; }
 
@@ -156,12 +168,13 @@ internal sealed partial class ScanDialogModel : ObservableObject
 	[ObservableProperty]
 	public partial DialogMessage? Message { get; private set; }
 
-	/// <summary>Gets a value indicating whether another scanner or setting can be chosen.</summary>
+	/// <summary>Gets a value indicating whether another scanner or setting can be chosen. Not between two passes, so both
+	/// sides are scanned alike.</summary>
 	public bool CanChange
 	{
 		get
 		{
-			return !this.IsScanning;
+			return !this.IsScanning && !this.IsBetweenPasses;
 		}
 	}
 
@@ -179,7 +192,15 @@ internal sealed partial class ScanDialogModel : ObservableObject
 	{
 		get
 		{
-			return this.HasPages ? ScanDialogStrings.DialogScanMore : ScanDialogStrings.DialogScan;
+			return this.TwoPass switch
+			{
+				TwoPassStep.Fronts when !this.IsScanning => ScanDialogStrings.DialogScanRestOfFronts,
+				TwoPassStep.Backs => ScanDialogStrings.DialogScanBacks,
+				TwoPassStep.RestOfBacks => ScanDialogStrings.DialogScanRestOfBacks,
+				TwoPassStep.BacksAgain => ScanDialogStrings.DialogScanBacksAgain,
+				TwoPassStep.BothAgain => ScanDialogStrings.DialogScanBothAgain,
+				_ => this.HasPages ? ScanDialogStrings.DialogScanMore : ScanDialogStrings.DialogScan
+			};
 		}
 	}
 
@@ -219,7 +240,7 @@ internal sealed partial class ScanDialogModel : ObservableObject
 	{
 		get
 		{
-			return this.ScanCommand.ExecutionTask ?? Task.CompletedTask;
+			return this.scanning;
 		}
 	}
 
@@ -332,11 +353,23 @@ internal sealed partial class ScanDialogModel : ObservableObject
 	}
 
 	/// <summary>
-	/// Scans, and adds the pages after those there.
+	/// Scans, and adds the pages after those there. Between two passes, it goes on with those.
 	/// </summary>
 	/// <returns>A task that completes when the scan has ended and the scanner is free, which never fails.</returns>
 	[RelayCommand(CanExecute = nameof(CanScan))]
-	private async Task ScanAsync()
+	private Task ScanAsync()
+	{
+		this.scanning = this.ScanAsync(this.TwoPass is TwoPassStep.Backs or TwoPassStep.RestOfBacks or TwoPassStep.BacksAgain);
+
+		return this.scanning;
+	}
+
+	/// <summary>
+	/// Scans.
+	/// </summary>
+	/// <param name="isBacks">Whether the backs of the fronts there.</param>
+	/// <returns>A task that completes when the scan has ended and the scanner is free, which never fails.</returns>
+	private async Task ScanAsync(bool isBacks)
 	{
 		if (this.Form is not ScanForm form || this.scanner is not IScanner chosen)
 		{
@@ -346,19 +379,26 @@ internal sealed partial class ScanDialogModel : ObservableObject
 		using CancellationTokenSource current = new CancellationTokenSource();
 		this.scan = current;
 		this.scanned = 0;
+		this.isFull = false;
 		this.Message = null;
 		this.StatusText = null;
 		this.IsAskingToDiscard = false;
 		this.IsScanning = true;
+		ScanOptions options = this.StartPass(form, chosen);
 		DialogMessage? problem = null;
+		bool isComplete = false;
 
 		try
 		{
-			problem = await this.ScanPagesAsync(chosen, form.Build(), current.Token).ConfigureAwait(true);
+			problem = await this.ScanPagesAsync(chosen, options, isBacks, current.Token).ConfigureAwait(true);
 
-			if (problem is null)
+			isComplete = problem is null;
+
+			// Of the fronts too, all of them, as the user can see from it whether two sheets went through together
+			if (isComplete && !isBacks)
 			{
-				this.StatusText = ScanDialogStrings.FormatProgressDone(this.scanned.ToString(CultureInfo.CurrentCulture));
+				int pages = this.passes?.Fronts.Count ?? this.scanned;
+				this.StatusText = ScanDialogStrings.FormatProgressDone(pages.ToString(CultureInfo.CurrentCulture));
 			}
 		}
 		catch (Exception) when (current.IsCancellationRequested)
@@ -368,12 +408,19 @@ internal sealed partial class ScanDialogModel : ObservableObject
 		catch (Exception exception)
 		{
 			problem = ScanFailure.Describe(exception);
+
+			// Between two passes, the glass is no way out, and what to do is said beside it
+			if (this.HasFronts && exception is ScanException { Reason: ScanFailureReason.FeederEmpty })
+			{
+				problem = problem with { Detail = null };
+			}
 		}
 
 		this.scan = null;
 		this.Message = problem is not null && this.scanned > 0 ? ScanDialogModel.AddKept(problem) : problem;
 		this.IsWaiting = false;
 		this.IsCancelling = false;
+		this.EndPass(isBacks, isComplete);
 		this.IsScanning = false;
 		this.CloseIfWanted();
 	}
@@ -442,6 +489,7 @@ internal sealed partial class ScanDialogModel : ObservableObject
 	{
 		this.OnPropertyChanged(nameof(this.HasPages));
 		this.OnPropertyChanged(nameof(this.ScanText));
+		this.OnPropertyChanged(nameof(this.IsScanNext));
 		this.DoneCommand.NotifyCanExecuteChanged();
 	}
 
@@ -452,7 +500,7 @@ internal sealed partial class ScanDialogModel : ObservableObject
 	/// <returns>Whether they can.</returns>
 	private bool CanSearch()
 	{
-		return !this.IsSearching && !this.IsScanning;
+		return !this.IsSearching && this.CanChange;
 	}
 
 	/// <summary>
@@ -465,12 +513,12 @@ internal sealed partial class ScanDialogModel : ObservableObject
 	}
 
 	/// <summary>
-	/// Says whether there are pages for the app, all of them.
+	/// Says whether there are pages for the app, all of them, with the backs or without.
 	/// </summary>
 	/// <returns>Whether there are.</returns>
 	private bool CanFinish()
 	{
-		return this.HasPages && !this.IsScanning;
+		return this.HasPages && !this.IsScanning && !this.IsBetweenPasses;
 	}
 
 	/// <summary>
@@ -522,6 +570,7 @@ internal sealed partial class ScanDialogModel : ObservableObject
 	private void Close()
 	{
 		this.IsAskingToDiscard = false;
+		this.EndPasses();
 		this.Pages.Clear();
 		this.CloseRequested?.Invoke(this, EventArgs.Empty);
 	}
@@ -703,9 +752,10 @@ internal sealed partial class ScanDialogModel : ObservableObject
 	/// </summary>
 	/// <param name="chosen">The scanner.</param>
 	/// <param name="options">How to scan.</param>
+	/// <param name="isBacks">Whether the pages are the backs of those there.</param>
 	/// <param name="cancellationToken">Stops it.</param>
 	/// <returns>Why it ended early, or <see langword="null"/>. It completes once the scanner is free.</returns>
-	private async Task<DialogMessage?> ScanPagesAsync(IScanner chosen, ScanOptions options, CancellationToken cancellationToken)
+	private async Task<DialogMessage?> ScanPagesAsync(IScanner chosen, ScanOptions options, bool isBacks, CancellationToken cancellationToken)
 	{
 		IScanJob job = await this.StartScanAsync(chosen, options, cancellationToken).ConfigureAwait(true);
 
@@ -718,7 +768,7 @@ internal sealed partial class ScanDialogModel : ObservableObject
 				while (await Task.Run(async () => await documents.MoveNextAsync().ConfigureAwait(false), CancellationToken.None).ConfigureAwait(true))
 				{
 					ScannedDocument document = documents.Current;
-					long room = this.setup.MaxTotalBytes - this.Pages.TotalBytes;
+					long room = this.setup.MaxTotalBytes - this.Pages.TotalBytes + this.GetReplacedBytes(isBacks);
 					PageItem? page = await Task.Run
 					(
 						() => PageReader.ReadAsync(document, job.Options.Resolution, room, cancellationToken),
@@ -727,8 +777,12 @@ internal sealed partial class ScanDialogModel : ObservableObject
 
 					if (page is null)
 					{
-						return ScanDialogModel.DescribeLimit(this.setup.MaxTotalBytes);
+						this.isFull = true;
+
+						return ScanDialogModel.DescribeLimit(this.setup.MaxTotalBytes, this.passes is { Backs.Count: > 0 });
 					}
+
+					this.AddToPass(page, isBacks);
 
 					// The first page of a scan is shown, and the user goes on from there
 					this.Pages.Add(page, this.scanned == 0);
@@ -793,12 +847,15 @@ internal sealed partial class ScanDialogModel : ObservableObject
 	/// Says that the pages take up all the room there is.
 	/// </summary>
 	/// <param name="limit">The most they may take, in bytes.</param>
+	/// <param name="hasBacks">Whether there are backs among them, which are then not in order.</param>
 	/// <returns>The message.</returns>
-	private static DialogMessage DescribeLimit(long limit)
+	private static DialogMessage DescribeLimit(long limit, bool hasBacks)
 	{
 		string megabytes = (limit / ScanDialogModel.BytesPerMegabyte).ToString(CultureInfo.CurrentCulture);
 
-		return new DialogMessage(ScanDialogStrings.FormatFailureLimit(megabytes), ScanDialogStrings.FailureLimitDetail);
+		string[] details = hasBacks ? [ScanDialogStrings.FailureLimitDetail, ScanDialogStrings.FailureLimitBacks] : [ScanDialogStrings.FailureLimitDetail];
+
+		return new DialogMessage(ScanDialogStrings.FormatFailureLimit(megabytes), string.Join(Environment.NewLine, details));
 	}
 
 	/// <summary>
