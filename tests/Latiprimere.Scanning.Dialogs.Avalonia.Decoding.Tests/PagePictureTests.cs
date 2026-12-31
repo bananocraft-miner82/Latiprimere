@@ -332,13 +332,41 @@ public sealed class PagePictureTests(SkiaFixture skia)
 			await WaitAsync(picture);
 			double first = readShade();
 			List<double> meanwhile = new List<double>();
+			Func<Stream, int, Bitmap> decoder = picture.Decoder;
+			using ManualResetEventSlim held = new ManualResetEventSlim();
+			using ManualResetEventSlim release = new ManualResetEventSlim();
 
-			// Act — what is on the screen from then until it is as it should be
+			// It is decoded at its full width to be adjusted, once there is a picture of it as scanned
+			picture.Decoder = (jpeg, width) =>
+			{
+				if (width == second.PixelWidth)
+				{
+					held.Set();
+					release.Wait();
+				}
+
+				return decoder(jpeg, width);
+			};
+
+			// Act — what is on the screen from then until it is as it should be, and at least once before it is adjusted
 			picture.Page = second;
 
 			while (!picture.IsSettled)
 			{
-				meanwhile.Add(readShade());
+				bool isHeld = held.IsSet;
+				double shade = readShade();
+
+				// Reading it lets waiting work finish, so it may be as it should be by now
+				if (!picture.IsSettled)
+				{
+					meanwhile.Add(shade);
+				}
+
+				if (isHeld)
+				{
+					release.Set();
+				}
+
 				await Task.Yield();
 			}
 

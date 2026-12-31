@@ -13,6 +13,13 @@ Newest entries first. Each entry records what was done, what was learned, and wh
 | Blockers | The sign-off waits on the HP being on and on access to a Mac; 1.0 also waits on the completed licence, whose Cover Page needs the KvK number once the business is registered. Owner: delete the leftover branches `post-release/v11.0.4-preview` and `post-release/v11.0.6-preview`, and reserve the `Latiprimere.` ID prefix on nuget.org ([releasing.md](releasing.md#one-time-setup-owner)). |
 ---
 
+## 2026-12-31: The mouse wheel over a page that isn't drawn yet
+
+Three of the scan dialog's tests failed on macOS in CI, on `feature/scan-dialog-page-tools`. None is specific to macOS; the run was only slow enough to show them.
+
+- **Fixed in the dialog:** the wheel did nothing over the large page while that was still being decoded, or if it couldn't be shown, as only what is drawn is under the pointer. The part of the window with the pages now has a transparent background, so the wheel works all over it.
+- **Fixed in the tests:** three gave a control the keyboard before the dialog had moved it itself, after a scan. One had failed on macOS, one failed on Linux while this was checked, and one hadn't failed. The other, about an adjusted page not showing as scanned first, could count the finished picture as an earlier one.
+
 ## 2026-12-31: The mouse wheel and icons in the scan dialog (ADR 0103)
 
 **Added** (asked for by the owner), on `feature/scan-dialog-page-tools`: the mouse wheel goes from page to page in the scan dialog, and the buttons under a page are icons with tooltips. An app can have words instead, with the new `ScanDialog.PageButtons`, and the demo's Scan page has a tick box for it. [ADR 0103](decisions/0103-page-tools-in-the-scan-dialog.md#asked-for-by-the-owner-2026-12-31) has the details.

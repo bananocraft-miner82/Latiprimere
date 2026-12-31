@@ -3,6 +3,7 @@ using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Input;
+using Avalonia.Media.Imaging;
 using Avalonia.VisualTree;
 using Latiprimere.Scanning.Dialogs.Avalonia.Pages;
 using Latiprimere.Scanning.Dialogs.Avalonia.Scans;
@@ -44,6 +45,45 @@ public sealed partial class ScanDialogTests
 			Assert.Equal([1, 2, 3, 3, 4, 3, 3, 3, 2, 3, 4, 5, 6, 7, 8, 8], chosen);
 			Assert.Same(model.Pages.Selected, list.SelectedItem);
 			Assert.InRange(last.TranslatePoint(default, list)!.Value.Y, 0, list.Bounds.Height - last.Bounds.Height + 1); // Both are in the window
+			window.Close();
+		});
+	}
+
+	[Theory]
+	[InlineData(false)]
+	[InlineData(true)]
+	public async Task GivenAPageThatIsNotDrawnWhenTheWheelTurnsOverItThenItStillGoesOnePage(bool isUnreadable)
+	{
+		await headless.RunAsync(async () =>
+		{
+			// Arrange — the pages after the first aren't decoded yet, or can't be
+			ScanDialogWindow window = await this.ShowWithPagesAsync(4);
+			ScanDialogModel model = Model(window);
+			PagePicture large = Find<PagePicture>(window, "LargePage");
+			Func<Stream, int, Bitmap> decoder = large.Decoder;
+			using ManualResetEventSlim release = new ManualResetEventSlim(isUnreadable);
+			List<int> chosen = [];
+
+			large.Decoder = (jpeg, width) =>
+			{
+				release.Wait();
+
+				return isUnreadable ? throw new InvalidOperationException("It can't be decoded.") : decoder(jpeg, width);
+			};
+
+			// Act — what is under the pointer is what was last drawn
+			for (int turn = 0; turn < 3; turn++)
+			{
+				Turn(window, "LargePage", -1);
+				chosen.Add(model.Pages.Items.IndexOf(model.Pages.Selected!) + 1); // There are pages
+				await WaitAsync(() => large.IsUnreadable == isUnreadable);
+				AvaloniaHeadlessPlatform.ForceRenderTimerTick();
+			}
+
+			release.Set();
+
+			// Assert
+			Assert.Equal([2, 3, 4], chosen);
 			window.Close();
 		});
 	}

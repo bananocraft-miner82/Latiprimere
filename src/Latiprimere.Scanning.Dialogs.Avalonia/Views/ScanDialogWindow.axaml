@@ -57,8 +57,9 @@
 			<TextBlock Text="{x:Static res:ScanDialogStrings.PagesNone}" TextWrapping="Wrap" TextAlignment="Center" MaxWidth="320"
 			           VerticalAlignment="Center" IsVisible="{Binding !HasPages}" />
 
+			<!-- The mouse wheel works all over it, also where nothing is drawn, as while a page is decoded -->
 			<Grid x:Name="PagesSide" ColumnDefinitions="Auto,*" RowDefinitions="*,Auto,Auto" ColumnSpacing="16" RowSpacing="8"
-			      IsVisible="{Binding HasPages}">
+			      Background="Transparent" IsVisible="{Binding HasPages}">
 				<Panel Grid.RowSpan="3">
 					<ListBox x:Name="PagesBox" Width="140" IsEnabled="{Binding !Pages.IsFrozen}" ItemsSource="{Binding Pages.Items}" SelectedItem="{Binding Pages.Selected}"
 					         AutomationProperties.Name="{x:Static res:ScanDialogStrings.PagesName}">

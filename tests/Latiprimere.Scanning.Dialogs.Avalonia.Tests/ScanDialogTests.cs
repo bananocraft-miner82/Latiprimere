@@ -6,6 +6,7 @@ using Avalonia.Automation.Provider;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Input;
+using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Latiprimere.Rendering;
 using Latiprimere.Scanning.Dialogs.Avalonia.Pages;
@@ -342,6 +343,7 @@ public sealed partial class ScanDialogTests(HeadlessSessionFixture headless)
 			this.office.Scans.Enqueue(new ScanException(detail));
 			(Window owner, ScanDialogWindow window, _) = await OpenAsync(new ScanDialog(new OfficeScannerCatalog(this.office)));
 			await Model(window).ScanCommand.ExecuteAsync(null);
+			Dispatcher.UIThread.RunJobs(); // The dialog moves the keyboard after a scan
 			window.UpdateLayout();
 			ScrollViewer message = Find<ScrollViewer>(window, "MessageBox");
 
@@ -653,6 +655,7 @@ public sealed partial class ScanDialogTests(HeadlessSessionFixture headless)
 
 			// Act
 			await Model(window).ScanCommand.ExecuteAsync(null);
+			Dispatcher.UIThread.RunJobs(); // The dialog moves the keyboard after a scan
 			window.UpdateLayout();
 			(bool, bool) shown = (Find<ScrollViewer>(window, "MessageBox").IsEffectivelyVisible, Find<ScrollViewer>(window, "PromptBox").IsEffectivelyVisible);
 			Find<Button>(window, "ScanBacksButton").Focus();
@@ -775,7 +778,7 @@ public sealed partial class ScanDialogTests(HeadlessSessionFixture headless)
 			(Window owner, ScanDialogWindow window, _) = await this.OpenOneSidedAsync([1, 3], [4, 2]);
 			await Model(window).ScanCommand.ExecuteAsync(null);
 			await Model(window).ScanCommand.ExecuteAsync(null);
-			await WaitAsync(() => Find<Button>(window, "ScanButton").IsFocused);
+			Dispatcher.UIThread.RunJobs(); // The dialog moves the keyboard after a scan
 			window.UpdateLayout();
 			Find<Button>(window, button).Focus();
 
