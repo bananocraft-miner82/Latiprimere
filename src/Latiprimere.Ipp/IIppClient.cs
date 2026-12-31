@@ -18,7 +18,7 @@ internal interface IIppClient
 	/// </summary>
 	/// <param name="request">The request.</param>
 	/// <param name="cancellationToken">A token to cancel the operation.</param>
-	/// <returns>The response.</returns>
+	/// <returns>The response, without printers if the server has no queues.</returns>
 	/// <exception cref="PrintException">The request failed or was rejected.</exception>
 	Task<CUPSGetPrintersResponse> GetCupsPrintersAsync(CUPSGetPrintersRequest request, CancellationToken cancellationToken);
 

@@ -66,7 +66,7 @@ public static class PrintableAreaScenarios
 	{
 		Id = "cups.capabilities.printable-areas",
 		Area = ScenarioArea.Capabilities,
-		Title = "The CUPS Virtual-IPP queue in front of ippeveprinter lists a printable area for its sizes, and A4's agrees with what GetPrintableAreaAsync gives; which sizes can be borderless is recorded. The CUPS-PDF queue, whose PPD gives sizes in whole points, has an area for A4 too",
+		Title = "The CUPS Virtual-IPP queue in front of ippeveprinter lists a printable area for its sizes, and A4's agrees with what GetPrintableAreaAsync gives; which sizes can be borderless is recorded. The CUPS-PDF queue, whose PPD gives sizes in whole points, has an area for A4 too, where there is one",
 		Needs = TargetNeeds.CupsServer,
 		RunAsync = PrintableAreaScenarios.CupsPrintableAreasAsync
 	};
@@ -237,6 +237,13 @@ public static class PrintableAreaScenarios
 
 		PrintableArea? area = await printer.GetPrintableAreaAsync(a4!, context.CancellationToken);
 		context.CheckEqual("A4's area, asked for alone, is the capabilities'", capabilities.FindPrintableArea(a4!)?.Margins, area?.Margins);
+
+		if (context.Targets.CupsSetup == CupsTestSetup.Mac)
+		{
+			context.Note("A Mac has no CUPS-PDF queue, so its areas weren't checked");
+
+			return;
+		}
 
 		// A PPD gives A4 as 595 by 842 points, which CUPS lists as 209.9 by 297.04 mm
 		IPrinter ppdQueue = await fixture.Catalog.GetPrinterAsync(TestPrinters.CupsPdf, context.CancellationToken);

@@ -112,7 +112,7 @@ internal sealed class SharpIppClientAdapter : IIppClient, IDisposable
 		return this.SendAsync
 		(
 			request.OperationAttributes?.PrinterUri,
-			token => this.client.GetCUPSPrintersAsync(request, token),
+			token => this.SendCupsGetPrintersAsync(request, token),
 			isUpload: false,
 			cancellationToken
 		);
@@ -1012,6 +1012,27 @@ internal sealed class SharpIppClientAdapter : IIppClient, IDisposable
 				new IppAttribute(Tag.Keyword, "requested-attributes", IppRequestedAttributes.PrinterName)
 			}
 		};
+	}
+
+	/// <summary>
+	/// Sends a CUPS-Get-Printers request.
+	/// </summary>
+	/// <param name="request">The request.</param>
+	/// <param name="cancellationToken">A token to cancel the operation.</param>
+	/// <returns>The response, without printers if CUPS has no queues.</returns>
+	/// <exception cref="IppResponseException">CUPS returned an error other than not-found.</exception>
+	private async Task<CUPSGetPrintersResponse> SendCupsGetPrintersAsync(CUPSGetPrintersRequest request, CancellationToken cancellationToken)
+	{
+		try
+		{
+			return await this.client.GetCUPSPrintersAsync(request, cancellationToken).ConfigureAwait(false);
+		}
+		catch (IppResponseException exception) when (exception.ResponseMessage?.StatusCode == IppStatusCode.ClientErrorNotFound)
+		{
+			// CUPS answers not-found, "No destinations added.", when it has no queues, as on a new Mac. That is an empty
+			// list, not a print system that failed.
+			return new CUPSGetPrintersResponse();
+		}
 	}
 
 	/// <summary>

@@ -972,6 +972,42 @@ public sealed class SharpIppClientAdapterTests
 	}
 
 	[Fact]
+	public async Task GivenNoQueuesWhenCupsPrintersRequestedThenReturnsNone()
+	{
+		// Arrange — CUPS answers CUPS-Get-Printers with client-error-not-found (0x0406), "No destinations added.", when
+		// it has no queues, as on a new Mac
+		byte[] response = SharpIppClientAdapterTests.CreateIppResponse(0x0406);
+		StubHttpMessageHandler stub = new StubHttpMessageHandler(HttpStatusCode.OK, "application/ipp", response);
+		using SharpIppClientAdapter client = new SharpIppClientAdapter(new HttpClient(stub, disposeHandler: true));
+
+		// Act
+		CUPSGetPrintersResponse printers = await client.GetCupsPrintersAsync(SharpIppClientAdapterTests.CreateCupsPrintersRequest(), TestContext.Current.CancellationToken);
+
+		// Assert
+		Assert.Empty(printers.PrintersAttributes ?? []);
+	}
+
+	[Theory]
+	[InlineData(0x0400)]
+	[InlineData(0x0403)]
+	[InlineData(0x0500)]
+	public async Task GivenOtherErrorStatusWhenCupsPrintersRequestedThenThrowsPrintException(int statusCode)
+	{
+		// Arrange — statusCode is client-error-bad-request, client-error-forbidden or server-error-internal-error
+		// (provided by InlineData above): only not-found means "no queues"
+		byte[] response = SharpIppClientAdapterTests.CreateIppResponse((short)statusCode);
+		StubHttpMessageHandler stub = new StubHttpMessageHandler(HttpStatusCode.OK, "application/ipp", response);
+		using SharpIppClientAdapter client = new SharpIppClientAdapter(new HttpClient(stub, disposeHandler: true));
+
+		// Act
+		Func<Task> request = () => client.GetCupsPrintersAsync(SharpIppClientAdapterTests.CreateCupsPrintersRequest(), TestContext.Current.CancellationToken);
+
+		// Assert
+		PrintException exception = await Assert.ThrowsAsync<PrintException>(request);
+		Assert.Equal(statusCode, exception.NativeErrorCode);
+	}
+
+	[Fact]
 	public async Task GivenOtherErrorStatusWhenCupsDefaultPrinterRequestedThenThrowsPrintException()
 	{
 		// Arrange — client-error-bad-request (0x0400): only not-found means "no default"
@@ -1364,6 +1400,22 @@ public sealed class SharpIppClientAdapterTests
 		StubHttpMessageHandler stub = new StubHttpMessageHandler(statusCode, "text/html", page);
 
 		return new SharpIppClientAdapter(new HttpClient(stub, disposeHandler: true), sendsCredentials);
+	}
+
+	/// <summary>
+	/// Creates a request for a CUPS server's queues.
+	/// </summary>
+	/// <returns>The request.</returns>
+	private static CUPSGetPrintersRequest CreateCupsPrintersRequest()
+	{
+		return new CUPSGetPrintersRequest
+		{
+			OperationAttributes = new CUPSGetPrintersOperationAttributes
+			{
+				PrinterUri         = new IppValue<Uri>(new Uri("ipp://printserver:631/")),
+				RequestingUserName = new StringWithLanguage("ann")
+			}
+		};
 	}
 
 	/// <summary>

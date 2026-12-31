@@ -13,6 +13,27 @@ Newest entries first. Each entry records what was done, what was learned, and wh
 | Blockers | The sign-off waits on the HP being on and on access to a Mac; 1.0 also waits on the completed licence, whose Cover Page needs the KvK number once the business is registered. Owner: delete the leftover branches `post-release/v11.0.4-preview` and `post-release/v11.0.6-preview`, and reserve the `Latiprimere.` ID prefix on nuget.org ([releasing.md](releasing.md#one-time-setup-owner)). |
 ---
 
+## 2026-12-31: The first tests on a Mac, and three fixes
+
+**Run** (owner: "we need to run Mac-based tests"), on a MacBook with macOS 27.3 on Arm, its own CUPS with the test queues of `tools/macos-test-printers`, and the HP ENVY 5540 and Canon TS7500i on the network. Nothing was printed on paper.
+
+- **Spike 1:** the queues are listed, a PDF and raw data are submitted and cancelled, and a PDF to Virtual-IPP completes. It says 0 pages, where the checklist expects 3.
+- **Spike 4, part A:** a virtual printer that announces itself through Bonjour is listed, and prints by its name.
+- **The HP and the Canon:** status, ink levels and capabilities are read by name. The HP's scanner says it is stopped, as before.
+
+**Found and fixed,** on `feature/fix-mac-issues`:
+- **Printers and scanners went missing from searches that had found them,** as Tmds.MDns reports a device that doesn't answer its second query as gone. Its removals are now ignored ([ADR 0010](decisions/0010-direct-ipp-adapter-design.md)). It isn't only for Macs: it needs multicast that works, which the owner's Windows PC doesn't have, so it wasn't seen there. Before, 16 listings had the HP in 6 and the Canon in 9. After, 8 listings and 8 searches for scanners had both every time.
+- **A Mac without queues was listed as a CUPS that failed,** as CUPS answers `client-error-not-found`. It is now an empty list.
+- **Two end-to-end scenarios failed on a Mac** for want of the CUPS-PDF queue. `samples.examples.documents-printed` now skips there, and `cups.capabilities.printable-areas` checks the Virtual-IPP queue only.
+
+**Tested:** new tests for each fix in the library, seen to fail before it where they could be; `ipp.discovery.mdns`, which CI runs, now also searches for 4 seconds. Every suite passes on the Mac with its test queues and the end-to-end scenarios: 7,178 tests on .NET 10 and 6,666 on .NET 11, of which 157 and 153 skipped for want of Windows, the container, a realm or a person.
+
+**Not tried:** Windows and Linux with these fixes, which CI runs.
+
+**Next:** the checks on paper from the Mac (P3-8), its print and scan dialogs, and two passes on the Canon.
+
+---
+
 ## 2026-12-31: The mouse wheel over a page that isn't drawn yet
 
 Three of the scan dialog's tests failed on macOS in CI, on `feature/scan-dialog-page-tools`. None is specific to macOS; the run was only slow enough to show them.
