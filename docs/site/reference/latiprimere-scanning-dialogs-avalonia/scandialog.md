@@ -44,9 +44,9 @@ Initialises a new instance of the [ScanDialog](/docs/reference/latiprimere-scann
 public long MaxTotalBytes { get; set; }
 ```
 
-Gets or sets the most the pages may take together, in bytes: 512 MiB by default. A scan that would go over it is stopped, the pages before that are kept, and the user is told.
+Gets or sets the most the pages may take together, in bytes: 512 MiB by default. A scan that would go over it is stopped, the pages before that are kept, and the user is told. Pages the user adjusted count as they are then.
 
-The pages are in memory, as the scanner sent them. A colour A4 page at 300 dpi is often 0.5 to 2 MB.
+The pages are in memory, as the scanner sent them. A colour A4 page at 300 dpi is often 0.5 to 2 MB. While adjusted pages are made, once the user is done, both the old and the new ones are.
 
 **Exceptions**
 
@@ -65,6 +65,20 @@ Without a [ScanOptions.MediaSize](/docs/reference/latiprimere-scanning/scanoptio
 **Exceptions**
 
 - [ArgumentNullException](https://learn.microsoft.com/dotnet/api/system.argumentnullexception): The value is `null`.
+
+### PageButtons
+
+```csharp
+public PageButtonStyle PageButtons { get; set; }
+```
+
+Gets or sets what is on the buttons under a page, which turn, adjust, move and delete it: icons by default, or words. It counts from the next time the dialog opens.
+
+Words can be the better choice for people who scan now and then, or on a touch screen, where a tooltip can't be seen by pointing at an icon.
+
+**Exceptions**
+
+- [ArgumentOutOfRangeException](https://learn.microsoft.com/dotnet/api/system.argumentoutofrangeexception): The value isn't one of [PageButtonStyle](/docs/reference/latiprimere-scanning-dialogs-avalonia/pagebuttonstyle/).
 
 ### ScannerId
 

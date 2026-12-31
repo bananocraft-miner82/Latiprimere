@@ -15,11 +15,15 @@ internal sealed class FakeScanDialogs : IScanDialogs
 	/// <summary>Gets the scanner each time it was shown.</summary>
 	public List<string?> Shown { get; } = [];
 
+	/// <summary>Gets what was on the buttons under a page each time.</summary>
+	public List<PageButtonStyle> Buttons { get; } = [];
+
 	/// <inheritdoc/>
-	public Task<ScannedPages?> ScanAsync(IScannerCatalog catalog, string? scannerId, CancellationToken cancellationToken)
+	public Task<ScannedPages?> ScanAsync(IScannerCatalog catalog, string? scannerId, PageButtonStyle buttons, CancellationToken cancellationToken)
 	{
 		ArgumentNullException.ThrowIfNull(catalog);
 		this.Shown.Add(scannerId);
+		this.Buttons.Add(buttons);
 
 		return Task.FromResult(this.Pages);
 	}

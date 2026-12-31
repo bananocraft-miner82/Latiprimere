@@ -108,7 +108,7 @@ Statuses: **Proposed** → **Accepted** / **Rejected**, or later **Superseded by
 | [0100](0100-api-review-save-as-pdf.md) | Public API review of Save as PDF | Accepted |
 | [0101](0101-api-review-scan-dialog.md) | Public API review of the scan dialog | Accepted |
 | [0102](0102-both-sides-on-a-one-sided-feeder.md) | Both sides on a one-sided feeder, in the scan dialog | Accepted |
-| [0103](0103-page-tools-in-the-scan-dialog.md) | Page tools in the scan dialog: crop, straighten, brightness and contrast | Proposed |
+| [0103](0103-page-tools-in-the-scan-dialog.md) | Page tools in the scan dialog: crop, straighten, brightness and contrast | Accepted |
 
 ## Template
 

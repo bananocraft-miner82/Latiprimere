@@ -2484,8 +2484,12 @@
 		<comment>A button under Scan, which opens Latiprimere.Scanning.Dialogs.Avalonia's scan dialog.</comment>
 	</data>
 	<data name="ScanWithDialogHint" xml:space="preserve">
-		<value>Opens Latiprimere's scan dialog, as your own app can, starting from this scanner. Scan as often as you like, and put the pages in order. It has its own settings, not those chosen here.</value>
+		<value>Opens Latiprimere's scan dialog, as your own app can, starting from this scanner. Scan as often as you like, crop and straighten the pages, and put them in order. It has its own settings, not those chosen here.</value>
 		<comment>The button's tooltip.</comment>
+	</data>
+	<data name="ScanDialogTextButtons" xml:space="preserve">
+		<value>Text instead of icons in the dialog</value>
+		<comment>A tick box under ScanWithDialogButton: the scan dialog's page buttons say what they do, rather than show an icon.</comment>
 	</data>
 	<data name="ScanRunning" xml:space="preserve">
 		<value>Scanning…</value>

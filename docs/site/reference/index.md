@@ -292,8 +292,9 @@ A print dialog for Avalonia apps, the same on Windows, Linux and macOS: every pr
 
 ## Latiprimere.Scanning.Dialogs.Avalonia
 
-A scan dialog for Avalonia apps, the same on Windows, Linux and macOS: scan as often as needed, turn, delete and reorder the pages, and get them as JPEGs or one PDF.
+A scan dialog for Avalonia apps, the same on Windows, Linux and macOS: scan as often as needed, turn, crop, straighten, delete and reorder the pages, and get them as JPEGs or one PDF.
 
+- [PageButtonStyle](/docs/reference/latiprimere-scanning-dialogs-avalonia/pagebuttonstyle/): What is on the buttons under a page in the scan dialog, which turn, adjust, move and delete it.
 - [ScanDialog](/docs/reference/latiprimere-scanning-dialogs-avalonia/scandialog/): A scan dialog, the same on Windows, Linux and macOS: every scanner Latiprimere finds, the settings each one has, and the pages, which the user can turn, delete and put in order before the app gets them.
 - [ScannedPage](/docs/reference/latiprimere-scanning-dialogs-avalonia/scannedpage/): A page the user scanned, from [ScannedPages](/docs/reference/latiprimere-scanning-dialogs-avalonia/scannedpages/).
 - [ScannedPages](/docs/reference/latiprimere-scanning-dialogs-avalonia/scannedpages/): The pages the user scanned, in the order they put them in.

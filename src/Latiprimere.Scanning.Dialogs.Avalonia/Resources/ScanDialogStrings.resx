@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <root>
 	<resheader name="resmimetype">
 		<value>text/microsoft-resx</value>
@@ -144,6 +144,9 @@
 	<data name="PageNotJpeg" xml:space="preserve">
 		<value>The scanner sent something other than a JPEG image.</value>
 	</data>
+	<data name="PageNotAdjusted" xml:space="preserve">
+		<value>The page can't be adjusted.</value>
+	</data>
 	<data name="AlreadyOpen" xml:space="preserve">
 		<value>This scan dialog is already open.</value>
 		<comment>For the app's developer.</comment>
@@ -241,6 +244,10 @@
 	</data>
 	<data name="PageDelete" xml:space="preserve">
 		<value>Delete</value>
+	</data>
+	<data name="PageButtonTip" xml:space="preserve">
+		<value>{0} ({1})</value>
+		<comment>The tooltip of a button under a page. {0} is what it does, such as PageTurnLeft, and {1} the key for it.</comment>
 	</data>
 	<data name="ProgressDone" xml:space="preserve">
 		<value>Pages scanned: {0}</value>
@@ -355,5 +362,121 @@
 	<data name="StatusBacksUnturned" xml:space="preserve">
 		<value>The backs are now the way up they were scanned.</value>
 		<comment>Likewise, the other way round.</comment>
+	</data>
+	<data name="PageAdjust" xml:space="preserve">
+		<value>Adjust…</value>
+		<comment>The button that opens the tools for a page, such as cropping it.</comment>
+	</data>
+	<data name="PageAdjusted" xml:space="preserve">
+		<value>{0}, adjusted</value>
+		<comment>{0} is PageName, or how the page is turned.</comment>
+	</data>
+	<data name="PageTooLarge" xml:space="preserve">
+		<value>This page is too large to adjust.</value>
+		<comment>Under the page, when "Adjust…" can't be used.</comment>
+	</data>
+	<data name="CropTitle" xml:space="preserve">
+		<value>Crop</value>
+		<comment>Above the four numbers.</comment>
+	</data>
+	<data name="CropDetail" xml:space="preserve">
+		<value>Drag the frame on the page, or type how much goes off each side. Once you choose Done, that part is gone for good.</value>
+		<comment>Done is DialogDone.</comment>
+	</data>
+	<data name="CropLeft" xml:space="preserve">
+		<value>Left (mm)</value>
+	</data>
+	<data name="CropTop" xml:space="preserve">
+		<value>Top (mm)</value>
+	</data>
+	<data name="CropRight" xml:space="preserve">
+		<value>Right (mm)</value>
+	</data>
+	<data name="CropBottom" xml:space="preserve">
+		<value>Bottom (mm)</value>
+	</data>
+	<data name="CropLeftName" xml:space="preserve">
+		<value>Off the left, in millimetres</value>
+		<comment>What a screen reader calls the number beside CropLeft.</comment>
+	</data>
+	<data name="CropTopName" xml:space="preserve">
+		<value>Off the top, in millimetres</value>
+		<comment>Likewise.</comment>
+	</data>
+	<data name="CropRightName" xml:space="preserve">
+		<value>Off the right, in millimetres</value>
+		<comment>Likewise.</comment>
+	</data>
+	<data name="CropBottomName" xml:space="preserve">
+		<value>Off the bottom, in millimetres</value>
+		<comment>Likewise.</comment>
+	</data>
+	<data name="AdjustEveryPage" xml:space="preserve">
+		<value>Use on every page, except straightening</value>
+		<comment>A box to tick.</comment>
+	</data>
+	<data name="AdjustAsScanned" xml:space="preserve">
+		<value>As scanned</value>
+		<comment>The button that undoes everything that was done to the page.</comment>
+	</data>
+	<data name="AdjustApply" xml:space="preserve">
+		<value>Apply</value>
+		<comment>The button.</comment>
+	</data>
+	<data name="StatusAdjusted" xml:space="preserve">
+		<value>Pages adjusted: {0}</value>
+		<comment>{0} is how many.</comment>
+	</data>
+	<data name="StatusAsScanned" xml:space="preserve">
+		<value>Pages as scanned again: {0}</value>
+		<comment>{0} is how many.</comment>
+	</data>
+	<data name="AdjustLeftAlone" xml:space="preserve">
+		<value>Not every page could be adjusted.</value>
+	</data>
+	<data name="AdjustLeftAloneDetail" xml:space="preserve">
+		<value>These are too small to crop this much, or too large to adjust, and stay as they were: {0}.</value>
+		<comment>{0} is the pages' numbers, such as "2, 5".</comment>
+	</data>
+	<data name="ProgressPreparing" xml:space="preserve">
+		<value>Preparing page {0} of {1}…</value>
+		<comment>While the pages that were adjusted are made, after Done.</comment>
+	</data>
+	<data name="FailureAdjusted" xml:space="preserve">
+		<value>Page {0} can't be made as you adjusted it.</value>
+		<comment>{0} is the page's number.</comment>
+	</data>
+	<data name="FailureAdjustedDetail" xml:space="preserve">
+		<value>Choose Adjust to set it back to as scanned, or delete it.</value>
+		<comment>Adjust is PageAdjust; as scanned is AdjustAsScanned.</comment>
+	</data>
+	<data name="FailureAdjustedLimit" xml:space="preserve">
+		<value>The adjusted pages would together take more than {0} MB.</value>
+		<comment>{0} is the limit, in megabytes.</comment>
+	</data>
+	<data name="FailureAdjustedLimitDetail" xml:space="preserve">
+		<value>Set some of them back to as scanned, or delete some.</value>
+	</data>
+	<data name="AdjustStraighten" xml:space="preserve">
+		<value>Straighten (°)</value>
+		<comment>In degrees.</comment>
+	</data>
+	<data name="AdjustStraightenName" xml:space="preserve">
+		<value>Straighten, in degrees clockwise</value>
+		<comment>What a screen reader calls the number beside AdjustStraighten.</comment>
+	</data>
+	<data name="AdjustBrightness" xml:space="preserve">
+		<value>Brightness</value>
+	</data>
+	<data name="AdjustBrightnessName" xml:space="preserve">
+		<value>Brightness, from -100 to 100</value>
+		<comment>What a screen reader calls the number.</comment>
+	</data>
+	<data name="AdjustContrast" xml:space="preserve">
+		<value>Contrast</value>
+	</data>
+	<data name="AdjustContrastName" xml:space="preserve">
+		<value>Contrast, from -100 to 100</value>
+		<comment>Likewise.</comment>
 	</data>
 </root>

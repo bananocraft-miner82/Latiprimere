@@ -24,7 +24,7 @@ internal sealed partial class ScanDialogModel
 	[NotifyPropertyChangedFor(nameof(IsBetweenPasses), nameof(CanChange), nameof(ScanText), nameof(Prompt))]
 	[NotifyPropertyChangedFor(nameof(ScanBacksText), nameof(LeaveBacksText))]
 	[NotifyPropertyChangedFor(nameof(IsScanNext), nameof(CanScanBacks), nameof(CanLeaveBacks), nameof(CanAdjustBacks))]
-	[NotifyCanExecuteChangedFor(nameof(SearchCommand), nameof(DoneCommand))]
+	[NotifyCanExecuteChangedFor(nameof(SearchCommand), nameof(DoneCommand), nameof(AdjustCommand))]
 	[NotifyCanExecuteChangedFor(nameof(ScanBacksCommand), nameof(LeaveBacksCommand), nameof(ReverseBacksCommand), nameof(TurnBacksCommand))]
 	public partial TwoPassStep TwoPass { get; private set; }
 
@@ -52,7 +52,7 @@ internal sealed partial class ScanDialogModel
 	{
 		get
 		{
-			return this.IsBetweenPasses && !this.IsScanning && !this.IsAskingToDiscard;
+			return this.IsBetweenPasses && this.IsFree && !this.IsAskingToDiscard;
 		}
 	}
 
@@ -61,7 +61,7 @@ internal sealed partial class ScanDialogModel
 	{
 		get
 		{
-			return this.TwoPass == TwoPassStep.InOrder && !this.IsScanning && !this.IsAskingToDiscard;
+			return this.TwoPass == TwoPassStep.InOrder && this.IsFree && !this.IsAskingToDiscard;
 		}
 	}
 
@@ -100,7 +100,7 @@ internal sealed partial class ScanDialogModel
 	{
 		get
 		{
-			if (this.passes is not TwoPassScan stack || this.IsScanning || this.IsAskingToDiscard)
+			if (this.passes is not TwoPassScan stack || !this.IsFree || this.IsAskingToDiscard)
 			{
 				return null;
 			}

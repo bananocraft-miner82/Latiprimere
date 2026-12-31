@@ -21,7 +21,7 @@ namespace Latiprimere.Scanning.Dialogs.Avalonia.Tests;
 /// The dialog as an app uses it, in its window, with the keyboard and the mouse.
 /// </summary>
 /// <param name="headless">Runs each test on Avalonia's UI thread.</param>
-public sealed class ScanDialogTests(HeadlessSessionFixture headless)
+public sealed partial class ScanDialogTests(HeadlessSessionFixture headless)
 {
 	/// <summary>The scanner, with a glass and a feeder.</summary>
 	private readonly OfficeScanner office = new OfficeScanner
@@ -297,13 +297,16 @@ public sealed class ScanDialogTests(HeadlessSessionFixture headless)
 			// Arrange — 1920 by 1080 at 200%, less the taskbar
 			Size screen = new Size(960, 492);
 			this.office.Scans.Enqueue(new ScanException(string.Join(' ', Enumerable.Repeat("It could not be reached.", 20))));
+
 			ScanDialogModel model = new ScanDialogModel(new ScanDialogSetup
 			{
 				Catalog       = new OfficeScannerCatalog(this.office),
 				Options       = ScanOptions.Default,
+				Maker         = new FakePageMaker(),
 				Memory        = new ScanDialogMemory(),
 				MaxTotalBytes = ScanDialogSetup.DefaultMaxTotalBytes
 			});
+
 			ScanDialogWindow window = new ScanDialogWindow(model);
 
 			// Act
@@ -834,6 +837,7 @@ public sealed class ScanDialogTests(HeadlessSessionFixture headless)
 				{
 					Catalog = new OfficeScannerCatalog(this.office),
 					Options = new ScanOptions { Duplex = true },
+					Maker   = new FakePageMaker(),
 					Memory  = new ScanDialogMemory()
 				});
 

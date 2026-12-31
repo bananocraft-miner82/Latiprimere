@@ -8,9 +8,121 @@ Newest entries first. Each entry records what was done, what was learned, and wh
 |---|---|
 | Phase | 4: PCLm, images and text, and events, before 1.0 ([phase-4-plan.md](phase-4-plan.md), accepted 2026-11-20). P4-1 to P4-6 and P4-8 to P4-10 done ([ADR 0045](decisions/0045-pdf-writer.md) to [ADR 0049](decisions/0049-following-printers-and-jobs.md), [ADR 0054](decisions/0054-rasteriser-options.md) to [ADR 0057](decisions/0057-api-review-phase-4.md)), with printable area and borderless printing brought into 1.0 ([ADR 0061](decisions/0061-printable-area-and-borderless-printing.md), [ADR 0062](decisions/0062-api-review-printable-area.md)). P4-7, the sign-off's additions, to come. Phase 3 ([phase-3-plan.md](phase-3-plan.md)) is done but for its checks on the HP, the Mac (P3-8) and the stable switch, which wait for the sign-off |
 | Released | `11.0.16-preview`, tagged 2026-12-27, with everything merged since `11.0.15-preview`: resolution and pages per sheet (#84); the designer's rework, the Panel and its flow modes (#87, #88); office and label settings and job accounting (#90); shared source in `Latiprimere.Common` (#91); Kerberos (#92); several documents in one job (#93); the outbox (#95); embedded fonts (#96); documents as ZPL and ESC/POS (#97); and typing on the designer's pages (#98). The next release is a preview, or the first stable one, 1.0, after the sign-off ([releasing.md](releasing.md#the-first-stable-release-10)) |
-| State | Merged into `main` since `11.0.16-preview`, not yet released: scanning ([ADR 0091](decisions/0091-scanning-fax-and-cloud-printing.md), #101, 2026-12-28), and cloud printing, CP-1 to CP-7 ([ADR 0094](decisions/0094-cloud-printing.md), #102, 2026-12-29). Not yet merged: the print dialog, on `feature/print-dialog-avalonia`. `feature/print-dialog-save-as-pdf` was cut from it, and `feature/scan-dialog-avalonia` from that, so they are merged in that order. Not yet tried on paper: the ZPL and ESC/POS builders, documents as either, and AppSocket |
-| Next step | Trying both sides in two passes on the Canon ([ADR 0102](decisions/0102-both-sides-on-a-one-sided-feeder.md), built on `feature/scan-duplex-manually`), then merging the scan dialog's branches. The dialog is built, SD-1 to SD-4 ([ADR 0099](decisions/0099-scan-dialog-for-avalonia.md), accepted 2026-12-30), and reviewed, and its API review accepted ([ADR 0101](decisions/0101-api-review-scan-dialog.md)). Before its release: its Dutch checked by someone fluent, and paper in a real feeder. The crash while PDFium draws a page is fixed (see the entry below); every release since 11.0.11-preview has it. Save as PDF in the print dialog is built, SP-1 to SP-3 ([ADR 0098](decisions/0098-save-as-pdf-in-the-print-dialog.md)), and its API review accepted ([ADR 0100](decisions/0100-api-review-save-as-pdf.md)). The print dialog for Avalonia is built, PD-1 to PD-6 ([ADR 0096](decisions/0096-print-dialog-for-avalonia.md)). Its API review is accepted ([ADR 0097](decisions/0097-api-review-print-dialog.md)). Before its release: its Dutch checked by a native speaker, and printing by hand. Still open on finished work: cloud printing's trial across the internet and an independent security review before 1.0; and a PIN and an account through a Windows queue's IPP route ([ADR 0084](decisions/0084-office-and-label-settings-and-job-accounting.md)). Universal Print (CP-8) waits for a tenant |
+| State | Merged into `main` since `11.0.16-preview`, not yet released: scanning ([ADR 0091](decisions/0091-scanning-fax-and-cloud-printing.md), #101, 2026-12-28), and cloud printing, CP-1 to CP-7 ([ADR 0094](decisions/0094-cloud-printing.md), #102, 2026-12-29). Also the print dialog (#103), its Save as PDF (#104), the scan dialog (#105), and both sides in two passes (#106). Not yet merged: the scan dialog's page tools, on `feature/scan-dialog-page-tools`. Not yet tried on paper: the ZPL and ESC/POS builders, documents as either, and AppSocket |
+| Next step | Trying the page tools on real scans ([ADR 0103](decisions/0103-page-tools-in-the-scan-dialog.md), PT-1 to PT-4 built on `feature/scan-dialog-page-tools`), and both sides in two passes on the Canon ([ADR 0102](decisions/0102-both-sides-on-a-one-sided-feeder.md)). Then reading the text of scans (OCR), with a trial and an ADR of its own. The dialog is built, SD-1 to SD-4 ([ADR 0099](decisions/0099-scan-dialog-for-avalonia.md), accepted 2026-12-30), and reviewed, and its API review accepted ([ADR 0101](decisions/0101-api-review-scan-dialog.md)). Before its release: its Dutch checked by someone fluent, and paper in a real feeder. The crash while PDFium draws a page is fixed (see the entry below); every release since 11.0.11-preview has it. Save as PDF in the print dialog is built, SP-1 to SP-3 ([ADR 0098](decisions/0098-save-as-pdf-in-the-print-dialog.md)), and its API review accepted ([ADR 0100](decisions/0100-api-review-save-as-pdf.md)). The print dialog for Avalonia is built, PD-1 to PD-6 ([ADR 0096](decisions/0096-print-dialog-for-avalonia.md)). Its API review is accepted ([ADR 0097](decisions/0097-api-review-print-dialog.md)). Before its release: its Dutch checked by a native speaker, and printing by hand. Still open on finished work: cloud printing's trial across the internet and an independent security review before 1.0; and a PIN and an account through a Windows queue's IPP route ([ADR 0084](decisions/0084-office-and-label-settings-and-job-accounting.md)). Universal Print (CP-8) waits for a tenant |
 | Blockers | The sign-off waits on the HP being on and on access to a Mac; 1.0 also waits on the completed licence, whose Cover Page needs the KvK number once the business is registered. Owner: delete the leftover branches `post-release/v11.0.4-preview` and `post-release/v11.0.6-preview`, and reserve the `Latiprimere.` ID prefix on nuget.org ([releasing.md](releasing.md#one-time-setup-owner)). |
+---
+
+## 2026-12-31: The mouse wheel and icons in the scan dialog (ADR 0103)
+
+**Added** (asked for by the owner), on `feature/scan-dialog-page-tools`: the mouse wheel goes from page to page in the scan dialog, and the buttons under a page are icons with tooltips. An app can have words instead, with the new `ScanDialog.PageButtons`, and the demo's Scan page has a tick box for it. [ADR 0103](decisions/0103-page-tools-in-the-scan-dialog.md#asked-for-by-the-owner-2026-12-31) has the details.
+
+**Tested:** 12 new tests. Twelve rules were undone on purpose, and every time a test failed. The window was looked at in light and dark, in English and Dutch, and at its smallest.
+
+Every suite passed on Windows (14,378 tests, 450 of them skipped for want of a printer) and on Linux (in WSL).
+
+**Not tried:** a real mouse wheel or touchpad.
+
+---
+
+## 2026-12-31: Adjusted pages no longer flash as scanned (ADR 0103)
+
+**Fixed** (reported by the owner, who then said "Make the fix"), on `feature/scan-dialog-page-tools`: when an adjusted page was chosen in the scan dialog, it was shown as scanned for a moment. Its outline is now shown until it is ready, for 0.2 to 0.3 seconds. The page the app gets was always right. [ADR 0103](decisions/0103-page-tools-in-the-scan-dialog.md#found-by-the-owner-2026-12-31) has the details.
+
+**Tested:** two new tests, which look at every frame from when the page is chosen, also for a page that can't be adjusted. Each part of the fix was undone on purpose, and a test failed.
+
+Every suite passed on Windows (14,354 tests, 450 of them skipped for want of a printer) and on Linux (in WSL).
+
+---
+
+## 2026-12-31: Review of the page tools (ADR 0103)
+
+**Fixed** (owner: "Fix all three"), on `feature/scan-dialog-page-tools`, after a review of the whole branch: a second finger on the crop frame made it jump; changing the shades of every page took hundreds of megabytes for a moment, and now about 70; and the number fields of both dialogs refused decimals written as in Persian or Arabic. [ADR 0103](decisions/0103-page-tools-in-the-scan-dialog.md#review-2026-12-31) has the details.
+
+**Tested:** 18 new tests. Each part of the fixes was undone on purpose, ten in all, and every time a test failed. The memory was measured in the real dialog on Windows, before and after.
+
+Every suite passed on Windows (14,350 tests, 450 of them skipped for want of a printer) and on Linux (in WSL).
+
+**Not tried:** a real finger; the touches in the tests are simulated.
+
+**Next:** as below, the owner's trial on real scans.
+
+---
+
+## 2026-12-31: Page tools in the scan dialog, guide and trying it out (ADR 0103, PT-4)
+
+**Built** (owner: "Start PT-4"), on `feature/scan-dialog-page-tools`: the guide, the changelog, the packages' descriptions and the demo's texts say what the page tools do. The API review found nothing to change, as nothing public was added. [ADR 0103](decisions/0103-page-tools-in-the-scan-dialog.md#pt-4-as-built-2026-12-31) has the details.
+
+**Fixed on the way:** faint print vanished on the screen when its contrast was raised, though the page the app gets had it, and darker. The tests of PT-3 used large blocks of colour, which don't show this; it came out on a page with small print. Its shades are now changed before it is made smaller.
+
+**Tested:** 12 new tests; those for the fault failed before the fix. All of the 12 rules broken on purpose were caught, one only once its test was sharper. Tried on made-up A4 pages with print of 7 to 12 points, one of them crooked and one faint: on Windows, with Native AOT too, and on a Linux desktop (in WSL) with a mouse and keyboard driven by a program. On Windows, the fields and sliders were also read and set as a screen reader does.
+
+Every suite passed on Windows (14,314 tests, 450 of them skipped for want of a printer) and on Linux (in WSL).
+
+**Not tried:** a real scan, a finger, a screen reader itself, a Mac, and a Linux desktop outside WSL.
+
+**Next:** the owner's trial: three or four scans from the Canon in `private/scans`, with small print at 300 and 600 dpi, a crooked page and a faint one, and the result on paper. The Dutch texts have to be checked by someone fluent.
+
+---
+
+## 2026-12-31: Page tools in the scan dialog, straightening and tones (ADR 0103, PT-3)
+
+**Built** (owner: "Start PT-3"), on `feature/scan-dialog-page-tools`: besides cropping, the scan dialog can straighten a page by up to 10 degrees, and change its brightness and contrast, each with a number and a slider. The page on the screen follows at once, made by the same code as the page the app gets. No public API was added. [ADR 0103](decisions/0103-page-tools-in-the-scan-dialog.md#pt-3-as-built-2026-12-31) says what was settled on the way.
+
+**Learned:** in Avalonia's number field, the first press of an arrow key only drops the selection, and the second one changes the number. The page tools' fields now change at the first. The print dialog's number fields are the same kind, and not changed.
+
+**Tested:** 40 new tests, 11 of them with Avalonia's real decoder, which compare the page on the screen with the page that is made. Of 39 rules broken on purpose, 36 were caught, three of them only once the tests or the code were improved; the other three turned out to do nothing and were taken out. The dialog was also looked at in real windows on Windows, in light and dark, English and Dutch, and as small as a 200% screen leaves it.
+
+Every suite passed on Windows (14,290 tests, 450 of them skipped for want of a printer) and on Linux (in WSL).
+
+**Not tried:** a real scan, moving a slider by hand or with a finger, a screen reader, a Linux or Mac desktop, and Native AOT, which PT-4 has.
+
+**Next:** PT-4: the guide, the demo, the changelog, the API review, Native AOT, Linux, and trying it by hand. The trial on scans of the owner's is still to do. Six new Dutch texts and five that changed have to be checked by someone fluent.
+
+---
+
+## 2026-12-31: Number fields in the print dialog
+
+**Fixed** (owner: "Fix the number fields"), on `feature/scan-dialog-page-tools`: every number field in the print dialog now reads a decimal point and a decimal comma alike: copies, a paper size of one's own, priority, darkness, speed, and the printer's own settings. Before, "12.5" typed with Dutch settings became 125, or the most the field takes: 12.5 copies became 99 on the test printer. Now it stays 12.5, which the dialog refuses for a whole number such as copies. The print dialog isn't released yet, so the changelog doesn't mention it.
+
+**Learned:** Thousands can no longer be grouped, so "1.000" is 1. The field shows what it read once the user leaves it.
+
+**Tested:** one new test types into all seven boxes, with both separators and both cultures; it failed before the fix. The print dialog's suite (420 tests), the demo's and the Designer's passed on Windows and on Linux (in WSL). The other suites weren't run again, as nothing they use changed.
+
+**Not done:** the demo's own number fields, on its Print tab and its Settings page, are the same kind and not changed.
+
+---
+
+## 2026-12-31: Page tools in the scan dialog, cropping (ADR 0103, PT-2)
+
+**Built** (owner: "Start PT-2"), on `feature/scan-dialog-page-tools`: the scan dialog can crop a page, or every page alike, by dragging a frame or typing millimetres. After Done, the cropped pages are made again, with progress and a Stop button. No public API was added. [ADR 0103](decisions/0103-page-tools-in-the-scan-dialog.md#pt-2-as-built-2026-12-31) says what was settled on the way.
+
+**Learned:** Avalonia's number field reads "12.5" as 125 with Dutch settings. The scan dialog now takes a point or a comma. The print dialog's number fields, such as those for a paper size of one's own, are the same kind without that. They had the fault too, since fixed (see the entry above).
+
+**Fixed on the way:** a long status text in the scan dialog was cut off, and now wraps.
+
+**Tested:** 90 new tests, 11 of them with Avalonia's real decoder. Of 55 rules broken on purpose, 53 were caught, eight only once the tests were improved; one change made no difference to the result, and one rule turned out to do nothing and was taken out. The dialog was also looked at in real windows on Windows, in light and dark, English and Dutch, and as small as a 200% screen leaves it.
+
+In the full runs, on Windows (14,202 tests, 450 of them skipped for want of a printer) and on Linux (in WSL), every suite passed but the scan dialog's two, which failed on .NET 11 only. There, a `decimal` made from a `double` keeps every stray digit, so the most that could be cut off came out a tenth of a millimetre less; it is now rounded first. And one test could start before Avalonia was ready. Both are fixed, and those two suites and the demo's then passed on both systems.
+
+**Not tried:** a real scan, dragging the frame by hand or with a finger, a screen reader, a Linux or Mac desktop, and Native AOT, which PT-4 has.
+
+**Next:** PT-3, straighten, and brightness and contrast. The trial on scans of the owner's is still to do. The 25 new Dutch texts have to be checked by someone fluent.
+
+---
+
+## 2026-12-31: Page tools in the scan dialog, making a page again (ADR 0103, PT-1)
+
+**Built** (owner: "Start PT-1"), on `feature/scan-dialog-page-tools`: the code that straightens, crops and brightens a page and makes it again as a new JPEG. The dialog doesn't use it yet, so nothing changes for users, and no public API was added. [ADR 0103](decisions/0103-page-tools-in-the-scan-dialog.md#pt-1-as-built-2026-12-31) says what was settled on the way.
+
+**Learned:** Avalonia's headless platform decodes nothing, so these tests have a project of their own, with Avalonia's real decoder. It found at once that a greyscale page couldn't be adjusted, since fixed.
+
+**Tested:** 93 new tests, 23 of them with Avalonia's real decoder, and 26 rules broken on purpose, each caught; four only once the tests were improved. Every suite passed on Windows (14,022 tests, 450 of them skipped for want of a printer) and on Linux (in WSL, 55 runs).
+
+**Not tried:** a real scan, a Mac, and Native AOT, which PT-4 has.
+
+**Next:** the trial on three or four scans of the owner's, in `private/scans`: small print at 300 and 600 dpi, a crooked page and a faint one. Then PT-2, cropping in the window. The one new Dutch text has to be checked by someone fluent.
+
 ---
 
 ## 2026-12-30: Both sides on a one-sided feeder, the review's findings fixed (ADR 0102)
@@ -31,7 +143,9 @@ Newest entries first. Each entry records what was done, what was learned, and wh
 
 **Learned:** Avalonia 12 saves JPEGs itself, so no new package is needed. On made-up A4 pages, making one again took about a quarter of a second at 300 dpi and three quarters at 600 dpi. Whether small text stays sharp enough has to be tried on real scans.
 
-**Next:** the owner's answers to its four questions.
+**Accepted** the same day (owner: "Accept ADR 0103"), every decision as recommended. The owner made `feature/scan-dialog-page-tools` for it.
+
+**Next:** PT-1, making a page again, with a trial on real scans of the owner's.
 
 ---
 

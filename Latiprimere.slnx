@@ -62,6 +62,7 @@
     <Project Path="tests/Latiprimere.Outbox.Tests/Latiprimere.Outbox.Tests.csproj" />
     <Project Path="tests/Latiprimere.Preview.Tests/Latiprimere.Preview.Tests.csproj" />
     <Project Path="tests/Latiprimere.Rendering.Pdfium.Tests/Latiprimere.Rendering.Pdfium.Tests.csproj" />
+    <Project Path="tests/Latiprimere.Scanning.Dialogs.Avalonia.Decoding.Tests/Latiprimere.Scanning.Dialogs.Avalonia.Decoding.Tests.csproj" />
     <Project Path="tests/Latiprimere.Scanning.Dialogs.Avalonia.Tests/Latiprimere.Scanning.Dialogs.Avalonia.Tests.csproj" />
     <Project Path="tests/Latiprimere.Scanning.Escl.Tests/Latiprimere.Scanning.Escl.Tests.csproj" />
     <Project Path="tests/Latiprimere.Scanning.Tests/Latiprimere.Scanning.Tests.csproj" />

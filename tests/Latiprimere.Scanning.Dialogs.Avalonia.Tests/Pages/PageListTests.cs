@@ -60,6 +60,24 @@ public sealed class PageListTests
 		Assert.Same(list.Items[next], list.Selected);
 	}
 
+	[Theory]
+	[InlineData(0, true, 1)]
+	[InlineData(1, false, 0)]
+	[InlineData(0, false, 0)]
+	[InlineData(2, true, 2)]
+	public void GivenAPageChosenWhenTheOneBesideItIsThenItIsUnlessThereIsNone(int chosen, bool isLater, int expected)
+	{
+		// Arrange
+		PageList list = PageListTests.MakeList(3);
+		list.Selected = list.Items[chosen];
+
+		// Act
+		list.ChooseBeside(isLater);
+
+		// Assert
+		Assert.Same(list.Items[expected], list.Selected);
+	}
+
 	[Fact]
 	public void GivenTheOnlyPageWhenDeletedThenNothingCanBeDone()
 	{

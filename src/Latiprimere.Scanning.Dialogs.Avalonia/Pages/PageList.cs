@@ -40,6 +40,13 @@ internal sealed partial class PageList : ObservableObject
 	[NotifyCanExecuteChangedFor(nameof(DeleteCommand), nameof(MoveEarlierCommand), nameof(MoveLaterCommand))]
 	public partial bool IsLocked { get; set; }
 
+	/// <summary>Gets or sets a value indicating whether nothing can be done with the pages for now, not even choosing another,
+	/// as one is being adjusted or they are being made for the app.</summary>
+	[ObservableProperty]
+	[NotifyCanExecuteChangedFor(nameof(DeleteCommand), nameof(MoveEarlierCommand), nameof(MoveLaterCommand))]
+	[NotifyCanExecuteChangedFor(nameof(TurnLeftCommand), nameof(TurnRightCommand))]
+	public partial bool IsFrozen { get; set; }
+
 	/// <summary>
 	/// Gets or sets the page chosen, or <see langword="null"/> without pages. A list may set <see langword="null"/> while a
 	/// page is moved or deleted, which changes nothing.
@@ -53,10 +60,23 @@ internal sealed partial class PageList : ObservableObject
 
 		set
 		{
-			if (value is not null && this.items.Contains(value) && !ReferenceEquals(value, this.selected))
+			if (value is not null && !this.IsFrozen && this.items.Contains(value) && !ReferenceEquals(value, this.selected))
 			{
 				this.Select(value);
 			}
+		}
+	}
+
+	/// <summary>
+	/// Chooses the page after the one there is, or before it. At either end that changes nothing.
+	/// </summary>
+	/// <param name="isLater">Whether to choose the one after it.</param>
+	public void ChooseBeside(bool isLater)
+	{
+		if (this.selected is PageItem page
+			  && this.items.ElementAtOrDefault(this.items.IndexOf(page) + (isLater ? 1 : -1)) is PageItem beside)
+		{
+			this.Selected = beside;
 		}
 	}
 
@@ -94,7 +114,7 @@ internal sealed partial class PageList : ObservableObject
 		int from = this.items.IndexOf(page);
 		int to = Math.Clamp(index, 0, Math.Max(this.items.Count - 1, 0));
 
-		if (this.IsLocked || from < 0 || from == to)
+		if (!this.CanRearrange() || from < 0 || from == to)
 		{
 			return;
 		}
@@ -189,7 +209,7 @@ internal sealed partial class PageList : ObservableObject
 	/// <summary>
 	/// Turns the page chosen a quarter to the left.
 	/// </summary>
-	[RelayCommand(CanExecute = nameof(HasSelected))]
+	[RelayCommand(CanExecute = nameof(CanTurn))]
 	private void TurnLeft()
 	{
 		this.selected?.Turn(isClockwise: false);
@@ -198,7 +218,7 @@ internal sealed partial class PageList : ObservableObject
 	/// <summary>
 	/// Turns the page chosen a quarter to the right.
 	/// </summary>
-	[RelayCommand(CanExecute = nameof(HasSelected))]
+	[RelayCommand(CanExecute = nameof(CanTurn))]
 	private void TurnRight()
 	{
 		this.selected?.Turn(isClockwise: true);
@@ -223,12 +243,21 @@ internal sealed partial class PageList : ObservableObject
 	}
 
 	/// <summary>
-	/// Says whether a page is chosen.
+	/// Says whether pages can be moved and deleted.
 	/// </summary>
-	/// <returns>Whether one is.</returns>
-	private bool HasSelected()
+	/// <returns>Whether they can.</returns>
+	private bool CanRearrange()
 	{
-		return this.selected is not null;
+		return !this.IsLocked && !this.IsFrozen;
+	}
+
+	/// <summary>
+	/// Says whether there is a page to turn.
+	/// </summary>
+	/// <returns>Whether there is, and it can be.</returns>
+	private bool CanTurn()
+	{
+		return !this.IsFrozen && this.selected is not null;
 	}
 
 	/// <summary>
@@ -237,7 +266,7 @@ internal sealed partial class PageList : ObservableObject
 	/// <returns>Whether there is, and it can go.</returns>
 	private bool CanDelete()
 	{
-		return !this.IsLocked && this.HasSelected();
+		return this.CanRearrange() && this.selected is not null;
 	}
 
 	/// <summary>
@@ -246,7 +275,7 @@ internal sealed partial class PageList : ObservableObject
 	/// <returns>Whether there is, and the page can be moved.</returns>
 	private bool CanMoveEarlier()
 	{
-		return !this.IsLocked && this.selected is { Number: > 1 };
+		return this.CanRearrange() && this.selected is { Number: > 1 };
 	}
 
 	/// <summary>
@@ -255,7 +284,7 @@ internal sealed partial class PageList : ObservableObject
 	/// <returns>Whether there is, and the page can be moved.</returns>
 	private bool CanMoveLater()
 	{
-		return !this.IsLocked && this.selected is PageItem page && page.Number < this.items.Count;
+		return this.CanRearrange() && this.selected is PageItem page && page.Number < this.items.Count;
 	}
 
 	/// <summary>

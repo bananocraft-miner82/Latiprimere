@@ -9,6 +9,7 @@ using Latiprimere.Demo.Settings;
 using Latiprimere.Demo.ViewModels;
 using Latiprimere.Demo.Views;
 using Latiprimere.Scanning;
+using Latiprimere.Scanning.Dialogs.Avalonia;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 
@@ -109,7 +110,7 @@ public sealed partial class App : Application
 		using CancellationTokenSource timeLimit = new CancellationTokenSource(StartupCheck.TimeLimit);
 		IScanDialogs dialogs = this.Services.GetRequiredService<IScanDialogs>();
 		IScannerCatalog scanners = this.Services.GetRequiredService<IScanServices>().GetCatalog(this.Services.GetRequiredService<ICurrentSettings>().Current.Scanning);
-		int exitCode = await check.RunAsync(viewModel, token => dialogs.ScanAsync(scanners, null, token), timeLimit.Token);
+		int exitCode = await check.RunAsync(viewModel, token => dialogs.ScanAsync(scanners, null, PageButtonStyle.Icons, token), timeLimit.Token);
 
 		desktop.Shutdown(exitCode);
 	}

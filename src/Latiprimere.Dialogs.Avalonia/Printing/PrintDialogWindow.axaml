@@ -4,6 +4,7 @@
         xmlns:dialogs="using:Latiprimere.Dialogs.Avalonia"
         xmlns:pr="using:Latiprimere.Dialogs.Avalonia.Printing"
         xmlns:res="using:Latiprimere.Dialogs.Avalonia.Resources"
+        xmlns:views="using:Latiprimere.Dialogs.Avalonia.Views"
         x:Class="Latiprimere.Dialogs.Avalonia.Printing.PrintDialogWindow"
         x:DataType="pr:PrintDialogModel"
         Title="{x:Static res:DialogStrings.DialogTitle}"
@@ -38,12 +39,14 @@
 				<Grid ColumnDefinitions="130,*,*" ColumnSpacing="0" IsVisible="{Binding IsCustom}">
 					<StackPanel Grid.Column="1" Spacing="4" Margin="0,0,4,0">
 						<TextBlock Text="{x:Static res:DialogStrings.PaperWidth}" />
-						<NumericUpDown Value="{Binding CustomWidth}" FormatString="0.##" Minimum="0" ClipValueToMinMax="True"
+						<NumericUpDown Value="{Binding CustomWidth}" Minimum="0" ClipValueToMinMax="True"
+						               TextConverter="{x:Static views:NumberConverter.Instance}"
 						               AutomationProperties.Name="{x:Static res:DialogStrings.PaperWidth}" />
 					</StackPanel>
 					<StackPanel Grid.Column="2" Spacing="4" Margin="4,0,0,0">
 						<TextBlock Text="{x:Static res:DialogStrings.PaperHeight}" />
-						<NumericUpDown Value="{Binding CustomHeight}" FormatString="0.##" Minimum="0" ClipValueToMinMax="True"
+						<NumericUpDown Value="{Binding CustomHeight}" Minimum="0" ClipValueToMinMax="True"
+						               TextConverter="{x:Static views:NumberConverter.Instance}"
 						               AutomationProperties.Name="{x:Static res:DialogStrings.PaperHeight}" />
 					</StackPanel>
 				</Grid>
@@ -64,7 +67,8 @@
 			<Grid ColumnDefinitions="130,*" Margin="0,0,0,8" IsVisible="{Binding IsOffered}" IsEnabled="{Binding IsEnabled}">
 				<TextBlock Text="{Binding Title}" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,8,0" />
 				<NumericUpDown Grid.Column="1" HorizontalAlignment="Left" MinWidth="130" Minimum="{Binding Min}" Maximum="{Binding Max}"
-				               ClipValueToMinMax="True" FormatString="0.##" Value="{Binding Number}" PlaceholderText="{Binding Hint}"
+				               ClipValueToMinMax="True" TextConverter="{x:Static views:NumberConverter.Instance}"
+				               Value="{Binding Number}" PlaceholderText="{Binding Hint}"
 				               AutomationProperties.Name="{Binding Title}" />
 			</Grid>
 		</DataTemplate>
@@ -86,7 +90,8 @@
 		<DataTemplate x:DataType="ch:SpeedOption">
 			<Grid ColumnDefinitions="130,*" Margin="0,0,0,8" IsVisible="{Binding IsOffered}" IsEnabled="{Binding IsEnabled}">
 				<TextBlock Text="{Binding Title}" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,8,0" />
-				<NumericUpDown Grid.Column="1" FormatString="0.##" Value="{Binding Speed}" PlaceholderText="{Binding SpeedsText}"
+				<NumericUpDown Grid.Column="1" TextConverter="{x:Static views:NumberConverter.Instance}"
+				               Value="{Binding Speed}" PlaceholderText="{Binding SpeedsText}"
 				               AutomationProperties.Name="{Binding Title}" AutomationProperties.HelpText="{Binding SpeedsText}" />
 			</Grid>
 		</DataTemplate>
@@ -109,7 +114,8 @@
 				          SelectedItem="{Binding Selected}" AutomationProperties.Name="{Binding Option.DisplayName}" />
 				<ItemsControl Grid.Column="1" IsVisible="{Binding IsTicks}" ItemsSource="{Binding Ticks}"
 				              AutomationProperties.Name="{Binding Option.DisplayName}" />
-				<NumericUpDown Grid.Column="1" IsVisible="{Binding IsNumber}" FormatString="0.##" Value="{Binding Number}"
+				<NumericUpDown Grid.Column="1" IsVisible="{Binding IsNumber}" Value="{Binding Number}"
+				               TextConverter="{x:Static views:NumberConverter.Instance}"
 				               PlaceholderText="{x:Static res:DialogStrings.PrinterDefault}"
 				               AutomationProperties.Name="{Binding Option.DisplayName}" />
 				<TextBox Grid.Column="1" IsVisible="{Binding IsText}" Text="{Binding Text}"

@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <root>
 	<!-- DRAFT: not to be released until someone whose own language is Dutch has checked it (CONTRIBUTING.md, "Strings
 	     and Localisation"; ADR 0099, D8). Take this comment out then. -->
@@ -134,6 +134,9 @@
 	<data name="PageNotJpeg" xml:space="preserve">
 		<value>De scanner heeft iets anders dan een JPEG-afbeelding gestuurd.</value>
 	</data>
+	<data name="PageNotAdjusted" xml:space="preserve">
+		<value>De pagina kan niet worden aangepast.</value>
+	</data>
 	<data name="DialogTitle" xml:space="preserve">
 		<value>Scannen</value>
 	</data>
@@ -214,6 +217,9 @@
 	</data>
 	<data name="PageDelete" xml:space="preserve">
 		<value>Verwijderen</value>
+	</data>
+	<data name="PageButtonTip" xml:space="preserve">
+		<value>{0} ({1})</value>
 	</data>
 	<data name="ProgressDone" xml:space="preserve">
 		<value>Gescande pagina's: {0}</value>
@@ -307,5 +313,98 @@
 	</data>
 	<data name="StatusBacksUnturned" xml:space="preserve">
 		<value>De achterkanten staan nu weer zoals ze zijn gescand.</value>
+	</data>
+	<data name="PageAdjust" xml:space="preserve">
+		<value>Aanpassen…</value>
+	</data>
+	<data name="PageAdjusted" xml:space="preserve">
+		<value>{0}, aangepast</value>
+	</data>
+	<data name="PageTooLarge" xml:space="preserve">
+		<value>Deze pagina is te groot om aan te passen.</value>
+	</data>
+	<data name="CropTitle" xml:space="preserve">
+		<value>Bijsnijden</value>
+	</data>
+	<data name="CropDetail" xml:space="preserve">
+		<value>Versleep het kader op de pagina, of typ hoeveel er van elke kant af gaat. Na Gereed is dat deel echt weg.</value>
+	</data>
+	<data name="CropLeft" xml:space="preserve">
+		<value>Links (mm)</value>
+	</data>
+	<data name="CropTop" xml:space="preserve">
+		<value>Boven (mm)</value>
+	</data>
+	<data name="CropRight" xml:space="preserve">
+		<value>Rechts (mm)</value>
+	</data>
+	<data name="CropBottom" xml:space="preserve">
+		<value>Onder (mm)</value>
+	</data>
+	<data name="CropLeftName" xml:space="preserve">
+		<value>Links eraf, in millimeters</value>
+	</data>
+	<data name="CropTopName" xml:space="preserve">
+		<value>Boven eraf, in millimeters</value>
+	</data>
+	<data name="CropRightName" xml:space="preserve">
+		<value>Rechts eraf, in millimeters</value>
+	</data>
+	<data name="CropBottomName" xml:space="preserve">
+		<value>Onder eraf, in millimeters</value>
+	</data>
+	<data name="AdjustEveryPage" xml:space="preserve">
+		<value>Op elke pagina gebruiken, behalve rechtzetten</value>
+	</data>
+	<data name="AdjustAsScanned" xml:space="preserve">
+		<value>Zoals gescand</value>
+	</data>
+	<data name="AdjustApply" xml:space="preserve">
+		<value>Toepassen</value>
+	</data>
+	<data name="StatusAdjusted" xml:space="preserve">
+		<value>Aangepaste pagina's: {0}</value>
+	</data>
+	<data name="StatusAsScanned" xml:space="preserve">
+		<value>Pagina's weer zoals gescand: {0}</value>
+	</data>
+	<data name="AdjustLeftAlone" xml:space="preserve">
+		<value>Niet elke pagina kon worden aangepast.</value>
+	</data>
+	<data name="AdjustLeftAloneDetail" xml:space="preserve">
+		<value>Deze zijn te klein om er zoveel af te snijden, of te groot om aan te passen, en blijven zoals ze waren: {0}.</value>
+	</data>
+	<data name="ProgressPreparing" xml:space="preserve">
+		<value>Pagina {0} van {1} voorbereiden…</value>
+	</data>
+	<data name="FailureAdjusted" xml:space="preserve">
+		<value>Pagina {0} kan niet worden gemaakt zoals die is aangepast.</value>
+	</data>
+	<data name="FailureAdjustedDetail" xml:space="preserve">
+		<value>Kies Aanpassen om die terug te zetten naar zoals gescand, of verwijder die.</value>
+	</data>
+	<data name="FailureAdjustedLimit" xml:space="preserve">
+		<value>De aangepaste pagina's zouden samen meer dan {0} MB innemen.</value>
+	</data>
+	<data name="FailureAdjustedLimitDetail" xml:space="preserve">
+		<value>Zet er een paar terug naar zoals gescand, of verwijder er een paar.</value>
+	</data>
+	<data name="AdjustStraighten" xml:space="preserve">
+		<value>Rechtzetten (°)</value>
+	</data>
+	<data name="AdjustStraightenName" xml:space="preserve">
+		<value>Rechtzetten, in graden met de klok mee</value>
+	</data>
+	<data name="AdjustBrightness" xml:space="preserve">
+		<value>Helderheid</value>
+	</data>
+	<data name="AdjustBrightnessName" xml:space="preserve">
+		<value>Helderheid, van -100 tot 100</value>
+	</data>
+	<data name="AdjustContrast" xml:space="preserve">
+		<value>Contrast</value>
+	</data>
+	<data name="AdjustContrastName" xml:space="preserve">
+		<value>Contrast, van -100 tot 100</value>
 	</data>
 </root>

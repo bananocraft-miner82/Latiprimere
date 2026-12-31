@@ -42,8 +42,10 @@ public sealed class ScannedPage
 	}
 
 	/// <summary>
-	/// Gets the page as the scanner sent it: a JPEG, not turned. Show or print it turned by <see cref="Rotation"/>.
+	/// Gets the page as the scanner sent it, unless the user adjusted it: a JPEG, not turned. Show or print it turned by
+	/// <see cref="Rotation"/>.
 	/// </summary>
+	/// <remarks>What the user cut off a page isn't in it.</remarks>
 	/// <exception cref="ObjectDisposedException">The <see cref="ScannedPages"/> it came from is disposed.</exception>
 	public ReadOnlyMemory<byte> Jpeg
 	{

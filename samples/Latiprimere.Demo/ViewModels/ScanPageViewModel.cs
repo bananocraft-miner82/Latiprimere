@@ -152,6 +152,10 @@ internal sealed partial class ScanPageViewModel : PageViewModel
 	[ObservableProperty]
 	public partial OptionChoice? SelectedPaper { get; set; }
 
+	/// <summary>Gets or sets a value indicating whether the scan dialog has words on the buttons under a page, rather than icons.</summary>
+	[ObservableProperty]
+	public partial bool HasTextButtons { get; set; }
+
 	/// <summary>Gets or sets how the last scan went, or null.</summary>
 	[ObservableProperty]
 	public partial string? Result { get; set; }
@@ -345,7 +349,8 @@ internal sealed partial class ScanPageViewModel : PageViewModel
 		return this.RunAsync(async () =>
 		{
 			IScannerCatalog catalog = this.scanServices.GetCatalog(this.settings.Current.Scanning);
-			using ScannedPages? pages = await this.scanDialogs.ScanAsync(catalog, this.SelectedScanner?.Id, CancellationToken.None);
+			PageButtonStyle buttons = this.HasTextButtons ? PageButtonStyle.Text : PageButtonStyle.Icons;
+			using ScannedPages? pages = await this.scanDialogs.ScanAsync(catalog, this.SelectedScanner?.Id, buttons, CancellationToken.None);
 
 			if (pages == null)
 			{

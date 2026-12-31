@@ -194,6 +194,46 @@ public sealed class PagePictureTests(HeadlessSessionFixture headless)
 	}
 
 	[Theory]
+	[InlineData(0, false, 640)]
+	[InlineData(50, false, 1280)]
+	[InlineData(90, false, 1920)]
+	[InlineData(90, true, 640)]
+	public async Task GivenACroppedPageWhenShownThenWhatIsLeftIsDecodedFinerButNotWithoutLimit(double percent, bool isWhole, int expected)
+	{
+		await headless.RunAsync(async () =>
+		{
+			// Arrange — a page of 254 by 254 mm, 600 pixels wide on the screen when it is whole
+			int decoded = 0;
+			PageItem page = new PageItem([1], 600, 6000, 6000);
+			Assert.True(page.TryAdjust(new PageAdjustments { Crop = new PageCrop(2.54 * percent, 0, 0, 2.54 * percent) }));
+
+			PagePicture picture = new PagePicture
+			{
+				Width   = 600,
+				Height  = 600,
+				IsWhole = isWhole,
+				Page    = page,
+				Decoder = (_, width) =>
+				{
+					decoded = width;
+
+					return new RenderTargetBitmap(new PixelSize(8, 8));
+				}
+			};
+
+			Window window = new Window { Content = picture, Width = 700, Height = 700 };
+
+			// Act
+			window.Show();
+			await WaitAsync(() => picture.PictureSize is not null);
+
+			// Assert — in steps of 128
+			Assert.Equal(expected, decoded);
+			window.Close();
+		});
+	}
+
+	[Theory]
 	[InlineData(1, "top", "left")]
 	[InlineData(2, "top", "right")]
 	[InlineData(3, "bottom", "right")]

@@ -10,12 +10,13 @@ using Avalonia.Markup.Xaml;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Latiprimere.Scanning.Dialogs.Avalonia.Pages;
+using Latiprimere.Scanning.Dialogs.Avalonia.Resources;
 using Latiprimere.Scanning.Dialogs.Avalonia.Scans;
 
 namespace Latiprimere.Scanning.Dialogs.Avalonia.Views;
 
 /// <summary>
-/// The scan dialog's window (ADR 0099).
+/// The scan dialog's window (ADR 0099), with its page tools (ADR 0103).
 /// </summary>
 internal sealed class ScanDialogWindow : Window
 {
@@ -36,6 +37,15 @@ internal sealed class ScanDialogWindow : Window
 
 	/// <summary>The button that deletes the page chosen.</summary>
 	private readonly Button delete;
+
+	/// <summary>The button that starts adjusting the page chosen.</summary>
+	private readonly Button adjust;
+
+	/// <summary>The first number while a page is adjusted.</summary>
+	private readonly NumericUpDown cropLeft;
+
+	/// <summary>The frame around what is kept of the page that is adjusted.</summary>
+	private readonly CropFrame frame;
 
 	/// <summary>The button that goes on with the pages after all.</summary>
 	private readonly Button keep;
@@ -66,13 +76,17 @@ internal sealed class ScanDialogWindow : Window
 		this.cancel = this.FindControl<Button>("CancelButton")!;
 		this.delete = this.FindControl<Button>("DeleteButton")!;
 		this.keep = this.FindControl<Button>("KeepButton")!;
+		this.adjust = this.FindControl<Button>("AdjustButton")!;
+		this.cropLeft = this.FindControl<NumericUpDown>("CropLeftBox")!;
+		this.frame = this.FindControl<CropFrame>("CropFrame")!;
 	}
 
 	/// <summary>
 	/// Initialises a new instance of the <see cref="ScanDialogWindow"/> class.
 	/// </summary>
 	/// <param name="model">The dialog's logic.</param>
-	public ScanDialogWindow(ScanDialogModel model)
+	/// <param name="buttons">What is on the buttons under a page.</param>
+	public ScanDialogWindow(ScanDialogModel model, PageButtonStyle buttons = PageButtonStyle.Icons)
 		: this()
 	{
 		ArgumentNullException.ThrowIfNull(model);
@@ -80,6 +94,9 @@ internal sealed class ScanDialogWindow : Window
 		this.model = model;
 		this.DataContext = model;
 		this.dragger = new PageDragger(this.pages, this.FindControl<Border>("DropLine")!, model.Pages); // In the window's own XAML
+		Grid side = this.FindControl<Grid>("PagesSide")!; // Likewise
+		_ = new PageWheel(side, model.Pages, this.dragger);
+		this.LabelButtons(buttons);
 
 		// Ctrl, or Command on a Mac
 		KeyModifiers command = Application.Current?.PlatformSettings?.HotkeyConfiguration.CommandModifiers ?? KeyModifiers.Control;
@@ -92,7 +109,10 @@ internal sealed class ScanDialogWindow : Window
 		// Before the list and the buttons, which use some of these keys themselves
 		this.AddHandler(InputElement.KeyDownEvent, this.Window_KeyDown, RoutingStrategies.Tunnel);
 		this.AddHandler(InputElement.KeyUpEvent, this.Window_KeyUp, RoutingStrategies.Tunnel);
-		this.FindControl<Grid>("PagesSide")!.AddHandler(InputElement.KeyDownEvent, this.PagesSide_KeyDown, RoutingStrategies.Tunnel); // Likewise
+		side.AddHandler(InputElement.KeyDownEvent, this.PagesSide_KeyDown, RoutingStrategies.Tunnel);
+		side.AddHandler(InputElement.GotFocusEvent, ScanDialogWindow.PagesSide_GotFocus);
+		side.AddHandler(InputElement.LostFocusEvent, ScanDialogWindow.PagesSide_LostFocus);
+		this.FindControl<ScrollViewer>("ToolsBox")!.AddHandler(InputElement.KeyDownEvent, ScanDialogWindow.ToolsBox_KeyDown, RoutingStrategies.Tunnel); // Likewise
 
 		this.Deactivated += this.Window_Deactivated;
 		model.PropertyChanged += this.Model_PropertyChanged;
@@ -128,10 +148,10 @@ internal sealed class ScanDialogWindow : Window
 	{
 		ArgumentNullException.ThrowIfNull(e);
 
-		// Closing the window stops the scanner and asks about the pages, as the button does. When the app or the computer is
+		// Closing the window stops what is going on and asks about the pages, as the button does. When the app or the computer is
 		// closing, there is no time for that
 		if (this.model is ScanDialogModel current
-			&& (current.IsScanning || current.HasPages)
+			&& (current.IsBusy || current.HasPages)
 			&& !this.isDone
 			&& e.CloseReason is WindowCloseReason.WindowClosing or WindowCloseReason.Undefined)
 		{
@@ -152,6 +172,55 @@ internal sealed class ScanDialogWindow : Window
 	}
 
 	/// <summary>
+	/// Puts words on the buttons under a page, or says in their tips what their icons are for.
+	/// </summary>
+	/// <param name="style">What is on them.</param>
+	private void LabelButtons(PageButtonStyle style)
+	{
+		foreach (Button button in this.FindControl<Panel>("PageButtons")!.Children.OfType<Button>()) // In the window's own XAML
+		{
+			string? name = AutomationProperties.GetName(button);
+
+			if (style == PageButtonStyle.Text)
+			{
+				button.Classes.Remove("icon");
+				button.Content = name;
+			}
+			else
+			{
+				ToolTip.SetTip(button, name);
+			}
+		}
+	}
+
+	/// <summary>
+	/// Shows a button's tip when the Tab key gets to it, as Avalonia does so only for the mouse, and an icon alone may not say
+	/// enough.
+	/// </summary>
+	/// <param name="sender">The part of the window with the pages.</param>
+	/// <param name="e">What has the keyboard now.</param>
+	private static void PagesSide_GotFocus(object? sender, FocusChangedEventArgs e)
+	{
+		if (e.NavigationMethod == NavigationMethod.Tab && e.Source is Button button && ToolTip.GetTip(button) is not null)
+		{
+			ToolTip.SetIsOpen(button, true);
+		}
+	}
+
+	/// <summary>
+	/// Takes that tip away again.
+	/// </summary>
+	/// <param name="sender">The part of the window with the pages.</param>
+	/// <param name="e">What had the keyboard.</param>
+	private static void PagesSide_LostFocus(object? sender, FocusChangedEventArgs e)
+	{
+		if (e.Source is Button button)
+		{
+			ToolTip.SetIsOpen(button, false);
+		}
+	}
+
+	/// <summary>
 	/// Gives a button's command a key too, which its tip and a screen reader say.
 	/// </summary>
 	/// <param name="name">The button.</param>
@@ -161,13 +230,15 @@ internal sealed class ScanDialogWindow : Window
 	{
 		Button button = this.FindControl<Button>(name)!; // In the window's own XAML
 		string text = gesture.ToString("p", null);
-		ToolTip.SetTip(button, text);
+
+		// Words say what it does already
+		ToolTip.SetTip(button, ToolTip.GetTip(button) is string purpose ? ScanDialogStrings.FormatPageButtonTip(purpose, text) : text);
 		AutomationProperties.SetAcceleratorKey(button, text);
 		this.shortcuts.Add((gesture, command));
 	}
 
 	/// <summary>
-	/// Lets Escape put a page that is dragged back, rather than cancel the dialog, and a key that is held do one thing only.
+	/// Lets Escape put a page or an edge that is dragged back, rather than cancel the dialog, and a key that is held do one thing only.
 	/// Many buttons give the keyboard to another one, which that key would press too: it would scan, stop the scan, or give
 	/// the app the pages that the user was cancelling.
 	/// </summary>
@@ -192,6 +263,25 @@ internal sealed class ScanDialogWindow : Window
 			dragging.Cancel();
 			e.Handled = true;
 		}
+		else if (e.Key == Key.Escape && this.frame.IsDragging)
+		{
+			this.frame.Cancel();
+			e.Handled = true;
+		}
+	}
+
+	/// <summary>
+	/// Lets the first press of an arrow key change a number. Avalonia's text box takes it where some of the text is
+	/// selected, as it is once the keyboard gets there, only to select nothing.
+	/// </summary>
+	/// <param name="sender">The tools.</param>
+	/// <param name="e">The key.</param>
+	private static void ToolsBox_KeyDown(object? sender, KeyEventArgs e)
+	{
+		if (e.Key is Key.Up or Key.Down && e.KeyModifiers == KeyModifiers.None && e.Source is TextBox text)
+		{
+			text.ClearSelection();
+		}
 	}
 
 	/// <summary>
@@ -205,13 +295,19 @@ internal sealed class ScanDialogWindow : Window
 	}
 
 	/// <summary>
-	/// Forgets which key is held, as another window hears that it is let go of.
+	/// Forgets which key is held, as another window hears that it is let go of, and takes away a tip that would stay over that
+	/// window.
 	/// </summary>
 	/// <param name="sender">The window.</param>
 	/// <param name="e">Nothing.</param>
 	private void Window_Deactivated(object? sender, EventArgs e)
 	{
 		this.holding.Clear();
+
+		if (this.FocusManager?.GetFocusedElement() is Button button)
+		{
+			ToolTip.SetIsOpen(button, false);
+		}
 	}
 
 	/// <summary>
@@ -268,6 +364,16 @@ internal sealed class ScanDialogWindow : Window
 				// The button that stopped the scan closes the dialog after it, and is no longer the one to be on
 				bool wasStop = !current.IsScanning && ReferenceEquals(this.FocusManager?.GetFocusedElement(), this.cancel);
 				Dispatcher.UIThread.Post(() => this.FocusButton(wasStop));
+				break;
+
+			case nameof(ScanDialogModel.Adjuster):
+				Dispatcher.UIThread.Post(this.FocusTools);
+				break;
+
+			case nameof(ScanDialogModel.IsPreparing):
+				// Likewise: it stopped making the pages
+				bool wasStopping = !current.IsPreparing && ReferenceEquals(this.FocusManager?.GetFocusedElement(), this.cancel);
+				Dispatcher.UIThread.Post(() => this.FocusAfterPreparing(wasStopping));
 				break;
 
 			case nameof(ScanDialogModel.TwoPass):
@@ -338,6 +444,35 @@ internal sealed class ScanDialogWindow : Window
 		if (this.model is { IsScanning: false, IsBetweenPasses: false, HasPages: true } && this.HasLostFocus())
 		{
 			this.done.Focus(NavigationMethod.Directional);
+		}
+	}
+
+	/// <summary>
+	/// Gives the keyboard to the tools once a page is adjusted, and back to the button that brought them.
+	/// </summary>
+	private void FocusTools()
+	{
+		if (this.model is { IsAdjusting: true })
+		{
+			// They have only just been shown
+			this.UpdateLayout();
+			this.cropLeft.Focus(NavigationMethod.Directional);
+		}
+		else if (this.model is { HasPages: true } && this.HasLostFocus())
+		{
+			this.adjust.Focus(NavigationMethod.Directional);
+		}
+	}
+
+	/// <summary>
+	/// Gives the keyboard to the button that stops, while the pages are made, and then back to the one that started it.
+	/// </summary>
+	/// <param name="isAlways">Whether to do so wherever the user has it.</param>
+	private void FocusAfterPreparing(bool isAlways)
+	{
+		if (this.model is ScanDialogModel { HasPages: true, IsAskingToDiscard: false } current && (isAlways || this.HasLostFocus()))
+		{
+			(current.IsPreparing ? this.cancel : this.done).Focus(NavigationMethod.Directional);
 		}
 	}
 
