@@ -1,6 +1,6 @@
 # 0056: Typed options before 1.0
 
-- Status: Accepted (owner, 2026-11-23: "Accept all", for [phase-4-plan.md](../phase-4-plan.md)'s D16 and D17; built as P4-10, "Start P4-10")
+- Status: Accepted (owner, 2026-11-23: "Accept all", for [phase-4-plan.md](../phase-4-plan.md)'s D16 and D17; built as P4-10, "Start P4-10"). Amended 2026-12-31 (owner: "Make it the default"): copies are collated when `Collate` is `null`
 - Date: 2026-11-23
 
 ## Context
@@ -18,7 +18,7 @@ Phase 4's plan, P4-10, with decisions D16 and D17 (owner: "Accept all"; then "St
 - **`PageRange`,** a record struct of the first and last page, counted from 1, both included. `ToString` writes `3` or `2-5`.
 - **`PrintOptions`** gains:
   - `PageRanges`: empty for every page; in order, not overlapping, as IPP requires, or `ArgumentException`; copied when set;
-  - `Collate`: `bool?`, `null` for the printer's default;
+  - `Collate`: `bool?`, `null` for collated copies (at first, for the printer's default; see [Collated by default](#collated-by-default-2026-12-31));
   - `Quality`: `PrintQuality`, `PrinterDefault`, `Draft`, `Normal` or `High`, as IPP's `print-quality` has them;
   - `Finishings`: a list of `Finishing`, without repeats;
   - `OutputBin` and `MediaType`: records of an ID and a name, like `InputTray`.
@@ -46,6 +46,14 @@ Phase 4's plan, P4-10, with decisions D16 and D17 (owner: "Accept all"; then "St
 - **Media types:** `DC_MEDIATYPES` and `DC_MEDIATYPENAMES`, IDs being the `DMMEDIA_*` numbers; sent as `dmMediaType`. A type the driver doesn't list is refused, as for trays.
 - **Custom sizes:** `DC_MINEXTENT` to `DC_MAXEXTENT`, reported only when the driver lists `DMPAPER_USER` among its papers, as drivers that take no custom size may still give extents. A size the driver doesn't list but takes goes as `DMPAPER_USER` with `dmPaperWidth` and `dmPaperLength`.
 - **Finishings and output bins aren't applied.** The driver reaches them only through its Print Capabilities, as `windows:feature:` vendor options already do. So `WindowsPrinter.AppliedOptions` leaves them out, and the catalog refuses a job that sets them, rather than printing without staples. A Windows queue sent over IPP could apply them; that is a later addition.
+
+### Collated by default (2026-12-31)
+
+Found in the paper checks on a Mac: two two-sided copies of three pages on an HP ENVY 5540's CUPS queue came out as 1, 2, 1, 2, 3, 3. The job didn't say how to collate. The HP names uncollated copies as its default, and its queue leaves the copies to macOS's own filter (`cupsManualCopies`), which repeats each sheet unless the job asks for collated copies.
+
+- **With more than one copy and `Collate` left `null`,** CUPS and network printers are asked for `separate-documents-collated-copies`, as Windows was already.
+- **A vendor option that says how,** `ipp:multiple-document-handling` or `cups:collate`, is used instead, so a job with one isn't refused for setting it twice.
+- **It is sent without asking whether the printer lists it.** The Canon TS7500i doesn't. Asked with Validate-Job, for JPEG, PWG raster and Apple raster, with `ipp-attribute-fidelity` and without, the Canon and the HP each gave the same answer with it as without it.
 
 ## Consequences
 

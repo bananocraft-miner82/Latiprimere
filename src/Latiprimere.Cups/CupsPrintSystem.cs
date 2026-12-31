@@ -51,6 +51,17 @@ internal sealed class CupsPrintSystem : IPrintSystem
 	}
 
 	/// <summary>
+	/// Gets a value indicating whether its printers are queues of this Mac's own CUPS (ADR 0067).
+	/// </summary>
+	internal bool UsesMacOSFilters
+	{
+		get
+		{
+			return this.context.UsesMacOSFilters;
+		}
+	}
+
+	/// <summary>
 	/// Gets what combines a job's documents, or <see langword="null"/> if there is nothing to, for tests.
 	/// </summary>
 	internal Latiprimere.Rendering.IPdfCombiner? PdfCombiner

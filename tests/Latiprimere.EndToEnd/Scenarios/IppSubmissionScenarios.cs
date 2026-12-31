@@ -199,6 +199,7 @@ public static class IppSubmissionScenarios
 		context.CheckEqual("document-format is application/pdf", "application/pdf", printJob.Find("document-format")?.Value);
 		context.Check("requesting-user-name is sent", !string.IsNullOrEmpty(printJob.Find("requesting-user-name")?.Value));
 		context.CheckEqual("copies is 2", "2", printJob.Find("copies")?.Value);
+		context.CheckEqual("the copies are collated, though the job doesn't say", "separate-documents-collated-copies", printJob.Find("multiple-document-handling")?.Value);
 		context.CheckEqual("sides is two-sided-long-edge", "two-sided-long-edge", printJob.Find("sides")?.Value);
 		context.CheckEqual("print-color-mode is monochrome", "monochrome", printJob.Find("print-color-mode")?.Value);
 		context.CheckEqual("orientation-requested is landscape (4)", "4", printJob.Find("orientation-requested")?.Value);

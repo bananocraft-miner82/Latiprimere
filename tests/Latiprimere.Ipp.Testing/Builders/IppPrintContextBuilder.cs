@@ -15,6 +15,7 @@ internal sealed class IppPrintContextBuilder
 	private bool validateJobs = false;                                       // Whether to send Validate-Job first
 	private Latiprimere.Rendering.IPdfRasterizer? pdfRasterizer;             // Renders PDFs for raster jobs
 	private Latiprimere.Rendering.IPdfCombiner? pdfCombiner;                 // Combines a job's documents, as for CUPS
+	private bool usesMacOSFilters;                                           // Whether it is a Mac's own CUPS
 	private int? maxRenderDpi;                                               // The raster resolution limit
 	private TimeProvider timeProvider = TimeProvider.System;                 // The clock retries are timed by
 	private IReadOnlyList<Raster.RasterFormat> rasterFormats = Raster.RasterJobPlanner.DefaultFormatOrder; // Tried in order
@@ -115,6 +116,18 @@ internal sealed class IppPrintContextBuilder
 	}
 
 	/// <summary>
+	/// Makes the printers queues of a Mac's own CUPS, which reads <c>cups:</c> options too.
+	/// </summary>
+	/// <returns>This builder.</returns>
+	public IppPrintContextBuilder WithMacOSFilters()
+	{
+		this.usesMacOSFilters = true;
+		this.vendorOptionPrefixes = Mapping.IppVendorAttributeMapper.CupsPrefixes;
+
+		return this;
+	}
+
+	/// <summary>
 	/// Sets the highest resolution raster jobs are rendered at.
 	/// </summary>
 	/// <param name="maxRenderDpi">The limit.</param>
@@ -168,6 +181,7 @@ internal sealed class IppPrintContextBuilder
 			ValidateJobs         = this.validateJobs,
 			PdfRasterizer        = this.pdfRasterizer,
 			PdfCombiner          = this.pdfCombiner,
+			UsesMacOSFilters     = this.usesMacOSFilters,
 			MaxRenderDpi         = this.maxRenderDpi,
 			RasterFormats        = this.rasterFormats,
 			Logger               = this.logger,

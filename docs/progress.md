@@ -13,6 +13,41 @@ Newest entries first. Each entry records what was done, what was learned, and wh
 | Blockers | The sign-off waits on the HP being on and on access to a Mac; 1.0 also waits on the completed licence, whose Cover Page needs the KvK number once the business is registered. Owner: delete the leftover branches `post-release/v11.0.4-preview` and `post-release/v11.0.6-preview`, and reserve the `Latiprimere.` ID prefix on nuget.org ([releasing.md](releasing.md#one-time-setup-owner)). |
 ---
 
+## 2026-12-31: Paper checks from the Mac, and collated copies by default
+
+**Run** (owner, at the printers), with the harness's `manual` mode on the same MacBook:
+
+| Printer | Route | Result |
+|---|---|---|
+| HP ENVY 5540 | Network, IPP | 6 passed, 3 skipped |
+| Canon TS7500i | Network, IPP | 6 passed, 3 skipped |
+| HP ENVY 5540 | The Mac's CUPS, a driverless queue | 5 passed, 2 failed, 2 skipped |
+
+Skipped on the network: landscape, which neither printer lists, black and white only, which neither has, and the Windows queue. Reverse landscape and reverse portrait came out right on both.
+
+**Found through the Mac's CUPS:**
+- **Two copies of three pages, two-sided, came out as 1, 2, 1, 2, 3, 3.** Fixed, as below.
+- **Landscape cuts off the page's ends,** as on 2026-11-25. macOS's `cgpdftoraster` ignores `print-scaling`, so the `auto-fit` sent since then does nothing there. Fixed, as below.
+- **A page larger than the paper chosen is cropped,** for the same reason: an A4 page on 4 x 6 inch paper. Here `fit-to-page` does shrink it. Over the network Latiprimere renders the pages and shrinks them itself. Fixed, as below.
+- **A tray alone says nothing about the paper in it.** With the photo tray and no `MediaSize`, an A4 page was sent and the HP stopped. The HP lists only its main tray's paper as loaded, so Latiprimere can't tell. The check now asks for the paper's size as well.
+- **The HP's cancelled photo job was reported as completed.** The HP answered `job-canceled-by-user`, but macOS's own `ipp` backend ended without an error, so CUPS recorded the job as completed, and Latiprimere passes on what CUPS says. Not something Latiprimere can see from the queue.
+
+**Changed** (owner: "Make it the default"): copies are collated unless `Collate` is `false` ([ADR 0056](decisions/0056-typed-options-before-1-0.md#collated-by-default-2026-12-31)). The print dialog and the demo call the setting left alone "Default (collated)".
+
+**Fixed for a Mac's own CUPS** (owner: "Fix them all"), as set out in [ADR 0067](decisions/0067-reverse-orientations-and-more-colour-modes.md#turning-pages-for-macoss-cups-2026-12-31):
+- **A PDF with an orientation** is turned and shrunk by Latiprimere with PDFium, then sent as a page that is laid out already.
+- **Any other PDF** goes with `fit-to-page`. That also mends a landscape PDF printed with the defaults, which CUPS had printed upright and cropped.
+- **Checked without paper:** landscape, reverse landscape and a DL envelope through the Virtual-IPP queue, and the landscape pages again through `cupsfilter` with the HP queue's PPD. The whole page was there each time.
+- **Tests:** all suites pass on .NET 10 and 11 with the Mac's test queues. Eight of the new tests fail with the fix switched off.
+
+**Fixed in the tests:** the manual checks load PDFium on every system, not only on Windows, as neither printer takes PDF; and saving a printer's attributes takes more than 5,000 of them, which the HP has.
+
+**On paper again, with the fixes** (owner, at the HP, through the Mac's CUPS): two copies two-sided, landscape, reverse landscape and reverse portrait, and a page from a chosen tray on a chosen paper size. All 4 checks passed.
+
+**Not tried yet:** the HP over IPPS; the Canon through CUPS; the dialogs on a Mac; and two passes on the Canon.
+
+---
+
 ## 2026-12-31: The first tests on a Mac, and three fixes
 
 **Run** (owner: "we need to run Mac-based tests"), on a MacBook with macOS 27.3 on Arm, its own CUPS with the test queues of `tools/macos-test-printers`, and the HP ENVY 5540 and Canon TS7500i on the network. Nothing was printed on paper.

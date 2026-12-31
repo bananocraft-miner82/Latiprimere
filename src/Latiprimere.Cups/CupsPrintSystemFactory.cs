@@ -73,7 +73,9 @@ public static class CupsPrintSystemFactory
 	/// <param name="pdfCombiner">
 	/// Combines a job's PDFs, images and text into one PDF, such as the Latiprimere.Rendering.Pdfium package's
 	/// <c>PdfiumRasterizer</c>; or <see langword="null"/> to refuse jobs of several such documents. CUPS renders the
-	/// pages itself either way. Raw documents go in one job without it.
+	/// pages itself either way, but on macOS <c>PdfiumRasterizer</c> also turns the pages of a PDF printed landscape or in
+	/// a reverse orientation, and shrinks them to fit, where CUPS would cut off their ends. Raw documents go in one job
+	/// without it.
 	/// </param>
 	/// <param name="loggerFactory">
 	/// The application's logger factory, or <see langword="null"/> to log nothing. The print system logs under the
@@ -164,6 +166,7 @@ public static class CupsPrintSystemFactory
 			AllowsDocumentPasswordOverPlainIpp = options.AllowDocumentPasswordOverPlainIpp,
 			AllowsJobPasswordOverPlainIpp      = options.AllowJobPasswordOverPlainIpp,
 			IsCups                             = true,
+			UsesMacOSFilters                   = platform == CupsPlatform.MacOS && endpoint.IsThisMachine,
 			Security                           = security,
 			// CUPS renders for itself, so takes no rasteriser: a combiner only, as CUPS would copy and staple each of a
 			// job's documents on its own (ADR 0087)

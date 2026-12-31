@@ -1,3 +1,5 @@
+using Latiprimere.Dialogs.Avalonia.Resources;
+
 namespace Latiprimere.Dialogs.Avalonia.Choices;
 
 /// <summary>
@@ -24,7 +26,11 @@ internal sealed class MainOptions
 
 		// Copies, collating, pages and orientation are offered whether or not the printer mentions them (D5). A printer that
 		// makes no copies, as many that write files, has nothing to collate
-		ListValues<bool> collate = new ListValues<bool>([], OptionNames.GetCollateName) { Usual = maxCopies > 1 ? [true, false] : [] };
+		ListValues<bool> collate = new ListValues<bool>([], OptionNames.GetCollateName)
+		{
+			Usual = maxCopies > 1 ? [true, false] : [],
+			DefaultLabel = DialogStrings.CollateDefault
+		};
 
 		ListValues<PageOrientation> orientations = new ListValues<PageOrientation>(printer.Orientations, OptionNames.GetName)
 		{

@@ -27,6 +27,10 @@
 		<value>Collate</value>
 		<comment>Whether each copy is printed whole before the next.</comment>
 	</data>
+	<data name="CollateDefault" xml:space="preserve">
+		<value>Default (collated)</value>
+		<comment>The first choice: the setting left alone, which makes collated copies.</comment>
+	</data>
 	<data name="CollateOn" xml:space="preserve">
 		<value>Collated: 1, 2, 3, 1, 2, 3</value>
 	</data>

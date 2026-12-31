@@ -133,6 +133,26 @@ internal static partial class IppLog
 	internal static partial void PrintingDocumentsCombined(ILogger logger, Uri printerUri, int count);
 
 	/// <summary>
+	/// Logs that a PDF's pages were turned here, and shrunk to fit, for a print system that would cut them off
+	/// (ADR 0067).
+	/// </summary>
+	/// <param name="logger">The logger.</param>
+	/// <param name="printerUri">The printer.</param>
+	/// <param name="orientation">How they were turned.</param>
+	[LoggerMessage(Level = LogLevel.Debug, Message = "The PDF's pages for {PrinterUri} were turned and shrunk to fit before they were sent, orientation: {Orientation}.")]
+	internal static partial void PrintingTurnedPdf(ILogger logger, Uri printerUri, PageOrientation orientation);
+
+	/// <summary>
+	/// Logs that a PDF's pages couldn't be turned here, as when it is protected, so the print system turns them and may
+	/// cut off their ends (ADR 0067).
+	/// </summary>
+	/// <param name="logger">The logger.</param>
+	/// <param name="exception">Why.</param>
+	/// <param name="printerUri">The printer.</param>
+	[LoggerMessage(Level = LogLevel.Warning, Message = "The PDF's pages for {PrinterUri} couldn't be turned before they were sent, so the print system turns them, and may cut off what doesn't fit the paper.")]
+	internal static partial void PdfNotTurned(ILogger logger, Exception exception, Uri printerUri);
+
+	/// <summary>
 	/// Logs that a job's documents of raw data were sent one by one, by Create-Job and Send-Document (ADR 0087).
 	/// </summary>
 	/// <param name="logger">The logger.</param>

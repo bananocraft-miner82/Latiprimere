@@ -22,7 +22,7 @@ sidebar:
 | `MediaType`   | One of the printer's kinds of paper, such as labels        | `null`: the printer's default  |
 | `Borderless`  | `true` to print to the edge of the paper, where the printer can | `false`                   |
 | `PageRanges`  | Pages to print, such as `[new PageRange(2, 5)]`            | Empty: every page              |
-| `Collate`     | `true` for whole copies in turn, `false` for each page's copies together | `null`: the printer's default |
+| `Collate`     | `true` for whole copies in turn, `false` for each page's copies together | `null`: whole copies in turn |
 | `Quality`     | `Draft`, `Normal` or `High`                                | `PrinterDefault`               |
 | `Finishings`  | Staples, holes or a fold, as `Finishing` values            | Empty: the printer's default   |
 | `OutputBin`   | One of the printer's output bins                           | `null`: the printer's default  |
@@ -60,7 +60,7 @@ The reverse orientations suit labels that come out upside down for how they are 
 `Auto` goes to a network printer or CUPS queue as IPP's `auto` where it lists it, and to one that doesn't, as nothing, so it prints in its default. On Windows, Latiprimere checks each page for colour and sets the driver to colour or monochrome page by page; a driver that won't switch between pages keeps its setting for the rest of the job, which is logged. A Windows queue whose network printer can't do an orientation or colour mode asked for, as it doesn't list it, prints the job through its driver rather than sending it to the printer. `BiLevel` is what label and receipt printers print: where Latiprimere renders the pages, each pixel is made black or white at half grey, without smoothing, so photographs look stark; use `Monochrome` for them. A printer that lists only `bi-level`, as label printers do, is sent `Monochrome` as `bi-level` too.
 
 :::note[Orientation and PDFs on CUPS]
-On Windows, and wherever Latiprimere renders the pages as raster, `Landscape` turns a portrait page and shrinks it to fit across the paper. CUPS queues and network printers are sent the setting as IPP's `orientation-requested`, with `print-scaling` set to `auto-fit` so that a turned page is shrunk to fit rather than cut off, but what they do with a PDF is up to them: in testing, CUPS 2.4 on Linux kept a portrait PDF portrait. To be sure of landscape, make the PDF's pages landscape. See [CUPS servers and the Windows spooler](/docs/print-systems/cups-and-windows/#turning-pdf-pages).
+On Windows, and wherever Latiprimere renders the pages as raster, `Landscape` turns a portrait page and shrinks it to fit across the paper. CUPS queues and network printers are sent the setting as IPP's `orientation-requested`, with `print-scaling` set to `auto-fit` so that a turned page is shrunk to fit rather than cut off, but what they do with a PDF is up to them: in testing, CUPS 2.4 on Linux kept a portrait PDF portrait. On a Mac's own CUPS, which would cut off a turned page's ends, Latiprimere turns and shrinks the pages itself if `Latiprimere.Rendering.Pdfium` is registered. To be sure of landscape, make the PDF's pages landscape. See [CUPS servers and the Windows spooler](/docs/print-systems/cups-and-windows/#turning-pdf-pages).
 :::
 
 `PageRanges` counts pages from 1, in order and without overlapping; `new PageRange(3, int.MaxValue)` prints from page 3 to the end. Where Latiprimere renders the pages, on the Windows spooler or as raster, only those are rendered; a printer or CUPS queue sent the PDF as it is is asked for them. Raw data's pages can't be seen, so a raw job with page ranges is refused with `NotSupportedException`.
@@ -158,7 +158,6 @@ static async Task PrintPagesAsync(IPrinter printer, string pdfPath)
 	{
 		PageRanges = [new PageRange(2, 3)],
 		Copies = 2,
-		Collate = true,
 		Quality = capabilities.PrintQualities.Contains(PrintQuality.Draft) ? PrintQuality.Draft : PrintQuality.PrinterDefault,
 	};
 
@@ -169,7 +168,7 @@ static async Task PrintPagesAsync(IPrinter printer, string pdfPath)
 }
 ```
 
-Collated copies come out as whole copies in turn: 2, 3, 2, 3. With `Collate = false`, each page's copies come out together: 2, 2, 3, 3.
+Copies come out collated, as whole copies in turn: 2, 3, 2, 3. With `Collate = false`, each page's copies come out together: 2, 2, 3, 3.
 
 ## Several pages on a sheet, and the resolution
 
