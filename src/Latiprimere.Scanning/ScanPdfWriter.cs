@@ -208,16 +208,6 @@ public sealed class ScanPdfWriter : IAsyncDisposable
 	}
 
 	/// <summary>
-	/// Gives the resolution a JPEG says it has, or the usual one if it says none that can be right.
-	/// </summary>
-	/// <param name="dpi">What it says.</param>
-	/// <returns>The resolution.</returns>
-	private static double OrPreferred(double? dpi)
-	{
-		return dpi is >= 1 and <= 100_000 ? dpi.Value : ScanOptions.PreferredResolution;
-	}
-
-	/// <summary>
 	/// Checks that the PDF can still be added to or ended.
 	/// </summary>
 	/// <exception cref="InvalidOperationException">It is complete, or writing it failed.</exception>
@@ -303,11 +293,11 @@ public sealed class ScanPdfWriter : IAsyncDisposable
 		}
 
 		cancellationToken.ThrowIfCancellationRequested();
-		double width = Units.DotsToPoints(image.Width, resolution ?? ScanPdfWriter.OrPreferred(image.DpiX));
-		double height = Units.DotsToPoints(image.Height, resolution ?? ScanPdfWriter.OrPreferred(image.DpiY));
+		(double dpiX, double dpiY) = image.GetResolution(resolution, ScanOptions.PreferredResolution);
+		double width = Units.DotsToPoints(image.Width, dpiX);
+		double height = Units.DotsToPoints(image.Height, dpiY);
 
-		// EXIF's orientations from 5 show the image on its side
-		if (image.Orientation >= 5)
+		if (ImageOrientation.IsSideways(image.Orientation))
 		{
 			(width, height) = (height, width);
 		}

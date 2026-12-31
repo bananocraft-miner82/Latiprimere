@@ -737,6 +737,7 @@ public sealed class ScanDialogModelTests(HeadlessSessionFixture headless)
 		return new ScanDialogModel(new ScanDialogSetup
 		{
 			Catalog       = catalog,
+			Maker         = new FakePageMaker(),
 			Memory        = memory ?? new ScanDialogMemory(),
 			Options       = options ?? ScanOptions.Default,
 			MaxTotalBytes = maxTotalBytes,

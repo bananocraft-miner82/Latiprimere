@@ -29,4 +29,20 @@ internal sealed record PageImage
 
 	/// <summary>Gets the samples, as an image the PDF writer draws.</summary>
 	public required PdfImage Image { get; init; }
+
+	/// <summary>
+	/// Gives the resolution to go by, as many devices leave a wrong one in their files, or none.
+	/// </summary>
+	/// <param name="known">The one it is known to have, or <see langword="null"/>.</param>
+	/// <param name="usual">The one to take if it isn't known and the file gives none that can be right.</param>
+	/// <returns>The resolution as stored, across and down.</returns>
+	public (double DpiX, double DpiY) GetResolution(int? known, double usual)
+	{
+		return (known ?? orUsual(this.DpiX), known ?? orUsual(this.DpiY));
+
+		double orUsual(double? dpi)
+		{
+			return dpi is >= 1 and <= 100_000 ? dpi.Value : usual;
+		}
+	}
 }

@@ -14,21 +14,54 @@
 
 	<Window.Resources>
 		<x:Double x:Key="NothingToScroll">0</x:Double>
+
+		<!-- The icons on the buttons under a page, drawn for this on 24 by 24, in the colour of the theme's text -->
+		<StreamGeometry x:Key="IconTurnLeft">M12,4 A9,9 0 1 1 3,13 H5 A7,7 0 1 0 12,6 V9.5 L6,5 L12,0.5 Z</StreamGeometry>
+		<StreamGeometry x:Key="IconTurnRight">M12,4 A9,9 0 1 0 21,13 H19 A7,7 0 1 1 12,6 V9.5 L18,5 L12,0.5 Z</StreamGeometry>
+		<StreamGeometry x:Key="IconAdjust">M2,4 H13 V2 H17 V4 H22 V6 H17 V8 H13 V6 H2 Z M2,11 H6 V9 H10 V11 H22 V13 H10 V15 H6 V13 H2 Z M2,18 H14 V16 H18 V18 H22 V20 H18 V22 H14 V20 H2 Z</StreamGeometry>
+		<StreamGeometry x:Key="IconEarlier">M12,3 L19,10 H14 V21 H10 V10 H5 Z</StreamGeometry>
+		<StreamGeometry x:Key="IconLater">M12,21 L5,14 H10 V3 H14 V14 H19 Z</StreamGeometry>
+		<StreamGeometry x:Key="IconDelete">M9,2 H15 V4 H20 V6 H4 V4 H9 Z M5,8 H19 L18,22 H6 Z M7.2,10 L7.9,20 H16.1 L16.8,10 Z M9.5,11.5 H11 V18.5 H9.5 Z M13,11.5 H14.5 V18.5 H13 Z</StreamGeometry>
+
+		<!-- A number to straighten or brighten a page by. The keyboard has the field, and passes the slider by -->
+		<DataTemplate x:Key="ValueTool" x:DataType="pages:AdjusterValue">
+			<StackPanel Background="Transparent">
+				<Grid ColumnDefinitions="110,*">
+					<TextBlock Text="{Binding Title}" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,8,0" />
+					<NumericUpDown Grid.Column="1" HorizontalAlignment="Stretch" Minimum="{Binding Min}" Maximum="{Binding Max}"
+					               Increment="{Binding Increment}" ClipValueToMinMax="True"
+					               TextConverter="{x:Static views:NumberConverter.Instance}" Value="{Binding Typed}"
+					               AutomationProperties.Name="{Binding Name}" />
+				</Grid>
+				<!-- It has much room of its own above and below -->
+				<Slider Margin="0,-4,0,-14" Minimum="{Binding Min}" Maximum="{Binding Max}" Value="{Binding Value}" IsTabStop="False"
+				        AutomationProperties.Name="{Binding Name}" />
+			</StackPanel>
+		</DataTemplate>
 	</Window.Resources>
 
+	<Window.Styles>
+		<!-- The keyboard is in the text box within, so that is what a screen reader has to have a name for -->
+		<Style Selector="NumericUpDown /template/ TextBox#PART_TextBox">
+			<Setter Property="AutomationProperties.Name" Value="{Binding $parent[NumericUpDown].(AutomationProperties.Name)}" />
+		</Style>
+	</Window.Styles>
+
 	<!-- The scan dialog (ADR 0099): the pages at the left, the scanner and its settings at the right, and what goes wrong
-	     beside the buttons. Its colours are the app's theme's. No button is the default one, as Enter would then start a
-	     scanner, or end the dialog, from anywhere. -->
+	     beside the buttons. While a page is adjusted, the tools take the place of the settings (ADR 0103).
+	     Its colours are the app's theme's. No button is the default one, as Enter would then start a scanner, or end the
+	     dialog, from anywhere. -->
 	<Grid Margin="16" ColumnDefinitions="*,360" ColumnSpacing="16">
 
 		<Panel>
 			<TextBlock Text="{x:Static res:ScanDialogStrings.PagesNone}" TextWrapping="Wrap" TextAlignment="Center" MaxWidth="320"
 			           VerticalAlignment="Center" IsVisible="{Binding !HasPages}" />
 
+			<!-- The mouse wheel works all over it, also where nothing is drawn, as while a page is decoded -->
 			<Grid x:Name="PagesSide" ColumnDefinitions="Auto,*" RowDefinitions="*,Auto,Auto" ColumnSpacing="16" RowSpacing="8"
-			      IsVisible="{Binding HasPages}">
+			      Background="Transparent" IsVisible="{Binding HasPages}">
 				<Panel Grid.RowSpan="3">
-					<ListBox x:Name="PagesBox" Width="140" ItemsSource="{Binding Pages.Items}" SelectedItem="{Binding Pages.Selected}"
+					<ListBox x:Name="PagesBox" Width="140" IsEnabled="{Binding !Pages.IsFrozen}" ItemsSource="{Binding Pages.Items}" SelectedItem="{Binding Pages.Selected}"
 					         AutomationProperties.Name="{x:Static res:ScanDialogStrings.PagesName}">
 						<ListBox.Styles>
 							<Style Selector="ListBoxItem" x:DataType="pages:PageItem">
@@ -50,37 +83,134 @@
 				</Panel>
 
 				<Panel Grid.Column="1">
-					<views:PagePicture x:Name="LargePage" Page="{Binding Pages.Selected}"
+					<views:PagePicture x:Name="LargePage" Page="{Binding Pages.Selected}" IsWhole="{Binding IsAdjusting}"
+					                   Preview="{Binding Adjuster.Preview, FallbackValue={x:Null}}"
 					                 AutomationProperties.Name="{Binding Pages.Selected.Name, FallbackValue={x:Null}}" />
 					<TextBlock Text="{x:Static res:ScanDialogStrings.PageNotShown}" TextWrapping="Wrap" TextAlignment="Center"
 					           VerticalAlignment="Center" Margin="16" IsVisible="{Binding #LargePage.IsUnreadable}"
 					           AutomationProperties.LiveSetting="Polite" />
+					<views:CropFrame x:Name="CropFrame" Adjuster="{Binding Adjuster}" Picture="{Binding #LargePage}" IsVisible="{Binding IsAdjusting}">
+						<views:CropFrame.HasLines>
+							<!-- Only while the user straightens the page, as they are in the way otherwise -->
+							<MultiBinding Converter="{x:Static BoolConverters.Or}">
+								<Binding ElementName="AngleTool" Path="IsKeyboardFocusWithin" />
+								<Binding ElementName="AngleTool" Path="IsPointerOver" />
+							</MultiBinding>
+						</views:CropFrame.HasLines>
+					</views:CropFrame>
 				</Panel>
-				<!-- Said when a page is turned, moved or deleted, or another is chosen -->
-				<TextBlock x:Name="PageText" Grid.Row="1" Grid.Column="1" Text="{Binding Pages.Selected.Name, FallbackValue={x:Null}}"
-				           TextWrapping="Wrap" TextAlignment="Center" AutomationProperties.LiveSetting="Polite" />
-				<WrapPanel Grid.Row="2" Grid.Column="1" HorizontalAlignment="Center" ItemSpacing="8" LineSpacing="8">
+				<!-- Said when a page is turned, adjusted, moved or deleted, or another is chosen -->
+				<StackPanel Grid.Row="1" Grid.Column="1">
+					<TextBlock x:Name="PageText" Text="{Binding Pages.Selected.Name, FallbackValue={x:Null}}"
+					           TextWrapping="Wrap" TextAlignment="Center" AutomationProperties.LiveSetting="Polite" />
+					<TextBlock x:Name="AdjustProblemText" Text="{Binding AdjustProblem}" TextWrapping="Wrap" TextAlignment="Center" FontSize="12"
+					           AutomationProperties.LiveSetting="Polite" IsVisible="{Binding AdjustProblem, Converter={x:Static ObjectConverters.IsNotNull}}" />
+				</StackPanel>
+				<!-- Icons, or words if the app chose those. The name is what the tip, a screen reader and those words say -->
+				<WrapPanel x:Name="PageButtons" Grid.Row="2" Grid.Column="1" HorizontalAlignment="Center" ItemSpacing="4" LineSpacing="4">
 					<WrapPanel.Styles>
-						<!-- The key, above the button rather than over the one beside it -->
+						<!-- The tip is above the button rather than over the one beside it, and says what a button is for that can't be
+						     used now too -->
 						<Style Selector="Button">
 							<Setter Property="ToolTip.Placement" Value="Top" />
+							<Setter Property="ToolTip.ShowOnDisabled" Value="True" />
+						</Style>
+						<Style Selector="Button.icon">
+							<Setter Property="Width" Value="36" />
+							<Setter Property="Height" Value="34" />
+							<Setter Property="Padding" Value="0" />
+							<Setter Property="HorizontalContentAlignment" Value="Center" />
+							<Setter Property="VerticalContentAlignment" Value="Center" />
+						</Style>
+						<Style Selector="Button.icon.first">
+							<Setter Property="Margin" Value="8,0,0,0" />
+						</Style>
+						<Style Selector="PathIcon">
+							<Setter Property="Width" Value="18" />
+							<Setter Property="Height" Value="18" />
 						</Style>
 					</WrapPanel.Styles>
-					<Button x:Name="TurnLeftButton" Content="{x:Static res:ScanDialogStrings.PageTurnLeft}"
-					        Command="{Binding Pages.TurnLeftCommand}" />
-					<Button x:Name="TurnRightButton" Content="{x:Static res:ScanDialogStrings.PageTurnRight}"
-					        Command="{Binding Pages.TurnRightCommand}" />
-					<Button x:Name="EarlierButton" Content="{x:Static res:ScanDialogStrings.PageMoveEarlier}"
-					        Command="{Binding Pages.MoveEarlierCommand}" />
-					<Button x:Name="LaterButton" Content="{x:Static res:ScanDialogStrings.PageMoveLater}"
-					        Command="{Binding Pages.MoveLaterCommand}" />
-					<Button x:Name="DeleteButton" Content="{x:Static res:ScanDialogStrings.PageDelete}"
-					        Command="{Binding Pages.DeleteCommand}" />
+					<Button x:Name="TurnLeftButton" Classes="icon" Command="{Binding Pages.TurnLeftCommand}"
+					        AutomationProperties.Name="{x:Static res:ScanDialogStrings.PageTurnLeft}">
+						<PathIcon Data="{StaticResource IconTurnLeft}" />
+					</Button>
+					<Button x:Name="TurnRightButton" Classes="icon" Command="{Binding Pages.TurnRightCommand}"
+					        AutomationProperties.Name="{x:Static res:ScanDialogStrings.PageTurnRight}">
+						<PathIcon Data="{StaticResource IconTurnRight}" />
+					</Button>
+					<Button x:Name="AdjustButton" Classes="icon" Command="{Binding AdjustCommand}"
+					        AutomationProperties.Name="{x:Static res:ScanDialogStrings.PageAdjust}">
+						<PathIcon Data="{StaticResource IconAdjust}" />
+					</Button>
+					<Button x:Name="EarlierButton" Classes="icon first" Command="{Binding Pages.MoveEarlierCommand}"
+					        AutomationProperties.Name="{x:Static res:ScanDialogStrings.PageMoveEarlier}">
+						<PathIcon Data="{StaticResource IconEarlier}" />
+					</Button>
+					<Button x:Name="LaterButton" Classes="icon" Command="{Binding Pages.MoveLaterCommand}"
+					        AutomationProperties.Name="{x:Static res:ScanDialogStrings.PageMoveLater}">
+						<PathIcon Data="{StaticResource IconLater}" />
+					</Button>
+					<Button x:Name="DeleteButton" Classes="icon first" Command="{Binding Pages.DeleteCommand}"
+					        AutomationProperties.Name="{x:Static res:ScanDialogStrings.PageDelete}">
+						<PathIcon Data="{StaticResource IconDelete}" />
+					</Button>
 				</WrapPanel>
 			</Grid>
 		</Panel>
 
-		<Grid Grid.Column="1" RowDefinitions="*,Auto">
+		<Grid x:Name="ToolsSide" Grid.Column="1" RowDefinitions="*,Auto" IsVisible="{Binding IsAdjusting}">
+			<ScrollViewer x:Name="ToolsBox">
+				<!-- Its own model, which is there only meanwhile -->
+				<StackPanel Margin="0,0,16,0" Spacing="10" DataContext="{Binding Adjuster}" x:DataType="pages:PageAdjuster">
+					<TextBlock Text="{x:Static res:ScanDialogStrings.CropTitle}" FontWeight="SemiBold" AutomationProperties.HeadingLevel="1" />
+					<TextBlock x:Name="CropText" Text="{x:Static res:ScanDialogStrings.CropDetail}" TextWrapping="Wrap" />
+					<StackPanel Spacing="4">
+						<Grid ColumnDefinitions="110,*">
+							<TextBlock Text="{x:Static res:ScanDialogStrings.CropLeft}" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,8,0" />
+							<NumericUpDown x:Name="CropLeftBox" Grid.Column="1" HorizontalAlignment="Stretch" Minimum="0" Maximum="{Binding MaxLeft}"
+							               ClipValueToMinMax="True" TextConverter="{x:Static views:NumberConverter.Instance}" Value="{Binding Left}"
+							               AutomationProperties.Name="{x:Static res:ScanDialogStrings.CropLeftName}" />
+						</Grid>
+						<Grid ColumnDefinitions="110,*">
+							<TextBlock Text="{x:Static res:ScanDialogStrings.CropTop}" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,8,0" />
+							<NumericUpDown x:Name="CropTopBox" Grid.Column="1" HorizontalAlignment="Stretch" Minimum="0" Maximum="{Binding MaxTop}"
+							               ClipValueToMinMax="True" TextConverter="{x:Static views:NumberConverter.Instance}" Value="{Binding Top}"
+							               AutomationProperties.Name="{x:Static res:ScanDialogStrings.CropTopName}" />
+						</Grid>
+						<Grid ColumnDefinitions="110,*">
+							<TextBlock Text="{x:Static res:ScanDialogStrings.CropRight}" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,8,0" />
+							<NumericUpDown x:Name="CropRightBox" Grid.Column="1" HorizontalAlignment="Stretch" Minimum="0" Maximum="{Binding MaxRight}"
+							               ClipValueToMinMax="True" TextConverter="{x:Static views:NumberConverter.Instance}" Value="{Binding Right}"
+							               AutomationProperties.Name="{x:Static res:ScanDialogStrings.CropRightName}" />
+						</Grid>
+						<Grid ColumnDefinitions="110,*">
+							<TextBlock Text="{x:Static res:ScanDialogStrings.CropBottom}" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,8,0" />
+							<NumericUpDown x:Name="CropBottomBox" Grid.Column="1" HorizontalAlignment="Stretch" Minimum="0" Maximum="{Binding MaxBottom}"
+							               ClipValueToMinMax="True" TextConverter="{x:Static views:NumberConverter.Instance}" Value="{Binding Bottom}"
+							               AutomationProperties.Name="{x:Static res:ScanDialogStrings.CropBottomName}" />
+						</Grid>
+					</StackPanel>
+					<ContentControl x:Name="AngleTool" Content="{Binding Angle}" ContentTemplate="{StaticResource ValueTool}" />
+					<ContentControl x:Name="BrightnessTool" Content="{Binding Brightness}" ContentTemplate="{StaticResource ValueTool}" />
+					<ContentControl x:Name="ContrastTool" Content="{Binding Contrast}" ContentTemplate="{StaticResource ValueTool}" />
+					<CheckBox x:Name="EveryPageBox" IsChecked="{Binding IsForEveryPage, FallbackValue=False}"
+					          AutomationProperties.Name="{x:Static res:ScanDialogStrings.AdjustEveryPage}"
+					          IsVisible="{Binding HasOthers, FallbackValue=False}">
+						<TextBlock Text="{x:Static res:ScanDialogStrings.AdjustEveryPage}" TextWrapping="Wrap" />
+					</CheckBox>
+				</StackPanel>
+			</ScrollViewer>
+			<WrapPanel Grid.Row="1" Margin="0,12,0,0" HorizontalAlignment="Right" ItemSpacing="8" LineSpacing="8">
+				<Button x:Name="AsScannedButton" Content="{x:Static res:ScanDialogStrings.AdjustAsScanned}"
+				        Command="{Binding Adjuster.ResetToScannedCommand, FallbackValue={x:Null}}" />
+				<Button x:Name="ApplyButton" Classes="accent" MinWidth="88" HorizontalContentAlignment="Center"
+				        Content="{x:Static res:ScanDialogStrings.AdjustApply}" Command="{Binding ApplyCommand}" />
+				<Button x:Name="LeaveButton" MinWidth="88" HorizontalContentAlignment="Center" IsCancel="True"
+				        Content="{x:Static res:ScanDialogStrings.DialogCancel}" Command="{Binding LeaveAsItWasCommand}" />
+			</WrapPanel>
+		</Grid>
+
+		<Grid Grid.Column="1" RowDefinitions="*,Auto" IsVisible="{Binding !IsAdjusting}">
 			<!-- All but the buttons scrolls, so they stay in sight on a small screen. The bar at the right has a margin of its
 			     own, so it covers no setting -->
 			<ScrollViewer x:Name="SettingsSide">
@@ -174,9 +304,9 @@
 						           IsVisible="{Binding Message.Detail, Converter={x:Static ObjectConverters.IsNotNull}}" />
 					</StackPanel>
 				</ScrollViewer>
-				<TextBlock Text="{Binding StatusText}" AutomationProperties.LiveSetting="Polite"
+				<TextBlock Text="{Binding StatusText}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"
 				           IsVisible="{Binding StatusText, Converter={x:Static ObjectConverters.IsNotNull}}" />
-				<StackPanel Spacing="4" IsVisible="{Binding IsScanning}">
+				<StackPanel Spacing="4" IsVisible="{Binding IsBusy}">
 					<TextBlock Text="{Binding ProgressText}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
 					<ProgressBar IsIndeterminate="True" />
 				</StackPanel>

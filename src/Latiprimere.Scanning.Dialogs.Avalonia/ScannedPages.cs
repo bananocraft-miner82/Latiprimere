@@ -57,7 +57,8 @@ public sealed class ScannedPages : IReadOnlyList<ScannedPage>, IDisposable
 	}
 
 	/// <summary>
-	/// Saves the pages as one PDF, each turned as the user turned it. The images in it are as the scanner sent them.
+	/// Saves the pages as one PDF, each turned as the user turned it. The images in it are as the scanner sent
+	/// them, unless the user adjusted them.
 	/// </summary>
 	/// <param name="output">Where to write the PDF, from its position on. It needn't seek, and isn't closed.</param>
 	/// <param name="cancellationToken">A token to stop. What was written then isn't a whole PDF.</param>

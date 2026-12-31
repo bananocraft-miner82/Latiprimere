@@ -100,5 +100,8 @@ internal static class ScanDialogInAvalonia
 
 		// All the pages together, in bytes. A scan that goes over it is stopped, and the pages before that stay
 		dialog.MaxTotalBytes = 20 * 1024 * 1024;
+
+		// Words on the buttons under a page, instead of icons
+		dialog.PageButtons = PageButtonStyle.Text;
 	}
 }

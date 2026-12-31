@@ -10,6 +10,7 @@ using Latiprimere.Demo.Tests.Fixtures;
 using Latiprimere.Demo.ViewModels;
 using Latiprimere.Demo.ViewModels.Prompts;
 using Latiprimere.Demo.Views;
+using Latiprimere.Scanning.Dialogs.Avalonia;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Xunit;
@@ -177,7 +178,7 @@ public sealed class StartupCheckTests
 
 		try
 		{
-			await new AvaloniaScanDialogs(() => owner).ScanAsync(new FakeScanServices(), null, cancellationToken);
+			await new AvaloniaScanDialogs(() => owner).ScanAsync(new FakeScanServices(), null, PageButtonStyle.Icons, cancellationToken);
 		}
 		finally
 		{

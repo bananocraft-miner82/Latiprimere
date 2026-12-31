@@ -89,9 +89,10 @@ public sealed class ScanDialog
 
 	/// <summary>
 	/// Gets or sets the most the pages may take together, in bytes: 512 MiB by default. A scan that would go over it is
-	/// stopped, the pages before that are kept, and the user is told.
+	/// stopped, the pages before that are kept, and the user is told. Pages the user adjusted count as they are then.
 	/// </summary>
-	/// <remarks>The pages are in memory, as the scanner sent them. A colour A4 page at 300 dpi is often 0.5 to 2 MB.</remarks>
+	/// <remarks>The pages are in memory, as the scanner sent them. A colour A4 page at 300 dpi is often 0.5 to 2 MB. While
+	/// adjusted pages are made, once the user is done, both the old and the new ones are.</remarks>
 	/// <exception cref="ArgumentOutOfRangeException">The value is less than 1.</exception>
 	public long MaxTotalBytes
 	{
@@ -103,6 +104,27 @@ public sealed class ScanDialog
 			field = value;
 		}
 	} = ScanDialogSetup.DefaultMaxTotalBytes;
+
+	/// <summary>
+	/// Gets or sets what is on the buttons under a page, which turn, adjust, move and delete it: icons by default, or words.
+	/// It counts from the next time the dialog opens.
+	/// </summary>
+	/// <remarks>Words can be the better choice for people who scan now and then, or on a touch screen, where a tooltip can't be
+	/// seen by pointing at an icon.</remarks>
+	/// <exception cref="ArgumentOutOfRangeException">The value isn't one of <see cref="PageButtonStyle"/>.</exception>
+	public PageButtonStyle PageButtons
+	{
+		get;
+		set
+		{
+			if (value is not (PageButtonStyle.Icons or PageButtonStyle.Text))
+			{
+				throw new ArgumentOutOfRangeException(nameof(value), value, null);
+			}
+
+			field = value;
+		}
+	}
 
 	/// <summary>
 	/// Shows the dialog, and gives the pages the user scanned.
@@ -129,6 +151,7 @@ public sealed class ScanDialog
 		ScanDialogModel model = new ScanDialogModel(new ScanDialogSetup
 		{
 			Catalog       = this.catalog,
+			Maker         = new PageMaker(),
 			Options       = this.Options,
 			MaxTotalBytes = this.MaxTotalBytes,
 			Memory        = this.memory
@@ -138,7 +161,7 @@ public sealed class ScanDialog
 
 		try
 		{
-			ScanDialogWindow window = new ScanDialogWindow(model);
+			ScanDialogWindow window = new ScanDialogWindow(model, this.PageButtons);
 
 			if (owner.Screens.ScreenFromWindow(owner) is { } screen)
 			{

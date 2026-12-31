@@ -5,8 +5,10 @@
 	     Views/ is its window. It references nothing of printing, and no scan system: the app registers one. -->
 
 	<PropertyGroup>
-		<Description>A scan dialog for Avalonia apps, over Latiprimere.Scanning: scan from the glass or the feeder as often as needed, turn, delete and reorder the pages, and get them as JPEGs or one PDF, the same on Windows, Linux and macOS.</Description>
-		<LatiprimereCommon>Checks;Dialogs;Errors;Images;Papers;Pdf;Units</LatiprimereCommon>
+		<Description>A scan dialog for Avalonia apps, over Latiprimere.Scanning: scan from the glass or the feeder as often as needed, turn, crop, straighten, delete and reorder the pages, and get them as JPEGs or one PDF, the same on Windows, Linux and macOS.</Description>
+		<LatiprimereCommon>Checks;Dialogs;Errors;Images;Numbers;Papers;Pdf;Pixels;Units</LatiprimereCommon>
+		<!-- Only to hand Avalonia's locked pixels to the code that adjusts a page, as spans (ADR 0103, D6) -->
+		<AllowUnsafeBlocks>true</AllowUnsafeBlocks>
 		<PackageTags>$(PackageTags);scanning;scan-dialog;avalonia</PackageTags>
 		<!-- Bindings are compiled, so they need no reflection and survive trimming and Native AOT -->
 		<AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
@@ -29,6 +31,7 @@
 	</ItemGroup>
 
 	<ItemGroup>
+		<InternalsVisibleTo Include="Latiprimere.Scanning.Dialogs.Avalonia.Decoding.Tests" />
 		<InternalsVisibleTo Include="Latiprimere.Scanning.Dialogs.Avalonia.Tests" />
 	</ItemGroup>
 

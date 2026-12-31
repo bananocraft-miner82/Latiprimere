@@ -293,8 +293,11 @@ public sealed class ScanPageViewModelTests : IDisposable
 
 		// Act
 		await page.ScanWithDialogCommand.ExecuteAsync(null);
+		page.HasTextButtons = true;
+		await page.ScanWithDialogCommand.ExecuteAsync(null);
 
 		// Assert
+		Assert.Equal([PageButtonStyle.Icons, PageButtonStyle.Text], this.dialogs.Buttons);
 		Assert.NotNull(before.File);
 		Assert.Equal(before, (page.ScannedFile, page.Result));
 		Assert.Null(page.Error);

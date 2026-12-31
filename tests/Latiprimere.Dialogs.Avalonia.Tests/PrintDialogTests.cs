@@ -300,6 +300,66 @@ public sealed class PrintDialogTests(HeadlessSessionFixture headless)
 		});
 	}
 
+	[Theory]
+	[InlineData("nl-NL", "12.5", "12,5")]
+	[InlineData("nl-NL", "12,5", "12,5")]
+	[InlineData("en-GB", "12.5", "12.5")]
+	[InlineData("en-GB", "12,5", "12.5")]
+	[InlineData("fa-IR", "12\u066B5", "12\u066B5")]
+	[InlineData("ar-EG", "12.5", "12\u066B5")]
+	public async Task GivenEveryNumberFieldWhenTypedWithEitherSeparatorThenItIsUnderstood(string culture, string typed, string expected)
+	{
+		await headless.RunAsync(async () =>
+		{
+			CultureInfo before = CultureInfo.CurrentCulture;
+
+			try
+			{
+				// Arrange — a paper size of one's own, and a number among the printer's own settings
+				CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo(culture);
+
+				OfficePrinter printer = new OfficePrinter
+				{
+					Info = this.office.Info,
+					Capabilities = PrintFormSetupBuilder.EverythingPrinter with
+					{
+						VendorOptions = [new VendorOption { Key = "ipp:passes", DisplayName = "Passes", Kind = VendorOptionKind.Number }]
+					}
+				};
+
+				(Window owner, PrintDialogWindow window, _) = await OpenAsync(new PrintDialog(new OfficeCatalog(printer)) { OfferedOptions = OptionGroups.All });
+				PrintDialogModel model = (PrintDialogModel)window.DataContext!;
+				PaperOption paper = model.Form!.Main.Paper; // The printer has been read
+				paper.Selected = paper.Choices[^1];
+				model.IsMoreOpen = true;
+				window.UpdateLayout();
+				NumericUpDown[] fields = [.. window.GetVisualDescendants().OfType<NumericUpDown>().Where(field => field.IsEffectivelyVisible)];
+				List<string?> texts = new List<string?>();
+
+				// Act
+				foreach (NumericUpDown field in fields)
+				{
+					TextBox box = field.GetVisualDescendants().OfType<TextBox>().Single();
+					box.Focus();
+					box.SelectAll();
+					window.KeyTextInput(typed);
+					window.KeyPressQwerty(PhysicalKey.Tab, RawInputModifiers.None);
+					texts.Add(box.Text);
+				}
+
+				// Assert — copies, width, height, priority, darkness, speed and passes
+				Assert.Equal(7, fields.Length);
+				Assert.All(fields, field => Assert.Equal(12.5m, field.Value));
+				Assert.All(texts, text => Assert.Equal(expected, text));
+				owner.Close();
+			}
+			finally
+			{
+				CultureInfo.CurrentCulture = before;
+			}
+		});
+	}
+
 	[Fact]
 	public async Task GivenEverySettingWhenShownThenEachHasANameForAScreenReader()
 	{

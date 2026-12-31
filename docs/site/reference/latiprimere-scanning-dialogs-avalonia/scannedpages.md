@@ -76,7 +76,7 @@ public IEnumerator<ScannedPage> GetEnumerator()
 public Task SaveAsPdfAsync(Stream output, CancellationToken cancellationToken = default)
 ```
 
-Saves the pages as one PDF, each turned as the user turned it. The images in it are as the scanner sent them.
+Saves the pages as one PDF, each turned as the user turned it. The images in it are as the scanner sent them, unless the user adjusted them.
 
 **Parameters**
 

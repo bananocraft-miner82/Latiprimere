@@ -94,6 +94,7 @@
 				<Button Content="{x:Static res:DemoStrings.ScanWithDialogButton}"
 				        ToolTip.Tip="{x:Static res:DemoStrings.ScanWithDialogHint}"
 				        Command="{Binding ScanWithDialogCommand}" />
+				<CheckBox Content="{x:Static res:DemoStrings.ScanDialogTextButtons}" IsChecked="{Binding HasTextButtons}" />
 			</StackPanel>
 		</ScrollViewer>
 

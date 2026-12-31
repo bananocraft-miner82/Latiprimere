@@ -1,3 +1,5 @@
+using Latiprimere.Scanning.Dialogs.Avalonia.Pages;
+
 namespace Latiprimere.Scanning.Dialogs.Avalonia.Scans;
 
 /// <summary>
@@ -10,6 +12,9 @@ internal sealed record ScanDialogSetup
 
 	/// <summary>Gets where the scanners are found.</summary>
 	public required IScannerCatalog Catalog { get; init; }
+
+	/// <summary>Gets what makes a page again that the user has adjusted.</summary>
+	public required IPageMaker Maker { get; init; }
 
 	/// <summary>Gets the app's options.</summary>
 	public ScanOptions Options { get; init; } = ScanOptions.Default;

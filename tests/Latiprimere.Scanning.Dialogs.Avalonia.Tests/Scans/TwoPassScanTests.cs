@@ -610,6 +610,7 @@ public sealed class TwoPassScanTests(HeadlessSessionFixture headless)
 		ScanDialogModel model = new ScanDialogModel(new ScanDialogSetup
 		{
 			Catalog       = new OfficeScannerCatalog(scanner),
+			Maker         = new FakePageMaker(),
 			Memory        = new ScanDialogMemory(),
 			Options       = new ScanOptions { Duplex = true },
 			MaxTotalBytes = maxTotalBytes

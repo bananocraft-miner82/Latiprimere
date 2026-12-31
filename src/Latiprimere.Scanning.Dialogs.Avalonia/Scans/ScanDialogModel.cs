@@ -11,7 +11,7 @@ namespace Latiprimere.Scanning.Dialogs.Avalonia.Scans;
 
 /// <summary>
 /// The scan dialog without its window: finds the scanners, offers the chosen one's settings, scans as often as the user
-/// wants, and gives the pages (ADR 0099, D3 and D5 to D7).
+/// wants, and gives the pages as the user adjusted them (ADR 0099, D3 and D5 to D7).
 /// </summary>
 /// <remarks>
 /// Used from the UI thread; scanners are read on others. It uses no UI framework's types, so a dialog for another one can
@@ -58,7 +58,8 @@ internal sealed partial class ScanDialogModel : ObservableObject
 	/// <summary>The scan, which never fails.</summary>
 	private Task scanning = Task.CompletedTask;
 
-	/// <summary>Whether the user has closed the window during a scan, so the dialog goes once that has ended.</summary>
+	/// <summary>Whether the user has closed the window during a scan or while the pages were being made, so the dialog goes
+	/// once that has ended.</summary>
 	private bool isLeaving;
 
 	/// <summary>Whether the app has asked for the dialog to close, whatever pages there are.</summary>
@@ -76,6 +77,7 @@ internal sealed partial class ScanDialogModel : ObservableObject
 		this.wanted = setup.Memory.GetStart(setup.Options);
 		((INotifyCollectionChanged)this.Pages.Items).CollectionChanged += this.Pages_CollectionChanged;
 		this.Pages.Rearranged += this.Pages_Rearranged;
+		this.Pages.PropertyChanged += this.Pages_PropertyChanged;
 	}
 
 	/// <summary>Occurs when the dialog is done, and its window should close.</summary>
@@ -127,8 +129,8 @@ internal sealed partial class ScanDialogModel : ObservableObject
 	/// <summary>Gets a value indicating whether there is a scan going on, until the scanner is free again.</summary>
 	[ObservableProperty]
 	[NotifyPropertyChangedFor(nameof(CanChange), nameof(CancelText), nameof(ProgressText), nameof(ScanText), nameof(Prompt))]
-	[NotifyPropertyChangedFor(nameof(CanScanBacks), nameof(CanLeaveBacks), nameof(CanAdjustBacks))]
-	[NotifyCanExecuteChangedFor(nameof(ScanCommand), nameof(SearchCommand), nameof(DoneCommand))]
+	[NotifyPropertyChangedFor(nameof(CanScanBacks), nameof(CanLeaveBacks), nameof(CanAdjustBacks), nameof(IsBusy))]
+	[NotifyCanExecuteChangedFor(nameof(ScanCommand), nameof(SearchCommand), nameof(DoneCommand), nameof(AdjustCommand))]
 	[NotifyCanExecuteChangedFor(nameof(ScanBacksCommand), nameof(LeaveBacksCommand), nameof(ReverseBacksCommand), nameof(TurnBacksCommand))]
 	public partial bool IsScanning { get; private set; }
 
@@ -137,7 +139,7 @@ internal sealed partial class ScanDialogModel : ObservableObject
 	[NotifyPropertyChangedFor(nameof(ProgressText))]
 	public partial bool IsWaiting { get; private set; }
 
-	/// <summary>Gets a value indicating whether the scan is being stopped.</summary>
+	/// <summary>Gets a value indicating whether the scan, or making the pages, is being stopped.</summary>
 	[ObservableProperty]
 	[NotifyPropertyChangedFor(nameof(ProgressText))]
 	[NotifyCanExecuteChangedFor(nameof(CancelCommand))]
@@ -147,7 +149,7 @@ internal sealed partial class ScanDialogModel : ObservableObject
 	/// scanned again.</summary>
 	[ObservableProperty]
 	[NotifyPropertyChangedFor(nameof(Prompt), nameof(CanScanBacks), nameof(CanLeaveBacks), nameof(CanAdjustBacks))]
-	[NotifyCanExecuteChangedFor(nameof(CancelCommand), nameof(DiscardCommand), nameof(KeepCommand))]
+	[NotifyCanExecuteChangedFor(nameof(CancelCommand), nameof(DiscardCommand), nameof(KeepCommand), nameof(AdjustCommand))]
 	[NotifyCanExecuteChangedFor(nameof(ScanBacksCommand), nameof(LeaveBacksCommand), nameof(ReverseBacksCommand), nameof(TurnBacksCommand))]
 	public partial bool IsAskingToDiscard { get; private set; }
 
@@ -159,12 +161,12 @@ internal sealed partial class ScanDialogModel : ObservableObject
 	[ObservableProperty]
 	public partial DialogMessage? ScannerProblem { get; private set; }
 
-	/// <summary>Gets how many pages the last scan gave, once it has ended well, or how the backs are now, once the user has
-	/// put them another way; or <see langword="null"/>.</summary>
+	/// <summary>Gets how many pages the last scan gave, once it has ended well, or what the user has just done to several
+	/// pages, such as putting the backs another way; or <see langword="null"/>.</summary>
 	[ObservableProperty]
 	public partial string? StatusText { get; private set; }
 
-	/// <summary>Gets why the last scan ended early, or <see langword="null"/>.</summary>
+	/// <summary>Gets why the last scan ended early, or what else didn't go as the user wanted, or <see langword="null"/>.</summary>
 	[ObservableProperty]
 	public partial DialogMessage? Message { get; private set; }
 
@@ -174,7 +176,16 @@ internal sealed partial class ScanDialogModel : ObservableObject
 	{
 		get
 		{
-			return !this.IsScanning && !this.IsBetweenPasses;
+			return this.IsFree && !this.IsBetweenPasses;
+		}
+	}
+
+	/// <summary>Gets a value indicating whether something is going on that the user can only stop.</summary>
+	public bool IsBusy
+	{
+		get
+		{
+			return this.IsScanning || this.IsPreparing;
 		}
 	}
 
@@ -204,20 +215,29 @@ internal sealed partial class ScanDialogModel : ObservableObject
 		}
 	}
 
-	/// <summary>Gets what the button that cancels says: during a scan it only stops that.</summary>
+	/// <summary>Gets what the button that cancels says: during a scan, or while the pages are made, it only stops that.</summary>
 	public string CancelText
 	{
 		get
 		{
-			return this.IsScanning ? ScanDialogStrings.DialogStop : ScanDialogStrings.DialogCancel;
+			return this.IsBusy ? ScanDialogStrings.DialogStop : ScanDialogStrings.DialogCancel;
 		}
 	}
 
-	/// <summary>Gets what is happening during a scan.</summary>
+	/// <summary>Gets what is happening during a scan, or while the pages are made.</summary>
 	public string ProgressText
 	{
 		get
 		{
+			if (this.IsPreparing)
+			{
+				return ScanDialogStrings.FormatProgressPreparing
+				(
+					this.prepared.ToString(CultureInfo.CurrentCulture),
+					this.Pages.Items.Count.ToString(CultureInfo.CurrentCulture)
+				);
+			}
+
 			if (this.IsCancelling)
 			{
 				return ScanDialogStrings.ProgressStopping;
@@ -272,12 +292,13 @@ internal sealed partial class ScanDialogModel : ObservableObject
 	}
 
 	/// <summary>
-	/// Closes the dialog as the user does with its window's own button: a scan is stopped first, and if there are pages
-	/// they are asked about.
+	/// Closes the dialog as the user does with its window's own button: a scan is stopped first, a page that is being
+	/// adjusted stays as it was, and if there are pages the user is asked about them.
 	/// </summary>
 	public void Abandon()
 	{
-		this.isLeaving = this.IsScanning;
+		this.EndAdjusting();
+		this.isLeaving = this.IsBusy;
 
 		if (this.CancelCommand.CanExecute(null))
 		{
@@ -286,15 +307,15 @@ internal sealed partial class ScanDialogModel : ObservableObject
 	}
 
 	/// <summary>
-	/// Closes the dialog without asking about the pages, as the app wants it closed. A scan is stopped first.
+	/// Closes the dialog without asking about the pages, as the app wants it closed. What is going on is stopped first.
 	/// </summary>
 	public void AbandonForApp()
 	{
 		this.mustClose = true;
 
-		if (this.IsScanning)
+		if (this.IsBusy)
 		{
-			this.StopScan();
+			this.StopWork();
 		}
 		else
 		{
@@ -311,6 +332,7 @@ internal sealed partial class ScanDialogModel : ObservableObject
 		this.closing.Cancel();
 		this.reading?.Cancel();
 		this.scan?.Cancel();
+		this.preparing?.Cancel();
 	}
 
 	/// <summary>
@@ -426,31 +448,39 @@ internal sealed partial class ScanDialogModel : ObservableObject
 	}
 
 	/// <summary>
-	/// Gives the pages to the app, and closes the dialog.
+	/// Gives the pages to the app, once those that the user adjusted are made, and closes the dialog.
 	/// </summary>
-	[RelayCommand(CanExecute = nameof(CanFinish))]
-	private void Done()
+	/// <returns>A task that completes when the dialog has closed, or stays open after all, and never fails.</returns>
+	[RelayCommand(CanExecute = nameof(CanFinish), AllowConcurrentExecutions = true)]
+	private async Task DoneAsync()
 	{
+		if (await this.PrepareAsync().ConfigureAwait(true) is not IReadOnlyList<ScannedPage> pages)
+		{
+			this.CloseIfWanted();
+
+			return;
+		}
+
 		this.KeepChoices();
 
 		ScanDialogMemory memory = this.setup.Memory;
 		memory.ScannerId = this.Selected?.Info.Id ?? memory.ScannerId;
 		memory.Choices = this.wanted;
 
-		this.Result = new ScannedPages([.. this.Pages.Items.Select(page => page.ToScannedPage())]);
+		this.Result = new ScannedPages(pages);
 		this.Close();
 	}
 
 	/// <summary>
-	/// Stops the scan, if there is one, and keeps its pages; otherwise closes the dialog, once the user has said the pages
+	/// Stops what is going on, if anything is, and keeps the pages; otherwise closes the dialog, once the user has said the pages
 	/// can go.
 	/// </summary>
 	[RelayCommand(CanExecute = nameof(CanCancel))]
 	private void Cancel()
 	{
-		if (this.IsScanning)
+		if (this.IsBusy)
 		{
-			this.StopScan();
+			this.StopWork();
 		}
 		else if (this.HasPages)
 		{
@@ -509,7 +539,7 @@ internal sealed partial class ScanDialogModel : ObservableObject
 	/// <returns>Whether there is.</returns>
 	private bool CanScan()
 	{
-		return this.Form is not null && !this.IsReading && !this.IsScanning;
+		return this.Form is not null && !this.IsReading && this.IsFree;
 	}
 
 	/// <summary>
@@ -518,16 +548,16 @@ internal sealed partial class ScanDialogModel : ObservableObject
 	/// <returns>Whether there are.</returns>
 	private bool CanFinish()
 	{
-		return this.HasPages && !this.IsScanning && !this.IsBetweenPasses;
+		return this.HasPages && this.IsFree && !this.IsBetweenPasses;
 	}
 
 	/// <summary>
-	/// Says whether there is still something to cancel.
+	/// Says whether there is still something to cancel. While a page is adjusted, that has a button of its own.
 	/// </summary>
 	/// <returns>Whether there is.</returns>
 	private bool CanCancel()
 	{
-		return !this.IsCancelling && !this.IsAskingToDiscard;
+		return !this.IsCancelling && !this.IsAskingToDiscard && !this.IsAdjusting;
 	}
 
 	/// <summary>
@@ -540,16 +570,17 @@ internal sealed partial class ScanDialogModel : ObservableObject
 	}
 
 	/// <summary>
-	/// Stops the scan.
+	/// Stops the scan, or making the pages.
 	/// </summary>
-	private void StopScan()
+	private void StopWork()
 	{
 		this.IsCancelling = true;
 		this.scan?.Cancel();
+		this.preparing?.Cancel();
 	}
 
 	/// <summary>
-	/// Closes the dialog after a scan, if that was asked for during it.
+	/// Closes the dialog after a scan or after making the pages, if that was asked for during it.
 	/// </summary>
 	private void CloseIfWanted()
 	{
@@ -570,6 +601,7 @@ internal sealed partial class ScanDialogModel : ObservableObject
 	private void Close()
 	{
 		this.IsAskingToDiscard = false;
+		this.EndAdjusting();
 		this.EndPasses();
 		this.Pages.Clear();
 		this.CloseRequested?.Invoke(this, EventArgs.Empty);

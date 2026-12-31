@@ -15,7 +15,7 @@ internal sealed class AvaloniaScanDialogs(Func<Window?>? findOwner = null) : ISc
 	private ScanDialog? dialog;        // The dialog, once it has been shown
 
 	/// <inheritdoc/>
-	public async Task<ScannedPages?> ScanAsync(IScannerCatalog catalog, string? scannerId, CancellationToken cancellationToken)
+	public async Task<ScannedPages?> ScanAsync(IScannerCatalog catalog, string? scannerId, PageButtonStyle buttons, CancellationToken cancellationToken)
 	{
 		ArgumentNullException.ThrowIfNull(catalog);
 
@@ -31,6 +31,7 @@ internal sealed class AvaloniaScanDialogs(Func<Window?>? findOwner = null) : ISc
 		}
 
 		this.dialog.ScannerId = scannerId ?? this.dialog.ScannerId;
+		this.dialog.PageButtons = buttons;
 
 		return await this.dialog.ScanAsync(owner, cancellationToken);
 	}

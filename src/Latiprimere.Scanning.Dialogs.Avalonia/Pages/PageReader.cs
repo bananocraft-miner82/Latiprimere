@@ -50,7 +50,10 @@ internal static class PageReader
 			// Only its header: one with an absurd size is refused here, and never decoded
 			PageImage image = JpegReader.Read(jpeg);
 
-			return new PageItem(jpeg, resolution, image.Width, image.Height, image.Orientation, image.HasSeveralScans);
+			return new PageItem(jpeg, resolution, image.Width, image.Height, image.Orientation, image.HasSeveralScans)
+			{
+				Dpi = image.GetResolution(resolution, ScanOptions.PreferredResolution)
+			};
 		}
 		catch (PrintException exception)
 		{

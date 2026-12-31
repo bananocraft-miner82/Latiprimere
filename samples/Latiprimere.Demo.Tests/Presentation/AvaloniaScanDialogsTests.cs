@@ -55,7 +55,7 @@ public sealed class AvaloniaScanDialogsTests(HeadlessSessionFixture headless)
 		AvaloniaScanDialogs dialogs = new AvaloniaScanDialogs(() => null);
 
 		// Act
-		ScannedPages? pages = await dialogs.ScanAsync(scanning, FakeScanServices.ScannerId, TestContext.Current.CancellationToken);
+		ScannedPages? pages = await dialogs.ScanAsync(scanning, FakeScanServices.ScannerId, PageButtonStyle.Icons, TestContext.Current.CancellationToken);
 
 		// Assert
 		Assert.Null(pages);
@@ -71,7 +71,7 @@ public sealed class AvaloniaScanDialogsTests(HeadlessSessionFixture headless)
 	/// <returns>The pages.</returns>
 	private static async Task<ScannedPages?> ScanAsync(AvaloniaScanDialogs dialogs, FakeScanServices scanning, Window owner)
 	{
-		Task<ScannedPages?> scan = dialogs.ScanAsync(scanning, FakeScanServices.ScannerId, TestContext.Current.CancellationToken);
+		Task<ScannedPages?> scan = dialogs.ScanAsync(scanning, FakeScanServices.ScannerId, PageButtonStyle.Icons, TestContext.Current.CancellationToken);
 		Window dialog = Assert.Single(owner.OwnedWindows);
 		await AvaloniaScanDialogsTests.PressAsync(dialog, "ScanButton");
 		await AvaloniaScanDialogsTests.PressAsync(dialog, "DoneButton");

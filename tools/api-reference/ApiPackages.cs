@@ -103,7 +103,7 @@ internal static class ApiPackages
 		{
 			Name        = "Latiprimere.Scanning.Dialogs.Avalonia",
 			Assembly    = typeof(Latiprimere.Scanning.Dialogs.Avalonia.ScanDialog).Assembly,
-			Description = "A scan dialog for Avalonia apps, the same on Windows, Linux and macOS: scan as often as needed, turn, delete and reorder the pages, and get them as JPEGs or one PDF."
+			Description = "A scan dialog for Avalonia apps, the same on Windows, Linux and macOS: scan as often as needed, turn, crop, straighten, delete and reorder the pages, and get them as JPEGs or one PDF."
 		},
 		new ApiPackage
 		{

@@ -1,9 +1,14 @@
 #nullable enable
+Latiprimere.Scanning.Dialogs.Avalonia.PageButtonStyle
+Latiprimere.Scanning.Dialogs.Avalonia.PageButtonStyle.Icons = 0 -> Latiprimere.Scanning.Dialogs.Avalonia.PageButtonStyle
+Latiprimere.Scanning.Dialogs.Avalonia.PageButtonStyle.Text = 1 -> Latiprimere.Scanning.Dialogs.Avalonia.PageButtonStyle
 Latiprimere.Scanning.Dialogs.Avalonia.ScanDialog
 Latiprimere.Scanning.Dialogs.Avalonia.ScanDialog.MaxTotalBytes.get -> long
 Latiprimere.Scanning.Dialogs.Avalonia.ScanDialog.MaxTotalBytes.set -> void
 Latiprimere.Scanning.Dialogs.Avalonia.ScanDialog.Options.get -> Latiprimere.Scanning.ScanOptions!
 Latiprimere.Scanning.Dialogs.Avalonia.ScanDialog.Options.set -> void
+Latiprimere.Scanning.Dialogs.Avalonia.ScanDialog.PageButtons.get -> Latiprimere.Scanning.Dialogs.Avalonia.PageButtonStyle
+Latiprimere.Scanning.Dialogs.Avalonia.ScanDialog.PageButtons.set -> void
 Latiprimere.Scanning.Dialogs.Avalonia.ScanDialog.ScanAsync(Avalonia.Controls.Window! owner, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Latiprimere.Scanning.Dialogs.Avalonia.ScannedPages?>!
 Latiprimere.Scanning.Dialogs.Avalonia.ScanDialog.ScanDialog(Latiprimere.Scanning.IScannerCatalog! catalog) -> void
 Latiprimere.Scanning.Dialogs.Avalonia.ScanDialog.ScannerId.get -> string?

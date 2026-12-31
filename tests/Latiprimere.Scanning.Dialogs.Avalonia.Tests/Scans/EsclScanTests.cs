@@ -1,5 +1,6 @@
 using Latiprimere.FakeEsclScanner;
 using Latiprimere.Scanning.Dialogs.Avalonia.Scans;
+using Latiprimere.Scanning.Dialogs.Avalonia.Tests.Fakes;
 using Latiprimere.Scanning.Dialogs.Avalonia.Tests.Fixtures;
 using Latiprimere.Scanning.Tests.Fixtures;
 using Microsoft.Extensions.DependencyInjection;
@@ -179,6 +180,7 @@ public sealed class EsclScanTests(HeadlessSessionFixture headless)
 		ScanDialogModel model = new ScanDialogModel(new ScanDialogSetup
 		{
 			Catalog      = services.GetRequiredService<IScannerCatalog>(),
+			Maker        = new FakePageMaker(),
 			Memory       = new ScanDialogMemory { ScannerId = "escl:" + scanner.ScannerUri.AbsoluteUri },
 			Options      = new ScanOptions { MediaSize = MediaSize.A5 },
 			BusyInterval = TimeSpan.FromMilliseconds(20)

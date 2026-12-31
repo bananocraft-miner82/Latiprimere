@@ -43,7 +43,9 @@ Initialises a new instance of the [ScannedPage](/docs/reference/latiprimere-scan
 public ReadOnlyMemory<byte> Jpeg { get; }
 ```
 
-Gets the page as the scanner sent it: a JPEG, not turned. Show or print it turned by [ScannedPage.Rotation](/docs/reference/latiprimere-scanning-dialogs-avalonia/scannedpage/#rotation).
+Gets the page as the scanner sent it, unless the user adjusted it: a JPEG, not turned. Show or print it turned by [ScannedPage.Rotation](/docs/reference/latiprimere-scanning-dialogs-avalonia/scannedpage/#rotation).
+
+What the user cut off a page isn't in it.
 
 **Exceptions**
 

@@ -1079,7 +1079,7 @@ Each source project has a matching test project, and the folder structure inside
 | `src/Latiprimere.CloudPrinting.Proxy` | `tests/Latiprimere.CloudPrinting.Proxy.Tests` |
 | `src/Latiprimere.Scanning` | `tests/Latiprimere.Scanning.Tests` |
 | `src/Latiprimere.Scanning.Escl` | `tests/Latiprimere.Scanning.Escl.Tests` |
-| `src/Latiprimere.Scanning.Dialogs.Avalonia` | `tests/Latiprimere.Scanning.Dialogs.Avalonia.Tests` |
+| `src/Latiprimere.Scanning.Dialogs.Avalonia` | `tests/Latiprimere.Scanning.Dialogs.Avalonia.Tests`, and `tests/Latiprimere.Scanning.Dialogs.Avalonia.Decoding.Tests` for what needs Avalonia's real image decoder |
 
 ```
 src/Latiprimere.Cups/
