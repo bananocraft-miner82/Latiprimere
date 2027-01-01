@@ -55,6 +55,7 @@ The README's status line must agree: [prepare-release.sh](../tools/releasing/pre
    3. In this repository, add it as the secret `WEBSITE_DEPLOY_HOOK` under **Settings → Secrets and variables → Actions**.
 
    The URL is the only credential, so keep it out of code and logs. If it leaks, delete the hook in Cloudflare and create a new one. Until the secret is set, the workflow does nothing and says so. To rebuild the site by hand, run "Update website" from the **Actions** tab.
+10. **The self-hosted macOS runner** (optional): without it, macOS builds use GitHub's. See [macos-runner.md](macos-runner.md).
 
 ## Each release
 
