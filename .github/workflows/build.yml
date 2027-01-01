@@ -218,9 +218,9 @@ jobs:
           shellcheck tools/releasing/*.sh tools/demo-publishing/*.sh
           sh tools/releasing/test-release-scripts.sh
 
-      # The packages and the demo carry PDFium's licence texts, copied from the pdfium-binaries release the PDFium
-      # packages are built from. When Dependabot updates PDFium, this fails until they're copied again from the new
-      # release, with tools/releasing/update-pdfium-notices.sh.
+      # The packages, the demo and the Designer carry PDFium's licence texts, copied from the pdfium-binaries release
+      # the PDFium packages are built from. When Dependabot updates PDFium, this fails until they're copied again from
+      # the new release, with tools/releasing/update-pdfium-notices.sh.
       - name: Check the third-party notices
         if: ${{ !cancelled() && steps.build.outcome == 'success' && runner.os == 'Linux' }}
         run: sh tools/releasing/update-pdfium-notices.sh --check

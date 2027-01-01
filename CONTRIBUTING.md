@@ -950,9 +950,9 @@ Latiprimere is split into packages with a strict, one-way dependency hierarchy. 
   was changed. The generator lives in `tools/`, with a README giving its sources.
 - **The PDFium packages carry no licence text of their own,** so the notices copy them from the pdfium-binaries
   release that the packages are built from. After updating PDFium, run
-  `sh tools/releasing/update-pdfium-notices.sh`; it also updates the demo's notices. Then check the list of libraries
-  built into PDFium against the texts it copied. CI fails until the texts match the PDFium version in
-  `Directory.Packages.props`.
+  `sh tools/releasing/update-pdfium-notices.sh`; it also updates the demo's and the Designer's notices. Then check
+  the list of libraries built into PDFium in each of the three against the texts it copied. CI fails until the texts
+  match the PDFium version in `Directory.Packages.props`.
 
 ### No UI Types in Core Packages
 
