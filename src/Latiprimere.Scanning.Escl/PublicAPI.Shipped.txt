@@ -1,1 +1,32 @@
 #nullable enable
+Latiprimere.Scanning.Escl.EsclOptions
+Latiprimere.Scanning.Escl.EsclOptions.AllowAnyScannerUri.get -> bool
+Latiprimere.Scanning.Escl.EsclOptions.AllowAnyScannerUri.set -> void
+Latiprimere.Scanning.Escl.EsclOptions.AllowPlainHttpAfterHttps.get -> bool
+Latiprimere.Scanning.Escl.EsclOptions.AllowPlainHttpAfterHttps.set -> void
+Latiprimere.Scanning.Escl.EsclOptions.ConnectTimeout.get -> System.TimeSpan
+Latiprimere.Scanning.Escl.EsclOptions.ConnectTimeout.set -> void
+Latiprimere.Scanning.Escl.EsclOptions.Credentials.get -> System.Net.NetworkCredential?
+Latiprimere.Scanning.Escl.EsclOptions.Credentials.set -> void
+Latiprimere.Scanning.Escl.EsclOptions.DiscoveryDuration.get -> System.TimeSpan
+Latiprimere.Scanning.Escl.EsclOptions.DiscoveryDuration.set -> void
+Latiprimere.Scanning.Escl.EsclOptions.EnableDiscovery.get -> bool
+Latiprimere.Scanning.Escl.EsclOptions.EnableDiscovery.set -> void
+Latiprimere.Scanning.Escl.EsclOptions.EsclOptions() -> void
+Latiprimere.Scanning.Escl.EsclOptions.PageTimeout.get -> System.TimeSpan
+Latiprimere.Scanning.Escl.EsclOptions.PageTimeout.set -> void
+Latiprimere.Scanning.Escl.EsclOptions.RequireEncryption.get -> bool
+Latiprimere.Scanning.Escl.EsclOptions.RequireEncryption.set -> void
+Latiprimere.Scanning.Escl.EsclOptions.ScannerCertificateFingerprints.get -> System.Collections.Generic.IDictionary<System.Uri!, string!>!
+Latiprimere.Scanning.Escl.EsclOptions.ScannerCredentials.get -> System.Collections.Generic.IDictionary<System.Uri!, System.Net.NetworkCredential!>!
+Latiprimere.Scanning.Escl.EsclOptions.ScannerUris.get -> System.Collections.Generic.IList<System.Uri!>!
+Latiprimere.Scanning.Escl.EsclOptions.ServerCertificateValidationCallback.get -> System.Net.Security.RemoteCertificateValidationCallback?
+Latiprimere.Scanning.Escl.EsclOptions.ServerCertificateValidationCallback.set -> void
+Latiprimere.Scanning.Escl.EsclOptions.TrustedCertificateFingerprints.get -> System.Collections.Generic.IList<string!>!
+Latiprimere.Scanning.Escl.EsclScanSystemFactory
+Microsoft.Extensions.DependencyInjection.LatiprimereEsclServiceCollectionExtensions
+static Latiprimere.Scanning.Escl.EsclScanSystemFactory.Create(Latiprimere.Scanning.Escl.EsclOptions? options = null, Microsoft.Extensions.Logging.ILoggerFactory? loggerFactory = null) -> Latiprimere.Scanning.IScanSystem!
+static Microsoft.Extensions.DependencyInjection.LatiprimereEsclServiceCollectionExtensions.AddLatiprimereEscl(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, System.Action<Latiprimere.Scanning.Escl.EsclOptions!>? configure = null) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+static readonly Latiprimere.Scanning.Escl.EsclOptions.DefaultConnectTimeout -> System.TimeSpan
+static readonly Latiprimere.Scanning.Escl.EsclOptions.DefaultDiscoveryDuration -> System.TimeSpan
+static readonly Latiprimere.Scanning.Escl.EsclOptions.DefaultPageTimeout -> System.TimeSpan
