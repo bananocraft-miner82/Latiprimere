@@ -28,13 +28,24 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # The self-hosted Mac if it's online, otherwise GitHub's
+  macos-runner:
+    name: macOS runner
+    uses: ./.github/workflows/choose-macos-runner.yml
+    secrets:
+      RUNNER_STATUS_TOKEN: ${{ secrets.RUNNER_STATUS_TOKEN }}
+
   publish:
     name: Publish (${{ matrix.rid }})
+    needs: macos-runner
+    # Even if choosing the macOS runner failed: the other platforms don't need it, and macOS then uses GitHub's
+    if: ${{ !cancelled() }}
     strategy:
       fail-fast: false
       matrix:
         # Native AOT builds for the operating system it runs on, so each target has its own runner; the arm64 Mac
-        # builds osx-x64 too, which Xcode can, and runs it under Rosetta
+        # builds osx-x64 too, which Xcode can, and runs it under Rosetta. macos-latest stands for whichever Mac was
+        # chosen above.
         include:
           - rid: win-x64
             runner: windows-latest
@@ -48,7 +59,7 @@ jobs:
             runner: macos-latest
           - rid: osx-x64
             runner: macos-latest
-    runs-on: ${{ matrix.runner }}
+    runs-on: ${{ matrix.runner == 'macos-latest' && fromJSON(needs.macos-runner.outputs.runner || '"macos-latest"') || matrix.runner }}
     # A publish takes a few minutes; without a limit, a hang would hold the runner for six hours
     timeout-minutes: 30
 
@@ -68,8 +79,9 @@ jobs:
           dotnet-version: 10.0.x
 
       # Downloaded NuGet packages, kept between runs, by operating system and architecture, as Native AOT's compiler
-      # and the native libraries differ between them
+      # and the native libraries differ between them. The self-hosted Mac keeps the folder itself.
       - name: Cache NuGet packages
+        if: runner.environment == 'github-hosted'
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.nuget/packages

@@ -13,6 +13,13 @@ Newest entries first. Each entry records what was done, what was learned, and wh
 | Blockers | The sign-off waits on black ink for the HP; 1.0 also waits on the completed licence, whose Cover Page needs the KvK number once the business is registered. Owner: delete the leftover branches `post-release/v11.0.4-preview` and `post-release/v11.0.6-preview`, and reserve the `Latiprimere.` ID prefix on nuget.org ([releasing.md](releasing.md#one-time-setup-owner)). |
 ---
 
+## 2027-01-01: macOS CI on a self-hosted runner
+
+- **Why:** GitHub's macOS runners kept builds waiting.
+- **Done:** the macOS jobs of build.yml, demo.yml and designer.yml, release builds included, run on the owner's self-hosted runner when it's online, and on `macos-latest` when it isn't. A new workflow, [choose-macos-runner.yml](../.github/workflows/choose-macos-runner.yml), asks GitHub which, as GitHub has no fallback of its own. The jobs keep their names, which the branch rules require.
+- **Pull requests from forks and Dependabot** use GitHub's runner, as they get no secrets.
+- **Next** (owner): the approval setting, the `RUNNER_STATUS_TOKEN` secret and the VM's setup ([macos-runner.md](macos-runner.md)). Until the secret is set, everything runs on `macos-latest` as before. Not yet run in CI.
+
 ## 2027-01-01: The Mac checks finished
 
 **Run** (owner, at the printers and the Mac), on the same MacBook:
