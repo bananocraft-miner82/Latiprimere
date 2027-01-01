@@ -3,6 +3,7 @@ using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Input;
+using Avalonia.LogicalTree;
 using Avalonia.Media.Imaging;
 using Avalonia.VisualTree;
 using Latiprimere.Scanning.Dialogs.Avalonia.Pages;
@@ -187,7 +188,7 @@ public sealed partial class ScanDialogTests
 		{
 			// Arrange
 			ScanDialogWindow window = await this.ShowWithPagesAsync(2);
-			Button[] buttons = ListPageButtons(window);
+			Button[] buttons = [.. Find<WrapPanel>(window, "PageButtons").GetLogicalDescendants().OfType<Button>()];
 			List<string> open = [];
 			buttons[0].Focus();
 			note();
@@ -197,11 +198,11 @@ public sealed partial class ScanDialogTests
 			note();
 			await PressAsync(window, PhysicalKey.Tab);
 			note();
-			buttons[5].Focus(NavigationMethod.Pointer);
+			Find<Button>(window, "DeleteButton").Focus(NavigationMethod.Pointer);
 			note();
 
 			// Assert
-			Assert.Equal(["", "Turn right", "Adjust…", ""], open);
+			Assert.Equal(["", "Turn left: more choices", "Turn right", ""], open);
 			window.Close();
 
 			void note()
@@ -222,10 +223,10 @@ public sealed partial class ScanDialogTests
 		Assert.Equal(PageButtonStyle.Icons, dialog.PageButtons);
 	}
 
-	/// <summary>Lists the buttons under a page.</summary>
+	/// <summary>Lists the buttons under a page, without the arrows that open a menu.</summary>
 	private static Button[] ListPageButtons(ScanDialogWindow window)
 	{
-		return [.. Find<WrapPanel>(window, "PageButtons").Children.OfType<Button>()];
+		return [.. Find<WrapPanel>(window, "PageButtons").GetLogicalDescendants().OfType<Button>().Where(button => !button.Classes.Contains("more"))];
 	}
 
 	/// <summary>Turns the mouse wheel over the middle of a control, up if more than 0.</summary>

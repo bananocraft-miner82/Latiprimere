@@ -65,6 +65,32 @@ public sealed class TwoPassScanTests(HeadlessSessionFixture headless)
 	}
 
 	[Fact]
+	public async Task GivenAStackWhenItIsInOrderThenTheEvenPagesAreItsBacksAndNotBefore()
+	{
+		await headless.RunAsync(async () =>
+		{
+			// Arrange
+			ScanDialogModel model = await TwoPassScanTests.OpenAsync(TwoPassScanTests.MakeScanner("1 3", "4 2"));
+			await model.ScanCommand.ExecuteAsync(null);
+			(bool, bool) between = (model.CanTurnSome, model.TurnEvensLeftCommand.CanExecute(null));
+			List<string?> changed = [];
+			model.PropertyChanged += (_, args) => changed.Add(args.PropertyName);
+
+			// Act — twice, which turns them upside down
+			await model.ScanCommand.ExecuteAsync(null);
+			model.TurnEvensLeftCommand.Execute(null);
+			model.TurnEvensLeftCommand.Execute(null);
+
+			// Assert
+			Assert.Equal((false, false), between);
+			Assert.Contains(nameof(model.CanTurnSome), changed);
+			Assert.Equal("1 2u 3 4u", TwoPassScanTests.Describe(model));
+			Assert.Equal("Pages turned left: 2", model.StatusText);
+			Assert.True(model.TurnBacksCommand.CanExecute(null)); // Nothing was moved
+		});
+	}
+
+	[Fact]
 	public async Task GivenTheFrontsWhenTheBacksAreLeftOutThenTheyAreThePages()
 	{
 		await headless.RunAsync(async () =>

@@ -13,6 +13,28 @@ Newest entries first. Each entry records what was done, what was learned, and wh
 | Blockers | The sign-off waits on the HP being on and on access to a Mac; 1.0 also waits on the completed licence, whose Cover Page needs the KvK number once the business is registered. Owner: delete the leftover branches `post-release/v11.0.4-preview` and `post-release/v11.0.6-preview`, and reserve the `Latiprimere.` ID prefix on nuget.org ([releasing.md](releasing.md#one-time-setup-owner)). |
 ---
 
+## 2027-01-01: Turning the odd or the even pages in the scan dialog (ADR 0104, OE-1 and OE-2)
+
+**Built** (owner: "Accepted, proceed"), on `feature/turn-odds-evens`: with more than one page, an arrow beside **Turn left** and **Turn right** opens a menu to turn the odd or the even pages. No public API was added. [ADR 0104](decisions/0104-turning-odd-or-even-pages.md#as-built-2027-01-01) says what was settled on the way, and the guide and the changelog name it.
+
+**Tested:** 27 new tests. Of seven rules broken on purpose, the tests catch six. The seventh, that the dialog leaves the keyboard to an open menu, only matters where a menu is a window of its own, and was seen on real windows on Windows. The dialog's suites passed on Windows on .NET 10 and 11, and the demo's on .NET 10. The rest of the solution, and Linux, weren't run. The window was looked at in light and dark, in English and Dutch, and at its smallest.
+
+**Not tried:** a real mouse and keyboard, a screen reader, Linux, a Mac, and a real stack.
+
+**Next:** the owner tries it on a stack. The 10 new Dutch texts have to be checked by someone fluent.
+
+---
+
+## 2027-01-01: Turning the odd or the even pages in the scan dialog, proposed (ADR 0104)
+
+**Proposed** (asked for by the owner): [ADR 0104](decisions/0104-turning-odd-or-even-pages.md) gives the scan dialog's two turn buttons a menu each, to turn the odd or the even pages, once there is more than one page. No code yet.
+
+**Learned,** from a trial without a screen: Avalonia's `SplitButton` opens its menu with Alt+Down, which moves a page in this dialog, and both would happen. Numbers inside the turned arrow can't be read at the size of a button, and beside it they can.
+
+**Accepted** the same day (owner: "Accepted, proceed"), every decision as recommended. The owner made `feature/turn-odds-evens` for it.
+
+---
+
 ## 2026-12-31: The mouse wheel over a page that isn't drawn yet
 
 Three of the scan dialog's tests failed on macOS in CI, on `feature/scan-dialog-page-tools`. None is specific to macOS; the run was only slow enough to show them.

@@ -116,6 +116,82 @@ public sealed class PageListTests
 		Assert.Equal(RasterRotation.Clockwise90, list.Items[0].ToScannedPage().Rotation);
 	}
 
+	[Theory]
+	[InlineData(2, true, false, 1, "L-")]
+	[InlineData(2, false, false, 1, "-L")]
+	[InlineData(3, true, true, 2, "R-R")]
+	[InlineData(3, false, true, 1, "-R-")]
+	[InlineData(6, true, true, 3, "R-R-R-")]
+	[InlineData(6, false, false, 3, "-L-L-L")]
+	public void GivenPagesWhenTheOddOrTheEvenOnesAreTurnedThenOnlyThoseAre(int count, bool isOdd, bool isClockwise, int turned, string expected)
+	{
+		// Arrange
+		PageList list = PageListTests.MakeList(count);
+		list.Selected = list.Items[1];
+
+		// Act
+		int actual = list.TurnSome(isOdd, isClockwise);
+
+		// Assert
+		Assert.Equal(turned, actual);
+		Assert.Equal(expected, PageListTests.DescribeTurns(list));
+		Assert.Same(list.Items[1], list.Selected);
+	}
+
+	[Fact]
+	public void GivenPagesAlreadyTurnedWhenTheOddOnesAreTurnedThenEachGoesAQuarterFurtherAndTheOtherWayUndoesIt()
+	{
+		// Arrange
+		PageList list = PageListTests.MakeList(5);
+		list.Items[0].Turn(isClockwise: true);
+		list.Items[2].TurnHalf();
+		list.Items[3].Turn(isClockwise: false);
+
+		// Act
+		list.TurnSome(isOdd: true, isClockwise: true);
+		string once = PageListTests.DescribeTurns(list);
+		list.TurnSome(isOdd: true, isClockwise: false);
+
+		// Assert
+		Assert.Equal("H-LLR", once);
+		Assert.Equal("R-HL-", PageListTests.DescribeTurns(list));
+	}
+
+	[Fact]
+	public void GivenAPageMovedOrDeletedWhenTheOddOnesAreTurnedThenTheNumbersAreThoseOfNow()
+	{
+		// Arrange — the pages are 2, 3 and 4 as they were added, and then 3, 2 and 4
+		PageList list = PageListTests.MakeList(4);
+		PageItem[] added = [.. list.Items];
+		list.DeleteCommand.Execute(null);
+		list.Move(added[1], 1);
+
+		// Act
+		list.TurnSome(isOdd: true, isClockwise: true);
+
+		// Assert
+		Assert.Equal([RasterRotation.None, RasterRotation.Clockwise90, RasterRotation.Clockwise90], added[1..].Select(page => page.Rotation));
+	}
+
+	[Theory]
+	[InlineData(1, false, false)]
+	[InlineData(3, true, false)]
+	[InlineData(3, false, true)]
+	public void GivenOnePageOrPagesThatAreHeldWhenTheOddOnesAreTurnedThenNoneIs(int count, bool isLocked, bool isFrozen)
+	{
+		// Arrange
+		PageList list = PageListTests.MakeList(count);
+		list.IsLocked = isLocked;
+		list.IsFrozen = isFrozen;
+
+		// Act
+		int turned = list.TurnSome(isOdd: true, isClockwise: true);
+
+		// Assert
+		Assert.Equal((0, false), (turned, list.CanTurnSome));
+		Assert.All(list.Items, page => Assert.Equal(RasterRotation.None, page.Rotation));
+	}
+
 	[Fact]
 	public void GivenAPageWhenMovedByCommandThenItStaysChosenAndStopsAtTheEnds()
 	{
@@ -285,5 +361,11 @@ public sealed class PageListTests
 	private static string Describe(PageList list)
 	{
 		return string.Join(' ', list.Items.Select(page => $"{page.Jpeg.Length}:{page.Number}"));
+	}
+
+	/// <summary>Writes how far each page is turned: right, half or left, or "-".</summary>
+	private static string DescribeTurns(PageList list)
+	{
+		return string.Concat(list.Items.Select(page => "-RHL"[(int)page.Rotation]));
 	}
 }

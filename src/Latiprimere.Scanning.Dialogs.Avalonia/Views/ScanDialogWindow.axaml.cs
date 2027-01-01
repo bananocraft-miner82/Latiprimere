@@ -6,6 +6,7 @@ using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.LogicalTree;
 using Avalonia.Markup.Xaml;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
@@ -16,7 +17,7 @@ using Latiprimere.Scanning.Dialogs.Avalonia.Scans;
 namespace Latiprimere.Scanning.Dialogs.Avalonia.Views;
 
 /// <summary>
-/// The scan dialog's window (ADR 0099), with its page tools (ADR 0103).
+/// The scan dialog's window (ADR 0099), with its page tools (ADR 0103) and the menus that turn several pages (ADR 0104).
 /// </summary>
 internal sealed class ScanDialogWindow : Window
 {
@@ -37,6 +38,12 @@ internal sealed class ScanDialogWindow : Window
 
 	/// <summary>The button that deletes the page chosen.</summary>
 	private readonly Button delete;
+
+	/// <summary>The menus beside the buttons that turn a page, for the odd and the even ones.</summary>
+	private readonly FlyoutBase[] menus;
+
+	/// <summary>What shows those menus, once its keys are followed.</summary>
+	private readonly HashSet<MenuFlyoutPresenter> followed = [];
 
 	/// <summary>The button that starts adjusting the page chosen.</summary>
 	private readonly Button adjust;
@@ -79,6 +86,7 @@ internal sealed class ScanDialogWindow : Window
 		this.adjust = this.FindControl<Button>("AdjustButton")!;
 		this.cropLeft = this.FindControl<NumericUpDown>("CropLeftBox")!;
 		this.frame = this.FindControl<CropFrame>("CropFrame")!;
+		this.menus = [this.FindControl<Button>("TurnLeftMoreButton")!.Flyout!, this.FindControl<Button>("TurnRightMoreButton")!.Flyout!];
 	}
 
 	/// <summary>
@@ -113,6 +121,11 @@ internal sealed class ScanDialogWindow : Window
 		side.AddHandler(InputElement.GotFocusEvent, ScanDialogWindow.PagesSide_GotFocus);
 		side.AddHandler(InputElement.LostFocusEvent, ScanDialogWindow.PagesSide_LostFocus);
 		this.FindControl<ScrollViewer>("ToolsBox")!.AddHandler(InputElement.KeyDownEvent, ScanDialogWindow.ToolsBox_KeyDown, RoutingStrategies.Tunnel); // Likewise
+
+		foreach (FlyoutBase menu in this.menus)
+		{
+			menu.Opened += this.Menu_Opened;
+		}
 
 		this.Deactivated += this.Window_Deactivated;
 		model.PropertyChanged += this.Model_PropertyChanged;
@@ -172,16 +185,17 @@ internal sealed class ScanDialogWindow : Window
 	}
 
 	/// <summary>
-	/// Puts words on the buttons under a page, or says in their tips what their icons are for.
+	/// Puts words on the buttons under a page, or says in their tips what their icons are for. The arrows that open a menu stay
+	/// arrows.
 	/// </summary>
 	/// <param name="style">What is on them.</param>
 	private void LabelButtons(PageButtonStyle style)
 	{
-		foreach (Button button in this.FindControl<Panel>("PageButtons")!.Children.OfType<Button>()) // In the window's own XAML
+		foreach (Button button in this.FindControl<Panel>("PageButtons")!.GetLogicalDescendants().OfType<Button>()) // In the window's own XAML
 		{
 			string? name = AutomationProperties.GetName(button);
 
-			if (style == PageButtonStyle.Text)
+			if (style == PageButtonStyle.Text && button.Classes.Contains("icon"))
 			{
 				button.Classes.Remove("icon");
 				button.Content = name;
@@ -240,9 +254,9 @@ internal sealed class ScanDialogWindow : Window
 	/// <summary>
 	/// Lets Escape put a page or an edge that is dragged back, rather than cancel the dialog, and a key that is held do one thing only.
 	/// Many buttons give the keyboard to another one, which that key would press too: it would scan, stop the scan, or give
-	/// the app the pages that the user was cancelling.
+	/// the app the pages that the user was cancelling. A menu takes the keyboard too, and gives it back.
 	/// </summary>
-	/// <param name="sender">The window.</param>
+	/// <param name="sender">The window, or an open menu.</param>
 	/// <param name="e">The key.</param>
 	private void Window_KeyDown(object? sender, KeyEventArgs e)
 	{
@@ -253,7 +267,7 @@ internal sealed class ScanDialogWindow : Window
 			return;
 		}
 
-		if (e.Key == Key.Escape || (e.Key is Key.Enter or Key.Space && e.Source is Button))
+		if (e.Key == Key.Escape || (e.Key is Key.Enter or Key.Space && e.Source is Button or MenuItem))
 		{
 			this.holding.Start(e.Key);
 		}
@@ -287,7 +301,7 @@ internal sealed class ScanDialogWindow : Window
 	/// <summary>
 	/// Notes that a key is let go of.
 	/// </summary>
-	/// <param name="sender">The window.</param>
+	/// <param name="sender">The window, or an open menu.</param>
 	/// <param name="e">The key.</param>
 	private void Window_KeyUp(object? sender, KeyEventArgs e)
 	{
@@ -307,6 +321,26 @@ internal sealed class ScanDialogWindow : Window
 		if (this.FocusManager?.GetFocusedElement() is Button button)
 		{
 			ToolTip.SetIsOpen(button, false);
+		}
+	}
+
+	/// <summary>
+	/// Makes room for what the menu is about to do, so that it is said again when it is the same as before, and follows its
+	/// keys: a menu is a window of its own, so this one doesn't get them.
+	/// </summary>
+	/// <param name="sender">The menu.</param>
+	/// <param name="e">Nothing.</param>
+	private void Menu_Opened(object? sender, EventArgs e)
+	{
+		this.model?.ForgetStatus();
+
+		// What shows the menu is made when it first opens, and used again after that
+		if (sender is MenuFlyout menu
+			&& menu.Items.OfType<MenuItem>().FirstOrDefault()?.Parent is MenuFlyoutPresenter shown
+			&& this.followed.Add(shown))
+		{
+			shown.AddHandler(InputElement.KeyDownEvent, this.Window_KeyDown, RoutingStrategies.Tunnel);
+			shown.AddHandler(InputElement.KeyUpEvent, this.Window_KeyUp, RoutingStrategies.Tunnel);
 		}
 	}
 
@@ -477,11 +511,16 @@ internal sealed class ScanDialogWindow : Window
 	}
 
 	/// <summary>
-	/// Says whether nothing has the keyboard that can use it.
+	/// Says whether nothing has the keyboard that can use it. An open menu has it, though it isn't in this window.
 	/// </summary>
 	/// <returns>Whether nothing has.</returns>
 	private bool HasLostFocus()
 	{
+		if (this.menus.Any(menu => menu.IsOpen))
+		{
+			return false;
+		}
+
 		return this.FocusManager?.GetFocusedElement() is not Control { IsEffectivelyEnabled: true, IsEffectivelyVisible: true } focused
 			|| ReferenceEquals(focused, this)
 			|| !this.IsVisualAncestorOf(focused);

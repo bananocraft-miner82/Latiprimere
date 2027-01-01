@@ -18,6 +18,7 @@
 		<!-- The icons on the buttons under a page, drawn for this on 24 by 24, in the colour of the theme's text -->
 		<StreamGeometry x:Key="IconTurnLeft">M12,4 A9,9 0 1 1 3,13 H5 A7,7 0 1 0 12,6 V9.5 L6,5 L12,0.5 Z</StreamGeometry>
 		<StreamGeometry x:Key="IconTurnRight">M12,4 A9,9 0 1 0 21,13 H19 A7,7 0 1 1 12,6 V9.5 L18,5 L12,0.5 Z</StreamGeometry>
+		<StreamGeometry x:Key="IconMore">M4,9 L6,7 L12,13 L18,7 L20,9 L12,17 Z</StreamGeometry>
 		<StreamGeometry x:Key="IconAdjust">M2,4 H13 V2 H17 V4 H22 V6 H17 V8 H13 V6 H2 Z M2,11 H6 V9 H10 V11 H22 V13 H10 V15 H6 V13 H2 Z M2,18 H14 V16 H18 V18 H22 V20 H18 V22 H14 V20 H2 Z</StreamGeometry>
 		<StreamGeometry x:Key="IconEarlier">M12,3 L19,10 H14 V21 H10 V10 H5 Z</StreamGeometry>
 		<StreamGeometry x:Key="IconLater">M12,21 L5,14 H10 V3 H14 V14 H19 Z</StreamGeometry>
@@ -129,15 +130,96 @@
 							<Setter Property="Width" Value="18" />
 							<Setter Property="Height" Value="18" />
 						</Style>
+						<Style Selector="Panel.more">
+							<Setter Property="Width" Value="21" />
+						</Style>
+						<Style Selector="Button.more">
+							<Setter Property="Margin" Value="1,0,0,0" />
+							<Setter Property="Padding" Value="0" />
+							<Setter Property="HorizontalAlignment" Value="Stretch" />
+							<Setter Property="VerticalAlignment" Value="Stretch" />
+							<Setter Property="HorizontalContentAlignment" Value="Center" />
+							<Setter Property="VerticalContentAlignment" Value="Center" />
+						</Style>
+						<Style Selector="Button.more > PathIcon">
+							<Setter Property="Width" Value="10" />
+							<Setter Property="Height" Value="10" />
+						</Style>
 					</WrapPanel.Styles>
-					<Button x:Name="TurnLeftButton" Classes="icon" Command="{Binding Pages.TurnLeftCommand}"
-					        AutomationProperties.Name="{x:Static res:ScanDialogStrings.PageTurnLeft}">
-						<PathIcon Data="{StaticResource IconTurnLeft}" />
-					</Button>
-					<Button x:Name="TurnRightButton" Classes="icon" Command="{Binding Pages.TurnRightCommand}"
-					        AutomationProperties.Name="{x:Static res:ScanDialogStrings.PageTurnRight}">
-						<PathIcon Data="{StaticResource IconTurnRight}" />
-					</Button>
+					<!-- Once there are several pages, an arrow beside each opens a menu to turn the odd or the even ones (ADR 0104). Its
+					     room is there with one page too, so that no button moves under the pointer when the second page comes -->
+					<StackPanel Orientation="Horizontal">
+						<Button x:Name="TurnLeftButton" Classes="icon" Command="{Binding Pages.TurnLeftCommand}"
+						        AutomationProperties.Name="{x:Static res:ScanDialogStrings.PageTurnLeft}">
+							<PathIcon Data="{StaticResource IconTurnLeft}" />
+						</Button>
+						<Panel Classes="more">
+							<Button x:Name="TurnLeftMoreButton" Classes="more" IsVisible="{Binding HasSeveralPages}" IsEnabled="{Binding CanTurnSome}"
+							        AutomationProperties.Name="{x:Static res:ScanDialogStrings.PageTurnLeftMore}">
+								<Button.Flyout>
+									<MenuFlyout Placement="TopEdgeAlignedLeft">
+										<MenuItem x:Name="TurnOddsLeftItem" Command="{Binding TurnOddsLeftCommand}" AutomationProperties.Name="{x:Static res:ScanDialogStrings.PageTurnOddsLeft}">
+											<MenuItem.Header>
+												<StackPanel Orientation="Horizontal" Spacing="6">
+													<PathIcon Width="18" Height="18" Data="{StaticResource IconTurnLeft}" />
+													<TextBlock Text="1, 3, 5…" MinWidth="48" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center"
+													           AutomationProperties.AccessibilityView="Raw" />
+													<TextBlock Text="{x:Static res:ScanDialogStrings.PageTurnOdds}" VerticalAlignment="Center" />
+												</StackPanel>
+											</MenuItem.Header>
+										</MenuItem>
+										<MenuItem x:Name="TurnEvensLeftItem" Command="{Binding TurnEvensLeftCommand}" AutomationProperties.Name="{x:Static res:ScanDialogStrings.PageTurnEvensLeft}">
+											<MenuItem.Header>
+												<StackPanel Orientation="Horizontal" Spacing="6">
+													<PathIcon Width="18" Height="18" Data="{StaticResource IconTurnLeft}" />
+													<TextBlock Text="2, 4, 6…" MinWidth="48" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center"
+													           AutomationProperties.AccessibilityView="Raw" />
+													<TextBlock Text="{x:Static res:ScanDialogStrings.PageTurnEvens}" VerticalAlignment="Center" />
+												</StackPanel>
+											</MenuItem.Header>
+										</MenuItem>
+									</MenuFlyout>
+								</Button.Flyout>
+								<PathIcon Data="{StaticResource IconMore}" />
+							</Button>
+						</Panel>
+					</StackPanel>
+					<StackPanel Orientation="Horizontal">
+						<Button x:Name="TurnRightButton" Classes="icon" Command="{Binding Pages.TurnRightCommand}"
+						        AutomationProperties.Name="{x:Static res:ScanDialogStrings.PageTurnRight}">
+							<PathIcon Data="{StaticResource IconTurnRight}" />
+						</Button>
+						<Panel Classes="more">
+							<Button x:Name="TurnRightMoreButton" Classes="more" IsVisible="{Binding HasSeveralPages}" IsEnabled="{Binding CanTurnSome}"
+							        AutomationProperties.Name="{x:Static res:ScanDialogStrings.PageTurnRightMore}">
+								<Button.Flyout>
+									<MenuFlyout Placement="TopEdgeAlignedLeft">
+										<MenuItem x:Name="TurnOddsRightItem" Command="{Binding TurnOddsRightCommand}" AutomationProperties.Name="{x:Static res:ScanDialogStrings.PageTurnOddsRight}">
+											<MenuItem.Header>
+												<StackPanel Orientation="Horizontal" Spacing="6">
+													<PathIcon Width="18" Height="18" Data="{StaticResource IconTurnRight}" />
+													<TextBlock Text="1, 3, 5…" MinWidth="48" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center"
+													           AutomationProperties.AccessibilityView="Raw" />
+													<TextBlock Text="{x:Static res:ScanDialogStrings.PageTurnOdds}" VerticalAlignment="Center" />
+												</StackPanel>
+											</MenuItem.Header>
+										</MenuItem>
+										<MenuItem x:Name="TurnEvensRightItem" Command="{Binding TurnEvensRightCommand}" AutomationProperties.Name="{x:Static res:ScanDialogStrings.PageTurnEvensRight}">
+											<MenuItem.Header>
+												<StackPanel Orientation="Horizontal" Spacing="6">
+													<PathIcon Width="18" Height="18" Data="{StaticResource IconTurnRight}" />
+													<TextBlock Text="2, 4, 6…" MinWidth="48" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center"
+													           AutomationProperties.AccessibilityView="Raw" />
+													<TextBlock Text="{x:Static res:ScanDialogStrings.PageTurnEvens}" VerticalAlignment="Center" />
+												</StackPanel>
+											</MenuItem.Header>
+										</MenuItem>
+									</MenuFlyout>
+								</Button.Flyout>
+								<PathIcon Data="{StaticResource IconMore}" />
+							</Button>
+						</Panel>
+					</StackPanel>
 					<Button x:Name="AdjustButton" Classes="icon" Command="{Binding AdjustCommand}"
 					        AutomationProperties.Name="{x:Static res:ScanDialogStrings.PageAdjust}">
 						<PathIcon Data="{StaticResource IconAdjust}" />

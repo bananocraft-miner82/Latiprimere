@@ -74,6 +74,7 @@ foreach (ScannedPage page in pages)
 | **Scan, and scan more** | **Scan**, then **Scan more** | The keyboard is on it when the dialog opens, and after each scan |
 | **Go to another page** | Click it, or turn the mouse wheel over the pages | The arrow keys in the list |
 | **Turn a page** | **Turn left**, **Turn right** | Ctrl+L, Ctrl+R |
+| **Turn the odd or the even pages** | The arrow beside **Turn left** or **Turn right**, then **Turn odds** or **Turn evens** | Tab to the arrow, then Enter |
 | **Crop, straighten or brighten a page** | **Adjust…** | Tab to **Adjust…**, then type the numbers, or change them with the arrow keys |
 | **Move a page** | Drag it, or **Move earlier**, **Move later** | Alt+Up, Alt+Down |
 | **Delete a page** | **Delete** | Delete, once for each page: holding it deletes only one |
@@ -82,6 +83,8 @@ foreach (ScannedPage page in pages)
 The buttons under a page are icons. Point at one, or reach it with Tab, and it says what it does and its key; a screen reader says so too. If words suit your users better, [choose those](#start-from-your-own-settings).
 
 On a Mac, it is Command instead of Ctrl.
+
+**Turn odds** and **Turn evens** are for a stack scanned on both sides, where all the fronts or all the backs are on their side. They go by the numbers under the pages, and turn each a quarter from how it is now; the other button's menu turns them back. The arrows are there once there is more than one page, and can't be used until [both sides](#both-sides-with-a-one-sided-feeder) of a stack are in order.
 
 New pages come after those already there. If a scan fails, as when paper jams, the dialog says what to do, and the pages before it stay. Closing the dialog with pages in it asks first.
 

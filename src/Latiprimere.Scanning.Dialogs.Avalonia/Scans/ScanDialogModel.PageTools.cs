@@ -141,6 +141,10 @@ internal sealed partial class ScanDialogModel
 			this.OnPropertyChanged(nameof(this.AdjustProblem));
 			this.AdjustCommand.NotifyCanExecuteChanged();
 		}
+		else if (e.PropertyName is nameof(PageList.IsLocked) or nameof(PageList.IsFrozen))
+		{
+			this.NotifyCanTurnSomeChanged();
+		}
 	}
 
 	/// <summary>
