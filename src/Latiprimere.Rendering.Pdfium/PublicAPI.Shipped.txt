@@ -9,6 +9,7 @@ Latiprimere.Rendering.Pdfium.PdfiumOptions.RenderTimeout.get -> System.TimeSpan
 Latiprimere.Rendering.Pdfium.PdfiumOptions.RenderTimeout.set -> void
 Latiprimere.Rendering.Pdfium.PdfiumRasterizer
 Latiprimere.Rendering.Pdfium.PdfiumRasterizer.Combine(System.Collections.Generic.IReadOnlyList<Latiprimere.PrintContent!>! documents, System.IO.Stream! destination, Latiprimere.Rendering.PdfCombineOptions? options = null) -> int
+Latiprimere.Rendering.Pdfium.PdfiumRasterizer.Compose(Latiprimere.PrintContent! document, System.Collections.Generic.IReadOnlyList<Latiprimere.Rendering.PdfSheet!>! sheets, System.IO.Stream! destination, Latiprimere.Rendering.PdfComposeOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> void
 Latiprimere.Rendering.Pdfium.PdfiumRasterizer.Open(System.IO.Stream! content, Latiprimere.Rendering.PdfOpenOptions? options = null) -> Latiprimere.Rendering.IRasterDocument!
 Latiprimere.Rendering.Pdfium.PdfiumRasterizer.PdfiumRasterizer() -> void
 Latiprimere.Rendering.Pdfium.PdfiumRasterizer.PdfiumRasterizer(Latiprimere.Rendering.Pdfium.PdfiumOptions! options) -> void

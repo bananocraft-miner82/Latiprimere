@@ -1,5 +1,11 @@
 #nullable enable
+Latiprimere.Ipp.IppAccessTokenRequest
+Latiprimere.Ipp.IppAccessTokenRequest.IppAccessTokenRequest(System.Uri! printerUri, bool isPreviousTokenRefused) -> void
+Latiprimere.Ipp.IppAccessTokenRequest.IsPreviousTokenRefused.get -> bool
+Latiprimere.Ipp.IppAccessTokenRequest.PrinterUri.get -> System.Uri!
 Latiprimere.Ipp.IppNetworkOptions
+Latiprimere.Ipp.IppNetworkOptions.AccessTokenProvider.get -> System.Func<Latiprimere.Ipp.IppAccessTokenRequest!, System.Threading.CancellationToken, System.Threading.Tasks.ValueTask<string?>>?
+Latiprimere.Ipp.IppNetworkOptions.AccessTokenProvider.set -> void
 Latiprimere.Ipp.IppNetworkOptions.AddressStorePath.get -> string?
 Latiprimere.Ipp.IppNetworkOptions.AddressStorePath.set -> void
 Latiprimere.Ipp.IppNetworkOptions.AllowAnyPrinterUri.get -> bool

@@ -1,2 +1,1 @@
 #nullable enable
-Latiprimere.Rendering.Pdfium.PdfiumRasterizer.Compose(Latiprimere.PrintContent! document, System.Collections.Generic.IReadOnlyList<Latiprimere.Rendering.PdfSheet!>! sheets, System.IO.Stream! destination, Latiprimere.Rendering.PdfComposeOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> void
