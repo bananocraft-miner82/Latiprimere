@@ -1,6 +1,7 @@
 using Latiprimere.Demo.Diagnostics;
 using Latiprimere.Demo.Presentation;
 using Latiprimere.Demo.Printing;
+using Latiprimere.Demo.Scanning;
 using Latiprimere.Demo.Settings;
 using Latiprimere.Demo.ViewModels;
 using Latiprimere.Demo.ViewModels.Prompts;
@@ -64,11 +65,16 @@ internal static class DemoHost
 		services.AddSingleton<IPrintServices, PrintServices>();
 		services.AddSingleton<SettingsChanges>();
 
+		// Scanning, in a container of its own (ADR 0091)
+		services.AddSingleton<IScanServices, ScanServices>();
+
 		// Printers' pictures, fetched within limits; their web pages; the clipboard
 		services.AddSingleton<IIconLoader>(_ => new HttpIconLoader(HttpIconLoader.CreateClient()));
 		services.AddSingleton<ILinkOpener, AvaloniaLinkOpener>();
 		services.AddSingleton<IClipboardWriter, AvaloniaClipboardWriter>();
 		services.AddSingleton<IFileDialogs, AvaloniaFileDialogs>();
+		services.AddSingleton<IPrintDialogs, AvaloniaPrintDialogs>();
+		services.AddSingleton<IScanDialogs, AvaloniaScanDialogs>();
 
 		// The jobs printed in this session, for the Jobs page
 		services.AddSingleton<ISessionJobs, SessionJobs>();
@@ -81,6 +87,7 @@ internal static class DemoHost
 		services.AddSingleton<PageViewModel, PrintersPageViewModel>();
 		services.AddSingleton<PageViewModel, JobsPageViewModel>();
 		services.AddSingleton<PageViewModel, DesignerPageViewModel>();
+		services.AddSingleton<PageViewModel, ScanPageViewModel>();
 		services.AddSingleton<PageViewModel, SettingsPageViewModel>();
 		services.AddSingleton<PageViewModel, DiagnosticsPageViewModel>();
 		services.AddSingleton<PromptHostViewModel>();

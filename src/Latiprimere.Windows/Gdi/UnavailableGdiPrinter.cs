@@ -20,4 +20,11 @@ internal sealed class UnavailableGdiPrinter : IGdiPrinter
 	{
 		throw new PlatformNotSupportedException(ExceptionMessages.WindowsOnly);
 	}
+
+	/// <inheritdoc/>
+	/// <exception cref="PlatformNotSupportedException">Always.</exception>
+	public DriverSettings? ShowSettings(GdiJobSettings settings, nint ownerWindow, CancellationToken cancellationToken)
+	{
+		throw new PlatformNotSupportedException(ExceptionMessages.WindowsOnly);
+	}
 }

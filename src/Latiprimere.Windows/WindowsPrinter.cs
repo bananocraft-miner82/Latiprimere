@@ -1,7 +1,6 @@
 using System.Globalization;
 using System.Xml;
 using Latiprimere.Ipp;
-using Latiprimere.Ipp.Discovery;
 using Latiprimere.Ipp.Documents;
 using Latiprimere.Ipp.Mapping;
 using Latiprimere.Ipp.Raster;
@@ -30,7 +29,7 @@ namespace Latiprimere.Windows;
 /// With <see cref="WindowsOptions.PrintPdfOverIpp"/> on, a PDF job for a queue whose IPP printer is known and accepts
 /// PDF goes straight to the printer instead (ADR 0027).
 /// </remarks>
-internal sealed class WindowsPrinter : IWindowsPrinter
+internal sealed class WindowsPrinter : IWindowsPrinter, IPrinterSettingsWindow
 {
 	/// <summary>
 	/// Goes before the IPP <c>job-id</c> in the ID of a job sent straight to the queue's IPP printer, to tell it from
@@ -155,6 +154,69 @@ internal sealed class WindowsPrinter : IWindowsPrinter
 			() => PrintSchemaText.ToText(this.context.Spool.GetDefaultPrintTicket(this.printerName)),
 			cancellationToken
 		);
+	}
+
+	/// <inheritdoc/>
+	/// <remarks>
+	/// What the driver keeps to itself comes back as <c>windows:devmode</c>, in place of the options' own
+	/// <c>windows:</c> keys, which it then holds. A job with it always goes through the driver (ADR 0027).
+	/// </remarks>
+	public Task<PrintOptions?> ShowSettingsAsync(PrintOptions options, nint ownerWindow = 0, CancellationToken cancellationToken = default)
+	{
+		ArgumentNullException.ThrowIfNull(options);
+
+		WindowsVendorSettings vendorSettings = WindowsVendorOptions.Read(options.VendorOptions);
+
+		return StaThread.RunAsync(() => this.ShowSettings(options, vendorSettings, ownerWindow, cancellationToken), cancellationToken);
+	}
+
+	/// <summary>
+	/// Shows the driver's settings window, and reads what the user chose. Blocks until it closes.
+	/// </summary>
+	/// <param name="options">The options to start from.</param>
+	/// <param name="vendorSettings">Their <c>windows:</c> vendor options.</param>
+	/// <param name="ownerWindow">The window it belongs to, or zero.</param>
+	/// <param name="cancellationToken">Closes the window.</param>
+	/// <returns>The options to print with, or <see langword="null"/> if the user cancelled.</returns>
+	private PrintOptions? ShowSettings
+	(
+		PrintOptions          options,
+		WindowsVendorSettings vendorSettings,
+		nint                  ownerWindow,
+		CancellationToken     cancellationToken
+	)
+	{
+		// The window starts from the settings a job with these options would have
+		PrintOptions shown = this.ChooseQualityOrResolution(BookletRules.WithBookletSides(options));
+		PaperChoice paper = this.FindPaperAndBin(shown, vendorSettings.DevMode);
+		List<byte[]> tickets = this.CreatePrintTickets(shown, vendorSettings);
+
+		if (shown.Borderless)
+		{
+			this.AddBorderlessTicket(tickets, shown, vendorSettings, paper);
+		}
+
+		GdiJobSettings settings = new GdiJobSettings
+		{
+			PrinterName  = this.printerName,
+			Options      = shown,
+			PaperId      = paper.PaperId,
+			BinId        = paper.BinId,
+			CustomPaper  = paper.CustomPaper,
+			MediaTypeId  = paper.MediaTypeId,
+			SavedDevMode = vendorSettings.DevMode,
+			PrintTickets = tickets
+		};
+
+		if (this.context.Gdi.ShowSettings(settings, ownerWindow, cancellationToken) is not DriverSettings chosen)
+		{
+			return null;
+		}
+
+		WindowsCapabilitiesRecord record = this.context.Spool.GetCapabilities(this.printerName, includePrintSchema: false)
+			?? throw new PrintException(ExceptionMessages.FormatPrinterNoLongerAvailable(this.printerName));
+
+		return DriverSettingsMapper.AddTo(options, chosen, record);
 	}
 
 	/// <inheritdoc/>
@@ -1262,7 +1324,7 @@ internal sealed class WindowsPrinter : IWindowsPrinter
 	/// <returns>Whether it is the queue's printer; one that doesn't report a UUID isn't trusted.</returns>
 	private static bool IsSamePrinter(string uuid, SharpIpp.Protocol.Models.PrinterDescriptionAttributes? attributes)
 	{
-		string? reported = attributes is null ? null : DnsSdServiceMapper.NormalizeUuid(IppValueReader.ReadReference(attributes.PrinterUUID));
+		string? reported = attributes is null ? null : DnsSdText.NormalizeUuid(IppValueReader.ReadReference(attributes.PrinterUUID));
 
 		return reported == uuid;
 	}
@@ -1382,7 +1444,7 @@ internal sealed class WindowsPrinter : IWindowsPrinter
 			() =>
 			{
 				// Before the document is opened, so a size or tray the driver lacks fails without rendering anything
-				PaperChoice paper = this.FindPaperAndBin(options);
+				PaperChoice paper = this.FindPaperAndBin(options, vendorSettings.DevMode);
 
 				// Also before, so a feature or option the printer lacks fails without rendering anything
 				List<byte[]> tickets = this.CreatePrintTickets(options, vendorSettings);
@@ -1683,7 +1745,7 @@ internal sealed class WindowsPrinter : IWindowsPrinter
 		}
 
 		return WindowsCapabilitiesMapper.ToCapabilities(record).DefaultMediaSize
-			?? (RegionInfo.CurrentRegion.IsMetric ? MediaSize.A4 : MediaSize.Letter);
+			?? this.context.UsualPaper;
 	}
 
 	/// <summary>
@@ -1814,12 +1876,14 @@ internal sealed class WindowsPrinter : IWindowsPrinter
 	/// when one is chosen.
 	/// </summary>
 	/// <param name="options">The print options.</param>
+	/// <param name="savedDevMode">The job's <c>windows:devmode</c>, whose paper is kept if it has the chosen size, or
+	/// <see langword="null"/>.</param>
 	/// <returns>The driver's numbers, each <see langword="null"/> when not chosen; a size the driver doesn't list but
 	/// takes as a custom size comes as its dimensions instead.</returns>
 	/// <exception cref="NotSupportedException">The driver doesn't list the chosen size, tray or type, nor take the
 	/// size as a custom one.</exception>
 	/// <exception cref="PrintException">The printer can no longer be found.</exception>
-	private PaperChoice FindPaperAndBin(PrintOptions options)
+	private PaperChoice FindPaperAndBin(PrintOptions options, byte[]? savedDevMode)
 	{
 		if (options.MediaSize is null && options.InputTray is null && options.MediaType is null && options.Resolution is null)
 		{
@@ -1837,7 +1901,7 @@ internal sealed class WindowsPrinter : IWindowsPrinter
 
 		if (options.MediaSize is not null)
 		{
-			paperId = WindowsCapabilitiesMapper.FindPaperId(record, options.MediaSize.Name);
+			paperId = WindowsCapabilitiesMapper.FindPaperId(record, options.MediaSize.Name, WindowsVendorOptions.ReadPaperId(savedDevMode));
 
 			// A size the driver doesn't list may still be one it takes as a custom size (ADR 0056)
 			if (paperId is null && WindowsCapabilitiesMapper.ToCustomRange(record)?.Contains(options.MediaSize) == true)

@@ -117,7 +117,7 @@ public static class ManualScenarios
 	{
 		Id = "manual.tray",
 		Area = ScenarioArea.Manual,
-		Title = "The paper comes from the tray the person chooses from the capabilities",
+		Title = "The paper comes from the tray the person chooses, with the page shrunk to fit the paper size they choose",
 		Needs = TargetNeeds.Person,
 		Timeout = ManualPrinting.ScenarioTimeout,
 		RunAsync = ManualScenarios.TrayAsync
@@ -350,8 +350,8 @@ public static class ManualScenarios
 
 		await ManualPrinting.PrintAsync(context, printer, TestDocuments.MixedOnePage, new PrintOptions { Orientation = PageOrientation.Landscape });
 
-		// CUPS 2.4 on Linux keeps a PDF's own orientation, so the first is expected to fail there; macOS's CUPS turns
-		// the page, and print-scaling auto-fit should keep it from being cut off
+		// CUPS 2.4 on Linux keeps a PDF's own orientation, so the first is expected to fail there; macOS's CUPS would cut
+		// off the page's ends, so Latiprimere turns and shrinks it first
 		await context.AskPersonAsync("the page is landscape", "Is the page printed across the paper, so it reads with the paper turned sideways?");
 		await context.AskPersonAsync("the whole page is there", "Are the heading, every line of text and the whole picture there, with nothing cut off at the top or bottom?");
 	}
@@ -433,7 +433,24 @@ public static class ManualScenarios
 		}
 
 		InputTray tray = capabilities.InputTrays[choice.Value];
-		await ManualPrinting.PrintAsync(context, printer, TestDocuments.MixedOnePage, new PrintOptions { InputTray = tray });
+
+		// The printer may not say what paper is in the tray, and without a size the page is laid out for its default
+		// paper, which a photo tray's isn't
+		int? size = capabilities.MediaSizes.Count == 0 ? null : await context.Person.ChooseAsync
+		(
+			$"What size is the paper in {tray.Name}? The A4 page is shrunk to fit it.",
+			capabilities.MediaSizes.Select(media => $"{media.DisplayName} ({media.Name})").ToList(),
+			context.CancellationToken
+		);
+
+		if (size is null)
+		{
+			context.Skip("the person chose no paper size, so the page could be sent for the wrong one");
+		}
+
+		MediaSize paper = capabilities.MediaSizes[size.Value];
+		await ManualPrinting.PrintAsync(context, printer, TestDocuments.MixedOnePage, new PrintOptions { InputTray = tray, MediaSize = paper });
 		await context.AskPersonAsync($"the paper came from {tray.Name}", $"Did the paper come from {tray.Name}?");
+		await context.AskPersonAsync($"the whole page is there on {paper.DisplayName}", "Are the heading, every line of text and the whole picture there, with nothing cut off?");
 	}
 }

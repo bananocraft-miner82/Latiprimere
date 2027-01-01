@@ -131,7 +131,7 @@ public sealed class DemoOutboxTests : IDisposable
 		// Assert
 		Assert.True(tab.HasOutbox);
 		Assert.Null(tab.PrintError);
-		Assert.StartsWith("Queued as outbox job ", tab.OutboxResult, StringComparison.Ordinal);
+		Assert.StartsWith("Queued as outbox job ", tab.Outcome, StringComparison.Ordinal);
 		Assert.Equal("Hello", System.Text.Encoding.UTF8.GetString(Assert.Single(Assert.Single(this.office.SubmittedTogether)).Document));
 		Assert.Null(tab.LastJob);
 		Assert.Empty(jobs.Jobs);

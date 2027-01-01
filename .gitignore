@@ -65,3 +65,6 @@ nunit-*.xml
 
 # The test fonts script's Python environment (tools/test-fonts)
 .venv-test-fonts/
+
+# Jobs waiting in the cloud-printing sample (samples/Latiprimere.CloudPrinting.Web)
+cloud-print-jobs/

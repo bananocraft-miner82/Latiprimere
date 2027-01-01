@@ -238,6 +238,7 @@ static Latiprimere.Documents.Commands.ZplFont.Builtin(char name, int heightDots 
 static Latiprimere.Documents.Commands.ZplFont.Scalable(int heightDots, int widthDots = 0) -> Latiprimere.Documents.Commands.ZplFont!
 static Latiprimere.Documents.Commands.ZplFont.Stored(string! fileName, int heightDots, int widthDots = 0) -> Latiprimere.Documents.Commands.ZplFont!
 static Latiprimere.Documents.Commands.ZplLabel.Combine(System.Collections.Generic.IEnumerable<Latiprimere.Documents.Commands.ZplLabel!>! labels) -> Latiprimere.PrintContent!
+static Latiprimere.Documents.Commands.ZplLabel.Combine(System.Collections.Generic.IEnumerable<Latiprimere.Documents.Commands.ZplLabel!>! labels, int copies) -> Latiprimere.PrintContent!
 static Latiprimere.Documents.Commands.ZplLabelSettings.Default.get -> Latiprimere.Documents.Commands.ZplLabelSettings!
 static Latiprimere.Documents.Commands.ZplLabelSettings.operator !=(Latiprimere.Documents.Commands.ZplLabelSettings? left, Latiprimere.Documents.Commands.ZplLabelSettings? right) -> bool
 static Latiprimere.Documents.Commands.ZplLabelSettings.operator ==(Latiprimere.Documents.Commands.ZplLabelSettings? left, Latiprimere.Documents.Commands.ZplLabelSettings? right) -> bool

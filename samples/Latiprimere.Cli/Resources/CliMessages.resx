@@ -34,6 +34,10 @@
   Latiprimere.Cli outbox print &lt;printer-id&gt; &lt;file&gt; [&lt;file&gt;...] [print's options]
   Latiprimere.Cli outbox run|list
   Latiprimere.Cli outbox cancel &lt;job-id&gt;
+  Latiprimere.Cli scanners
+  Latiprimere.Cli scan-caps &lt;scanner-id&gt;
+  Latiprimere.Cli scan &lt;scanner-id&gt; &lt;file.pdf&gt;|&lt;folder&gt; [--source glass|feeder] [--two-sided]
+                 [--color color|gray|bw] [--resolution DPI] [--paper NAME] [--scanner-pdf]
 
 Files ending .png, .jpg or .jpeg are sent as images, .txt as UTF-8 text, others as PDF, unless --raw is given. --cancel cancels the job straight after submitting it.
 Several files print as one job, each starting on a new sheet, copies being whole sets; --pages and --booklet need one file.
@@ -85,7 +89,14 @@ with the port, such as socket://192.168.1.30:9100.
 Set LATIPRIMERE_KERBEROS to 1 to sign in to the CUPS server and to network printers with this computer's Kerberos
 ticket, from a domain logon or kinit; network printers get it over ipps:// only. For a server reached by IP address,
 set it to the server's principal instead, such as HTTP/print.example.com, which network printers then get only if
-listed in LATIPRIMERE_IPP_PRINTERS.</value>
+listed in LATIPRIMERE_IPP_PRINTERS.
+scan saves everything as one PDF if the name ends .pdf, or otherwise each page as page-1.jpg and on in that folder. It
+uses the feeder if there is paper in it, or else the glass, in colour at about 300 dpi. Give --paper, such as
+iso_a4_210x297mm, for the feeder: without it, some scanners make every page as long as the longest sheet they take.
+--scanner-pdf saves the PDF the scanner makes itself. If a scan fails partway, the pages before are kept. Ctrl+C stops
+the scanner. Scanners on the network are found automatically; list others in LATIPRIMERE_SCANNERS (comma-separated
+URIs, for example http://192.168.1.20/eSCL). Trust the certificates of scanners reached over https:// by listing their
+SHA-256 fingerprints in LATIPRIMERE_SCANNER_FINGERPRINTS.</value>
 	</data>
 	<data name="PrintersHeading" xml:space="preserve">
 		<value>Printers:</value>
@@ -576,5 +587,87 @@ listed in LATIPRIMERE_IPP_PRINTERS.</value>
 	<data name="OutboxJobCanceled" xml:space="preserve">
 		<value>Canceled job {0}.</value>
 		<comment>{0} is the outbox's job ID.</comment>
+	</data>
+	<data name="ScannersHeading" xml:space="preserve">
+		<value>Scanners:</value>
+		<comment>Heading above the scanner list.</comment>
+	</data>
+	<data name="ScannerLine" xml:space="preserve">
+		<value>  {0}  ({1}, {2})</value>
+		<comment>{0} is the scanner's name, {1} its ID, {2} its scan system, such as eSCL.</comment>
+	</data>
+	<data name="NoScanners" xml:space="preserve">
+		<value>No scanners found.</value>
+	</data>
+	<data name="ScanFailed" xml:space="preserve">
+		<value>Scanning failed: {0}</value>
+		<comment>{0} is the reason, from the exception message.</comment>
+	</data>
+	<data name="TrustScannerCertificateHint" xml:space="preserve">
+		<value>To trust this scanner, check that the fingerprint matches the one on its own web page, then list it in {0}: {0}={1}</value>
+		<comment>{0} is the environment variable, {1} the certificate's SHA-256 fingerprint.</comment>
+	</data>
+	<data name="ScannerUriInvalid" xml:space="preserve">
+		<value>{0} must list http or https URIs, separated by commas, but '{1}' isn't one.</value>
+		<comment>{0} is the environment variable, {1} the value.</comment>
+	</data>
+	<data name="MissingScanCapabilitiesArguments" xml:space="preserve">
+		<value>scan-caps needs a scanner ID.</value>
+	</data>
+	<data name="MissingScanArguments" xml:space="preserve">
+		<value>scan needs a scanner ID, and a PDF or a folder to save to.</value>
+	</data>
+	<data name="ScanOptionInvalid" xml:space="preserve">
+		<value>{0} can't be '{1}'.</value>
+		<comment>{0} is the option, {1} its value, or empty.</comment>
+	</data>
+	<data name="ScannerStateLabel" xml:space="preserve">
+		<value>State</value>
+		<comment>Label of what the scanner is doing, such as Idle.</comment>
+	</data>
+	<data name="ScannerFeederState" xml:space="preserve">
+		<value>Feeder</value>
+		<comment>Label of what the feeder reports, such as Empty.</comment>
+	</data>
+	<data name="ScannerFeederCapacity" xml:space="preserve">
+		<value>Feeder holds</value>
+		<comment>Label of how many sheets the feeder holds.</comment>
+	</data>
+	<data name="ScannerFlatbed" xml:space="preserve">
+		<value>Glass</value>
+	</data>
+	<data name="ScannerFeeder" xml:space="preserve">
+		<value>Feeder, one side</value>
+	</data>
+	<data name="ScannerFeederDuplex" xml:space="preserve">
+		<value>Feeder, two sides</value>
+	</data>
+	<data name="ScanSourceLine" xml:space="preserve">
+		<value>  {0}: up to {1:0.#} x {2:0.#} mm</value>
+		<comment>{0} is where it scans from, {1} and {2} the widest and longest it scans there.</comment>
+	</data>
+	<data name="ScanColours" xml:space="preserve">
+		<value>  Colours</value>
+	</data>
+	<data name="ScanResolutions" xml:space="preserve">
+		<value>  Resolutions (dpi)</value>
+	</data>
+	<data name="ScanFormats" xml:space="preserve">
+		<value>  Formats</value>
+	</data>
+	<data name="ScanStarted" xml:space="preserve">
+		<value>Scanning with {0}: {1}, {2}, {3} dpi.</value>
+		<comment>{0} is the scanner's name, {1} where it scans from, {2} the colours, {3} the resolution.</comment>
+	</data>
+	<data name="ScanSaved" xml:space="preserve">
+		<value>Saved {0}</value>
+		<comment>{0} is the file's path.</comment>
+	</data>
+	<data name="ScanPartlySaved" xml:space="preserve">
+		<value>The scan failed partway. The pages before that are in {0}</value>
+		<comment>{0} is the PDF's path.</comment>
+	</data>
+	<data name="ScanStopped" xml:space="preserve">
+		<value>Stopped, and nothing more is scanned.</value>
 	</data>
 </root>

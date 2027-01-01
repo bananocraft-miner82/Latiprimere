@@ -18,9 +18,9 @@
 		<PackageReference Include="xunit.v3" />
 	</ItemGroup>
 
-	<!-- The designer's tests use Avalonia, whose Avalonia.BuildServices sends telemetry about each build; referencing it
+	<!-- The designer's and the dialogs' tests use Avalonia, whose Avalonia.BuildServices sends telemetry about each build; referencing it
 	     without its build assets keeps that task out, as for the demo and the designer (ADR 0068, D1; ADR 0081, D2) -->
-	<ItemGroup Condition="'$(MSBuildProjectName)' == 'Latiprimere.Documents.Designer.Tests'">
+	<ItemGroup Condition="'$(MSBuildProjectName)' == 'Latiprimere.Documents.Designer.Tests' Or '$(MSBuildProjectName)' == 'Latiprimere.Dialogs.Avalonia.Tests' Or '$(MSBuildProjectName)' == 'Latiprimere.Scanning.Dialogs.Avalonia.Tests' Or '$(MSBuildProjectName)' == 'Latiprimere.Scanning.Dialogs.Avalonia.Decoding.Tests'">
 		<PackageReference Include="Avalonia.BuildServices" ExcludeAssets="build;buildTransitive;analyzers" PrivateAssets="all" />
 	</ItemGroup>
 

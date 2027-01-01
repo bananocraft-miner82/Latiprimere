@@ -1,4 +1,3 @@
-using Latiprimere.Designer.Printing;
 using Latiprimere.Designer.Tests.Fakes;
 using Latiprimere.Documents;
 using Xunit;
@@ -7,7 +6,7 @@ namespace Latiprimere.Designer.Tests;
 
 /// <summary>
 /// Exporting and printing from the main window (ADR 0081, D11): the document as it's shown, filled or with its
-/// placeholders, written as PDF or sent to the print dialog, and why not when it can't be.
+/// placeholders, written as PDF or printed, and why not when it can't be.
 /// </summary>
 public sealed class MainWindowPrintingTests : IDisposable
 {
@@ -102,19 +101,19 @@ public sealed class MainWindowPrintingTests : IDisposable
 	}
 
 	[Fact]
-	public async Task GivenADocumentThatFitsNoPageWhenPrintedThenItSaysWhyAndNoDialogOpens()
+	public async Task GivenADocumentThatFitsNoPageWhenPrintedThenItSaysWhyAndPrintsNothing()
 	{
 		// Arrange
 		FakeDesignerSurface designer = new FakeDesignerSurface { Page = PageSettings.For(MediaSize.Custom(80, 21)) };
-		FakeDialogs dialogs = new FakeDialogs();
-		MainWindowViewModel window = new MainWindowViewModel(designer, dialogs, () => new FakePrinting());
+		FakeDocumentPrinting printing = new FakeDocumentPrinting();
+		MainWindowViewModel window = new MainWindowViewModel(designer, new FakeDialogs(), printing);
 
 		// Act
 		await window.PrintCommand.ExecuteAsync(null);
 
 		// Assert
 		Assert.NotNull(window.Error);
-		Assert.Empty(dialogs.PrintShown);
+		Assert.Empty(printing.Printed);
 	}
 
 	[Fact]
@@ -130,69 +129,60 @@ public sealed class MainWindowPrintingTests : IDisposable
 		Assert.False(canPrint);
 	}
 
-	[Fact]
-	public async Task GivenPrintingWhenPrintedThenTheDialogGetsThePdfAndPrintingIsMadeOnce()
+	/// <summary>
+	/// What is printed is the document as the pages show it.
+	/// </summary>
+	/// <param name="filled">Whether the pages are shown filled.</param>
+	[Theory]
+	[InlineData(true)]
+	[InlineData(false)]
+	public async Task GivenTheDocumentShownWhenPrintedThenItsPdfPaperAndNameAre(bool filled)
 	{
 		// Arrange
-		FakeDesignerSurface designer = new FakeDesignerSurface { IsFilled = true };
-		FakeDialogs dialogs = new FakeDialogs();
-		int made = 0;
-		FakePrinting printing = new FakePrinting();
-		printing.Printers.Add(FakePrinting.Printer("Office"));
-		MainWindowViewModel window = new MainWindowViewModel(designer, dialogs, () =>
-		{
-			made++;
-
-			return printing;
-		});
+		FakeDesignerSurface designer = new FakeDesignerSurface { IsFilled = filled, Page = PageSettings.For(MediaSize.A5) };
+		FakeDocumentPrinting printing = new FakeDocumentPrinting();
+		MainWindowViewModel window = new MainWindowViewModel(designer, new FakeDialogs(), printing);
 
 		// Act
 		await window.PrintCommand.ExecuteAsync(null);
-		await window.PrintCommand.ExecuteAsync(null);
 
 		// Assert
-		Assert.Equal(2, dialogs.PrintShown.Count);
-		Assert.Equal(1, made);
-		Assert.Equal([true, true], designer.Made);
-		PrintDialogViewModel dialog = dialogs.PrintShown[0];
-		Assert.Equal("Untitled", dialog.JobName);
-		await dialog.LoadAsync(TestContext.Current.CancellationToken);
-		Assert.Equal("Office", dialog.SelectedPrinter?.Id);
+		(byte[] pdf, MediaSize paper, string jobName) = Assert.Single(printing.Printed);
+		Assert.Equal([filled], designer.Made);
+		Assert.StartsWith("%PDF-", System.Text.Encoding.ASCII.GetString(pdf, 0, 5), StringComparison.Ordinal);
+		Assert.Equal((MediaSize.A5, "Untitled"), (paper, jobName));
 	}
 
 	[Fact]
-	public async Task GivenARollWhenPrintedThenThePaperChosenIsAsLongAsItsPage()
+	public async Task GivenARollWhenPrintedThenItsPaperIsAsLongAsItsPage()
 	{
-		// Arrange — the printer has the paper this page comes to
+		// Arrange
 		FakeDesignerSurface designer = new FakeDesignerSurface { Page = PageSettings.ForRoll(Length.FromMillimeters(80)) };
-		MediaSize paper = designer.ToDocument(false).GetPaper();
-		FakeDialogs dialogs = new FakeDialogs();
-		FakePrinting printing = new FakePrinting { Paper = { ["Till"] = [MediaSize.A4, paper] } };
-		printing.Printers.Add(FakePrinting.Printer("Till"));
-		MainWindowViewModel window = new MainWindowViewModel(designer, dialogs, () => printing);
+		FakeDocumentPrinting printing = new FakeDocumentPrinting();
+		MainWindowViewModel window = new MainWindowViewModel(designer, new FakeDialogs(), printing);
 
 		// Act
 		await window.PrintCommand.ExecuteAsync(null);
-		await dialogs.PrintShown[0].LoadAsync(TestContext.Current.CancellationToken);
 
 		// Assert
+		MediaSize paper = Assert.Single(printing.Printed).Paper;
+		Assert.Equal(80, paper.WidthMillimeters, 1);
 		Assert.InRange(paper.HeightMillimeters, 10, 20);
-		Assert.Equal(paper, dialogs.PrintShown[0].SelectedPaper);
 	}
 
 	[Fact]
-	public async Task GivenDataThatDoesntFillWhenPrintedThenItSaysWhyAndNoDialogOpens()
+	public async Task GivenDataThatDoesntFillWhenPrintedThenItSaysWhyAndPrintsNothing()
 	{
 		// Arrange
 		FakeDesignerSurface designer = new FakeDesignerSurface { IsFilled = true, FillFails = "Lines isn't a list." };
-		FakeDialogs dialogs = new FakeDialogs();
-		MainWindowViewModel window = new MainWindowViewModel(designer, dialogs, () => new FakePrinting());
+		FakeDocumentPrinting printing = new FakeDocumentPrinting();
+		MainWindowViewModel window = new MainWindowViewModel(designer, new FakeDialogs(), printing);
 
 		// Act
 		await window.PrintCommand.ExecuteAsync(null);
 
 		// Assert
-		Assert.Empty(dialogs.PrintShown);
+		Assert.Empty(printing.Printed);
 		Assert.Contains("Lines isn't a list.", window.Error, StringComparison.Ordinal);
 	}
 }

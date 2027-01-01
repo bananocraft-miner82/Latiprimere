@@ -120,6 +120,36 @@ services.AddLatiprimereIpp(options =>
 
 Only Kerberos is sent, not NTLM. For a CUPS server that asks for Kerberos, see [CUPS servers and the Windows spooler](/docs/print-systems/cups-and-windows/#a-server-that-asks-for-kerberos).
 
+## Access tokens
+
+Printers and print servers behind a cloud sign-in can ask for an OAuth access token. Set `AccessTokenProvider` to a function that gives one:
+
+```csharp
+ServiceCollection services = new ServiceCollection();
+
+services.AddLatiprimere();
+services.AddLatiprimerePdfium();
+services.AddLatiprimereIpp(options =>
+{
+	options.PrinterUris.Add(new Uri("ipps://print.example.com/ipp/print"));
+
+	// Asked before every request to a printer in PrinterUris, so the token comes from your sign-in library's cache
+	options.AccessTokenProvider = async (request, cancellationToken) =>
+		await getToken(request.PrinterUri, request.IsPreviousTokenRefused, cancellationToken);
+});
+```
+
+`getToken` is your own function, over a sign-in library such as MSAL. Latiprimere signs nobody in, and neither keeps nor logs tokens.
+
+- **Only to the printers in `PrinterUris`,** matched by host and port. Whoever holds a token can use it, so a printer that was only found on the network gets none.
+- **Only over IPPS.** A printer that asks for a token at its plain `ipp://` address is sent nothing, and the `PrintAuthenticationException` says to use its `ipps://` address. There is no option to send one in clear text.
+- **Called before every request,** and from several threads at once, so take the token from a cache.
+- **When a printer refuses a token,** as it does an expired one, the function is called again with `IsPreviousTokenRefused` set: get a new token then, past the cache. The request is sent once more, unless it had a document. Latiprimere asks the printer to check each job before sending it, so an expired token is nearly always replaced before the document goes. With `ValidateJobs` off, the job fails with a `PrintAuthenticationException`, and the next one gets a new token.
+- **Which printer gets what:** a printer in `PrinterKerberos` or `PrinterCredentials` gets those, and the function isn't called. If it returns `null`, the shared `Kerberos` or `Credentials` are sent, if set.
+- **If the function throws,** the request isn't sent. The `PrintAuthenticationException` has your function's exception inside it, and `IsCredentialUnavailable` set, as trying again later may work. The [outbox](../guides/jobs-for-printers-that-are-off.md) does so by itself.
+
+Access tokens are for printers reached directly, not for CUPS servers or Windows queues. They have been tried on a simulated printer only.
+
 ## Printers found on the network
 
 Once a certificate is pinned or the callback is set, a printer found on the network that announces both an IPP and an IPPS address is reached over IPPS. If its certificate isn't trusted, or nothing answers at its IPPS address, it's reached over plain IPP instead, without any password, and that's logged as a warning. With neither set, printers found on the network are reached over plain IPP, as when IPPS wasn't supported. An IPPS address is only taken from an announcement by the same host as the printer's IPP one.

@@ -10,8 +10,7 @@ using Latiprimere.Demo.ViewModels.Printing;
 namespace Latiprimere.Demo.Views;
 
 /// <summary>
-/// Draws a page of the preview: the paper to scale, the page rendered on it as it prints, and where the printer can
-/// print on it.
+/// Draws a page scanned: the paper to scale, and the page rendered on it.
 /// </summary>
 [SuppressMessage(
 	"Reliability",
@@ -24,12 +23,9 @@ internal sealed class PreviewView : Control
 		AvaloniaProperty.Register<PreviewView, PreviewPicture?>(nameof(Picture));
 
 	private const double Padding = 12;          // Room around the paper, in pixels
-	private const double DashLength = 4;        // The printable area's outline's dashes, in pixels
 	private const double Dpi = 96;              // The resolution a rendered page's bitmap claims
 
 	private static readonly IPen PaperPen = new Pen(Brushes.Gray, 1);
-	private static readonly IPen AreaPen = new Pen(Brushes.DodgerBlue, 1, new DashStyle([PreviewView.DashLength, PreviewView.DashLength], 0));
-	private static readonly IBrush DimBrush = new SolidColorBrush(Colors.White, 0.7);
 
 	private Bitmap? bitmap;           // The picture's page, made once for each picture
 	private PreviewPicture? drawnFor; // The picture the bitmap was made for
@@ -82,27 +78,10 @@ internal sealed class PreviewView : Control
 
 		context.DrawRectangle(Brushes.White, PreviewView.PaperPen, paper);
 
-		// The page as it prints, which covers the paper
+		// The page, which covers the paper
 		if (this.BitmapFor(picture) is Bitmap page)
 		{
 			context.DrawImage(page, paper);
-		}
-
-		// Where the printer can print, then the page faded if it isn't printed
-		if (picture.Margins is PageMargins margins)
-		{
-			Rect area = new Rect(
-				paper.X + (margins.LeftMillimeters * scale),
-				paper.Y + (margins.TopMillimeters * scale),
-				Math.Max(0, paper.Width - ((margins.LeftMillimeters + margins.RightMillimeters) * scale)),
-				Math.Max(0, paper.Height - ((margins.TopMillimeters + margins.BottomMillimeters) * scale)));
-
-			context.DrawRectangle(null, PreviewView.AreaPen, area);
-		}
-
-		if (picture.Dimmed)
-		{
-			context.DrawRectangle(PreviewView.DimBrush, null, paper);
 		}
 	}
 

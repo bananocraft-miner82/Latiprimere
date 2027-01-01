@@ -20,6 +20,15 @@ internal static class DevModeConstants
 	/// <summary>DM_FORMNAME: a form chosen by name, which some drivers prefer to <c>dmPaperSize</c>.</summary>
 	internal const uint FieldFormName = 0x00010000;
 
+	/// <summary>All the ways a DEVMODE can give its paper.</summary>
+	internal const uint PaperFields = DevModeConstants.FieldPaperSize
+									  | DevModeConstants.FieldPaperWidth
+									  | DevModeConstants.FieldPaperLength
+									  | DevModeConstants.FieldFormName;
+
+	/// <summary>CCHFORMNAME: the characters <c>dmFormName</c> holds.</summary>
+	internal const int FormNameLength = 32;
+
 	/// <summary>DM_DEFAULTSOURCE.</summary>
 	internal const uint FieldDefaultSource = 0x00000200;
 
@@ -53,6 +62,9 @@ internal static class DevModeConstants
 	/// <summary>DMRES_DRAFT.</summary>
 	internal const short QualityDraft = -1;
 
+	/// <summary>DMRES_LOW.</summary>
+	internal const short QualityLow = -2;
+
 	/// <summary>DMRES_MEDIUM, Windows' nearest to normal quality.</summary>
 	internal const short QualityMedium = -3;
 
@@ -85,6 +97,12 @@ internal static class DevModeConstants
 
 	/// <summary>DocumentProperties mode: write the result to the output buffer (DM_OUT_BUFFER).</summary>
 	internal const uint ModeOutBuffer = 2;
+
+	/// <summary>DocumentProperties mode: show the driver's settings window (DM_IN_PROMPT).</summary>
+	internal const uint ModeInPrompt = 4;
+
+	/// <summary>DocumentProperties result: the user accepted the window (IDOK), rather than cancelling it (IDCANCEL, 2).</summary>
+	internal const int ResultOk = 1;
 
 	/// <summary>DocumentProperties mode: merge the input buffer's settings (DM_IN_BUFFER).</summary>
 	internal const uint ModeInBuffer = 8;

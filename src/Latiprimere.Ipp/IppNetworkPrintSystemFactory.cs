@@ -24,6 +24,11 @@ public static class IppNetworkPrintSystemFactory
 	private const string PrinterKerberosOptionName = "IppNetworkOptions.PrinterKerberos";
 
 	/// <summary>
+	/// The option that turns access tokens on, as messages name it.
+	/// </summary>
+	private const string AccessTokenOptionName = "IppNetworkOptions.AccessTokenProvider";
+
+	/// <summary>
 	/// Creates a print system that prints directly to IPP printers on the network.
 	/// </summary>
 	/// <param name="options">The configuration, or <see langword="null"/> for discovery only.</param>
@@ -105,7 +110,7 @@ public static class IppNetworkPrintSystemFactory
 		IppNetworkPrintSystemFactory.ValidatePrinterUris(options);
 
 		// Certificates: the system's trust, then pinned fingerprints, then the application's check (ADR 0037)
-		IppCertificateTrust trust = IppNetworkPrintSystemFactory.CreateCertificateTrust(options);
+		CertificateTrust trust = IppNetworkPrintSystemFactory.CreateCertificateTrust(options);
 		IppConnectionSecurity security = IppNetworkPrintSystemFactory.CreateConnectionSecurity(options, trust);
 
 		HttpClient httpClient = IppHttpClientFactory.CreateForTcp(options.ConnectTimeout, security, options.UploadStallTimeout);
@@ -185,7 +190,7 @@ public static class IppNetworkPrintSystemFactory
 	/// <exception cref="ArgumentException">A credential has no user name, or one containing a colon; or a printer
 	/// credential's or <see cref="IppNetworkOptions.PrinterKerberos"/> URI isn't an absolute ipp or ipps URI, or the
 	/// latter is an IP address or a <c>.local</c> name without a principal.</exception>
-	internal static IppConnectionSecurity CreateConnectionSecurity(IppNetworkOptions options, IppCertificateTrust trust)
+	internal static IppConnectionSecurity CreateConnectionSecurity(IppNetworkOptions options, CertificateTrust trust)
 	{
 		ArgumentNullException.ThrowIfNull(options);
 		ArgumentNullException.ThrowIfNull(trust);
@@ -216,7 +221,11 @@ public static class IppNetworkPrintSystemFactory
 		{
 			RequiresTls               = options.RequireEncryption,
 			KerberosOptionName        = IppNetworkPrintSystemFactory.KerberosOptionName,
-			PrinterKerberosOptionName = IppNetworkPrintSystemFactory.PrinterKerberosOptionName
+			PrinterKerberosOptionName = IppNetworkPrintSystemFactory.PrinterKerberosOptionName,
+			AccessTokenOptionName     = IppNetworkPrintSystemFactory.AccessTokenOptionName,
+			AccessTokens              = options.AccessTokenProvider is null
+				? null
+				: new AccessTokenAuthentication(options.AccessTokenProvider, options.PrinterUris)
 		};
 
 		return options.Kerberos is null && options.PrinterKerberos.Count == 0
@@ -329,7 +338,7 @@ public static class IppNetworkPrintSystemFactory
 	/// <param name="options">The options.</param>
 	/// <returns>The check.</returns>
 	/// <exception cref="ArgumentException">A fingerprint isn't 32 bytes in hexadecimal.</exception>
-	internal static IppCertificateTrust CreateCertificateTrust(IppNetworkOptions options)
+	internal static CertificateTrust CreateCertificateTrust(IppNetworkOptions options)
 	{
 		ArgumentNullException.ThrowIfNull(options);
 

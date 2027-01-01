@@ -10,6 +10,7 @@ public sealed class StatusChangesTests
 {
 	[Theory]
 	[InlineData(nameof(PrintJobStatus.State))]
+	[InlineData(nameof(PrintJobStatus.IsEndUnknown))]
 	[InlineData(nameof(PrintJobStatus.StateMessage))]
 	[InlineData(nameof(PrintJobStatus.StateReasons))]
 	[InlineData(nameof(PrintJobStatus.PagesCompleted))]
@@ -24,13 +25,14 @@ public sealed class StatusChangesTests
 		PrintJobStatus current = property switch
 		{
 			nameof(PrintJobStatus.State)                     => previous with { State = PrintJobState.Completed },
+			nameof(PrintJobStatus.IsEndUnknown)              => previous with { IsEndUnknown = true },
 			nameof(PrintJobStatus.StateMessage)              => previous with { StateMessage = "Printing page 2" },
 			nameof(PrintJobStatus.StateReasons)              => previous with { StateReasons = ["job-printing"] },
 			nameof(PrintJobStatus.PagesCompleted)            => previous with { PagesCompleted = 2 },
 			nameof(PrintJobStatus.ImpressionsCompleted)      => previous with { ImpressionsCompleted = 2 },
 			nameof(PrintJobStatus.SheetsCompleted)           => previous with { SheetsCompleted = 1 },
 			nameof(PrintJobStatus.ColorImpressionsCompleted) => previous with { ColorImpressionsCompleted = 1 },
-			_                                                => previous with { MonochromeImpressionsCompleted = 1 },
+			_                                                => previous with { MonochromeImpressionsCompleted = 1 }
 		};
 
 		// Act
@@ -83,7 +85,7 @@ public sealed class StatusChangesTests
 			nameof(PrinterStatus.StateMessage)    => previous with { StateMessage = "Warming up" },
 			nameof(PrinterStatus.StateReasons)    => previous with { StateReasons = ["toner-low-warning"] },
 			nameof(PrinterStatus.IsAcceptingJobs) => previous with { IsAcceptingJobs = false },
-			_                                     => StatusChangesTests.CreatePrinterStatus(new PrinterSupply { Name = "Black", Type = "toner", Level = 40 }),
+			_                                     => StatusChangesTests.CreatePrinterStatus(new PrinterSupply { Name = "Black", Type = "toner", Level = 40 })
 		};
 
 		// Act

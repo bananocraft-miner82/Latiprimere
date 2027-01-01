@@ -30,7 +30,7 @@ public sealed class OutboxSenderTests : IAsyncDisposable
 		PrintOptions options = new PrintOptions { Copies = 2, JobName = "Invoice" };
 
 		// Act
-		OutboxJobRecord job = await sender.EnqueueAsync(OutboxSenderTests.Office, [OutboxSenderTests.Raw("cover"), OutboxSenderTests.Raw("invoice")], options, TestContext.Current.CancellationToken);
+		OutboxJobRecord job = await sender.EnqueueAsync(OutboxSenderTests.Office, [OutboxSenderTests.Raw("cover"), OutboxSenderTests.Raw("invoice")], options, reference: null, TestContext.Current.CancellationToken);
 		OutboxJobRecord sent = await OutboxSenderTests.WaitForAsync(sender, job.Id, OutboxRecordState.Sent);
 
 		// Assert
@@ -53,7 +53,7 @@ public sealed class OutboxSenderTests : IAsyncDisposable
 
 		using (OutboxStore earlier = this.OpenStore())
 		{
-			id = (await earlier.AddAsync(OutboxSenderTests.Office, [OutboxSenderTests.Raw("queued")], PrintOptions.Default, TestContext.Current.CancellationToken)).Id;
+			id = (await earlier.AddAsync(OutboxSenderTests.Office, [OutboxSenderTests.Raw("queued")], PrintOptions.Default, reference: null, TestContext.Current.CancellationToken)).Id;
 		}
 
 		// Act
@@ -241,7 +241,7 @@ public sealed class OutboxSenderTests : IAsyncDisposable
 
 		using (OutboxStore earlier = this.OpenStore())
 		{
-			id = (await earlier.AddAsync(OutboxSenderTests.Office, [OutboxSenderTests.Raw("late")], PrintOptions.Default, TestContext.Current.CancellationToken)).Id;
+			id = (await earlier.AddAsync(OutboxSenderTests.Office, [OutboxSenderTests.Raw("late")], PrintOptions.Default, reference: null, TestContext.Current.CancellationToken)).Id;
 		}
 
 		this.clock.Advance(TimeSpan.FromHours(25));
@@ -513,7 +513,7 @@ public sealed class OutboxSenderTests : IAsyncDisposable
 
 		using (OutboxStore earlier = this.OpenStore())
 		{
-			OutboxJobRecord job = await earlier.AddAsync(OutboxSenderTests.Office, [OutboxSenderTests.Raw("old")], PrintOptions.Default, TestContext.Current.CancellationToken);
+			OutboxJobRecord job = await earlier.AddAsync(OutboxSenderTests.Office, [OutboxSenderTests.Raw("old")], PrintOptions.Default, reference: null, TestContext.Current.CancellationToken);
 			await earlier.SaveAsync(job with { State = OutboxRecordState.Sent, FinishedAt = this.clock.GetUtcNow() }, TestContext.Current.CancellationToken);
 			id = job.Id;
 		}
@@ -684,7 +684,7 @@ public sealed class OutboxSenderTests : IAsyncDisposable
 	/// <returns>The job.</returns>
 	private static Task<OutboxJobRecord> EnqueueAsync(OutboxSender sender, string printerId, string text = "page")
 	{
-		return sender.EnqueueAsync(printerId, [OutboxSenderTests.Raw(text)], PrintOptions.Default, TestContext.Current.CancellationToken);
+		return sender.EnqueueAsync(printerId, [OutboxSenderTests.Raw(text)], PrintOptions.Default, reference: null, TestContext.Current.CancellationToken);
 	}
 
 	/// <summary>
@@ -694,7 +694,7 @@ public sealed class OutboxSenderTests : IAsyncDisposable
 	private async Task<string> AddInterruptedJobAsync()
 	{
 		using OutboxStore earlier = OutboxStore.Open(this.folder.Path, NullLogger.Instance, this.clock);
-		OutboxJobRecord job = await earlier.AddAsync(OutboxSenderTests.Office, [OutboxSenderTests.Raw("interrupted")], PrintOptions.Default, TestContext.Current.CancellationToken);
+		OutboxJobRecord job = await earlier.AddAsync(OutboxSenderTests.Office, [OutboxSenderTests.Raw("interrupted")], PrintOptions.Default, reference: null, TestContext.Current.CancellationToken);
 		await earlier.SaveAsync(job with { State = OutboxRecordState.Sending, Attempts = 1, LastAttemptAt = this.clock.GetUtcNow() }, TestContext.Current.CancellationToken);
 
 		return job.Id;

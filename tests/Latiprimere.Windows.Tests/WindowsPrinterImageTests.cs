@@ -96,21 +96,35 @@ public sealed class WindowsPrinterImageTests
 		Assert.Contains("/MediaBox [0 0 612 792]", Encoding.Latin1.GetString(rasterizer.LastContent!), StringComparison.Ordinal);
 	}
 
-	[Fact]
-	public async Task GivenADriverWithoutADefaultPaperWhenAnImageIsSubmittedThenTheRegionsPaperIsUsed()
+	[Theory]
+	[InlineData("CA", "/MediaBox [0 0 612 792]")]
+	[InlineData("MX", "/MediaBox [0 0 612 792]")]
+	[InlineData("US", "/MediaBox [0 0 612 792]")]
+	[InlineData("NL", "/MediaBox [0 0 595.2756 841.8898]")]
+	public async Task GivenADriverWithoutADefaultPaperWhenAnImageIsSubmittedThenTheCountrysPaperIsUsed(string country, string expected)
 	{
 		// Arrange
 		FakeWinSpool spool = new FakeWinSpool();
 		spool.SetCapabilities("Office", WindowsPrinterImageTests.Capabilities(defaultPaperId: null));
 		FakePdfRasterizer rasterizer = new FakePdfRasterizer();
-		WindowsPrinter printer = WindowsPrinterImageTests.CreatePrinter(new WindowsPrintContextBuilder().WithSpool(spool).WithPdfRasterizer(rasterizer));
+		MediaSize usualPaper = UsualPaper.Get(new System.Globalization.RegionInfo(country));
+		WindowsPrinter printer = WindowsPrinterImageTests.CreatePrinter(new WindowsPrintContextBuilder().WithSpool(spool).WithPdfRasterizer(rasterizer).WithUsualPaper(usualPaper));
 
 		// Act
 		await printer.SubmitAsync(PrintContent.FromJpeg(new MemoryStream(WindowsPrinterImageTests.Jpeg(300, 400))), PrintOptions.Default, TestContext.Current.CancellationToken);
 
-		// Assert — A4 or Letter, portrait for a tall image
-		string expected = System.Globalization.RegionInfo.CurrentRegion.IsMetric ? "/MediaBox [0 0 595.2756 841.8898]" : "/MediaBox [0 0 612 792]";
+		// Assert — portrait, for a tall image
 		Assert.Contains(expected, Encoding.Latin1.GetString(rasterizer.LastContent!), StringComparison.Ordinal);
+	}
+
+	[Fact]
+	public void GivenNoPaperChosenForItWhenAContextIsMadeThenItsUsualPaperIsThisCountrys()
+	{
+		// Act
+		WindowsPrintContext context = new WindowsPrintContext { Spool = new FakeWinSpool(), Gdi = new FakeGdiPrinter() };
+
+		// Assert
+		Assert.Equal(UsualPaper.GetForThisComputer(), context.UsualPaper);
 	}
 
 	[Fact]

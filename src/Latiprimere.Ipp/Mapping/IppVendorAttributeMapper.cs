@@ -19,10 +19,10 @@ namespace Latiprimere.Ipp.Mapping;
 internal static partial class IppVendorAttributeMapper
 {
 	/// <summary>The prefix every IPP print system reads.</summary>
-	internal const string IppPrefix = "ipp:";
+	internal const string IppPrefix = PrintSystemPrefixes.Ipp;
 
 	/// <summary>The prefix only CUPS reads.</summary>
-	internal const string CupsPrefix = "cups:";
+	internal const string CupsPrefix = PrintSystemPrefixes.Cups;
 
 	/// <summary>The PIN that releases a job at the printer (PWG 5100.11), sent only over protected connections.</summary>
 	internal const string JobPassword = "job-password";
@@ -58,6 +58,22 @@ internal static partial class IppVendorAttributeMapper
 		"job-media-sheets",
 		IppVendorAttributeMapper.JobPassword,
 		"job-password-encryption",
+	};
+
+	/// <summary>Options that collate copies or not: IPP's, and CUPS's own.</summary>
+	private static readonly HashSet<string> CollationOptions = new HashSet<string>(StringComparer.Ordinal)
+	{
+		"collate",
+		"multiple-document-handling",
+	};
+
+	/// <summary>Options that turn the pages or place several on a sheet: IPP's, and CUPS's own.</summary>
+	private static readonly HashSet<string> LayoutOptions = new HashSet<string>(StringComparer.Ordinal)
+	{
+		"imposition-template",
+		"landscape",
+		"number-up",
+		"orientation-requested",
 	};
 
 	/// <summary>Options that size the pages: IPP's, and CUPS's own, which CUPS reads in place of IPP's.</summary>
@@ -161,12 +177,48 @@ internal static partial class IppVendorAttributeMapper
 	/// <returns>Whether one of them sizes the pages.</returns>
 	internal static bool SetsScaling(IReadOnlyDictionary<string, string> vendorOptions, IReadOnlyList<string> prefixes)
 	{
+		return IppVendorAttributeMapper.SetsAny(IppVendorAttributeMapper.ScalingOptions, vendorOptions, prefixes);
+	}
+
+	/// <summary>
+	/// Finds whether the vendor options turn the pages themselves, or place several on a sheet, with IPP's
+	/// <c>orientation-requested</c>, <c>number-up</c> or <c>imposition-template</c>, or CUPS's own <c>landscape</c>.
+	/// </summary>
+	/// <param name="vendorOptions">The vendor options.</param>
+	/// <param name="prefixes">The key prefixes this print system reads; other keys are ignored.</param>
+	/// <returns>Whether one of them does.</returns>
+	internal static bool SetsLayout(IReadOnlyDictionary<string, string> vendorOptions, IReadOnlyList<string> prefixes)
+	{
+		return IppVendorAttributeMapper.SetsAny(IppVendorAttributeMapper.LayoutOptions, vendorOptions, prefixes);
+	}
+
+	/// <summary>
+	/// Finds whether the vendor options say themselves how copies are collated, with IPP's
+	/// <c>multiple-document-handling</c> or CUPS's own <c>collate</c>.
+	/// </summary>
+	/// <param name="vendorOptions">The vendor options.</param>
+	/// <param name="prefixes">The key prefixes this print system reads; other keys are ignored.</param>
+	/// <returns>Whether one of them does.</returns>
+	internal static bool SetsCollation(IReadOnlyDictionary<string, string> vendorOptions, IReadOnlyList<string> prefixes)
+	{
+		return IppVendorAttributeMapper.SetsAny(IppVendorAttributeMapper.CollationOptions, vendorOptions, prefixes);
+	}
+
+	/// <summary>
+	/// Finds whether the vendor options set any of some options.
+	/// </summary>
+	/// <param name="names">The options' names, without a prefix.</param>
+	/// <param name="vendorOptions">The vendor options.</param>
+	/// <param name="prefixes">The key prefixes this print system reads; other keys are ignored.</param>
+	/// <returns>Whether one of them is set.</returns>
+	private static bool SetsAny(HashSet<string> names, IReadOnlyDictionary<string, string> vendorOptions, IReadOnlyList<string> prefixes)
+	{
 		ArgumentNullException.ThrowIfNull(vendorOptions);
 		ArgumentNullException.ThrowIfNull(prefixes);
 
 		return vendorOptions.Keys.Any(key => prefixes.Any(prefix =>
 			key.StartsWith(prefix, StringComparison.Ordinal)
-			&& IppVendorAttributeMapper.ScalingOptions.Contains(key[prefix.Length..])));
+			&& names.Contains(key[prefix.Length..])));
 	}
 
 	/// <summary>

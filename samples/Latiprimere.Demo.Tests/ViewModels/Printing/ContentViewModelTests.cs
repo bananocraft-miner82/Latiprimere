@@ -276,6 +276,7 @@ public sealed class ContentViewModelTests
 		Assert.Equal(DocumentFormat.Raw, opened.Content.Format);
 		Assert.StartsWith(start, Encoding.Latin1.GetString(sent.ToArray()), StringComparison.Ordinal);
 		Assert.Equal("%PDF-"u8.ToArray(), content.BuildDocument()[..5]);
+		Assert.Equal(DocumentFormat.Pdf, content.CaptureForPreview()!.Format);
 		Assert.NotNull(content.FormatWarning([DocumentFormat.Pdf]));
 		Assert.Equal(width, content.RawPaper!.WidthMillimeters);
 

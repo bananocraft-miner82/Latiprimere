@@ -40,6 +40,18 @@ internal static class PdfiumConstants
 	/// <summary>FPDF_RENDER_TOBECONTINUED: progressive rendering paused, and can carry on.</summary>
 	internal const int RenderToBeContinued = 1;
 
+	/// <summary>FPDF_ANNOT_WIDGET: a form field.</summary>
+	internal const int AnnotationWidget = 20;
+
+	/// <summary>FPDF_ANNOT_FLAG_HIDDEN: neither shown nor printed.</summary>
+	internal const int AnnotationHidden = 0x02;
+
+	/// <summary>FPDF_ANNOT_FLAG_PRINT: printed, unless it is hidden.</summary>
+	internal const int AnnotationPrint = 0x04;
+
+	/// <summary>What <see cref="PdfiumNative.GetSecurityRevision"/> gives for a document that isn't encrypted.</summary>
+	internal const int NotEncrypted = -1;
+
 	/// <summary>FPDF_PRINTMODE_EMF: <see cref="PdfiumNative.RenderPage"/> draws a page as GDI calls, the mode Chromium
 	/// prints with (ADR 0071).</summary>
 	internal const int PrintModeEmf = 0;

@@ -1,5 +1,4 @@
 using System.Net;
-using Latiprimere.Ipp.Discovery;
 using Xunit;
 
 namespace Latiprimere.Ipp.Tests.Discovery;
@@ -33,36 +32,6 @@ public sealed class AnnouncementCollectorTests
 
 		// Assert — they're different services; choosing between them is for the discovery
 		Assert.Equal(2, collector.GetServices().Count);
-	}
-
-	[Fact]
-	public void GivenAnnouncedServiceWhenRemovedThenNoLongerKept()
-	{
-		// Arrange
-		AnnouncementCollector collector = new AnnouncementCollector();
-		collector.Add(AnnouncementCollectorTests.CreateService("Office", "_ipp._tcp", 631));
-		collector.Add(AnnouncementCollectorTests.CreateService("Warehouse", "_ipp._tcp", 631));
-
-		// Act — the removal names the service in other case
-		collector.Remove(AnnouncementCollectorTests.CreateService("office", "_ipp._tcp", 631));
-
-		// Assert
-		DnsSdService service = Assert.Single(collector.GetServices());
-		Assert.Equal("Warehouse", service.Instance);
-	}
-
-	[Fact]
-	public void GivenUnknownServiceWhenRemovedThenOthersAreKept()
-	{
-		// Arrange — a removal can arrive for a service whose announcement never did
-		AnnouncementCollector collector = new AnnouncementCollector();
-		collector.Add(AnnouncementCollectorTests.CreateService("Office", "_ipp._tcp", 631));
-
-		// Act
-		collector.Remove(AnnouncementCollectorTests.CreateService("Warehouse", "_ipp._tcp", 631));
-
-		// Assert
-		Assert.Single(collector.GetServices());
 	}
 
 	[Fact]

@@ -1,0 +1,163 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<root>
+	<resheader name="resmimetype">
+		<value>text/microsoft-resx</value>
+	</resheader>
+	<resheader name="version">
+		<value>2.0</value>
+	</resheader>
+	<resheader name="reader">
+		<value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+	</resheader>
+	<resheader name="writer">
+		<value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+	</resheader>
+	<data name="ScannerUnreachable" xml:space="preserve">
+		<value>The scanner at '{0}' couldn't be reached. Check that it is on, and on the same network.</value>
+		<comment>{0} is an address at the scanner.</comment>
+	</data>
+	<data name="ScannerStalled" xml:space="preserve">
+		<value>The scanner at '{0}' sent nothing for {1} seconds. Check that it is still on, and whether its panel asks for something.</value>
+		<comment>{0} is an address at the scanner. {1} is a number.</comment>
+	</data>
+	<data name="ConnectionFailed" xml:space="preserve">
+		<value>The connection to the scanner at '{0}' was lost.</value>
+		<comment>{0} is an address at the scanner.</comment>
+	</data>
+	<data name="SecureConnectionFailed" xml:space="preserve">
+		<value>An encrypted connection to the scanner at '{0}' couldn't be opened. An older scanner may only have encryption that is no longer safe.</value>
+		<comment>{0} is an address at the scanner.</comment>
+	</data>
+	<data name="CertificateNotTrusted" xml:space="preserve">
+		<value>The scanner at '{0}' presented a certificate that isn't trusted, with SHA-256 fingerprint {1}. If that is the fingerprint the scanner's own web page shows, add it to EsclOptions.TrustedCertificateFingerprints to trust it.</value>
+		<comment>{0} is an address at the scanner. {1} is the fingerprint.</comment>
+	</data>
+	<data name="CertificateNotVouchedForCredentials" xml:space="preserve">
+		<value>The scanner at '{0}' presented a certificate the system trusts, with SHA-256 fingerprint {1}, but the password in EsclOptions.Credentials goes only to scanners configured in ScannerUris or ScannerCredentials, or whose certificate is pinned or accepted by ServerCertificateValidationCallback. If that is the fingerprint the scanner's own web page shows, add it to EsclOptions.TrustedCertificateFingerprints, or configure the scanner by its URI.</value>
+		<comment>{0} is an address at the scanner. {1} is the fingerprint.</comment>
+	</data>
+	<data name="CredentialsNeeded" xml:space="preserve">
+		<value>The scanner at '{0}' answered {1}: it needs a user name and password. Set EsclOptions.Credentials or ScannerCredentials.</value>
+		<comment>{0} is an address at the scanner. {1} is the HTTP status.</comment>
+	</data>
+	<data name="CredentialsRejected" xml:space="preserve">
+		<value>The scanner at '{0}' answered {1}: it didn't accept the user name and password.</value>
+		<comment>{0} is an address at the scanner. {1} is the HTTP status.</comment>
+	</data>
+	<data name="CredentialsNeedHttps" xml:space="preserve">
+		<value>The scanner at '{0}' answered {1}: it needs a user name and password, which Latiprimere sends only over an encrypted connection. Use its https:// address, and trust its certificate.</value>
+		<comment>{0} is an address at the scanner. {1} is the HTTP status.</comment>
+	</data>
+	<data name="CredentialsWithoutUserName" xml:space="preserve">
+		<value>Credentials in EsclOptions have no user name. Set its UserName, or leave them unset to send none.</value>
+		<comment>EsclOptions.Credentials or ScannerCredentials.</comment>
+	</data>
+	<data name="CredentialsUserNameHasColon" xml:space="preserve">
+		<value>A user name in EsclOptions' credentials can't contain ':', which HTTP Basic authentication uses to separate it from the password.</value>
+		<comment>EsclOptions.Credentials or ScannerCredentials.</comment>
+	</data>
+	<data name="ScannerUriInvalid" xml:space="preserve">
+		<value>'{0}' in {1} isn't an absolute http or https URI.</value>
+		<comment>{0} is the URI, {1} the option.</comment>
+	</data>
+	<data name="ScannerUriHasUserInfo" xml:space="preserve">
+		<value>'{0}' in {1} has a user name or password in it, which would show wherever the scanner is named. Give them in EsclOptions.ScannerCredentials instead.</value>
+		<comment>{0} is the URI without them, {1} the option.</comment>
+	</data>
+	<data name="PlainUriConfigured" xml:space="preserve">
+		<value>'{0}' in EsclOptions.ScannerUris isn't encrypted, which EsclOptions.RequireEncryption refuses. Give the scanner's https:// address instead.</value>
+		<comment>{0} is the URI.</comment>
+	</data>
+	<data name="PlainUriRefused" xml:space="preserve">
+		<value>'{0}' isn't encrypted, which EsclOptions.RequireEncryption refuses. Use the scanner's https:// address instead.</value>
+		<comment>{0} is the URI.</comment>
+	</data>
+	<data name="AnnouncedWithoutHttps" xml:space="preserve">
+		<value>The scanner '{0}' announces no encrypted (HTTPS) address, only '{1}', which EsclOptions.RequireEncryption refuses.</value>
+		<comment>{0} is its name, {1} its address.</comment>
+	</data>
+	<data name="NoLongerAnnouncedWithHttps" xml:space="preserve">
+		<value>The scanner '{0}' was reached over an encrypted (HTTPS) connection before, but now announces only '{1}', without encryption, so it is refused: another device may be answering in its place. If the scanner itself changed, turn its HTTPS back on.</value>
+		<comment>{0} is its name, {1} its address.</comment>
+	</data>
+	<data name="NameSearchFailed" xml:space="preserve">
+		<value>The network couldn't be searched for the scanner '{0}', as this machine couldn't send or receive mDNS (multicast) messages. Check its network connection, or add the scanner's address to EsclOptions.ScannerUris.</value>
+		<comment>{0} is its name.</comment>
+	</data>
+	<data name="AnswerRefused" xml:space="preserve">
+		<value>The scanner at '{0}' answered {1} when asked for its {2}.</value>
+		<comment>{0} is an address at the scanner. {1} is the HTTP status, {2} ScannerCapabilities or ScannerStatus.</comment>
+	</data>
+	<data name="AnswerUnreadable" xml:space="preserve">
+		<value>The scanner at '{0}' gave its {1} in a form that can't be read.</value>
+		<comment>{0} is an address at the scanner. {1} is ScannerCapabilities or ScannerStatus.</comment>
+	</data>
+	<data name="AnswerTooLarge" xml:space="preserve">
+		<value>The scanner at '{0}' gave its {1} in more than {2} bytes, so it isn't read.</value>
+		<comment>{0} is an address at the scanner. {1} is ScannerCapabilities or ScannerStatus.</comment>
+	</data>
+	<data name="ScannerBusy" xml:space="preserve">
+		<value>The scanner at '{0}' is busy. Try again once it has finished.</value>
+		<comment>{0} is an address at the scanner.</comment>
+	</data>
+	<data name="ScannerStopped" xml:space="preserve">
+		<value>The scanner at '{0}' is stopped, so nothing was scanned. Its panel says what it needs.</value>
+		<comment>{0} is an address at the scanner.</comment>
+	</data>
+	<data name="FeederEmpty" xml:space="preserve">
+		<value>There is no paper in the feeder of the scanner at '{0}'.</value>
+		<comment>{0} is an address at the scanner.</comment>
+	</data>
+	<data name="FeederJammed" xml:space="preserve">
+		<value>The feeder of the scanner at '{0}' is stopped, and says paper is stuck. Some scanners also say so when the feeder was empty. Clear it at the scanner, then scan again the sheets that hadn't come through.</value>
+		<comment>{0} is an address at the scanner.</comment>
+	</data>
+	<data name="OptionsNotSettled" xml:space="preserve">
+		<value>The scan's source, colours or resolution are left to the scanner to choose. Get the scanner from an IScannerCatalog, which chooses them, or give all three.</value>
+		<comment>Scanning without the catalog.</comment>
+	</data>
+	<data name="SourceNotSupported" xml:space="preserve">
+		<value>The scanner at '{0}' can't scan from there.</value>
+		<comment>{0} is an address at the scanner. Scanning without the catalog, from a glass or feeder it hasn't got.</comment>
+	</data>
+	<data name="ScanRefused" xml:space="preserve">
+		<value>The scanner at '{0}' didn't start the scan: it answered {1}. It may not take these settings together.</value>
+		<comment>{0} is an address at the scanner. {1} is the HTTP status.</comment>
+	</data>
+	<data name="JobAddressMissing" xml:space="preserve">
+		<value>The scanner at '{0}' started the scan, but didn't say where to get it.</value>
+		<comment>{0} is an address at the scanner.</comment>
+	</data>
+	<data name="PageFailed" xml:space="preserve">
+		<value>The scanner at '{0}' answered {1} in place of the next page.</value>
+		<comment>{0} is an address at the scanner. {1} is the HTTP status.</comment>
+	</data>
+	<data name="PageFormatUnknown" xml:space="preserve">
+		<value>The scanner at '{0}' sent something that is neither a JPEG nor a PDF.</value>
+		<comment>{0} is an address at the scanner.</comment>
+	</data>
+	<data name="DocumentTooLarge" xml:space="preserve">
+		<value>The scanner at '{0}' sent more than {1} bytes for one document. Set ScanOptions.MaxDocumentBytes higher if that is right.</value>
+		<comment>{0} is an address at the scanner. {1} is the limit.</comment>
+	</data>
+	<data name="NoPages" xml:space="preserve">
+		<value>The scanner at '{0}' ended the scan without a page.</value>
+		<comment>{0} is an address at the scanner.</comment>
+	</data>
+	<data name="ScanAborted" xml:space="preserve">
+		<value>The scanner at '{0}' gave up on the scan, so pages may be missing. Its panel may say why.</value>
+		<comment>{0} is an address at the scanner.</comment>
+	</data>
+	<data name="ScanCanceled" xml:space="preserve">
+		<value>The scan at '{0}' was cancelled, so pages may be missing.</value>
+		<comment>{0} is an address at the scanner.</comment>
+	</data>
+	<data name="CancelRefused" xml:space="preserve">
+		<value>The scanner at '{0}' answered {1} when asked to stop the scan.</value>
+		<comment>{0} is an address at the scanner. {1} is the HTTP status.</comment>
+	</data>
+	<data name="DocumentsAlreadyRead" xml:space="preserve">
+		<value>This scan's documents have been asked for before. The scanner gives each only once, so start another scan.</value>
+		<comment>IScanJob.GetDocumentsAsync called twice.</comment>
+	</data>
+</root>

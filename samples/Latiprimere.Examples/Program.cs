@@ -43,6 +43,10 @@ internal static class Program
 				await JobsForPrintersThatAreOff.RunAsync(new Uri(arguments[0]), arguments[1], arguments[2]);
 				return 0;
 
+			case "scan" when arguments.Length == 3:
+				await ScanningDocuments.RunAsync(new Uri(arguments[0]), new Uri(arguments[1]), arguments[2]);
+				return 0;
+
 			case "socket-label" when arguments.Length == 3:
 				await PrintersOnPort9100.PrintLabelAsync(new Uri(arguments[0]), new Uri(arguments[1]), arguments[2]);
 				return 0;

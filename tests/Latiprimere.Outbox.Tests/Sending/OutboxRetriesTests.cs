@@ -11,6 +11,7 @@ public sealed class OutboxRetriesTests
 	public static TheoryData<string, Exception> Retried { get; } = new TheoryData<string, Exception>
 	{
 		{ "unreachable", new PrinterUnreachableException("Off.") },
+		{ "no access token to be had", new PrintAuthenticationException("The sign-in service is down.") { IsCredentialUnavailable = true } },
 		{ "unreachable, a subtype's inner", new PrinterUnreachableException("Off.", new TimeoutException()) },
 		{ "busy", new PrintException("Busy.") { NativeErrorCode = OutboxRetries.Busy } },
 		{ "not accepting jobs", new PrintException("Paused.") { NativeErrorCode = OutboxRetries.NotAcceptingJobs } }
@@ -20,6 +21,7 @@ public sealed class OutboxRetriesTests
 	{
 		{ "refused by the printer", new PrintException("client-error-document-format-not-supported") { NativeErrorCode = 0x040A } },
 		{ "lost part way through the upload", new PrintException("The connection was lost.") },
+		{ "an access token refused", new PrintAuthenticationException("Refused.") },
 		{ "not found by its address", PrinterNotFoundException.FromPrinterId(OutboxRetriesTests.AddressId) },
 		{ "a print system not on this computer", new PrintSystemUnavailableException("No CUPS.") },
 		{ "several documents not supported", new NotSupportedException("One document a job.") },

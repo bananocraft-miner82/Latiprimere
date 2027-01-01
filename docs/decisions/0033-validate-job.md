@@ -30,3 +30,17 @@ IPP's Validate-Job (RFC 8011, section 4.2.3) carries a job's operation and job a
 - **Behaviour seen by callers is the same exception, sooner.** The harness's `ipp.submission.unsupported-value-refused` now checks that the refusal comes from Validate-Job and that no Print-Job is sent.
 - **A printer that validates more loosely than it prints** would still refuse at Print-Job, as before.
 - **Not checked yet on the real HP,** which was switched off: a Validate-Job alone, with no document, prints nothing, so the check is safe whenever it's on.
+
+## Checked on real printers, and settings that are ignored (2027-01-01)
+
+**The HP ENVY 5540 and Canon TS7500i don't refuse a job for a setting they don't have.** The sign-off's job with print quality 6 printed on the HP. Asked again with Validate-Job, both answer `successful-ok-ignored-or-substituted-attributes` (`0x0001`) and name the setting among the unsupported attributes, as RFC 8011 lets a printer do when the job doesn't send `ipp-attribute-fidelity`. Latiprimere took that as a yes, without a word.
+
+**Considered:**
+- **Sending `ipp-attribute-fidelity`:** the HP then refuses with `0x040B`, but the Canon refuses even print quality 4, which it has.
+- **Refusing whatever the printer names:** both name `copies` when asked for 2, though both list 1 to 99 and both printed two copies.
+- **Refusing what the printer names and doesn't list in its supported values:** recommended by Claude. Jobs that print today with a setting ignored would fail.
+- **Logging a warning only.**
+
+**Decided** (owner: "Only log a warning"): the job goes on, and the settings' names are logged as a warning. An application can still send `ipp:ipp-attribute-fidelity` itself, as a vendor option, to a printer that handles it.
+
+**Limits:** the names come from Validate-Job, so there is no warning when it is off, for a printer that doesn't list it, or for CUPS. What the printer says isn't always so, as with `copies`.

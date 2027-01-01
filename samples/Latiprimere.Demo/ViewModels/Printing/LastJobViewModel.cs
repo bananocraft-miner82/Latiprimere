@@ -77,7 +77,7 @@ internal sealed partial class LastJobViewModel : ActivatableViewModel
 	{
 		ArgumentNullException.ThrowIfNull(status);
 
-		this.StateText = DisplayNames.For(status.State);
+		this.StateText = DisplayNames.For(status);
 
 		this.PagesText = status.PagesCompleted is int pages
 			? DemoStrings.FormatJobPages(pages.ToString(CultureInfo.CurrentCulture))

@@ -34,7 +34,7 @@ bash tools/designer-publishing/publish-designer.sh linux-x64 --startup-check
 
 It publishes with Native AOT for the target given, fails on any trimming or AOT warning, checks that every native library in the build is named in the third-party notices, and packs the archive into `out/designer`, as CI does. Native AOT builds for the operating system it runs on, so each operating system publishes its own targets, and needs its native toolchain: Visual Studio's C++ tools on Windows, clang and zlib on Linux, Xcode on macOS.
 
-`--startup-check` then starts the build with `--startup-check`. The app opens a template with placeholders and a repeated table, shows it filled, opens each example that New offers, writes the first as PDF filled and designed, draws a page with PDFium, and sets up Latiprimere's printer catalog. It exits with 0, or with 1 and the reason. It checks what only a published build can get wrong, such as a native library that doesn't load.
+`--startup-check` then starts the build with `--startup-check`. The app opens a template with placeholders and a repeated table, shows it filled, opens each example that New offers, writes the first as PDF filled and designed, draws a page with PDFium, and opens the print dialog and closes it. It exits with 0, or with 1 and the reason. It checks what only a published build can get wrong, such as a native library that doesn't load.
 
 ## The examples New offers
 
@@ -52,9 +52,9 @@ The app runs without your code, so it learns your model from a description your 
 
 ## Printing
 
-File, Print… lists every printer Latiprimere finds: on Windows those Windows knows, on Linux and macOS those CUPS manages, and network printers that announce themselves over IPP. It offers the printer's paper, choosing the size the template was designed on where the printer has it, and the copies and pages. Without a printer, the [virtual printers](../../tools/virtual-printers/README.md) appear through CUPS on Linux and macOS.
+File, Print… lists every printer Latiprimere finds: on Windows those Windows knows, on Linux and macOS those CUPS manages, and network printers that announce themselves over IPP. It opens [Latiprimere's print dialog](../../docs/decisions/0096-print-dialog-for-avalonia.md), with a preview and the settings the printer has, and chooses the size the template was designed on where the printer has it. Without a printer, the [virtual printers](../../tools/virtual-printers/README.md) appear through CUPS on Linux and macOS.
 
-The app remembers no print settings, and no passwords.
+The dialog remembers the printer and what was chosen until the app closes. The app saves no print settings, and no passwords.
 
 ## Settings
 

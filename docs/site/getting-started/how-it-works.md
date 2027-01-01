@@ -91,14 +91,14 @@ Pending ──▶ Processing ──▶ Completed
 | `Completed`  | Finished                                                                  | Yes   |
 | `Canceled`   | Cancelled, by your code or someone at the printer or queue               | Yes   |
 | `Aborted`    | Ended by the print system because of an error                            | Yes   |
-| `Unknown`    | The print system didn't say, or said something Latiprimere doesn't know  |       |
+| `Unknown`    | The print system didn't say, or said something Latiprimere doesn't know  | Only with `IsEndUnknown` |
 
 `GetStatusAsync` reads a job's status once. `WatchStatusAsync` reports each change, and ends at a final state (`IsTerminal` is `true`). On Windows the spooler signals each change, so it is reported as it happens. CUPS and network printers don't announce changes, so Latiprimere asks every half second, or at the interval you give. Printers can be followed the same way: `IPrinter.GetStatusAsync` reads a printer's state, message and reasons, such as `media-empty-error`, and `IPrinter.WatchStatusAsync` reports each change until you cancel it.
 
 A few things to know:
 
 - **`Completed` means the print system has finished with the job.** Print systems forget finished jobs: the Windows spooler as soon as a job has printed, and printers with little memory soon after. Latiprimere reports a job that is no longer listed as `Completed`, or as `Canceled` if you cancelled it. For the same reason, `GetJobAsync` finds a job by its ID only while the print system still lists it.
-- **A job can sit in `Unknown`.** Some printers don't report states, and `Unknown` isn't final, so `WatchStatusAsync` keeps asking. Always follow a job with a timeout.
+- **A job can sit in `Unknown`.** Some printers don't report states, and `Unknown` isn't final, so `WatchStatusAsync` keeps asking. Always follow a job with a timeout. The exception is a job that has ended without anyone knowing how, such as one an office was printing for the cloud when its power failed: `IsEndUnknown` is then `true`, and so is `IsTerminal`.
 - **Stopping following doesn't stop the job.** Cancelling the token you pass to `WatchStatusAsync` only stops your code waiting, and once `SubmitAsync` has returned, its token can't recall the job. To stop the job itself, call `CancelAsync`, which returns `false` if the job had already finished.
 
 [Print options and following jobs](/docs/guides/print-options-and-jobs/) shows each of these in code.

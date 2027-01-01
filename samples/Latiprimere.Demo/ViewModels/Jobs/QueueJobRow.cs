@@ -33,7 +33,7 @@ internal sealed record QueueJobRow(PrintJobInfo Job)
 	{
 		get
 		{
-			return DisplayNames.For(this.Job.Status.State);
+			return DisplayNames.For(this.Job.Status);
 		}
 	}
 

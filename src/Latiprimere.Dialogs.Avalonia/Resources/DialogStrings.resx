@@ -1,0 +1,552 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<root>
+	<resheader name="resmimetype">
+		<value>text/microsoft-resx</value>
+	</resheader>
+	<resheader name="version">
+		<value>2.0</value>
+	</resheader>
+	<resheader name="reader">
+		<value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+	</resheader>
+	<resheader name="writer">
+		<value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+	</resheader>
+	<data name="PrinterDefault" xml:space="preserve">
+		<value>Printer's default</value>
+		<comment>The first choice of each setting.</comment>
+	</data>
+	<data name="PrinterDefaultNamed" xml:space="preserve">
+		<value>Printer's default ({0})</value>
+		<comment>{0} is what the printer's default is, such as A4.</comment>
+	</data>
+	<data name="OptionCopies" xml:space="preserve">
+		<value>Copies</value>
+	</data>
+	<data name="OptionCollate" xml:space="preserve">
+		<value>Collate</value>
+		<comment>Whether each copy is printed whole before the next.</comment>
+	</data>
+	<data name="CollateDefault" xml:space="preserve">
+		<value>Default (collated)</value>
+		<comment>The first choice: the setting left alone, which makes collated copies.</comment>
+	</data>
+	<data name="CollateOn" xml:space="preserve">
+		<value>Collated: 1, 2, 3, 1, 2, 3</value>
+	</data>
+	<data name="CollateOff" xml:space="preserve">
+		<value>Not collated: 1, 1, 2, 2, 3, 3</value>
+	</data>
+	<data name="OptionPages" xml:space="preserve">
+		<value>Pages</value>
+		<comment>Which pages to print.</comment>
+	</data>
+	<data name="OptionPaper" xml:space="preserve">
+		<value>Paper size</value>
+	</data>
+	<data name="PaperCustom" xml:space="preserve">
+		<value>Custom size…</value>
+		<comment>The choice for a paper size typed in.</comment>
+	</data>
+	<data name="OptionOrientation" xml:space="preserve">
+		<value>Orientation</value>
+	</data>
+	<data name="OptionColor" xml:space="preserve">
+		<value>Colour</value>
+	</data>
+	<data name="OptionSides" xml:space="preserve">
+		<value>Two-sided</value>
+	</data>
+	<data name="OptionTray" xml:space="preserve">
+		<value>Paper source</value>
+		<comment>The tray the paper comes from.</comment>
+	</data>
+	<data name="OptionPaperType" xml:space="preserve">
+		<value>Paper type</value>
+		<comment>Plain paper, labels, photo paper and so on.</comment>
+	</data>
+	<data name="OptionQuality" xml:space="preserve">
+		<value>Quality</value>
+	</data>
+	<data name="OptionResolution" xml:space="preserve">
+		<value>Resolution</value>
+	</data>
+	<data name="ResolutionDpi" xml:space="preserve">
+		<value>{0} dpi</value>
+		<comment>{0} is the dots per inch, such as 600 or 600x1200.</comment>
+	</data>
+	<data name="OptionPagesPerSheet" xml:space="preserve">
+		<value>Pages per sheet</value>
+	</data>
+	<data name="OptionBooklet" xml:space="preserve">
+		<value>Print as a booklet</value>
+	</data>
+	<data name="OptionBorderless" xml:space="preserve">
+		<value>Print to the edge of the paper</value>
+		<comment>Printing with no margins.</comment>
+	</data>
+	<data name="OptionScaling" xml:space="preserve">
+		<value>Image size</value>
+		<comment>How an image is sized on the paper.</comment>
+	</data>
+	<data name="OptionFinishings" xml:space="preserve">
+		<value>Finishing</value>
+		<comment>Staples, holes and folds.</comment>
+	</data>
+	<data name="OptionOutputBin" xml:space="preserve">
+		<value>Output tray</value>
+		<comment>Where the printed sheets come out.</comment>
+	</data>
+	<data name="OptionReleasePin" xml:space="preserve">
+		<value>PIN</value>
+		<comment>Typed at the printer to print the job.</comment>
+	</data>
+	<data name="OptionAccountId" xml:space="preserve">
+		<value>Account</value>
+		<comment>The account or department the job is charged to.</comment>
+	</data>
+	<data name="OptionAccountingUserId" xml:space="preserve">
+		<value>Person charged</value>
+	</data>
+	<data name="OptionBannerPages" xml:space="preserve">
+		<value>Banner pages</value>
+		<comment>Extra sheets that name the job, before or after it.</comment>
+	</data>
+	<data name="OptionOptimizeFor" xml:space="preserve">
+		<value>Optimise for</value>
+		<comment>What the pages hold, such as text or photos.</comment>
+	</data>
+	<data name="OptionHold" xml:space="preserve">
+		<value>Hold the job until it's released</value>
+	</data>
+	<data name="OptionPriority" xml:space="preserve">
+		<value>Priority</value>
+	</data>
+	<data name="OptionDarkness" xml:space="preserve">
+		<value>Darkness</value>
+		<comment>How dark a label printer prints.</comment>
+	</data>
+	<data name="OptionPrintSpeed" xml:space="preserve">
+		<value>Speed</value>
+		<comment>How fast a label printer prints.</comment>
+	</data>
+	<data name="OptionMediaTracking" xml:space="preserve">
+		<value>Label detection</value>
+		<comment>How a label printer finds where each label starts.</comment>
+	</data>
+	<data name="OptionVendorOptions" xml:space="preserve">
+		<value>The printer's own settings</value>
+		<comment>Settings only this printer has.</comment>
+	</data>
+	<data name="OptionOutputFile" xml:space="preserve">
+		<value>Printing to a file</value>
+	</data>
+	<data name="OrientationPortrait" xml:space="preserve">
+		<value>Portrait</value>
+	</data>
+	<data name="OrientationLandscape" xml:space="preserve">
+		<value>Landscape</value>
+	</data>
+	<data name="OrientationReverseLandscape" xml:space="preserve">
+		<value>Landscape, turned round</value>
+	</data>
+	<data name="OrientationReversePortrait" xml:space="preserve">
+		<value>Portrait, turned round</value>
+	</data>
+	<data name="ColorColor" xml:space="preserve">
+		<value>Colour</value>
+	</data>
+	<data name="ColorMonochrome" xml:space="preserve">
+		<value>Black and white</value>
+		<comment>Shades of grey.</comment>
+	</data>
+	<data name="ColorAuto" xml:space="preserve">
+		<value>Automatic</value>
+	</data>
+	<data name="ColorBiLevel" xml:space="preserve">
+		<value>Black only, no greys</value>
+	</data>
+	<data name="SidesOne" xml:space="preserve">
+		<value>One-sided</value>
+	</data>
+	<data name="SidesLongEdge" xml:space="preserve">
+		<value>Two-sided, turned on the long edge</value>
+	</data>
+	<data name="SidesShortEdge" xml:space="preserve">
+		<value>Two-sided, turned on the short edge</value>
+	</data>
+	<data name="QualityDraft" xml:space="preserve">
+		<value>Draft</value>
+	</data>
+	<data name="QualityNormal" xml:space="preserve">
+		<value>Normal</value>
+	</data>
+	<data name="QualityHigh" xml:space="preserve">
+		<value>High</value>
+	</data>
+	<data name="ScalingFit" xml:space="preserve">
+		<value>Fit the paper</value>
+	</data>
+	<data name="ScalingFill" xml:space="preserve">
+		<value>Fill the paper</value>
+	</data>
+	<data name="ScalingNone" xml:space="preserve">
+		<value>Actual size</value>
+	</data>
+	<data name="FinishingStaple" xml:space="preserve">
+		<value>Staple</value>
+	</data>
+	<data name="FinishingStapleTopLeft" xml:space="preserve">
+		<value>Staple, top left</value>
+	</data>
+	<data name="FinishingStapleBottomLeft" xml:space="preserve">
+		<value>Staple, bottom left</value>
+	</data>
+	<data name="FinishingStapleTopRight" xml:space="preserve">
+		<value>Staple, top right</value>
+	</data>
+	<data name="FinishingStapleBottomRight" xml:space="preserve">
+		<value>Staple, bottom right</value>
+	</data>
+	<data name="FinishingStapleDualLeft" xml:space="preserve">
+		<value>Two staples, left</value>
+	</data>
+	<data name="FinishingStapleDualTop" xml:space="preserve">
+		<value>Two staples, top</value>
+	</data>
+	<data name="FinishingPunch" xml:space="preserve">
+		<value>Punch holes</value>
+	</data>
+	<data name="FinishingPunchDualLeft" xml:space="preserve">
+		<value>Two holes, left</value>
+	</data>
+	<data name="FinishingPunchDualTop" xml:space="preserve">
+		<value>Two holes, top</value>
+	</data>
+	<data name="FinishingFold" xml:space="preserve">
+		<value>Fold</value>
+	</data>
+	<data name="BannerNone" xml:space="preserve">
+		<value>None</value>
+	</data>
+	<data name="BannerStart" xml:space="preserve">
+		<value>Before the job</value>
+	</data>
+	<data name="BannerEnd" xml:space="preserve">
+		<value>After the job</value>
+	</data>
+	<data name="BannerBoth" xml:space="preserve">
+		<value>Before and after the job</value>
+	</data>
+	<data name="OptimizeAuto" xml:space="preserve">
+		<value>Automatic</value>
+	</data>
+	<data name="OptimizeText" xml:space="preserve">
+		<value>Text</value>
+	</data>
+	<data name="OptimizeGraphics" xml:space="preserve">
+		<value>Graphics</value>
+	</data>
+	<data name="OptimizeTextAndGraphics" xml:space="preserve">
+		<value>Text and graphics</value>
+	</data>
+	<data name="OptimizePhoto" xml:space="preserve">
+		<value>Photos</value>
+	</data>
+	<data name="TrackingContinuous" xml:space="preserve">
+		<value>Continuous roll, no labels to find</value>
+	</data>
+	<data name="TrackingGap" xml:space="preserve">
+		<value>The gap between labels</value>
+	</data>
+	<data name="TrackingMark" xml:space="preserve">
+		<value>A black mark</value>
+	</data>
+	<data name="TrackingWeb" xml:space="preserve">
+		<value>The backing between labels</value>
+		<comment>IPP's 'web' tracking: the label stock's backing shows between labels.</comment>
+	</data>
+	<data name="SpeedRange" xml:space="preserve">
+		<value>{0} to {1} mm/s</value>
+		<comment>{0} and {1} are the slowest and fastest speeds.</comment>
+	</data>
+	<data name="SpeedOne" xml:space="preserve">
+		<value>{0} mm/s</value>
+		<comment>{0} is a speed.</comment>
+	</data>
+	<data name="ProblemWholeNumber" xml:space="preserve">
+		<value>{0}: type a whole number from {1} to {2}.</value>
+		<comment>{0} is the setting's name, such as Copies.</comment>
+	</data>
+	<data name="ProblemWholeNumberMin" xml:space="preserve">
+		<value>{0}: type a whole number, {1} or more.</value>
+		<comment>{0} is the setting's name; {1} the smallest number.</comment>
+	</data>
+	<data name="ProblemWholeNumberMax" xml:space="preserve">
+		<value>{0}: type a whole number, {1} or less.</value>
+		<comment>{0} is the setting's name; {1} the largest number.</comment>
+	</data>
+	<data name="ProblemWholeNumberAny" xml:space="preserve">
+		<value>{0}: type a whole number.</value>
+		<comment>{0} is the setting's name.</comment>
+	</data>
+	<data name="ProblemSpeed" xml:space="preserve">
+		<value>{0}: this printer takes {1}.</value>
+		<comment>{0} is the setting's name; {1} the speeds, such as 50 to 200 mm/s.</comment>
+	</data>
+	<data name="ProblemPagesInvalid" xml:space="preserve">
+		<value>“{0}” isn't a page or a range of pages. Type pages such as 1-3, 7 or 5-.</value>
+		<comment>{0} is what was typed. "5-" means page 5 to the end.</comment>
+	</data>
+	<data name="ProblemPagesOrder" xml:space="preserve">
+		<value>“{0}” repeats or comes before the pages typed ahead of it. Type the pages in order.</value>
+		<comment>{0} is the part out of order, such as 1-3.</comment>
+	</data>
+	<data name="ProblemPaperMissing" xml:space="preserve">
+		<value>Type the paper's width and height in millimetres.</value>
+	</data>
+	<data name="ProblemPaperOutside" xml:space="preserve">
+		<value>This printer doesn't take paper of {0}.</value>
+		<comment>{0} is the size, such as 100 × 150 mm.</comment>
+	</data>
+	<data name="ProblemTextTooLong" xml:space="preserve">
+		<value>{0}: at most {1} characters.</value>
+		<comment>{0} is the setting's name.</comment>
+	</data>
+	<data name="ProblemTextCharacter" xml:space="preserve">
+		<value>{0}: a character here can't be sent to the printer, such as a tab or a line break.</value>
+		<comment>{0} is the setting's name.</comment>
+	</data>
+	<data name="ProblemQueueOnly" xml:space="preserve">
+		<value>{0} can't be used together with: {1}. Set one or the other.</value>
+		<comment>{0} is a setting such as PIN; {1} the settings that rule it out, such as Paper source.</comment>
+	</data>
+	<data name="NoticeUnavailable" xml:space="preserve">
+		<value>This printer can't do what was set for these, so they're left at its default: {0}.</value>
+		<comment>{0} is a list of settings' names.</comment>
+	</data>
+	<data name="NoticeMistyped" xml:space="preserve">
+		<value>What was typed for these couldn't be used, so check them: {0}.</value>
+		<comment>{0} is a list of settings' names.</comment>
+	</data>
+	<data name="PreviewName" xml:space="preserve">
+		<value>Preview</value>
+		<comment>What a screen reader calls the preview.</comment>
+	</data>
+	<data name="PreviewPage" xml:space="preserve">
+		<value>Page {0} of {1}</value>
+		<comment>{0} is the page shown; {1} the number of pages.</comment>
+	</data>
+	<data name="PreviewPageNotPrinted" xml:space="preserve">
+		<value>Page {0} of {1}, not printed</value>
+		<comment>As PreviewPage, for a page the chosen pages leave out.</comment>
+	</data>
+	<data name="PreviewPrevious" xml:space="preserve">
+		<value>Previous page</value>
+	</data>
+	<data name="PreviewNext" xml:space="preserve">
+		<value>Next page</value>
+	</data>
+	<data name="PreviewRaw" xml:space="preserve">
+		<value>There is no preview of this document: it is in the printer's own language.</value>
+	</data>
+	<data name="PreviewNoPaper" xml:space="preserve">
+		<value>This printer doesn't say which paper it uses. Choose a paper size to see a preview.</value>
+	</data>
+	<data name="SourceGaveNothing" xml:space="preserve">
+		<value>The function given to PrintSource.Create gave no document.</value>
+		<comment>For the app's developer.</comment>
+	</data>
+	<data name="SourceGaveAnotherFormat" xml:space="preserve">
+		<value>The function given to PrintSource.Create gave a document of the format {0}, where the source was created for {1}.</value>
+		<comment>For the app's developer.</comment>
+	</data>
+	<data name="DialogTitle" xml:space="preserve">
+		<value>Print</value>
+	</data>
+	<data name="DialogPrint" xml:space="preserve">
+		<value>Print</value>
+		<comment>The button.</comment>
+	</data>
+	<data name="DialogCancel" xml:space="preserve">
+		<value>Cancel</value>
+		<comment>The button.</comment>
+	</data>
+	<data name="DialogPrinter" xml:space="preserve">
+		<value>Printer</value>
+	</data>
+	<data name="DialogSearch" xml:space="preserve">
+		<value>Search again</value>
+		<comment>Looks for printers again.</comment>
+	</data>
+	<data name="DialogSearching" xml:space="preserve">
+		<value>Looking for printers…</value>
+	</data>
+	<data name="DialogChoosePrinter" xml:space="preserve">
+		<value>Choose a printer</value>
+	</data>
+	<data name="DialogMore" xml:space="preserve">
+		<value>More settings</value>
+	</data>
+	<data name="PagesHint" xml:space="preserve">
+		<value>All, or pages such as 1-3, 7</value>
+	</data>
+	<data name="PaperWidth" xml:space="preserve">
+		<value>Width in mm</value>
+	</data>
+	<data name="PaperHeight" xml:space="preserve">
+		<value>Height in mm</value>
+	</data>
+	<data name="SectionOffice" xml:space="preserve">
+		<value>Office</value>
+	</data>
+	<data name="SectionLabel" xml:space="preserve">
+		<value>Label printer</value>
+	</data>
+	<data name="PrinterIsDefault" xml:space="preserve">
+		<value>Default</value>
+		<comment>Beside the default printer's name.</comment>
+	</data>
+	<data name="PrinterIdle" xml:space="preserve">
+		<value>Ready</value>
+	</data>
+	<data name="PrinterProcessing" xml:space="preserve">
+		<value>Printing</value>
+	</data>
+	<data name="PrinterStopped" xml:space="preserve">
+		<value>Needs attention</value>
+	</data>
+	<data name="PrinterGone" xml:space="preserve">
+		<value>The printer used before wasn't found. Choose another.</value>
+	</data>
+	<data name="PrinterGoneDefault" xml:space="preserve">
+		<value>The printer used before wasn't found, so the default printer is chosen.</value>
+	</data>
+	<data name="PrinterUnread" xml:space="preserve">
+		<value>{0} Only the usual settings are shown, and printing may still work.</value>
+		<comment>{0} is why the printer couldn't be asked, as a sentence.</comment>
+	</data>
+	<data name="PrintersSkipped" xml:space="preserve">
+		<value>Printers from {0} aren't in the list. {1}</value>
+		<comment>{0} is a print system, such as CUPS; {1} why, as a sentence.</comment>
+	</data>
+	<data name="PrintersNotFound" xml:space="preserve">
+		<value>Printers couldn't be looked for. {0}</value>
+		<comment>{0} is why, as a sentence.</comment>
+	</data>
+	<data name="PrintersNone" xml:space="preserve">
+		<value>No printers were found. Check that one is on and connected, and search again.</value>
+	</data>
+	<data name="Sending" xml:space="preserve">
+		<value>Sending to the printer…</value>
+	</data>
+	<data name="Cancelling" xml:space="preserve">
+		<value>Cancelling…</value>
+	</data>
+	<data name="FailureUnreachable" xml:space="preserve">
+		<value>The printer can't be reached.</value>
+	</data>
+	<data name="FailureSignIn" xml:space="preserve">
+		<value>The printer needs a sign-in, or refused the one it was given.</value>
+	</data>
+	<data name="FailureCertificate" xml:space="preserve">
+		<value>The printer's certificate isn't trusted.</value>
+	</data>
+	<data name="FailureNotFound" xml:space="preserve">
+		<value>The printer isn't there any more.</value>
+	</data>
+	<data name="FailureNoPrintSystem" xml:space="preserve">
+		<value>Printing isn't available on this computer now.</value>
+	</data>
+	<data name="FailureRefused" xml:space="preserve">
+		<value>This printer can't print the job as it is set.</value>
+	</data>
+	<data name="FailurePrinting" xml:space="preserve">
+		<value>Printing failed.</value>
+	</data>
+	<data name="FailureDocument" xml:space="preserve">
+		<value>The document couldn't be opened.</value>
+	</data>
+	<data name="ChoiceHasNoDocument" xml:space="preserve">
+		<value>ChooseAsync was given no document, so there is none to open.</value>
+		<comment>For the app's developer.</comment>
+	</data>
+	<data name="AlreadyOpen" xml:space="preserve">
+		<value>This print dialog is already open.</value>
+		<comment>For the app's developer.</comment>
+	</data>
+	<data name="DialogPrinterSettings" xml:space="preserve">
+		<value>Printer settings…</value>
+		<comment>Opens the settings window of the printer's driver.</comment>
+	</data>
+	<data name="DialogResetSettings" xml:space="preserve">
+		<value>Reset</value>
+		<comment>Beside SettingsInUse: goes back to the printer's own defaults.</comment>
+	</data>
+	<data name="SettingsInUse" xml:space="preserve">
+		<value>What you chose in Printer settings is used too.</value>
+	</data>
+	<data name="SettingsKept" xml:space="preserve">
+		<value>This app sets these itself, so your change to them isn't used: {0}.</value>
+		<comment>{0} is the settings' names, such as Two-sided, Colour.</comment>
+	</data>
+	<data name="FailureSettings" xml:space="preserve">
+		<value>The printer's settings can't be shown.</value>
+	</data>
+	<data name="DialogSavePdf" xml:space="preserve">
+		<value>Save as PDF…</value>
+		<comment>The button. It opens the system's save window.</comment>
+	</data>
+	<data name="DialogSavePdfSettings" xml:space="preserve">
+		<value>Save with selected print settings…</value>
+		<comment>In the menu of the Save as PDF button. It opens the system's save window too.</comment>
+	</data>
+	<data name="SavePdfMenuUnavailable" xml:space="preserve">
+		<value>In its menu, “Save with selected print settings” isn't available. {0}</value>
+		<comment>Read by a screen reader after DialogSavePdf, which can still be used. {0} is why, a whole sentence such as SettingsPdfNoPrinter.</comment>
+	</data>
+	<data name="SettingsPdfUnavailable" xml:space="preserve">
+		<value>This app can't save with print settings.</value>
+		<comment>Why DialogSavePdfSettings can't be chosen: the app has nothing to make the PDF with.</comment>
+	</data>
+	<data name="SettingsPdfNoPrinter" xml:space="preserve">
+		<value>Choose a printer first.</value>
+		<comment>Why DialogSavePdfSettings can't be chosen, as the settings are a printer's.</comment>
+	</data>
+	<data name="SettingsPdfPassword" xml:space="preserve">
+		<value>The document has a password, which the new file wouldn't have.</value>
+		<comment>Why DialogSavePdfSettings can't be chosen, or the PDF couldn't be saved.</comment>
+	</data>
+	<data name="SettingsPdfNoPaper" xml:space="preserve">
+		<value>This printer doesn't say which paper it uses. Choose a paper size first.</value>
+	</data>
+	<data name="SaveTitle" xml:space="preserve">
+		<value>Save as PDF</value>
+		<comment>The title of the save window.</comment>
+	</data>
+	<data name="SaveTitleExists" xml:space="preserve">
+		<value>{0} already exists. Save again to replace it, or type another name</value>
+		<comment>The title of the save window when it opens again. {0} is the file's name.</comment>
+	</data>
+	<data name="PdfFiles" xml:space="preserve">
+		<value>PDF files</value>
+		<comment>The kind of file, in the save window.</comment>
+	</data>
+	<data name="DocumentName" xml:space="preserve">
+		<value>Document</value>
+		<comment>The file name suggested when the document has no name.</comment>
+	</data>
+	<data name="Saving" xml:space="preserve">
+		<value>Saving the PDF…</value>
+	</data>
+	<data name="SavedAs" xml:space="preserve">
+		<value>Saved as {0}.</value>
+		<comment>{0} is the file's name.</comment>
+	</data>
+	<data name="FailureSaving" xml:space="preserve">
+		<value>The PDF couldn't be saved.</value>
+	</data>
+	<data name="FailureSavingPart" xml:space="preserve">
+		<value>The PDF couldn't be saved, and the file may be incomplete.</value>
+	</data>
+</root>

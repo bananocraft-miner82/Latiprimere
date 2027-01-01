@@ -12,6 +12,9 @@ internal sealed record PrinterUriRequirements
 	/// <summary>The <c>uri-authentication-supported</c> keyword for Kerberos, through HTTP Negotiate.</summary>
 	internal const string Negotiate = "negotiate";
 
+	/// <summary>The <c>uri-authentication-supported</c> keyword for an OAuth access token.</summary>
+	internal const string OAuth = "oauth";
+
 	/// <summary>
 	/// Gets the authentication the printer asks for at the address used, as its keyword, such as <c>none</c>,
 	/// <c>requesting-user-name</c> or <c>basic</c>.
@@ -58,6 +61,18 @@ internal sealed record PrinterUriRequirements
 		get
 		{
 			return this.Authentication == PrinterUriRequirements.Negotiate;
+		}
+	}
+
+	/// <summary>
+	/// Gets a value indicating whether the printer asks for <c>oauth</c>: an access token, which direct IPP can send
+	/// once the application gives one (ADR 0094), and CUPS and the Windows route can't.
+	/// </summary>
+	public bool AsksForAccessToken
+	{
+		get
+		{
+			return this.Authentication == PrinterUriRequirements.OAuth;
 		}
 	}
 }

@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+	<ItemGroup>
+		<FrameworkReference Include="Microsoft.AspNetCore.App" />
+		<ProjectReference Include="..\..\src\Latiprimere.Rendering.Pdfium\Latiprimere.Rendering.Pdfium.csproj" />
+		<ProjectReference Include="..\..\src\Latiprimere.Scanning.Escl\Latiprimere.Scanning.Escl.csproj" />
+		<ProjectReference Include="..\Latiprimere.FakeEsclScanner\Latiprimere.FakeEsclScanner.csproj" />
+		<ProjectReference Include="..\Latiprimere.Testing\Latiprimere.Testing.csproj" />
+	</ItemGroup>
+
+</Project>

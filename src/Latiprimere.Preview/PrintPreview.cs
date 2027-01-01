@@ -34,7 +34,7 @@ namespace Latiprimere.Preview;
 /// Thread-safe. The rasteriser takes one call at a time in a process, so previews and PDF jobs wait for each other.
 /// </para>
 /// </remarks>
-public sealed class PrintPreview
+public sealed partial class PrintPreview
 {
 	private const double SizeTolerance = 0.5;       // Millimetres a printer's paper may differ from the job's and match
 
@@ -128,9 +128,7 @@ public sealed class PrintPreview
 		try
 		{
 			PrintPreview.CheckFormat(content.Format);
-			MediaSize paper = options.MediaSize
-				?? capabilities?.DefaultMediaSize
-				?? throw new ArgumentException(ExceptionMessages.PaperUnknown, nameof(options));
+			MediaSize paper = PrintPreview.FindPaper(options, capabilities);
 
 			// Reading and laying out are blocking and CPU-bound, so they run off the caller's thread
 			PreviewDocument document = await Task.Run(() => this.Open(content, options, capabilities, paper, cancellationToken), cancellationToken).ConfigureAwait(false);
@@ -250,6 +248,40 @@ public sealed class PrintPreview
 	}
 
 	/// <summary>
+	/// Finds the paper a job prints on.
+	/// </summary>
+	/// <param name="options">The job's options.</param>
+	/// <param name="capabilities">The printer's capabilities, or <see langword="null"/>.</param>
+	/// <returns>The job's paper, or else the printer's default.</returns>
+	/// <exception cref="ArgumentException">Neither gives one.</exception>
+	private static MediaSize FindPaper(PrintOptions options, PrinterCapabilities? capabilities)
+	{
+		return options.MediaSize
+			?? capabilities?.DefaultMediaSize
+			?? throw new ArgumentException(ExceptionMessages.PaperUnknown, nameof(options));
+	}
+
+	/// <summary>
+	/// Lays an image or text out as a PDF, as printing does.
+	/// </summary>
+	/// <param name="content">The image or text.</param>
+	/// <param name="options">The job's options.</param>
+	/// <param name="capabilities">The printer's capabilities, or <see langword="null"/>.</param>
+	/// <param name="paper">The paper.</param>
+	/// <returns>The PDF, from its start.</returns>
+	private static MemoryStream LayOut(PrintContent content, PrintOptions options, PrinterCapabilities? capabilities, MediaSize paper)
+	{
+		// A booklet that couldn't print can't be previewed either, and is refused before any work (ADR 0084)
+		Latiprimere.Ipp.BookletRules.Check(options, content.Format);
+
+		// Laid out in the forward orientation, as Windows does, so the page is upright: a reverse orientation only
+		// turns it on the paper (ADR 0067)
+		PrintOptions forward = options with { Orientation = PageTurns.ToForward(options.Orientation) };
+
+		return DocumentConverter.ToPdf(content, paper, forward, PrintPreview.FindMargins(capabilities, paper)).Pdf;
+	}
+
+	/// <summary>
 	/// Reads the content and lays it out, as printing does.
 	/// </summary>
 	/// <param name="content">The content.</param>
@@ -262,31 +294,47 @@ public sealed class PrintPreview
 	{
 		cancellationToken.ThrowIfCancellationRequested();
 
+		if (content.Format == DocumentFormat.Pdf)
+		{
+			return this.Open(content.Content, content.Format, content.Password, options, capabilities, paper, cancellationToken);
+		}
+
+		using MemoryStream pdf = PrintPreview.LayOut(content, options, capabilities, paper);
+		cancellationToken.ThrowIfCancellationRequested();
+
+		return this.Open(pdf, content.Format, null, options, capabilities, paper, cancellationToken);
+	}
+
+	/// <summary>
+	/// Reads a PDF and places its pages on the paper, as printing does.
+	/// </summary>
+	/// <param name="pdf">The PDF, or the image or text laid out as one.</param>
+	/// <param name="format">The format the content had.</param>
+	/// <param name="password">The PDF's password, or <see langword="null"/>.</param>
+	/// <param name="options">The job's options.</param>
+	/// <param name="capabilities">The printer's capabilities, or <see langword="null"/>.</param>
+	/// <param name="paper">The paper.</param>
+	/// <param name="cancellationToken">Cancels it, between opening and describing each page.</param>
+	/// <returns>The preview.</returns>
+	private PreviewDocument Open
+	(
+		Stream               pdf,
+		DocumentFormat       format,
+		string?              password,
+		PrintOptions         options,
+		PrinterCapabilities? capabilities,
+		MediaSize            paper,
+		CancellationToken    cancellationToken
+	)
+	{
 		// A booklet that couldn't print can't be previewed either (ADR 0084)
-		Latiprimere.Ipp.BookletRules.Check(options, content.Format);
+		Latiprimere.Ipp.BookletRules.Check(options, format);
 
 		PageMargins? margins = PrintPreview.FindMargins(capabilities, paper);
 		bool isReverse = PageTurns.IsReverse(options.Orientation);
 		PageOrientation forward = PageTurns.ToForward(options.Orientation);
-		bool isPdf = content.Format == DocumentFormat.Pdf;
-		IRasterDocument source;
-
-		if (isPdf)
-		{
-			source = this.rasterizer.Open(content.Content, new PdfOpenOptions { Password = content.Password });
-		}
-		else
-		{
-			// Laid out in the forward orientation, as Windows does, so the page is upright: a reverse orientation only
-			// turns it on the paper (ADR 0067)
-			(MemoryStream pdf, _) = DocumentConverter.ToPdf(content, paper, options with { Orientation = forward }, margins);
-
-			using (pdf)
-			{
-				cancellationToken.ThrowIfCancellationRequested();
-				source = this.rasterizer.Open(pdf);
-			}
-		}
+		bool isPdf = format == DocumentFormat.Pdf;
+		IRasterDocument source = this.rasterizer.Open(pdf, new PdfOpenOptions { Password = password });
 
 		try
 		{

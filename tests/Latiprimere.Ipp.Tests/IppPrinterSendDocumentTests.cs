@@ -197,11 +197,16 @@ public sealed class IppPrinterSendDocumentTests
 		Assert.Single(client.CancelJobRequests);
 	}
 
-	[Fact]
-	public async Task GivenThePrinterUnreachableForALaterDocumentWhenRawDocumentsAreSentNativelyThenItIsNotReportedAsNothingSent()
+	[Theory]
+	[InlineData(false)]
+	[InlineData(true)]
+	public async Task GivenThePrinterUnreachableForALaterDocumentWhenRawDocumentsAreSentNativelyThenItIsNotReportedAsNothingSent(bool isTokenMissing)
 	{
 		// Arrange: the printer took the first document, then was switched off (ADR 0088)
-		PrinterUnreachableException unreachable = new PrinterUnreachableException("Off.");
+		PrintException unreachable = isTokenMissing
+			? new PrintAuthenticationException("The sign-in service is down.") { IsCredentialUnavailable = true }
+			: new PrinterUnreachableException("Off.");
+
 		FakeIppClient client = IppPrinterSendDocumentTests.CreateClient(takesSeveral: true);
 		client.SendDocumentFailureAt = 1;
 		client.SendDocumentFailureToThrow = unreachable;

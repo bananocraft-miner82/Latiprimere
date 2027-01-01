@@ -26,6 +26,7 @@ internal sealed class IppPrinter : IPrinter
 	private static readonly TimeSpan DefaultPaperLifetime = TimeSpan.FromMinutes(5); // How long it is kept
 	private static readonly TimeSpan JobControlLifetime = TimeSpan.FromMinutes(5);   // How long that is kept
 	private const int MaxIdentifyMessageBytes = 127;              // IPP's message is text(127)
+	private const string FitToPage = "fit-to-page";               // CUPS's own option that shrinks a page to its paper
 	private const string CupsName = "CUPS";                       // The print systems, as the test page names them
 	private const string NetworkName = "Network printer over IPP";
 
@@ -637,6 +638,28 @@ internal sealed class IppPrinter : IPrinter
 			return await this.SubmitCoreAsync(PrintContent.FromText(utf8, Utf8TextStream.Encoding), options, cancellationToken).ConfigureAwait(false);
 		}
 
+		// This Mac's own CUPS turns a page at its full size and cuts off its ends, so it is turned and shrunk here, where
+		// PDFium is there to do it, and goes as a page that is laid out already (ADR 0067)
+		using MemoryStream? original = this.TurnsPagesItself(content, options)
+			? await IppPrinter.CopyAsync(content.Content, cancellationToken).ConfigureAwait(false)
+			: null;
+
+		if (original is not null)
+		{
+			using MemoryStream? turned = await this.TurnPagesAsync(original, options, cancellationToken).ConfigureAwait(false);
+
+			if (turned is not null)
+			{
+				PrintOptions turnedOptions = options with { Orientation = PageOrientation.PrinterDefault };
+
+				return await this.SubmitCoreAsync(PrintContent.FromPdf(turned), turnedOptions, cancellationToken).ConfigureAwait(false);
+			}
+
+			// Its stream has been read, and may only be read once
+			original.Position = 0;
+			content = PrintContent.FromPdf(original);
+		}
+
 		// A PDF to a printer that can't take PDF goes as raster, when it takes a raster format (ADR 0035)
 		RasterJobPlan? rasterPlan = await this.PlanRasterAsync(content.Format, options, cancellationToken).ConfigureAwait(false);
 
@@ -688,6 +711,11 @@ internal sealed class IppPrinter : IPrinter
 			// A booklet's layout is Booklet's, whether the printer makes it or Latiprimere does (ADR 0084)
 			options.Booklet ? [.. IppOfficeSettings.SentNames(options), "imposition-template"] : IppOfficeSettings.SentNames(options)
 		);
+
+		if (this.ShrinksWithFitToPage(content, options))
+		{
+			vendorAttributes = vendorAttributes with { Job = [.. vendorAttributes.Job, new IppAttribute(Tag.Boolean, IppPrinter.FitToPage, true)] };
+		}
 
 		// A job password, the PIN that releases a job at the printer, goes as a PDF's password does: only over a
 		// protected connection, unless the application allows plain IPP. Checked before Validate-Job, which carries it
@@ -1337,6 +1365,22 @@ internal sealed class IppPrinter : IPrinter
 			}
 
 			return requirements.SecureAlternative is null || security.FindKerberosToSend(this.printerUri) is not null
+				? null
+				: ExceptionMessages.FormatIppAuthenticationSecureAddressForKerberos(requirements.SecureAlternative);
+		}
+
+		// An access token, where the print system can send it (ADR 0094)
+		if (requirements.AsksForAccessToken && this.context.Security is { AccessTokenOptionName: { } tokenOption } tokenSecurity)
+		{
+			if (tokenSecurity.FindAccessTokens(this.printerUri) is null)
+			{
+				// Unless the refusal already says so, from the printer's own challenge
+				return Connections.IppConnectionHandler.IsAccessTokenChallenge(refusal)
+					? null
+					: ExceptionMessages.FormatIppAuthenticationAccessTokenNotOn(tokenOption);
+			}
+
+			return requirements.SecureAlternative is null
 				? null
 				: ExceptionMessages.FormatIppAuthenticationSecureAddressForKerberos(requirements.SecureAlternative);
 		}
@@ -2238,7 +2282,7 @@ internal sealed class IppPrinter : IPrinter
 
 					throw new PrintException(message, exception) { NativeErrorCode = exception.NativeErrorCode };
 				}
-				catch (PrinterUnreachableException exception) when (index > 0)
+				catch (PrintException exception) when (index > 0 && exception is PrinterUnreachableException or PrintAuthenticationException { IsCredentialUnavailable: true })
 				{
 					// The printer took the documents before this one, so part of the job may be on it: not a failure
 					// that left nothing sent, which a caller such as the outbox could safely send again (ADR 0088)
@@ -2339,7 +2383,7 @@ internal sealed class IppPrinter : IPrinter
 
 	/// <summary>
 	/// Sends Validate-Job with the job's attributes, when the context asks for it and the printer lists the operation
-	/// (ADR 0033).
+	/// (ADR 0033). Attributes the printer accepts the job without are logged.
 	/// </summary>
 	/// <param name="request">The Print-Job request, whose attributes are checked.</param>
 	/// <param name="vendorAttributes">The job's vendor attributes, checked too.</param>
@@ -2369,7 +2413,13 @@ internal sealed class IppPrinter : IPrinter
 
 		try
 		{
-			await this.context.Client.ValidateJobAsync(validateRequest, vendorAttributes, cancellationToken).ConfigureAwait(false);
+			IReadOnlyList<string> ignored = await this.context.Client.ValidateJobAsync(validateRequest, vendorAttributes, cancellationToken).ConfigureAwait(false);
+
+			// Not a refusal: the HP ENVY 5540 and Canon TS7500i name copies so too, and print them (ADR 0033)
+			if (ignored.Count > 0)
+			{
+				IppLog.SettingsIgnored(this.context.Logger, this.printerUri, string.Join(", ", ignored));
+			}
 		}
 		catch (PrintException exception) when (exception.NativeErrorCode >= (int)IppStatusCode.ServerErrorInternalError)
 		{
@@ -2430,6 +2480,7 @@ internal sealed class IppPrinter : IPrinter
 	)
 	{
 		string mimeType = this.GetMimeTypeSent(content, rasterPlan);
+		options = IppPrinter.WithCollatedCopies(options, this.context.VendorOptionPrefixes);
 		JobTemplateAttributes jobAttributes = IppJobTemplateMapper.ToJobTemplateAttributes(options, colorModes);
 
 		if (bookletImposition is not null)
@@ -2449,13 +2500,12 @@ internal sealed class IppPrinter : IPrinter
 		}
 
 		// An image sent as it is is sized by the printer. A PDF it is asked to turn is shrunk to fit, as the raster
-		// path does, because macOS's CUPS turns a portrait page onto landscape paper at full size and cuts off its
-		// ends; a caller's own scaling option wins
+		// path does; a caller's own scaling option wins. macOS's CUPS ignores it, so its pages are turned here instead
 		PrintScaling? scaling = ImageDocumentConverter.IsImage(content.Format)
 			? IppJobTemplateMapper.ToPrintScaling(options.Scaling)
 			: IppPrinter.ChooseTurnedPdfScaling(content.Format, jobAttributes, options, this.context.VendorOptionPrefixes);
 
-		if (scaling is not null)
+		if (scaling is not null && !this.ShrinksWithFitToPage(content, options))
 		{
 			jobAttributes.PrintScaling = new IppValue<PrintScaling>(scaling.Value);
 		}
@@ -2476,6 +2526,148 @@ internal sealed class IppPrinter : IPrinter
 			},
 			JobTemplateAttributes = jobAttributes
 		};
+	}
+
+	/// <summary>
+	/// Asks for collated copies where the job doesn't say, as Windows makes them. Left to the printer they may come out
+	/// page by page: the HP ENVY 5540 names that as its default, and macOS's CUPS makes them so for it (ADR 0056).
+	/// </summary>
+	/// <param name="options">The print options.</param>
+	/// <param name="prefixes">The vendor option prefixes this print system reads.</param>
+	/// <returns>The options, collated if there is more than one copy and neither <see cref="PrintOptions.Collate"/> nor
+	/// a vendor option says how.</returns>
+	private static PrintOptions WithCollatedCopies(PrintOptions options, IReadOnlyList<string> prefixes)
+	{
+		bool isUndecided = options.Collate is null
+			&& options.Copies > PrintOptions.MinimumCopies
+			&& !IppVendorAttributeMapper.SetsCollation(options.VendorOptions, prefixes);
+
+		return isUndecided ? options with { Collate = true } : options;
+	}
+
+	/// <summary>
+	/// Works out whether a job's pages are left to macOS's own CUPS to size, one to a sheet: a PDF, with no vendor option
+	/// that sizes, turns or places them. It shrinks pages placed several to a sheet, images and text itself.
+	/// </summary>
+	/// <param name="content">The document.</param>
+	/// <param name="options">The print options.</param>
+	/// <returns>Whether they are.</returns>
+	private bool LeavesPagesToMacOS(PrintContent content, PrintOptions options)
+	{
+		return this.context.UsesMacOSFilters
+			&& content.Format == Latiprimere.DocumentFormat.Pdf
+			&& options.PagesPerSheet == 1
+			&& !options.Booklet
+			&& !IppVendorAttributeMapper.SetsScaling(options.VendorOptions, this.context.VendorOptionPrefixes)
+			&& !IppVendorAttributeMapper.SetsLayout(options.VendorOptions, this.context.VendorOptionPrefixes);
+	}
+
+	/// <summary>
+	/// Works out whether macOS's CUPS is asked to shrink pages larger than their paper, with its own <c>fit-to-page</c>.
+	/// It leaves a page that fits as it is, but doesn't turn one, so not with an orientation that needs it to.
+	/// </summary>
+	/// <param name="content">The document.</param>
+	/// <param name="options">The print options.</param>
+	/// <returns>Whether it is.</returns>
+	private bool ShrinksWithFitToPage(PrintContent content, PrintOptions options)
+	{
+		return this.LeavesPagesToMacOS(content, options) && !IppPrinter.IsTurned(options.Orientation);
+	}
+
+	/// <summary>
+	/// Works out whether a job's pages are to be turned here, for macOS's CUPS. A PDF with a password isn't: the new one
+	/// would have none.
+	/// </summary>
+	/// <param name="content">The document.</param>
+	/// <param name="options">The print options.</param>
+	/// <returns>Whether they are.</returns>
+	private bool TurnsPagesItself(PrintContent content, PrintOptions options)
+	{
+		return this.LeavesPagesToMacOS(content, options)
+			&& IppPrinter.IsTurned(options.Orientation)
+			&& content.Password is null
+			&& this.context.Combiner is IPdfComposer and IPdfRasterizer;
+	}
+
+	/// <summary>
+	/// Works out whether an orientation turns an ordinary, portrait page.
+	/// </summary>
+	/// <param name="orientation">The orientation.</param>
+	/// <returns>Whether it does.</returns>
+	private static bool IsTurned(PageOrientation orientation)
+	{
+		return orientation is not (PageOrientation.PrinterDefault or PageOrientation.Portrait);
+	}
+
+	/// <summary>
+	/// Turns a PDF's pages on the job's paper, shrunk to fit, off the caller's thread.
+	/// </summary>
+	/// <param name="pdf">The PDF.</param>
+	/// <param name="options">The print options, with the orientation.</param>
+	/// <param name="cancellationToken">A token to cancel it.</param>
+	/// <returns>The new PDF; or <see langword="null"/> when it can't be made, which is logged, so the job still goes,
+	/// turned by CUPS: the printer doesn't give its paper's size, or the document is protected or can't be read.</returns>
+	/// <exception cref="OperationCanceledException">The token was cancelled.</exception>
+	private async Task<MemoryStream?> TurnPagesAsync(MemoryStream pdf, PrintOptions options, CancellationToken cancellationToken)
+	{
+		IPdfCombiner? combiner = this.context.Combiner;
+
+		if (combiner is not IPdfComposer composer || combiner is not IPdfRasterizer rasterizer)
+		{
+			return null;
+		}
+
+		try
+		{
+			MediaSize? paper = options.MediaSize ?? (await this.ReadDefaultPaperAsync(cancellationToken).ConfigureAwait(false)).Paper;
+
+			if (paper is null)
+			{
+				return null;
+			}
+
+			MemoryStream? turned = await Task
+				.Run(() => TurnedSheets.Make(rasterizer, composer, pdf, paper, options.Orientation, cancellationToken), cancellationToken)
+				.ConfigureAwait(false);
+
+			if (turned is not null)
+			{
+				IppLog.PrintingTurnedPdf(this.context.Logger, this.printerUri, options.Orientation);
+			}
+
+			return turned;
+		}
+		catch (PrintException exception)
+		{
+			IppLog.PdfNotTurned(this.context.Logger, exception, this.printerUri);
+
+			return null;
+		}
+	}
+
+	/// <summary>
+	/// Reads a stream into memory, from its position to its end.
+	/// </summary>
+	/// <param name="stream">The stream.</param>
+	/// <param name="cancellationToken">A token to cancel it.</param>
+	/// <returns>What was in it, from its start.</returns>
+	private static async Task<MemoryStream> CopyAsync(Stream stream, CancellationToken cancellationToken)
+	{
+		MemoryStream copy = new MemoryStream();
+
+		try
+		{
+			await stream.CopyToAsync(copy, cancellationToken).ConfigureAwait(false);
+			copy.Position = 0;
+
+			return copy;
+		}
+		catch
+		{
+			await copy.DisposeAsync().ConfigureAwait(false);
+
+			throw;
+		}
 	}
 
 	/// <summary>

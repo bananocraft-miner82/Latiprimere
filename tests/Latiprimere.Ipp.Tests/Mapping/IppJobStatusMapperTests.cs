@@ -31,6 +31,52 @@ public sealed class IppJobStatusMapperTests
 	}
 
 	[Fact]
+	public void GivenAJobWhoseEndIsntKnownWhenReadThenItIsUnknownAndSaysSo()
+	{
+		// Arrange
+		DateTimeOffset now = new DateTimeOffset(2026, 12, 28, 9, 0, 0, TimeSpan.Zero);
+
+		// Act
+		PrintJobStatus status = IppJobStatusMapper.ToEndNotKnownStatus("7", now);
+
+		// Assert
+		Assert.Equal("7", status.JobId);
+		Assert.Equal(PrintJobState.Unknown, status.State);
+		Assert.True(status.IsEndUnknown);
+		Assert.Contains("how it ended isn't known", status.StateMessage, StringComparison.Ordinal);
+		Assert.Equal(now, status.Timestamp);
+	}
+
+	[Theory]
+	[InlineData(null, 1000, true)]
+	[InlineData(null, 0, false)]
+	[InlineData(null, null, false)]
+	[InlineData(JobState.Processing, 1000, false)]
+	[InlineData(JobState.Completed, 1000, false)]
+	public void GivenAStateAndATimeFinishedWhenReadThenOnlyAJobWithNoStateThatFinishedHasAnUnknownEnd(JobState? state, int? finished, bool expected)
+	{
+		// Arrange
+		JobDescriptionAttributes attributes = new JobDescriptionAttributes();
+
+		if (state is { } given)
+		{
+			attributes.JobState = new IppValue<JobState>(given);
+		}
+
+		if (finished is { } seconds)
+		{
+			attributes.TimeAtCompleted = new IppValue<int>(seconds);
+		}
+
+		// Act
+		PrintJobStatus status = IppJobStatusMapper.ToPrintJobStatus(attributes, "7", DateTimeOffset.UnixEpoch);
+
+		// Assert
+		Assert.Equal(expected, status.IsEndUnknown);
+		Assert.Equal(expected || state == JobState.Completed, status.IsTerminal);
+	}
+
+	[Fact]
 	public void GivenMissingJobStateWhenToPrintJobStateThenReturnsUnknown()
 	{
 		// Arrange

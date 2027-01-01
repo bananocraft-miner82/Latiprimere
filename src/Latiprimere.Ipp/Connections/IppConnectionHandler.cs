@@ -5,8 +5,8 @@ using Latiprimere.Ipp.Resources;
 namespace Latiprimere.Ipp.Connections;
 
 /// <summary>
-/// Protects each IPP request: sends it over TLS when asked, and adds the user name and password, or a Kerberos
-/// token, to it.
+/// Protects each IPP request: sends it over TLS when asked, and adds the user name and password, a Kerberos token or
+/// an access token to it.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -23,6 +23,10 @@ namespace Latiprimere.Ipp.Connections;
 /// <para>
 /// Kerberos goes the same way: a fresh token with every request, in <c>Authorization: Negotiate</c>, as a server's
 /// replay cache takes each token only once (ADR 0086). It takes the place of Basic: the two are never sent together.
+/// </para>
+/// <para>
+/// An access token, in <c>Authorization: Bearer</c>, is asked of the application with every request to a printer it
+/// named (ADR 0094). It takes the place of what is set for every printer, which goes only if the application gives none.
 /// </para>
 /// </remarks>
 internal sealed class IppConnectionHandler : DelegatingHandler
@@ -43,6 +47,24 @@ internal sealed class IppConnectionHandler : DelegatingHandler
 		ArgumentNullException.ThrowIfNull(innerHandler);
 
 		this.security = security;
+	}
+
+	/// <summary>
+	/// Checks whether a failure came from a printer that asked only for an access token, and wasn't sent one.
+	/// </summary>
+	/// <param name="exception">The failure, however it was wrapped.</param>
+	/// <returns>Whether it did.</returns>
+	internal static bool IsAccessTokenChallenge(Exception exception)
+	{
+		for (Exception? current = exception; current is not null; current = current.InnerException)
+		{
+			if (current is AccessTokenChallengeException)
+			{
+				return true;
+			}
+		}
+
+		return false;
 	}
 
 	/// <summary>
@@ -67,11 +89,13 @@ internal sealed class IppConnectionHandler : DelegatingHandler
 			throw new PrintException(ExceptionMessages.FormatIppPlainRequestRefused(request.RequestUri?.ToString() ?? string.Empty));
 		}
 
-		// A Kerberos token, or the printer's own credentials, or those for all; for direct IPP, only over TLS (ADR 0037,
-		// ADR 0086). A token that can't be made stops the request here, before the document is read
+		// A Kerberos token, or the printer's own credentials, or an access token, or those for all; for direct IPP, only
+		// over TLS (ADR 0037, ADR 0086, ADR 0094). A token that can't be made stops the request here, before the
+		// document is read
 		AuthenticationHeaderValue? authorization = request.RequestUri is null
 			? null
-			: this.CreateAuthorization(request.RequestUri);
+			: await this.CreateAccessTokenHeaderAsync(request.RequestUri, cancellationToken).ConfigureAwait(false)
+				?? this.CreateAuthorization(request.RequestUri);
 
 		if (authorization is not null)
 		{
@@ -85,7 +109,7 @@ internal sealed class IppConnectionHandler : DelegatingHandler
 		if (this.security.KerberosOptionName is not null
 			&& response.StatusCode == HttpStatusCode.Unauthorized
 			&& authorization?.Scheme != KerberosAuthentication.Scheme
-			&& IppConnectionHandler.AsksOnlyForKerberos(response))
+			&& IppConnectionHandler.AsksOnlyFor(KerberosAuthentication.Scheme, response))
 		{
 			response.Dispose();
 
@@ -98,17 +122,32 @@ internal sealed class IppConnectionHandler : DelegatingHandler
 			);
 		}
 
+		// So is one that asks only for an access token
+		if (this.security.AccessTokenOptionName is not null
+			&& response.StatusCode == HttpStatusCode.Unauthorized
+			&& authorization?.Scheme != AccessTokenAuthentication.Scheme
+			&& IppConnectionHandler.AsksOnlyFor(AccessTokenAuthentication.Scheme, response))
+		{
+			response.Dispose();
+
+			AccessTokenChallengeException challenge = new AccessTokenChallengeException();
+
+			throw new HttpRequestException(HttpRequestError.Unknown, challenge.Message, challenge, HttpStatusCode.Unauthorized);
+		}
+
 		return response;
 	}
 
 	/// <summary>
-	/// Checks whether a refusal asks for Kerberos (<c>Negotiate</c>) and not for a password (<c>Basic</c>).
+	/// Checks whether a refusal asks for Kerberos (<c>Negotiate</c>) or an access token (<c>Bearer</c>), and not for a
+	/// password (<c>Basic</c>).
 	/// </summary>
+	/// <param name="scheme">The scheme.</param>
 	/// <param name="response">The 401 response.</param>
-	/// <returns><see langword="true"/> when Kerberos is all it asks for.</returns>
-	private static bool AsksOnlyForKerberos(HttpResponseMessage response)
+	/// <returns><see langword="true"/> when it asks for it, and would not take a password.</returns>
+	private static bool AsksOnlyFor(string scheme, HttpResponseMessage response)
 	{
-		bool asksForKerberos = false;
+		bool asksForScheme = false;
 
 		foreach (AuthenticationHeaderValue challenge in response.Headers.WwwAuthenticate)
 		{
@@ -117,10 +156,29 @@ internal sealed class IppConnectionHandler : DelegatingHandler
 				return false;
 			}
 
-			asksForKerberos |= string.Equals(challenge.Scheme, KerberosAuthentication.Scheme, StringComparison.OrdinalIgnoreCase);
+			asksForScheme |= string.Equals(challenge.Scheme, scheme, StringComparison.OrdinalIgnoreCase);
 		}
 
-		return asksForKerberos;
+		return asksForScheme;
+	}
+
+	/// <summary>
+	/// Creates the authorization header with an access token, for a printer the application gives one for.
+	/// </summary>
+	/// <param name="requestUri">The request's URI.</param>
+	/// <param name="cancellationToken">A token to cancel the request.</param>
+	/// <returns>The header, or <see langword="null"/> when there is no token to send.</returns>
+	/// <exception cref="AccessTokenException">The application's provider failed, or its token can't be sent.</exception>
+	private async Task<AuthenticationHeaderValue?> CreateAccessTokenHeaderAsync(Uri requestUri, CancellationToken cancellationToken)
+	{
+		if (this.security.FindAccessTokensToSend(requestUri) is not { } tokens)
+		{
+			return null;
+		}
+
+		string? token = await tokens.GetTokenAsync(requestUri, cancellationToken).ConfigureAwait(false);
+
+		return token is null ? null : new AuthenticationHeaderValue(AccessTokenAuthentication.Scheme, token);
 	}
 
 	/// <summary>

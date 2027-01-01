@@ -95,6 +95,10 @@ copyright in your work. The samples in `samples/` are under the MIT No Attributi
 also allows. Each sample project's folder keeps a copy of `samples/LICENSE`; a new sample project needs one too, or
 its build fails.
 
+**If you work on scanning, don't download Mopria's eSCL specification,** and tell us if you have already read it. Our
+client is written without it, from the sources in [docs/scanning-sources.md](docs/scanning-sources.md), which also says
+which other projects' code not to read for it (ADR 0091).
+
 ---
 
 ## Golden Rules
@@ -903,6 +907,14 @@ Latiprimere is split into packages with a strict, one-way dependency hierarchy. 
   `IPdfRasterizer`, so it carries no renderer: the application registers one, such as `Latiprimere.Rendering.Pdfium`.
 - **Extensions** such as `Latiprimere.HealthChecks` and `Latiprimere.Outbox` reference `Latiprimere.Abstractions` and the Microsoft.Extensions
   packages they extend, and use only its public API, as an application would.
+- **Scanning** is apart from printing. `Latiprimere.Scanning` has its contracts and its catalog, and references only
+  `Latiprimere.Abstractions`, for the types both use, such as `MediaSize`. A scanning adapter, such as
+  `Latiprimere.Scanning.Escl`, references `Latiprimere.Scanning`, and nothing of printing references either
+  ([ADR 0091](docs/decisions/0091-scanning-fax-and-cloud-printing.md)).
+- **Cloud printing** has an end in each place, and neither references the other: they share only the standard they speak
+  and the raw IPP code in `Latiprimere.Ipp`, whose internals both use (`InternalsVisibleTo`).
+  `Latiprimere.CloudPrinting.Server` is the only library that references ASP.NET Core. `Latiprimere.CloudPrinting.Proxy`
+  prints through `Latiprimere.Outbox` ([ADR 0094](docs/decisions/0094-cloud-printing.md)).
 - **Document builders** such as `Latiprimere.Documents.Commands` and `Latiprimere.Documents` reference only
   `Latiprimere.Abstractions`, and make `PrintContent` from its public API. Code they share with an adapter, such as the
   PNG decoder or the PDF writer, is compiled into both from `Latiprimere.Common`, not referenced
@@ -917,6 +929,9 @@ Latiprimere is split into packages with a strict, one-way dependency hierarchy. 
   references it: a library names the areas it uses in its `LatiprimereCommon` property, and `src/Directory.Build.targets`
   compiles them in. A library that sees another library's internals, such as `Latiprimere.Windows`, uses that library's
   copy and links none. Its [README](src/Latiprimere.Common/README.md) says what belongs there.
+  **Before writing a `private static` helper, look for one there and in the other libraries.** If yours would read the
+  same in any library, such as reading a number or a printer ID's prefix, put it in `Latiprimere.Common`, with its
+  tests, even if only one library needs it yet.
 - **`Latiprimere`** references only `Latiprimere.Abstractions`, with the logging and dependency injection
   abstractions, and no adapter. Each adapter registers its print system through its own `AddLatiprimere…()`
   extension, and the catalog uses every registered print system that reports `IsSupported`; so an application
@@ -935,19 +950,29 @@ Latiprimere is split into packages with a strict, one-way dependency hierarchy. 
   was changed. The generator lives in `tools/`, with a README giving its sources.
 - **The PDFium packages carry no licence text of their own,** so the notices copy them from the pdfium-binaries
   release that the packages are built from. After updating PDFium, run
-  `sh tools/releasing/update-pdfium-notices.sh`; it also updates the demo's notices. Then check the list of libraries
-  built into PDFium against the texts it copied. CI fails until the texts match the PDFium version in
-  `Directory.Packages.props`.
+  `sh tools/releasing/update-pdfium-notices.sh`; it also updates the demo's and the Designer's notices. Then check
+  the list of libraries built into PDFium in each of the three against the texts it copied. CI fails until the texts
+  match the PDFium version in `Directory.Packages.props`.
 
 ### No UI Types in Core Packages
 
 UI framework types (WinForms, WPF, Avalonia, MAUI) are **prohibited** in every package listed above, including in
-interface signatures. Print dialogs and previews will live in separate, optional add-on packages.
+interface signatures. UI lives in separate, optional add-on packages, which no other package references:
+- **`Latiprimere.Dialogs.Avalonia`,** the print dialog ([ADR 0096](docs/decisions/0096-print-dialog-for-avalonia.md)). Its
+  `Choices` folder, which decides what the dialog offers and makes the `PrintOptions`, uses no Avalonia types either. Nor
+  do `Sources` and `Previewing`, which read and draw the document, but for `PageView`, nor `Printing`, the dialog's logic,
+  but for its window. So a dialog for another framework can share them. A test checks that.
+- **`Latiprimere.Scanning.Dialogs.Avalonia`,** the scan dialog ([ADR 0099](docs/decisions/0099-scan-dialog-for-avalonia.md)).
+  It references `Latiprimere.Scanning`, and nothing of printing. Its `Choices`, `Pages` and `Scans` folders, which hold
+  the dialog's logic, use no Avalonia types either, and a test checks that. The window is in `Views`. What both dialogs
+  need is in `Latiprimere.Common`.
+- **`Latiprimere.Documents.Designer`,** the document designer
+  ([ADR 0081](docs/decisions/0081-visual-document-designer.md)).
 
-The demo app, `samples/Latiprimere.Demo`, is the one place that uses Avalonia today. Every Avalonia package brings
-`Avalonia.BuildServices`, whose build task sends Avalonia telemetry about each build. `samples/Directory.Build.props`
-keeps that task out of every project whose name starts with `Latiprimere.Demo`. **Any other project that references
-Avalonia needs the same exclusion**, and CI sets `AVALONIA_TELEMETRY_OPTOUT` as a backstop.
+The demo and Latiprimere Designer use Avalonia too. Every Avalonia package brings `Avalonia.BuildServices`, whose build
+task sends Avalonia telemetry about each build. The `Directory.Build.props` files in `src/`, `tests/`, `samples/` and
+`apps/` keep that task out of the projects they name. **Any other project that references Avalonia needs the same
+exclusion**, and CI sets `AVALONIA_TELEMETRY_OPTOUT` as a backstop.
 
 ### Changing the Public API
 
@@ -966,8 +991,9 @@ So:
 - **No renames and no removals.** Mark a member `[Obsolete]`, with what to use instead, and remove it in the next
   major version.
 - **New enum values only where the enum says it may grow:** `DocumentFormat`, `ColorMode`, `PageOrientation`,
-  `VendorOptionKind`, `RasterPixelFormat`, `Finishing`, `PrintOptionKinds` and `IdentifyAction`, whose documentation tells callers how to
-  treat a value they don't know. Every print system
+  `VendorOptionKind`, `RasterPixelFormat`, `Finishing`, `PrintOptionKinds` and `IdentifyAction`, and scanning's
+  `ScanFailureReason`, `ScanFeederState`, `ScanSource`, `ScanColorMode` and `ScanFormat`, and cloud printing's
+  `SharedPrinterState`, whose documentation tells callers how to treat a value they don't know. Every print or scan system
   handles the new value, or refuses it as documented, in the same change. The others follow IPP's own states and
   modes, and don't grow before a major version ([ADR 0044](docs/decisions/0044-room-to-grow-after-1-0.md)).
 - **New features go where the rules allow:** new packages, optional interfaces a print system may implement besides
@@ -1048,6 +1074,12 @@ Each source project has a matching test project, and the folder structure inside
 | `src/Latiprimere.AppSocket` | `tests/Latiprimere.AppSocket.Tests` |
 | `src/Latiprimere.Preview` | `tests/Latiprimere.Preview.Tests` |
 | `src/Latiprimere.Outbox` | `tests/Latiprimere.Outbox.Tests` |
+| `src/Latiprimere.Dialogs.Avalonia` | `tests/Latiprimere.Dialogs.Avalonia.Tests` |
+| `src/Latiprimere.CloudPrinting.Server` | `tests/Latiprimere.CloudPrinting.Server.Tests` |
+| `src/Latiprimere.CloudPrinting.Proxy` | `tests/Latiprimere.CloudPrinting.Proxy.Tests` |
+| `src/Latiprimere.Scanning` | `tests/Latiprimere.Scanning.Tests` |
+| `src/Latiprimere.Scanning.Escl` | `tests/Latiprimere.Scanning.Escl.Tests` |
+| `src/Latiprimere.Scanning.Dialogs.Avalonia` | `tests/Latiprimere.Scanning.Dialogs.Avalonia.Tests`, and `tests/Latiprimere.Scanning.Dialogs.Avalonia.Decoding.Tests` for what needs Avalonia's real image decoder |
 
 ```
 src/Latiprimere.Cups/

@@ -3,9 +3,13 @@ using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
 using Avalonia.Threading;
 using Latiprimere.Demo.Hosting;
+using Latiprimere.Demo.Presentation;
+using Latiprimere.Demo.Scanning;
 using Latiprimere.Demo.Settings;
 using Latiprimere.Demo.ViewModels;
 using Latiprimere.Demo.Views;
+using Latiprimere.Scanning;
+using Latiprimere.Scanning.Dialogs.Avalonia;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 
@@ -83,7 +87,7 @@ public sealed partial class App : Application
 			{
 				// Once the window is shown and the dispatcher runs, the check starts the demo itself
 				Dispatcher.UIThread.UnhandledException += this.OnUnhandledException;
-				_ = Dispatcher.UIThread.InvokeAsync(() => App.RunStartupCheckAsync(check, viewModel, desktop));
+				_ = Dispatcher.UIThread.InvokeAsync(() => this.RunStartupCheckAsync(check, viewModel, desktop));
 			}
 			else
 			{
@@ -101,10 +105,12 @@ public sealed partial class App : Application
 	/// <param name="viewModel">The main window, shown.</param>
 	/// <param name="desktop">The application's lifetime.</param>
 	/// <returns>A task that completes once the demo is closing.</returns>
-	private static async Task RunStartupCheckAsync(StartupCheck check, MainWindowViewModel viewModel, IClassicDesktopStyleApplicationLifetime desktop)
+	private async Task RunStartupCheckAsync(StartupCheck check, MainWindowViewModel viewModel, IClassicDesktopStyleApplicationLifetime desktop)
 	{
 		using CancellationTokenSource timeLimit = new CancellationTokenSource(StartupCheck.TimeLimit);
-		int exitCode = await check.RunAsync(viewModel, timeLimit.Token);
+		IScanDialogs dialogs = this.Services.GetRequiredService<IScanDialogs>();
+		IScannerCatalog scanners = this.Services.GetRequiredService<IScanServices>().GetCatalog(this.Services.GetRequiredService<ICurrentSettings>().Current.Scanning);
+		int exitCode = await check.RunAsync(viewModel, token => dialogs.ScanAsync(scanners, null, PageButtonStyle.Icons, token), timeLimit.Token);
 
 		desktop.Shutdown(exitCode);
 	}

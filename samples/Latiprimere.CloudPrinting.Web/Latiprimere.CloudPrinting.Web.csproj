@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+	<!-- The cloud end from "Printing to an office from the cloud" (docs/site/guides/cloud-printing.md): a web app that
+	     holds print jobs until an office collects them. Latiprimere.CloudPrinting.Office is the other end. -->
+	<PropertyGroup>
+		<OutputType>Exe</OutputType>
+		<!-- Every using is written out, so the code in the docs can be copied as it stands -->
+		<ImplicitUsings>disable</ImplicitUsings>
+		<UserSecretsId>latiprimere-cloudprinting-web</UserSecretsId>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\src\Latiprimere\Latiprimere.csproj" />
+		<ProjectReference Include="..\..\src\Latiprimere.CloudPrinting.Server\Latiprimere.CloudPrinting.Server.csproj" />
+	</ItemGroup>
+
+</Project>

@@ -14,7 +14,7 @@ namespace Latiprimere.Windows;
 internal sealed class WindowsPrintSystem : IPrintSystem
 {
 	/// <summary>The prefix of every printer identifier from this print system.</summary>
-	internal const string PrinterIdPrefix = "windows:";
+	internal const string PrinterIdPrefix = PrintSystemPrefixes.Windows;
 
 	private readonly WindowsPrintContext context; // Spooler, GDI, rasteriser and clock
 

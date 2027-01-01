@@ -1,7 +1,6 @@
 using System.Net;
 using System.Net.Http.Headers;
 using System.Text;
-using Latiprimere.Ipp.Connections;
 using Xunit;
 
 namespace Latiprimere.Ipp.Tests.Connections;

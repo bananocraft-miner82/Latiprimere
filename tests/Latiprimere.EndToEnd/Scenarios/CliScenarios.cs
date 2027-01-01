@@ -6,7 +6,10 @@ using System.Security.Cryptography;
 using Latiprimere.Documents;
 using Latiprimere.Documents.Templates;
 using Latiprimere.EndToEnd.Support;
+using Latiprimere.FakeEsclScanner;
 using Latiprimere.FakeIppPrinter;
+using Latiprimere.Rendering;
+using Latiprimere.Rendering.Pdfium;
 using Latiprimere.Testing.Fixtures;
 using SharpIpp.Protocol.Models;
 
@@ -94,6 +97,18 @@ public static class CliScenarios
 	};
 
 	/// <summary>
+	/// The CLI lists, describes and scans from a scanner, to one PDF or a file for each page (ADR 0091, SC-6).
+	/// </summary>
+	public static readonly Scenario Scan = new Scenario
+	{
+		Id = "samples.cli.scan",
+		Area = ScenarioArea.Samples,
+		Title = "The CLI lists a scanner, shows what it can do, scans two sheets to one PDF and one page from the glass to a folder with the options given, leaves the file that was there alone and exits with 1 when the feeder is empty, keeps the pages before a jam and exits with 1, exits with 64 for a resolution or an address that isn't one, and refuses an https:// scanner's certificate with 1 until LATIPRIMERE_SCANNER_FINGERPRINTS lists it",
+		Needs = TargetNeeds.None,
+		RunAsync = CliScenarios.ScanAsync
+	};
+
+	/// <summary>
 	/// The CLI's exit code when printing fails (<c>ExitCodes.PrintFailed</c>).
 	/// </summary>
 	private const int PrintFailed = 1;
@@ -113,6 +128,91 @@ public static class CliScenarios
 	/// </summary>
 	/// <param name="context">The scenario's context.</param>
 	/// <returns>A task that completes when the scenario has run.</returns>
+	private static async Task ScanAsync(ScenarioContext context)
+	{
+		await using FakeScanner fake = await FakeScanners.StartAsync(context);
+		Dictionary<string, string?> environment = new Dictionary<string, string?> { ["LATIPRIMERE_SCANNERS"] = fake.ScannerUri.AbsoluteUri };
+		string id = "escl:" + fake.ScannerUri.AbsoluteUri;
+		string pdf = context.GetEvidencePath("scanned.pdf");
+		string folder = context.GetEvidencePath("pages");
+
+		SampleRun list = await Samples.RunAsync(context, Samples.Cli, ["scanners"], environment);
+		context.CheckEqual("'scanners' exits with 0", 0, list.ExitCode);
+		context.Require("and lists the scanner by its ID", list.Output.Contains(id, StringComparison.Ordinal), list.Output);
+
+		SampleRun capabilities = await Samples.RunAsync(context, Samples.Cli, ["scan-caps", id], environment);
+		context.CheckEqual("'scan-caps' exits with 0", 0, capabilities.ExitCode);
+		context.Check("and shows the feeder and its resolutions", capabilities.Output.Contains("Feeder, one side", StringComparison.Ordinal) && capabilities.Output.Contains("300", StringComparison.Ordinal), capabilities.Output);
+
+		// Nothing in the feeder: the file there before stays as it was
+		await File.WriteAllTextAsync(pdf, "before", context.CancellationToken);
+		SampleRun empty = await Samples.RunAsync(context, Samples.Cli, ["scan", id, pdf, "--source", "feeder"], environment);
+		context.CheckEqual("an empty feeder exits with 1", CliScenarios.PrintFailed, empty.ExitCode);
+		context.CheckEqual("and leaves the file that was there", "before", await File.ReadAllTextAsync(pdf, context.CancellationToken));
+
+		fake.Behaviour.SheetsInFeeder = 2;
+		SampleRun scanned = await Samples.RunAsync(context, Samples.Cli, ["scan", id, pdf, "--paper", "iso_a4_210x297mm", "--color", "gray", "--resolution", "75"], environment);
+		context.CheckEqual("'scan' to a PDF exits with 0", 0, scanned.ExitCode);
+		context.CheckEqual("with both sheets in it", 2, CliScenarios.CountPages(pdf));
+
+		FakeScanSettings? settings = fake.Requests.Select(request => request.Settings).OfType<FakeScanSettings>().LastOrDefault();
+		context.CheckEqual("the scanner is asked for grey", "Grayscale8", settings?.ColorMode);
+		context.CheckEqual("at 75 dpi", 75, settings?.XResolution);
+
+		SampleRun page = await Samples.RunAsync(context, Samples.Cli, ["scan", id, folder, "--source", "glass"], environment);
+		context.CheckEqual("'scan' to a folder exits with 0", 0, page.ExitCode);
+		context.CheckEqual("with the page as a JPEG", "page-1.jpg", string.Join(", ", Directory.GetFiles(folder).Select(Path.GetFileName)));
+
+		fake.Behaviour.SheetsInFeeder = 5;
+		fake.Behaviour.JamsAfterPages = 3;
+		SampleRun jam = await Samples.RunAsync(context, Samples.Cli, ["scan", id, pdf, "--resolution", "75"], environment);
+		context.CheckEqual("a jam exits with 1", CliScenarios.PrintFailed, jam.ExitCode);
+		context.CheckEqual("and keeps the pages before it", 3, CliScenarios.CountPages(pdf));
+		context.CheckEqual("leaving nothing unfinished behind", 0, Directory.GetFiles(Path.GetDirectoryName(pdf)!, "*.part").Length);
+
+		SampleRun resolution = await Samples.RunAsync(context, Samples.Cli, ["scan", id, pdf, "--resolution", "fine"], environment);
+		context.CheckEqual("a resolution that isn't one exits with 64", CliScenarios.InvalidArguments, resolution.ExitCode);
+
+		SampleRun address = await Samples.RunAsync(context, Samples.Cli, ["scanners"], new Dictionary<string, string?> { ["LATIPRIMERE_SCANNERS"] = "upstairs" });
+		context.CheckEqual("an address that isn't one exits with 64", CliScenarios.InvalidArguments, address.ExitCode);
+
+		await FakeScanners.SaveRequestsAsync(context, fake);
+		await CliScenarios.ScanSecurelyAsync(context);
+	}
+
+	/// <summary>
+	/// Scans from a scanner over HTTPS, before and after its certificate is trusted.
+	/// </summary>
+	/// <param name="context">The scenario.</param>
+	/// <returns>A task that completes when both are checked.</returns>
+	private static async Task ScanSecurelyAsync(ScenarioContext context)
+	{
+		await using FakeScanner fake = await FakeScanners.StartAsync(context, new FakeScannerOptions { UseTls = true, Profile = FakeScannerProfile.GlassOnly });
+		string[] scan = ["scan", "escl:" + fake.ScannerUri.AbsoluteUri, context.GetEvidencePath("secure.pdf"), "--resolution", "75"];
+		Dictionary<string, string?> environment = new Dictionary<string, string?> { ["LATIPRIMERE_SCANNERS"] = fake.ScannerUri.AbsoluteUri };
+
+		SampleRun refused = await Samples.RunAsync(context, Samples.Cli, scan, environment);
+		context.CheckEqual("an untrusted certificate exits with 1", CliScenarios.PrintFailed, refused.ExitCode);
+		context.Check("and says how to trust it", refused.Output.Contains("LATIPRIMERE_SCANNER_FINGERPRINTS=" + fake.CertificateFingerprint, StringComparison.Ordinal), refused.Output);
+
+		environment["LATIPRIMERE_SCANNER_FINGERPRINTS"] = fake.CertificateFingerprint;
+		SampleRun trusted = await Samples.RunAsync(context, Samples.Cli, scan, environment);
+		context.CheckEqual("with it listed, 'scan' exits with 0", 0, trusted.ExitCode);
+	}
+
+	/// <summary>
+	/// Counts a PDF's pages.
+	/// </summary>
+	/// <param name="path">The PDF.</param>
+	/// <returns>How many it has.</returns>
+	private static int CountPages(string path)
+	{
+		using FileStream content = File.OpenRead(path);
+		using IRasterDocument document = new PdfiumRasterizer().Open(content);
+
+		return document.PageCount;
+	}
+
 	private static async Task OutboxAsync(ScenarioContext context)
 	{
 		// A printer that was there a moment ago, so its port is known to be free now: it is off

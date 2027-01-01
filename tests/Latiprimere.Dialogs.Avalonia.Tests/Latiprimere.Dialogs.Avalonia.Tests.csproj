@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+	<!-- The print dialog's tests (ADR 0096, D11): what it offers for each printer, and the options its choices make -->
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\src\Latiprimere.Dialogs.Avalonia\Latiprimere.Dialogs.Avalonia.csproj" />
+		<ProjectReference Include="..\Latiprimere.Testing\Latiprimere.Testing.csproj" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<PackageReference Include="Avalonia.Headless" />
+		<PackageReference Include="Avalonia.Themes.Fluent" />
+	</ItemGroup>
+
+	<!-- The code a dialog for another framework is to share, which a test reads to check it uses no Avalonia types -->
+	<ItemGroup>
+		<None Include="..\..\src\Latiprimere.Dialogs.Avalonia\Choices\*.cs" LinkBase="Files\Shared" CopyToOutputDirectory="PreserveNewest" />
+		<None Include="..\..\src\Latiprimere.Dialogs.Avalonia\Sources\*.cs" LinkBase="Files\Shared" CopyToOutputDirectory="PreserveNewest" />
+		<None Include="..\..\src\Latiprimere.Dialogs.Avalonia\Previewing\*.cs" Exclude="..\..\src\Latiprimere.Dialogs.Avalonia\Previewing\Page*.cs"
+		      LinkBase="Files\Shared" CopyToOutputDirectory="PreserveNewest" />
+		<None Include="..\..\src\Latiprimere.Dialogs.Avalonia\Printing\*.cs" Exclude="..\..\src\Latiprimere.Dialogs.Avalonia\Printing\PrintDialogWindow.axaml.cs"
+		      LinkBase="Files\Shared" CopyToOutputDirectory="PreserveNewest" />
+	</ItemGroup>
+
+	<!-- The English text, whose comments say which entries only an app's developer reads, so aren't translated -->
+	<ItemGroup>
+		<None Include="..\..\src\Latiprimere.Dialogs.Avalonia\Resources\DialogStrings.resx" LinkBase="Files" CopyToOutputDirectory="PreserveNewest" />
+	</ItemGroup>
+
+</Project>

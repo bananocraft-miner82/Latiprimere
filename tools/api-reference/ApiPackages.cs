@@ -95,9 +95,45 @@ internal static class ApiPackages
 		},
 		new ApiPackage
 		{
+			Name        = "Latiprimere.Dialogs.Avalonia",
+			Assembly    = typeof(Latiprimere.Dialogs.Avalonia.PrintDialog).Assembly,
+			Description = "A print dialog for Avalonia apps, the same on Windows, Linux and macOS: every printer Latiprimere finds, the settings each one has, and a preview, which is also a control of its own."
+		},
+		new ApiPackage
+		{
+			Name        = "Latiprimere.Scanning.Dialogs.Avalonia",
+			Assembly    = typeof(Latiprimere.Scanning.Dialogs.Avalonia.ScanDialog).Assembly,
+			Description = "A scan dialog for Avalonia apps, the same on Windows, Linux and macOS: scan as often as needed, turn, crop, straighten, delete and reorder the pages, and get them as JPEGs or one PDF."
+		},
+		new ApiPackage
+		{
 			Name        = "Latiprimere.AppSocket",
 			Assembly    = typeof(Latiprimere.AppSocket.AppSocketOptions).Assembly,
 			Description = "Printing raw data, such as ZPL or ESC/POS, to label, receipt and other printers on port 9100, with no print queue set up."
 		},
+		new ApiPackage
+		{
+			Name        = "Latiprimere.Scanning",
+			Assembly    = typeof(Latiprimere.Scanning.ScannerCatalog).Assembly,
+			Description = "Scanning: the scanner catalog, and scans from the glass or the feeder, page by page or as one PDF."
+		},
+		new ApiPackage
+		{
+			Name        = "Latiprimere.Scanning.Escl",
+			Assembly    = typeof(Latiprimere.Scanning.Escl.EsclOptions).Assembly,
+			Description = "Scanning from network scanners with eSCL, without a driver, on every platform."
+		},
+		new ApiPackage
+		{
+			Name        = "Latiprimere.CloudPrinting.Server",
+			Assembly    = typeof(Latiprimere.CloudPrinting.Server.CloudPrintServer).Assembly,
+			Description = "The cloud end of printing to an office: an ASP.NET Core app holds print jobs, encrypted, until the office collects them."
+		},
+		new ApiPackage
+		{
+			Name        = "Latiprimere.CloudPrinting.Proxy",
+			Assembly    = typeof(Latiprimere.CloudPrinting.Proxy.CloudPrintProxy).Assembly,
+			Description = "The office end of printing to an office: a service collects print jobs from the cloud end over HTTPS, prints them and reports back."
+		}
 	];
 }

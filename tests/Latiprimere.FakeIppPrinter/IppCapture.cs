@@ -15,6 +15,12 @@ namespace Latiprimere.FakeIppPrinter;
 public static class IppCapture
 {
 	/// <summary>
+	/// The most attributes an answer may hold, as many as Latiprimere takes: a home inkjet's
+	/// <c>media-col-database</c>, which is asked for here, passes SharpIppNext's 5,000.
+	/// </summary>
+	private const int MaxAttributes = 100_000;
+
+	/// <summary>
 	/// Attributes that often identify the printer, its owner or its network.
 	/// </summary>
 	private static readonly string[] IdentifyingAttributes =
@@ -80,7 +86,7 @@ public static class IppCapture
 		ArgumentException.ThrowIfNullOrWhiteSpace(fileName);
 
 		Uri httpUri = IppCapture.ToHttpUri(printerUri);
-		IppProtocol protocol = new IppProtocol();
+		IppProtocol protocol = new IppProtocol { MaxMessageAttributesCount = IppCapture.MaxAttributes };
 
 		// The same request as ipptool's get-printer-attributes.test
 		IppRequestMessage request = new IppRequestMessage

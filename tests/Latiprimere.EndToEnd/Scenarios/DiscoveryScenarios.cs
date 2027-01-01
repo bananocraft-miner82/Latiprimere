@@ -19,10 +19,12 @@ public static class DiscoveryScenarios
 	{
 		Id = "ipp.discovery.mdns",
 		Area = ScenarioArea.Discovery,
-		Title = "A printer announcing itself over mDNS is listed as ipp:dnssd:<name>, and is looked up and its capabilities read by that ID (reads only, prints nothing)",
+		Title = "A printer announcing itself over mDNS is listed as ipp:dnssd:<name>, also by a longer search, and is looked up and its capabilities read by that ID (reads only, prints nothing)",
 		Needs = TargetNeeds.MdnsPrinter,
 		RunAsync = DiscoveryScenarios.MdnsAsync
 	};
+
+	private static readonly TimeSpan LongSearch = TimeSpan.FromSeconds(4); // Past the second question's answers
 
 	/// <summary>
 	/// A printer remembered in the address store is found there after a restart, without answering the search
@@ -56,6 +58,12 @@ public static class DiscoveryScenarios
 		List<string> discovered = printers.Where(printer => printer.Id.StartsWith("ipp:dnssd:", StringComparison.Ordinal)).Select(printer => printer.Id).ToList();
 		context.Note($"Discovered over mDNS: {(discovered.Count == 0 ? "nothing" : string.Join(", ", discovered))}");
 		context.Check($"the listing has {printerId}", discovered.Contains(printerId));
+
+		// Longer than a second after the search's second question, when Tmds.MDns reports a printer that didn't answer
+		// it as gone, though the printer had answered the first (RFC 6762 has it wait a second between answers)
+		await using CatalogFixture patient = new CatalogFixture(services => services.AddLatiprimereIpp(options => options.DiscoveryDuration = DiscoveryScenarios.LongSearch));
+		IReadOnlyList<PrinterInfo> patientPrinters = await patient.Catalog.GetPrintersAsync(context.CancellationToken);
+		context.Check($"a search of {DiscoveryScenarios.LongSearch.TotalSeconds:0} seconds still has it at the end", patientPrinters.Any(printer => printer.Id == printerId));
 
 		IPrinter printer = await fixture.Catalog.GetPrinterAsync(printerId, context.CancellationToken);
 		context.CheckEqual("looking it up by that ID finds it", printerId, printer.Info.Id);

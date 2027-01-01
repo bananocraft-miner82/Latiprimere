@@ -44,3 +44,13 @@ Initialises a new instance of the [PrintAuthenticationException](/docs/reference
 
 - `message`: The message that describes the error.
 - `innerException`: The exception that caused this exception.
+
+## Properties
+
+### IsCredentialUnavailable
+
+```csharp
+public bool IsCredentialUnavailable { get; init; }
+```
+
+Gets a value indicating whether the credentials couldn't be got, as when the service that gives access tokens can't be reached. The request that failed was never sent, and trying again later may work. It is `false` when the print system refused the credentials, or when none are set.

@@ -1,9 +1,9 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:pg="using:Latiprimere.Demo.ViewModels.Printing"
+             xmlns:print="using:Latiprimere.Dialogs.Avalonia"
              xmlns:pvm="using:Latiprimere.Demo.ViewModels.Printers"
              xmlns:res="using:Latiprimere.Demo.Resources"
-             xmlns:views="using:Latiprimere.Demo.Views"
              x:Class="Latiprimere.Demo.Views.PrintTabView"
              x:DataType="pvm:PrintTabViewModel">
 
@@ -277,23 +277,19 @@
 			</StackPanel>
 		</ScrollViewer>
 
-		<!-- The preview -->
+		<!-- The preview: Latiprimere's own control, which turns the pages and says itself why there are none -->
 		<ContentControl Grid.Column="1" Content="{Binding Preview}" Margin="12,0,0,0">
 			<ContentControl.ContentTemplate>
 				<DataTemplate x:DataType="pg:PreviewViewModel">
 					<DockPanel>
 						<TextBlock DockPanel.Dock="Top" Classes="heading" Text="{x:Static res:DemoStrings.PreviewHeading}" />
-						<StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center" Margin="0,4">
-							<Button Content="‹" Command="{Binding PreviousPageCommand}" />
-							<TextBlock Text="{Binding PageText}" VerticalAlignment="Center" />
-							<Button Content="›" Command="{Binding NextPageCommand}" />
-						</StackPanel>
 						<TextBlock DockPanel.Dock="Bottom" Classes="hint" Text="{Binding Note}" TextAlignment="Center"
 						           IsVisible="{Binding Note, Converter={x:Static ObjectConverters.IsNotNull}}" />
 						<TextBlock DockPanel.Dock="Top" Text="{Binding Message}" Foreground="Firebrick" TextWrapping="Wrap"
 						           IsVisible="{Binding Message, Converter={x:Static ObjectConverters.IsNotNull}}" />
 						<Panel>
-							<views:PreviewView Picture="{Binding Picture}" MinHeight="300" />
+							<print:PrintPreviewView Preview="{Binding Renderer}" Source="{Binding Source}" Printer="{Binding Printer}" Options="{Binding Options}"
+							                        MinHeight="300" IsVisible="{Binding Source, Converter={x:Static ObjectConverters.IsNotNull}}" />
 							<TextBox Text="{Binding RawText, Mode=OneWay}" IsReadOnly="True" TextWrapping="Wrap" FontFamily="monospace" FontSize="12"
 							         IsVisible="{Binding RawText, Converter={x:Static ObjectConverters.IsNotNull}}" />
 						</Panel>
@@ -309,13 +305,15 @@
 			<ContentControl Content="{Binding PrintError}" />
 			<StackPanel Orientation="Horizontal" Spacing="8">
 				<Button Classes="accent" Content="{x:Static res:DemoStrings.PrintButton}" Command="{Binding PrintCommand}" />
+				<Button Content="{x:Static res:DemoStrings.PrintWithDialogButton}" Command="{Binding PrintWithDialogCommand}"
+				        ToolTip.Tip="{x:Static res:DemoStrings.PrintWithDialogHint}" />
 				<Button Content="{x:Static res:DemoStrings.PrintTestPageButton}" Command="{Binding PrintTestPageCommand}" />
 				<CheckBox Content="{x:Static res:DemoStrings.UseOutboxLabel}" IsChecked="{Binding UseOutbox}" IsVisible="{Binding HasOutbox}"
 				          ToolTip.Tip="{x:Static res:DemoStrings.UseOutboxHint}" />
 				<ProgressBar IsIndeterminate="True" Width="120" IsVisible="{Binding IsPrinting}" VerticalAlignment="Center" />
 			</StackPanel>
-			<TextBlock Text="{Binding OutboxResult}" TextWrapping="Wrap"
-			           IsVisible="{Binding OutboxResult, Converter={x:Static ObjectConverters.IsNotNull}}" />
+			<TextBlock Text="{Binding Outcome}" TextWrapping="Wrap"
+			           IsVisible="{Binding Outcome, Converter={x:Static ObjectConverters.IsNotNull}}" />
 			<Border Classes="chip" HorizontalAlignment="Left" Padding="12,6"
 			        IsVisible="{Binding LastJob, Converter={x:Static ObjectConverters.IsNotNull}}">
 				<ContentControl Content="{Binding LastJob}">

@@ -23,10 +23,12 @@ The interfaces, records, enums and exceptions every package shares, in the `Lati
 - [IdentifyAction](/docs/reference/latiprimere-abstractions/identifyaction/): Enumerates the ways a printer can make itself known when asked to with [IPrinter.IdentifyAsync](/docs/reference/latiprimere-abstractions/iprinter/#identifyasync), as IPP's `identify-actions` has them.
 - [InputTray](/docs/reference/latiprimere-abstractions/inputtray/): A paper source on a printer, such as a tray or the manual feed.
 - [IPdfCombiner](/docs/reference/latiprimere-abstractions/ipdfcombiner/): Combines several PDFs into one, so several documents can print as one job.
+- [IPdfComposer](/docs/reference/latiprimere-abstractions/ipdfcomposer/): Makes a new PDF whose pages have pages of another PDF placed on them, such as two side by side, as text and shapes rather than as pictures.
 - [IPdfPageDrawer](/docs/reference/latiprimere-abstractions/ipdfpagedrawer/): An opened document that can also draw its pages straight onto a Windows device context, as text, shapes and images rather than one picture of the page.
 - [IPdfRasterizer](/docs/reference/latiprimere-abstractions/ipdfrasterizer/): Turns PDF documents into pixels, for print systems that need images rather than PDF, such as the Windows spooler.
 - [IPrinter](/docs/reference/latiprimere-abstractions/iprinter/): A printer that can accept print jobs.
 - [IPrinterCatalog](/docs/reference/latiprimere-abstractions/iprintercatalog/): Finds the printers available to the application.
+- [IPrinterSettingsWindow](/docs/reference/latiprimere-abstractions/iprintersettingswindow/): A printer whose driver has a settings window of its own, as printers on Windows do. It is the only way to reach some drivers' features.
 - [IPrintJob](/docs/reference/latiprimere-abstractions/iprintjob/): A job that has been submitted to a printer.
 - [IPrintSystem](/docs/reference/latiprimere-abstractions/iprintsystem/): A platform print system, such as the Windows spooler or CUPS, implemented by a Latiprimere platform adapter.
 - [IRasterDocument](/docs/reference/latiprimere-abstractions/irasterdocument/): An opened document whose pages can be rendered to pixels, one horizontal band at a time.
@@ -41,7 +43,10 @@ The interfaces, records, enums and exceptions every package shares, in the `Lati
 - [PageRange](/docs/reference/latiprimere-abstractions/pagerange/): A run of pages to print, counted from 1, both ends included, as [PrintOptions.PageRanges](/docs/reference/latiprimere-abstractions/printoptions/#pageranges) takes them. One page is a range whose first and last are the same: `new PageRange(3, 3)`.
 - [PageSize](/docs/reference/latiprimere-abstractions/pagesize/): The size of a document page.
 - [PdfCombineOptions](/docs/reference/latiprimere-abstractions/pdfcombineoptions/): How [IPdfCombiner.Combine](/docs/reference/latiprimere-abstractions/ipdfcombiner/#combine) combines PDFs.
+- [PdfComposeOptions](/docs/reference/latiprimere-abstractions/pdfcomposeoptions/): How [IPdfComposer.Compose](/docs/reference/latiprimere-abstractions/ipdfcomposer/#compose) makes a PDF.
 - [PdfOpenOptions](/docs/reference/latiprimere-abstractions/pdfopenoptions/): Describes how a PDF is opened for rasterising.
+- [PdfPlacement](/docs/reference/latiprimere-abstractions/pdfplacement/): Where a page of a document goes on a [PdfSheet](/docs/reference/latiprimere-abstractions/pdfsheet/), in points (1/72 inch). The page is stretched to fill the rectangle, so give one of its own shape, turned if the page is.
+- [PdfSheet](/docs/reference/latiprimere-abstractions/pdfsheet/): A page of the PDF [IPdfComposer.Compose](/docs/reference/latiprimere-abstractions/ipdfcomposer/#compose) makes, and what is placed on it.
 - [PrintableArea](/docs/reference/latiprimere-abstractions/printablearea/): Where on one paper size a printer can print, and whether it can print to the edge.
 - [PrintAuthenticationException](/docs/reference/latiprimere-abstractions/printauthenticationexception/): The exception thrown when a print system needs a user name and password for a request, or doesn't accept the ones it was given.
 - [PrintCertificateException](/docs/reference/latiprimere-abstractions/printcertificateexception/): The exception thrown when a printer's certificate isn't trusted, so no encrypted connection to it was made.
@@ -56,7 +61,7 @@ The interfaces, records, enums and exceptions every package shares, in the `Lati
 - [PrinterStatus](/docs/reference/latiprimere-abstractions/printerstatus/): Describes a printer's state at a point in time.
 - [PrinterSupply](/docs/reference/latiprimere-abstractions/printersupply/): A printer's supply, such as a toner cartridge, an ink tank or a waste tank, and how full it is, as the printer reports it.
 - [PrinterUnreachableException](/docs/reference/latiprimere-abstractions/printerunreachableexception/): The exception thrown when a printer, or the print server in front of it, couldn't be reached: its name didn't resolve, it refused the connection, or it didn't answer within the connect timeout. No connection opened, so nothing of the job reached it.
-- [PrintException](/docs/reference/latiprimere-abstractions/printexception/): The exception thrown when a printing operation fails. Base class for all Latiprimere exceptions.
+- [PrintException](/docs/reference/latiprimere-abstractions/printexception/): The exception thrown when a printing operation fails. Base class of every exception Latiprimere throws for printing.
 - [PrintJobInfo](/docs/reference/latiprimere-abstractions/printjobinfo/): Describes a job in a printer's queue, as [IPrinter.GetJobsAsync](/docs/reference/latiprimere-abstractions/iprinter/#getjobsasync) lists it.
 - [PrintJobQuery](/docs/reference/latiprimere-abstractions/printjobquery/): Says which of a printer's jobs [IPrinter.GetJobsAsync](/docs/reference/latiprimere-abstractions/iprinter/#getjobsasync) lists.
 - [PrintJobState](/docs/reference/latiprimere-abstractions/printjobstate/): Enumerates the states a print job can be in. Modelled on the IPP job states.
@@ -91,6 +96,7 @@ The printer catalog, which brings the print systems together, and following a jo
 
 Printing straight to network printers over IPP and IPPS, on every platform.
 
+- [IppAccessTokenRequest](/docs/reference/latiprimere-ipp/ippaccesstokenrequest/): What [IppNetworkOptions.AccessTokenProvider](/docs/reference/latiprimere-ipp/ippnetworkoptions/#accesstokenprovider) is asked for: a token for one printer.
 - [IppNetworkOptions](/docs/reference/latiprimere-ipp/ippnetworkoptions/): Configures printing directly to IPP network printers, without CUPS or the Windows spooler.
 - [IppNetworkPrintSystemFactory](/docs/reference/latiprimere-ipp/ippnetworkprintsystemfactory/): Creates the IPP network print system, for applications that don't use dependency injection.
 - [IppRasterFormat](/docs/reference/latiprimere-ipp/ipprasterformat/): The raster formats Latiprimere can render a PDF into for a printer that can't take PDF, for [IppNetworkOptions.RasterFormats](/docs/reference/latiprimere-ipp/ippnetworkoptions/#rasterformats).
@@ -274,6 +280,25 @@ A visual designer for document templates, as an Avalonia control to host in your
 - [SavedBlock](/docs/reference/latiprimere-documents-designer/savedblock/): A block in the designer's toolbox under **Your blocks**: elements to put in any document, saved by the user, or given by the application that hosts the designer.
 - [SavedBlocksChangedEventArgs](/docs/reference/latiprimere-documents-designer/savedblockschangedeventargs/): What the user changed in the designer's saved blocks: one saved, renamed, replaced or deleted. For a new block [SavedBlocksChangedEventArgs.Removed](/docs/reference/latiprimere-documents-designer/savedblockschangedeventargs/#removed) is `null`, and for a deleted one [SavedBlocksChangedEventArgs.Added](/docs/reference/latiprimere-documents-designer/savedblockschangedeventargs/#added) is; renaming and replacing give both.
 
+## Latiprimere.Dialogs.Avalonia
+
+A print dialog for Avalonia apps, the same on Windows, Linux and macOS: every printer Latiprimere finds, the settings each one has, and a preview, which is also a control of its own.
+
+- [PrintChoice](/docs/reference/latiprimere-dialogs-avalonia/printchoice/): The printer and settings the user chose in a [PrintDialog](/docs/reference/latiprimere-dialogs-avalonia/printdialog/), and the document to print with them.
+- [PrintDialog](/docs/reference/latiprimere-dialogs-avalonia/printdialog/): A print dialog, the same on Windows, Linux and macOS: every printer Latiprimere finds, the settings each one has, and a preview of the pages.
+- [PrintPreviewView](/docs/reference/latiprimere-dialogs-avalonia/printpreviewview/): Shows a document as a printer would print it, one page at a time, with buttons to go to the others.
+- [PrintSource](/docs/reference/latiprimere-dialogs-avalonia/printsource/): The document a preview shows and a print dialog prints, which is read again for each.
+- [SavedPdf](/docs/reference/latiprimere-dialogs-avalonia/savedpdf/): The file the user saved instead of printing, from [IPrintJob.GetFeature](/docs/reference/latiprimere-abstractions/iprintjob/#getfeature) on the job [PrintDialog.PrintAsync](/docs/reference/latiprimere-dialogs-avalonia/printdialog/#printasync) gives. A job sent to a printer has none.
+
+## Latiprimere.Scanning.Dialogs.Avalonia
+
+A scan dialog for Avalonia apps, the same on Windows, Linux and macOS: scan as often as needed, turn, crop, straighten, delete and reorder the pages, and get them as JPEGs or one PDF.
+
+- [PageButtonStyle](/docs/reference/latiprimere-scanning-dialogs-avalonia/pagebuttonstyle/): What is on the buttons under a page in the scan dialog, which turn, adjust, move and delete it.
+- [ScanDialog](/docs/reference/latiprimere-scanning-dialogs-avalonia/scandialog/): A scan dialog, the same on Windows, Linux and macOS: every scanner Latiprimere finds, the settings each one has, and the pages, which the user can turn, delete and put in order before the app gets them.
+- [ScannedPage](/docs/reference/latiprimere-scanning-dialogs-avalonia/scannedpage/): A page the user scanned, from [ScannedPages](/docs/reference/latiprimere-scanning-dialogs-avalonia/scannedpages/).
+- [ScannedPages](/docs/reference/latiprimere-scanning-dialogs-avalonia/scannedpages/): The pages the user scanned, in the order they put them in.
+
 ## Latiprimere.AppSocket
 
 Printing raw data, such as ZPL or ESC/POS, to label, receipt and other printers on port 9100, with no print queue set up.
@@ -282,3 +307,74 @@ Printing raw data, such as ZPL or ESC/POS, to label, receipt and other printers 
 - [AppSocketPrinterSettings](/docs/reference/latiprimere-appsocket/appsocketprintersettings/): A printer reached over AppSocket: its address, and how it is shown to people.
 - [AppSocketPrintSystemFactory](/docs/reference/latiprimere-appsocket/appsocketprintsystemfactory/): Creates the AppSocket print system, for applications that don't use dependency injection.
 - [LatiprimereAppSocketServiceCollectionExtensions](/docs/reference/latiprimere-appsocket/latiprimereappsocketservicecollectionextensions/): Registers the AppSocket print system with a dependency injection container.
+
+## Latiprimere.Scanning
+
+Scanning: the scanner catalog, and scans from the glass or the feeder, page by page or as one PDF.
+
+- [IScanJob](/docs/reference/latiprimere-scanning/iscanjob/): A scan that has been started.
+- [IScanner](/docs/reference/latiprimere-scanning/iscanner/): A scanner to scan with.
+- [IScannerCatalog](/docs/reference/latiprimere-scanning/iscannercatalog/): Finds the scanners available to the application.
+- [IScanSystem](/docs/reference/latiprimere-scanning/iscansystem/): A way to reach scanners, such as eSCL over the network, implemented by a Latiprimere scanning adapter.
+- [LatiprimereScanningServiceCollectionExtensions](/docs/reference/latiprimere-scanning/latiprimerescanningservicecollectionextensions/): Registers Latiprimere's scanning services with a dependency injection container.
+- [ScanAuthenticationException](/docs/reference/latiprimere-scanning/scanauthenticationexception/): The exception thrown when a scanner needs a user name and password, or doesn't accept the ones it was given.
+- [ScanCertificateException](/docs/reference/latiprimere-scanning/scancertificateexception/): The exception thrown when a scanner's certificate isn't trusted, so no encrypted connection to it was made.
+- [ScanColorMode](/docs/reference/latiprimere-scanning/scancolormode/): Enumerates the colours a scan can have.
+- [ScanException](/docs/reference/latiprimere-scanning/scanexception/): The exception thrown when a scanning operation fails. Base class of every exception Latiprimere throws for scanning.
+- [ScanFailureReason](/docs/reference/latiprimere-scanning/scanfailurereason/): Enumerates the reasons a scan ends without everything scanned that call for something different to be done.
+- [ScanFeederState](/docs/reference/latiprimere-scanning/scanfeederstate/): Enumerates the states a scanner's document feeder can report.
+- [ScanFormat](/docs/reference/latiprimere-scanning/scanformat/): Enumerates the formats a scan can come in.
+- [ScanJobExtensions](/docs/reference/latiprimere-scanning/scanjobextensions/): What applications often do with a scan, for the scans of any scan system.
+- [ScannedDocument](/docs/reference/latiprimere-scanning/scanneddocument/): Something scanned: one side of paper as an image, or a PDF, which may have several pages.
+- [ScannerCapabilities](/docs/reference/latiprimere-scanning/scannercapabilities/): What a scanner can do. The glass and the feeder are apart, as many scanners do less from the feeder: a lower resolution, for one.
+- [ScannerCatalog](/docs/reference/latiprimere-scanning/scannercatalog/): Finds scanners across every scan system supported on the current platform.
+- [ScannerInfo](/docs/reference/latiprimere-scanning/scannerinfo/): Describes a scanner known to a scan system.
+- [ScannerListing](/docs/reference/latiprimere-scanning/scannerlisting/): The scanners found, with the scan systems left out because they failed, from [IScannerCatalog.GetScannerListingAsync](/docs/reference/latiprimere-scanning/iscannercatalog/#getscannerlistingasync).
+- [ScannerNotFoundException](/docs/reference/latiprimere-scanning/scannernotfoundexception/): The exception thrown when a requested scanner does not exist.
+- [ScannerState](/docs/reference/latiprimere-scanning/scannerstate/): Enumerates the states a scanner can report.
+- [ScannerStatus](/docs/reference/latiprimere-scanning/scannerstatus/): Describes a scanner's state at a point in time.
+- [ScannerUnreachableException](/docs/reference/latiprimere-scanning/scannerunreachableexception/): The exception thrown when a scanner couldn't be reached: its name didn't resolve, it refused the connection, or it didn't answer in time, as one that is off doesn't. No connection opened, so no scan was started.
+- [ScanOptions](/docs/reference/latiprimere-scanning/scanoptions/): How to scan. What is left at its default is chosen to suit the scanner, so [ScanOptions.Default](/docs/reference/latiprimere-scanning/scanoptions/#default) works on any that makes JPEGs.
+- [ScanPdfWriter](/docs/reference/latiprimere-scanning/scanpdfwriter/): Puts the pages of any number of scans in one PDF, such as several sheets scanned one by one on the glass.
+- [ScanSource](/docs/reference/latiprimere-scanning/scansource/): Enumerates where a scan is taken from.
+- [ScanSourceCapabilities](/docs/reference/latiprimere-scanning/scansourcecapabilities/): What a scanner can do from one place: the glass, or the feeder with one side or both.
+- [ScanSystemUnavailableException](/docs/reference/latiprimere-scanning/scansystemunavailableexception/): The exception thrown when a scan system can't be used: no supported scan system is available on the current platform, usually because no Latiprimere scanning adapter has been registered, or a scan system's own service isn't running.
+- [SkippedScanSystem](/docs/reference/latiprimere-scanning/skippedscansystem/): A scan system a listing of scanners left out because it failed.
+
+## Latiprimere.Scanning.Escl
+
+Scanning from network scanners with eSCL, without a driver, on every platform.
+
+- [EsclOptions](/docs/reference/latiprimere-scanning-escl/escloptions/): Configures scanning from network scanners with eSCL.
+- [EsclScanSystemFactory](/docs/reference/latiprimere-scanning-escl/esclscansystemfactory/): Creates the scan system for network scanners that speak eSCL, for use without dependency injection.
+- [LatiprimereEsclServiceCollectionExtensions](/docs/reference/latiprimere-scanning-escl/latiprimereesclservicecollectionextensions/): Registers scanning over eSCL with a dependency injection container.
+
+## Latiprimere.CloudPrinting.Server
+
+The cloud end of printing to an office: an ASP.NET Core app holds print jobs, encrypted, until the office collects them.
+
+- [CloudPrintClient](/docs/reference/latiprimere-cloudprinting-server/cloudprintclient/): Software that can print to the cloud's printers, such as a separate print service.
+- [CloudPrintClientSignInDefaults](/docs/reference/latiprimere-cloudprinting-server/cloudprintclientsignindefaults/): The names used by the sign-in for clients that this package includes.
+- [CloudPrintOffice](/docs/reference/latiprimere-cloudprinting-server/cloudprintoffice/): An office that can share its printers and collect their jobs.
+- [CloudPrintOfficeSignInDefaults](/docs/reference/latiprimere-cloudprinting-server/cloudprintofficesignindefaults/): The names used by the sign-in for offices that this package includes.
+- [CloudPrintSecret](/docs/reference/latiprimere-cloudprinting-server/cloudprintsecret/): A secret an office, or a client that prints, signs in with. Create one for each, give them its [CloudPrintSecret.Secret](/docs/reference/latiprimere-cloudprinting-server/cloudprintsecret/#secret), and keep only its [CloudPrintSecret.Hash](/docs/reference/latiprimere-cloudprinting-server/cloudprintsecret/#hash).
+- [CloudPrintServer](/docs/reference/latiprimere-cloudprinting-server/cloudprintserver/): The cloud's printers, for the application to manage. Get it from the service provider; printing goes through [IPrinterCatalog](/docs/reference/latiprimere-abstractions/iprintercatalog/), as with any printer.
+- [CloudPrintServerOptions](/docs/reference/latiprimere-cloudprinting-server/cloudprintserveroptions/): Settings for holding offices' print jobs until each office collects them.
+- [ICloudPrintClientDirectory](/docs/reference/latiprimere-cloudprinting-server/icloudprintclientdirectory/): The application's record of which clients can print to the cloud's printers, with what secret, and to which printers. A client is any software that prints with IPP, such as a separate print service.
+- [ICloudPrintOfficeDirectory](/docs/reference/latiprimere-cloudprinting-server/icloudprintofficedirectory/): The application's record of which offices can sign in, and with what.
+- [ICloudPrintStore](/docs/reference/latiprimere-cloudprinting-server/icloudprintstore/): Where offices' printers, jobs and documents are kept. The package includes a store in files, for an application on one server. An application on several servers implements this over a database or blob storage they share.
+- [LatiprimereCloudPrintingEndpointRouteBuilderExtensions](/docs/reference/latiprimere-cloudprinting-server/latiprimerecloudprintingendpointroutebuilderextensions/): Lets offices in to collect their print jobs, and clients in to print.
+- [LatiprimereCloudPrintingServiceCollectionExtensions](/docs/reference/latiprimere-cloudprinting-server/latiprimerecloudprintingservicecollectionextensions/): Adds the cloud end of printing to an office to a service collection.
+- [StoredCloudJob](/docs/reference/latiprimere-cloudprinting-server/storedcloudjob/): A print job, as an [ICloudPrintStore](/docs/reference/latiprimere-cloudprinting-server/icloudprintstore/) keeps it.
+- [StoredCloudPrinter](/docs/reference/latiprimere-cloudprinting-server/storedcloudprinter/): An office's printer, as an [ICloudPrintStore](/docs/reference/latiprimere-cloudprinting-server/icloudprintstore/) keeps it.
+
+## Latiprimere.CloudPrinting.Proxy
+
+The office end of printing to an office: a service collects print jobs from the cloud end over HTTPS, prints them and reports back.
+
+- [CloudPrintAccessTokenRequest](/docs/reference/latiprimere-cloudprinting-proxy/cloudprintaccesstokenrequest/): What [CloudPrintProxyOptions.AccessTokenProvider](/docs/reference/latiprimere-cloudprinting-proxy/cloudprintproxyoptions/#accesstokenprovider) is asked for: a token for the cloud end.
+- [CloudPrintProxy](/docs/reference/latiprimere-cloudprinting-proxy/cloudprintproxy/): The office end of cloud printing: shares printers of an office with an application elsewhere that uses `Latiprimere.CloudPrinting.Server`, collects the jobs it prints to them, prints them, and reports how they went.
+- [CloudPrintProxyOptions](/docs/reference/latiprimere-cloudprinting-proxy/cloudprintproxyoptions/): What an office shares with its cloud end, and how it signs in there.
+- [LatiprimereCloudPrintProxyServiceCollectionExtensions](/docs/reference/latiprimere-cloudprinting-proxy/latiprimerecloudprintproxyservicecollectionextensions/): Registers the office end of cloud printing.
+- [SharedPrinter](/docs/reference/latiprimere-cloudprinting-proxy/sharedprinter/): A printer an office shares, and how it stands with the cloud end.
+- [SharedPrinterState](/docs/reference/latiprimere-cloudprinting-proxy/sharedprinterstate/): How a shared printer stands with the cloud end.

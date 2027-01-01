@@ -10,17 +10,6 @@ namespace Latiprimere.Ipp;
 internal static class IppHttpClientFactory
 {
 	/// <summary>
-	/// The default longest wait for a TCP connection. Without one, .NET waits for the operating system, which on
-	/// Windows gives up on an address with nothing behind it after about 21 seconds.
-	/// </summary>
-	internal static readonly TimeSpan DefaultConnectTimeout = TimeSpan.FromSeconds(10);
-
-	/// <summary>
-	/// The longest connect timeout <see cref="SocketsHttpHandler"/> accepts.
-	/// </summary>
-	private static readonly TimeSpan MaxConnectTimeout = TimeSpan.FromMilliseconds(int.MaxValue);
-
-	/// <summary>
 	/// Creates an HTTP client that connects over TCP to the host named in each request URI, trying its IPv6 and IPv4
 	/// addresses together (see <see cref="HappyEyeballsConnector"/>).
 	/// </summary>
@@ -54,7 +43,7 @@ internal static class IppHttpClientFactory
 	/// <summary>
 	/// Creates an HTTP client that connects over TCP to the host named in each request URI, trying its IPv6 and IPv4
 	/// addresses together (see <see cref="HappyEyeballsConnector"/>), protects requests as asked, and cancels a
-	/// request whose printer stalls (see <see cref="IppStallGuardHandler"/>).
+	/// request whose printer stalls (see <see cref="StallGuardHandler"/>).
 	/// </summary>
 	/// <param name="connectTimeout">The longest wait for each connection to open, across all of the host's
 	/// addresses.</param>
@@ -69,27 +58,12 @@ internal static class IppHttpClientFactory
 	/// <exception cref="ArgumentNullException"><paramref name="security"/> is <see langword="null"/>.</exception>
 	internal static HttpClient CreateForTcp(TimeSpan connectTimeout, IppConnectionSecurity security, TimeSpan uploadStallTimeout)
 	{
-		IppHttpClientFactory.ValidateConnectTimeout(connectTimeout);
+		TcpHttpHandler.ValidateConnectTimeout(connectTimeout);
 		IppHttpClientFactory.ValidateUploadStallTimeout(uploadStallTimeout);
 		ArgumentNullException.ThrowIfNull(security);
 
-		// The handler cancels the callback's token when the connect timeout runs out
-		HappyEyeballsConnector connector = HappyEyeballsConnector.CreateDefault();
-
-		// IPP doesn't redirect: a printer that does is refused with its HTTP status, rather than the request going
-		// on to an address nobody configured, as a GET once a POST is redirected
-		SocketsHttpHandler handler = new SocketsHttpHandler
-		{
-			AllowAutoRedirect = false,
-			ConnectTimeout    = connectTimeout,
-			ConnectCallback   = (context, cancellationToken) =>
-			{
-				return connector.ConnectAsync(context.DnsEndPoint, cancellationToken);
-			}
-		};
-
-		// TLS runs over the stream the connect callback returns
-		handler.SslOptions.RemoteCertificateValidationCallback = security.ServerCertificateValidationCallback;
+		// It doesn't follow redirects: IPP has none, so a printer that sends one is refused with its HTTP status
+		SocketsHttpHandler handler = TcpHttpHandler.Create(connectTimeout, security.ServerCertificateValidationCallback);
 
 		return IppHttpClientFactory.CreateClient(handler, security, uploadStallTimeout);
 	}
@@ -104,20 +78,8 @@ internal static class IppHttpClientFactory
 	{
 		if (uploadStallTimeout != Timeout.InfiniteTimeSpan)
 		{
-			IppStallWatch.ValidateStallTimeout(uploadStallTimeout);
+			StallWatch.ValidateStallTimeout(uploadStallTimeout);
 		}
-	}
-
-	/// <summary>
-	/// Checks a connect timeout is one the HTTP handler accepts.
-	/// </summary>
-	/// <param name="connectTimeout">The timeout to check.</param>
-	/// <exception cref="ArgumentOutOfRangeException"><paramref name="connectTimeout"/> is not positive, or is longer
-	/// than about 24 days.</exception>
-	internal static void ValidateConnectTimeout(TimeSpan connectTimeout)
-	{
-		ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(connectTimeout, TimeSpan.Zero);
-		ArgumentOutOfRangeException.ThrowIfGreaterThan(connectTimeout, IppHttpClientFactory.MaxConnectTimeout);
 	}
 
 	/// <summary>
@@ -166,7 +128,7 @@ internal static class IppHttpClientFactory
 
 	/// <summary>
 	/// Creates the HTTP client over a handler, adding <see cref="IppConnectionHandler"/> when requests need TLS or
-	/// credentials, and <see cref="IppStallGuardHandler"/> when uploads have a stall timeout.
+	/// credentials, and <see cref="StallGuardHandler"/> when uploads have a stall timeout.
 	/// </summary>
 	/// <param name="handler">The handler that connects.</param>
 	/// <param name="security">How to protect requests.</param>
@@ -188,7 +150,7 @@ internal static class IppHttpClientFactory
 
 		if (uploadStallTimeout != Timeout.InfiniteTimeSpan)
 		{
-			outerHandler = new IppStallGuardHandler(uploadStallTimeout, outerHandler);
+			outerHandler = new StallGuardHandler(uploadStallTimeout, outerHandler);
 		}
 
 		return new HttpClient(outerHandler, disposeHandler: true)

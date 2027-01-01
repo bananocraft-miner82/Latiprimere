@@ -25,24 +25,23 @@ internal sealed partial class MainWindowViewModel : ObservableObject
 	/// <summary>Whether the model and sample data are an example's, which go when another document is opened.</summary>
 	private bool hasExampleModel;
 
-	/// <summary>Printing, made the first time it's needed, or <see langword="null"/> where there's none.</summary>
-	private readonly Lazy<IPrinting>? printing;
+	/// <summary>Printing, or <see langword="null"/> where there's none.</summary>
+	private readonly IDocumentPrinting? printing;
 
 	/// <summary>
 	/// Initialises a new instance of the <see cref="MainWindowViewModel"/> class.
 	/// </summary>
 	/// <param name="designer">The designer.</param>
 	/// <param name="dialogs">What the user is asked.</param>
-	/// <param name="printing">Makes the printing, the first time the user prints; <see langword="null"/> where
-	/// there's none.</param>
-	public MainWindowViewModel(IDesignerSurface designer, IDialogs dialogs, Func<IPrinting>? printing = null)
+	/// <param name="printing">Printing, or <see langword="null"/> where there's none.</param>
+	public MainWindowViewModel(IDesignerSurface designer, IDialogs dialogs, IDocumentPrinting? printing = null)
 	{
 		ArgumentNullException.ThrowIfNull(designer);
 		ArgumentNullException.ThrowIfNull(dialogs);
 
 		this.designer = designer;
 		this.dialogs = dialogs;
-		this.printing = printing is null ? null : new Lazy<IPrinting>(printing);
+		this.printing = printing;
 		this.designer.DocumentChanged += (sender, e) => this.OnPropertyChanged(nameof(this.Title));
 	}
 
@@ -270,7 +269,7 @@ internal sealed partial class MainWindowViewModel : ObservableObject
 		}
 
 		this.Error = null;
-		await this.dialogs.ShowPrintAsync(new PrintDialogViewModel(this.printing!.Value, pdf, paper, Path.GetFileNameWithoutExtension(this.DocumentName)));
+		await this.printing!.PrintAsync(pdf, paper, Path.GetFileNameWithoutExtension(this.DocumentName)); // The command is off without it
 	}
 
 	/// <summary>

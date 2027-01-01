@@ -1,6 +1,6 @@
 ---
 title: "PrintException"
-description: "The exception thrown when a printing operation fails. Base class for all Latiprimere exceptions."
+description: "The exception thrown when a printing operation fails. Base class of every exception Latiprimere throws for printing."
 editUrl: false
 ---
 
@@ -12,7 +12,7 @@ editUrl: false
 public class PrintException : Exception
 ```
 
-The exception thrown when a printing operation fails. Base class for all Latiprimere exceptions.
+The exception thrown when a printing operation fails. Base class of every exception Latiprimere throws for printing.
 
 ## Constructors
 

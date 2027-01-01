@@ -55,6 +55,7 @@ The README's status line must agree: [prepare-release.sh](../tools/releasing/pre
    3. In this repository, add it as the secret `WEBSITE_DEPLOY_HOOK` under **Settings → Secrets and variables → Actions**.
 
    The URL is the only credential, so keep it out of code and logs. If it leaks, delete the hook in Cloudflare and create a new one. Until the secret is set, the workflow does nothing and says so. To rebuild the site by hand, run "Update website" from the **Actions** tab.
+10. **The self-hosted macOS runner** (optional): without it, macOS builds use GitHub's. See [macos-runner.md](macos-runner.md).
 
 ## Each release
 
@@ -103,13 +104,9 @@ Each check prints only when you say so (decision D9: about ten sheets in all). R
   dotnet run --project tests/Latiprimere.TestHarness -f net11.0 -- manual --printer "ipp:ipp://<the HP's address>/ipp/print"
   ```
 
-- [ ] **A refused option fails before the upload** (P3-1): an option the HP doesn't list, such as print quality 6 when it lists 3 to 5, fails at once with IPP status `0x040B`, and nothing prints:
+- [x] **An option the HP doesn't have** (P3-1, done 2027-01-01): print quality 6, when it lists 3 to 5. The HP doesn't refuse it, as was expected here, but prints without it, which IPP allows. Latiprimere logs a warning that names the setting ([ADR 0033](decisions/0033-validate-job.md#checked-on-real-printers-and-settings-that-are-ignored-2027-01-01)). A refusal before the upload is checked on the scripted printer, by the harness's `ipp.submission.unsupported-value-refused`.
 
-  ```bash
-  LATIPRIMERE_IPP_PRINTERS=ipp://<the HP's address>/ipp/print dotnet run --project samples/Latiprimere.Cli -f net11.0 -- print "ipp:ipp://<the HP's address>/ipp/print" tools/test-documents/three-pages.pdf --option ipp:print-quality=6
-  ```
-
-- [ ] **The HP over IPPS** (P3-5): first without `--fingerprint`, which fails giving the certificate's fingerprint; check it against the HP's own web page, then run the checks with it pinned:
+- [x] **The HP over IPPS** (P3-5, done 2027-01-01 from a Mac): first without `--fingerprint`, which fails giving the certificate's fingerprint; check it against the HP's own web page, then run the checks with it pinned:
 
   ```bash
   dotnet run --project tests/Latiprimere.TestHarness -f net11.0 -- manual --printer "ipp:ipps://<the HP's address>:443/ipp/print" --fingerprint <the fingerprint> manual.test-page
@@ -146,7 +143,7 @@ Each check prints only when you say so (decision D9: about ten sheets in all). R
   dotnet run --project tests/Latiprimere.TestHarness -f net11.0 -- manual --printer "<the HP's ID>" manual.reverse-orientations manual.auto-and-black-and-white
   ```
 
-- [ ] **A Mac** (P3-8): the manual checks against a CUPS queue and a printer over direct IPP, and the Phase 0 checklists for [Spike 1](manual-tests/spike-1-macos.md) and [Spike 4](manual-tests/spike-4-network.md). Record them in [manual-tests](manual-tests/README.md).
+- [x] **A Mac** (P3-8, done 2027-01-01): the manual checks against a CUPS queue and a printer over direct IPP, and the Phase 0 checklists for [Spike 1](manual-tests/spike-1-macos.md) and [Spike 4](manual-tests/spike-4-network.md). Record them in [manual-tests](manual-tests/README.md).
 - [ ] **CI is green** on all three runners, the CUPS integration tests among them.
 
 Anything that fails is fixed and released as a preview first. Then run the checks it touched again.

@@ -43,7 +43,7 @@ public sealed class WindowsIppRouteWsdTests : IDisposable
 	public async Task GivenAWsdQueueWhosePrinterAnnouncesItsUuidWhenFindingThenItIsTheTarget(string announced)
 	{
 		// Arrange — announced with or without urn:uuid:, in either case (provided by InlineData above)
-		this.discovery.AddPrinter("Canon TS7500i series", WindowsIppRouteWsdTests.PrinterUri, Latiprimere.Ipp.Discovery.DnsSdServiceMapper.NormalizeUuid(announced));
+		this.discovery.AddPrinter("Canon TS7500i series", WindowsIppRouteWsdTests.PrinterUri, DnsSdText.NormalizeUuid(announced));
 
 		// Act
 		WindowsIppTarget? target = await this.route.FindTargetAsync("Canon TS7500i series", WindowsIppRouteWsdTests.PortName, this.spool, TestContext.Current.CancellationToken);

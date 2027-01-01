@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+	<!-- Pages made again by the scan dialog, with Avalonia's real JPEG decoder and encoder (ADR 0103, D10). A project of its
+	     own, as the dialog's other tests run on Avalonia's headless platform, which decodes nothing, and an app has one
+	     platform -->
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\src\Latiprimere.Rendering.Pdfium\Latiprimere.Rendering.Pdfium.csproj" />
+		<ProjectReference Include="..\..\src\Latiprimere.Scanning.Dialogs.Avalonia\Latiprimere.Scanning.Dialogs.Avalonia.csproj" />
+		<ProjectReference Include="..\Latiprimere.FakeEsclScanner\Latiprimere.FakeEsclScanner.csproj" />
+		<ProjectReference Include="..\Latiprimere.Testing\Latiprimere.Testing.csproj" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<PackageReference Include="Avalonia.Headless" />
+		<PackageReference Include="Avalonia.Skia" />
+	</ItemGroup>
+
+	<!-- Reads a PDF made from pages back with PDFium -->
+	<ItemGroup>
+		<Compile Include="..\Latiprimere.Scanning.Tests\Fixtures\ScannedPdf.cs" Link="Fixtures\ScannedPdf.cs" />
+	</ItemGroup>
+
+</Project>

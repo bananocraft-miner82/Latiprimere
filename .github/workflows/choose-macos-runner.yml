@@ -1,0 +1,57 @@
+name: Choose the macOS runner
+
+# Says where a workflow's macOS jobs run: on the self-hosted Mac if it's online, otherwise on GitHub's macos-latest.
+# GitHub has no fallback of its own: a job sent to a runner that's offline waits for it, for up to a day. So build.yml,
+# demo.yml and designer.yml call this first, and give its answer to runs-on. See docs/macos-runner.md for the setup.
+#
+# Only an online runner counts, not a free one: if it's busy, the jobs wait for it, one at a time.
+on:
+  workflow_call:
+    secrets:
+      RUNNER_STATUS_TOKEN:
+        description: Fine-grained token that can read this repository's Administration, which listing its runners needs
+        required: false
+    outputs:
+      runner:
+        description: What runs-on takes, as JSON for fromJSON, either the self-hosted runner's labels or "macos-latest"
+        value: ${{ jobs.choose.outputs.runner }}
+
+permissions: {}
+
+jobs:
+  choose:
+    name: Choose the macOS runner
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    outputs:
+      runner: ${{ steps.choose.outputs.runner }}
+
+    steps:
+      # Never fails for want of an answer: without one, the jobs go to GitHub's runner. GitHub gives no secrets to pull
+      # requests from forks or from Dependabot, so those always do, which also keeps their code off the Mac.
+      - name: Look for the self-hosted runner
+        id: choose
+        env:
+          GH_TOKEN: ${{ secrets.RUNNER_STATUS_TOKEN }}
+        run: |
+          runner='"macos-latest"'
+
+          if [ -z "$GH_TOKEN" ]; then
+            reason="this run has no RUNNER_STATUS_TOKEN secret"
+          elif ! online=$(timeout 60 gh api "repos/$GITHUB_REPOSITORY/actions/runners?per_page=100" --jq '
+            [.runners[]
+              | select(.status == "online")
+              | select((["self-hosted", "macos", "arm64"] - [.labels[].name | ascii_downcase]) == [])]
+            | length'); then
+            reason="GitHub didn't say whether the self-hosted runner is online"
+            echo "::warning::The self-hosted runner couldn't be looked up, so macOS jobs use GitHub's. Has RUNNER_STATUS_TOKEN expired? See docs/macos-runner.md."
+          elif [ "$online" -eq 0 ]; then
+            reason="the self-hosted runner is offline"
+          else
+            runner='["self-hosted", "macOS", "ARM64"]'
+            reason="the self-hosted runner is online"
+          fi
+
+          echo "runner=$runner" >> "$GITHUB_OUTPUT"
+          echo "macOS jobs run on \`$runner\`: $reason." | tee -a "$GITHUB_STEP_SUMMARY"

@@ -27,9 +27,9 @@
 		     needs, so it loads in every host that has incremental generators' ForAttributeWithMetadataName -->
 		<PackageVersion Include="Microsoft.CodeAnalysis.CSharp" Version="4.5.0" />
 		<PackageVersion Include="Microsoft.CodeAnalysis.Analyzers" Version="3.3.4" />
-		<PackageVersion Include="bblanchon.PDFium.Win32" Version="162.0.8230" />
-		<PackageVersion Include="bblanchon.PDFium.Linux" Version="162.0.8230" />
-		<PackageVersion Include="bblanchon.PDFium.macOS" Version="162.0.8230" />
+		<PackageVersion Include="bblanchon.PDFium.Win32" Version="162.0.8244" />
+		<PackageVersion Include="bblanchon.PDFium.Linux" Version="162.0.8244" />
+		<PackageVersion Include="bblanchon.PDFium.macOS" Version="162.0.8244" />
 	</ItemGroup>
 
 	<!-- The demo app's dependencies (samples/Latiprimere.Demo, ADR 0068). Nothing in src/ uses them.
@@ -42,6 +42,7 @@
 		<PackageVersion Include="Avalonia.Desktop" Version="12.2.2" />
 		<PackageVersion Include="Avalonia.Fonts.Inter" Version="12.2.2" />
 		<PackageVersion Include="Avalonia.Headless" Version="12.2.2" />
+		<PackageVersion Include="Avalonia.Skia" Version="12.2.2" />
 		<PackageVersion Include="Avalonia.Themes.Fluent" Version="12.2.2" />
 		<PackageVersion Include="CommunityToolkit.Mvvm" Version="8.4.2" />
 		<PackageVersion Include="Microsoft.Extensions.Hosting" Version="10.0.16" />
@@ -55,6 +56,13 @@
 		<!-- Newtonsoft.Json, in place of the vulnerable version Hangfire.Core asks for, is with the test dependencies -->
 		<PackageVersion Include="Serilog.Extensions.Hosting" Version="11.0.1" />
 		<PackageVersion Include="Serilog.Sinks.Console" Version="6.1.2" />
+	</ItemGroup>
+
+	<!-- The cloud-printing office sample's dependencies (samples/Latiprimere.CloudPrinting.Office), to run as a Windows
+	     service or under systemd. Nothing in src/ uses them. MIT. -->
+	<ItemGroup>
+		<PackageVersion Include="Microsoft.Extensions.Hosting.Systemd" Version="10.0.16" />
+		<PackageVersion Include="Microsoft.Extensions.Hosting.WindowsServices" Version="10.0.16" />
 	</ItemGroup>
 
 	<!-- Test dependencies -->
@@ -74,6 +82,8 @@
 	<ItemGroup Condition="'$(LatiprimereFromPackages)' != '' and '$(LatiprimerePackageVersion)' != ''">
 		<PackageVersion Include="Latiprimere" Version="$(LatiprimerePackageVersion)" />
 		<PackageVersion Include="Latiprimere.AppSocket" Version="$(LatiprimerePackageVersion)" />
+		<PackageVersion Include="Latiprimere.CloudPrinting.Proxy" Version="$(LatiprimerePackageVersion)" />
+		<PackageVersion Include="Latiprimere.CloudPrinting.Server" Version="$(LatiprimerePackageVersion)" />
 		<PackageVersion Include="Latiprimere.Cups" Version="$(LatiprimerePackageVersion)" />
 		<PackageVersion Include="Latiprimere.Documents" Version="$(LatiprimerePackageVersion)" />
 		<PackageVersion Include="Latiprimere.Documents.Commands" Version="$(LatiprimerePackageVersion)" />
@@ -83,6 +93,8 @@
 		<PackageVersion Include="Latiprimere.Outbox" Version="$(LatiprimerePackageVersion)" />
 		<PackageVersion Include="Latiprimere.Preview" Version="$(LatiprimerePackageVersion)" />
 		<PackageVersion Include="Latiprimere.Rendering.Pdfium" Version="$(LatiprimerePackageVersion)" />
+		<PackageVersion Include="Latiprimere.Scanning" Version="$(LatiprimerePackageVersion)" />
+		<PackageVersion Include="Latiprimere.Scanning.Escl" Version="$(LatiprimerePackageVersion)" />
 		<PackageVersion Include="Latiprimere.Windows" Version="$(LatiprimerePackageVersion)" />
 	</ItemGroup>
 

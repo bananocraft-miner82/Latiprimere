@@ -1,5 +1,6 @@
 using System;
 using System.Net;
+using System.Threading;
 using System.Threading.Tasks;
 using Latiprimere;
 using Latiprimere.Ipp;
@@ -66,6 +67,30 @@ internal static class SecurePrinters
 			// A printer reached by address has no principal of its own, so name the one the realm knows it by
 			options.PrinterKerberos[new Uri("ipps://192.168.20.15:443/ipp/print")] =
 				new KerberosOptions { ServicePrincipalName = "HTTP/office-printer.example.com" };
+		});
+
+		return services.BuildServiceProvider();
+	}
+
+	/// <summary>
+	/// Registers a network printer that asks for an OAuth access token.
+	/// </summary>
+	/// <param name="getToken">Gets a token for a printer from the application's sign-in library, past its cache when
+	/// the printer refused the last one.</param>
+	/// <returns>The service provider, which the caller disposes.</returns>
+	public static ServiceProvider BuildAccessTokenServiceProvider(Func<Uri, bool, CancellationToken, Task<string>> getToken)
+	{
+		ServiceCollection services = new ServiceCollection();
+
+		services.AddLatiprimere();
+		services.AddLatiprimerePdfium();
+		services.AddLatiprimereIpp(options =>
+		{
+			options.PrinterUris.Add(new Uri("ipps://print.example.com/ipp/print"));
+
+			// Asked before every request to a printer in PrinterUris, so the token comes from your sign-in library's cache
+			options.AccessTokenProvider = async (request, cancellationToken) =>
+				await getToken(request.PrinterUri, request.IsPreviousTokenRefused, cancellationToken);
 		});
 
 		return services.BuildServiceProvider();

@@ -96,9 +96,9 @@ It applies to the paper the job prints on: [PrintOptions.MediaSize](/docs/refere
 public bool? Collate { get; init; }
 ```
 
-Gets whether copies are collated, each copy whole before the next (1, 2, 3, 1, 2, 3), or not, each page's copies together (1, 1, 2, 2, 3, 3); or `null`, the default, for the printer's default.
+Gets whether copies are collated, each copy whole before the next (1, 2, 3, 1, 2, 3), or not, each page's copies together (1, 1, 2, 2, 3, 3); or `null`, the default, for collated copies.
 
-It matters only with more than one [PrintOptions.Copies](/docs/reference/latiprimere-abstractions/printoptions/#copies). The Windows spooler collates unless this is `false`.
+It matters only with more than one [PrintOptions.Copies](/docs/reference/latiprimere-abstractions/printoptions/#copies). While it is `null`, a vendor option that says how, `ipp:multiple-document-handling` or `cups:collate`, is used instead.
 
 ### ColorMode
 

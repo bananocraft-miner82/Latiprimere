@@ -172,11 +172,7 @@ public sealed class CanvasSizingTests(HeadlessSessionFixture headless)
 
 				await CanvasSizingTests.Redrawn(designer);
 				Point now = CanvasSizingTests.RightEdge(designer, canvas, text);
-				window.MouseDown(now, MouseButton.Left, RawInputModifiers.None);
-				window.MouseUp(now, MouseButton.Left, RawInputModifiers.None);
-				window.MouseDown(now, MouseButton.Left, RawInputModifiers.None);
-				window.MouseUp(now, MouseButton.Left, RawInputModifiers.None);
-				Dispatcher.UIThread.RunJobs();
+				window.DoubleClick(now);
 				DocumentElement afterClicks = designer.ViewModel.Document.Get(CanvasSizingTests.Content.Child(0));
 				window.Close();
 

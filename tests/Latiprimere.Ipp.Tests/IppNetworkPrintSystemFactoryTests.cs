@@ -131,7 +131,7 @@ public sealed class IppNetworkPrintSystemFactoryTests
 		options.PrinterCertificateFingerprints[new Uri("ipps://192.168.1.20/ipp/print")] = new string('A', 64);
 
 		// Act
-		IppCertificateTrust trust = IppNetworkPrintSystemFactory.CreateCertificateTrust(options);
+		CertificateTrust trust = IppNetworkPrintSystemFactory.CreateCertificateTrust(options);
 
 		// Assert
 		Assert.True(trust.TrustsBeyondSystem);
@@ -315,7 +315,7 @@ public sealed class IppNetworkPrintSystemFactoryTests
 			.CreateSelfSigned(DateTimeOffset.UtcNow.AddDays(-1), DateTimeOffset.UtcNow.AddDays(1));
 
 		// Act
-		IppCertificateTrust trust = IppNetworkPrintSystemFactory.CreateCertificateTrust(options);
+		CertificateTrust trust = IppNetworkPrintSystemFactory.CreateCertificateTrust(options);
 		bool trusted = trust.Validate(new object(), host, certificate, null, SslPolicyErrors.None);
 
 		// Assert

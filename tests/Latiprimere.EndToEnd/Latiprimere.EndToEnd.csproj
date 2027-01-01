@@ -13,6 +13,8 @@
 	<ItemGroup Condition="'$(LatiprimereFromPackages)' == ''">
 		<ProjectReference Include="..\..\src\Latiprimere\Latiprimere.csproj" />
 		<ProjectReference Include="..\..\src\Latiprimere.AppSocket\Latiprimere.AppSocket.csproj" />
+		<ProjectReference Include="..\..\src\Latiprimere.CloudPrinting.Proxy\Latiprimere.CloudPrinting.Proxy.csproj" />
+		<ProjectReference Include="..\..\src\Latiprimere.CloudPrinting.Server\Latiprimere.CloudPrinting.Server.csproj" />
 		<ProjectReference Include="..\..\src\Latiprimere.Cups\Latiprimere.Cups.csproj" />
 		<ProjectReference Include="..\..\src\Latiprimere.Documents\Latiprimere.Documents.csproj" />
 		<ProjectReference Include="..\..\src\Latiprimere.Documents.Commands\Latiprimere.Documents.Commands.csproj" />
@@ -21,6 +23,8 @@
 		<ProjectReference Include="..\..\src\Latiprimere.Outbox\Latiprimere.Outbox.csproj" />
 		<ProjectReference Include="..\..\src\Latiprimere.Preview\Latiprimere.Preview.csproj" />
 		<ProjectReference Include="..\..\src\Latiprimere.Rendering.Pdfium\Latiprimere.Rendering.Pdfium.csproj" />
+		<ProjectReference Include="..\..\src\Latiprimere.Scanning\Latiprimere.Scanning.csproj" />
+		<ProjectReference Include="..\..\src\Latiprimere.Scanning.Escl\Latiprimere.Scanning.Escl.csproj" />
 		<ProjectReference Include="..\..\src\Latiprimere.Windows\Latiprimere.Windows.csproj" />
 		<!-- Latiprimere.Documents' source generator and template checks, which its package carries (ADR 0079, T4) -->
 		<ProjectReference Include="..\..\src\Latiprimere.Documents.Generators\Latiprimere.Documents.Generators.csproj" GlobalPropertiesToRemove="PublishAot;RuntimeIdentifier;SelfContained;PublishTrimmed" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
@@ -31,6 +35,8 @@
 	<ItemGroup Condition="'$(LatiprimereFromPackages)' != ''">
 		<PackageReference Include="Latiprimere" />
 		<PackageReference Include="Latiprimere.AppSocket" />
+		<PackageReference Include="Latiprimere.CloudPrinting.Proxy" />
+		<PackageReference Include="Latiprimere.CloudPrinting.Server" />
 		<PackageReference Include="Latiprimere.Cups" />
 		<PackageReference Include="Latiprimere.Documents" />
 		<PackageReference Include="Latiprimere.Documents.Commands" />
@@ -39,6 +45,8 @@
 		<PackageReference Include="Latiprimere.Outbox" />
 		<PackageReference Include="Latiprimere.Preview" />
 		<PackageReference Include="Latiprimere.Rendering.Pdfium" />
+		<PackageReference Include="Latiprimere.Scanning" />
+		<PackageReference Include="Latiprimere.Scanning.Escl" />
 		<PackageReference Include="Latiprimere.Windows" />
 	</ItemGroup>
 
@@ -48,13 +56,22 @@
 	</ItemGroup>
 
 	<ItemGroup>
+		<ProjectReference Include="..\Latiprimere.FakeEsclScanner\Latiprimere.FakeEsclScanner.csproj" />
 		<ProjectReference Include="..\Latiprimere.FakeIppPrinter\Latiprimere.FakeIppPrinter.csproj" />
 		<ProjectReference Include="..\Latiprimere.Testing\Latiprimere.Testing.csproj" />
+	</ItemGroup>
+
+	<!-- The cloud end of cloud printing is an ASP.NET Core application, here with the fake printer's kind of certificate -->
+	<ItemGroup>
+		<FrameworkReference Include="Microsoft.AspNetCore.App" />
+		<Compile Include="..\Latiprimere.FakeIppPrinter\SelfSignedCertificate.cs" Link="Support\SelfSignedCertificate.cs" />
 	</ItemGroup>
 
 	<!-- The samples, run as their own processes by the Samples scenarios: built with this project, not referenced -->
 	<ItemGroup>
 		<ProjectReference Include="..\..\samples\Latiprimere.Cli\Latiprimere.Cli.csproj" ReferenceOutputAssembly="false" />
+		<ProjectReference Include="..\..\samples\Latiprimere.CloudPrinting.Office\Latiprimere.CloudPrinting.Office.csproj" ReferenceOutputAssembly="false" />
+		<ProjectReference Include="..\..\samples\Latiprimere.CloudPrinting.Web\Latiprimere.CloudPrinting.Web.csproj" ReferenceOutputAssembly="false" />
 		<ProjectReference Include="..\..\samples\Latiprimere.Examples\Latiprimere.Examples.csproj" ReferenceOutputAssembly="false" />
 	</ItemGroup>
 

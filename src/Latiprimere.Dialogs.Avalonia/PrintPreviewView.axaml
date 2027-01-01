@@ -1,0 +1,36 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:previewing="using:Latiprimere.Dialogs.Avalonia.Previewing"
+             xmlns:res="using:Latiprimere.Dialogs.Avalonia.Resources"
+             x:Class="Latiprimere.Dialogs.Avalonia.PrintPreviewView">
+
+	<!-- One page as it prints, with the buttons to go to the others (ADR 0096, D6). Its colours are the app's theme's; only
+	     the paper is white. The data context is set on the panel, as the control's own is the app's. -->
+	<DockPanel x:Name="Root" x:DataType="previewing:PreviewLoader">
+		<StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Center" Spacing="8" Margin="0,8,0,0"
+		            IsVisible="{Binding HasSeveralPages}">
+			<Button x:Name="Previous" Content="‹" Command="{Binding ShowPreviousCommand}" ToolTip.Tip="{x:Static res:DialogStrings.PreviewPrevious}"
+			        AutomationProperties.Name="{x:Static res:DialogStrings.PreviewPrevious}" />
+			<TextBlock Text="{Binding PageText}" VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite" />
+			<Button x:Name="Next" Content="›" Command="{Binding ShowNextCommand}" ToolTip.Tip="{x:Static res:DialogStrings.PreviewNext}"
+			        AutomationProperties.Name="{x:Static res:DialogStrings.PreviewNext}" />
+		</StackPanel>
+		<Panel>
+			<!-- Not a stop for Tab, but where the keyboard goes when the button it is on is switched off -->
+			<previewing:PageView x:Name="Page" Picture="{Binding Picture}" Focusable="True" IsTabStop="False"
+			                     AutomationProperties.Name="{x:Static res:DialogStrings.PreviewName}"
+			                     AutomationProperties.HelpText="{Binding PageText}">
+				<previewing:PageView.FocusAdorner>
+					<FocusAdornerTemplate>
+						<Border BorderThickness="2" BorderBrush="{Binding $self.(TextElement.Foreground)}" x:DataType="previewing:PreviewLoader" />
+					</FocusAdornerTemplate>
+				</previewing:PageView.FocusAdorner>
+			</previewing:PageView>
+			<TextBlock Text="{Binding Message}" TextWrapping="Wrap" TextAlignment="Center" VerticalAlignment="Center" Margin="16"
+			           IsVisible="{Binding Message, Converter={x:Static ObjectConverters.IsNotNull}}"
+			           AutomationProperties.LiveSetting="Polite" />
+			<ProgressBar IsIndeterminate="True" MaxWidth="160" VerticalAlignment="Center" IsVisible="{Binding IsWaiting}" />
+		</Panel>
+	</DockPanel>
+
+</UserControl>

@@ -195,7 +195,7 @@ public sealed class DnsSdServiceMapperTests
 		// Arrange — UUIDs as announced or as reported in printer-uuid (provided by InlineData above)
 
 		// Act
-		string? uuid = DnsSdServiceMapper.NormalizeUuid(value);
+		string? uuid = DnsSdText.NormalizeUuid(value);
 
 		// Assert
 		Assert.Equal(expected, uuid);
@@ -208,7 +208,7 @@ public sealed class DnsSdServiceMapperTests
 		string[] entries = new[] { "TY=First", "ty=Second", "Color", "empty=", "=novalue" };
 
 		// Act
-		Dictionary<string, string> values = DnsSdServiceMapper.ParseTxt(entries);
+		Dictionary<string, string> values = DnsSdText.Parse(entries);
 
 		// Assert
 		Assert.Equal("First", values["ty"]);

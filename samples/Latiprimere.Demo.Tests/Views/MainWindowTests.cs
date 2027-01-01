@@ -1,15 +1,23 @@
 using Avalonia.Controls;
+using Avalonia.Headless;
+using Avalonia.Input;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Latiprimere.Demo.Hosting;
+using Latiprimere.Demo.Presentation;
 using Latiprimere.Demo.Printing;
+using Latiprimere.Demo.Scanning;
 using Latiprimere.Demo.Settings;
 using Latiprimere.Demo.Tests.Builders;
 using Latiprimere.Demo.Tests.Fakes;
 using Latiprimere.Demo.Tests.Fixtures;
 using Latiprimere.Demo.ViewModels;
 using Latiprimere.Demo.ViewModels.Prompts;
+using Latiprimere.Demo.ViewModels.Printers;
+using Latiprimere.Demo.ViewModels.Printing;
 using Latiprimere.Demo.Views;
+using Latiprimere.Dialogs.Avalonia;
+using Latiprimere.Rendering.Pdfium;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Xunit;
@@ -45,7 +53,7 @@ public sealed class MainWindowTests
 				await MainWindowTests.SettleAsync(viewModel);
 
 				// Assert
-				TabControl pages = Assert.Single(window.GetVisualDescendants().OfType<TabControl>(), tabs => tabs.ItemCount == 5 && tabs.SelectedItem is PageViewModel);
+				TabControl pages = Assert.Single(window.GetVisualDescendants().OfType<TabControl>(), tabs => tabs.ItemCount == 6 && tabs.SelectedItem is PageViewModel);
 				ListBox printers = Assert.Single(window.GetVisualDescendants().OfType<ListBox>());
 
 				Assert.Equal("Latiprimere Demo", window.Title);
@@ -95,7 +103,7 @@ public sealed class MainWindowTests
 				await page.Detail.SelectedTab.ActivationTask;
 				Dispatcher.UIThread.RunJobs();
 				bool print = window.GetVisualDescendants().OfType<PrintTabView>().Any();
-				bool preview = window.GetVisualDescendants().OfType<PreviewView>().Any();
+				bool preview = window.GetVisualDescendants().OfType<PrintPreviewView>().Any();
 
 				// Assert
 				Assert.True(status);
@@ -167,11 +175,11 @@ public sealed class MainWindowTests
 				await MainWindowTests.SettleAsync(viewModel);
 
 				// Act
-				viewModel.SelectedPage = viewModel.Pages[3];
-				await viewModel.Pages[3].ActivationTask;
+				viewModel.SelectedPage = viewModel.Pages[4];
+				await viewModel.Pages[4].ActivationTask;
 				Dispatcher.UIThread.RunJobs();
 
-				SettingsPageViewModel page = Assert.IsType<SettingsPageViewModel>(viewModel.Pages[3]);
+				SettingsPageViewModel page = Assert.IsType<SettingsPageViewModel>(viewModel.Pages[4]);
 
 				page.Ipp.DiscoveryDuration.Value = 1;
 				await page.ApplyCommand.ExecuteAsync(null);
@@ -288,7 +296,7 @@ public sealed class MainWindowTests
 				await viewModel.InitializeCommand.ExecuteAsync(null);
 				await MainWindowTests.SettleAsync(viewModel);
 
-				DiagnosticsPageViewModel page = Assert.IsType<DiagnosticsPageViewModel>(viewModel.Pages[4]);
+				DiagnosticsPageViewModel page = Assert.IsType<DiagnosticsPageViewModel>(viewModel.Pages[5]);
 
 				// Act: the page refreshes until it closes, so it is only shown, not waited for; each tab is opened
 				viewModel.SelectedPage = page;
@@ -319,7 +327,98 @@ public sealed class MainWindowTests
 			TestContext.Current.CancellationToken);
 	}
 
-	private static IHost CreateHost(TemporaryDirectory folder, FakePrinterCatalog? catalog = null)
+	[Fact]
+	public async Task GivenAScannerWhenTheScanPageIsOpenedAndUsedThenShowsItsViewAndThePage()
+	{
+		await this.headless.Session.Dispatch(
+			async () =>
+			{
+				// Arrange
+				using TemporaryDirectory folder = new TemporaryDirectory();
+				using IHost host = MainWindowTests.CreateHost(folder);
+				MainWindowViewModel viewModel = host.Services.GetRequiredService<MainWindowViewModel>();
+				MainWindow window = new MainWindow { DataContext = viewModel };
+
+				window.Show();
+				await viewModel.InitializeCommand.ExecuteAsync(null);
+				await MainWindowTests.SettleAsync(viewModel);
+
+				// Act
+				ScanPageViewModel page = Assert.IsType<ScanPageViewModel>(viewModel.Pages[3]);
+				viewModel.SelectedPage = page;
+				await page.ActivationTask;
+				await page.SelectionTask;
+				await page.ScanCommand.ExecuteAsync(null);
+				Dispatcher.UIThread.RunJobs();
+
+				// Assert
+				ScanPageView shown = Assert.Single(window.GetVisualDescendants().OfType<ScanPageView>());
+				Assert.Equal(4, shown.GetVisualDescendants().OfType<ComboBox>().Count());
+				Assert.Contains(shown.GetVisualDescendants().OfType<TextBlock>(), text => text.Text == "Hall");
+				Assert.Contains(shown.GetVisualDescendants().OfType<TextBlock>(), text => text.Text == page.Result && text.IsVisible);
+				Assert.Null(page.Error);
+
+				viewModel.SelectedPage = viewModel.Pages[0];
+				window.Close();
+
+				return true;
+			},
+			TestContext.Current.CancellationToken);
+	}
+
+	[Fact]
+	public async Task GivenTextTypedWhenPreviewedAndPrintedWithTheDialogThenItsPagesAreShownAndThePrinterGetsIt()
+	{
+		await this.headless.Session.Dispatch(
+			async () =>
+			{
+				// Arrange
+				using TemporaryDirectory folder = new TemporaryDirectory();
+				FakePrinter printer = TestPrinters.Printer("cups:Office", "CUPS");
+				printer.AppliedOptions |= PrintOptionKinds.JobName;
+				printer.Capabilities = new PrinterCapabilities { MediaSizes = [MediaSize.A4], DefaultMediaSize = MediaSize.A4 };
+				FakePrinterCatalog catalog = new FakePrinterCatalog();
+				catalog.Printers.Add(printer);
+				MainWindow window = new MainWindow();
+				using IHost host = MainWindowTests.CreateHost(folder, catalog, window);
+				MainWindowViewModel viewModel = host.Services.GetRequiredService<MainWindowViewModel>();
+				window.DataContext = viewModel;
+				window.Show();
+				await viewModel.InitializeCommand.ExecuteAsync(null);
+				await MainWindowTests.SettleAsync(viewModel);
+				PrinterDetailViewModel detail = ((PrintersPageViewModel)viewModel.Pages[0]).Detail!;
+				PrintTabViewModel tab = detail.Tabs.OfType<PrintTabViewModel>().Single();
+				detail.SelectedTab = tab;
+				await tab.ActivationTask;
+				tab.Content.SelectedKind = tab.Content.Kinds.Single(choice => (ContentKind)choice.Value! == ContentKind.Text);
+				tab.Content.UseTypedText = true;
+				tab.Content.TypedText = "One\fTwo";
+				await tab.PreviewTask;
+				PrintPreviewView preview = Assert.Single(window.GetVisualDescendants().OfType<PrintPreviewView>());
+				await TestPrinters.WaitUntilAsync(() => preview.PageCount == 2 || preview.Error != null);
+
+				// Act
+				Task printing = tab.PrintWithDialogCommand.ExecuteAsync(null);
+				Window dialog = Assert.Single(window.OwnedWindows);
+				await TestPrinters.WaitUntilAsync(() => dialog.GetVisualDescendants().OfType<NumericUpDown>().Any());
+				dialog.KeyPressQwerty(PhysicalKey.Enter, RawInputModifiers.None);
+				await printing;
+
+				// Assert
+				SubmittedJob submitted = Assert.Single(printer.Submitted);
+				Assert.Null(preview.Error);
+				Assert.Equal(2, preview.PageCount);
+				Assert.Equal("One\fTwo", System.Text.Encoding.UTF8.GetString(submitted.Document));
+				Assert.Equal((DocumentFormat.Text, "Typed text"), (submitted.Format, submitted.Options.JobName));
+				Assert.Equal("1", tab.LastJob?.JobId);
+				window.Close();
+
+				return true;
+			},
+			TestContext.Current.CancellationToken);
+	}
+
+	private static IHost CreateHost(TemporaryDirectory folder, FakePrinterCatalog? catalog = null, Window? window = null)
 	{
 		// Fake printers from two print systems, so the test doesn't depend on the machine's
 		if (catalog == null)
@@ -331,7 +430,10 @@ public sealed class MainWindowTests
 
 		return DemoHost.Create(
 			new DemoPaths(folder.FullPath),
-			services => services.AddSingleton<IPrintServices>(new FakePrintServices(catalog)));
+			services => services
+				.AddSingleton<IPrintServices>(new FakePrintServices(catalog) { Rasterizer = new PdfiumRasterizer() })
+				.AddSingleton<IScanServices>(new FakeScanServices())
+				.AddSingleton<IPrintDialogs>(provider => new AvaloniaPrintDialogs(provider.GetRequiredService<IPrintServices>(), () => window)));
 	}
 
 	private static async Task SettleAsync(MainWindowViewModel viewModel)

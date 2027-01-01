@@ -821,6 +821,10 @@
 	<data name="OptionCollate" xml:space="preserve">
 		<value>Collate</value>
 	</data>
+	<data name="CollateDefault" xml:space="preserve">
+		<value>Default (collated)</value>
+		<comment>Collating left alone, which makes collated copies.</comment>
+	</data>
 	<data name="CollateOn" xml:space="preserve">
 		<value>Collated: 1, 2, 3, 1, 2, 3</value>
 	</data>
@@ -958,10 +962,6 @@
 		<value>Preview</value>
 		<comment>The Print tab's third column.</comment>
 	</data>
-	<data name="PreviewPage" xml:space="preserve">
-		<value>Page {0} of {1}</value>
-		<comment>{0} is the page shown, {1} the number of pages.</comment>
-	</data>
 	<data name="PreviewRaw" xml:space="preserve">
 		<value>Raw data can't be previewed; here it is as text, its other bytes in angle brackets.</value>
 	</data>
@@ -970,6 +970,18 @@
 	</data>
 	<data name="PrintButton" xml:space="preserve">
 		<value>Print</value>
+	</data>
+	<data name="PrintWithDialogButton" xml:space="preserve">
+		<value>Print with the dialog…</value>
+		<comment>A button beside Print, which opens Latiprimere.Dialogs.Avalonia's print dialog.</comment>
+	</data>
+	<data name="DialogSavedPdf" xml:space="preserve">
+		<value>Saved as {0}. Nothing was printed.</value>
+		<comment>{0} is the file's path, or its name. Shown when the user saves the document as a PDF in the print dialog.</comment>
+	</data>
+	<data name="PrintWithDialogHint" xml:space="preserve">
+		<value>Opens Latiprimere's print dialog, as your own app can, starting from this printer. It has its own settings, not those chosen here.</value>
+		<comment>The button's tooltip.</comment>
 	</data>
 	<data name="PrintTestPageButton" xml:space="preserve">
 		<value>Print test page</value>
@@ -1162,6 +1174,10 @@
 	<data name="JobNotReadYet" xml:space="preserve">
 		<value>Not read yet</value>
 		<comment>A job whose status hasn't been read.</comment>
+	</data>
+	<data name="JobStateEndUnknown" xml:space="preserve">
+		<value>Ended, may have printed</value>
+		<comment>A job that ended without the print system knowing how.</comment>
 	</data>
 	<data name="JobNoLongerKnown" xml:space="preserve">
 		<value>No longer known</value>
@@ -1936,6 +1952,14 @@
 		<value>The start-up check didn't finish within {0} seconds.</value>
 		<comment>Written by --startup-check when it ran out of time. {0} is its time limit.</comment>
 	</data>
+	<data name="StartupCheckScanDialog" xml:space="preserve">
+		<value>Opened the scan dialog, and closed it.</value>
+		<comment>Written by --startup-check.</comment>
+	</data>
+	<data name="StartupCheckScanDialogClosed" xml:space="preserve">
+		<value>The scan dialog didn't open, or closed by itself.</value>
+		<comment>Written by --startup-check when it failed.</comment>
+	</data>
 	<data name="StartupCheckPassed" xml:space="preserve">
 		<value>The demo started, and every page opened.</value>
 		<comment>Written by --startup-check when it passed.</comment>
@@ -2377,5 +2401,140 @@
 	<data name="OutboxQueuedDetail" xml:space="preserve">
 		<value>Queued at {0:T}</value>
 		<comment>{0} is when the job was queued.</comment>
+	</data>
+	<data name="ScanPageTitle" xml:space="preserve">
+		<value>Scan</value>
+		<comment>The Scan page's tab.</comment>
+	</data>
+	<data name="ScanPageDescription" xml:space="preserve">
+		<value>Scan from the glass or the feeder to one PDF, then look at it, save it or print it</value>
+	</data>
+	<data name="ScanLooking" xml:space="preserve">
+		<value>Looking for scanners…</value>
+	</data>
+	<data name="ScanNoScanners" xml:space="preserve">
+		<value>No scanners found. Add one by its address below, if it speaks eSCL.</value>
+	</data>
+	<data name="ScanAddresses" xml:space="preserve">
+		<value>Scanners by address</value>
+	</data>
+	<data name="ScanAddressesHint" xml:space="preserve">
+		<value>For scanners that aren't found by themselves: one address to a line, such as http://192.168.1.20/eSCL.</value>
+	</data>
+	<data name="ScanSaveAddresses" xml:space="preserve">
+		<value>Save and look again</value>
+	</data>
+	<data name="ScanAddressInvalid" xml:space="preserve">
+		<value>'{0}' isn't an address, such as http://192.168.1.20/eSCL.</value>
+		<comment>{0} is what was typed.</comment>
+	</data>
+	<data name="ScanStatus" xml:space="preserve">
+		<value>{0}. Feeder: {1}.</value>
+		<comment>{0} is the scanner's state, {1} the feeder's.</comment>
+	</data>
+	<data name="ScanStateProcessing" xml:space="preserve">
+		<value>Busy</value>
+	</data>
+	<data name="ScanFeederEmpty" xml:space="preserve">
+		<value>empty</value>
+	</data>
+	<data name="ScanFeederLoaded" xml:space="preserve">
+		<value>has paper</value>
+	</data>
+	<data name="ScanFeederJammed" xml:space="preserve">
+		<value>jammed</value>
+	</data>
+	<data name="ScanAutomatic" xml:space="preserve">
+		<value>Automatic</value>
+	</data>
+	<data name="ScanSourceLabel" xml:space="preserve">
+		<value>From</value>
+	</data>
+	<data name="ScanSourceGlass" xml:space="preserve">
+		<value>Glass</value>
+	</data>
+	<data name="ScanSourceFeeder" xml:space="preserve">
+		<value>Feeder</value>
+	</data>
+	<data name="ScanTwoSided" xml:space="preserve">
+		<value>Both sides</value>
+	</data>
+	<data name="ScanColourLabel" xml:space="preserve">
+		<value>Colours</value>
+	</data>
+	<data name="ScanBlackAndWhite" xml:space="preserve">
+		<value>Black and white</value>
+	</data>
+	<data name="ScanGrey" xml:space="preserve">
+		<value>Grey</value>
+	</data>
+	<data name="ScanResolutionLabel" xml:space="preserve">
+		<value>Resolution (dpi)</value>
+	</data>
+	<data name="ScanPaperLabel" xml:space="preserve">
+		<value>Paper</value>
+	</data>
+	<data name="ScanWholeArea" xml:space="preserve">
+		<value>As much as it scans</value>
+	</data>
+	<data name="ScanPaperHint" xml:space="preserve">
+		<value>Choose the paper's size for the feeder: without it, some scanners make every page as long as the longest sheet they take.</value>
+	</data>
+	<data name="ScanButton" xml:space="preserve">
+		<value>Scan</value>
+	</data>
+	<data name="ScanWithDialogButton" xml:space="preserve">
+		<value>Scan with the dialog…</value>
+		<comment>A button under Scan, which opens Latiprimere.Scanning.Dialogs.Avalonia's scan dialog.</comment>
+	</data>
+	<data name="ScanWithDialogHint" xml:space="preserve">
+		<value>Opens Latiprimere's scan dialog, as your own app can, starting from this scanner. Scan as often as you like, crop and straighten the pages, and put them in order. It has its own settings, not those chosen here.</value>
+		<comment>The button's tooltip.</comment>
+	</data>
+	<data name="ScanDialogTextButtons" xml:space="preserve">
+		<value>Text instead of icons in the dialog</value>
+		<comment>A tick box under ScanWithDialogButton: the scan dialog's page buttons say what they do, rather than show an icon.</comment>
+	</data>
+	<data name="ScanRunning" xml:space="preserve">
+		<value>Scanning…</value>
+	</data>
+	<data name="ScanDone" xml:space="preserve">
+		<value>Scanned to a PDF of {0} KB.</value>
+		<comment>{0} is its size in kilobytes.</comment>
+	</data>
+	<data name="ScanPartly" xml:space="preserve">
+		<value>The scan failed partway. These are the pages before that.</value>
+	</data>
+	<data name="ScanCanceled" xml:space="preserve">
+		<value>Cancelled.</value>
+	</data>
+	<data name="ScanSaveAs" xml:space="preserve">
+		<value>Save as…</value>
+	</data>
+	<data name="ScanSavedTo" xml:space="preserve">
+		<value>Saved to {0}</value>
+		<comment>{0} is the file's path.</comment>
+	</data>
+	<data name="ScanPrint" xml:space="preserve">
+		<value>Print…</value>
+		<comment>Opens the PDF on a printer's Print tab.</comment>
+	</data>
+	<data name="ScanPageOf" xml:space="preserve">
+		<value>Page {0} of {1}</value>
+	</data>
+	<data name="ScanPreviousPage" xml:space="preserve">
+		<value>Previous page</value>
+	</data>
+	<data name="ScanNextPage" xml:space="preserve">
+		<value>Next page</value>
+	</data>
+	<data name="ScanTrustHint" xml:space="preserve">
+		<value>If you know this scanner, check that this fingerprint matches the one on its own web page, then trust it:</value>
+	</data>
+	<data name="ScanTrust" xml:space="preserve">
+		<value>Trust this certificate</value>
+	</data>
+	<data name="ErrorScanTitle" xml:space="preserve">
+		<value>Scanning failed</value>
 	</data>
 </root>

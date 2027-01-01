@@ -12,6 +12,10 @@
 	<resheader name="writer">
 		<value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
 	</resheader>
+	<data name="JobEndNotKnown" xml:space="preserve">
+		<value>The job is no longer kept, so how it ended isn't known.</value>
+		<comment>The status message of a cloud printer's job whose record was deleted after its time.</comment>
+	</data>
 	<data name="JobNoLongerListed" xml:space="preserve">
 		<value>The printer no longer lists the job, so it has finished. The printer keeps no record of whether it printed successfully.</value>
 		<comment>State message for a job the printer or print server answers not-found for, as printers with little job history do soon after a job finishes.</comment>

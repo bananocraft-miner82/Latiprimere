@@ -6,6 +6,8 @@ using Latiprimere.Designer.Dialogs;
 using Latiprimere.Designer.Hosting;
 using Latiprimere.Designer.Printing;
 using Latiprimere.Designer.Settings;
+using Latiprimere.Dialogs.Avalonia;
+using Latiprimere.Preview;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Latiprimere.Designer;
@@ -19,10 +21,10 @@ public sealed partial class App : Application
 	private ServiceProvider? services;
 
 	/// <summary>
-	/// Makes printing: Latiprimere's catalog of the CUPS, network and Windows printers.
+	/// Makes the print dialog, for the CUPS, network and Windows printers, with a preview.
 	/// </summary>
-	/// <returns>Printing.</returns>
-	private CatalogPrinting MakePrinting()
+	/// <returns>The dialog.</returns>
+	private PrintDialog MakePrintDialog()
 	{
 		ServiceCollection collection = new ServiceCollection();
 		collection.AddLatiprimere();
@@ -30,9 +32,10 @@ public sealed partial class App : Application
 		collection.AddLatiprimereIpp();
 		collection.AddLatiprimereWindows();
 		collection.AddLatiprimerePdfium();
+		collection.AddLatiprimerePreview();
 		this.services = collection.BuildServiceProvider();
 
-		return new CatalogPrinting(this.services.GetRequiredService<IPrinterCatalog>());
+		return new PrintDialog(this.services.GetRequiredService<IPrinterCatalog>(), this.services.GetRequiredService<PrintPreview>());
 	}
 
 	/// <inheritdoc/>
@@ -47,7 +50,8 @@ public sealed partial class App : Application
 		if (this.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
 		{
 			MainWindow window = new MainWindow();
-			MainWindowViewModel viewModel = new MainWindowViewModel(window.Designer, new AvaloniaDialogs(window), this.MakePrinting);
+			DialogPrinting printing = new DialogPrinting(window, this.MakePrintDialog);
+			MainWindowViewModel viewModel = new MainWindowViewModel(window.Designer, new AvaloniaDialogs(window), printing);
 			desktop.Exit += (sender, e) => this.services?.Dispose();
 
 			window.DataContext = viewModel;
@@ -72,7 +76,7 @@ public sealed partial class App : Application
 				_ = Dispatcher.UIThread.InvokeAsync(async () =>
 				{
 					using CancellationTokenSource timeLimit = new CancellationTokenSource(StartupCheck.TimeLimit);
-					desktop.Shutdown(await check.RunAsync(window.DesignerControl, this.MakePrinting, timeLimit.Token));
+					desktop.Shutdown(await check.RunAsync(window, this.MakePrintDialog, timeLimit.Token));
 				});
 			}
 			else if (desktop.Args is [string path, ..])

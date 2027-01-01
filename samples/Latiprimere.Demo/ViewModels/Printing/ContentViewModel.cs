@@ -370,6 +370,28 @@ internal sealed partial class ContentViewModel : ObservableObject
 	}
 
 	/// <summary>
+	/// Captures the document as it is set up now, to preview: what prints, or, for one sent in the printer's own
+	/// language, the PDF of its pages.
+	/// </summary>
+	/// <returns>The document, or null while there is none.</returns>
+	public JobDocumentViewModel? CaptureForPreview()
+	{
+		if (!this.IsReady)
+		{
+			return null;
+		}
+
+		if (this.documentRaw == null)
+		{
+			return this.CaptureForJob();
+		}
+
+		byte[] built = this.BuildDocument();
+
+		return new JobDocumentViewModel(this.ContentName, DocumentFormat.Pdf, () => ContentViewModel.OpenPdf(built));
+	}
+
+	/// <summary>
 	/// Captures what opens the document as it is set up now, so a change afterwards doesn't change it.
 	/// </summary>
 	/// <returns>Opens it, each time it is called.</returns>
@@ -399,12 +421,7 @@ internal sealed partial class ContentViewModel : ObservableObject
 				return () => ContentViewModel.OpenRaw(commands);
 			}
 
-			return () =>
-			{
-				MemoryStream pdf = new MemoryStream(built, writable: false);
-
-				return new OpenedContent(PrintContent.FromPdf(pdf), pdf);
-			};
+			return () => ContentViewModel.OpenPdf(built);
 		}
 
 		if (this.IsRaw && this.SelectedRawSource.Value is string sample)
@@ -420,6 +437,18 @@ internal sealed partial class ContentViewModel : ObservableObject
 		Encoding encoding = (Encoding)this.SelectedEncoding.Value!;
 
 		return () => ContentViewModel.OpenFile(path, kind, password, encoding);
+	}
+
+	/// <summary>
+	/// Opens a document that was built.
+	/// </summary>
+	/// <param name="built">The PDF.</param>
+	/// <returns>The document, open.</returns>
+	private static OpenedContent OpenPdf(byte[] built)
+	{
+		MemoryStream pdf = new MemoryStream(built, writable: false);
+
+		return new OpenedContent(PrintContent.FromPdf(pdf), pdf);
 	}
 
 	/// <summary>

@@ -41,6 +41,18 @@ internal sealed record CupsEndpoint
 	public bool IsExplicit { get; init; }
 
 	/// <summary>
+	/// Gets a value indicating whether the server is this machine's own scheduler: reached through its socket, or assumed
+	/// to be local. A server given by name isn't taken to be, even <c>localhost</c>, which may be a container's.
+	/// </summary>
+	public bool IsThisMachine
+	{
+		get
+		{
+			return this.SocketPath is not null || !this.IsExplicit;
+		}
+	}
+
+	/// <summary>
 	/// Gets the <c>CUPS_SERVER</c> value, if it was set but isn't a valid server; then every request fails, saying
 	/// so, rather than the application failing to start. Any user name and password in it are left out, as it is shown
 	/// in messages.

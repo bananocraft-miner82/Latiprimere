@@ -48,15 +48,6 @@ internal static class CatalogTelemetry
 	/// <summary>The event for a print system skipped while listing printers or finding the default.</summary>
 	internal const string SkippedEvent = "latiprimere.print_system.skipped";
 
-	/// <summary>OpenTelemetry's event for an exception, which carries only its type here.</summary>
-	internal const string ExceptionEvent = "exception";
-
-	/// <summary>OpenTelemetry's attribute for an exception's type, on its event.</summary>
-	internal const string ExceptionTypeTag = "exception.type";
-
-	/// <summary>Set on a span the caller cancelled, which isn't a failure.</summary>
-	internal const string CallerCanceledTag = "latiprimere.caller_canceled";
-
 	/// <summary>The print system's name, as <see cref="IPrintSystem.Name"/> gives it.</summary>
 	internal const string PrintSystemTag = "latiprimere.print_system";
 
@@ -83,9 +74,6 @@ internal static class CatalogTelemetry
 
 	/// <summary>Whether the print system did what was asked of a job: held, released, restarted or reordered it.</summary>
 	internal const string JobChangedTag = "latiprimere.job.changed";
-
-	/// <summary>OpenTelemetry's attribute for the kind of failure: the exception's full type name.</summary>
-	internal const string ErrorTypeTag = "error.type";
 
 	private static readonly string? Version = typeof(CatalogTelemetry).Assembly.GetName().Version?.ToString(); // The package's version
 
@@ -135,45 +123,6 @@ internal static class CatalogTelemetry
 	}
 
 	/// <summary>
-	/// Checks whether an exception is the caller's own cancellation, which isn't a failure of printing.
-	/// </summary>
-	/// <param name="exception">The exception.</param>
-	/// <param name="cancellationToken">The caller's token.</param>
-	/// <returns>Whether the caller cancelled.</returns>
-	internal static bool IsCanceledByCaller(Exception exception, CancellationToken cancellationToken)
-	{
-		return exception is OperationCanceledException && cancellationToken.IsCancellationRequested;
-	}
-
-	/// <summary>
-	/// Records how an operation ended in an exception: as a failure, with its status, the kind of failure and an
-	/// exception event carrying only the type; or, when the caller cancelled, as that.
-	/// </summary>
-	/// <param name="activity">The span, or <see langword="null"/> if nothing listens.</param>
-	/// <param name="exception">The exception.</param>
-	/// <param name="cancellationToken">The caller's token.</param>
-	internal static void RecordException(Activity? activity, Exception exception, CancellationToken cancellationToken)
-	{
-		if (activity is null)
-		{
-			return;
-		}
-
-		if (CatalogTelemetry.IsCanceledByCaller(exception, cancellationToken))
-		{
-			activity.SetTag(CatalogTelemetry.CallerCanceledTag, true);
-
-			return;
-		}
-
-		// The type alone: a message may repeat a value the application gave
-		string errorType = CatalogTelemetry.GetErrorType(exception);
-		activity.SetStatus(ActivityStatusCode.Error);
-		activity.SetTag(CatalogTelemetry.ErrorTypeTag, errorType);
-		activity.AddEvent(new ActivityEvent(CatalogTelemetry.ExceptionEvent, tags: new ActivityTagsCollection { { CatalogTelemetry.ExceptionTypeTag, errorType } }));
-	}
-
-	/// <summary>
 	/// Records a submission: how long it took, and if it failed, how.
 	/// </summary>
 	/// <param name="startTimestamp">When it started, from <see cref="Stopwatch.GetTimestamp"/>.</param>
@@ -195,7 +144,7 @@ internal static class CatalogTelemetry
 
 		if (failure is not null)
 		{
-			tags.Add(CatalogTelemetry.ErrorTypeTag, CatalogTelemetry.GetErrorType(failure));
+			tags.Add(CatalogFailures.ErrorTypeTag, CatalogFailures.GetErrorType(failure));
 		}
 
 		CatalogTelemetry.SubmitDuration.Record(Stopwatch.GetElapsedTime(startTimestamp).TotalSeconds, tags);
@@ -223,19 +172,19 @@ internal static class CatalogTelemetry
 	/// <param name="failure">Why.</param>
 	internal static void RecordSkipped(string printSystem, Exception failure)
 	{
-		string errorType = CatalogTelemetry.GetErrorType(failure);
+		string errorType = CatalogFailures.GetErrorType(failure);
 
 		CatalogTelemetry.PrintSystemsSkipped.Add
 		(
 			1,
 			new KeyValuePair<string, object?>(CatalogTelemetry.PrintSystemTag, printSystem),
-			new KeyValuePair<string, object?>(CatalogTelemetry.ErrorTypeTag, errorType)
+			new KeyValuePair<string, object?>(CatalogFailures.ErrorTypeTag, errorType)
 		);
 
 		ActivityTagsCollection tags = new ActivityTagsCollection
 		{
 			{ CatalogTelemetry.PrintSystemTag, printSystem },
-			{ CatalogTelemetry.ErrorTypeTag, errorType }
+			{ CatalogFailures.ErrorTypeTag, errorType }
 		};
 
 		Activity.Current?.AddEvent(new ActivityEvent(CatalogTelemetry.SkippedEvent, tags: tags));
@@ -249,15 +198,5 @@ internal static class CatalogTelemetry
 	internal static string ToTagValue(DocumentFormat format)
 	{
 		return format.ToString().ToLowerInvariant();
-	}
-
-	/// <summary>
-	/// Gives the kind of failure, as OpenTelemetry's <c>error.type</c> asks: the exception's full type name.
-	/// </summary>
-	/// <param name="exception">The exception.</param>
-	/// <returns>The type name.</returns>
-	private static string GetErrorType(Exception exception)
-	{
-		return exception.GetType().FullName ?? exception.GetType().Name;
 	}
 }

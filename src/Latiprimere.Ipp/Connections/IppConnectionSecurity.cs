@@ -85,6 +85,18 @@ internal sealed record IppConnectionSecurity
 	public string? PrinterKerberosOptionName { get; init; }
 
 	/// <summary>
+	/// Gets the access tokens to send to the printers the application named, or <see langword="null"/> for none
+	/// (ADR 0094). A printer with credentials or Kerberos of its own gets those instead.
+	/// </summary>
+	public AccessTokenAuthentication? AccessTokens { get; init; }
+
+	/// <summary>
+	/// Gets the option that turns access tokens on, for messages, or <see langword="null"/> where they can't be turned
+	/// on, as for CUPS and the Windows route.
+	/// </summary>
+	public string? AccessTokenOptionName { get; init; }
+
+	/// <summary>
 	/// Gets a value indicating whether Kerberos is on, for every server or printer it can name, or for some.
 	/// </summary>
 	public bool HasKerberos
@@ -107,6 +119,7 @@ internal sealed record IppConnectionSecurity
 				|| this.RequiresTls
 				|| this.HasCredentials
 				|| this.HasKerberos
+				|| this.AccessTokens is not null
 				|| this.KerberosOptionName is not null;
 		}
 	}
@@ -136,7 +149,7 @@ internal sealed record IppConnectionSecurity
 	(
 		NetworkCredential?                                credentials,
 		IEnumerable<KeyValuePair<Uri, NetworkCredential>> printerCredentials,
-		IppCertificateTrust                               trust
+		CertificateTrust                               trust
 	)
 	{
 		ArgumentNullException.ThrowIfNull(printerCredentials);
@@ -300,6 +313,36 @@ internal sealed record IppConnectionSecurity
 		bool isEncrypted = this.UseTls || uri.Scheme is "https" or "ipps";
 
 		return this.SendsCredentialsOnlyOverTls && !isEncrypted ? null : this.FindKerberos(uri);
+	}
+
+	/// <summary>
+	/// Finds the access tokens for a printer: none if it has credentials or Kerberos of its own, or if the application
+	/// didn't name it (ADR 0094).
+	/// </summary>
+	/// <param name="uri">The printer's or the request's URI.</param>
+	/// <returns>The tokens, or <see langword="null"/> for none.</returns>
+	public AccessTokenAuthentication? FindAccessTokens(Uri uri)
+	{
+		ArgumentNullException.ThrowIfNull(uri);
+
+		string hostPort = IppConnectionSecurity.ToHostPort(uri);
+
+		return this.PrinterCredentials?.ContainsKey(hostPort) == true || this.PrinterKerberos?.ContainsKey(hostPort) == true || this.AccessTokens?.Covers(uri) != true
+			? null
+			: this.AccessTokens;
+	}
+
+	/// <summary>
+	/// Finds the access tokens to send with a request: <see cref="FindAccessTokens"/>, unless it isn't encrypted. A
+	/// bearer token can be used by anyone who sees it, so there is no option to send one in clear text.
+	/// </summary>
+	/// <param name="uri">The printer's or the request's URI.</param>
+	/// <returns>The tokens, or <see langword="null"/> to send none.</returns>
+	public AccessTokenAuthentication? FindAccessTokensToSend(Uri uri)
+	{
+		ArgumentNullException.ThrowIfNull(uri);
+
+		return this.UseTls || uri.Scheme is "https" or "ipps" ? this.FindAccessTokens(uri) : null;
 	}
 
 	/// <summary>

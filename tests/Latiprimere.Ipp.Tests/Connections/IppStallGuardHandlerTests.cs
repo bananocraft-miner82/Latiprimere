@@ -1,6 +1,5 @@
 using System.Net;
 using System.Net.Http.Headers;
-using Latiprimere.Ipp.Connections;
 using Latiprimere.Ipp.Testing.Fakes;
 using Latiprimere.Ipp.Tests.Fakes;
 using Xunit;
@@ -36,7 +35,7 @@ public sealed class IppStallGuardHandlerTests
 		Func<Task> send = () => invoker.SendAsync(request, guard.Token);
 
 		// Assert
-		IppTransferStalledException exception = await Assert.ThrowsAsync<IppTransferStalledException>(send);
+		TransferStalledException exception = await Assert.ThrowsAsync<TransferStalledException>(send);
 		Assert.False(exception.IsAwaitingResponse);
 		Assert.Equal(IppStallGuardHandlerTests.ShortStall, exception.StallTimeout);
 		Assert.IsAssignableFrom<OperationCanceledException>(exception.InnerException);
@@ -67,7 +66,7 @@ public sealed class IppStallGuardHandlerTests
 		Func<Task> send = () => invoker.SendAsync(request, guard.Token);
 
 		// Assert
-		IppTransferStalledException exception = await Assert.ThrowsAsync<IppTransferStalledException>(send);
+		TransferStalledException exception = await Assert.ThrowsAsync<TransferStalledException>(send);
 		Assert.True(exception.IsAwaitingResponse);
 		Assert.Equal(1000, received.Length);
 		Assert.False(guard.IsCancellationRequested);
@@ -84,7 +83,7 @@ public sealed class IppStallGuardHandlerTests
 		ManualClock clock = new ManualClock();
 		using HttpMessageInvoker invoker = new HttpMessageInvoker
 		(
-			new IppStallGuardHandler
+			new StallGuardHandler
 			(
 				stallTimeout,
 				new DelegateHttpMessageHandler(async (request, token) =>
@@ -108,7 +107,7 @@ public sealed class IppStallGuardHandlerTests
 		Func<Task> read = () => body.CopyToAsync(Stream.Null, guard.Token);
 
 		// Assert — the deadline, not the stall timeout, ran out, while the answer was awaited
-		IppTransferStalledException exception = await Assert.ThrowsAsync<IppTransferStalledException>(read);
+		TransferStalledException exception = await Assert.ThrowsAsync<TransferStalledException>(read);
 		Assert.True(exception.IsAwaitingResponse);
 		Assert.Equal(deadline, exception.StallTimeout);
 		Assert.False(guard.IsCancellationRequested);
@@ -167,7 +166,7 @@ public sealed class IppStallGuardHandlerTests
 
 		// Assert
 		OperationCanceledException exception = await Assert.ThrowsAnyAsync<OperationCanceledException>(send);
-		Assert.IsNotType<IppTransferStalledException>(exception.InnerException);
+		Assert.IsNotType<TransferStalledException>(exception.InnerException);
 	}
 
 	[Fact]
@@ -257,7 +256,7 @@ public sealed class IppStallGuardHandlerTests
 		using HttpMessageHandler inner = new DelegateHttpMessageHandler((request, token) => Task.FromResult(new HttpResponseMessage()));
 
 		// Act
-		Func<IppStallGuardHandler> create = () => new IppStallGuardHandler(stallTimeout, inner);
+		Func<StallGuardHandler> create = () => new StallGuardHandler(stallTimeout, inner);
 
 		// Assert
 		Assert.Throws<ArgumentOutOfRangeException>(create);
@@ -275,7 +274,7 @@ public sealed class IppStallGuardHandlerTests
 		Func<HttpRequestMessage, CancellationToken, Task<HttpResponseMessage>> answer
 	)
 	{
-		IppStallGuardHandler handler = new IppStallGuardHandler(stallTimeout, new DelegateHttpMessageHandler(answer));
+		StallGuardHandler handler = new StallGuardHandler(stallTimeout, new DelegateHttpMessageHandler(answer));
 
 		return new HttpMessageInvoker(handler, disposeHandler: true);
 	}

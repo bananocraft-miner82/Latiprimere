@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+	<ItemGroup>
+		<FrameworkReference Include="Microsoft.AspNetCore.App" />
+		<ProjectReference Include="..\..\src\Latiprimere\Latiprimere.csproj" />
+		<ProjectReference Include="..\..\src\Latiprimere.CloudPrinting.Server\Latiprimere.CloudPrinting.Server.csproj" />
+		<ProjectReference Include="..\Latiprimere.Testing\Latiprimere.Testing.csproj" />
+	</ItemGroup>
+
+	<!-- The outbox's tests need the same clock and folder, and the fake printer the same certificate -->
+	<ItemGroup>
+		<Compile Include="..\Latiprimere.FakeIppPrinter\SelfSignedCertificate.cs" Link="Fakes\SelfSignedCertificate.cs" />
+		<Compile Include="..\Latiprimere.Outbox.Tests\Fakes\ManualTimeProvider.cs" Link="Fakes\ManualTimeProvider.cs" />
+		<Compile Include="..\Latiprimere.Outbox.Tests\Fakes\TemporaryFolder.cs" Link="Fakes\TemporaryFolder.cs" />
+	</ItemGroup>
+
+</Project>

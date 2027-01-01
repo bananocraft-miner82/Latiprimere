@@ -50,21 +50,47 @@ Microsoft.Extensions.Diagnostics.HealthChecks, Microsoft.Extensions.Hosting.Abst
 Microsoft.Extensions packages they depend on
   Licence:   MIT
   Copyright: Copyright (c) .NET Foundation and Contributors
-  Used by:   Latiprimere, Latiprimere.AppSocket, Latiprimere.Cups, Latiprimere.HealthChecks, Latiprimere.Ipp,
-             Latiprimere.Outbox, Latiprimere.Preview, Latiprimere.Rendering.Pdfium, Latiprimere.Windows
+  Used by:   Latiprimere, Latiprimere.AppSocket, Latiprimere.CloudPrinting.Proxy, Latiprimere.CloudPrinting.Server,
+             Latiprimere.Cups, Latiprimere.Dialogs.Avalonia, Latiprimere.HealthChecks, Latiprimere.Ipp,
+             Latiprimere.Outbox, Latiprimere.Preview, Latiprimere.Rendering.Pdfium, Latiprimere.Scanning,
+             Latiprimere.Scanning.Dialogs.Avalonia, Latiprimere.Scanning.Escl, Latiprimere.Windows
   Source:    https://github.com/dotnet/dotnet
   Notices:   each of these packages carries its own THIRD-PARTY-NOTICES.TXT
+
+Avalonia, Avalonia.Controls.ColorPicker, Avalonia.Remote.Protocol, Avalonia.BuildServices
+  Licence:   MIT
+  Copyright: Copyright 2013-2026 (c) The AvaloniaUI Project; Avalonia.BuildServices, Copyright 2023-2026
+  Used by:   Latiprimere.Dialogs.Avalonia, Latiprimere.Scanning.Dialogs.Avalonia and
+             Latiprimere.Documents.Designer, the only one that uses Avalonia.Controls.ColorPicker
+  Source:    https://github.com/AvaloniaUI/Avalonia and https://github.com/AvaloniaUI/Avalonia.BuildServices
+
+MicroCom.Runtime
+  Licence:   MIT
+  Copyright: Copyright 2021 (c) Nikita Tsukanov
+  Used by:   Avalonia, and so Latiprimere.Dialogs.Avalonia, Latiprimere.Documents.Designer and
+             Latiprimere.Scanning.Dialogs.Avalonia
+  Source:    https://github.com/kekekeks/MicroCom
+
+CommunityToolkit.Mvvm
+  Licence:   MIT
+  Copyright: (c) .NET Foundation and Contributors. All rights reserved.
+  Used by:   Latiprimere.Dialogs.Avalonia, Latiprimere.Documents.Designer and
+             Latiprimere.Scanning.Dialogs.Avalonia
+  Source:    https://github.com/CommunityToolkit/dotnet
 
 SharpIppNext
   Licence:   MIT
   Copyright: Copyright (c) 2023 Daniel Klecha; Copyright (c) 2020 Evgeny Zelenov
-  Used by:   Latiprimere.Ipp, and so Latiprimere.Cups, Latiprimere.Preview and Latiprimere.Windows
+  Used by:   Latiprimere.Ipp, and so Latiprimere.CloudPrinting.Proxy, Latiprimere.CloudPrinting.Server,
+             Latiprimere.Cups, Latiprimere.Dialogs.Avalonia, Latiprimere.Preview and Latiprimere.Windows
   Source:    https://github.com/danielklecha/SharpIppNext
 
 Tmds.MDns
   Licence:   MIT
   Copyright: Copyright (c) Tom Deseyn
-  Used by:   Latiprimere.Ipp, and so Latiprimere.Cups, Latiprimere.Preview and Latiprimere.Windows
+  Used by:   Latiprimere.Ipp, and so Latiprimere.CloudPrinting.Proxy, Latiprimere.CloudPrinting.Server,
+             Latiprimere.Cups, Latiprimere.Dialogs.Avalonia, Latiprimere.Preview and Latiprimere.Windows; and
+             Latiprimere.Scanning.Escl
   Source:    https://github.com/tmds/Tmds.MDns
 
 PDFium, as built by pdfium-binaries (bblanchon.PDFium.Win32, bblanchon.PDFium.Linux, bblanchon.PDFium.macOS)
@@ -79,6 +105,8 @@ PDFium, as built by pdfium-binaries (bblanchon.PDFium.Win32, bblanchon.PDFium.Li
   Built into PDFium, each with its text in the "PDFIUM" section below:
     Abseil                         Apache-2.0                           The Abseil Authors
     Anti-Grain Geometry 2.3        AGG's own permissive licence         Copyright (C) 2002-2005 Maxim Shemanarev
+    Brotli                         MIT                                  Copyright (c) 2009, 2010, 2013-2016 by the Brotli
+                                                                        Authors
     Dragonbox                      Apache-2.0 WITH LLVM-exception,      Junekey Jeon
                                    or BSL-1.0
     fast_float                     MIT                                  Copyright (c) 2021 The fast_float authors
@@ -92,9 +120,10 @@ PDFium, as built by pdfium-binaries (bblanchon.PDFium.Win32, bblanchon.PDFium.Li
                                                                         libjpeg-turbo Project
     OpenJPEG                       BSD-2-Clause                         Herve Drolon (FreeImage Team), CNES, CS
                                                                         Systemes d'Information and others
-    libpng                         libpng-2.0                           Copyright (c) 1995-2026 The PNG Reference
-                                                                        Library Authors
+    libyuv                         BSD-3-Clause                         Copyright 2011 The LibYuv Project Authors
     LLVM libc                      Apache-2.0 WITH LLVM-exception       The LLVM Project
+    Rust standard library          Apache-2.0 or MIT, with those of     The Rust Project Developers and others
+                                   its parts
     simdutf                        MIT                                  Copyright 2021 The simdutf authors
     zlib                           Zlib                                 Copyright (C) 1995-2026 Jean-loup Gailly and
                                                                         Mark Adler
@@ -106,8 +135,8 @@ PDFium, as built by pdfium-binaries (bblanchon.PDFium.Win32, bblanchon.PDFium.Li
 THE MIT LICENCE
 --------------------------------------------------------------------------------------------------------------------
 
-The .NET components, NuSeal, SharpIppNext and Tmds.MDns are under these terms, each with its own copyright line, given above,
-in place of "<copyright holders>":
+The .NET components, NuSeal, Avalonia, MicroCom.Runtime, CommunityToolkit.Mvvm, SharpIppNext and Tmds.MDns are under
+these terms, each with its own copyright line, given above, in place of "<copyright holders>":
 
 Copyright (c) <copyright holders>
 
@@ -125,12 +154,12 @@ COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER I
 OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ====================================================================================================================
-PDFIUM: the licence texts in pdfium-binaries' release chromium/8230
+PDFIUM: the licence texts in pdfium-binaries' release chromium/8244
 ====================================================================================================================
 
 The licence of the pdfium-binaries build, then those of PDFium and of the libraries built into it, copied from
 the licenses/ folder of the release's archives for Windows, Linux and macOS, which hold the same texts.
-https://github.com/bblanchon/pdfium-binaries/releases/tag/chromium%2F8230
+https://github.com/bblanchon/pdfium-binaries/releases/tag/chromium%2F8244
 
 --------------------------------------------------------------------------------------------------------------------
 pdfium-binaries (LICENSE)
@@ -2222,7 +2251,7 @@ libjpeg-turbo Licenses
 libjpeg-turbo is covered by two compatible BSD-style open source licenses:
 
 - The IJG (Independent JPEG Group) License, which is listed in
-  [README.ijg](README.ijg)
+  [libjpeg_turbo.ijg](libjpeg_turbo.ijg)
 
   This license applies to the libjpeg API library and associated programs,
   including any code inherited from libjpeg and any modifications to that

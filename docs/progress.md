@@ -7,10 +7,922 @@ Newest entries first. Each entry records what was done, what was learned, and wh
 | Item | Value |
 |---|---|
 | Phase | 4: PCLm, images and text, and events, before 1.0 ([phase-4-plan.md](phase-4-plan.md), accepted 2026-11-20). P4-1 to P4-6 and P4-8 to P4-10 done ([ADR 0045](decisions/0045-pdf-writer.md) to [ADR 0049](decisions/0049-following-printers-and-jobs.md), [ADR 0054](decisions/0054-rasteriser-options.md) to [ADR 0057](decisions/0057-api-review-phase-4.md)), with printable area and borderless printing brought into 1.0 ([ADR 0061](decisions/0061-printable-area-and-borderless-printing.md), [ADR 0062](decisions/0062-api-review-printable-area.md)). P4-7, the sign-off's additions, to come. Phase 3 ([phase-3-plan.md](phase-3-plan.md)) is done but for its checks on the HP, the Mac (P3-8) and the stable switch, which wait for the sign-off |
-| Released | `11.0.15-preview`, tagged 2026-12-17, with everything merged since `11.0.14-preview`: the visual designer, VD-1 to VD-6 and VD-7a's right-click menu (#78, #81, #82), the designer's Add Image fix (#80) and the pen test review's high and medium points (#79). The next release is a preview, or the first stable one, 1.0, after the sign-off ([releasing.md](releasing.md#the-first-stable-release-10)) |
-| State | Merged into `main` since `11.0.15-preview`, not yet released: resolution and pages per sheet, tier 2's item 6 ([ADR 0083](decisions/0083-resolution-and-pages-per-sheet.md), #84, 2026-12-18); the designer's rework, VD-7b to VD-7h, P1, VD-8, and table lines, column alignment and `PrintAsync` (#87, 2026-12-23); and P2, a panel's flow modes (#88, 2026-12-23). Unmerged: `feature/code-deduplication-and-tidy`, committed, with office and label settings and job accounting, OL-1 to OL-6 ([ADR 0084](decisions/0084-office-and-label-settings-and-job-accounting.md)), and shared source in `Latiprimere.Common`, CO-1 to CO-6 ([ADR 0085](decisions/0085-shared-source-in-latiprimere-common.md)); and `feature/kerberos-authentication`, cut from it, with nothing on it yet. The builders and AppSocket are not yet tried on paper. |
-| Next step | The owner's review of `feature/code-deduplication-and-tidy`: OL-2 to OL-6 ([ADR 0084](decisions/0084-office-and-label-settings-and-job-accounting.md)) and CO-1 to CO-6 ([ADR 0085](decisions/0085-shared-source-in-latiprimere-common.md)). Then ADR 0084's CUPS scenarios and the PIN and account through a Windows queue's IPP route, with the virtual printers' container, which needs Docker. Kerberos authentication, tier 2's item 8 ([ADR 0086](decisions/0086-kerberos-authentication.md), accepted), on `feature/kerberos-authentication`: KB-1, the spike, KB-2, the realm in the virtual printers' container, KB-1 to KB-5 done: item 8 is built, waiting on the owner's review. Documents stage 2b ([ADR 0089](decisions/0089-embedded-truetype-and-opentype-fonts.md), accepted 2026-12-25), on `feature/embedded-truetype-opentype-fonts`: EF-1 to EF-6 built: stage 2b is built, waiting on the owner's review |
-| Blockers | The sign-off waits on the HP being on and on access to a Mac; 1.0 also waits on the completed licence, whose Cover Page needs the KvK number once the business is registered. Owner: delete the leftover branches `post-release/v11.0.4-preview` and `post-release/v11.0.6-preview`, and reserve the `Latiprimere.` ID prefix on nuget.org ([releasing.md](releasing.md#one-time-setup-owner)). |
+| Released | `11.0.16-preview`, tagged 2026-12-27, with everything merged since `11.0.15-preview`: resolution and pages per sheet (#84); the designer's rework, the Panel and its flow modes (#87, #88); office and label settings and job accounting (#90); shared source in `Latiprimere.Common` (#91); Kerberos (#92); several documents in one job (#93); the outbox (#95); embedded fonts (#96); documents as ZPL and ESC/POS (#97); and typing on the designer's pages (#98). The next release is a preview, or the first stable one, 1.0, after the sign-off ([releasing.md](releasing.md#the-first-stable-release-10)) |
+| State | Merged into `main` since `11.0.16-preview`, not yet released: scanning ([ADR 0091](decisions/0091-scanning-fax-and-cloud-printing.md), #101, 2026-12-28), and cloud printing, CP-1 to CP-7 ([ADR 0094](decisions/0094-cloud-printing.md), #102, 2026-12-29). Also the print dialog (#103), its Save as PDF (#104), the scan dialog (#105), and both sides in two passes (#106), and the scan dialog's page tools (#107). Not yet merged: the Mac checks and their fixes, on `feature/fix-mac-issues`. Not yet tried on paper: the ZPL and ESC/POS builders, documents as either, and AppSocket |
+| Next step | The rest of the sign-off on the HP, once it has black ink, and its Windows queue ([releasing.md](releasing.md#1-the-sign-off)). The Mac's part is done (see the entry below), and so is trying both sides in two passes on the Canon ([ADR 0102](decisions/0102-both-sides-on-a-one-sided-feeder.md)). Also trying the page tools on real scans ([ADR 0103](decisions/0103-page-tools-in-the-scan-dialog.md), PT-1 to PT-4 built), then reading the text of scans (OCR), with a trial and an ADR of its own. The scan dialog is built, SD-1 to SD-4 ([ADR 0099](decisions/0099-scan-dialog-for-avalonia.md), accepted 2026-12-30), and reviewed, and its API review accepted ([ADR 0101](decisions/0101-api-review-scan-dialog.md)). Before its release: its Dutch checked by someone fluent. The crash while PDFium draws a page is fixed (see the entry below); every release since 11.0.11-preview has it. Save as PDF in the print dialog is built, SP-1 to SP-3 ([ADR 0098](decisions/0098-save-as-pdf-in-the-print-dialog.md)), and its API review accepted ([ADR 0100](decisions/0100-api-review-save-as-pdf.md)). The print dialog for Avalonia is built, PD-1 to PD-6 ([ADR 0096](decisions/0096-print-dialog-for-avalonia.md)). Its API review is accepted ([ADR 0097](decisions/0097-api-review-print-dialog.md)). Before its release: its Dutch checked by a native speaker, and printing by hand. Still open on finished work: cloud printing's trial across the internet and an independent security review before 1.0; and a PIN and an account through a Windows queue's IPP route ([ADR 0084](decisions/0084-office-and-label-settings-and-job-accounting.md)). Universal Print (CP-8) waits for a tenant |
+| Blockers | The sign-off waits on black ink for the HP; 1.0 also waits on the completed licence, whose Cover Page needs the KvK number once the business is registered. Owner: delete the leftover branches `post-release/v11.0.4-preview` and `post-release/v11.0.6-preview`, and reserve the `Latiprimere.` ID prefix on nuget.org ([releasing.md](releasing.md#one-time-setup-owner)). |
+---
+
+## 2027-01-01: macOS CI on a self-hosted runner
+
+- **Why:** GitHub's macOS runners kept builds waiting.
+- **Done:** the macOS jobs of build.yml, demo.yml and designer.yml, release builds included, run on the owner's self-hosted runner when it's online, and on `macos-latest` when it isn't. A new workflow, [choose-macos-runner.yml](../.github/workflows/choose-macos-runner.yml), asks GitHub which, as GitHub has no fallback of its own. The jobs keep their names, which the branch rules require.
+- **Pull requests from forks and Dependabot** use GitHub's runner, as they get no secrets.
+- **Next** (owner): the approval setting, the `RUNNER_STATUS_TOKEN` secret and the VM's setup ([macos-runner.md](macos-runner.md)). Until the secret is set, everything runs on `macos-latest` as before. Not yet run in CI.
+
+## 2027-01-01: The Mac checks finished
+
+**Run** (owner, at the printers and the Mac), on the same MacBook:
+
+| Check | Result |
+|---|---|
+| HP ENVY 5540 over IPPS, its fingerprint pinned | `manual.test-page` passed |
+| Canon TS7500i through the Mac's CUPS, a driverless queue | 7 passed, 2 skipped: black and white only, and the Windows queue |
+| The print dialog, from the demo: both queues, the preview, Save with selected print settings, and a landscape page on the HP | Worked |
+| The scan dialog, from the demo: a page on the Canon's glass, turned and handed to the app | Worked |
+| Both sides in two passes on the Canon's feeder, three numbered sheets ([ADR 0102](decisions/0102-both-sides-on-a-one-sided-feeder.md)) | Worked |
+| Ink levels, nothing printed | The HP 30% colour and no black level, the Canon 50% and 40%. "About right" to the owner |
+| Borderless, nothing printed | The HP lists it on 11 sizes |
+| The HP's details over IPP, nothing printed | Its web page, supplies page, icons and firmware (NBP1CN2023AR); it is identified on its display |
+| Identifying the HP over IPP | Its screen said "Connected to mobile devices." |
+| A refused option on the HP, `ipp:print-quality=6` | It printed all three pages: the HP ignores the option, as below |
+
+**Noticed by the owner:** in the print dialog, with Copies back at 1, Collate is switched off but still shows the last choice. That is meant: a setting switched off isn't sent, and its choice comes back with it, as for the sides of a booklet. No change made.
+
+**An option the printer doesn't have isn't refused by either printer.** Asked with Validate-Job, so nothing printed:
+- **Without `ipp-attribute-fidelity`, which Latiprimere doesn't send,** both accept print quality 6 with `successful-ok-ignored-or-substituted-attributes` and name it as unsupported. IPP allows that. Latiprimere takes it as a yes, and tells nobody. The HP does the same with a paper size it doesn't have.
+- **Sending `ipp-attribute-fidelity` isn't the answer:** the HP then refuses properly, but the Canon refuses even print quality 4, which it has.
+- **Nor is refusing whatever the printer names:** both name `copies` when asked for 2, yet both printed two copies on 2026-12-31, and both list 1 to 99.
+- So [ADR 0033](decisions/0033-validate-job.md) and the guide on network printers, which said a printer refuses such a job, were wrong for both.
+- **Changed** (owner: "Only log a warning"): the job still prints, and Latiprimere logs a warning that names the settings. The guide and the ADR are corrected.
+- **Checked** against both printers, through a relay that lets no job reach them: each job with print quality 6 logs the warning. Every suite passes on .NET 10 and 11, the CUPS and end-to-end ones included.
+- **The end-to-end tests no longer hang in a terminal:** the scanning example asks for another page, and waited for the keyboard. Samples are now started with no input.
+- **After a Mac restarts,** run `tools/macos-test-printers/install-test-printers.sh` again before the tests: its two servers stop, and jobs then stick on the `Raw` queue.
+
+**With this, P3-8, the Mac's part of the sign-off, is done:** Spikes 1 and 4 on 2026-12-31, and the manual checks over CUPS and direct IPP, below and above.
+
+**Still open for the sign-off on the HP,** which has run out of black ink: two copies over direct IPP again, as collated copies became the default after that check passed; its test page; and a borderless photo. Its Windows queue checks need the PC.
+
+---
+
+## 2026-12-31: Paper checks from the Mac, and collated copies by default
+
+**Run** (owner, at the printers), with the harness's `manual` mode on the same MacBook:
+
+| Printer | Route | Result |
+|---|---|---|
+| HP ENVY 5540 | Network, IPP | 6 passed, 3 skipped |
+| Canon TS7500i | Network, IPP | 6 passed, 3 skipped |
+| HP ENVY 5540 | The Mac's CUPS, a driverless queue | 5 passed, 2 failed, 2 skipped |
+
+Skipped on the network: landscape, which neither printer lists, black and white only, which neither has, and the Windows queue. Reverse landscape and reverse portrait came out right on both.
+
+**Found through the Mac's CUPS:**
+- **Two copies of three pages, two-sided, came out as 1, 2, 1, 2, 3, 3.** Fixed, as below.
+- **Landscape cuts off the page's ends,** as on 2026-11-25. macOS's `cgpdftoraster` ignores `print-scaling`, so the `auto-fit` sent since then does nothing there. Fixed, as below.
+- **A page larger than the paper chosen is cropped,** for the same reason: an A4 page on 4 x 6 inch paper. Here `fit-to-page` does shrink it. Over the network Latiprimere renders the pages and shrinks them itself. Fixed, as below.
+- **A tray alone says nothing about the paper in it.** With the photo tray and no `MediaSize`, an A4 page was sent and the HP stopped. The HP listed only its main tray's paper as loaded at the time, so Latiprimere couldn't tell. The check now asks for the paper's size as well.
+- **The HP's cancelled photo job was reported as completed.** The HP answered `job-canceled-by-user`, but macOS's own `ipp` backend ended without an error, so CUPS recorded the job as completed, and Latiprimere passes on what CUPS says. Not something Latiprimere can see from the queue.
+
+**Changed** (owner: "Make it the default"): copies are collated unless `Collate` is `false` ([ADR 0056](decisions/0056-typed-options-before-1-0.md#collated-by-default-2026-12-31)). The print dialog and the demo call the setting left alone "Default (collated)".
+
+**Fixed for a Mac's own CUPS** (owner: "Fix them all"), as set out in [ADR 0067](decisions/0067-reverse-orientations-and-more-colour-modes.md#turning-pages-for-macoss-cups-2026-12-31):
+- **A PDF with an orientation** is turned and shrunk by Latiprimere with PDFium, then sent as a page that is laid out already.
+- **Any other PDF** goes with `fit-to-page`. That also mends a landscape PDF printed with the defaults, which CUPS had printed upright and cropped.
+- **Checked without paper:** landscape, reverse landscape and a DL envelope through the Virtual-IPP queue, and the landscape pages again through `cupsfilter` with the HP queue's PPD. The whole page was there each time.
+- **Tests:** all suites pass on .NET 10 and 11 with the Mac's test queues. Eight of the new tests fail with the fix switched off.
+
+**Fixed in the tests:** the manual checks load PDFium on every system, not only on Windows, as neither printer takes PDF; and saving a printer's attributes takes more than 5,000 of them, which the HP has.
+
+**On paper again, with the fixes** (owner, at the HP, through the Mac's CUPS): two copies two-sided, landscape, reverse landscape and reverse portrait, and a page from a chosen tray on a chosen paper size. All 4 checks passed.
+
+**Left for the next day:** the HP over IPPS; the Canon through CUPS; the dialogs on a Mac; and two passes on the Canon.
+
+---
+
+## 2026-12-31: The first tests on a Mac, and three fixes
+
+**Run** (owner: "we need to run Mac-based tests"), on a MacBook with macOS 27.3 on Arm, its own CUPS with the test queues of `tools/macos-test-printers`, and the HP ENVY 5540 and Canon TS7500i on the network. Nothing was printed on paper.
+
+- **Spike 1:** the queues are listed, a PDF and raw data are submitted and cancelled, and a PDF to Virtual-IPP completes. It says 0 pages, where the checklist expects 3.
+- **Spike 4, part A:** a virtual printer that announces itself through Bonjour is listed, and prints by its name.
+- **The HP and the Canon:** status, ink levels and capabilities are read by name. The HP's scanner says it is stopped, as before.
+
+**Found and fixed,** on `feature/fix-mac-issues`:
+- **Printers and scanners went missing from searches that had found them,** as Tmds.MDns reports a device that doesn't answer its second query as gone. Its removals are now ignored ([ADR 0010](decisions/0010-direct-ipp-adapter-design.md)). It isn't only for Macs: it needs multicast that works, which the owner's Windows PC doesn't have, so it wasn't seen there. Before, 16 listings had the HP in 6 and the Canon in 9. After, 8 listings and 8 searches for scanners had both every time.
+- **A Mac without queues was listed as a CUPS that failed,** as CUPS answers `client-error-not-found`. It is now an empty list.
+- **Two end-to-end scenarios failed on a Mac** for want of the CUPS-PDF queue. `samples.examples.documents-printed` now skips there, and `cups.capabilities.printable-areas` checks the Virtual-IPP queue only.
+
+**Tested:** new tests for each fix in the library, seen to fail before it where they could be; `ipp.discovery.mdns`, which CI runs, now also searches for 4 seconds. Every suite passes on the Mac with its test queues and the end-to-end scenarios: 7,178 tests on .NET 10 and 6,666 on .NET 11, of which 157 and 153 skipped for want of Windows, the container, a realm or a person.
+
+**Not tried:** Windows and Linux with these fixes, which CI runs.
+
+**Next:** the checks on paper from the Mac (P3-8), its print and scan dialogs, and two passes on the Canon.
+
+---
+
+## 2027-01-01: Turning the odd or the even pages in the scan dialog (ADR 0104, OE-1 and OE-2)
+
+**Built** (owner: "Accepted, proceed"), on `feature/turn-odds-evens`: with more than one page, an arrow beside **Turn left** and **Turn right** opens a menu to turn the odd or the even pages. No public API was added. [ADR 0104](decisions/0104-turning-odd-or-even-pages.md#as-built-2027-01-01) says what was settled on the way, and the guide and the changelog name it.
+
+**Tested:** 27 new tests. Of seven rules broken on purpose, the tests catch six. The seventh, that the dialog leaves the keyboard to an open menu, only matters where a menu is a window of its own, and was seen on real windows on Windows. The dialog's suites passed on Windows on .NET 10 and 11, and the demo's on .NET 10. The rest of the solution, and Linux, weren't run. The window was looked at in light and dark, in English and Dutch, and at its smallest.
+
+**Not tried:** a real mouse and keyboard, a screen reader, Linux, a Mac, and a real stack.
+
+**Next:** the owner tries it on a stack. The 10 new Dutch texts have to be checked by someone fluent.
+
+---
+
+## 2027-01-01: Turning the odd or the even pages in the scan dialog, proposed (ADR 0104)
+
+**Proposed** (asked for by the owner): [ADR 0104](decisions/0104-turning-odd-or-even-pages.md) gives the scan dialog's two turn buttons a menu each, to turn the odd or the even pages, once there is more than one page. No code yet.
+
+**Learned,** from a trial without a screen: Avalonia's `SplitButton` opens its menu with Alt+Down, which moves a page in this dialog, and both would happen. Numbers inside the turned arrow can't be read at the size of a button, and beside it they can.
+
+**Accepted** the same day (owner: "Accepted, proceed"), every decision as recommended. The owner made `feature/turn-odds-evens` for it.
+
+---
+
+## 2026-12-31: The mouse wheel over a page that isn't drawn yet
+
+Three of the scan dialog's tests failed on macOS in CI, on `feature/scan-dialog-page-tools`. None is specific to macOS; the run was only slow enough to show them.
+
+- **Fixed in the dialog:** the wheel did nothing over the large page while that was still being decoded, or if it couldn't be shown, as only what is drawn is under the pointer. The part of the window with the pages now has a transparent background, so the wheel works all over it.
+- **Fixed in the tests:** three gave a control the keyboard before the dialog had moved it itself, after a scan. One had failed on macOS, one failed on Linux while this was checked, and one hadn't failed. The other, about an adjusted page not showing as scanned first, could count the finished picture as an earlier one.
+
+## 2026-12-31: The mouse wheel and icons in the scan dialog (ADR 0103)
+
+**Added** (asked for by the owner), on `feature/scan-dialog-page-tools`: the mouse wheel goes from page to page in the scan dialog, and the buttons under a page are icons with tooltips. An app can have words instead, with the new `ScanDialog.PageButtons`, and the demo's Scan page has a tick box for it. [ADR 0103](decisions/0103-page-tools-in-the-scan-dialog.md#asked-for-by-the-owner-2026-12-31) has the details.
+
+**Tested:** 12 new tests. Twelve rules were undone on purpose, and every time a test failed. The window was looked at in light and dark, in English and Dutch, and at its smallest.
+
+Every suite passed on Windows (14,378 tests, 450 of them skipped for want of a printer) and on Linux (in WSL).
+
+**Not tried:** a real mouse wheel or touchpad.
+
+---
+
+## 2026-12-31: Adjusted pages no longer flash as scanned (ADR 0103)
+
+**Fixed** (reported by the owner, who then said "Make the fix"), on `feature/scan-dialog-page-tools`: when an adjusted page was chosen in the scan dialog, it was shown as scanned for a moment. Its outline is now shown until it is ready, for 0.2 to 0.3 seconds. The page the app gets was always right. [ADR 0103](decisions/0103-page-tools-in-the-scan-dialog.md#found-by-the-owner-2026-12-31) has the details.
+
+**Tested:** two new tests, which look at every frame from when the page is chosen, also for a page that can't be adjusted. Each part of the fix was undone on purpose, and a test failed.
+
+Every suite passed on Windows (14,354 tests, 450 of them skipped for want of a printer) and on Linux (in WSL).
+
+---
+
+## 2026-12-31: Review of the page tools (ADR 0103)
+
+**Fixed** (owner: "Fix all three"), on `feature/scan-dialog-page-tools`, after a review of the whole branch: a second finger on the crop frame made it jump; changing the shades of every page took hundreds of megabytes for a moment, and now about 70; and the number fields of both dialogs refused decimals written as in Persian or Arabic. [ADR 0103](decisions/0103-page-tools-in-the-scan-dialog.md#review-2026-12-31) has the details.
+
+**Tested:** 18 new tests. Each part of the fixes was undone on purpose, ten in all, and every time a test failed. The memory was measured in the real dialog on Windows, before and after.
+
+Every suite passed on Windows (14,350 tests, 450 of them skipped for want of a printer) and on Linux (in WSL).
+
+**Not tried:** a real finger; the touches in the tests are simulated.
+
+**Next:** as below, the owner's trial on real scans.
+
+---
+
+## 2026-12-31: Page tools in the scan dialog, guide and trying it out (ADR 0103, PT-4)
+
+**Built** (owner: "Start PT-4"), on `feature/scan-dialog-page-tools`: the guide, the changelog, the packages' descriptions and the demo's texts say what the page tools do. The API review found nothing to change, as nothing public was added. [ADR 0103](decisions/0103-page-tools-in-the-scan-dialog.md#pt-4-as-built-2026-12-31) has the details.
+
+**Fixed on the way:** faint print vanished on the screen when its contrast was raised, though the page the app gets had it, and darker. The tests of PT-3 used large blocks of colour, which don't show this; it came out on a page with small print. Its shades are now changed before it is made smaller.
+
+**Tested:** 12 new tests; those for the fault failed before the fix. All of the 12 rules broken on purpose were caught, one only once its test was sharper. Tried on made-up A4 pages with print of 7 to 12 points, one of them crooked and one faint: on Windows, with Native AOT too, and on a Linux desktop (in WSL) with a mouse and keyboard driven by a program. On Windows, the fields and sliders were also read and set as a screen reader does.
+
+Every suite passed on Windows (14,314 tests, 450 of them skipped for want of a printer) and on Linux (in WSL).
+
+**Not tried:** a real scan, a finger, a screen reader itself, a Mac, and a Linux desktop outside WSL.
+
+**Next:** the owner's trial: three or four scans from the Canon in `private/scans`, with small print at 300 and 600 dpi, a crooked page and a faint one, and the result on paper. The Dutch texts have to be checked by someone fluent.
+
+---
+
+## 2026-12-31: Page tools in the scan dialog, straightening and tones (ADR 0103, PT-3)
+
+**Built** (owner: "Start PT-3"), on `feature/scan-dialog-page-tools`: besides cropping, the scan dialog can straighten a page by up to 10 degrees, and change its brightness and contrast, each with a number and a slider. The page on the screen follows at once, made by the same code as the page the app gets. No public API was added. [ADR 0103](decisions/0103-page-tools-in-the-scan-dialog.md#pt-3-as-built-2026-12-31) says what was settled on the way.
+
+**Learned:** in Avalonia's number field, the first press of an arrow key only drops the selection, and the second one changes the number. The page tools' fields now change at the first. The print dialog's number fields are the same kind, and not changed.
+
+**Tested:** 40 new tests, 11 of them with Avalonia's real decoder, which compare the page on the screen with the page that is made. Of 39 rules broken on purpose, 36 were caught, three of them only once the tests or the code were improved; the other three turned out to do nothing and were taken out. The dialog was also looked at in real windows on Windows, in light and dark, English and Dutch, and as small as a 200% screen leaves it.
+
+Every suite passed on Windows (14,290 tests, 450 of them skipped for want of a printer) and on Linux (in WSL).
+
+**Not tried:** a real scan, moving a slider by hand or with a finger, a screen reader, a Linux or Mac desktop, and Native AOT, which PT-4 has.
+
+**Next:** PT-4: the guide, the demo, the changelog, the API review, Native AOT, Linux, and trying it by hand. The trial on scans of the owner's is still to do. Six new Dutch texts and five that changed have to be checked by someone fluent.
+
+---
+
+## 2026-12-31: Number fields in the print dialog
+
+**Fixed** (owner: "Fix the number fields"), on `feature/scan-dialog-page-tools`: every number field in the print dialog now reads a decimal point and a decimal comma alike: copies, a paper size of one's own, priority, darkness, speed, and the printer's own settings. Before, "12.5" typed with Dutch settings became 125, or the most the field takes: 12.5 copies became 99 on the test printer. Now it stays 12.5, which the dialog refuses for a whole number such as copies. The print dialog isn't released yet, so the changelog doesn't mention it.
+
+**Learned:** Thousands can no longer be grouped, so "1.000" is 1. The field shows what it read once the user leaves it.
+
+**Tested:** one new test types into all seven boxes, with both separators and both cultures; it failed before the fix. The print dialog's suite (420 tests), the demo's and the Designer's passed on Windows and on Linux (in WSL). The other suites weren't run again, as nothing they use changed.
+
+**Not done:** the demo's own number fields, on its Print tab and its Settings page, are the same kind and not changed.
+
+---
+
+## 2026-12-31: Page tools in the scan dialog, cropping (ADR 0103, PT-2)
+
+**Built** (owner: "Start PT-2"), on `feature/scan-dialog-page-tools`: the scan dialog can crop a page, or every page alike, by dragging a frame or typing millimetres. After Done, the cropped pages are made again, with progress and a Stop button. No public API was added. [ADR 0103](decisions/0103-page-tools-in-the-scan-dialog.md#pt-2-as-built-2026-12-31) says what was settled on the way.
+
+**Learned:** Avalonia's number field reads "12.5" as 125 with Dutch settings. The scan dialog now takes a point or a comma. The print dialog's number fields, such as those for a paper size of one's own, are the same kind without that. They had the fault too, since fixed (see the entry above).
+
+**Fixed on the way:** a long status text in the scan dialog was cut off, and now wraps.
+
+**Tested:** 90 new tests, 11 of them with Avalonia's real decoder. Of 55 rules broken on purpose, 53 were caught, eight only once the tests were improved; one change made no difference to the result, and one rule turned out to do nothing and was taken out. The dialog was also looked at in real windows on Windows, in light and dark, English and Dutch, and as small as a 200% screen leaves it.
+
+In the full runs, on Windows (14,202 tests, 450 of them skipped for want of a printer) and on Linux (in WSL), every suite passed but the scan dialog's two, which failed on .NET 11 only. There, a `decimal` made from a `double` keeps every stray digit, so the most that could be cut off came out a tenth of a millimetre less; it is now rounded first. And one test could start before Avalonia was ready. Both are fixed, and those two suites and the demo's then passed on both systems.
+
+**Not tried:** a real scan, dragging the frame by hand or with a finger, a screen reader, a Linux or Mac desktop, and Native AOT, which PT-4 has.
+
+**Next:** PT-3, straighten, and brightness and contrast. The trial on scans of the owner's is still to do. The 25 new Dutch texts have to be checked by someone fluent.
+
+---
+
+## 2026-12-31: Page tools in the scan dialog, making a page again (ADR 0103, PT-1)
+
+**Built** (owner: "Start PT-1"), on `feature/scan-dialog-page-tools`: the code that straightens, crops and brightens a page and makes it again as a new JPEG. The dialog doesn't use it yet, so nothing changes for users, and no public API was added. [ADR 0103](decisions/0103-page-tools-in-the-scan-dialog.md#pt-1-as-built-2026-12-31) says what was settled on the way.
+
+**Learned:** Avalonia's headless platform decodes nothing, so these tests have a project of their own, with Avalonia's real decoder. It found at once that a greyscale page couldn't be adjusted, since fixed.
+
+**Tested:** 93 new tests, 23 of them with Avalonia's real decoder, and 26 rules broken on purpose, each caught; four only once the tests were improved. Every suite passed on Windows (14,022 tests, 450 of them skipped for want of a printer) and on Linux (in WSL, 55 runs).
+
+**Not tried:** a real scan, a Mac, and Native AOT, which PT-4 has.
+
+**Next:** the trial on three or four scans of the owner's, in `private/scans`: small print at 300 and 600 dpi, a crooked page and a faint one. Then PT-2, cropping in the window. The one new Dutch text has to be checked by someone fluent.
+
+---
+
+## 2026-12-30: Both sides on a one-sided feeder, the review's findings fixed (ADR 0102)
+
+**Fixed** (owner: "Fix all six"), on `feature/scan-duplex-manually`: a held key presses one button only, the memory limit ends the two passes, a scan that gives nothing leaves the buttons for the backs, a screen reader hears what those buttons did, both sides can be scanned again when a front is missing, and all the fronts are counted. [ADR 0102](decisions/0102-both-sides-on-a-one-sided-feeder.md#after-the-review-2026-12-30) has the details. No public API was added.
+
+**Tested:** 15 more tests, and 12 rules broken on purpose, each caught. Every suite passed on Windows (13,836 tests, 450 of them skipped for want of a printer). On Linux (in WSL) one of the new tests failed once under load: it waited between a held key's release and its next press, which come at the same moment on Linux. The test is corrected, and the dialog's suite then passed there three times at once. Every other suite passed.
+
+**Not tried:** two passes on the Canon, a screen reader, and a Linux or Mac desktop.
+
+**Next:** the owner tries three numbered sheets on the Canon. The 7 new Dutch texts, with the 19 from TS-2, have to be checked by someone fluent.
+
+---
+
+## 2026-12-30: Page tools in the scan dialog, proposed (ADR 0103)
+
+**Proposed** (owner: "Write the ADR for the page tools"): [ADR 0103](decisions/0103-page-tools-in-the-scan-dialog.md) lets the user crop, straighten and brighten a page in the scan dialog. An adjusted page is made again as a new JPEG, so what is cut off is gone. No code yet.
+
+**Learned:** Avalonia 12 saves JPEGs itself, so no new package is needed. On made-up A4 pages, making one again took about a quarter of a second at 300 dpi and three quarters at 600 dpi. Whether small text stays sharp enough has to be tried on real scans.
+
+**Accepted** the same day (owner: "Accept ADR 0103"), every decision as recommended. The owner made `feature/scan-dialog-page-tools` for it.
+
+**Next:** PT-1, making a page again, with a trial on real scans of the owner's.
+
+---
+
+## 2026-12-30: Both sides on a one-sided feeder, the window (ADR 0102, TS-3)
+
+**Built** (owner: "Start TS-3"), on `feature/scan-duplex-manually`: the scan dialog's window says what to do between the two passes, and has the buttons to scan or leave out the backs, to reverse them and to turn them upside down. The keyboard goes to the next step, and a screen reader is told. [ADR 0102](decisions/0102-both-sides-on-a-one-sided-feeder.md#ts-3-as-built-2026-12-30) says what was settled on the way. The guide has a section on it, and the changelog names it. With this, what the TS-2 entry held back from release is complete.
+
+**Tested:** 7 new window tests, and 18 rules broken on purpose, each caught. In the full runs, every suite passed on Linux (in WSL, 53 runs). On Windows 60 of 61 runs passed; tests that need a printer were skipped. The other was `GivenJobsLeftTooLongWhenCleanedUpThenEachEndsAsItShould` in the cloud printing server's suite, which this change doesn't touch: a document was still there after the clean-up. That suite then passed all 6 times it was run again. The cause isn't known.
+
+**Reviewed** the same day (owner: "run a review of the changes made in this branch"): six findings, since fixed (see the entry above). They are about a held Enter key, the memory limit between passes, a failed scan that takes the buttons for the backs away, a screen reader that hears nothing when the backs are reversed or turned, advice that can't help when a front is missing, and the number of fronts shown after a jam.
+
+**Not tried:** two passes on the Canon, a screen reader, and a Linux or Mac desktop.
+
+**Next:** the owner tries three numbered sheets on the Canon. The 19 Dutch texts from TS-2 have to be checked by someone fluent. The page tools are proposed in an ADR (see the entry above).
+
+---
+
+## 2026-12-30: Both sides on a one-sided feeder, the logic (ADR 0102, TS-2)
+
+**Built** (owner: "Accept, start TS-2"), on `feature/scan-duplex-manually`: the scan dialog's logic scans the fronts, waits for the stack to be put back, scans the backs and puts each behind its front. The backs can be reversed or turned, and that is remembered for the scanner while the app runs. When the numbers differ, nothing is paired. [ADR 0102](decisions/0102-both-sides-on-a-one-sided-feeder.md#ts-2-as-built-2026-12-30) says what was settled on the way. No public API was added.
+
+**Tested:** 30 new tests, one of them over eSCL with the simulated scanner. Of 26 rules broken on purpose, the tests catch every one. Every suite in the solution passes on Windows and on Linux (in WSL); tests that need a printer were skipped.
+
+**Not to be released yet:** the window shows "Both sides of the paper" for a one-sided feeder, but not yet what to do between the passes.
+
+**Next:** TS-3, the window, once the owner has seen this. The 19 new Dutch texts have to be checked by someone fluent.
+
+---
+
+## 2026-12-30: Both sides on a one-sided feeder, proposed (ADR 0102)
+
+**Proposed** (owner: "Write the ADR"): [ADR 0102](decisions/0102-both-sides-on-a-one-sided-feeder.md) lets the scan dialog scan both sides with a feeder that only does one, in two passes, and puts the pages in order. No code yet. The Canon TS7500i was asked what it can do, and reports a one-sided feeder for up to 35 sheets.
+
+**Tried by the owner on the Canon** (TS-1): the backs came last page first, as the ADR takes them, and the same way up only when the stack was put back with the same edge first.
+
+**Accepted** the same day (owner: "Accept, start TS-2"), every decision as recommended. The owner also asked for page tools, such as cropping, and for OCR later; each needs an ADR ([ADR 0099](decisions/0099-scan-dialog-for-avalonia.md#suggestions-not-in-this-adr)).
+
+---
+
+## 2026-12-30: Review of the scan dialog's branch
+
+**Reviewed** (owner: "Review the changes made in the branch"), and all seven findings **fixed** (owner: "Fix all seven"), on `feature/scan-dialog-avalonia`. None had been released. [ADR 0099](decisions/0099-scan-dialog-for-avalonia.md#changed-after-a-review) lists them: memory for progressive JPEGs, the window on a small screen, holding Delete, the list jumping back, a setting lost while a scanner is read, scanners of one name to a screen reader, and long messages from the keyboard. The last two are fixed in the print dialog too, and so is the window on a small screen (owner: "Fix the print dialog"): its printer and settings now scroll together, and Print, Cancel and Save as PDF stay in sight.
+
+**Fixed on the way:** the JPEG reader took the bytes FF 00 for a marker, which could hide the size a decoder goes by. It now passes over them, as decoders do.
+
+**Tested:** a test for each, which fails without its fix, and every suite in the solution on Windows and on Linux (in WSL). The largest progressive page still shown took 298 MB. In a real window on Windows, at 150%, both dialogs' buttons stay in sight with the room a 1920 by 1080 screen has at 200%.
+
+**Not tried:** a real screen at 200%, a held key on a Linux desktop, and a screen reader.
+
+---
+
+## 2026-12-30: The crash while PDFium draws a page
+
+**Fixed** (owner: "Fix it on this branch"), on `feature/scan-dialog-avalonia`: now and then the whole process ended with "Invalid Program: attempted to call a UnmanagedCallersOnly method from managed code". It was released in 11.0.11-preview to 11.0.16-preview, and hits Windows and Linux, .NET 10 and 11, and Native AOT.
+
+**The cause,** read from two crash dumps: PDFium calls `PdfiumPause.IsPastDeadline` while it draws ([ADR 0058](decisions/0058-hardening-after-security-review.md)), which read the clock and returned in one step. After reading the clock, .NET checks whether a garbage collection is waiting. Here it did so after the thread was handed back to PDFium, and that left the thread marked as running .NET code, which PDFium's next call isn't allowed from. It looks like a fault in .NET; no report of it was found, and none has been made.
+
+**The fix:** the clock is read in a method of its own, `HasPassed`, which .NET may not merge into the callback. A method that native code calls must not read the clock itself. The library's two other callbacks don't, and what .NET makes of `WriteBlock` was checked.
+
+**Tested:** a new test draws a busy page during constant collections. With the library as it was, it ended the process in 19 of 20 runs on .NET 10, on Windows and Linux, and an earlier form of it did so on .NET 11 too. It needs a Release build, as CI uses: a Debug build never had the fault. Every suite in the solution passes, 53 runs each on Windows and on Linux (in WSL).
+
+---
+
+## 2026-12-30: The scan dialog in the demo and guide, and on a real scanner (ADR 0099, SD-4)
+
+**Built** (owner: "Start SD-4"), on `feature/scan-dialog-avalonia`: a "Scan with the dialog…" button in the demo, the guide "A scan dialog in Avalonia" with its code in the Examples sample, and the API review, which also covers `ScanPdfWriter` ([ADR 0101](decisions/0101-api-review-scan-dialog.md), accepted the same day). [ADR 0099](decisions/0099-scan-dialog-for-avalonia.md#sd-4-as-built) says what it settled, and what was tried.
+
+**Fixed on the way,** none of it released yet:
+
+- **A page whose JPEG says it is stored on its side** looked turned in the dialog, but not in the PDF.
+- **The demo's Refresh and Save addresses buttons stayed usable during a scan,** though pressing them did nothing.
+
+**Tried:** the Canon TS7500i, from its glass, stopped halfway, and with an empty feeder. The HP ENVY 5540 reported itself as stopped, so nothing could be scanned with it. Native AOT builds of the demo, the Designer and the dialog on its own start on Windows.
+
+**Tested:** every suite in the solution, on Windows and on Linux (in WSL), on .NET 10 and .NET 11 where it targets it: 53 runs on each, with no failures. The end-to-end tests and some others skip without their printers.
+
+**Found: a rare crash while PDFium draws,** first seen on Linux. The entry above has its cause and the fix.
+
+**Not done yet:** paper in a real feeder, a Linux or Mac desktop, and a screen reader. The Dutch texts are a draft, to be checked by someone fluent.
+
+**Next:** merging the branch, as ADR 0101 is accepted.
+
+---
+
+## 2026-12-30: The scan dialog's window (ADR 0099, SD-3)
+
+**Built** (owner: "Start SD-3"), on `feature/scan-dialog-avalonia`: the window, and the public `ScanDialog` that an app opens. It shows the pages small and large beside the scanner's settings. Pages can be turned, moved and deleted with buttons, keys or, for moving, the mouse. [ADR 0099](decisions/0099-scan-dialog-for-avalonia.md#sd-3-as-built) says what building it settled.
+
+**The package can now be published.** It is in the API reference, on the installation page and in the changelog.
+
+**Tested:** every suite in the solution. On Windows all 53 runs passed. On Linux (in WSL) one run crashed, in code this didn't touch (see SD-4). The window was also drawn off-screen with A4 pages at 300 dpi, in English, Dutch and dark, at its usual and smallest size. With 23 of the window's rules broken on purpose, one at a time, a test failed for each, two of them after the tests were improved.
+
+**Not done yet:** the window on a real desktop, with a real scanner or a screen reader, and Native AOT, which SD-4 tries. The Dutch texts are a draft, to be checked by someone fluent.
+
+**Next:** SD-4, once the owner has seen this.
+
+---
+
+## 2026-12-30: The scan dialog's logic (ADR 0099, SD-2)
+
+**Built** (owner: "Start SD-2"), on `feature/scan-dialog-avalonia`: the package `Latiprimere.Scanning.Dialogs.Avalonia` with everything the dialog does, but no window yet. It finds the scanners, offers each one's settings, scans as often as wanted, and turns, deletes and moves pages. It keeps the pages when a scan fails, is cancelled or reaches the memory limit. `ScannedPages`, which the app gets, saves them as one PDF. [ADR 0099](decisions/0099-scan-dialog-for-avalonia.md#sd-2-as-built) says what building it settled.
+
+**The package can't be published yet,** so scanning can be released before the dialog has its window. That is why the changelog and the website don't mention it.
+
+**Also:** `Choice`, `DialogMessage` and the usual paper sizes moved from the print dialog to `Latiprimere.Common`, for both dialogs.
+
+**Tested:** every suite in the solution, on Windows and on Linux (in WSL), on .NET 10 and .NET 11 where it targets it, with no failures; the end-to-end tests and some others skip without their printers. The simulated scanner was used for three scans from the glass, a jam, a busy scanner and a cancelled page. With 30 rules broken on purpose, one at a time, a test failed for 29; the other, ignoring a scanner's late answer, is guarded twice.
+
+**Not done yet:** a real scanner, and Native AOT, which SD-4 tries. The Dutch texts are a draft, to be checked by someone fluent.
+
+**Next:** SD-3, the window, once the owner has seen this.
+
+---
+
+## 2026-12-30: Several scans in one PDF (ADR 0099, SD-1)
+
+**Built** (owner: "Make a start on the scan dialog"), on `feature/scan-dialog-avalonia`: the public `ScanPdfWriter` in `Latiprimere.Scanning`. It puts any number of scans in one PDF, and single JPEGs, turned if wanted. `job.SaveAsPdfAsync` now uses it, and does what it did. [ADR 0099](decisions/0099-scan-dialog-for-avalonia.md#sd-1-as-built) says what building it settled.
+
+**Also:** a section in the guide "Scanning documents" and its code in the Examples sample, the changelog and the API reference.
+
+**Tested:** every suite in the solution, on Windows and on Linux (in WSL), on .NET 10 and .NET 11 where it targets it, with no failures; the end-to-end tests and some others skip without their printers. PDFium reads the PDFs back: page sizes, order, and which way a page is turned. Three sheets, one by one, from the simulated scanner's glass become one PDF. With 15 rules broken on purpose, one at a time, a test failed for each.
+
+**Not done yet:** several sheets on a real scanner's glass, which SD-4 tries.
+
+**Next:** SD-2, once the owner has seen this.
+
+---
+
+## 2026-12-30: Save as PDF reviewed (ADR 0098)
+
+**Reviewed,** at the owner's request, before the scan dialog is begun: everything on `feature/print-dialog-save-as-pdf`.
+
+**Fixed** (owner: "Fix all seven"), none of it released yet:
+
+- **Saving with print settings removed a PDF's protection** against changes and copying. Such a PDF is now refused.
+- **On Linux, an existing PDF could be replaced without asking,** when its name was typed without `.pdf`.
+- **A form field on a visible layer was left blank** when several documents were combined.
+- **Combining or saving a long PDF with layers took up to a minute.** Pages are now compared only when a layer may be hidden.
+- **A cancel hid that a file was left incomplete.**
+- **A screen reader gave the wrong reason** on the Save as PDF button.
+- **A suggested file name could be too long for Linux.**
+
+Details are in [ADR 0098](decisions/0098-save-as-pdf-in-the-print-dialog.md#after-the-review-2026-12-30).
+
+**Tested:** every suite in the solution, on Windows and on Linux (in WSL), on .NET 10 and .NET 11 where it targets it, with no failures; the end-to-end tests and some others skip without their printers. With the fixes undone on purpose, each one's own test failed. Native AOT wasn't tried again.
+
+**Not done yet:** the save window on a Linux desktop, where the second fix was only tried with a stand-in for it. Two more Dutch texts need checking. The rest is as in the entry below.
+
+**Next:** SD-1, `ScanPdfWriter`, on a branch of its own.
+
+---
+
+## 2026-12-30: Hidden layers, form fields, and Save as PDF finished (ADR 0098, SP-3; ADR 0100)
+
+**Fixed** (owner: "Fix them, then SP-3"), on `feature/print-dialog-save-as-pdf`, both in code already released:
+
+- **Several documents in one job** are refused when one is a PDF with a hidden layer, which would have been printed. The message names the document and page.
+- **Filled-in form fields** are drawn in the preview, in raster jobs and on Windows. They were left out, so a filled-in form came out empty.
+
+**Changed:** a file saved with two pages per sheet has them upright. The preview and the printout stay as they were.
+
+**Built:** SP-3. The demo says where the file is; the guide, the Examples sample, the API reference and the changelog cover Save as PDF; and the API review, [ADR 0100](decisions/0100-api-review-save-as-pdf.md), was accepted the same day (owner: "Accept ADR 0100"). Details are in [ADR 0098](decisions/0098-save-as-pdf-in-the-print-dialog.md#sp-3-as-built-2026-12-30).
+
+**Tested:** every suite in the solution, on Windows and on Linux (in WSL), on .NET 10 and .NET 11 where it targets it, with no failures; the end-to-end tests and some others skip without their printers. Eight rules broken on purpose each failed a test, one of them only after a test was added for it. The demo and Latiprimere Designer were published with Native AOT for Windows, and their start-up checks passed. On Windows, a grey file of two pages per sheet was saved through the dialog's menu and the system's save window. A grey file with colours in it is grey in Firefox and in Windows' own PDF engine.
+
+**Known limits,** as before these changes: a form field on a layer of its own is never drawn, and another annotation on a hidden layer, such as a stamp, always is, as PDFium doesn't say whether an annotation's layer is hidden.
+
+**Not done yet:** a Mac, the dialog on a Linux desktop, a real screen reader, a grey file in Adobe Acrobat, and a filled-in form on paper. Its Dutch still needs checking.
+
+**Accepted** (owner: "Accept ADR 0099"): the scan dialog, [ADR 0099](decisions/0099-scan-dialog-for-avalonia.md), every decision as recommended.
+
+**Next:** SD-1, `ScanPdfWriter`, on a branch of its own.
+
+---
+
+## 2026-12-30: Saving with the print settings, and the usual paper on Windows (ADR 0098, SP-2)
+
+**Built** (owner: "Start SP-2"), on `feature/print-dialog-save-as-pdf`: Save as PDF is now a split button, whose menu has **Save with selected print settings…**. The file is what the preview shows, and text stays text. New in the public API: `IPdfComposer`, `PdfSheet`, `PdfPlacement` and `PdfComposeOptions`, which `PdfiumRasterizer` implements. How it works, and what was left open, is in [the ADR](decisions/0098-save-as-pdf-in-the-print-dialog.md#sp-2-as-built-2026-12-30).
+
+**Fixed** (owner: "For the bug, apply the new country check to fix it"): when a Windows printer gives no default paper, an image or text goes on Letter in every country that uses it, Canada and Mexico among them, with `UsualPaper`. Windows gets it through `Latiprimere.Ipp`.
+
+**Tested:** every suite in the solution, on .NET 10 and .NET 11 where it targets it, with no failures; the end-to-end tests and some others skip without their printers. New are 13 tests of the dialog, and those of the composer and the preview's PDF. Eight rules broken on purpose each failed a test, two of them only after their tests were made stricter. On Windows, in a throwaway app, a file of two pages per sheet in grey was saved through the menu and the system's save window, driven by UI Automation as a screen reader would. The footer was looked at in Dutch at the narrowest width.
+
+**Found, in code already released,** and fixed the same day, at the owner's request (entry above):
+
+- **Several documents in one job show a PDF's hidden layers.** `IPdfCombiner` copies pages with PDFium, which forgets which layers are hidden. In a trial, something hidden was printed.
+- **A form's filled-in fields are missing where Latiprimere draws the page itself,** in the preview and in raster jobs, as PDFium's page drawing leaves them out unless asked.
+
+**Not done yet:** Linux and a Mac, a real screen reader, and a grey file in other PDF viewers. Five more new texts are for the Dutch checker.
+
+**Next:** the owner looks at SP-2 and decides on the two bugs, then SP-3.
+
+---
+
+## 2026-12-30: Save as PDF in the print dialog (ADR 0098, SP-1)
+
+**Built** (owner: "Accept and start SP-1"), on `feature/print-dialog-save-as-pdf`: the button **Save as PDF…** in the dialog's footer, which needs no printer and no PDFium. A PDF is saved byte for byte; an image or text on the paper shown. `PrintAsync` gives a finished job, with the file in `SavedPdf`, and `OffersSaveAsPdf` turns the button off. What was left open is settled in [the ADR](decisions/0098-save-as-pdf-in-the-print-dialog.md#sp-1-as-built-2026-12-30). `Latiprimere.Common` gained `UsualPaper` and `SafeFileName`.
+
+**Tested:** the suites of the dialog (386 tests), Common (332) and Preview (103), on .NET 10 and .NET 11, the Designer (53, 1 skipped), the demo (432, 1 skipped), the Examples and the API reference's. Twelve rules broken on purpose each failed a test. On Windows, in a throwaway app, a file was saved through the system's save window, and another replaced after it asked. The footer was looked at in English and Dutch.
+
+**Not done yet:** Linux and a Mac, and a real screen reader. Eight new texts are for the Dutch checker too.
+
+**Found:** for an image on a Windows queue that gives no paper, `WindowsPrinter` takes Letter only where the country isn't metric, so Canada and Mexico get A4. Fixed the same day, at the owner's request (entry above).
+
+**Next:** the owner looks at SP-1, then SP-2.
+
+---
+
+## 2026-12-30: Save as PDF and a scan dialog, proposed (ADR 0098, ADR 0099)
+
+**Proposed** (owner: "Let's do the Save as PDF in the print dialog first … The ADR for the scan dialog can still be written now"), on `feature/print-dialog-save-as-pdf`: [ADR 0098](decisions/0098-save-as-pdf-in-the-print-dialog.md) and [ADR 0099](decisions/0099-scan-dialog-for-avalonia.md). Nothing is built yet. Save as PDF was first proposed as an entry in the list of printers; the owner asked for a split button in the footer instead.
+
+**Learned:** PDFium can lay a PDF's pages out anew, several to a sheet and in grey, and keep the text as text; links, bookmarks, the title, the form and accessibility tags are lost. So **Save as PDF** saves a PDF unchanged, and its menu has **Save with selected print settings** for the rest. Tried in throwaway code outside the repository.
+
+**Corrected:** the plan and this page still said cloud printing was in review. It was merged as #102 on 2026-12-29.
+
+**Next:** the owner's answers, then SP-1.
+
+---
+
+## 2026-12-29: A review of the print dialog's changes, and its fixes (ADR 0096)
+
+**Reviewed** (owner: "Run a sweep for potential bugs introduced, vulnerabilities, accessibility/performance/security issues, deviations from architecture or standards etc in the changed files"), and all eight findings fixed (owner: "Fix all 8"), on `feature/print-dialog-avalonia`. What changed is in [ADR 0096](decisions/0096-print-dialog-for-avalonia.md#pd-6-as-built-2026-12-29). The driver's settings are no longer remembered from one job to the next, as they can hold a PIN.
+
+**Tested:** the suites of the dialog (346 tests), Common (304) and Windows (708, 14 skipped), on .NET 10 and .NET 11, the Designer (53, 1 skipped), the demo (432, 1 skipped), the Examples and the API reference's. Sixteen rules broken on purpose each failed a test, one of them only after a test was added for it. The findings were tried again in a running dialog, with simulated printers. Going back to a driver's default was checked on eight of this computer's drivers, without printing.
+
+**Two new texts,** in English and Dutch, are for the Dutch checker too.
+
+---
+
+## 2026-12-29: The print dialog's API review, guide and Dutch text (ADR 0096, PD-6; ADR 0097)
+
+**Built** (owner: "Delete, start PD-6"), on `feature/print-dialog-avalonia`: the API review, [ADR 0097](decisions/0097-api-review-print-dialog.md), accepted the same day (owner: "Accept"); the guide "A print dialog in Avalonia", with its code in the Examples sample; the API reference; the package lists; and the Dutch text. Details are in [ADR 0096](decisions/0096-print-dialog-for-avalonia.md#pd-6-as-built-2026-12-29).
+
+**Fixed by the review:** an app that printed the document itself after `ChooseAsync` would have sent an empty job, as the preview had read its stream to the end. `PrintChoice.OpenDocumentAsync` opens it again. And a binding without options no longer breaks the preview.
+
+**Tested:** the suites of the dialog (333 tests) and Common (303), on .NET 10 and .NET 11, the Designer (53, 1 skipped), the demo (432, 1 skipped), the Examples and the API reference's. Nine rules broken on purpose each failed a test; one had made its test wait without end, so the tests that wait now have a limit. The packed package was tried in an app published with Native AOT, on .NET 10 and .NET 11, in Dutch and English. Two pages were printed through the dialog to a PDF file with Microsoft Print to PDF.
+
+**Removed** (owner: "Delete"): the Designer's own print dialog, with its tests and texts, and a record the demo no longer used.
+
+**Not done yet:** the Dutch is a draft until a native speaker has checked it, and isn't to be released before. A page on paper, cancelling on a real printer, a real screen reader, Linux, a Mac and the Simple theme.
+
+**Next:** those checks, with the owner. Then the pull request, after cloud printing's.
+
+---
+
+## 2026-12-29: Latiprimere Designer and the demo use the print dialog (ADR 0096, PD-5)
+
+**Built** (owner: "Start PD-5"), on `feature/print-dialog-avalonia`: Latiprimere Designer prints with `PrintDialog` in place of its own dialog, and the demo has **Print with the dialog…** and uses `PrintPreviewView` on its Print tab. What each does with it is in [the ADR](decisions/0096-print-dialog-for-avalonia.md#pd-5-as-built-2026-12-29).
+
+**Tested:** the suites of the Designer (80 tests, 1 skipped), the demo (432, 1 skipped), the dialog (325, on .NET 10 and .NET 11), Preview, the Examples and the API reference's. In both apps a test prints through the real dialog in a window without a screen. Thirteen rules broken on purpose each failed a test. Both apps were published with Native AOT for `win-x64`, without a trimming or AOT warning, and passed their start-up checks; the Designer's now opens the dialog. Looked at both with this computer's printers, without printing. Not tried yet: a page on paper, a real screen reader, Linux and a Mac.
+
+**Fixed on the way:** `PrintDialog`'s documentation named an exception for a job name that it never throws.
+
+**Next:** PD-6, the API review, the guide and its sample, the Dutch text and its check, printing by hand and packaging.
+
+---
+
+## 2026-12-29: The driver's settings window on Windows (ADR 0096, PD-4)
+
+**Built** (owner: "Start PD-4"), on `feature/print-dialog-avalonia`, after a trial with six drivers: the dialog's **Printer settings…** button, over the new `IPrinterSettingsWindow` in `Latiprimere.Abstractions`, which `Latiprimere.Windows` implements. The trial's results, what was left open and the known limits are in [the ADR](decisions/0096-print-dialog-for-avalonia.md#pd-4-as-built-2026-12-29). `Latiprimere.Common` gained `PrintOptionComparer`, which finds the settings that differ; the catalog uses it too, in place of its own list. It and `PrintOptionCopier` are in a new area, `Options`.
+
+**Tested:** the suites of Windows (704 tests, 14 skipped), the dialog (325), Common (300), Abstractions, the catalog, Preview and Outbox, on .NET 10 and .NET 11, and the API reference's. One of the 14, closing a real driver's window by cancelling, was then run on its own and passed. Fifteen rules broken on purpose each failed a test. Opened with the finished dialog, without printing, on an HP ENVY 5540 and Microsoft Print to PDF: landscape, chosen in the driver's window, came back into the dialog and its preview. Not tried yet: a page on paper with a driver's own settings, a real screen reader and Native AOT.
+
+**Next:** PD-5, Latiprimere Designer and the demo use the dialog.
+
+---
+
+## 2026-12-29: The print dialog (ADR 0096, PD-3)
+
+**Built** (owner: "Start PD-3"), on `feature/print-dialog-avalonia`: `PrintDialog`, which finds the printers, shows each one's settings and the preview, and prints, or only gives what was chosen. What was left open, and what cancelling leaves in each print system, is in [the ADR](decisions/0096-print-dialog-for-avalonia.md#pd-3-as-built-2026-12-29). `Latiprimere.Common` gained `PrintOptionCopier`, which copies chosen settings from one `PrintOptions` to another.
+
+**Tested:** the package's 314 tests and Common's 300, on .NET 10 and .NET 11, the dialog's in a window without a screen, with the keyboard. Eight rules broken on purpose each failed a test, two of them only after their test was made stricter. Opened, without printing, on 8 of the 12 printers this computer has: the first could be used after about 0.6 seconds. Looked at in the Fluent theme, light and dark. Not tried yet: a page on paper, cancelling on a real printer, a real screen reader, Linux, a Mac, the Simple theme and Native AOT.
+
+**Fixed on the way:** collating was offered on printers that make no copies; the text box inside a number box had no name for a screen reader; and the dialog could take the keyboard from a setting just clicked.
+
+**Next:** PD-4, the driver's settings on Windows.
+
+---
+
+## 2026-12-29: The print preview control, and general helpers in one place (ADR 0096, PD-2; ADR 0085)
+
+**General helpers moved to `Latiprimere.Common`** (owner: helpers such as `SetOrNull` and `GetValueOr` "can be placed in the Common project so they're re-usable, unless there's a very good reason to keep them as private static"). The print dialog's were private, and several repeated code that other libraries had too. Common now has them, with tests: reading and checking whole numbers, values that fall back to a default, the prefixes of printer ids, the paper sizes and pages per sheet a printer offers, page ranges as text, content made from a stream, and an exception's message for the user. The print dialog, Abstractions, Ipp, Cups, Windows, Outbox, Scanning.Escl and CloudPrinting.Proxy use them in place of their own. The rule is in [Common's README](../src/Latiprimere.Common/README.md), CONTRIBUTING.md and [ADR 0085](decisions/0085-shared-source-in-latiprimere-common.md).
+
+**Built,** on `feature/print-dialog-avalonia`: `PrintSource`, which opens the document for each preview and again to print, and `PrintPreviewView`, which shows it a page at a time. What D4 and D6 left open is settled in [the ADR](decisions/0096-print-dialog-for-avalonia.md#pd-2-as-built-2026-12-29).
+
+**Tested:** the print dialog's 268 tests on .NET 10 and .NET 11, the preview's in a window without a screen. Seven rules broken on purpose each failed a test, two of them only after their tests were made stricter. Looked at with PDFium and real PDFs, in the Fluent theme, light and dark. Not tried with a printer, on Linux, with the Simple theme or under Native AOT yet.
+
+**Next:** PD-3, the dialog.
+
+---
+
+## 2026-12-29: What the print dialog offers, and the options it makes (ADR 0096, PD-1)
+
+**Built** (owner: "Start PD-1"), on `feature/print-dialog-avalonia`: the package `Latiprimere.Dialogs.Avalonia`, with no window and nothing public yet. For one printer, it works out which settings to offer from its capabilities and what the app asks for, checks what is typed, keeps apart choices that exclude each other, and makes the `PrintOptions`. What D5 left open is settled in [the ADR](decisions/0096-print-dialog-for-avalonia.md#pd-1-as-built-2026-12-29).
+
+**Tested:** 268 tests on .NET 10 and .NET 11, with each of the 28 settings on a printer that has it, one whose print system doesn't apply it, and one that doesn't say. Six rules broken on purpose each failed a test. One test fails when `PrintOptions` gains a setting the dialog doesn't know. Not tried on real printers' capabilities yet, nor under Native AOT.
+
+**Fixed on the way:** [THIRD-PARTY-NOTICES.txt](../THIRD-PARTY-NOTICES.txt) didn't name Avalonia, MicroCom.Runtime or CommunityToolkit.Mvvm, which `Latiprimere.Documents.Designer` has brought in since its first release. CONTRIBUTING.md still said the demo was the only place that uses Avalonia.
+
+**Next:** PD-2, `PrintSource` and `PrintPreviewView`.
+
+---
+
+## 2026-12-29: A print dialog for Avalonia proposed and accepted (ADR 0096)
+
+**Drafted** (owner: "Update the plan and put together a new ADR for the avalonia print dialog"), on `feature/print-dialog-avalonia`: [ADR 0096](decisions/0096-print-dialog-for-avalonia.md), in work packages PD-1 to PD-6. No code has been changed.
+
+**Accepted the same day,** every decision as recommended, with Dutch beside English (owner: "Accept, add Dutch"). Who checks the Dutch is to be settled by PD-6.
+
+**Also:** [plan.md](plan.md) and the table above are brought up to date. Embedded fonts, documents as ZPL and ESC/POS, the designer and the shared source were still open there, though released in `11.0.16-preview`, and the plan's package table lacked every package since the health checks.
+
+**Learned:** Avalonia 12.2.2 has no printing in its documented API.
+
+**Next:** PD-1, the package and what it offers, with no window yet.
+
+---
+
+## 2026-12-29: Cloud printing reviewed, and ten bugs fixed (ADR 0094)
+
+**Reviewed** (owner: "please also add your own review"), then **fixed** (owner: "Fix all 10"), on `feature/cloud-printing`: ten bugs in the cloud packages and the outbox, each with a test that fails without its fix. The worst three let a signed-in client block a printer for everyone, fill the server's memory, or send a printer commands that the office hadn't allowed. [ADR 0094](decisions/0094-cloud-printing.md#what-the-code-review-found-2026-12-29) lists them all.
+
+**API changes:** `ICloudPrintStore.AddJobAsync` can return `null`, `CloudPrintServerOptions.MaxFinishedJobsPerPrinter`, and `PrintAuthenticationException.IsCredentialUnavailable`.
+
+**Checks:** every suite this could affect passes on .NET 10 and 11, the CUPS tests against the container too; both cloud packages (240 tests) and the outbox also pass on Linux. The harness, on packed packages with the CUPS container (.NET 11): 143 passed, 13 skipped. Native AOT (.NET 10), this time with the container: no warnings, 32 passed, 3 skipped. A real CUPS raw queue refused a PDF from the cloud until it was in `RawPrinters`. The website builds.
+
+**Learned:** SharpIppNext reads values that are longer than IPP allows, but refuses to write them. Whatever is passed on has to be checked as it comes in.
+
+**Next:** as before, a trial across the internet. The reviewer wrote the code, so an independent security review is still recommended before 1.0.
+
+---
+
+## 2026-12-29: CP-7, samples, guide and packaging (ADR 0094, ADR 0095)
+
+**Built** (owner: "Accept on all five, proceed"), on `feature/cloud-printing`: the five accepted API changes ([ADR 0095](decisions/0095-api-review-cloud-printing.md)), a sample for each end, four harness scenarios, the guide, the API reference, and the packaging. The owner confirmed that both of the trial's pages printed.
+
+**Published with the next preview** (owner: "Switch on publishing"): both packages. An independent security review of the server is still recommended before 1.0.
+
+**Checks:** every suite this could affect passes on .NET 10 and 11; both cloud packages also pass on Linux. The harness, on packed packages with the CUPS container (.NET 11): 143 passed, 13 skipped. Native AOT (.NET 10): no warnings, 30 passed, 5 skipped. The website builds with the new pages.
+
+**Found on the way:** with both samples in containers, a job waited for a printer the office end couldn't reach, and only the `Debug` log said so. It now warns once when a printer stops answering, and says when it is back.
+
+**Next:** a trial across the internet, which needs a server outside the owner's network. CP-8, Universal Print, waits for a tenant.
+
+---
+
+## 2026-12-29: CP-7 started, the API review and the first real printers (ADR 0094)
+
+**Tried** (owner: "Start CP-7"), on `feature/cloud-printing`: one page through the cloud to each of the owner's printers, a Canon and an HP. Both reported it as printed. The cloud end and the office end ran on one computer, so the internet is still to be tried. No code was changed.
+
+**Reviewed:** the public API of both cloud packages, in [api-review-cloud-printing.md](api-review-cloud-printing.md). The shape holds, with five decisions for the owner.
+
+**Next:** the accepted changes, then the samples, guides, harness and Native AOT check, a trial over the internet, and making the packages publishable.
+
+---
+
+## 2026-12-28: CP-6, printing to the cloud from any IPP client (ADR 0094)
+
+**Built** (owner: "Start CP-6"), on `feature/cloud-printing`: other programs can now print to the cloud's printers with IPP, so a print service can be separate from the web application. It is off until the application asks for it. Each program signs in, can use only the printers named for it, and sees only its own jobs. [ADR 0094](decisions/0094-cloud-printing.md#what-building-found-cp-6) says how it behaves.
+
+**Also:** `CloudOfficeSecret` is now `CloudPrintSecret`, as clients have one too. The package isn't published, so nobody is affected.
+
+**Found and fixed:** a job from CUPS with a driver was refused in the office, as it names the paper's margins. Three refusals ended in a server error, two of them for offices since CP-3. The conformance tests found four details of the standard that were missing.
+
+**Checked:**
+
+- **The cloud suites, .NET 10 and 11, and .NET 11 on Linux:** Server 108 and Proxy 101, all passed.
+- **Suites, .NET 10 and 11:** Outbox (111), IPP (1,658, 19 skipped), CUPS (133, 33 skipped), Windows (688, 13 skipped), Preview (90), Common (214), eSCL (100) and Examples (18), none failed.
+- **Software we didn't write:** the IPP/1.1 conformance tests of CUPS and ippsample, all passed; ippsample's for IPP/2.0, 39 passed and 2 failed, for details the stand-in printer didn't give; printing from CUPS 2.4.2, over HTTPS, through nginx, and with a driver; and ippsample's proxy again.
+- **End-to-end harness, .NET 11, with the container:** 139 passed, 13 skipped. **Native AOT, .NET 10:** no warnings; 28 passed, 5 skipped. Neither covers cloud printing until CP-7; both ends were also compiled with Native AOT and tried by hand.
+- **Not tried:** Windows' and macOS's own IPP clients, a real printer and the internet.
+
+**Next:** CP-7, once the owner has seen this: the API review, samples, guides, harness and AOT check, and a trial on the owner's printers.
+
+---
+
+## 2026-12-28: CP-5, failure and security testing of cloud printing (ADR 0094)
+
+**Done** (owner: "Start CP-5"), on `feature/cloud-printing`: both ends attacked along ADR 0094's threat table, and killed, cut off, stalled and left without disk space partway through jobs. [ADR 0094](decisions/0094-cloud-printing.md#what-testing-found-cp-5) has the results.
+
+**Found and fixed:** nine weaknesses, four in the office end and five in the server. The most serious: a cloud end that was taken over could send a shared printer any command. Raw documents now need the new option `CloudPrintProxyOptions.RawPrinters`, which label printers that take only their own language have to be in. No job was lost or printed twice in any trial.
+
+**Checked:**
+
+- **Kills, with real processes on Windows:** 136 cases, one for each step, moment and end, and 172 kills at random times. Stalled connections at 5 steps. Full disks in a Linux container.
+- **Attack tests, kept in the suites:** 9 for the server (`HostileOfficeTests`) and 17 for the office end (`HostileCloudTests`). Four of the office end's fixes were undone for a moment, and its tests failed as they should.
+- **The cloud suites, .NET 10 and 11, and .NET 11 on Linux:** Proxy 96 and Server 87, all passed. One older test failed once, as it didn't wait for a file to be deleted, and was mended.
+- **Suites, .NET 10 and 11:** Outbox (111), IPP (1,658), CUPS (133), Windows (688, 13 skipped), Preview (90), Common (214), eSCL (100) and Examples (18), none failed. With the test container, on .NET 10, all of IPP's ran, and all but 6 of CUPS's.
+- **ippsample's server:** three documents, up to 20 MB, and a cancelled job, also with Native AOT.
+- **End-to-end harness, .NET 11, with the container:** 139 passed, 13 skipped. **Native AOT, .NET 10:** no warnings; 28 passed, 5 skipped. Neither covers cloud printing until CP-7.
+- **Not tried:** a power cut, a real printer, the internet, macOS, and an independent review.
+
+**Next:** CP-6, printing to the server from any IPP client, once the owner has seen this.
+
+---
+
+## 2026-12-28: CP-4, the office end of cloud printing (ADR 0094)
+
+**Built** (owner: "Start CP-4"), on `feature/cloud-printing`: `Latiprimere.CloudPrinting.Proxy`, which shares an office's printers with the cloud end, collects their jobs over HTTPS, prints them through the outbox and reports how they went. The package isn't published until CP-7. [ADR 0094](decisions/0094-cloud-printing.md#what-building-found-cp-4) says how it behaves.
+
+**Also:** the outbox can keep a reference with a job, internally, so a job is recognised after a restart; and the code that reads and writes raw IPP attributes moved from the server to `Latiprimere.Ipp`, as both ends need it.
+
+**Testing found and fixed:** a landscape PDF was refused, for a scaling that Latiprimere itself asks for; trays with a number or an accent in their identifier couldn't be chosen properly from the cloud; a job for a printer that had been off waited up to 5 minutes after it was back; and a job cancelled on ippsample's server went on printing, as that server announces it with another event.
+
+**Checked:**
+
+- **The new package, .NET 10 and 11, and .NET 11 on Linux:** 79 tests on each, against our own server. The connection is broken at each step of a job, with and without restarting the office end, and the job prints once each time.
+- **ippsample's server:** three documents, up to 20 MB, arrived unchanged with their settings, and a cancelled job was cancelled on the printer; also with Native AOT, which gave no warnings. The printer was a stand-in.
+- **Suites, .NET 10 and 11:** CloudPrinting.Server (78), Outbox (111), IPP (1,658), CUPS (133), Windows (688, 13 skipped), Preview (90), Common (214) and eSCL (100), none failed. CloudPrinting.Server and Outbox passed on Linux as well. With the test container, on .NET 10, all of IPP's ran, and all but 6 of CUPS's.
+- **End-to-end harness, .NET 11, with the container:** 139 passed, 13 skipped. It doesn't cover cloud printing until CP-7.
+- **Native AOT, .NET 10:** no warnings; 28 passed, 5 skipped.
+- **Not tried:** a real printer, the internet, macOS, and either end killed outright rather than stopped (CP-5, CP-7).
+
+**Next:** CP-5, failure and security testing, once the owner has seen this.
+
+---
+
+## 2026-12-28: CP-3, the cloud end of cloud printing (ADR 0094)
+
+**Built** (owner: "Start CP-3"), on `feature/cloud-printing`: `Latiprimere.CloudPrinting.Server`, which holds an application's print jobs, encrypted, until an office collects them over HTTPS. Offices' printers are in the catalog as `cloud:` printers. The package isn't published until CP-7. [ADR 0094](decisions/0094-cloud-printing.md#what-building-found-cp-3) says how it behaves.
+
+**Also:** the outbox's code for folders and files only the current user can use moved to `Latiprimere.Common`, as both need it.
+
+**Testing found and fixed:** a printer described with nonsense made the whole `cloud:` list fail, for every office; a request over the size limit, or with a negative number, was answered with HTTP 500, and in the second case after it had been acted on; and a connected office's printer was shown with the wrong state.
+
+**Checked:**
+
+- **The new package, .NET 10 and 11:** 77 tests on each, over HTTP, with two offices kept apart for every operation, and 600 requests with random bytes changed.
+- **ippsample's proxy:** collected and printed two small jobs and one of 40 MB, and left a cancelled one, from the server on .NET 10 and from the same compiled with Native AOT, which gave no warnings.
+- **Suites, .NET 10 and 11:** Common (214), Outbox (111), IPP (1,658), CUPS (133), Windows (688, 13 skipped), Preview (90) and eSCL (100), none failed. With the test container, on .NET 10, all of IPP's ran, and all but 6 of CUPS's.
+- **End-to-end harness, .NET 11, with the container:** 139 passed, 13 skipped. It doesn't cover cloud printing until CP-7.
+- **Native AOT, .NET 10:** no warnings; 28 passed, 5 skipped.
+- **Not tried:** TLS of its own or the internet, Linux and macOS, a crash part way through a request, and a store other than the files (CP-5, CP-7).
+
+**Next:** CP-4, the office end, once the owner has seen this.
+
+---
+
+## 2026-12-28: CP-2, the cloud printing trial (ADR 0094)
+
+**Tried** (owner: "Start CP-2"), in throwaway code outside the repository: SharpIppNext's server inside ASP.NET Core is fit for the cloud end, so CP-3 can go ahead as designed. Jobs passed both ways between our trial and ippsample's server and proxy. [ADR 0094](decisions/0094-cloud-printing.md#what-the-trial-found-cp-2) has the results, and what CP-3 and CP-4 have to do because of them.
+
+**Learned:** SharpIppNext reads documents into memory unless told not to, refuses two valid requests in its typed form, and can't write back a collection it has read without its names being blanked first.
+
+**Next:** CP-3, the server, once the owner has seen this.
+
+---
+
+## 2026-12-28: CP-1, access tokens for network printers (ADR 0094)
+
+**Built** (owner: "Accept, no tenant yet"), on `feature/cloud-printing`: `IppNetworkOptions.AccessTokenProvider`, which sends an application's OAuth access token over IPPS to the printers in `PrinterUris`. [ADR 0094](decisions/0094-cloud-printing.md#what-building-found-cp-1) says how it behaves.
+
+**Also:** the changelog's first section is `Unreleased` again, after the merge had renamed it.
+
+**Checked:**
+
+- **Suites, .NET 10 and 11:** IPP (1,657 tests on each, 19 skipped), CUPS (133, 33 skipped), Windows (688, 13 skipped), Outbox (111), Preview (90) and the examples (18), none failed. On .NET 10, the demo's and API reference's.
+- **End-to-end harness, .NET 11:** 119 passed, 33 skipped, with two new scenarios: a token over IPPS that expires before a job, and none over plain IPP. Docker was off, so the container's scenarios skipped.
+- **Native AOT, .NET 10:** no warnings; 28 passed, 5 skipped, the token over IPPS among them.
+- **Not tried:** a real printer or print server that asks for OAuth.
+
+---
+
+## 2026-12-28: Cloud printing planned (ADR 0094)
+
+**Proposed, and accepted the same day** with every recommendation, on `feature/cloud-printing`: [ADR 0094](decisions/0094-cloud-printing.md), in work packages CP-1 to CP-8. A package in the customer's web application holds jobs, and one in the office connects out, fetches them and prints them, over the PWG's standard protocol. Universal Print follows when there is a tenant to test against.
+
+**Learned:** SharpIppNext 5.0.3 lacks the attributes for waiting on notifications and for OAuth, which ADR 0091 had taken to be there.
+
+**Universal Print (CP-8) waits:** the owner has no tenant to test it with yet.
+
+---
+
+## 2026-12-28: Scanning is to be published (ADR 0091)
+
+**Decided** (owner: "Lift the hold"): `Latiprimere.Scanning` and `Latiprimere.Scanning.Escl` go out with the next release ([ADR 0091](decisions/0091-scanning-fax-and-cloud-printing.md#what-building-found-sc-6)).
+
+**Done:** both projects are packable, the guide is on the website as [Scanning documents](site/guides/scanning-documents.md), and both are in the API reference, the package lists, the notices, the README and the changelog.
+
+**When `main` is merged in:** `11.0.16-preview` was released from it on 2026-12-27, without scanning. Both projects now leave out the comparison with an earlier release for that baseline too, and the changelog's entries from this branch are in an Unreleased section above it. Git turns that section's heading into a second `## 11.0.16-preview - 2026-12-27`, without a conflict, so the first one has to be changed back to `## Unreleased`.
+
+**Checked:**
+
+- **Packages:** both pack for .NET 10 and 11 as a release packs them, and pass package validation. Each carries the licence, the notices and the readme, and has only the dependencies intended.
+- **Suites:** Scanning (73), Scanning.Escl (100) and the examples (18) passed on .NET 10 and 11, and the API reference's (19) on .NET 10. The committed reference matches the code.
+- **End-to-end harness against the packed packages, .NET 11:** 117 passed, 33 skipped. Docker was off, so the container's scenarios skipped, and no printer's name was given for `ipp.discovery.mdns`, which passed against the Canon earlier the same day.
+
+---
+
+## 2026-12-28: Finding devices whose replies to everyone don't arrive (ADR 0093)
+
+**Built** (owner: "Accept, build it here"), on `feature/scanning`: every search for printers or scanners now also asks from a port of its own, so devices answer this computer directly. ND-1 to ND-4 are done. [ADR 0093](decisions/0093-searching-without-multicast-replies.md#what-building-found-2026-12-28) says what building found.
+
+**On this PC, its multicast still broken:** the old way on its own found nothing. The CLI's `scanners` and `list` each found both the Canon and the HP in 10 searches of 10.
+
+**Checked:**
+
+- **Windows, .NET 10 and 11:** the Common, IPP, Windows, CUPS, Preview, Scanning, Scanning.Escl and examples suites passed on both, and the demo's and API reference's on .NET 10. `Latiprimere.Common.Tests` has 212 tests on each.
+- **End-to-end harness, .NET 11:** 118 passed, 32 skipped. Docker was off, so the container's scenarios skipped. `ipp.discovery.mdns` ran against the Canon.
+- **Native AOT, .NET 10:** no warnings; 27 passed, 5 skipped.
+- **Linux, in WSL:** the Common, IPP and Scanning.Escl suites passed, and the CLI found a stand-in device that only answers directly.
+- **Not tried:** macOS, and a computer where Windows' firewall prompt was declined.
+
+---
+
+## 2026-12-26: Why the network search finds nothing on this PC (ADR 0093, proposed)
+
+**Found** (owner: "Write up the fix"): no multicast from other machines reaches this PC, which is all the search listens for. The firewall isn't the cause, as it allows `dotnet` and the CLI here. Asked from a port of its own, both the Canon and the HP answered this PC directly every time, in about 0.1 seconds. Why the multicast stopped isn't known.
+
+**Proposed:** [ADR 0093](decisions/0093-searching-without-multicast-replies.md), that every search also asks this way. No code has been changed.
+
+---
+
+## 2026-12-26: SC-6, scanning in the CLI, the demo and the harness (ADR 0091)
+
+**Built** (owner: "Start SC-6 when you're ready"), on `feature/scanning`: the CLI's `scanners`, `scan-caps` and `scan`; the demo's Scan page; an example with a copier; the guide; and five scenarios. That is the last of scanning's work packages. [ADR 0091](decisions/0091-scanning-fax-and-cloud-printing.md#what-building-found-sc-6) says how they behave.
+
+**Not published:** ICT Recht's answers on patents, names and how the client was built come first. The steps to publish are written down in [ADR 0091](decisions/0091-scanning-fax-and-cloud-printing.md), and the guide is kept outside the website, until then. This repository is public, so pushing the branch shows the source.
+
+**Checked:**
+- **Tests:** scanning's, the fake scanner's, the demo's, the examples', the shared code's, the catalog's and the API reference's suites, none failed.
+- **With the CUPS container,** skipped until now as Docker was off: 254 of `Latiprimere.Cups.Tests`' 266 passed and 12 were skipped, all Kerberos ones that need Linux; all 3,270 of `Latiprimere.Ipp.Tests` passed. Run before SC-6's code, which changes neither.
+- **End-to-end harness** on Windows, .NET 11, with the container: 137 scenarios passed, none failed, 13 skipped. From packages, only the three scanning scenarios were run; they passed.
+- **Native AOT** on .NET 10: no warnings; 27 passed, none failed, 5 skipped. The demo was published with it too, and its start-up check opened every page.
+- **Real scanners:** the CLI scanned the HP's glass to a PDF. The demo's Scan page was only tried with the fake scanner.
+- **A trial of the API reference** with both packages in it was generated without errors.
+- **Not run again:** the Windows, AppSocket, Outbox, Preview, health check, Documents, designer and PDFium suites, as SC-6 changed only samples, scenarios and packaging. Not checked on a real scanner: a jam, an open cover, and both sides.
+
+**Next:** ICT Recht's answers, then publishing. Network search finds nothing from this PC, as the entry below says.
+
+---
+
+## 2026-12-26: The scanning API review's decisions, and the Canon (ADR 0092)
+
+**Built** (owner: "Accept all six"), on `feature/scanning`: the six decisions of [ADR 0092](decisions/0092-api-review-scanning.md).
+
+**Scanned from both real scanners through the package.** Three sheets from the Canon TS7500i's feeder became one PDF of three pages. The glass of each gave a JPEG and a PDF of the scanner's own, a second scan was refused as busy, and one was cancelled. The HP ENVY 5540 first had to be restarted by the owner, to clear the fault in its scan unit; until then each scan was refused as `ScannerStopped`. [scanning-sources.md](scanning-sources.md#what-the-owners-scanners-showed) has what it answers.
+
+**Fixed:** a second scan asked for while the Canon was busy looked started, and then failed. It is now refused as busy, on the real scanner too. The fake scanner does what the Canon does.
+
+**Found:**
+- **Pages from the Canon's feeder are 355.6 mm long** unless `ScanOptions.MediaSize` is given. The documentation says to give it.
+- **Neither scanner nor printer is found on the network from this PC today.** They answer: replies sent straight to the PC arrive, but multicast ones, which Latiprimere listens for, don't. So the scans above went to the Canon's address. Printing's search is affected too. Nothing has been changed for it.
+
+**Checked:**
+- **Tests:** 73 for `Latiprimere.Scanning`, 100 for `Latiprimere.Scanning.Escl` and 28 for the fake scanner, on .NET 10 and .NET 11. The shared code's, catalog's and contracts' suites gave the same counts as before. Not run again: the printing adapters' and Documents' suites, as only scanning's code changed.
+- **End-to-end harness** on Windows, .NET 11: 112 scenarios passed, none failed, 33 skipped; and **Native AOT** on .NET 10: no warnings, 25 passed, none failed, 5 skipped. Both as before; neither covers scanning until SC-6. Docker was off, so what needs the CUPS container was skipped.
+- **Not checked:** a jam, an open cover, and both sides.
+
+**Next:** SC-6: the CLI, the demo's Scan page, the harness and the guides.
+
+---
+
+## 2026-12-26: SC-5, scan to PDF and the API review (ADR 0091)
+
+**Built** (owner: "Start SC-5"), on `feature/scanning`: `job.SaveAsPdfAsync(stream)` in `Latiprimere.Scanning`, which puts a scan's pages in one PDF as they come. [ADR 0091](decisions/0091-scanning-fax-and-cloud-printing.md#what-building-found-sc-5) says how it behaves when a scan fails partway.
+
+**Reviewed:** the public API of both scanning packages, in [api-review-scanning.md](api-review-scanning.md). The shape holds, with six decisions for the owner.
+
+**Checked:**
+- **Tests:** 72 for `Latiprimere.Scanning`, 16 of them new, and 98 for `Latiprimere.Scanning.Escl`, 3 of them new, on .NET 10 and .NET 11. PDFium read the PDFs back: page counts, sizes and shades. The shared code's, catalog's and contracts' suites gave the same counts as before. Not run again: the printing adapters' and Documents' suites, as only scanning's code changed.
+- **A trial package** of `Latiprimere.Scanning` has no dependency it hadn't before.
+- **End-to-end harness** on Windows, .NET 11: 112 scenarios passed, none failed, 33 skipped; and **Native AOT** on .NET 10: no warnings, 25 passed, none failed, 5 skipped. Both as before, and neither covers scanning yet: that is SC-6. Docker was off, so what needs the CUPS container was skipped.
+- **Not checked then:** a PDF from a real scanner's pages. The entry above has it.
+
+---
+
+## 2026-12-26: SC-4, the eSCL scanner client (ADR 0091)
+
+**Built** (owner: "Start SC-4 without it", the Canon), on `feature/scanning`: `Latiprimere.Scanning.Escl`, which finds eSCL scanners, reads what they can do, scans, and says what went wrong. [ADR 0091](decisions/0091-scanning-fax-and-cloud-printing.md#what-building-found-sc-4) lists what was decided on the way. The fake scanner now does what the Canon does with an empty feeder and while stopped. Like `Latiprimere.Scanning`, the package isn't published until SC-6.
+
+**Fixed for printing too:** a printer announcing an address it made up, `169.254...`, beside IPv6 addresses is now reached over IPv6. It is in the changelog.
+
+**Checked:**
+- **Tests:** 95 for the package and 28 for the fake scanner, and 4 new for the shared addresses, on .NET 10 and .NET 11. The other suites that could be affected gave the same counts as before, with none failed. Not run again: those of Documents, the designer and the rasteriser, which use nothing that changed.
+- **End-to-end harness** on Windows, .NET 11: 112 scenarios passed, none failed, 33 skipped, as before.
+- **Native AOT check** on Windows, .NET 10: no warnings; 25 scenarios passed, none failed, 5 skipped, as before. The scanning packages were only checked by the AOT analysers as they built.
+- **A trial package** has both frameworks and only the dependencies meant.
+- **The owner's scanners:** both were found, and gave their capabilities and status. The HP also answered over TLS with its certificate pinned.
+- **Not run:** Docker was off, so what needs the CUPS container was skipped.
+
+**Not checked: a page from a real scanner through the package.** The HP reports a fault in its scan unit (`scannerError`), which was there before the trial asked it for anything, and refuses every scan. The Canon says it is idle again, but wasn't scanned from.
+
+**Noticed, not changed:** a search for a printer by name ends at its plain IPP announcement, even with `RequireEncryption`. By the code, an IPPS announcement that arrives just after would be missed and the printer refused. Not reproduced yet.
+
+**Next:** a page from a real scanner, then SC-5, scan to PDF and the API review.
+
+---
+
+## 2026-12-26: SC-1's captures, the HP done and the Canon partly (ADR 0091)
+
+**Captured** (owner: "The scanners are on"): the HP ENVY 5540 and Canon TS7500i both speak eSCL. Pages were scanned from the glass of each, and as PDF from the HP. [scanning-sources.md](scanning-sources.md#what-the-owners-scanners-showed) has what they answer.
+
+**Learned:**
+- **The HP confirms the fake scanner's guesses:** `503` when busy and `409` for settings refused.
+- **The Canon doesn't:** with an empty feeder it accepts the scan, gives a page of 0 bytes, reports a jam and stops until someone clears it. While stopped it answers `201` to scans it never starts. The fake scanner is to learn this before SC-4 is built on it.
+
+**Fixed:** the capture tool's cleaned copies had lost their XML namespaces, and kept the end of a network address that the HP puts in its name.
+
+**Waiting:** the Canon has to be cleared at its panel, with paper in its feeder, for the rest: several pages, a busy scanner, cancelling, refusals, PDF, and paper stuck or a cover open if the owner can make them happen.
+
+---
+
+## 2026-12-26: SC-3, the scanner catalog and a fake scanner (ADR 0091)
+
+**Built** (owner: "Start SC-3"), on `feature/scanning`: `Latiprimere.Scanning`, with its contracts, exceptions, catalog, registration and telemetry, and `tests/Latiprimere.FakeEsclScanner`, a scripted scanner to test SC-4 against. [ADR 0091](decisions/0091-scanning-fax-and-cloud-printing.md#what-building-found-sc-3) lists what was decided on the way. Nothing can be scanned until SC-4.
+
+**Held back:** the project isn't packable until SC-6, so no release publishes it by accident. It isn't in the changelog, the website or the API reference yet either.
+
+**Checked:**
+- **Tests:** 56 for the package, 26 for the fake scanner and 11 for the code both catalogs share, on .NET 10 and .NET 11. The other suites run again, those of the catalog, adapters, samples and extensions, give the same counts as before. Not run again: those of Documents, the designer and the rasteriser, which use nothing that changed.
+- **The fake scanner with other software:** SC-1's capture tool scanned from the glass, from both sides of the feeder and to PDF; Pillow read its JPEGs, and PDFium its PDF.
+- **End-to-end harness** on Windows, .NET 11: 112 scenarios passed, none failed, 33 skipped, as before.
+- **A trial package** has both frameworks and only the dependencies meant.
+- **Native AOT check** on Windows, .NET 10: no trimming or AOT warnings; 25 scenarios passed, none failed, 5 skipped, as before. It covers the shared code through printing; `Latiprimere.Scanning` itself was only checked by the AOT analysers as it built. .NET 11 is left to CI.
+- **Not run:** Docker was off, so what needs the CUPS container was skipped.
+
+**Not known yet:** what a scanner answers when it is busy, jams or has its cover open. The fake scanner's answers are guesses until the owner's HP and Canon have been captured.
+
+**Next:** those captures, then SC-4, `Latiprimere.Scanning.Escl`.
+
+---
+
+## 2026-12-26: SC-2, the shared code (ADR 0091)
+
+**Moved** (owner: "Start SC-2"), on `feature/scanning`: the connection and discovery code scanning needs went from `Latiprimere.Ipp` to two new areas of `Latiprimere.Common`, `Http` and `Discovery`, with no change in behaviour. [ADR 0091](decisions/0091-scanning-fax-and-cloud-printing.md#what-building-found-sc-2) lists what moved and two things for SC-4 to deal with. An area of Common may now need a package, which amends ADR 0085.
+
+**Checked:**
+- **Tests:** every test project passes on both frameworks. The six that use the moved code give the same counts as before the move, apart from `Latiprimere.Common.Tests`, which gained tests.
+- **Discovery for real:** the CLI found a made-up printer announced over multicast DNS on this PC only.
+- **Not run:** Docker was off, so the tests and scenarios that need the CUPS container were skipped, as they were before the move. CI runs them.
+- **End-to-end harness** on Windows, .NET 11: 112 scenarios passed, none failed, 33 skipped.
+- **Native AOT check** on Windows, .NET 10: no trimming or AOT warnings; 25 scenarios passed, none failed, 5 skipped. .NET 11 is left to CI.
+
+**Next:** SC-3, the fake scanner and `Latiprimere.Scanning`. SC-1's captures still wait for the owner's scanners to be on.
+
+---
+
+## 2026-12-26: scanning accepted, SC-1 started (ADR 0091)
+
+**Accepted** (owner: "Accept scanning plan"), on `feature/scanning`: the scanning part of [ADR 0091](decisions/0091-scanning-fax-and-cloud-printing.md), in six work packages, SC-1 to SC-6. Fax and cloud printing are still proposed. The eSCL client is written without Mopria's specification, whose download has a licence agreement.
+
+**SC-1, the trial, partly done:**
+- **The sources:** [scanning-sources.md](scanning-sources.md) records where each part of eSCL was learned. Published captures of a Canon, an HP and a Kyocera already differ in ways the client has to take.
+- **The capture tool:** [tools/scanner-capture](../tools/scanner-capture/README.md) finds scanners, records their answers and makes cleaned copies.
+- **Tested:** the tool against a fake scanner only, with a busy scanner, a refused scan, a job address on another host, a DTD and broken mDNS answers.
+- **Waiting:** the owner's HP and Canon were off, so nothing has been captured from a real scanner yet.
+
+**Next:** the owner turns the scanners on, and their answers are captured. Then SC-2, the shared code.
+
 ---
 
 ## 2026-12-26: designer extras, VD-9, planned, tried and started (ADR 0081)

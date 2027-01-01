@@ -54,9 +54,9 @@ internal sealed class InvalidServerIppClient : IIppClient
 	}
 
 	/// <inheritdoc/>
-	public Task ValidateJobAsync(ValidateJobRequest request, IppVendorAttributes vendorAttributes, CancellationToken cancellationToken)
+	public Task<IReadOnlyList<string>> ValidateJobAsync(ValidateJobRequest request, IppVendorAttributes vendorAttributes, CancellationToken cancellationToken)
 	{
-		return Task.FromException(this.CreateException());
+		return Task.FromException<IReadOnlyList<string>>(this.CreateException());
 	}
 
 	/// <inheritdoc/>

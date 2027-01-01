@@ -1,5 +1,6 @@
 using System.Globalization;
 using Latiprimere.Cli.Resources;
+using Latiprimere.Scanning;
 
 namespace Latiprimere.Cli;
 
@@ -49,6 +50,20 @@ internal static class ConsoleOutput
 		else
 		{
 			ConsoleOutput.WriteCupsCertificateHint(exception);
+		}
+	}
+
+	/// <summary>
+	/// Writes a scanning failure, and how to trust the scanner's certificate if that was why.
+	/// </summary>
+	/// <param name="exception">The failure.</param>
+	internal static void WriteScanException(ScanException exception)
+	{
+		ConsoleOutput.WriteError(CliMessages.ScanFailed, exception.Message);
+
+		if (exception is ScanCertificateException { CertificateFingerprint: { } fingerprint })
+		{
+			ConsoleOutput.WriteError(CliMessages.TrustScannerCertificateHint, Program.ScannerFingerprintsVariable, fingerprint);
 		}
 	}
 

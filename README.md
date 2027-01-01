@@ -2,13 +2,16 @@
 
 A cross-platform printing library for .NET: discover printers, read their capabilities, submit jobs and track them to completion, with the same code on Windows, Linux and macOS.
 
-> **Status:** preview. Version 11.0.15-preview is on [NuGet](https://www.nuget.org/packages/Latiprimere) for evaluation. The API may still change before 1.0, so it isn't ready for production use yet.
+> **Status:** preview. Version 11.0.16-preview is on [NuGet](https://www.nuget.org/packages/Latiprimere) for evaluation. The API may still change before 1.0, so it isn't ready for production use yet.
  
 ## Goals
 
 - One API for printer discovery, capabilities, job submission, status and cancellation.
 - Headless first: works in console apps, services, containers and web backends.
 - No UI framework dependency in the core.
+- Scanning too, from network scanners, in packages of its own.
+- Printing from the cloud to an office's printers, without a VPN, in packages of its own.
+- An optional print dialog for Avalonia apps, in a package of its own.
 - IPP-first, using native platform APIs rather than command-line tools.
 - Trimming and Native AOT compatible.
 

@@ -43,6 +43,9 @@ internal sealed class StartupCheck
 	/// <summary>Gets how long the whole check may take.</summary>
 	public static TimeSpan TimeLimit { get; } = TimeSpan.FromMinutes(2);
 
+	/// <summary>Gets how long the scan dialog is open, to be drawn.</summary>
+	public static TimeSpan DialogWait { get; } = TimeSpan.FromSeconds(1);
+
 	/// <summary>Gets how long each page is given to open, as some pages' work goes on until they close.</summary>
 	public static TimeSpan DefaultPageWait { get; } = TimeSpan.FromSeconds(15);
 
@@ -70,14 +73,17 @@ internal sealed class StartupCheck
 	}
 
 	/// <summary>
-	/// Starts the demo, opens each page in turn, and closes the last.
+	/// Starts the demo, opens each page in turn, and closes the last. Then opens the scan dialog and closes it, as no page
+	/// shows it; nothing is scanned.
 	/// </summary>
 	/// <param name="viewModel">The main window, shown, and not yet started.</param>
+	/// <param name="openScanDialog">Opens the scan dialog until its token is cancelled.</param>
 	/// <param name="cancellationToken">Cancelled when the check runs out of time.</param>
 	/// <returns>The exit code: 0 when every page opened, 1 otherwise.</returns>
-	public async Task<int> RunAsync(MainWindowViewModel viewModel, CancellationToken cancellationToken)
+	public async Task<int> RunAsync(MainWindowViewModel viewModel, Func<CancellationToken, Task> openScanDialog, CancellationToken cancellationToken)
 	{
 		ArgumentNullException.ThrowIfNull(viewModel);
+		ArgumentNullException.ThrowIfNull(openScanDialog);
 
 		try
 		{
@@ -108,11 +114,19 @@ internal sealed class StartupCheck
 			viewModel.SelectedPage?.Deactivate();
 			await StartupCheck.SettleAsync();
 
+			if (!await StartupCheck.OpenAndCloseAsync(openScanDialog, cancellationToken))
+			{
+				await this.error.WriteLineAsync(DemoStrings.StartupCheckScanDialogClosed);
+
+				return 1;
+			}
+
 			if (this.unhandled.Count > 0)
 			{
 				return await this.FailUnhandledAsync();
 			}
 
+			await this.output.WriteLineAsync(DemoStrings.StartupCheckScanDialog);
 			await this.output.WriteLineAsync(DemoStrings.StartupCheckPassed);
 
 			return 0;
@@ -150,6 +164,31 @@ internal sealed class StartupCheck
 
 		cancellationToken.ThrowIfCancellationRequested();
 		await StartupCheck.SettleAsync();
+	}
+
+	/// <summary>
+	/// Opens a dialog, gives it time to be drawn, and closes it.
+	/// </summary>
+	/// <param name="open">Opens it until its token is cancelled.</param>
+	/// <param name="cancellationToken">Cancelled when the check runs out of time.</param>
+	/// <returns>Whether it was open until then.</returns>
+	private static async Task<bool> OpenAndCloseAsync(Func<CancellationToken, Task> open, CancellationToken cancellationToken)
+	{
+		using CancellationTokenSource closing = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+		closing.CancelAfter(StartupCheck.DialogWait);
+
+		try
+		{
+			await open(closing.Token);
+
+			return false;
+		}
+		catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+		{
+			await StartupCheck.SettleAsync();
+
+			return true;
+		}
 	}
 
 	/// <summary>

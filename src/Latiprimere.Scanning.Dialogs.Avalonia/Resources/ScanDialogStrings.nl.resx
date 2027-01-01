@@ -1,0 +1,440 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+	<!-- DRAFT: not to be released until someone whose own language is Dutch has checked it (CONTRIBUTING.md, "Strings
+	     and Localisation"; ADR 0099, D8). Take this comment out then. -->
+	<resheader name="resmimetype">
+		<value>text/microsoft-resx</value>
+	</resheader>
+	<resheader name="version">
+		<value>2.0</value>
+	</resheader>
+	<resheader name="reader">
+		<value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+	</resheader>
+	<resheader name="writer">
+		<value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+	</resheader>
+	<data name="SourceAutomatic" xml:space="preserve">
+		<value>Invoer, anders glasplaat</value>
+	</data>
+	<data name="SourceGlass" xml:space="preserve">
+		<value>Glasplaat</value>
+	</data>
+	<data name="SourceFeeder" xml:space="preserve">
+		<value>Documentinvoer</value>
+	</data>
+	<data name="ColorColor" xml:space="preserve">
+		<value>Kleur</value>
+	</data>
+	<data name="ColorGrayscale" xml:space="preserve">
+		<value>Grijstinten</value>
+	</data>
+	<data name="ColorBlackAndWhite" xml:space="preserve">
+		<value>Zwart-wit</value>
+	</data>
+	<data name="ResolutionDpi" xml:space="preserve">
+		<value>{0} dpi</value>
+	</data>
+	<data name="PaperAllGlass" xml:space="preserve">
+		<value>De hele glasplaat</value>
+	</data>
+	<data name="PaperAllFeeder" xml:space="preserve">
+		<value>Zo lang als de documentinvoer aankan</value>
+	</data>
+	<data name="PaperAll" xml:space="preserve">
+		<value>Alles wat de scanner ziet</value>
+	</data>
+	<data name="ScannerGone" xml:space="preserve">
+		<value>De eerder gebruikte scanner is niet gevonden. Kies een andere.</value>
+	</data>
+	<data name="ScannerNoJpeg" xml:space="preserve">
+		<value>Deze scanner kan geen JPEG-afbeeldingen maken, en die zijn hier nodig. Kies een andere.</value>
+	</data>
+	<data name="ScannersSkipped" xml:space="preserve">
+		<value>Scanners van {0} staan niet in de lijst. {1}</value>
+	</data>
+	<data name="ScannersNotFound" xml:space="preserve">
+		<value>Er kon niet naar scanners worden gezocht. {0}</value>
+	</data>
+	<data name="ScannersNone" xml:space="preserve">
+		<value>Er zijn geen scanners gevonden. Controleer of er een aanstaat en met het netwerk verbonden is, en zoek opnieuw. Een scanner die via USB is aangesloten, wordt niet gevonden.</value>
+	</data>
+	<data name="ProgressPage" xml:space="preserve">
+		<value>Pagina {0} scannen…</value>
+	</data>
+	<data name="ProgressBusy" xml:space="preserve">
+		<value>De scanner is bezig. Opnieuw proberen…</value>
+	</data>
+	<data name="ProgressStopping" xml:space="preserve">
+		<value>De scanner stoppen…</value>
+	</data>
+	<data name="FailureUnreachable" xml:space="preserve">
+		<value>De scanner is niet bereikbaar.</value>
+	</data>
+	<data name="FailureSignIn" xml:space="preserve">
+		<value>De scanner vraagt om aanmelding, of heeft de aanmelding geweigerd.</value>
+	</data>
+	<data name="FailureCertificate" xml:space="preserve">
+		<value>Het certificaat van de scanner wordt niet vertrouwd.</value>
+	</data>
+	<data name="FailureNotFound" xml:space="preserve">
+		<value>De scanner is er niet meer.</value>
+	</data>
+	<data name="FailureNoScanSystem" xml:space="preserve">
+		<value>Scannen is nu niet mogelijk op deze computer.</value>
+	</data>
+	<data name="FailureRefused" xml:space="preserve">
+		<value>Deze scanner kan niet scannen zoals het is ingesteld.</value>
+	</data>
+	<data name="FailureScanning" xml:space="preserve">
+		<value>Het scannen is mislukt.</value>
+	</data>
+	<data name="FailureBusy" xml:space="preserve">
+		<value>De scanner is bezig.</value>
+	</data>
+	<data name="FailureBusyDetail" xml:space="preserve">
+		<value>Wacht tot die klaar is, en scan opnieuw.</value>
+	</data>
+	<data name="FailureFeederEmpty" xml:space="preserve">
+		<value>Er zit geen papier in de documentinvoer.</value>
+	</data>
+	<data name="FailureFeederEmptyDetail" xml:space="preserve">
+		<value>Leg er papier in, of scan vanaf de glasplaat.</value>
+	</data>
+	<data name="FailureJam" xml:space="preserve">
+		<value>Er is papier vastgelopen in de documentinvoer.</value>
+	</data>
+	<data name="FailureJamDetail" xml:space="preserve">
+		<value>Haal het eruit, en leg de vellen terug die nog niet zijn gescand.</value>
+	</data>
+	<data name="FailureStopped" xml:space="preserve">
+		<value>De scanner is gestopt en heeft aandacht nodig.</value>
+	</data>
+	<data name="FailureStoppedDetail" xml:space="preserve">
+		<value>Op het scherm van de scanner staat meestal waarom.</value>
+	</data>
+	<data name="FailureCanceled" xml:space="preserve">
+		<value>De scan is op de scanner geannuleerd.</value>
+	</data>
+	<data name="FailureNoPages" xml:space="preserve">
+		<value>De scanner heeft geen pagina's gegeven.</value>
+	</data>
+	<data name="FailureLimit" xml:space="preserve">
+		<value>De scan is gestopt, omdat de pagina's samen meer dan {0} MB zouden innemen.</value>
+	</data>
+	<data name="FailureLimitDetail" xml:space="preserve">
+		<value>Rond deze pagina's af, en scan de rest apart.</value>
+	</data>
+	<data name="PagesKept" xml:space="preserve">
+		<value>De pagina's die daarvoor zijn gescand, blijven bewaard.</value>
+	</data>
+	<data name="PageUnusable" xml:space="preserve">
+		<value>Pagina {0} is beschadigd, te groot, of een soort JPEG die niet kan worden gebruikt.</value>
+	</data>
+	<data name="PageNotJpeg" xml:space="preserve">
+		<value>De scanner heeft iets anders dan een JPEG-afbeelding gestuurd.</value>
+	</data>
+	<data name="PageNotAdjusted" xml:space="preserve">
+		<value>De pagina kan niet worden aangepast.</value>
+	</data>
+	<data name="DialogTitle" xml:space="preserve">
+		<value>Scannen</value>
+	</data>
+	<data name="DialogScanner" xml:space="preserve">
+		<value>Scanner</value>
+	</data>
+	<data name="DialogChooseScanner" xml:space="preserve">
+		<value>Kies een scanner</value>
+	</data>
+	<data name="DialogSearch" xml:space="preserve">
+		<value>Opnieuw zoeken</value>
+	</data>
+	<data name="DialogSearching" xml:space="preserve">
+		<value>Scanners zoeken…</value>
+	</data>
+	<data name="DialogScan" xml:space="preserve">
+		<value>Scannen</value>
+	</data>
+	<data name="DialogScanMore" xml:space="preserve">
+		<value>Meer scannen</value>
+	</data>
+	<data name="DialogDone" xml:space="preserve">
+		<value>Gereed</value>
+	</data>
+	<data name="DialogCancel" xml:space="preserve">
+		<value>Annuleren</value>
+	</data>
+	<data name="DialogStop" xml:space="preserve">
+		<value>Stoppen</value>
+	</data>
+	<data name="SettingSource" xml:space="preserve">
+		<value>Scannen vanaf</value>
+	</data>
+	<data name="SettingDuplex" xml:space="preserve">
+		<value>Beide zijden van het papier</value>
+	</data>
+	<data name="SettingColor" xml:space="preserve">
+		<value>Kleur</value>
+	</data>
+	<data name="SettingResolution" xml:space="preserve">
+		<value>Resolutie</value>
+	</data>
+	<data name="SettingPaper" xml:space="preserve">
+		<value>Papierformaat</value>
+	</data>
+	<data name="PagesName" xml:space="preserve">
+		<value>Gescande pagina's</value>
+	</data>
+	<data name="PagesNone" xml:space="preserve">
+		<value>Nog geen pagina's. Leg papier op de glasplaat of in de documentinvoer, en kies Scannen.</value>
+	</data>
+	<data name="PageName" xml:space="preserve">
+		<value>Pagina {0} van {1}</value>
+	</data>
+	<data name="PageTurnedRight" xml:space="preserve">
+		<value>{0}, rechtsom gedraaid</value>
+	</data>
+	<data name="PageTurnedLeft" xml:space="preserve">
+		<value>{0}, linksom gedraaid</value>
+	</data>
+	<data name="PageTurnedHalf" xml:space="preserve">
+		<value>{0}, op zijn kop gedraaid</value>
+	</data>
+	<data name="PageNotShown" xml:space="preserve">
+		<value>Deze pagina kan niet worden weergegeven, maar blijft bewaard.</value>
+	</data>
+	<data name="PageTurnLeft" xml:space="preserve">
+		<value>Linksom draaien</value>
+	</data>
+	<data name="PageTurnRight" xml:space="preserve">
+		<value>Rechtsom draaien</value>
+	</data>
+	<data name="PageTurnOdds" xml:space="preserve">
+		<value>Oneven pagina's draaien</value>
+	</data>
+	<data name="PageTurnEvens" xml:space="preserve">
+		<value>Even pagina's draaien</value>
+	</data>
+	<data name="PageTurnOddsLeft" xml:space="preserve">
+		<value>Oneven pagina's draaien, linksom</value>
+	</data>
+	<data name="PageTurnEvensLeft" xml:space="preserve">
+		<value>Even pagina's draaien, linksom</value>
+	</data>
+	<data name="PageTurnOddsRight" xml:space="preserve">
+		<value>Oneven pagina's draaien, rechtsom</value>
+	</data>
+	<data name="PageTurnEvensRight" xml:space="preserve">
+		<value>Even pagina's draaien, rechtsom</value>
+	</data>
+	<data name="PageTurnLeftMore" xml:space="preserve">
+		<value>Linksom draaien: meer keuzes</value>
+	</data>
+	<data name="PageTurnRightMore" xml:space="preserve">
+		<value>Rechtsom draaien: meer keuzes</value>
+	</data>
+	<data name="PageMoveEarlier" xml:space="preserve">
+		<value>Naar voren</value>
+	</data>
+	<data name="PageMoveLater" xml:space="preserve">
+		<value>Naar achteren</value>
+	</data>
+	<data name="PageDelete" xml:space="preserve">
+		<value>Verwijderen</value>
+	</data>
+	<data name="PageButtonTip" xml:space="preserve">
+		<value>{0} ({1})</value>
+	</data>
+	<data name="ProgressDone" xml:space="preserve">
+		<value>Gescande pagina's: {0}</value>
+	</data>
+	<data name="DiscardTitle" xml:space="preserve">
+		<value>Sluiten zonder de gescande pagina's?</value>
+	</data>
+	<data name="DiscardDetail" xml:space="preserve">
+		<value>Ze moeten dan opnieuw worden gescand.</value>
+	</data>
+	<data name="DiscardYes" xml:space="preserve">
+		<value>Sluiten zonder pagina's</value>
+	</data>
+	<data name="DiscardNo" xml:space="preserve">
+		<value>Terug</value>
+	</data>
+	<data name="DialogScanBacks" xml:space="preserve">
+		<value>Achterkanten scannen</value>
+	</data>
+	<data name="DialogScanRestOfFronts" xml:space="preserve">
+		<value>Rest van de voorkanten scannen</value>
+	</data>
+	<data name="DialogScanRestOfBacks" xml:space="preserve">
+		<value>Rest van de achterkanten scannen</value>
+	</data>
+	<data name="DialogScanBacksAgain" xml:space="preserve">
+		<value>Achterkanten opnieuw scannen</value>
+	</data>
+	<data name="DialogLeaveBacks" xml:space="preserve">
+		<value>Achterkanten weglaten</value>
+	</data>
+	<data name="DialogKeepAsScanned" xml:space="preserve">
+		<value>Pagina's zo laten</value>
+	</data>
+	<data name="DialogReverseBacks" xml:space="preserve">
+		<value>Achterkanten omkeren</value>
+	</data>
+	<data name="DialogTurnBacks" xml:space="preserve">
+		<value>Achterkanten op zijn kop draaien</value>
+	</data>
+	<data name="SettingTwoPasses" xml:space="preserve">
+		<value>In twee keer: eerst de voorkanten, dan de achterkanten.</value>
+	</data>
+	<data name="PromptFronts" xml:space="preserve">
+		<value>De voorkanten zijn nog niet klaar.</value>
+	</data>
+	<data name="PromptFrontsDetail" xml:space="preserve">
+		<value>Scan de rest, of ga verder met de achterkanten van wat er al is.</value>
+	</data>
+	<data name="PromptBacks" xml:space="preserve">
+		<value>Nu de achterkanten.</value>
+	</data>
+	<data name="PromptBacksDetail" xml:space="preserve">
+		<value>Leg de hele stapel terug in de documentinvoer, zodat van elk vel de andere kant wordt gescand. Houd de vellen op volgorde, met dezelfde rand als eerste erin.</value>
+	</data>
+	<data name="PromptRestOfBacks" xml:space="preserve">
+		<value>De achterkanten zijn nog niet klaar.</value>
+	</data>
+	<data name="PromptRestOfBacksDetail" xml:space="preserve">
+		<value>Leg de vellen terug waarvan de achterkant nog niet is gescand, in dezelfde volgorde.</value>
+	</data>
+	<data name="PromptDiffer" xml:space="preserve">
+		<value>Het aantal voorkanten ({0}) en achterkanten ({1}) verschilt, dus ze zijn niet op volgorde gezet.</value>
+	</data>
+	<data name="PromptDifferDetail" xml:space="preserve">
+		<value>Misschien zijn er twee vellen tegelijk doorgevoerd. Leg de hele stapel terug en scan de achterkanten opnieuw, of laat de pagina's zo en zet ze zelf op volgorde.</value>
+	</data>
+	<data name="PromptInOrder" xml:space="preserve">
+		<value>Beide zijden staan op volgorde.</value>
+	</data>
+	<data name="PromptInOrderDetail" xml:space="preserve">
+		<value>Vellen: {0}. Kijk de pagina's na, want er kunnen twee vellen tegelijk zijn doorgevoerd.</value>
+	</data>
+	<data name="DialogScanBothAgain" xml:space="preserve">
+		<value>Beide zijden opnieuw scannen</value>
+	</data>
+	<data name="PromptFrontMissingDetail" xml:space="preserve">
+		<value>Misschien zijn er bij de voorkanten twee vellen tegelijk doorgevoerd. Leg de stapel erin zoals de eerste keer en scan beide zijden opnieuw, of laat de pagina's zo en zet ze zelf op volgorde.</value>
+	</data>
+	<data name="FailureLimitBacks" xml:space="preserve">
+		<value>Eerst komen de voorkanten en dan de achterkanten, dus ze staan niet op volgorde.</value>
+	</data>
+	<data name="StatusBacksReversed" xml:space="preserve">
+		<value>De achterkanten staan nu in de omgekeerde volgorde van het scannen.</value>
+	</data>
+	<data name="StatusBacksAsScanned" xml:space="preserve">
+		<value>De achterkanten staan nu in de volgorde van het scannen.</value>
+	</data>
+	<data name="StatusBacksTurned" xml:space="preserve">
+		<value>De achterkanten zijn nu op hun kop gedraaid.</value>
+	</data>
+	<data name="StatusBacksUnturned" xml:space="preserve">
+		<value>De achterkanten staan nu weer zoals ze zijn gescand.</value>
+	</data>
+	<data name="PageAdjust" xml:space="preserve">
+		<value>Aanpassen…</value>
+	</data>
+	<data name="PageAdjusted" xml:space="preserve">
+		<value>{0}, aangepast</value>
+	</data>
+	<data name="PageTooLarge" xml:space="preserve">
+		<value>Deze pagina is te groot om aan te passen.</value>
+	</data>
+	<data name="CropTitle" xml:space="preserve">
+		<value>Bijsnijden</value>
+	</data>
+	<data name="CropDetail" xml:space="preserve">
+		<value>Versleep het kader op de pagina, of typ hoeveel er van elke kant af gaat. Na Gereed is dat deel echt weg.</value>
+	</data>
+	<data name="CropLeft" xml:space="preserve">
+		<value>Links (mm)</value>
+	</data>
+	<data name="CropTop" xml:space="preserve">
+		<value>Boven (mm)</value>
+	</data>
+	<data name="CropRight" xml:space="preserve">
+		<value>Rechts (mm)</value>
+	</data>
+	<data name="CropBottom" xml:space="preserve">
+		<value>Onder (mm)</value>
+	</data>
+	<data name="CropLeftName" xml:space="preserve">
+		<value>Links eraf, in millimeters</value>
+	</data>
+	<data name="CropTopName" xml:space="preserve">
+		<value>Boven eraf, in millimeters</value>
+	</data>
+	<data name="CropRightName" xml:space="preserve">
+		<value>Rechts eraf, in millimeters</value>
+	</data>
+	<data name="CropBottomName" xml:space="preserve">
+		<value>Onder eraf, in millimeters</value>
+	</data>
+	<data name="AdjustEveryPage" xml:space="preserve">
+		<value>Op elke pagina gebruiken, behalve rechtzetten</value>
+	</data>
+	<data name="AdjustAsScanned" xml:space="preserve">
+		<value>Zoals gescand</value>
+	</data>
+	<data name="AdjustApply" xml:space="preserve">
+		<value>Toepassen</value>
+	</data>
+	<data name="StatusAdjusted" xml:space="preserve">
+		<value>Aangepaste pagina's: {0}</value>
+	</data>
+	<data name="StatusAsScanned" xml:space="preserve">
+		<value>Pagina's weer zoals gescand: {0}</value>
+	</data>
+	<data name="StatusTurnedLeft" xml:space="preserve">
+		<value>Linksom gedraaide pagina's: {0}</value>
+	</data>
+	<data name="StatusTurnedRight" xml:space="preserve">
+		<value>Rechtsom gedraaide pagina's: {0}</value>
+	</data>
+	<data name="AdjustLeftAlone" xml:space="preserve">
+		<value>Niet elke pagina kon worden aangepast.</value>
+	</data>
+	<data name="AdjustLeftAloneDetail" xml:space="preserve">
+		<value>Deze zijn te klein om er zoveel af te snijden, of te groot om aan te passen, en blijven zoals ze waren: {0}.</value>
+	</data>
+	<data name="ProgressPreparing" xml:space="preserve">
+		<value>Pagina {0} van {1} voorbereiden…</value>
+	</data>
+	<data name="FailureAdjusted" xml:space="preserve">
+		<value>Pagina {0} kan niet worden gemaakt zoals die is aangepast.</value>
+	</data>
+	<data name="FailureAdjustedDetail" xml:space="preserve">
+		<value>Kies Aanpassen om die terug te zetten naar zoals gescand, of verwijder die.</value>
+	</data>
+	<data name="FailureAdjustedLimit" xml:space="preserve">
+		<value>De aangepaste pagina's zouden samen meer dan {0} MB innemen.</value>
+	</data>
+	<data name="FailureAdjustedLimitDetail" xml:space="preserve">
+		<value>Zet er een paar terug naar zoals gescand, of verwijder er een paar.</value>
+	</data>
+	<data name="AdjustStraighten" xml:space="preserve">
+		<value>Rechtzetten (°)</value>
+	</data>
+	<data name="AdjustStraightenName" xml:space="preserve">
+		<value>Rechtzetten, in graden met de klok mee</value>
+	</data>
+	<data name="AdjustBrightness" xml:space="preserve">
+		<value>Helderheid</value>
+	</data>
+	<data name="AdjustBrightnessName" xml:space="preserve">
+		<value>Helderheid, van -100 tot 100</value>
+	</data>
+	<data name="AdjustContrast" xml:space="preserve">
+		<value>Contrast</value>
+	</data>
+	<data name="AdjustContrastName" xml:space="preserve">
+		<value>Contrast, van -100 tot 100</value>
+	</data>
+</root>

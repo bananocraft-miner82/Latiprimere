@@ -26,6 +26,7 @@ public interface IPdfCombiner
 	/// <see langword="null"/>.</exception>
 	/// <exception cref="ArgumentException"><paramref name="documents"/> is empty, holds <see langword="null"/>, or holds a
 	/// document that isn't a PDF; or <paramref name="destination"/> can't be written.</exception>
-	/// <exception cref="PrintException">A PDF couldn't be read, or the combined one couldn't be written.</exception>
+	/// <exception cref="PrintException">A PDF couldn't be read, or has a hidden layer that would show in the combined one,
+	/// or the combined one couldn't be written.</exception>
 	int Combine(IReadOnlyList<PrintContent> documents, Stream destination, PdfCombineOptions? options = null);
 }

@@ -30,7 +30,7 @@ public sealed class IppConnectionErrorsTests
 		PrintException exception = new PrintException
 		(
 			"Stopped taking the document.",
-			new Latiprimere.Ipp.Connections.IppTransferStalledException(isAwaitingResponse, TimeSpan.FromMinutes(5), new TaskCanceledException())
+			new TransferStalledException(isAwaitingResponse, TimeSpan.FromMinutes(5), new TaskCanceledException())
 		);
 
 		// Act

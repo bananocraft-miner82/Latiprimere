@@ -333,7 +333,8 @@ internal static class IppRequestedAttributes
 		IppRequestedAttributes.JobPrinterStateMessage,
 		IppRequestedAttributes.JobImpressionsCompleted,
 		IppRequestedAttributes.JobMediaSheetsCompleted,
-		IppRequestedAttributes.JobImpressionsCompletedCol
+		IppRequestedAttributes.JobImpressionsCompletedCol,
+		IppRequestedAttributes.TimeAtCompleted
 	};
 
 	/// <summary>

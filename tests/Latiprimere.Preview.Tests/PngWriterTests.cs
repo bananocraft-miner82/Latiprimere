@@ -1,8 +1,8 @@
 using System.Buffers.Binary;
 using System.IO.Compression;
 using System.Text;
-using Latiprimere.Preview.Tests.Fakes;
 using Latiprimere.Rendering;
+using Latiprimere.Testing.Fakes;
 using Xunit;
 
 namespace Latiprimere.Preview.Tests;

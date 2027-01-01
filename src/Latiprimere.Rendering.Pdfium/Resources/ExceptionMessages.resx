@@ -81,6 +81,64 @@
 	<data name="PdfCombineStepSave" xml:space="preserve">
 		<value>write the combined PDF</value>
 	</data>
+	<data name="PdfCombineHiddenLayer" xml:space="preserve">
+		<value>Document {0} can't be combined with the others: its page {1} has a hidden layer, which would then show. Print it as a job of its own.</value>
+		<comment>{0} is the document's position and {1} the page number, both counted from 1.</comment>
+	</data>
+	<data name="PdfCombineLayeredField" xml:space="preserve">
+		<value>Document {0} can't be combined with the others: its page {1} has a form field on a layer that may be hidden, and which would then show. Print it as a job of its own.</value>
+		<comment>{0} is the document's position and {1} the page number, both counted from 1.</comment>
+	</data>
+	<data name="PdfComposeProtected" xml:space="preserve">
+		<value>The PDF is protected against changes or copying, and the new PDF wouldn't be.</value>
+	</data>
+	<data name="PdfComposeFailed" xml:space="preserve">
+		<value>The PDF couldn't be laid out: PDFium couldn't {0}.</value>
+		<comment>{0} says what failed, from PdfComposeStep* messages.</comment>
+	</data>
+	<data name="PdfComposeStepCreate" xml:space="preserve">
+		<value>create a document for it</value>
+	</data>
+	<data name="PdfComposeStepImport" xml:space="preserve">
+		<value>import its pages</value>
+	</data>
+	<data name="PdfComposeStepFlatten" xml:space="preserve">
+		<value>make the notes and form fields of page {0} part of the page</value>
+		<comment>{0} is the page number, counted from 1.</comment>
+	</data>
+	<data name="PdfComposeStepPlace" xml:space="preserve">
+		<value>place the pages of sheet {0}</value>
+		<comment>{0} is the sheet's position, counted from 1.</comment>
+	</data>
+	<data name="PdfComposeStepSave" xml:space="preserve">
+		<value>write the new PDF</value>
+	</data>
+	<data name="PdfComposeHiddenLayer" xml:space="preserve">
+		<value>Page {0} of the PDF has a hidden layer, which would show in the new PDF.</value>
+		<comment>{0} is the page number, counted from 1.</comment>
+	</data>
+	<data name="PdfComposeNotPdf" xml:space="preserve">
+		<value>The document is {0}, not a PDF: only a PDF's pages can be placed. Lay it out as a PDF first.</value>
+		<comment>{0} is the document's format, such as Jpeg.</comment>
+	</data>
+	<data name="PdfComposeSheetsEmpty" xml:space="preserve">
+		<value>There must be at least one sheet.</value>
+	</data>
+	<data name="PdfComposeSheetNull" xml:space="preserve">
+		<value>Sheet {0} is null.</value>
+		<comment>{0} is the sheet's position, counted from 1.</comment>
+	</data>
+	<data name="PdfComposeSheetInvalid" xml:space="preserve">
+		<value>Sheet {0} has a size, or a page placed on it, that isn't valid: sizes must be more than zero.</value>
+		<comment>{0} is the sheet's position, counted from 1.</comment>
+	</data>
+	<data name="PdfComposePageMissing" xml:space="preserve">
+		<value>Sheet {0} has page {1} placed on it, but the document has {2} pages.</value>
+		<comment>{0} is the sheet's position and {1} the page's, counted from 1; {2} the number of pages.</comment>
+	</data>
+	<data name="PdfComposeDestinationNotWritable" xml:space="preserve">
+		<value>The stream the new PDF goes to can't be written.</value>
+	</data>
 	<data name="CombineDestinationNotWritable" xml:space="preserve">
 		<value>The stream the combined PDF goes to can't be written.</value>
 	</data>

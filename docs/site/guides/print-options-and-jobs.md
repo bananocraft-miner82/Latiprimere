@@ -22,7 +22,7 @@ sidebar:
 | `MediaType`   | One of the printer's kinds of paper, such as labels        | `null`: the printer's default  |
 | `Borderless`  | `true` to print to the edge of the paper, where the printer can | `false`                   |
 | `PageRanges`  | Pages to print, such as `[new PageRange(2, 5)]`            | Empty: every page              |
-| `Collate`     | `true` for whole copies in turn, `false` for each page's copies together | `null`: the printer's default |
+| `Collate`     | `true` for whole copies in turn, `false` for each page's copies together | `null`: whole copies in turn |
 | `Quality`     | `Draft`, `Normal` or `High`                                | `PrinterDefault`               |
 | `Finishings`  | Staples, holes or a fold, as `Finishing` values            | Empty: the printer's default   |
 | `OutputBin`   | One of the printer's output bins                           | `null`: the printer's default  |
@@ -60,7 +60,7 @@ The reverse orientations suit labels that come out upside down for how they are 
 `Auto` goes to a network printer or CUPS queue as IPP's `auto` where it lists it, and to one that doesn't, as nothing, so it prints in its default. On Windows, Latiprimere checks each page for colour and sets the driver to colour or monochrome page by page; a driver that won't switch between pages keeps its setting for the rest of the job, which is logged. A Windows queue whose network printer can't do an orientation or colour mode asked for, as it doesn't list it, prints the job through its driver rather than sending it to the printer. `BiLevel` is what label and receipt printers print: where Latiprimere renders the pages, each pixel is made black or white at half grey, without smoothing, so photographs look stark; use `Monochrome` for them. A printer that lists only `bi-level`, as label printers do, is sent `Monochrome` as `bi-level` too.
 
 :::note[Orientation and PDFs on CUPS]
-On Windows, and wherever Latiprimere renders the pages as raster, `Landscape` turns a portrait page and shrinks it to fit across the paper. CUPS queues and network printers are sent the setting as IPP's `orientation-requested`, with `print-scaling` set to `auto-fit` so that a turned page is shrunk to fit rather than cut off, but what they do with a PDF is up to them: in testing, CUPS 2.4 on Linux kept a portrait PDF portrait. To be sure of landscape, make the PDF's pages landscape. See [CUPS servers and the Windows spooler](/docs/print-systems/cups-and-windows/#turning-pdf-pages).
+On Windows, and wherever Latiprimere renders the pages as raster, `Landscape` turns a portrait page and shrinks it to fit across the paper. CUPS queues and network printers are sent the setting as IPP's `orientation-requested`, with `print-scaling` set to `auto-fit` so that a turned page is shrunk to fit rather than cut off, but what they do with a PDF is up to them: in testing, CUPS 2.4 on Linux kept a portrait PDF portrait. On a Mac's own CUPS, which would cut off a turned page's ends, Latiprimere turns and shrinks the pages itself if `Latiprimere.Rendering.Pdfium` is registered. To be sure of landscape, make the PDF's pages landscape. See [CUPS servers and the Windows spooler](/docs/print-systems/cups-and-windows/#turning-pdf-pages).
 :::
 
 `PageRanges` counts pages from 1, in order and without overlapping; `new PageRange(3, int.MaxValue)` prints from page 3 to the end. Where Latiprimere renders the pages, on the Windows spooler or as raster, only those are rendered; a printer or CUPS queue sent the PDF as it is is asked for them. Raw data's pages can't be seen, so a raw job with page ranges is refused with `NotSupportedException`.
@@ -158,7 +158,6 @@ static async Task PrintPagesAsync(IPrinter printer, string pdfPath)
 	{
 		PageRanges = [new PageRange(2, 3)],
 		Copies = 2,
-		Collate = true,
 		Quality = capabilities.PrintQualities.Contains(PrintQuality.Draft) ? PrintQuality.Draft : PrintQuality.PrinterDefault,
 	};
 
@@ -169,7 +168,7 @@ static async Task PrintPagesAsync(IPrinter printer, string pdfPath)
 }
 ```
 
-Collated copies come out as whole copies in turn: 2, 3, 2, 3. With `Collate = false`, each page's copies come out together: 2, 2, 3, 3.
+Copies come out collated, as whole copies in turn: 2, 3, 2, 3. With `Collate = false`, each page's copies come out together: 2, 2, 3, 3.
 
 ## Several pages on a sheet, and the resolution
 
@@ -269,7 +268,7 @@ static async Task PrintWithCoverSheetAsync(IPrinter printer, string pdfPath)
 
 The documents share the job's options. Each starts on a new sheet: where the job prints two-sided, or several pages to a sheet, a document that ends partway through a sheet is followed by blank pages. Copies are whole sets, and finishings such as stapling apply to the set.
 
-Latiprimere combines PDFs, images and text into one PDF, laying images and text out on the job's paper first, and sends that as one document. CUPS would otherwise copy and staple each document on its own, and most printers take one document a job. Combining needs the Latiprimere.Rendering.Pdfium package, as rendering PDFs as raster does; without it, a job of several such documents is refused with `NotSupportedException`. CUPS, which renders the pages itself, takes it to combine: from `AddLatiprimerePdfium()` with `AddLatiprimereCups()`, or as `CupsPrintSystemFactory.Create(options, new PdfiumRasterizer(), loggerFactory)`. `SupportsMultipleDocuments` says whether a printer can.
+Latiprimere combines PDFs, images and text into one PDF, laying images and text out on the job's paper first, and sends that as one document. CUPS would otherwise copy and staple each document on its own, and most printers take one document a job. Combining needs the Latiprimere.Rendering.Pdfium package, as rendering PDFs as raster does; without it, a job of several such documents is refused with `NotSupportedException`. CUPS, which renders the pages itself, takes it to combine: from `AddLatiprimerePdfium()` with `AddLatiprimereCups()`, or as `CupsPrintSystemFactory.Create(options, new PdfiumRasterizer(), loggerFactory)`. `SupportsMultipleDocuments` says whether a printer can. A PDF with a hidden layer can't be combined, as the layer would print, nor can one with a form field on a layer that may be hidden: the job is refused with a `PrintException` that names the document, so print that one as a job of its own.
 
 - **Windows:** one GDI document, so one job in the queue, or one job to the queue's IPP printer.
 - **Network printers and CUPS:** one PDF, or one raster document for a printer that takes no PDF.
@@ -342,7 +341,7 @@ static async Task PrintChargedAsync(IPrinter printer, string pdfPath, string acc
 | `Completed`  | Printed                                                          | Yes   |
 | `Canceled`   | Cancelled                                                        | Yes   |
 | `Aborted`    | Ended by the print system because of an error                    | Yes   |
-| `Unknown`    | The print system didn't say                                      |       |
+| `Unknown`    | The print system didn't say                                      | Only with `IsEndUnknown` |
 
 Each `PrintJobStatus` also has:
 
@@ -350,7 +349,8 @@ Each `PrintJobStatus` also has:
 - **`StateReasons`:** why the job is in its state, as IPP `job-state-reasons` keywords such as `job-canceled-at-device`, `aborted-by-system` or `printer-stopped`, for code to act on. Network printers and CUPS give them; the Windows spooler doesn't, except for jobs it sends to a queue's IPP printer, so the list is empty there;
 - **`PagesCompleted`:** pages printed so far, or `null` if the print system doesn't count them;
 - **`ImpressionsCompleted`**, **`SheetsCompleted`**, **`ColorImpressionsCompleted`** and **`MonochromeImpressionsCompleted`:** what the job used: sides printed, sheets of paper, and the sides printed in colour and in black alone, each `null` where the print system doesn't count it. A job the printer or spooler no longer lists keeps the counts read once it had finished, and has none if it was last read while it still printed, as those would undercount it. The Windows spooler removes a job as soon as it prints, so a Windows job's counts are often `null` once it has gone;
-- **`IsTerminal`:** whether the state is final.
+- **`IsTerminal`:** whether the state is final;
+- **`IsEndUnknown`:** whether an `Unknown` job has ended without anyone knowing how. `IsTerminal` is then `true` as well, and following it ends. It may have printed, so have someone look before printing it again. Only jobs [printed to an office from the cloud](/docs/guides/cloud-printing/), and network printers that say a job ended but not how, give it.
 
 Where each count comes from:
 

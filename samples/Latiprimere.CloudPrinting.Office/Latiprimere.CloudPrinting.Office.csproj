@@ -1,0 +1,35 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+	<!-- The office end from "Printing to an office from the cloud" (docs/site/guides/cloud-printing.md): a service that
+	     shares the office's printers with Latiprimere.CloudPrinting.Web, and prints what it collects there. It runs as
+	     a program, a Windows service, under systemd or in a container. -->
+	<PropertyGroup>
+		<OutputType>Exe</OutputType>
+		<!-- Every using is written out, so the code in the docs can be copied as it stands -->
+		<ImplicitUsings>disable</ImplicitUsings>
+		<UserSecretsId>latiprimere-cloudprinting-office</UserSecretsId>
+		<!-- dotnet publish -t:PublishContainer makes an image -->
+		<EnableSdkContainerSupport>true</EnableSdkContainerSupport>
+		<ContainerRepository>latiprimere-cloudprinting-office</ContainerRepository>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\src\Latiprimere\Latiprimere.csproj" />
+		<ProjectReference Include="..\..\src\Latiprimere.CloudPrinting.Proxy\Latiprimere.CloudPrinting.Proxy.csproj" />
+		<ProjectReference Include="..\..\src\Latiprimere.Cups\Latiprimere.Cups.csproj" />
+		<ProjectReference Include="..\..\src\Latiprimere.Ipp\Latiprimere.Ipp.csproj" />
+		<ProjectReference Include="..\..\src\Latiprimere.Rendering.Pdfium\Latiprimere.Rendering.Pdfium.csproj" />
+		<ProjectReference Include="..\..\src\Latiprimere.Windows\Latiprimere.Windows.csproj" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<PackageReference Include="Microsoft.Extensions.Hosting" />
+		<PackageReference Include="Microsoft.Extensions.Hosting.Systemd" />
+		<PackageReference Include="Microsoft.Extensions.Hosting.WindowsServices" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<None Update="appsettings.json" CopyToOutputDirectory="PreserveNewest" />
+	</ItemGroup>
+
+</Project>

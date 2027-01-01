@@ -1,4 +1,3 @@
-using Latiprimere.Ipp.Connections;
 using Latiprimere.Ipp.Tests.Fakes;
 using Xunit;
 
@@ -12,7 +11,7 @@ public sealed class StallGuardedStreamTests
 		// Arrange — one write of three pieces and 7 bytes, as SharpIppNext writes a seekable document
 		byte[] content = StallGuardedStreamTests.CreateContent((3 * StallGuardedStream.MaxWriteSize) + 7);
 		using RecordingStream inner = new RecordingStream();
-		using IppStallWatch watch = new IppStallWatch(TimeSpan.FromMinutes(1), TestContext.Current.CancellationToken);
+		using StallWatch watch = new StallWatch(TimeSpan.FromMinutes(1), TestContext.Current.CancellationToken);
 		using StallGuardedStream stream = new StallGuardedStream(inner, watch);
 
 		// Act
@@ -30,7 +29,7 @@ public sealed class StallGuardedStreamTests
 		// Arrange
 		byte[] content = StallGuardedStreamTests.CreateContent((64 * 1024) + 1);
 		using RecordingStream inner = new RecordingStream();
-		using IppStallWatch watch = new IppStallWatch(TimeSpan.FromMinutes(1), TestContext.Current.CancellationToken);
+		using StallWatch watch = new StallWatch(TimeSpan.FromMinutes(1), TestContext.Current.CancellationToken);
 		using StallGuardedStream stream = new StallGuardedStream(inner, watch);
 
 		// Act
@@ -47,7 +46,7 @@ public sealed class StallGuardedStreamTests
 		// Arrange
 		byte[] content = StallGuardedStreamTests.CreateContent(100);
 		using RecordingStream inner = new RecordingStream();
-		using IppStallWatch watch = new IppStallWatch(TimeSpan.FromMinutes(1), TestContext.Current.CancellationToken);
+		using StallWatch watch = new StallWatch(TimeSpan.FromMinutes(1), TestContext.Current.CancellationToken);
 		using StallGuardedStream stream = new StallGuardedStream(inner, watch);
 
 		// Act

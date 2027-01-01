@@ -149,6 +149,8 @@ The width is the server's, 800 pixels here, not the client's: a page drawn as wi
 
 ## In a desktop app
 
+In an Avalonia app, `PrintPreviewView`, from `Latiprimere.Dialogs.Avalonia`, does all of this for you: see [A print dialog in Avalonia](/docs/guides/print-dialog-in-avalonia/#a-preview-of-your-own). The rest of this section is for other frameworks, or a control of your own.
+
 `PreviewDocument` is an `IRasterDocument`, so it draws any part of a page, a band of rows at a time, into memory you give it, such as a bitmap's. A band can be asked for in `Bgra32` whatever the job's colour, and a grey page is widened to it, so the bitmap's format never changes:
 
 ```csharp

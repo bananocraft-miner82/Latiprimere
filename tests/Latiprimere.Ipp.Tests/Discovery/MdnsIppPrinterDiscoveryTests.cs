@@ -295,7 +295,7 @@ public sealed class MdnsIppPrinterDiscoveryTests
 		int queryInterval = parameters.QueryInterval;
 
 		// Act
-		MdnsIppPrinterDiscovery.ConfigureQueries(parameters);
+		DnsSdBrowser.ConfigureQueries(parameters);
 
 		// Assert — two queries a second apart, as RFC 6762 allows at least, inside a default search; later ones as before
 		Assert.Equal(2, parameters.StartQueryCount);

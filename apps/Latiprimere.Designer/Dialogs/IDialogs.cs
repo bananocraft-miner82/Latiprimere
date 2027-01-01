@@ -45,13 +45,6 @@ internal interface IDialogs
 	Task<string?> PickPdfToSaveAsync(string suggestedName);
 
 	/// <summary>
-	/// Shows the print dialog, which prints when the user asks.
-	/// </summary>
-	/// <param name="viewModel">The dialog's view model.</param>
-	/// <returns>Whether the document was sent to a printer.</returns>
-	Task<bool> ShowPrintAsync(Printing.PrintDialogViewModel viewModel);
-
-	/// <summary>
 	/// Asks for sample data to open, a JSON file.
 	/// </summary>
 	/// <returns>Its path, or <see langword="null"/> if the user cancelled.</returns>

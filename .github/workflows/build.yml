@@ -13,6 +13,10 @@ on:
         description: Commit to build
         required: true
         type: string
+    secrets:
+      RUNNER_STATUS_TOKEN:
+        description: Passed to choose-macos-runner.yml
+        required: false
 
 permissions:
   contents: read
@@ -30,13 +34,24 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  # The self-hosted Mac if it's online, otherwise GitHub's
+  macos-runner:
+    name: macOS runner
+    uses: ./.github/workflows/choose-macos-runner.yml
+    secrets:
+      RUNNER_STATUS_TOKEN: ${{ secrets.RUNNER_STATUS_TOKEN }}
+
   build:
     name: Build and test (${{ matrix.os }})
+    needs: macos-runner
+    # Even if choosing the macOS runner failed: the other platforms don't need it, and macOS then uses GitHub's
+    if: ${{ !cancelled() }}
     strategy:
       fail-fast: false
       matrix:
         os: [windows-latest, ubuntu-latest, macos-latest]
-    runs-on: ${{ matrix.os }}
+    # macos-latest stands for whichever Mac was chosen, so the job keeps its name on either
+    runs-on: ${{ matrix.os == 'macos-latest' && fromJSON(needs.macos-runner.outputs.runner || '"macos-latest"') || matrix.os }}
     # A run takes about 10 minutes, and has taken up to 18. Without a limit, a hang would hold the runner for six hours
     timeout-minutes: 45
 
@@ -58,9 +73,10 @@ jobs:
 
       # Downloaded NuGet packages, kept between runs, so restores are faster and depend less on nuget.org. Not for a
       # release build, which release.yml starts with a ref: it restores everything from nuget.org, so nothing cached
-      # can reach the packages it publishes.
+      # can reach the packages it publishes. Not on the self-hosted Mac either, which keeps the folder itself, release
+      # builds included; the published packages are packed on Ubuntu, so nothing it kept reaches them.
       - name: Cache NuGet packages
-        if: inputs.ref == ''
+        if: inputs.ref == '' && runner.environment == 'github-hosted'
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.nuget/packages
@@ -202,9 +218,9 @@ jobs:
           shellcheck tools/releasing/*.sh tools/demo-publishing/*.sh
           sh tools/releasing/test-release-scripts.sh
 
-      # The packages and the demo carry PDFium's licence texts, copied from the pdfium-binaries release the PDFium
-      # packages are built from. When Dependabot updates PDFium, this fails until they're copied again from the new
-      # release, with tools/releasing/update-pdfium-notices.sh.
+      # The packages, the demo and the Designer carry PDFium's licence texts, copied from the pdfium-binaries release
+      # the PDFium packages are built from. When Dependabot updates PDFium, this fails until they're copied again from
+      # the new release, with tools/releasing/update-pdfium-notices.sh.
       - name: Check the third-party notices
         if: ${{ !cancelled() && steps.build.outcome == 'success' && runner.os == 'Linux' }}
         run: sh tools/releasing/update-pdfium-notices.sh --check
@@ -316,6 +332,13 @@ jobs:
           cat /tmp/latiprimere-test-printers/capture-server.log || true
           cat /tmp/latiprimere-test-printers/ippeveprinter.log || true
           sudo tail -n 300 /var/log/cups/error_log || true
+
+      # GitHub's runner is thrown away after the job; the self-hosted Mac isn't, so its queues and output go
+      - name: Remove macOS test printers
+        if: always() && runner.os == 'macOS' && runner.environment == 'self-hosted'
+        run: |
+          sh tools/macos-test-printers/remove-test-printers.sh
+          rm -rf /Users/Shared/LatiprimereTestOutput
 
   # ADR 0029, decision 6: the end-to-end harness's mDNS discovery scenario. The test container runs on the runner's own
   # network, so the Avahi announcement of its ippeveprinter reaches the harness. On trial from 2026-11-17, when it

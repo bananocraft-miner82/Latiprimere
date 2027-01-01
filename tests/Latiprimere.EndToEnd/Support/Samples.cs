@@ -23,6 +23,16 @@ public static class Samples
 	public const string Cli = "Latiprimere.Cli";
 
 	/// <summary>
+	/// The cloud end of the cloud-printing sample (<c>samples/Latiprimere.CloudPrinting.Web</c>).
+	/// </summary>
+	public const string CloudWeb = "Latiprimere.CloudPrinting.Web";
+
+	/// <summary>
+	/// The office end of the cloud-printing sample (<c>samples/Latiprimere.CloudPrinting.Office</c>).
+	/// </summary>
+	public const string CloudOffice = "Latiprimere.CloudPrinting.Office";
+
+	/// <summary>
 	/// How long a sample may run unless a scenario says otherwise: listing includes a few seconds of mDNS discovery.
 	/// </summary>
 	public static readonly TimeSpan DefaultTimeout = TimeSpan.FromMinutes(2);
@@ -88,6 +98,7 @@ public static class Samples
 		ProcessStartInfo startInfo = new ProcessStartInfo(Samples.GetExecutable(sample))
 		{
 			UseShellExecute = false,
+			RedirectStandardInput = true, // Closed once started, so a sample that asks a question gets no answer
 			RedirectStandardOutput = true,
 			RedirectStandardError = true,
 			CreateNoWindow = true

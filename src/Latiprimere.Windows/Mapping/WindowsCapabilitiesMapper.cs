@@ -42,34 +42,19 @@ internal static class WindowsCapabilitiesMapper
 			DuplexModes       = record.CanDuplex
 				? new[] { DuplexMode.OneSided, DuplexMode.LongEdge, DuplexMode.ShortEdge }
 				: new[] { DuplexMode.OneSided },
-			DefaultDuplexMode = record.DefaultDuplex switch
-			{
-				DevModeConstants.DuplexSimplex => DuplexMode.OneSided,
-				DevModeConstants.DuplexVertical => DuplexMode.LongEdge,
-				DevModeConstants.DuplexHorizontal => DuplexMode.ShortEdge,
-				_ => null,
-			},
+			DefaultDuplexMode = WindowsCapabilitiesMapper.ToDuplexMode(record.DefaultDuplex),
 			// Latiprimere renders black and white itself, checks each page's colour for auto, and turns the pages for
 			// the reverse orientations, so any driver can (ADR 0067)
 			ColorModes        = record.IsColorDevice
 				? new[] { ColorMode.Monochrome, ColorMode.Color, ColorMode.Auto, ColorMode.BiLevel }
 				: new[] { ColorMode.Monochrome, ColorMode.BiLevel },
-			DefaultColorMode  = record.DefaultColor switch
-			{
-				DevModeConstants.ColorMonochrome => ColorMode.Monochrome,
-				DevModeConstants.ColorColor => ColorMode.Color,
-				_ => null,
-			},
+			DefaultColorMode  = WindowsCapabilitiesMapper.ToColorMode(record.DefaultColor),
 			MaxCopies         = record.MaxCopies,
 			Orientations      = record.CanPrintLandscape
 				? new[] { PageOrientation.Portrait, PageOrientation.Landscape, PageOrientation.ReverseLandscape, PageOrientation.ReversePortrait }
 				: new[] { PageOrientation.Portrait, PageOrientation.ReversePortrait },
-			InputTrays        = record.Bins
-				.Select(bin => new InputTray { Id = bin.Id.ToString(CultureInfo.InvariantCulture), Name = bin.Name })
-				.ToList(),
-			MediaTypes        = record.MediaTypes
-				.Select(type => new MediaType { Id = type.Id.ToString(CultureInfo.InvariantCulture), Name = type.Name })
-				.ToList(),
+			InputTrays        = WindowsCapabilitiesMapper.ToInputTrays(record),
+			MediaTypes        = WindowsCapabilitiesMapper.ToMediaTypes(record),
 			CustomMediaSizes  = WindowsCapabilitiesMapper.ToCustomRange(record) is { } range ? [range] : [],
 			Resolutions       = WindowsCapabilitiesMapper.ToResolutions(record),
 			// Latiprimere places the pages on the GDI path, so every driver takes any count (ADR 0083)
@@ -154,18 +139,108 @@ internal static class WindowsCapabilitiesMapper
 	/// </summary>
 	/// <param name="record">The driver's capabilities.</param>
 	/// <param name="mediaSizeName">The PWG name, such as <c>iso_a4_210x297mm</c>.</param>
+	/// <param name="preferredId">The paper already chosen in the driver's settings, kept if it has the size, as a driver
+	/// may list one size more than once, such as with and without margins; or <see langword="null"/>.</param>
 	/// <returns>The DMPAPER_* number, or <see langword="null"/> if the driver has no such paper.</returns>
-	internal static short? FindPaperId(WindowsCapabilitiesRecord record, string mediaSizeName)
+	internal static short? FindPaperId(WindowsCapabilitiesRecord record, string mediaSizeName, short? preferredId = null)
 	{
 		ArgumentNullException.ThrowIfNull(record);
 		ArgumentNullException.ThrowIfNull(mediaSizeName);
 
-		// The first of several driver entries for one size, as in the capabilities
+		// Otherwise the first of several driver entries for one size, as in the capabilities
 		return record.Papers
+			.OrderByDescending(paper => paper.Id == preferredId)
 			.Where(WindowsCapabilitiesMapper.HasSize)
 			.Where(paper => string.Equals(WindowsCapabilitiesMapper.ToMediaSize(paper).Name, mediaSizeName, StringComparison.Ordinal))
 			.Select(paper => (short?)paper.Id)
 			.FirstOrDefault();
+	}
+
+	/// <summary>
+	/// Finds the size of a DEVMODE's paper, as <see cref="ToCapabilities"/> gives it, or as a custom size.
+	/// </summary>
+	/// <param name="record">The driver's capabilities.</param>
+	/// <param name="devMode">The DEVMODE.</param>
+	/// <returns>The size, or <see langword="null"/> if the driver neither lists it nor takes it as a custom size.</returns>
+	internal static MediaSize? FindMediaSize(WindowsCapabilitiesRecord record, DevMode devMode)
+	{
+		ArgumentNullException.ThrowIfNull(record);
+
+		// A label's size, say, typed in the driver's window: the listed entry for custom sizes has another
+		if (devMode is { PaperSize: DevModeConstants.PaperUser, PaperWidth: > 0, PaperLength: > 0 })
+		{
+			MediaSize typed = MediaSize.Custom
+			(
+				devMode.PaperWidth / WindowsCapabilitiesMapper.TenthsPerMillimetre,
+				devMode.PaperLength / WindowsCapabilitiesMapper.TenthsPerMillimetre
+			);
+
+			return WindowsCapabilitiesMapper.ToCustomRange(record)?.Contains(typed) == true ? typed : null;
+		}
+
+		return record.Papers
+			.Where(paper => paper.Id == devMode.PaperSize && WindowsCapabilitiesMapper.HasSize(paper))
+			.Select(WindowsCapabilitiesMapper.ToMediaSize)
+			.FirstOrDefault();
+	}
+
+	/// <summary>
+	/// Maps a DMDUP_* value to a duplex mode.
+	/// </summary>
+	/// <param name="duplex">The value, or <see langword="null"/>.</param>
+	/// <returns>The mode, or <see langword="null"/> if there is none.</returns>
+	internal static DuplexMode? ToDuplexMode(short? duplex)
+	{
+		return duplex switch
+		{
+			DevModeConstants.DuplexSimplex    => DuplexMode.OneSided,
+			DevModeConstants.DuplexVertical   => DuplexMode.LongEdge,
+			DevModeConstants.DuplexHorizontal => DuplexMode.ShortEdge,
+			_                                 => null
+		};
+	}
+
+	/// <summary>
+	/// Maps a DMCOLOR_* value to a colour mode.
+	/// </summary>
+	/// <param name="color">The value, or <see langword="null"/>.</param>
+	/// <returns>The mode, or <see langword="null"/> if there is none.</returns>
+	internal static ColorMode? ToColorMode(short? color)
+	{
+		return color switch
+		{
+			DevModeConstants.ColorMonochrome => ColorMode.Monochrome,
+			DevModeConstants.ColorColor      => ColorMode.Color,
+			_                                => null
+		};
+	}
+
+	/// <summary>
+	/// Gets the trays a driver lists.
+	/// </summary>
+	/// <param name="record">The driver's capabilities.</param>
+	/// <returns>The trays, each with its DMBIN_* number as its ID.</returns>
+	internal static List<InputTray> ToInputTrays(WindowsCapabilitiesRecord record)
+	{
+		ArgumentNullException.ThrowIfNull(record);
+
+		return record.Bins
+			.Select(bin => new InputTray { Id = bin.Id.ToString(CultureInfo.InvariantCulture), Name = bin.Name })
+			.ToList();
+	}
+
+	/// <summary>
+	/// Gets the paper types a driver lists.
+	/// </summary>
+	/// <param name="record">The driver's capabilities.</param>
+	/// <returns>The types, each with its DMMEDIA_* number as its ID.</returns>
+	internal static List<MediaType> ToMediaTypes(WindowsCapabilitiesRecord record)
+	{
+		ArgumentNullException.ThrowIfNull(record);
+
+		return record.MediaTypes
+			.Select(type => new MediaType { Id = type.Id.ToString(CultureInfo.InvariantCulture), Name = type.Name })
+			.ToList();
 	}
 
 	/// <summary>

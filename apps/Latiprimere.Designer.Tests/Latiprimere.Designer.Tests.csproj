@@ -11,6 +11,11 @@
 		<ProjectReference Include="..\Latiprimere.Designer\Latiprimere.Designer.csproj" />
 	</ItemGroup>
 
+	<!-- A printer that takes jobs, as in the print dialog's own tests -->
+	<ItemGroup>
+		<Compile Include="..\..\tests\Latiprimere.Dialogs.Avalonia.Tests\Fakes\Office*.cs" LinkBase="Fakes" />
+	</ItemGroup>
+
 	<ItemGroup>
 		<!-- The window without a screen, for its toolbar and keys -->
 		<PackageReference Include="Avalonia.Headless" />

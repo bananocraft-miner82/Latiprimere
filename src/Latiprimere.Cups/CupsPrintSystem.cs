@@ -15,7 +15,7 @@ namespace Latiprimere.Cups;
 internal sealed class CupsPrintSystem : IPrintSystem
 {
 	/// <summary>The prefix of every printer identifier from this print system.</summary>
-	internal const string PrinterIdPrefix = "cups:";
+	internal const string PrinterIdPrefix = PrintSystemPrefixes.Cups;
 
 	private readonly IppPrintContext context;  // Client and settings shared with printers and jobs
 	private readonly CupsEndpoint endpoint;    // Where the scheduler is
@@ -47,6 +47,17 @@ internal sealed class CupsPrintSystem : IPrintSystem
 		get
 		{
 			return this.context.IsCups;
+		}
+	}
+
+	/// <summary>
+	/// Gets a value indicating whether its printers are queues of this Mac's own CUPS (ADR 0067).
+	/// </summary>
+	internal bool UsesMacOSFilters
+	{
+		get
+		{
+			return this.context.UsesMacOSFilters;
 		}
 	}
 

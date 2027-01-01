@@ -14,6 +14,32 @@ public sealed class PdfiumDocumentTests
 	private const int PageHeight = 842;
 
 	[Fact]
+	public void GivenAFilledInFormWhenRenderedThenItsFieldsThatPrintAreOnThePage()
+	{
+		// Arrange
+		using IRasterDocument document = new PdfiumRasterizer().Open(new MemoryStream(FormPdf.Create(hasLayer: true)));
+		RasterBand band = RasterBand.Create(400, 300, 0, 300, RasterPixelFormat.Bgra32);
+		byte[] pixels = new byte[band.ByteCount];
+
+		(int Red, int Green, int Blue) read(int x, int y)
+		{
+			int start = ((y * 400) + x) * 4;
+
+			return (pixels[start + 2], pixels[start + 1], pixels[start]);
+		}
+
+		// Act
+		document.RenderBand(0, band, pixels);
+
+		// Assert
+		Assert.Equal((0, 0, 255), read(FormPdf.Field.X, FormPdf.Field.Y));
+		Assert.Equal((0, 0, 255), read(FormPdf.TickedBox.X, FormPdf.TickedBox.Y));
+		Assert.Equal((255, 255, 0), read(FormPdf.Highlight.X, FormPdf.Highlight.Y));
+		Assert.InRange(FormPdf.CountText(read), 500, 5000);
+		Assert.All([FormPdf.HiddenField, FormPdf.ScreenOnlyField, FormPdf.LayeredField], place => Assert.Equal((255, 255, 255), read(place.X, place.Y)));
+	}
+
+	[Fact]
 	public void GivenWholePageBandWhenRenderBandThenDrawsContentInPlaceOnWhite()
 	{
 		// Arrange
@@ -445,6 +471,44 @@ public sealed class PdfiumDocumentTests
 		Assert.Equal((0, 0, 0), PdfiumDocumentTests.ReadPixel(pixels, band, 21, PdfiumDocumentTests.PageHeight - 22));
 		Assert.Equal((0, 0, 0), PdfiumDocumentTests.ReadPixel(pixels, band, 516, PdfiumDocumentTests.PageHeight - 267));
 		Assert.Equal((255, 255, 255), PdfiumDocumentTests.ReadPixel(pixels, band, 5, 5));
+	}
+
+	/// <summary>
+	/// A garbage collection that starts as PDFium asks whether to pause must not harm the process. Without
+	/// <c>PdfiumPause.HasPassed</c> this ends the test process with "attempted to call a UnmanagedCallersOnly method from
+	/// managed code", in a Release build only, as .NET must have optimised the code.
+	/// </summary>
+	[Fact]
+	public void GivenConstantGarbageCollectionsWhenABusyPageIsRenderedThenTheProcessLivesOn()
+	{
+		// Arrange
+		using MemoryStream content = new MemoryStream(BusyPagePdf.Create());
+		using IRasterDocument document = new PdfiumRasterizer().Open(content);
+		RasterBand band = RasterBand.Create(PdfiumDocumentTests.PageWidth, PdfiumDocumentTests.PageHeight, 0, PdfiumDocumentTests.PageHeight);
+		byte[] pixels = new byte[band.ByteCount];
+		Thread collector = new Thread(PdfiumDocumentTests.CollectManyTimes) { IsBackground = true };
+		collector.Start();
+
+		// Act
+		do
+		{
+			document.RenderBand(0, band, pixels);
+		}
+		while (collector.IsAlive);
+
+		// Assert
+		Assert.Equal((0, 0, 0), PdfiumDocumentTests.ReadPixel(pixels, band, 21, PdfiumDocumentTests.PageHeight - 22));
+	}
+
+	/// <summary>
+	/// Collects garbage thousands of times, one straight after another.
+	/// </summary>
+	private static void CollectManyTimes()
+	{
+		for (int collection = 0; collection < 5000; collection++)
+		{
+			GC.Collect(0);
+		}
 	}
 
 	private static IRasterDocument OpenOnePage()

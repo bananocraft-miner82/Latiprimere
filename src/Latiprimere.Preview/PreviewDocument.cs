@@ -36,6 +36,7 @@ public sealed class PreviewDocument : IRasterDocument
 
 	private const byte White = 0xFF;          // White in grey and in each colour channel, and the unused byte
 	private const int QuarterTurns = 4;       // Turns in a whole turn
+	private const int UnitsPerPoint = 100;    // How finely GetSheet places pages
 
 	private readonly IRasterDocument document; // The document as printed: the PDF, or the image or text laid out as one
 	private readonly IRasterDocument source;   // The document read, the same unless its pages are placed on sheets
@@ -273,6 +274,48 @@ public sealed class PreviewDocument : IRasterDocument
 		{
 			this.source.Dispose();
 		}
+	}
+
+	/// <summary>
+	/// Describes a page as shown, for the document's pages to be placed on a page of a new PDF: with the code that places
+	/// them to be drawn, so the two can't differ.
+	/// </summary>
+	/// <param name="pageIndex">The zero-based page index.</param>
+	/// <returns>The page's size, and where each of the document's pages on it goes.</returns>
+	internal PdfSheet GetSheet(int pageIndex)
+	{
+		PreviewPage page = this.GetPage(pageIndex);
+		double resolution = Units.PointsPerInch * PreviewDocument.UnitsPerPoint;
+
+		(RasterRotation placed, int x, int y, int width, int height) = PagePlacement.Place
+		(
+			page.ContentSize,
+			page.Placement,
+			(int)Math.Round(page.Size.WidthPoints * PreviewDocument.UnitsPerPoint),
+			(int)Math.Round(page.Size.HeightPoints * PreviewDocument.UnitsPerPoint),
+			resolution
+		);
+
+		IEnumerable<SheetDocument.Cell> cells = this.document is SheetDocument sheet
+			? sheet.GetCells(pageIndex, width, height, placed)
+			: [new SheetDocument.Cell(pageIndex, 0, 0, width, height, placed)];
+
+		return new PdfSheet
+		{
+			Size = page.Size,
+			Placements =
+			[
+				.. cells.Select(cell => new PdfPlacement
+				(
+					cell.PageIndex,
+					(double)(x + cell.X) / PreviewDocument.UnitsPerPoint,
+					(double)(y + cell.Y) / PreviewDocument.UnitsPerPoint,
+					(double)cell.Width / PreviewDocument.UnitsPerPoint,
+					(double)cell.Height / PreviewDocument.UnitsPerPoint,
+					cell.Rotation
+				))
+			]
+		};
 	}
 
 	/// <summary>
