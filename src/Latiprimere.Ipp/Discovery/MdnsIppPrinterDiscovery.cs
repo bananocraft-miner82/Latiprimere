@@ -61,10 +61,10 @@ internal sealed class MdnsIppPrinterDiscovery : IIppPrinterDiscovery
 	}
 
 	/// <summary>
-	/// Works out what a search by UUID found: the printer, from the services still announced, and the hosts, from
+	/// Works out what a search by UUID found: the printer, from the services found, and the hosts, from
 	/// every announcement of the UUID.
 	/// </summary>
-	/// <param name="services">The services announced at the end of the search.</param>
+	/// <param name="services">The services found, each as last announced.</param>
 	/// <param name="announcements">Every announcement of the UUID during it.</param>
 	/// <param name="uuid">The normalised UUID.</param>
 	/// <returns>The result.</returns>

@@ -342,6 +342,22 @@ public sealed class CupsPrintSystemFactoryTests
 		Assert.True(failing.NamesBannersAsCups);
 	}
 
+	[Theory]
+	[InlineData("/private/var/run/cupsd", true)]
+	[InlineData("localhost:631", false)]
+	[InlineData("printserver:631", false)]
+	public void GivenAServerWhenCreateThenOnlyAMacsOwnUsesMacOSFilters(string server, bool isThisMachine)
+	{
+		// Arrange — localhost may be a container's Linux CUPS
+		CupsOptions options = new CupsOptions { Server = server };
+
+		// Act
+		using CupsPrintSystem printSystem = Assert.IsType<CupsPrintSystem>(CupsPrintSystemFactory.Create(options));
+
+		// Assert
+		Assert.Equal(isThisMachine && OperatingSystem.IsMacOS(), printSystem.UsesMacOSFilters);
+	}
+
 	[Fact]
 	public void GivenInvalidEnvironmentServerWhenCreateThenReturnsSupportedPrintSystemInsteadOfThrowing()
 	{

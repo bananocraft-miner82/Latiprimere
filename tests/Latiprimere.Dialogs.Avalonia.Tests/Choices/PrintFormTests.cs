@@ -302,6 +302,20 @@ public sealed class PrintFormTests
 	}
 
 	[Fact]
+	public void GivenCopiesWhenCollatingIsLeftAloneThenItIsNamedAsCollatedAndLeftUnset()
+	{
+		// Arrange
+		PrintForm form = new PrintFormSetupBuilder().WithStart(new PrintOptions { Copies = 2 }).BuildForm();
+
+		// Act
+		string label = form.Main.Collate.Choices[0].Label;
+
+		// Assert
+		Assert.Equal(DialogStrings.CollateDefault, label);
+		Assert.Null(form.Build().Options!.Collate);
+	}
+
+	[Fact]
 	public void GivenBorderlessTickedWhenThePaperCannotBePrintedToTheEdgeThenItIsNotUsedAndSaysSo()
 	{
 		// Arrange — A4 can be printed to the edge, A5 can't

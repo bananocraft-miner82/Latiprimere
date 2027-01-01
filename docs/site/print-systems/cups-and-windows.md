@@ -104,7 +104,14 @@ Latiprimere sends `PrintOptions.Orientation` to CUPS as IPP's `orientation-reque
 - In testing with CUPS 2.4 on Linux and its CUPS-PDF printer, a portrait PDF printed with `Landscape` came out portrait: the PDF's own layout won.
 - macOS's CUPS turned the portrait page onto landscape paper at its full size, so its top and bottom were cut off.
 
-So with an orientation, Latiprimere also sends `print-scaling` as `auto-fit`, which asks CUPS to shrink a page only when it doesn't fit the paper, as Latiprimere does itself when it renders the pages. A `cups:fit-to-page`, `cups:scaling` or `ipp:print-scaling` vendor option of your own is sent instead. To be sure of landscape, make the PDF's pages landscape when you create it.
+With an orientation, Latiprimere also sends `print-scaling` as `auto-fit`, which asks CUPS to shrink a page only when it doesn't fit the paper, as Latiprimere does itself when it renders the pages. macOS's CUPS ignores that for a PDF, so on a Mac's own CUPS Latiprimere does this instead:
+
+- **Landscape and the reverse orientations:** it turns the pages and shrinks them to fit before sending them. That needs `Latiprimere.Rendering.Pdfium`, registered with `AddLatiprimerePdfium()`; without it, the page's ends are cut off as before. A PDF that is protected, or has a password, isn't turned either.
+- **Any other PDF:** it sends CUPS's own `fit-to-page`, so a page larger than its paper is shrunk to the area the printer can print, rather than cropped. A page the size of the paper prints as it is, and a smaller one is centred at its own size.
+
+A `cups:fit-to-page`, `cups:scaling` or `ipp:print-scaling` vendor option of your own is sent instead, and then Latiprimere neither turns nor shrinks the pages: `ipp:print-scaling` as `none` prints them at their own size. To be sure of landscape everywhere, make the PDF's pages landscape when you create it.
+
+A Mac's CUPS that you reach over the network, with `CupsOptions.Server`, is treated as any other CUPS server.
 
 In the same tests, the paper size and monochrome came out as chosen.
 

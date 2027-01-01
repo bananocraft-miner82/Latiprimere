@@ -16,7 +16,7 @@ public sealed class RunningSample : IAsyncDisposable
 	/// <summary>
 	/// Initialises a new instance of the <see cref="RunningSample"/> class and starts the program.
 	/// </summary>
-	/// <param name="startInfo">How to start it, with both outputs redirected.</param>
+	/// <param name="startInfo">How to start it, with its input and both outputs redirected.</param>
 	/// <exception cref="InvalidOperationException">The program didn't start.</exception>
 	internal RunningSample(ProcessStartInfo startInfo)
 	{
@@ -29,6 +29,8 @@ public sealed class RunningSample : IAsyncDisposable
 			throw new InvalidOperationException($"{startInfo.FileName} didn't start.");
 		}
 
+		// Nobody is there to answer a sample that asks something, and the terminal's input would keep it waiting
+		this.process.StandardInput.Close();
 		this.process.BeginOutputReadLine();
 		this.process.BeginErrorReadLine();
 	}

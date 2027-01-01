@@ -21,6 +21,38 @@ public sealed class SharpIppClientAdapterTests
 	private static readonly Uri PrinterUri = new Uri("ipp://192.0.2.10/ipp/print"); // A printer that can't be reached
 
 	[Fact]
+	public async Task GivenAJobAcceptedWithoutSomeSettingsWhenValidatedThenTheirNamesAreReturned()
+	{
+		// Arrange — as the HP ENVY 5540 answers: successful-ok-ignored-or-substituted-attributes, and the names in the
+		// unsupported attributes group, with the out-of-band value "unsupported"
+		byte[] response =
+		[
+			0x01, 0x01, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01,
+			0x01,
+			0x47, 0x00, 0x12, .. "attributes-charset"u8, 0x00, 0x05, .. "utf-8"u8,
+			0x48, 0x00, 0x1B, .. "attributes-natural-language"u8, 0x00, 0x02, .. "en"u8,
+			0x05,
+			0x10, 0x00, 0x06, .. "copies"u8, 0x00, 0x00,
+			0x10, 0x00, 0x0D, .. "print-quality"u8, 0x00, 0x00,
+			0x03
+		];
+
+		StubHttpMessageHandler stub = new StubHttpMessageHandler(HttpStatusCode.OK, "application/ipp", response);
+		using SharpIppClientAdapter client = new SharpIppClientAdapter(new HttpClient(stub));
+
+		ValidateJobRequest request = new ValidateJobRequest
+		{
+			OperationAttributes = new ValidateJobOperationAttributes { PrinterUri = new IppValue<Uri>(SharpIppClientAdapterTests.PrinterUri) }
+		};
+
+		// Act
+		IReadOnlyList<string> ignored = await client.ValidateJobAsync(request, IppVendorAttributes.None, TestContext.Current.CancellationToken);
+
+		// Assert
+		Assert.Equal(["copies", "print-quality"], ignored);
+	}
+
+	[Fact]
 	public async Task GivenConnectTimeoutWhenRequestSentThenThrowsPrinterUnreachableExceptionKeepingTheTimeout()
 	{
 		// Arrange — what SocketsHttpHandler throws when ConnectTimeout runs out
@@ -972,6 +1004,42 @@ public sealed class SharpIppClientAdapterTests
 	}
 
 	[Fact]
+	public async Task GivenNoQueuesWhenCupsPrintersRequestedThenReturnsNone()
+	{
+		// Arrange — CUPS answers CUPS-Get-Printers with client-error-not-found (0x0406), "No destinations added.", when
+		// it has no queues, as on a new Mac
+		byte[] response = SharpIppClientAdapterTests.CreateIppResponse(0x0406);
+		StubHttpMessageHandler stub = new StubHttpMessageHandler(HttpStatusCode.OK, "application/ipp", response);
+		using SharpIppClientAdapter client = new SharpIppClientAdapter(new HttpClient(stub, disposeHandler: true));
+
+		// Act
+		CUPSGetPrintersResponse printers = await client.GetCupsPrintersAsync(SharpIppClientAdapterTests.CreateCupsPrintersRequest(), TestContext.Current.CancellationToken);
+
+		// Assert
+		Assert.Empty(printers.PrintersAttributes ?? []);
+	}
+
+	[Theory]
+	[InlineData(0x0400)]
+	[InlineData(0x0403)]
+	[InlineData(0x0500)]
+	public async Task GivenOtherErrorStatusWhenCupsPrintersRequestedThenThrowsPrintException(int statusCode)
+	{
+		// Arrange — statusCode is client-error-bad-request, client-error-forbidden or server-error-internal-error
+		// (provided by InlineData above): only not-found means "no queues"
+		byte[] response = SharpIppClientAdapterTests.CreateIppResponse((short)statusCode);
+		StubHttpMessageHandler stub = new StubHttpMessageHandler(HttpStatusCode.OK, "application/ipp", response);
+		using SharpIppClientAdapter client = new SharpIppClientAdapter(new HttpClient(stub, disposeHandler: true));
+
+		// Act
+		Func<Task> request = () => client.GetCupsPrintersAsync(SharpIppClientAdapterTests.CreateCupsPrintersRequest(), TestContext.Current.CancellationToken);
+
+		// Assert
+		PrintException exception = await Assert.ThrowsAsync<PrintException>(request);
+		Assert.Equal(statusCode, exception.NativeErrorCode);
+	}
+
+	[Fact]
 	public async Task GivenOtherErrorStatusWhenCupsDefaultPrinterRequestedThenThrowsPrintException()
 	{
 		// Arrange — client-error-bad-request (0x0400): only not-found means "no default"
@@ -1364,6 +1432,22 @@ public sealed class SharpIppClientAdapterTests
 		StubHttpMessageHandler stub = new StubHttpMessageHandler(statusCode, "text/html", page);
 
 		return new SharpIppClientAdapter(new HttpClient(stub, disposeHandler: true), sendsCredentials);
+	}
+
+	/// <summary>
+	/// Creates a request for a CUPS server's queues.
+	/// </summary>
+	/// <returns>The request.</returns>
+	private static CUPSGetPrintersRequest CreateCupsPrintersRequest()
+	{
+		return new CUPSGetPrintersRequest
+		{
+			OperationAttributes = new CUPSGetPrintersOperationAttributes
+			{
+				PrinterUri         = new IppValue<Uri>(new Uri("ipp://printserver:631/")),
+				RequestingUserName = new StringWithLanguage("ann")
+			}
+		};
 	}
 
 	/// <summary>

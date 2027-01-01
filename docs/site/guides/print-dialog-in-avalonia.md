@@ -114,7 +114,7 @@ Good to know about **Save with selected print settings…**:
 The dialog offers the usual settings, where the printer has them: copies, pages, paper, orientation, colour, two-sided, and under **More settings** the tray, paper type, quality and so on. Office settings such as a PIN, a label printer's settings and the printer's own are left out, as most users would find them confusing. Add them to `OfferedOptions` if yours need them:
 
 ```csharp
-// Set and not offered: always used, and a printer that can't do it refuses the job
+// Set and not offered: always used, and a printer that can't do it refuses the job or ignores it
 dialog.Options = new PrintOptions { Duplex = DuplexMode.LongEdge };
 dialog.OfferedOptions &= ~PrintOptionKinds.Duplex;
 
@@ -133,7 +133,7 @@ What happens to a setting depends on whether it is offered too:
 | In `Options` | In `OfferedOptions` | What happens |
 |---|---|---|
 | Yes | Yes | The user starts from it. On a printer that can't do it, it goes back to the printer's default, and the dialog says so |
-| Yes | No | It is always used, and isn't shown. A printer that can't do it refuses the job |
+| Yes | No | It is always used, and isn't shown. A printer that can't do it refuses the job or ignores it |
 | No | Yes | The user starts from the printer's default |
 
 So a setting your app depends on, such as a PIN of its own for a confidential document, belongs in `Options` only.

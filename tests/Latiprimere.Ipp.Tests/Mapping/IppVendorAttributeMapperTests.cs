@@ -254,6 +254,25 @@ public sealed class IppVendorAttributeMapperTests
 		Assert.Equal(expected, setsScaling);
 	}
 
+	[Theory]
+	[InlineData("ipp:multiple-document-handling", true, true)]
+	[InlineData("cups:multiple-document-handling", true, false)]
+	[InlineData("cups:collate", true, false)]
+	[InlineData("cups:fit-to-page", false, false)]
+	[InlineData("windows:multiple-document-handling", false, false)]
+	public void GivenAVendorOptionWhenSetsCollationThenFindsThoseThatSayHowCopiesAreMade(string key, bool forCups, bool forNetworkPrinter)
+	{
+		// Arrange — only CUPS reads cups: keys
+		Dictionary<string, string> options = new Dictionary<string, string> { [key] = "true" };
+
+		// Act
+		bool cups = IppVendorAttributeMapper.SetsCollation(options, IppVendorAttributeMapper.CupsPrefixes);
+		bool network = IppVendorAttributeMapper.SetsCollation(options, IppVendorAttributeMapper.NetworkPrefixes);
+
+		// Assert
+		Assert.Equal((forCups, forNetworkPrinter), (cups, network));
+	}
+
 	[Fact]
 	public void GivenACupsScalingOptionWhenSetsScalingForANetworkPrinterThenIgnoresIt()
 	{

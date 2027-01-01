@@ -269,6 +269,53 @@ public sealed class IppPrinterTests
 	}
 
 	[Theory]
+	[InlineData(2, null, "separate-documents-collated-copies")]
+	[InlineData(2, true, "separate-documents-collated-copies")]
+	[InlineData(2, false, "separate-documents-uncollated-copies")]
+	[InlineData(1, null, null)]
+	public async Task GivenCopiesWhenSubmittedThenTheyAreCollatedUnlessTheJobSaysNot(int copies, bool? collate, string? expected)
+	{
+		// Arrange — left to the printer, macOS's CUPS made each page's copies together for the HP ENVY 5540
+		FakeIppClient client = new FakeIppClient();
+		IppPrinter printer = IppPrinterTests.CreatePrinter(client);
+		using MemoryStream document = new MemoryStream(new byte[] { 0x25, 0x50, 0x44, 0x46 });
+
+		// Act
+		await printer.SubmitAsync(PrintContent.FromPdf(document), new PrintOptions { Copies = copies, Collate = collate }, TestContext.Current.CancellationToken);
+
+		// Assert
+		PrintJobRequest request = Assert.IsType<PrintJobRequest>(client.LastPrintJobRequest);
+		Assert.Equal(expected, request.JobTemplateAttributes?.MultipleDocumentHandling?.Value.Value);
+	}
+
+	[Theory]
+	[InlineData("ipp:multiple-document-handling", "separate-documents-uncollated-copies")]
+	[InlineData("cups:multiple-document-handling", "single-document")]
+	[InlineData("cups:collate", "false")]
+	public async Task GivenTheCallersOwnCollationOptionWhenCopiesAreSubmittedToCupsThenOnlyTheirsIsSent(string key, string value)
+	{
+		// Arrange
+		FakeIppClient client = new FakeIppClient();
+
+		IppPrintContext context = new IppPrintContextBuilder()
+			.WithClient(client)
+			.WithVendorOptionPrefixes(IppVendorAttributeMapper.CupsPrefixes)
+			.Build();
+
+		IppPrinter printer = new IppPrinter(context, IppPrinterTests.PrinterUri, new PrinterInfo { Id = "cups:Office", Name = "Office" });
+		using MemoryStream document = new MemoryStream(new byte[] { 0x25, 0x50, 0x44, 0x46 });
+		PrintOptions options = new PrintOptions { Copies = 2, VendorOptions = new Dictionary<string, string> { [key] = value } };
+
+		// Act
+		await printer.SubmitAsync(PrintContent.FromPdf(document), options, TestContext.Current.CancellationToken);
+
+		// Assert — the default isn't sent beside it, which would refuse the job as set twice
+		Assert.Null(client.LastPrintJobRequest?.JobTemplateAttributes?.MultipleDocumentHandling);
+		IppAttribute attribute = Assert.Single(Assert.IsType<IppVendorAttributes>(client.LastVendorAttributes).Job);
+		Assert.Equal(key[(key.IndexOf(':', StringComparison.Ordinal) + 1)..], attribute.Name);
+	}
+
+	[Theory]
 	[InlineData(PageOrientation.Landscape, Orientation.Landscape)]
 	[InlineData(PageOrientation.Portrait, Orientation.Portrait)]
 	public async Task GivenAnOrientationWhenAPdfIsSubmittedThenAsksForAutoFitWithIt(PageOrientation orientation, Orientation expected)
@@ -876,6 +923,27 @@ public sealed class IppPrinterTests
 		// Assert
 		Assert.Single(client.ValidateJobRequests);
 		Assert.NotNull(client.LastPrintJobRequest);
+	}
+
+	[Theory]
+	[InlineData(new string[0], null)]
+	[InlineData(new[] { "print-quality", "media" }, "print-quality, media")]
+	public async Task GivenPrinterThatIgnoresSettingsWhenSubmitThenSendsTheJobAndWarnsOfThem(string[] ignored, string? expected)
+	{
+		// Arrange — it accepts the job all the same, as the HP ENVY 5540 does
+		FakeIppClient client = new FakeIppClient { IgnoredAttributes = ignored };
+		RecordingLogger logger = new RecordingLogger();
+		IppPrinter printer = IppPrinterTests.CreateValidatingPrinter(client, [IppOperation.PrintJob, IppOperation.ValidateJob], logger);
+		using MemoryStream document = new MemoryStream(new byte[] { 0x25, 0x50, 0x44, 0x46 });
+
+		// Act
+		await printer.SubmitAsync(PrintContent.FromPdf(document), PrintOptions.Default, TestContext.Current.CancellationToken);
+
+		// Assert
+		Assert.NotNull(client.LastPrintJobRequest);
+		string[] warnings = [.. logger.Entries.Where(entry => entry.Level == Microsoft.Extensions.Logging.LogLevel.Warning).Select(entry => entry.Message)];
+		Assert.Equal(expected is null ? 0 : 1, warnings.Length);
+		Assert.All(warnings, warning => Assert.Contains(expected!, warning, StringComparison.Ordinal));
 	}
 
 	[Fact]

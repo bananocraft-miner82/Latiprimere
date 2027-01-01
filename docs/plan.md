@@ -188,7 +188,7 @@ Broken into work packages P3-1 to P3-9, with what exists and the decisions taken
 - [ ] IPPS (TLS) and authentication. Built 2026-11-18 (P3-5, [ADR 0037](decisions/0037-ipps-and-authentication.md)): pinned certificates by SHA-256 fingerprint or a callback, credentials sent only over IPPS, and IPPS preferred for discovered printers once trust is configured. Checked over real TLS on the scripted printer; the HP over `ipps://` waits for the manual check. Windows queues sent over IPP take the same settings since 2026-11-20 ([ADR 0042](decisions/0042-ipps-for-windows-queues-and-uri-authentication.md))
 - [x] Optionally persist the remembered addresses of name IDs, so a printer that stops answering mDNS while asleep is still found after a restart (the HP ENVY did this on 2026-11-12). Done 2026-11-18 (P3-6, [ADR 0038](decisions/0038-remembered-addresses.md)): `IppNetworkOptions.AddressStorePath`
 - [x] Documentation site and samples (console, ASP.NET Core, worker service). Done 2026-11-19 (P3-7), with the API reference ([ADR 0039](decisions/0039-api-reference.md)), and reviewed again against the 1.0 API (P3-9)
-- [ ] macOS verification on real hardware
+- [x] macOS verification on real hardware (2027-01-01, P3-8: see [progress.md](progress.md))
 - [ ] `1.0.0` release, after Phase 4 (Phase 4's decision D1): the first stable release, `11.0.<n>` (Phase 3's decision D8). The sign-off and the switch are listed in [releasing.md](releasing.md#the-first-stable-release-10); the switch is ready to run (2026-11-20)
 
 ### Phase 4: PCLm, images and text, and events (before 1.0)

@@ -8,9 +8,100 @@ Newest entries first. Each entry records what was done, what was learned, and wh
 |---|---|
 | Phase | 4: PCLm, images and text, and events, before 1.0 ([phase-4-plan.md](phase-4-plan.md), accepted 2026-11-20). P4-1 to P4-6 and P4-8 to P4-10 done ([ADR 0045](decisions/0045-pdf-writer.md) to [ADR 0049](decisions/0049-following-printers-and-jobs.md), [ADR 0054](decisions/0054-rasteriser-options.md) to [ADR 0057](decisions/0057-api-review-phase-4.md)), with printable area and borderless printing brought into 1.0 ([ADR 0061](decisions/0061-printable-area-and-borderless-printing.md), [ADR 0062](decisions/0062-api-review-printable-area.md)). P4-7, the sign-off's additions, to come. Phase 3 ([phase-3-plan.md](phase-3-plan.md)) is done but for its checks on the HP, the Mac (P3-8) and the stable switch, which wait for the sign-off |
 | Released | `11.0.16-preview`, tagged 2026-12-27, with everything merged since `11.0.15-preview`: resolution and pages per sheet (#84); the designer's rework, the Panel and its flow modes (#87, #88); office and label settings and job accounting (#90); shared source in `Latiprimere.Common` (#91); Kerberos (#92); several documents in one job (#93); the outbox (#95); embedded fonts (#96); documents as ZPL and ESC/POS (#97); and typing on the designer's pages (#98). The next release is a preview, or the first stable one, 1.0, after the sign-off ([releasing.md](releasing.md#the-first-stable-release-10)) |
-| State | Merged into `main` since `11.0.16-preview`, not yet released: scanning ([ADR 0091](decisions/0091-scanning-fax-and-cloud-printing.md), #101, 2026-12-28), and cloud printing, CP-1 to CP-7 ([ADR 0094](decisions/0094-cloud-printing.md), #102, 2026-12-29). Also the print dialog (#103), its Save as PDF (#104), the scan dialog (#105), and both sides in two passes (#106). Not yet merged: the scan dialog's page tools, on `feature/scan-dialog-page-tools`. Not yet tried on paper: the ZPL and ESC/POS builders, documents as either, and AppSocket |
-| Next step | Trying the page tools on real scans ([ADR 0103](decisions/0103-page-tools-in-the-scan-dialog.md), PT-1 to PT-4 built on `feature/scan-dialog-page-tools`), and both sides in two passes on the Canon ([ADR 0102](decisions/0102-both-sides-on-a-one-sided-feeder.md)). Then reading the text of scans (OCR), with a trial and an ADR of its own. The dialog is built, SD-1 to SD-4 ([ADR 0099](decisions/0099-scan-dialog-for-avalonia.md), accepted 2026-12-30), and reviewed, and its API review accepted ([ADR 0101](decisions/0101-api-review-scan-dialog.md)). Before its release: its Dutch checked by someone fluent, and paper in a real feeder. The crash while PDFium draws a page is fixed (see the entry below); every release since 11.0.11-preview has it. Save as PDF in the print dialog is built, SP-1 to SP-3 ([ADR 0098](decisions/0098-save-as-pdf-in-the-print-dialog.md)), and its API review accepted ([ADR 0100](decisions/0100-api-review-save-as-pdf.md)). The print dialog for Avalonia is built, PD-1 to PD-6 ([ADR 0096](decisions/0096-print-dialog-for-avalonia.md)). Its API review is accepted ([ADR 0097](decisions/0097-api-review-print-dialog.md)). Before its release: its Dutch checked by a native speaker, and printing by hand. Still open on finished work: cloud printing's trial across the internet and an independent security review before 1.0; and a PIN and an account through a Windows queue's IPP route ([ADR 0084](decisions/0084-office-and-label-settings-and-job-accounting.md)). Universal Print (CP-8) waits for a tenant |
-| Blockers | The sign-off waits on the HP being on and on access to a Mac; 1.0 also waits on the completed licence, whose Cover Page needs the KvK number once the business is registered. Owner: delete the leftover branches `post-release/v11.0.4-preview` and `post-release/v11.0.6-preview`, and reserve the `Latiprimere.` ID prefix on nuget.org ([releasing.md](releasing.md#one-time-setup-owner)). |
+| State | Merged into `main` since `11.0.16-preview`, not yet released: scanning ([ADR 0091](decisions/0091-scanning-fax-and-cloud-printing.md), #101, 2026-12-28), and cloud printing, CP-1 to CP-7 ([ADR 0094](decisions/0094-cloud-printing.md), #102, 2026-12-29). Also the print dialog (#103), its Save as PDF (#104), the scan dialog (#105), and both sides in two passes (#106), and the scan dialog's page tools (#107). Not yet merged: the Mac checks and their fixes, on `feature/fix-mac-issues`. Not yet tried on paper: the ZPL and ESC/POS builders, documents as either, and AppSocket |
+| Next step | The rest of the sign-off on the HP, once it has black ink, and its Windows queue ([releasing.md](releasing.md#1-the-sign-off)). The Mac's part is done (see the entry below), and so is trying both sides in two passes on the Canon ([ADR 0102](decisions/0102-both-sides-on-a-one-sided-feeder.md)). Also trying the page tools on real scans ([ADR 0103](decisions/0103-page-tools-in-the-scan-dialog.md), PT-1 to PT-4 built), then reading the text of scans (OCR), with a trial and an ADR of its own. The scan dialog is built, SD-1 to SD-4 ([ADR 0099](decisions/0099-scan-dialog-for-avalonia.md), accepted 2026-12-30), and reviewed, and its API review accepted ([ADR 0101](decisions/0101-api-review-scan-dialog.md)). Before its release: its Dutch checked by someone fluent. The crash while PDFium draws a page is fixed (see the entry below); every release since 11.0.11-preview has it. Save as PDF in the print dialog is built, SP-1 to SP-3 ([ADR 0098](decisions/0098-save-as-pdf-in-the-print-dialog.md)), and its API review accepted ([ADR 0100](decisions/0100-api-review-save-as-pdf.md)). The print dialog for Avalonia is built, PD-1 to PD-6 ([ADR 0096](decisions/0096-print-dialog-for-avalonia.md)). Its API review is accepted ([ADR 0097](decisions/0097-api-review-print-dialog.md)). Before its release: its Dutch checked by a native speaker, and printing by hand. Still open on finished work: cloud printing's trial across the internet and an independent security review before 1.0; and a PIN and an account through a Windows queue's IPP route ([ADR 0084](decisions/0084-office-and-label-settings-and-job-accounting.md)). Universal Print (CP-8) waits for a tenant |
+| Blockers | The sign-off waits on black ink for the HP; 1.0 also waits on the completed licence, whose Cover Page needs the KvK number once the business is registered. Owner: delete the leftover branches `post-release/v11.0.4-preview` and `post-release/v11.0.6-preview`, and reserve the `Latiprimere.` ID prefix on nuget.org ([releasing.md](releasing.md#one-time-setup-owner)). |
+---
+
+## 2027-01-01: The Mac checks finished
+
+**Run** (owner, at the printers and the Mac), on the same MacBook:
+
+| Check | Result |
+|---|---|
+| HP ENVY 5540 over IPPS, its fingerprint pinned | `manual.test-page` passed |
+| Canon TS7500i through the Mac's CUPS, a driverless queue | 7 passed, 2 skipped: black and white only, and the Windows queue |
+| The print dialog, from the demo: both queues, the preview, Save with selected print settings, and a landscape page on the HP | Worked |
+| The scan dialog, from the demo: a page on the Canon's glass, turned and handed to the app | Worked |
+| Both sides in two passes on the Canon's feeder, three numbered sheets ([ADR 0102](decisions/0102-both-sides-on-a-one-sided-feeder.md)) | Worked |
+| Ink levels, nothing printed | The HP 30% colour and no black level, the Canon 50% and 40%. "About right" to the owner |
+| Borderless, nothing printed | The HP lists it on 11 sizes |
+| The HP's details over IPP, nothing printed | Its web page, supplies page, icons and firmware (NBP1CN2023AR); it is identified on its display |
+| Identifying the HP over IPP | Its screen said "Connected to mobile devices." |
+| A refused option on the HP, `ipp:print-quality=6` | It printed all three pages: the HP ignores the option, as below |
+
+**Noticed by the owner:** in the print dialog, with Copies back at 1, Collate is switched off but still shows the last choice. That is meant: a setting switched off isn't sent, and its choice comes back with it, as for the sides of a booklet. No change made.
+
+**An option the printer doesn't have isn't refused by either printer.** Asked with Validate-Job, so nothing printed:
+- **Without `ipp-attribute-fidelity`, which Latiprimere doesn't send,** both accept print quality 6 with `successful-ok-ignored-or-substituted-attributes` and name it as unsupported. IPP allows that. Latiprimere takes it as a yes, and tells nobody. The HP does the same with a paper size it doesn't have.
+- **Sending `ipp-attribute-fidelity` isn't the answer:** the HP then refuses properly, but the Canon refuses even print quality 4, which it has.
+- **Nor is refusing whatever the printer names:** both name `copies` when asked for 2, yet both printed two copies on 2026-12-31, and both list 1 to 99.
+- So [ADR 0033](decisions/0033-validate-job.md) and the guide on network printers, which said a printer refuses such a job, were wrong for both.
+- **Changed** (owner: "Only log a warning"): the job still prints, and Latiprimere logs a warning that names the settings. The guide and the ADR are corrected.
+- **Checked** against both printers, through a relay that lets no job reach them: each job with print quality 6 logs the warning. Every suite passes on .NET 10 and 11, the CUPS and end-to-end ones included.
+- **The end-to-end tests no longer hang in a terminal:** the scanning example asks for another page, and waited for the keyboard. Samples are now started with no input.
+- **After a Mac restarts,** run `tools/macos-test-printers/install-test-printers.sh` again before the tests: its two servers stop, and jobs then stick on the `Raw` queue.
+
+**With this, P3-8, the Mac's part of the sign-off, is done:** Spikes 1 and 4 on 2026-12-31, and the manual checks over CUPS and direct IPP, below and above.
+
+**Still open for the sign-off on the HP,** which has run out of black ink: two copies over direct IPP again, as collated copies became the default after that check passed; its test page; and a borderless photo. Its Windows queue checks need the PC.
+
+---
+
+## 2026-12-31: Paper checks from the Mac, and collated copies by default
+
+**Run** (owner, at the printers), with the harness's `manual` mode on the same MacBook:
+
+| Printer | Route | Result |
+|---|---|---|
+| HP ENVY 5540 | Network, IPP | 6 passed, 3 skipped |
+| Canon TS7500i | Network, IPP | 6 passed, 3 skipped |
+| HP ENVY 5540 | The Mac's CUPS, a driverless queue | 5 passed, 2 failed, 2 skipped |
+
+Skipped on the network: landscape, which neither printer lists, black and white only, which neither has, and the Windows queue. Reverse landscape and reverse portrait came out right on both.
+
+**Found through the Mac's CUPS:**
+- **Two copies of three pages, two-sided, came out as 1, 2, 1, 2, 3, 3.** Fixed, as below.
+- **Landscape cuts off the page's ends,** as on 2026-11-25. macOS's `cgpdftoraster` ignores `print-scaling`, so the `auto-fit` sent since then does nothing there. Fixed, as below.
+- **A page larger than the paper chosen is cropped,** for the same reason: an A4 page on 4 x 6 inch paper. Here `fit-to-page` does shrink it. Over the network Latiprimere renders the pages and shrinks them itself. Fixed, as below.
+- **A tray alone says nothing about the paper in it.** With the photo tray and no `MediaSize`, an A4 page was sent and the HP stopped. The HP listed only its main tray's paper as loaded at the time, so Latiprimere couldn't tell. The check now asks for the paper's size as well.
+- **The HP's cancelled photo job was reported as completed.** The HP answered `job-canceled-by-user`, but macOS's own `ipp` backend ended without an error, so CUPS recorded the job as completed, and Latiprimere passes on what CUPS says. Not something Latiprimere can see from the queue.
+
+**Changed** (owner: "Make it the default"): copies are collated unless `Collate` is `false` ([ADR 0056](decisions/0056-typed-options-before-1-0.md#collated-by-default-2026-12-31)). The print dialog and the demo call the setting left alone "Default (collated)".
+
+**Fixed for a Mac's own CUPS** (owner: "Fix them all"), as set out in [ADR 0067](decisions/0067-reverse-orientations-and-more-colour-modes.md#turning-pages-for-macoss-cups-2026-12-31):
+- **A PDF with an orientation** is turned and shrunk by Latiprimere with PDFium, then sent as a page that is laid out already.
+- **Any other PDF** goes with `fit-to-page`. That also mends a landscape PDF printed with the defaults, which CUPS had printed upright and cropped.
+- **Checked without paper:** landscape, reverse landscape and a DL envelope through the Virtual-IPP queue, and the landscape pages again through `cupsfilter` with the HP queue's PPD. The whole page was there each time.
+- **Tests:** all suites pass on .NET 10 and 11 with the Mac's test queues. Eight of the new tests fail with the fix switched off.
+
+**Fixed in the tests:** the manual checks load PDFium on every system, not only on Windows, as neither printer takes PDF; and saving a printer's attributes takes more than 5,000 of them, which the HP has.
+
+**On paper again, with the fixes** (owner, at the HP, through the Mac's CUPS): two copies two-sided, landscape, reverse landscape and reverse portrait, and a page from a chosen tray on a chosen paper size. All 4 checks passed.
+
+**Left for the next day:** the HP over IPPS; the Canon through CUPS; the dialogs on a Mac; and two passes on the Canon.
+
+---
+
+## 2026-12-31: The first tests on a Mac, and three fixes
+
+**Run** (owner: "we need to run Mac-based tests"), on a MacBook with macOS 27.3 on Arm, its own CUPS with the test queues of `tools/macos-test-printers`, and the HP ENVY 5540 and Canon TS7500i on the network. Nothing was printed on paper.
+
+- **Spike 1:** the queues are listed, a PDF and raw data are submitted and cancelled, and a PDF to Virtual-IPP completes. It says 0 pages, where the checklist expects 3.
+- **Spike 4, part A:** a virtual printer that announces itself through Bonjour is listed, and prints by its name.
+- **The HP and the Canon:** status, ink levels and capabilities are read by name. The HP's scanner says it is stopped, as before.
+
+**Found and fixed,** on `feature/fix-mac-issues`:
+- **Printers and scanners went missing from searches that had found them,** as Tmds.MDns reports a device that doesn't answer its second query as gone. Its removals are now ignored ([ADR 0010](decisions/0010-direct-ipp-adapter-design.md)). It isn't only for Macs: it needs multicast that works, which the owner's Windows PC doesn't have, so it wasn't seen there. Before, 16 listings had the HP in 6 and the Canon in 9. After, 8 listings and 8 searches for scanners had both every time.
+- **A Mac without queues was listed as a CUPS that failed,** as CUPS answers `client-error-not-found`. It is now an empty list.
+- **Two end-to-end scenarios failed on a Mac** for want of the CUPS-PDF queue. `samples.examples.documents-printed` now skips there, and `cups.capabilities.printable-areas` checks the Virtual-IPP queue only.
+
+**Tested:** new tests for each fix in the library, seen to fail before it where they could be; `ipp.discovery.mdns`, which CI runs, now also searches for 4 seconds. Every suite passes on the Mac with its test queues and the end-to-end scenarios: 7,178 tests on .NET 10 and 6,666 on .NET 11, of which 157 and 153 skipped for want of Windows, the container, a realm or a person.
+
+**Not tried:** Windows and Linux with these fixes, which CI runs.
+
+**Next:** the checks on paper from the Mac (P3-8), its print and scan dialogs, and two passes on the Canon.
+
 ---
 
 ## 2026-12-31: The mouse wheel over a page that isn't drawn yet

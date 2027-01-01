@@ -102,3 +102,33 @@ A review after building found, and these were changed:
 - **Black and white to a printer taking only colour raster** wasn't thresholded; colour pixels are now made black or white by their luma.
 - **On Windows, auto's colour** is merged through the driver with `DocumentProperties` before `ResetDC`, so a driver that keeps its own copy of the setting takes it, and a driver that won't switch keeps its setting for the rest of the job, logged, rather than failing it.
 - **A rasteriser that can't turn smoothing off** says so with `NotSupportedException`; black and white is then rendered smoothed and still thresholded, rather than failing.
+
+## Turning pages for macOS's CUPS (2026-12-31)
+
+The paper checks on a Mac cut off a landscape page's ends on the HP's CUPS queue, though the job asked for `print-scaling` `auto-fit`. The owner decided: "Fix them all", for this and for pages larger than their paper.
+
+**What macOS's filters do,** measured with `cupsfilter` and the HP queue's PPD:
+
+| Sent with a PDF | Result |
+|---|---|
+| `print-scaling`, any value, or `scaling` | Ignored: the page is drawn at its full size |
+| `orientation-requested` 4 or 5 | Turned at its full size, so its ends are cut off |
+| `fit-to-page` | Shrunk if it is larger than the paper, never enlarged |
+| `fit-to-page` with `orientation-requested` 4, 5 or 6 | Shrunk, but not turned |
+| `fit-to-page`, a page the size of the paper | The same place and size as without it |
+| `fit-to-page`, a smaller page | Its own size, centred rather than in the bottom left corner |
+| Neither, a landscape page | Upright and cropped; with `fit-to-page`, turned and whole |
+| `number-up` | Pages placed whole, with or without `fit-to-page` |
+
+Images and text are fitted to the paper without either.
+
+**So, for this machine's own CUPS on macOS, and a PDF printed one page to a sheet:**
+- **Landscape, reverse landscape and reverse portrait** are laid out here on sheets of the job's paper, as raster jobs place them (`PagePlacement`), with the `IPdfComposer` of [ADR 0098](0098-save-as-pdf-in-the-print-dialog.md), and sent without an orientation. The composer is the one registered to combine documents, so there is no new API.
+- **Otherwise** `fit-to-page` goes in place of `print-scaling`.
+- **A vendor option that sizes, turns or places the pages** turns both off.
+
+**Limits:**
+- Without PDFium, or for a protected PDF, which the composer refuses, CUPS turns the pages and may cut them off, as before. The second is logged as a warning.
+- A PDF with a password isn't turned, as the new one would have none.
+- A page a point or so larger than the paper is shrunk to the printable area, about 97%, rather than by that point. The usual 595 by 842 point A4 isn't.
+- A CUPS server given by name isn't taken to be a Mac's, as its system isn't known.

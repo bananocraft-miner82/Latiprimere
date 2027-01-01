@@ -91,7 +91,7 @@ A sheet printed on one side gives a blank page, which the user can delete once t
 - **The logic:** pairs for 1, 2 and many sheets; the other order; numbers that differ; a pass that ends early and is resumed; the backs left out; two stacks after each other; the memory limit; closing between the passes.
 - **The window:** the steps by keyboard only, and what a screen reader is told.
 - **The simulated scanner** as one with a one-sided feeder.
-- **By hand,** on the owner's Canon.
+- **By hand,** on the owner's Canon: done 2027-01-01, with three numbered sheets, from a Mac.
 
 ### Work packages
 

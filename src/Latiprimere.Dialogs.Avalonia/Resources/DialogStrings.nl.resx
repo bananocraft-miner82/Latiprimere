@@ -26,6 +26,9 @@
 	<data name="OptionCollate" xml:space="preserve">
 		<value>Sorteren</value>
 	</data>
+	<data name="CollateDefault" xml:space="preserve">
+		<value>Standaard (gesorteerd)</value>
+	</data>
 	<data name="CollateOn" xml:space="preserve">
 		<value>Gesorteerd: 1, 2, 3, 1, 2, 3</value>
 	</data>

@@ -97,7 +97,8 @@ internal sealed partial class OptionsViewModel : ObservableObject
 		this.Collate = new ChoiceOptionViewModel(
 			DemoStrings.OptionCollate,
 			[new OptionChoice(DemoStrings.CollateOn, true), new OptionChoice(DemoStrings.CollateOff, false)],
-			this.Applies(PrintOptionKinds.Collate));
+			this.Applies(PrintOptionKinds.Collate),
+			DemoStrings.CollateDefault);
 
 		// Finishings as ticks, and vendor options as editors of their kind
 		this.Finishings =

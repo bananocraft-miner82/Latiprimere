@@ -48,15 +48,7 @@ internal static class DnsSdBrowser
 			.Select(links => new DirectSearch(types, collector, links, TimeSpan.FromMilliseconds(DnsSdBrowser.SecondQueryDelayMilliseconds)))
 			.ToList();
 
-		// Collect services from the browser's events: its own collection is cleared by StopBrowse, and isn't
-		// safe to read while it is being updated on the browser's threads
-		ServiceBrowser browser = new ServiceBrowser();
-		browser.ServiceAdded += collector.Browser_ServiceAdded;
-		browser.ServiceChanged += collector.Browser_ServiceAdded;
-		browser.ServiceRemoved += collector.Browser_ServiceRemoved;
-
-		// Read by the browser each time it queries, so set before it starts
-		DnsSdBrowser.ConfigureQueries(browser.QueryParameters);
+		ServiceBrowser browser = DnsSdBrowser.CreateBrowser(collector);
 
 		try
 		{
@@ -74,10 +66,10 @@ internal static class DnsSdBrowser
 		}
 		finally
 		{
-			// StopBrowse reports every known service as removed, so stop listening before stopping the browser
+			// The search is over: nothing that still arrives is collected
 			browser.ServiceAdded -= collector.Browser_ServiceAdded;
 			browser.ServiceChanged -= collector.Browser_ServiceAdded;
-			browser.ServiceRemoved -= collector.Browser_ServiceRemoved;
+
 			foreach (DirectSearch directSearch in directSearches)
 			{
 				await directSearch.DisposeAsync().ConfigureAwait(false);
@@ -85,6 +77,31 @@ internal static class DnsSdBrowser
 
 			browser.StopBrowse();
 		}
+	}
+
+	/// <summary>
+	/// Makes a browser, not yet started, that tells a collector what it finds.
+	/// </summary>
+	/// <param name="collector">Collects the announcements.</param>
+	/// <returns>The browser.</returns>
+	/// <remarks>
+	/// The browser's own collection isn't used: StopBrowse clears it, and it isn't safe to read while the browser's
+	/// threads update it. Its removals aren't either. It reports a device as gone a second after a query it didn't
+	/// answer, but a device that has just answered everyone waits a second before it does so again (RFC 6762, section
+	/// 6), so one that is on can miss the second query. A search is short, so what answered it is there.
+	/// </remarks>
+	internal static ServiceBrowser CreateBrowser(AnnouncementCollector collector)
+	{
+		ArgumentNullException.ThrowIfNull(collector);
+
+		ServiceBrowser browser = new ServiceBrowser();
+		browser.ServiceAdded += collector.Browser_ServiceAdded;
+		browser.ServiceChanged += collector.Browser_ServiceAdded;
+
+		// Read by the browser each time it queries, so set before it starts
+		DnsSdBrowser.ConfigureQueries(browser.QueryParameters);
+
+		return browser;
 	}
 
 	/// <summary>

@@ -140,11 +140,14 @@ Each retry sends the whole document again, so this only works with a seekable st
 
 ## Options the printer can't carry out
 
-A network printer refuses a job that asks for something it can't do, such as two-sided printing on a one-sided printer or a paper size it doesn't have, with a `PrintException` whose `NativeErrorCode` is the IPP status `0x040B` (client-error-attributes-or-values-not-supported). Its message names the setting.
+A network printer may do either of two things with a job that asks for something it can't do, such as a paper size it doesn't have:
 
-Before sending the document, Latiprimere asks the printer to check the job's settings with Validate-Job, so a refusal comes at once, without uploading the document first. It costs one short request per job, and is only sent to printers that list Validate-Job among their operations, as almost all do. A printer too busy to answer it is sent the job anyway, and checks it then. Set `ValidateJobs = false` to skip it.
+- **Print it anyway, without that setting.** IPP allows this, and many office printers do it: in testing, an HP ENVY 5540 and a Canon TS7500i both did. The job isn't refused. Latiprimere logs a warning, under the category `Latiprimere.Ipp`, with the IPP names of the settings the printer said it doesn't support. Take it as a hint: both printers also name `copies`, and print them.
+- **Refuse it,** with a `PrintException` whose `NativeErrorCode` is the IPP status `0x040B` (client-error-attributes-or-values-not-supported). Its message names the setting.
 
-To avoid refusals altogether, choose settings from the printer's capabilities: see [Reading printer capabilities](/docs/guides/printer-capabilities/).
+Before sending the document, Latiprimere asks the printer to check the job's settings with Validate-Job, so a refusal, or the warning, comes at once, without uploading the document first. It costs one short request per job, and is only sent to printers that list Validate-Job among their operations, as almost all do. A printer too busy to answer it is sent the job anyway, and checks it then. Set `ValidateJobs = false` to skip it, and the warning with it.
+
+To avoid both, choose settings from the printer's capabilities: see [Reading printer capabilities](/docs/guides/printer-capabilities/).
 
 ## Other settings
 

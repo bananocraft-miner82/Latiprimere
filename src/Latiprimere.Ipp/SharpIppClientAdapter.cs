@@ -112,7 +112,7 @@ internal sealed class SharpIppClientAdapter : IIppClient, IDisposable
 		return this.SendAsync
 		(
 			request.OperationAttributes?.PrinterUri,
-			token => this.client.GetCUPSPrintersAsync(request, token),
+			token => this.SendCupsGetPrintersAsync(request, token),
 			isUpload: false,
 			cancellationToken
 		);
@@ -179,7 +179,7 @@ internal sealed class SharpIppClientAdapter : IIppClient, IDisposable
 	}
 
 	/// <inheritdoc/>
-	public Task ValidateJobAsync(ValidateJobRequest request, IppVendorAttributes vendorAttributes, CancellationToken cancellationToken)
+	public Task<IReadOnlyList<string>> ValidateJobAsync(ValidateJobRequest request, IppVendorAttributes vendorAttributes, CancellationToken cancellationToken)
 	{
 		return this.SendAsync
 		(
@@ -382,7 +382,7 @@ internal sealed class SharpIppClientAdapter : IIppClient, IDisposable
 	/// <param name="vendorAttributes">The attributes to add.</param>
 	/// <param name="cancellationToken">A token to cancel the request.</param>
 	/// <returns>True, once the printer has accepted the attributes; SharpIppNext throws for a refusal.</returns>
-	private async Task<bool> SendRawValidateJobAsync
+	private async Task<IReadOnlyList<string>> SendRawValidateJobAsync
 	(
 		ValidateJobRequest  request,
 		IppVendorAttributes vendorAttributes,
@@ -395,9 +395,18 @@ internal sealed class SharpIppClientAdapter : IIppClient, IDisposable
 		Uri printerUri = request.OperationAttributes?.PrinterUri?.Value
 						 ?? throw new ArgumentException(ExceptionMessages.IppRequestWithoutPrinterUri, nameof(request));
 
-		await this.client.SendAsync(printerUri, raw, cancellationToken).ConfigureAwait(false);
+		IIppResponseMessage response = await this.client.SendAsync(printerUri, raw, cancellationToken).ConfigureAwait(false);
 
-		return true;
+		// A printer may accept a job and ignore what it can't do, naming it here (RFC 8011, 4.1.7). A collection's
+		// members have no name of their own
+		return
+		[
+			.. response.UnsupportedAttributes
+				.SelectMany(group => group)
+				.Select(attribute => attribute.Name)
+				.Where(name => !string.IsNullOrEmpty(name))
+				.Distinct(StringComparer.Ordinal)
+		];
 	}
 
 	/// <summary>
@@ -1012,6 +1021,27 @@ internal sealed class SharpIppClientAdapter : IIppClient, IDisposable
 				new IppAttribute(Tag.Keyword, "requested-attributes", IppRequestedAttributes.PrinterName)
 			}
 		};
+	}
+
+	/// <summary>
+	/// Sends a CUPS-Get-Printers request.
+	/// </summary>
+	/// <param name="request">The request.</param>
+	/// <param name="cancellationToken">A token to cancel the operation.</param>
+	/// <returns>The response, without printers if CUPS has no queues.</returns>
+	/// <exception cref="IppResponseException">CUPS returned an error other than not-found.</exception>
+	private async Task<CUPSGetPrintersResponse> SendCupsGetPrintersAsync(CUPSGetPrintersRequest request, CancellationToken cancellationToken)
+	{
+		try
+		{
+			return await this.client.GetCUPSPrintersAsync(request, cancellationToken).ConfigureAwait(false);
+		}
+		catch (IppResponseException exception) when (exception.ResponseMessage?.StatusCode == IppStatusCode.ClientErrorNotFound)
+		{
+			// CUPS answers not-found, "No destinations added.", when it has no queues, as on a new Mac. That is an empty
+			// list, not a print system that failed.
+			return new CUPSGetPrintersResponse();
+		}
 	}
 
 	/// <summary>

@@ -3,9 +3,10 @@ using Tmds.MDns;
 namespace Latiprimere;
 
 /// <summary>
-/// Keeps the current DNS-SD services reported by a service browser's events, safely across threads.
+/// Keeps the DNS-SD services found by a search, each as last announced, safely across threads.
 /// </summary>
 /// <remarks>
+/// A service stays until the search ends, even if the browser says it has gone (<see cref="DnsSdBrowser.CreateBrowser"/>).
 /// Announcements are copied when their event arrives, because the browser later changes the same objects: stopping
 /// it marks every announcement as removed.
 /// </remarks>
@@ -25,7 +26,7 @@ internal sealed class AnnouncementCollector
 
 	private readonly Lock gate = new Lock(); // Guards the dictionary and the list, which browser threads update
 	private readonly Dictionary<(string Instance, string Type), DnsSdService> services =
-		new Dictionary<(string Instance, string Type), DnsSdService>(); // Current services, copied, by identity
+		new Dictionary<(string Instance, string Type), DnsSdService>(); // Services found, copied, by identity
 	private readonly List<DnsSdService> wantedAnnouncements = new List<DnsSdService>(); // Each wanted one, as it came
 	private readonly Func<DnsSdService, bool>? isWanted; // Recognises the service being looked for, if any
 	private readonly TaskCompletionSource wantedServiceFound =
@@ -65,16 +66,6 @@ internal sealed class AnnouncementCollector
 	}
 
 	/// <summary>
-	/// Forgets a service that has gone.
-	/// </summary>
-	/// <param name="sender">The service browser.</param>
-	/// <param name="e">The announcement.</param>
-	public void Browser_ServiceRemoved(object? sender, ServiceAnnouncementEventArgs e)
-	{
-		this.Remove(AnnouncementCollector.ToService(e.Announcement));
-	}
-
-	/// <summary>
 	/// Records a new or changed service, and completes <see cref="WantedServiceFound"/> if it is the one wanted.
 	/// </summary>
 	/// <param name="service">The service.</param>
@@ -106,19 +97,7 @@ internal sealed class AnnouncementCollector
 	}
 
 	/// <summary>
-	/// Forgets a service that has gone.
-	/// </summary>
-	/// <param name="service">The service.</param>
-	public void Remove(DnsSdService service)
-	{
-		lock (this.gate)
-		{
-			this.services.Remove(AnnouncementCollector.KeyOf(service));
-		}
-	}
-
-	/// <summary>
-	/// Returns a snapshot of the current services.
+	/// Returns a snapshot of the services found.
 	/// </summary>
 	/// <returns>The services.</returns>
 	public IReadOnlyList<DnsSdService> GetServices()
@@ -131,7 +110,7 @@ internal sealed class AnnouncementCollector
 
 	/// <summary>
 	/// Returns every announcement of a wanted service, in the order they came, up to
-	/// <see cref="MaxWantedAnnouncements"/>: one that was since changed, replaced or removed among the services too.
+	/// <see cref="MaxWantedAnnouncements"/>: one that was since changed or replaced among the services too.
 	/// </summary>
 	/// <returns>The announcements.</returns>
 	public IReadOnlyList<DnsSdService> GetWantedAnnouncements()

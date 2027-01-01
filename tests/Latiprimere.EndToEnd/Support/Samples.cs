@@ -98,6 +98,7 @@ public static class Samples
 		ProcessStartInfo startInfo = new ProcessStartInfo(Samples.GetExecutable(sample))
 		{
 			UseShellExecute = false,
+			RedirectStandardInput = true, // Closed once started, so a sample that asks a question gets no answer
 			RedirectStandardOutput = true,
 			RedirectStandardError = true,
 			CreateNoWindow = true

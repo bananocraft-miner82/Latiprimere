@@ -221,7 +221,9 @@ What building and trying it settled:
 
 **Tried with Native AOT** on Windows: the demo and the Designer start, and the dialog on its own scans, shows, turns and saves pages, in Dutch, without trimming or AOT warnings.
 
-**Not tried:** paper in a feeder, a jam or two-sided scanning on a real scanner, a Linux or Mac desktop, and a screen reader. The Dutch texts still have to be checked by someone fluent.
+**Tried on a Mac** (owner, 2027-01-01): the Canon's glass, and its feeder in two passes, from the demo.
+
+**Not tried:** a jam, a feeder that does both sides itself, a Linux desktop, and a screen reader. The Dutch texts still have to be checked by someone fluent.
 
 ## Consequences
 

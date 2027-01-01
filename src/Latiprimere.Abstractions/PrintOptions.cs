@@ -163,11 +163,11 @@ public sealed record PrintOptions
 
 	/// <summary>
 	/// Gets whether copies are collated, each copy whole before the next (1, 2, 3, 1, 2, 3), or not, each page's
-	/// copies together (1, 1, 2, 2, 3, 3); or <see langword="null"/>, the default, for the printer's default.
+	/// copies together (1, 1, 2, 2, 3, 3); or <see langword="null"/>, the default, for collated copies.
 	/// </summary>
 	/// <remarks>
-	/// It matters only with more than one <see cref="Copies"/>. The Windows spooler collates unless this is
-	/// <see langword="false"/>.
+	/// It matters only with more than one <see cref="Copies"/>. While it is <see langword="null"/>, a vendor option that
+	/// says how, <c>ipp:multiple-document-handling</c> or <c>cups:collate</c>, is used instead.
 	/// </remarks>
 	public bool? Collate { get; init; }
 

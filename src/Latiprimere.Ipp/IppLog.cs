@@ -42,6 +42,16 @@ internal static partial class IppLog
 	internal static partial void ValidationSkipped(ILogger logger, Uri printerUri, Exception exception);
 
 	/// <summary>
+	/// Logs that a printer takes a job but says it doesn't support some of its settings, so it may print without them
+	/// (ADR 0033).
+	/// </summary>
+	/// <param name="logger">The logger.</param>
+	/// <param name="printerUri">The printer.</param>
+	/// <param name="attributes">The settings' IPP names.</param>
+	[LoggerMessage(Level = LogLevel.Warning, Message = "{PrinterUri} says it doesn't support these settings as asked, so the job may print without them: {Attributes}.")]
+	internal static partial void SettingsIgnored(ILogger logger, Uri printerUri, string attributes);
+
+	/// <summary>
 	/// Logs that a printer's <c>media-col-database</c> couldn't be read, so its margins come from the four
 	/// <c>media-*-margin-supported</c> attributes, one answer for every size (ADR 0061).
 	/// </summary>
@@ -131,6 +141,26 @@ internal static partial class IppLog
 	/// <param name="count">The number of documents.</param>
 	[LoggerMessage(Level = LogLevel.Debug, Message = "The job's {Count} documents for {PrinterUri} were combined into one PDF, so the printer copies and finishes them as one set.")]
 	internal static partial void PrintingDocumentsCombined(ILogger logger, Uri printerUri, int count);
+
+	/// <summary>
+	/// Logs that a PDF's pages were turned here, and shrunk to fit, for a print system that would cut them off
+	/// (ADR 0067).
+	/// </summary>
+	/// <param name="logger">The logger.</param>
+	/// <param name="printerUri">The printer.</param>
+	/// <param name="orientation">How they were turned.</param>
+	[LoggerMessage(Level = LogLevel.Debug, Message = "The PDF's pages for {PrinterUri} were turned and shrunk to fit before they were sent, orientation: {Orientation}.")]
+	internal static partial void PrintingTurnedPdf(ILogger logger, Uri printerUri, PageOrientation orientation);
+
+	/// <summary>
+	/// Logs that a PDF's pages couldn't be turned here, as when it is protected, so the print system turns them and may
+	/// cut off their ends (ADR 0067).
+	/// </summary>
+	/// <param name="logger">The logger.</param>
+	/// <param name="exception">Why.</param>
+	/// <param name="printerUri">The printer.</param>
+	[LoggerMessage(Level = LogLevel.Warning, Message = "The PDF's pages for {PrinterUri} couldn't be turned before they were sent, so the print system turns them, and may cut off what doesn't fit the paper.")]
+	internal static partial void PdfNotTurned(ILogger logger, Exception exception, Uri printerUri);
 
 	/// <summary>
 	/// Logs that a job's documents of raw data were sent one by one, by Create-Job and Send-Document (ADR 0087).

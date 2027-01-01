@@ -28,7 +28,7 @@ public static class ManualPrinting
 
 	/// <summary>
 	/// Looks up the printer the person named, through every print system, as an application registers them: CUPS
-	/// (with <c>CUPS_SERVER</c> if set), the Windows spooler, and direct IPP with mDNS discovery.
+	/// (with <c>CUPS_SERVER</c> if set), the Windows spooler, and direct IPP with mDNS discovery, with PDFium to render PDFs.
 	/// </summary>
 	/// <remarks>
 	/// Each scenario has its own catalog, so the IPP print system shares an address store across the run: once one
@@ -59,6 +59,8 @@ public static class ManualPrinting
 		(
 			services =>
 			{
+				// On every system: a printer that doesn't take PDF over IPP, as many don't, is sent raster made from it
+				services.AddLatiprimerePdfium();
 				services.AddLatiprimereCups();
 				services.AddLatiprimereIpp(options =>
 				{
@@ -78,7 +80,7 @@ public static class ManualPrinting
 
 				if (OperatingSystem.IsWindows())
 				{
-					services.AddLatiprimerePdfium().AddLatiprimereWindows
+					services.AddLatiprimereWindows
 					(
 						options =>
 						{

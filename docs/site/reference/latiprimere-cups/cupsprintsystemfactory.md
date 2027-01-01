@@ -64,7 +64,7 @@ Creates a CUPS print system that combines a job's documents into one PDF with `p
 **Parameters**
 
 - `options`: How to connect to CUPS, or `null` for the defaults.
-- `pdfCombiner`: Combines a job's PDFs, images and text into one PDF, such as the Latiprimere.Rendering.Pdfium package's `PdfiumRasterizer`; or `null` to refuse jobs of several such documents. CUPS renders the pages itself either way. Raw documents go in one job without it.
+- `pdfCombiner`: Combines a job's PDFs, images and text into one PDF, such as the Latiprimere.Rendering.Pdfium package's `PdfiumRasterizer`; or `null` to refuse jobs of several such documents. CUPS renders the pages itself either way, but on macOS `PdfiumRasterizer` also turns the pages of a PDF printed landscape or in a reverse orientation, and shrinks them to fit, where CUPS would cut off their ends. Raw documents go in one job without it.
 - `loggerFactory`: The application's logger factory, or `null` to log nothing. The print system logs under the category `Latiprimere.Ipp`.
 
 **Returns**

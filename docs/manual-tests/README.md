@@ -38,8 +38,8 @@ The end-to-end harness checks a printer you name, which may be real, and prints 
 | `manual.test-page` | One page, the printer's defaults | One page? All of it there, nothing cut off? In colour? |
 | `manual.paper-and-colour` | One page on A4 (or Letter), monochrome | Right paper? Grey only? |
 | `manual.two-sided-and-copies` | Two copies of three pages, two-sided if the printer can | Two copies in page order? Two-sided, turning like a book? |
-| `manual.landscape` | One page, landscape | Printed across the paper? |
-| `manual.tray` | One page from the tray you choose | From that tray? |
+| `manual.landscape` | One page, landscape | Printed across the paper? All of it there? |
+| `manual.tray` | One page from the tray you choose, on the paper size you choose | From that tray? All of the page there? |
 
 A scenario is skipped when the printer doesn't report what it would check, such as trays. Run some only by naming them: `manual --printer <id> manual.test-page manual.tray`.
 
@@ -51,7 +51,7 @@ dotnet run --project tests/Latiprimere.TestHarness -f net11.0 -- manual --printe
 
 Expected differences:
 
-- **CUPS queues** keep a PDF's own orientation, so `manual.landscape` prints portrait there.
+- **CUPS queues on Linux** keep a PDF's own orientation, so `manual.landscape` prints portrait there. On a Mac it prints landscape.
 - **Microsoft Print to PDF** saves each job into the report's folder rather than asking where.
 
 ## Saving a printer's attributes only

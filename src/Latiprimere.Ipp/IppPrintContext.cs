@@ -85,6 +85,11 @@ internal sealed record IppPrintContext
 	/// (ADR 0084).</summary>
 	public bool IsCups { get; init; }
 
+	/// <summary>Gets a value indicating whether the printers are queues of this Mac's own CUPS. Its filters ignore
+	/// <c>print-scaling</c> for a PDF and cut off what doesn't fit the paper, so its own <c>fit-to-page</c> is sent
+	/// instead, and pages are turned here, as with that it doesn't turn them (ADR 0067).</summary>
+	public bool UsesMacOSFilters { get; init; }
+
 	/// <summary>Gets a value indicating whether a job that is no longer listed ended in a way that isn't known, as for
 	/// the cloud's printers, which keep finished jobs for a time and may have given one up as unknown (ADR 0094). A
 	/// printer's own short history is taken to mean that the job has finished.</summary>

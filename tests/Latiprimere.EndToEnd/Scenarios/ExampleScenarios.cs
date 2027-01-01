@@ -187,7 +187,7 @@ public static class ExampleScenarios
 		Id = "samples.examples.documents-printed",
 		Area = ScenarioArea.Samples,
 		Title = "The document examples print a packing slip, a shipping label and a packing slip from the template to the CUPS PDF queue",
-		Needs = TargetNeeds.CupsServer,
+		Needs = TargetNeeds.CupsContainer,
 		RunAsync = ExampleScenarios.DocumentsPrintedAsync
 	};
 

@@ -63,7 +63,6 @@ internal static class PrintOptionsAndJobs
 		{
 			PageRanges = [new PageRange(2, 3)],
 			Copies = 2,
-			Collate = true,
 			Quality = capabilities.PrintQualities.Contains(PrintQuality.Draft) ? PrintQuality.Draft : PrintQuality.PrinterDefault,
 		};
 

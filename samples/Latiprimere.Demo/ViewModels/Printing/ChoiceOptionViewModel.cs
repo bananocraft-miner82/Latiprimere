@@ -15,12 +15,13 @@ internal sealed partial class ChoiceOptionViewModel : ObservableObject
 	/// <param name="title">The option's name.</param>
 	/// <param name="choices">The choices after the printer's default.</param>
 	/// <param name="isApplied">Whether the print system applies the option.</param>
-	public ChoiceOptionViewModel(string title, IEnumerable<OptionChoice> choices, bool isApplied)
+	/// <param name="defaultLabel">The words for leaving the option alone, or null for "Printer default".</param>
+	public ChoiceOptionViewModel(string title, IEnumerable<OptionChoice> choices, bool isApplied, string? defaultLabel = null)
 	{
 		ArgumentNullException.ThrowIfNull(choices);
 
 		this.Title = title;
-		this.Choices = [new OptionChoice(DemoStrings.PrinterDefault, null), .. choices];
+		this.Choices = [new OptionChoice(defaultLabel ?? DemoStrings.PrinterDefault, null), .. choices];
 		this.IsApplied = isApplied;
 		this.Selected = this.Choices[0];
 	}
