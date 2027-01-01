@@ -1,8 +1,9 @@
 #!/bin/sh
 # Copies the licence texts that PDFium's builds ship with into THIRD-PARTY-NOTICES.txt, which every package carries,
-# and into the demo app's notices. The bblanchon.PDFium packages carry no licence text of their own. So the texts
-# come from the pdfium-binaries release those packages are built from, chromium/<build>, whose archives hold them in
-# licenses/. It reads the archives for Windows, Linux and macOS and stops if their licences differ.
+# and into the demo app's and the Designer's notices. The bblanchon.PDFium packages carry no licence text of their
+# own. So the texts come from the pdfium-binaries release those packages are built from, chromium/<build>, whose
+# archives hold them in licenses/. It reads the archives for Windows, Linux and macOS and stops if their licences
+# differ.
 #
 # Run it after updating PDFium in Directory.Packages.props, then check the list of libraries in each notices file
 # against the texts it wrote. With --check, as CI runs it, it downloads nothing and fails if a notices file doesn't
@@ -11,7 +12,8 @@
 # Usage: sh tools/releasing/update-pdfium-notices.sh [--check], from the repository root.
 set -eu
 
-NOTICES="THIRD-PARTY-NOTICES.txt samples/Latiprimere.Demo/Publishing/THIRD-PARTY-NOTICES.txt"
+NOTICES="THIRD-PARTY-NOTICES.txt samples/Latiprimere.Demo/Publishing/THIRD-PARTY-NOTICES.txt
+	apps/Latiprimere.Designer/Publishing/THIRD-PARTY-NOTICES.txt"
 PLATFORMS="win-x64 linux-x64 mac-x64"
 RULE="===================================================================================================================="
 BEGIN="PDFIUM: the licence texts in pdfium-binaries' release"
@@ -93,14 +95,21 @@ for platform in $PLATFORMS; do
 	fi
 done
 
-# Windows' archive is the one copied. The others must hold the same licences, though the macOS build has left the
-# "// " of the source comment at the start of each line of pdfium.txt.
 # The names of the files in an archive's licenses/
 licence_names()
 {
 	find "$WORK/$1/licenses" -type f | sed 's|.*/||' | LC_ALL=C sort
 }
 
+# A licence file as text to compare, without two differences between the builds that aren't in the licences' wording:
+# the macOS build leaves the "// " of the source comment at the start of each line of pdfium.txt, and in
+# libjpeg_turbo.md it keeps the link to README.ijg, which the others point at the name that file has in licenses/.
+comparable()
+{
+	normalise "$1" | sed -E -e 's|^// ?||' -e 's|\[README\.ijg\]\(README\.ijg\)|[libjpeg_turbo.ijg](libjpeg_turbo.ijg)|'
+}
+
+# Windows' archive is the one copied. The others must hold the same licences.
 first=$(echo "$PLATFORMS" | cut -d' ' -f1)
 names=$(licence_names "$first")
 for platform in $PLATFORMS; do
@@ -109,8 +118,8 @@ for platform in $PLATFORMS; do
 		exit 1
 	fi
 	for name in ../LICENSE $names; do
-		normalise "$WORK/$first/licenses/$name" | sed -E 's|^// ?||' > "$WORK/a"
-		normalise "$WORK/$platform/licenses/$name" | sed -E 's|^// ?||' > "$WORK/b"
+		comparable "$WORK/$first/licenses/$name" > "$WORK/a"
+		comparable "$WORK/$platform/licenses/$name" > "$WORK/b"
 		if ! cmp -s "$WORK/a" "$WORK/b"; then
 			echo "${name#../} differs between the $first and $platform archives. Give each platform's in the notices." >&2
 			exit 1

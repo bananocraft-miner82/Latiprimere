@@ -69,8 +69,8 @@ PDFium, as built by pdfium-binaries (bblanchon.PDFium.Win32, bblanchon.PDFium.Li
   In:        pdfium.dll, libpdfium.so or libpdfium.dylib
   Text:      the NuGet packages carry no licence text, so the "PDFIUM" section at the end gives the texts their
              release ships: pdfium-binaries' own, PDFium's, and those of the libraries built into PDFium, which
-             are Abseil, Anti-Grain Geometry, Dragonbox, fast_float, FreeType, HarfBuzz, Highway, ICU, Little CMS,
-             libjpeg-turbo, OpenJPEG, libpng, LLVM libc, simdutf and zlib
+             are Abseil, Anti-Grain Geometry, Brotli, Dragonbox, fast_float, FreeType, HarfBuzz, Highway, ICU,
+             Little CMS, libjpeg-turbo, OpenJPEG, libyuv, LLVM libc, the Rust standard library, simdutf and zlib
   Credit:    Portions of this software are copyright (c) 2026 The FreeType Project (www.freetype.org). All rights
              reserved.
 
@@ -4559,12 +4559,12 @@ SOFTWARE.
 END OF Sergio0694/ComputeSharp NOTICES AND INFORMATION
 
 ====================================================================================================================
-PDFIUM: the licence texts in pdfium-binaries' release chromium/8230
+PDFIUM: the licence texts in pdfium-binaries' release chromium/8244
 ====================================================================================================================
 
 The licence of the pdfium-binaries build, then those of PDFium and of the libraries built into it, copied from
 the licenses/ folder of the release's archives for Windows, Linux and macOS, which hold the same texts.
-https://github.com/bblanchon/pdfium-binaries/releases/tag/chromium%2F8230
+https://github.com/bblanchon/pdfium-binaries/releases/tag/chromium%2F8244
 
 --------------------------------------------------------------------------------------------------------------------
 pdfium-binaries (LICENSE)
@@ -6656,7 +6656,7 @@ libjpeg-turbo Licenses
 libjpeg-turbo is covered by two compatible BSD-style open source licenses:
 
 - The IJG (Independent JPEG Group) License, which is listed in
-  [README.ijg](README.ijg)
+  [libjpeg_turbo.ijg](libjpeg_turbo.ijg)
 
   This license applies to the libjpeg API library and associated programs,
   including any code inherited from libjpeg and any modifications to that
