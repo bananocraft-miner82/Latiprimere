@@ -42,6 +42,16 @@ internal static partial class IppLog
 	internal static partial void ValidationSkipped(ILogger logger, Uri printerUri, Exception exception);
 
 	/// <summary>
+	/// Logs that a printer takes a job but says it doesn't support some of its settings, so it may print without them
+	/// (ADR 0033).
+	/// </summary>
+	/// <param name="logger">The logger.</param>
+	/// <param name="printerUri">The printer.</param>
+	/// <param name="attributes">The settings' IPP names.</param>
+	[LoggerMessage(Level = LogLevel.Warning, Message = "{PrinterUri} says it doesn't support these settings as asked, so the job may print without them: {Attributes}.")]
+	internal static partial void SettingsIgnored(ILogger logger, Uri printerUri, string attributes);
+
+	/// <summary>
 	/// Logs that a printer's <c>media-col-database</c> couldn't be read, so its margins come from the four
 	/// <c>media-*-margin-supported</c> attributes, one answer for every size (ADR 0061).
 	/// </summary>

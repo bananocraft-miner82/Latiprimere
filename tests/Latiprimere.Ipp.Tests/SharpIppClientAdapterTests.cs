@@ -21,6 +21,38 @@ public sealed class SharpIppClientAdapterTests
 	private static readonly Uri PrinterUri = new Uri("ipp://192.0.2.10/ipp/print"); // A printer that can't be reached
 
 	[Fact]
+	public async Task GivenAJobAcceptedWithoutSomeSettingsWhenValidatedThenTheirNamesAreReturned()
+	{
+		// Arrange — as the HP ENVY 5540 answers: successful-ok-ignored-or-substituted-attributes, and the names in the
+		// unsupported attributes group, with the out-of-band value "unsupported"
+		byte[] response =
+		[
+			0x01, 0x01, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01,
+			0x01,
+			0x47, 0x00, 0x12, .. "attributes-charset"u8, 0x00, 0x05, .. "utf-8"u8,
+			0x48, 0x00, 0x1B, .. "attributes-natural-language"u8, 0x00, 0x02, .. "en"u8,
+			0x05,
+			0x10, 0x00, 0x06, .. "copies"u8, 0x00, 0x00,
+			0x10, 0x00, 0x0D, .. "print-quality"u8, 0x00, 0x00,
+			0x03
+		];
+
+		StubHttpMessageHandler stub = new StubHttpMessageHandler(HttpStatusCode.OK, "application/ipp", response);
+		using SharpIppClientAdapter client = new SharpIppClientAdapter(new HttpClient(stub));
+
+		ValidateJobRequest request = new ValidateJobRequest
+		{
+			OperationAttributes = new ValidateJobOperationAttributes { PrinterUri = new IppValue<Uri>(SharpIppClientAdapterTests.PrinterUri) }
+		};
+
+		// Act
+		IReadOnlyList<string> ignored = await client.ValidateJobAsync(request, IppVendorAttributes.None, TestContext.Current.CancellationToken);
+
+		// Assert
+		Assert.Equal(["copies", "print-quality"], ignored);
+	}
+
+	[Fact]
 	public async Task GivenConnectTimeoutWhenRequestSentThenThrowsPrinterUnreachableExceptionKeepingTheTimeout()
 	{
 		// Arrange — what SocketsHttpHandler throws when ConnectTimeout runs out

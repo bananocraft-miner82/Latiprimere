@@ -75,9 +75,10 @@ internal interface IIppClient
 	/// <param name="request">The request.</param>
 	/// <param name="vendorAttributes">Attributes to add to the request's groups.</param>
 	/// <param name="cancellationToken">A token to cancel the operation.</param>
-	/// <returns>A task that completes when the printer has accepted the job's attributes.</returns>
+	/// <returns>The names of the attributes the printer accepted the job without, as it says it doesn't support them or
+	/// the values asked for; empty when it took them all.</returns>
 	/// <exception cref="PrintException">The request failed, or the printer refused the attributes.</exception>
-	Task ValidateJobAsync(ValidateJobRequest request, IppVendorAttributes vendorAttributes, CancellationToken cancellationToken);
+	Task<IReadOnlyList<string>> ValidateJobAsync(ValidateJobRequest request, IppVendorAttributes vendorAttributes, CancellationToken cancellationToken);
 
 	/// <summary>
 	/// Sends a Print-Job request.

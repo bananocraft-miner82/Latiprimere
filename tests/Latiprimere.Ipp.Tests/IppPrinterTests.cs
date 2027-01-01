@@ -925,6 +925,27 @@ public sealed class IppPrinterTests
 		Assert.NotNull(client.LastPrintJobRequest);
 	}
 
+	[Theory]
+	[InlineData(new string[0], null)]
+	[InlineData(new[] { "print-quality", "media" }, "print-quality, media")]
+	public async Task GivenPrinterThatIgnoresSettingsWhenSubmitThenSendsTheJobAndWarnsOfThem(string[] ignored, string? expected)
+	{
+		// Arrange — it accepts the job all the same, as the HP ENVY 5540 does
+		FakeIppClient client = new FakeIppClient { IgnoredAttributes = ignored };
+		RecordingLogger logger = new RecordingLogger();
+		IppPrinter printer = IppPrinterTests.CreateValidatingPrinter(client, [IppOperation.PrintJob, IppOperation.ValidateJob], logger);
+		using MemoryStream document = new MemoryStream(new byte[] { 0x25, 0x50, 0x44, 0x46 });
+
+		// Act
+		await printer.SubmitAsync(PrintContent.FromPdf(document), PrintOptions.Default, TestContext.Current.CancellationToken);
+
+		// Assert
+		Assert.NotNull(client.LastPrintJobRequest);
+		string[] warnings = [.. logger.Entries.Where(entry => entry.Level == Microsoft.Extensions.Logging.LogLevel.Warning).Select(entry => entry.Message)];
+		Assert.Equal(expected is null ? 0 : 1, warnings.Length);
+		Assert.All(warnings, warning => Assert.Contains(expected!, warning, StringComparison.Ordinal));
+	}
+
 	[Fact]
 	public async Task GivenPrinterTooBusyToValidateWhenSubmitThenSendsTheJobAnywayAndLogsIt()
 	{

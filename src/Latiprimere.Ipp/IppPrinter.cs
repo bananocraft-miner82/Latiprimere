@@ -2383,7 +2383,7 @@ internal sealed class IppPrinter : IPrinter
 
 	/// <summary>
 	/// Sends Validate-Job with the job's attributes, when the context asks for it and the printer lists the operation
-	/// (ADR 0033).
+	/// (ADR 0033). Attributes the printer accepts the job without are logged.
 	/// </summary>
 	/// <param name="request">The Print-Job request, whose attributes are checked.</param>
 	/// <param name="vendorAttributes">The job's vendor attributes, checked too.</param>
@@ -2413,7 +2413,13 @@ internal sealed class IppPrinter : IPrinter
 
 		try
 		{
-			await this.context.Client.ValidateJobAsync(validateRequest, vendorAttributes, cancellationToken).ConfigureAwait(false);
+			IReadOnlyList<string> ignored = await this.context.Client.ValidateJobAsync(validateRequest, vendorAttributes, cancellationToken).ConfigureAwait(false);
+
+			// Not a refusal: the HP ENVY 5540 and Canon TS7500i name copies so too, and print them (ADR 0033)
+			if (ignored.Count > 0)
+			{
+				IppLog.SettingsIgnored(this.context.Logger, this.printerUri, string.Join(", ", ignored));
+			}
 		}
 		catch (PrintException exception) when (exception.NativeErrorCode >= (int)IppStatusCode.ServerErrorInternalError)
 		{

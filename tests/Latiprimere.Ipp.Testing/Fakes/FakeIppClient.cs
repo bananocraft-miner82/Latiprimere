@@ -461,20 +461,23 @@ internal sealed class FakeIppClient : IIppClient, IDisposable
 	/// answer would.</summary>
 	public PrintException? ValidateJobFailureToThrow { get; set; }
 
+	/// <summary>Gets or sets the attributes Validate-Job says it ignores while accepting the job.</summary>
+	public IReadOnlyList<string> IgnoredAttributes { get; set; } = [];
+
 	/// <summary>
 	/// Records the request, then accepts it or throws <see cref="ValidateJobFailureToThrow"/>.
 	/// </summary>
 	/// <param name="request">The request, which is recorded.</param>
 	/// <param name="vendorAttributes">The vendor attributes, which are recorded.</param>
 	/// <param name="cancellationToken">Not used.</param>
-	/// <returns>A completed task, or a faulted one.</returns>
-	public Task ValidateJobAsync(ValidateJobRequest request, IppVendorAttributes vendorAttributes, CancellationToken cancellationToken)
+	/// <returns><see cref="IgnoredAttributes"/>, or a faulted task.</returns>
+	public Task<IReadOnlyList<string>> ValidateJobAsync(ValidateJobRequest request, IppVendorAttributes vendorAttributes, CancellationToken cancellationToken)
 	{
 		this.ThrowIfFailing();
 		this.validateJobRequests.Add(request);
 		this.LastValidateJobVendorAttributes = vendorAttributes;
 
-		return this.ValidateJobFailureToThrow is null ? Task.CompletedTask : Task.FromException(this.ValidateJobFailureToThrow);
+		return this.ValidateJobFailureToThrow is null ? Task.FromResult(this.IgnoredAttributes) : Task.FromException<IReadOnlyList<string>>(this.ValidateJobFailureToThrow);
 	}
 
 	/// <summary>
