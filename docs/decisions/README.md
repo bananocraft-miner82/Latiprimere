@@ -109,6 +109,7 @@ Statuses: **Proposed** → **Accepted** / **Rejected**, or later **Superseded by
 | [0101](0101-api-review-scan-dialog.md) | Public API review of the scan dialog | Accepted |
 | [0102](0102-both-sides-on-a-one-sided-feeder.md) | Both sides on a one-sided feeder, in the scan dialog | Accepted |
 | [0103](0103-page-tools-in-the-scan-dialog.md) | Page tools in the scan dialog: crop, straighten, brightness and contrast | Accepted |
+| [0104](0104-turning-odd-or-even-pages.md) | Turning the odd or the even pages in the scan dialog | Accepted |
 
 ## Template
 

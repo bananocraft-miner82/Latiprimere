@@ -518,9 +518,11 @@ internal sealed partial class ScanDialogModel : ObservableObject
 	private void Pages_CollectionChanged(object? sender, NotifyCollectionChangedEventArgs e)
 	{
 		this.OnPropertyChanged(nameof(this.HasPages));
+		this.OnPropertyChanged(nameof(this.HasSeveralPages));
 		this.OnPropertyChanged(nameof(this.ScanText));
 		this.OnPropertyChanged(nameof(this.IsScanNext));
 		this.DoneCommand.NotifyCanExecuteChanged();
+		this.NotifyCanTurnSomeChanged();
 	}
 
 	/// <summary>

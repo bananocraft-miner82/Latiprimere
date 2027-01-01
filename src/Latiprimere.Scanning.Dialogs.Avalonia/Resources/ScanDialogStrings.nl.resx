@@ -209,6 +209,30 @@
 	<data name="PageTurnRight" xml:space="preserve">
 		<value>Rechtsom draaien</value>
 	</data>
+	<data name="PageTurnOdds" xml:space="preserve">
+		<value>Oneven pagina's draaien</value>
+	</data>
+	<data name="PageTurnEvens" xml:space="preserve">
+		<value>Even pagina's draaien</value>
+	</data>
+	<data name="PageTurnOddsLeft" xml:space="preserve">
+		<value>Oneven pagina's draaien, linksom</value>
+	</data>
+	<data name="PageTurnEvensLeft" xml:space="preserve">
+		<value>Even pagina's draaien, linksom</value>
+	</data>
+	<data name="PageTurnOddsRight" xml:space="preserve">
+		<value>Oneven pagina's draaien, rechtsom</value>
+	</data>
+	<data name="PageTurnEvensRight" xml:space="preserve">
+		<value>Even pagina's draaien, rechtsom</value>
+	</data>
+	<data name="PageTurnLeftMore" xml:space="preserve">
+		<value>Linksom draaien: meer keuzes</value>
+	</data>
+	<data name="PageTurnRightMore" xml:space="preserve">
+		<value>Rechtsom draaien: meer keuzes</value>
+	</data>
 	<data name="PageMoveEarlier" xml:space="preserve">
 		<value>Naar voren</value>
 	</data>
@@ -367,6 +391,12 @@
 	</data>
 	<data name="StatusAsScanned" xml:space="preserve">
 		<value>Pagina's weer zoals gescand: {0}</value>
+	</data>
+	<data name="StatusTurnedLeft" xml:space="preserve">
+		<value>Linksom gedraaide pagina's: {0}</value>
+	</data>
+	<data name="StatusTurnedRight" xml:space="preserve">
+		<value>Rechtsom gedraaide pagina's: {0}</value>
 	</data>
 	<data name="AdjustLeftAlone" xml:space="preserve">
 		<value>Niet elke pagina kon worden aangepast.</value>

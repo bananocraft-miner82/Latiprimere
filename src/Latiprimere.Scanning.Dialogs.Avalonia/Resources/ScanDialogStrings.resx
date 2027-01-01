@@ -235,6 +235,38 @@
 	<data name="PageTurnRight" xml:space="preserve">
 		<value>Turn right</value>
 	</data>
+	<data name="PageTurnOdds" xml:space="preserve">
+		<value>Turn odds</value>
+		<comment>In the menus of PageTurnLeft and PageTurnRight, beside an arrow that turns that way: turns pages 1, 3, 5 and so on.</comment>
+	</data>
+	<data name="PageTurnEvens" xml:space="preserve">
+		<value>Turn evens</value>
+		<comment>Likewise, pages 2, 4, 6 and so on.</comment>
+	</data>
+	<data name="PageTurnOddsLeft" xml:space="preserve">
+		<value>Turn odds left</value>
+		<comment>What a screen reader calls PageTurnOdds in the menu of PageTurnLeft. It starts with PageTurnOdds, so it can be said to voice control as it is seen.</comment>
+	</data>
+	<data name="PageTurnEvensLeft" xml:space="preserve">
+		<value>Turn evens left</value>
+		<comment>Likewise, PageTurnEvens.</comment>
+	</data>
+	<data name="PageTurnOddsRight" xml:space="preserve">
+		<value>Turn odds right</value>
+		<comment>Likewise, in the menu of PageTurnRight.</comment>
+	</data>
+	<data name="PageTurnEvensRight" xml:space="preserve">
+		<value>Turn evens right</value>
+		<comment>Likewise.</comment>
+	</data>
+	<data name="PageTurnLeftMore" xml:space="preserve">
+		<value>Turn left: more choices</value>
+		<comment>The tooltip, and what a screen reader says, of the arrow beside PageTurnLeft, which opens its menu.</comment>
+	</data>
+	<data name="PageTurnRightMore" xml:space="preserve">
+		<value>Turn right: more choices</value>
+		<comment>Likewise, beside PageTurnRight.</comment>
+	</data>
 	<data name="PageMoveEarlier" xml:space="preserve">
 		<value>Move earlier</value>
 		<comment>Moves the page before the one in front of it.</comment>
@@ -430,6 +462,14 @@
 	<data name="StatusAsScanned" xml:space="preserve">
 		<value>Pages as scanned again: {0}</value>
 		<comment>{0} is how many.</comment>
+	</data>
+	<data name="StatusTurnedLeft" xml:space="preserve">
+		<value>Pages turned left: {0}</value>
+		<comment>After the odd or the even pages were turned. {0} is how many. Also read by a screen reader.</comment>
+	</data>
+	<data name="StatusTurnedRight" xml:space="preserve">
+		<value>Pages turned right: {0}</value>
+		<comment>Likewise.</comment>
 	</data>
 	<data name="AdjustLeftAlone" xml:space="preserve">
 		<value>Not every page could be adjusted.</value>

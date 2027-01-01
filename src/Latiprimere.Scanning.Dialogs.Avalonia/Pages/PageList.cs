@@ -6,7 +6,7 @@ namespace Latiprimere.Scanning.Dialogs.Avalonia.Pages;
 
 /// <summary>
 /// The pages scanned so far, and what the user can do with the one chosen: delete it, turn it, and move it earlier or
-/// later (ADR 0099, D3).
+/// later (ADR 0099, D3). The odd or the even ones can be turned together (ADR 0104).
 /// </summary>
 /// <remarks>Used from the UI thread.</remarks>
 internal sealed partial class PageList : ObservableObject
@@ -64,6 +64,16 @@ internal sealed partial class PageList : ObservableObject
 			{
 				this.Select(value);
 			}
+		}
+	}
+
+	/// <summary>Gets a value indicating whether the odd or the even pages can be turned. Not while the backs of the fronts
+	/// among them are still to come, as those get other numbers then (ADR 0104, D5).</summary>
+	public bool CanTurnSome
+	{
+		get
+		{
+			return this.items.Count > 1 && this.CanRearrange();
 		}
 	}
 
@@ -175,6 +185,29 @@ internal sealed partial class PageList : ObservableObject
 		{
 			this.Select(this.items.LastOrDefault());
 		}
+	}
+
+	/// <summary>
+	/// Turns the odd or the even pages a quarter further than each is now, by their numbers at this moment.
+	/// </summary>
+	/// <param name="isOdd">Whether the odd ones, rather than the even ones.</param>
+	/// <param name="isClockwise">Whether to the right, rather than to the left.</param>
+	/// <returns>How many were turned.</returns>
+	public int TurnSome(bool isOdd, bool isClockwise)
+	{
+		if (!this.CanTurnSome)
+		{
+			return 0;
+		}
+
+		PageItem[] pages = [.. this.items.Where(page => int.IsOddInteger(page.Number) == isOdd)];
+
+		foreach (PageItem page in pages)
+		{
+			page.Turn(isClockwise);
+		}
+
+		return pages.Length;
 	}
 
 	/// <summary>
